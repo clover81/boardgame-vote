@@ -71,7 +71,7 @@ test('la votación pública distingue los dos juegos de la sesión', function ()
         'parent_poll_id' => $this->poll->id,
     ]);
 
-    $second->candidates()->create([
+    $firstCandidate = $second->candidates()->create([
         'game_id' => $this->candidates[0]->game_id,
     ]);
 
@@ -83,6 +83,7 @@ test('la votación pública distingue los dos juegos de la sesión', function ()
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->where('poll.session_position', 1)
+            ->where('linkedSession.is_tied', false)
         );
 
     $this->get(route('vote.participant.show', [
@@ -92,6 +93,31 @@ test('la votación pública distingue los dos juegos de la sesión', function ()
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->where('poll.session_position', 2)
+        );
+
+    $second->update(['single_choice' => true]);
+    $otherCandidate = $second->candidates()->create(['game_id' => $this->candidates[1]->game_id]);
+    $otherParticipant = $second->participants()->create(['display_name' => 'Luis']);
+
+    $participant->votes()->create([
+        'poll_id' => $second->id,
+        'poll_candidate_id' => $firstCandidate->id,
+        'position' => 1,
+    ]);
+    $otherParticipant->votes()->create([
+        'poll_id' => $second->id,
+        'poll_candidate_id' => $otherCandidate->id,
+        'position' => 1,
+    ]);
+    $second->update(['status' => 'closed']);
+
+    $this->get($this->publicUrl)
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('linkedSession.status', 'closed')
+            ->where('linkedSession.is_tied', true)
+            ->where('linkedSession.candidates.0.is_winner', false)
+            ->where('linkedSession.candidates.1.is_winner', false)
         );
 });
 

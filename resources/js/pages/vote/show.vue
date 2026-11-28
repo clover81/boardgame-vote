@@ -156,6 +156,7 @@ interface Poll {
 interface LinkedSession {
     name: string;
     status: 'open' | 'closed';
+    is_tied: boolean;
     session_position: 1 | 2;
     candidates: Array<{
         id: number;
@@ -299,31 +300,18 @@ const markCoverAsBroken = (candidateId: number) => {
     }
 };
 
-const selectedFirstGame = computed(() => {
-    if (!form.first_candidate_id) {
-        return null;
-    }
+const voteOptionLabel = (candidateId: number | null): string | null => {
+    const candidate = props.poll.candidates.find(option => option.id === candidateId);
+    if (!candidate) return null;
 
-    return props.poll.candidates.find(
-        (candidate) => candidate.id === form.first_candidate_id
-    )?.game ?? null;
-});
+    return candidate.expansion
+        ? `${candidate.game.name} + ${candidate.expansion.name}`
+        : candidate.game.name;
+};
 
-const selectedSecondGame = computed(() => {
-    if (!form.second_candidate_id) {
-        return null;
-    }
-
-    return props.poll.candidates.find(
-        (candidate) => candidate.id === form.second_candidate_id
-    )?.game ?? null;
-});
-
-const selectedThirdGame = computed(() =>
-    props.poll.candidates.find(
-        candidate => candidate.id === form.third_candidate_id
-    )?.game ?? null
-);
+const selectedFirstLabel = computed(() => voteOptionLabel(form.first_candidate_id));
+const selectedSecondLabel = computed(() => voteOptionLabel(form.second_candidate_id));
+const selectedThirdLabel = computed(() => voteOptionLabel(form.third_candidate_id));
 
 const hasPreviousVote = computed(() => {
     return requiredVoteCount.value > 0
@@ -1282,7 +1270,7 @@ const myChoiceLabel = (candidateId: number): string | null => {
                         </p>
 
                         <p class="mt-1 min-w-0 wrap-anywhere font-black">
-                            {{ selectedFirstGame?.name }}
+                            {{ selectedFirstLabel }}
                         </p>
                     </div>
 
@@ -1297,7 +1285,7 @@ const myChoiceLabel = (candidateId: number): string | null => {
                         </p>
 
                         <p class="mt-1 min-w-0 wrap-anywhere font-black">
-                            {{ selectedSecondGame?.name }}
+                            {{ selectedSecondLabel }}
                         </p>
                     </div>
 
@@ -1306,7 +1294,7 @@ const myChoiceLabel = (candidateId: number): string | null => {
                             Tercera opción · {{ preferencePointsLabel(3) }}
                         </p>
                         <p class="mt-1 min-w-0 wrap-anywhere font-black">
-                            {{ selectedThirdGame?.name }}
+                            {{ selectedThirdLabel }}
                         </p>
                     </div>
                 </div>
@@ -1505,6 +1493,13 @@ const myChoiceLabel = (candidateId: number): string | null => {
                     <p class="mt-2 mb-4 text-sm text-zinc-600">
                         Juegos y tutoriales de la otra votación de esta sesión.
                         Puedes consultarlos sin modificar ningún voto.
+                    </p>
+
+                    <p
+                        v-if="linkedSession.is_tied"
+                        class="mb-4 rounded-xl bg-orange-100 px-3 py-2 text-sm font-semibold text-orange-900"
+                    >
+                        Empate en primera posición. Aún no hay ganador.
                     </p>
 
                     <div class="grid gap-3 sm:grid-cols-2">
@@ -2025,11 +2020,11 @@ const myChoiceLabel = (candidateId: number): string | null => {
                         class="mb-3 grid min-w-0 gap-2 text-xs sm:text-sm"
                         :class="needsThirdChoice ? 'sm:grid-cols-3' : needsSecondChoice ? 'sm:grid-cols-2' : 'grid-cols-1'"
                     >
-                        <p class="min-w-0 wrap-anywhere rounded-xl bg-lime-100 px-3 py-2.5 font-medium" :title="selectedFirstGame?.name ?? ''">
-                            <template v-if="selectedFirstGame">
+                        <p class="min-w-0 wrap-anywhere rounded-xl bg-lime-100 px-3 py-2.5 font-medium" :title="selectedFirstLabel ?? ''">
+                            <template v-if="selectedFirstLabel">
                                 {{ needsSecondChoice ? 'Primera opción' : 'Mi voto' }}
                                 ({{ preferencePointsLabel(1) }}):
-                                {{ selectedFirstGame.name }}
+                                {{ selectedFirstLabel }}
                             </template>
                             <template v-else>
                                 {{ needsSecondChoice ? 'Elige primera opción' : 'Elige un juego' }}
@@ -2038,11 +2033,11 @@ const myChoiceLabel = (candidateId: number): string | null => {
                         <p
                             v-if="needsSecondChoice"
                             class="min-w-0 wrap-anywhere rounded-xl bg-orange-100 px-3 py-2.5 font-medium"
-                            :title="selectedSecondGame?.name ?? ''"
+                            :title="selectedSecondLabel ?? ''"
                         >
-                            <template v-if="selectedSecondGame">
+                            <template v-if="selectedSecondLabel">
                                 Segunda opción ({{ preferencePointsLabel(2) }}):
-                                {{ selectedSecondGame.name }}
+                                {{ selectedSecondLabel }}
                             </template>
                             <template v-else>
                                 Elige segunda opción
@@ -2051,11 +2046,11 @@ const myChoiceLabel = (candidateId: number): string | null => {
                         <p
                             v-if="needsThirdChoice"
                             class="min-w-0 wrap-anywhere rounded-xl bg-sky-100 px-3 py-2.5 font-medium"
-                            :title="selectedThirdGame?.name ?? ''"
+                            :title="selectedThirdLabel ?? ''"
                         >
-                            <template v-if="selectedThirdGame">
+                            <template v-if="selectedThirdLabel">
                                 Tercera opción ({{ preferencePointsLabel(3) }}):
-                                {{ selectedThirdGame.name }}
+                                {{ selectedThirdLabel }}
                             </template>
                             <template v-else>
                                 Elige tercera opción

@@ -623,6 +623,7 @@ class PublicPollController extends Controller
         ]);
 
         $winnerId = null;
+        $isTied = false;
 
         if ($linked->status === 'closed') {
             $voteCounts = $this->voteCountsByCandidate($linked);
@@ -670,11 +671,14 @@ class PublicPollController extends Controller
                         )?->id;
                 }
             }
+
+            $isTied = $winnerId === null && ($leader['points'] ?? 0) > 0;
         }
 
         return [
             'name' => $linked->name,
             'status' => $linked->status,
+            'is_tied' => $isTied,
             'session_position' => $poll->parent_poll_id !== null ? 1 : 2,
             'candidates' => $linked->candidates
                 ->filter(fn ($candidate) => $candidate->game !== null)
