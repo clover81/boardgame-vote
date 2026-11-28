@@ -326,7 +326,8 @@ const selectedThirdGame = computed(() =>
 );
 
 const hasPreviousVote = computed(() => {
-    return (selectedParticipant.value?.votes.length ?? 0) >= requiredVoteCount.value;
+    return requiredVoteCount.value > 0
+        && (selectedParticipant.value?.votes.length ?? 0) >= requiredVoteCount.value;
 });
 
 /*
@@ -354,6 +355,10 @@ const requiredVoteCount = computed(
 );
 const needsSecondChoice = computed(() => requiredVoteCount.value >= 2);
 const needsThirdChoice = computed(() => requiredVoteCount.value === 3);
+
+const closedBeforeConfirmation = computed(() =>
+    props.poll.status === 'closed' && form.hasErrors
+);
 
 const preferencePointsLabel = (position: 1 | 2 | 3): string => {
     const points = props.poll.ranking_slots !== null
@@ -707,12 +712,17 @@ const secondPreferenceTieBreak = computed(() =>
     getSecondPreferenceTieBreak(props.results)
 );
 
-const winningGame = computed(() => {
-    const winner = props.results.find(result => result.is_winner);
-    return winner
-        ? props.poll.candidates.find(candidate => candidate.id === winner.candidate_id)?.game
-        : undefined;
-});
+const winningResult = computed(() => props.results.find(result => result.is_winner));
+
+const winningCandidate = computed(() =>
+    props.poll.candidates.find(candidate => candidate.id === sessionWinnerCandidateId.value)
+);
+const winningGame = computed(() => winningCandidate.value?.game);
+
+const resultUnit = (points: number): string =>
+    props.poll.single_choice || props.poll.ranking_slots === 1
+        ? (points === 1 ? 'voto' : 'votos')
+        : (points === 1 ? 'punto' : 'puntos');
 
 // Si no hay tutorial guardado, enlazamos a una búsqueda de YouTube,
 // identificada claramente como búsqueda, nunca como vídeo verificado.
@@ -856,10 +866,15 @@ const myChoiceLabel = (candidateId: number): string | null => {
                 ref="pageVoteError"
                 tabindex="-1"
                 class="mb-6"
+                :class="{ 'mx-auto max-w-3xl': closedBeforeConfirmation }"
             >
                 <AlertError
-                    title="No hemos podido guardar tu voto"
-                    :errors="Object.values(form.errors)"
+                    :title="closedBeforeConfirmation ? 'La votación se ha cerrado' : 'No hemos podido guardar tu voto'"
+                    :errors="closedBeforeConfirmation
+                        ? [hasPreviousVote
+                            ? 'Se mantiene el voto que ya habías confirmado.'
+                            : 'Tu voto no llegó a guardarse.']
+                        : Object.values(form.errors)"
                 />
             </div>
 
@@ -922,7 +937,7 @@ const myChoiceLabel = (candidateId: number): string | null => {
                     class="mt-5 mb-5"
                 >
                     <div
-                        v-if="poll.has_clear_winner"
+                        v-if="winningResult"
                         class="overflow-hidden rounded-2xl border border-lime-200 bg-[#F7FAED] p-4 text-zinc-900 shadow-sm sm:p-5"
                     >
                         <span
@@ -933,18 +948,24 @@ const myChoiceLabel = (candidateId: number): string | null => {
 
                         <div class="mt-4 flex min-w-0 items-start gap-4 sm:gap-5">
                             <img
-                                v-if="winningGame?.image_url && !brokenCoverIds.includes(results[0].candidate_id)"
+                                v-if="winningGame?.image_url && !brokenCoverIds.includes(winningResult.candidate_id)"
                                 :src="winningGame.image_url"
                                 :alt="`Portada de ${winningGame.name}`"
                                 loading="lazy"
                                 class="h-28 w-20 shrink-0 rounded-lg border border-zinc-200/70 object-contain shadow-sm sm:h-36 sm:w-28"
-                                @error="markCoverAsBroken(results[0].candidate_id)"
+                                @error="winningResult && markCoverAsBroken(winningResult.candidate_id)"
                             />
 
                             <div class="min-w-0 flex-1">
                                 <h3 class="break-words text-xl font-black leading-snug sm:text-2xl">
-                                    {{ results[0].game.name }}
+                                    {{ winningResult.game.name }}
                                 </h3>
+                                <p v-if="winningCandidate?.expansion" class="mt-1 wrap-anywhere text-sm font-semibold text-[#5200FF]">
+                                    Con expansión · {{ winningCandidate.expansion.name }}
+                                </p>
+                                <p class="mt-2 text-sm font-bold text-zinc-700">
+                                    {{ winningResult.points }} {{ resultUnit(winningResult.points) }}
+                                </p>
                                 <p
                                     v-if="secondPreferenceTieBreak"
                                     class="mt-2 text-sm font-bold text-lime-900"
@@ -1011,6 +1032,9 @@ const myChoiceLabel = (candidateId: number): string | null => {
                         </p>
                         <p class="mt-3 break-words text-xl font-black">
                             {{ finalTieBreakWinner.game_name }}
+                        </p>
+                        <p v-if="winningCandidate?.expansion" class="mt-1 wrap-anywhere text-sm font-semibold text-[#5200FF]">
+                            Con expansión · {{ winningCandidate.expansion.name }}
                         </p>
                         <p class="mt-2 text-sm">
                             <template v-if="finalTieBreakWinner.method === 'draw'">
@@ -1186,7 +1210,7 @@ const myChoiceLabel = (candidateId: number): string | null => {
                             <p
                                 class="text-xs text-zinc-500"
                             >
-                                {{ poll.single_choice || poll.ranking_slots === 1 ? (result.points === 1 ? 'voto' : 'votos') : (result.points === 1 ? 'punto' : 'puntos') }}
+                                {{ resultUnit(result.points) }}
                             </p>
                         </div>
                     </article>
