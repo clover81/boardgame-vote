@@ -542,12 +542,9 @@ const votePercentage = computed(() => {
     );
 });
 
-const canOpenPoll = computed(() => {
-    return (
-        props.poll.participants.length >= 2 &&
-        props.poll.candidates.length >= 1
-    );
-});
+const missingPlayers = computed(() => Math.max(0, 2 - props.poll.participants.length));
+const missingCandidate = computed(() => props.poll.candidates.length === 0);
+const canOpenPoll = computed(() => missingPlayers.value === 0 && !missingCandidate.value);
 
 /*
 |--------------------------------------------------------------------------
@@ -555,8 +552,12 @@ const canOpenPoll = computed(() => {
 |--------------------------------------------------------------------------
 */
 
+const openingPoll = ref(false);
+const participantLinksHeading = ref<HTMLElement | null>(null);
+const pollErrorAlert = ref<HTMLElement | null>(null);
+
 const openPoll = () => {
-    if (!canOpenPoll.value) {
+    if (openingPoll.value || !canOpenPoll.value) {
         return;
     }
 
@@ -565,6 +566,10 @@ const openPoll = () => {
         {},
         {
             preserveScroll: true,
+            onStart: () => { openingPoll.value = true; },
+            onSuccess: () => nextTick(() => participantLinksHeading.value?.focus()),
+            onError: () => nextTick(() => pollErrorAlert.value?.focus()),
+            onFinish: () => { openingPoll.value = false; },
         }
     );
 };
@@ -1026,27 +1031,28 @@ const modeLabel = (
                         <p
                             class="mt-2 text-sm leading-6 text-zinc-500 dark:text-zinc-400"
                         >
-                            Cuando la abras, tus amigos
-                            podrán acceder al enlace y
-                            votar.
+                            Abre la votación para poder compartir
+                            el enlace personal de cada jugador.
                         </p>
 
                         <button
                             type="button"
-                            :disabled="!canOpenPoll"
+                            :disabled="!canOpenPoll || openingPoll"
                             class="mt-5 w-full rounded-xl bg-[#5200FF] px-5 py-3 font-black text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
                             @click="openPoll"
                         >
-                            Abrir votación
+                            {{ openingPoll ? 'Abriendo…' : 'Abrir votación' }}
                         </button>
 
-                        <p
+                        <ul
                             v-if="!canOpenPoll"
-                            class="mt-3 text-sm font-semibold text-orange-600 dark:text-orange-300"
+                            class="mt-3 space-y-1 text-sm font-semibold text-orange-800 dark:text-orange-300"
                         >
-                            Necesitas al menos
-                            2 jugadores y 1 juego.
-                        </p>
+                            <li v-if="missingPlayers">
+                                {{ missingPlayers === 1 ? 'Falta 1 jugador.' : 'Faltan 2 jugadores.' }}
+                            </li>
+                            <li v-if="missingCandidate">Falta añadir un juego.</li>
+                        </ul>
                     </div>
 
                     <!-- ABIERTA -->
@@ -1130,9 +1136,9 @@ const modeLabel = (
                         <div
                             class="mt-5 rounded-2xl border border-zinc-200 p-4 dark:border-zinc-800"
                         >
-                            <p class="font-bold">
+                            <h3 ref="participantLinksHeading" tabindex="-1" class="scroll-mt-6 font-bold">
                                 Enlaces individuales para votar
-                            </p>
+                            </h3>
 
                             <p class="mt-1 text-sm text-zinc-500">
                                 Envía a cada jugador únicamente su enlace.
@@ -1142,10 +1148,10 @@ const modeLabel = (
                                 <div
                                     v-for="participant in poll.participants"
                                     :key="participant.id"
-                                    class="rounded-xl bg-zinc-50 p-3 dark:bg-zinc-900"
+                                    class="@container/vote-link rounded-xl bg-zinc-50 p-3 dark:bg-zinc-900"
                                 >
                                     <div class="flex flex-wrap items-center justify-between gap-2 font-semibold">
-                                        <span :class="['inline-flex items-center gap-1.5', playerNameColor(participant.display_name, participant.color)]"><MeepleIcon :class="['h-3.5 w-3.5 shrink-0', playerMeepleColor(participant.display_name, participant.color)]" />{{ participant.display_name }}</span>
+                                        <span :class="['inline-flex min-w-0 items-center gap-1.5 wrap-anywhere', playerNameColor(participant.display_name, participant.color)]"><MeepleIcon :class="['h-3.5 w-3.5 shrink-0', playerMeepleColor(participant.display_name, participant.color)]" />{{ participant.display_name }}</span>
                                         <span
                                             class="rounded-full px-2 py-1 text-xs font-semibold"
                                             :class="participant.has_voted
@@ -1156,10 +1162,10 @@ const modeLabel = (
                                         </span>
                                     </div>
 
-                                    <div v-if="participant.vote_token" class="mt-2 flex flex-wrap items-center gap-2">
+                                    <div v-if="participant.vote_token" class="mt-2 grid grid-cols-2 gap-2 @min-[28rem]/vote-link:grid-cols-3">
                                         <button
                                             type="button"
-                                            class="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-[#5200FF] px-3 text-sm font-semibold text-white hover:bg-[#4100cc] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] disabled:opacity-50"
+                                            class="col-span-2 inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-[#5200FF] px-3 text-center text-sm @min-[28rem]/vote-link:col-span-1 font-semibold text-white hover:bg-[#4100cc] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] disabled:opacity-50"
                                             :disabled="sharingParticipantLink"
                                             :aria-label="`Compartir enlace de ${participant.display_name}`"
                                             @click="shareParticipantLink(participant)"
@@ -1169,7 +1175,7 @@ const modeLabel = (
                                         </button>
                                         <button
                                             type="button"
-                                            class="min-h-11 rounded-xl bg-violet-100 px-3 text-sm font-semibold text-[#5200FF] hover:bg-violet-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] dark:bg-violet-950 dark:text-violet-200"
+                                            class="min-h-11 rounded-xl bg-violet-100 px-2 text-center text-sm font-semibold text-[#5200FF] hover:bg-violet-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] dark:bg-violet-950 dark:text-violet-200"
                                             :aria-label="copiedParticipantId === participant.id ? `Copiado: enlace de ${participant.display_name}` : `Copiar enlace de ${participant.display_name}`"
                                             @click="copyParticipantLink(participant)"
                                         >
@@ -1179,7 +1185,7 @@ const modeLabel = (
                                             :href="participantVotePath(participant.vote_token)"
                                             target="_blank"
                                             rel="noopener noreferrer"
-                                            class="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-[#5200FF] hover:underline dark:text-[#CCFF00]"
+                                            class="inline-flex min-h-11 items-center justify-center rounded-xl px-2 text-center text-sm font-semibold text-[#5200FF] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] dark:text-[#CCFF00]"
                                             :aria-label="`Abrir enlace de ${participant.display_name} (nueva pestaña)`"
                                         >
                                             Abrir enlace
@@ -1250,6 +1256,9 @@ const modeLabel = (
 
             <div
                 v-if="pollError"
+                ref="pollErrorAlert"
+                role="alert"
+                tabindex="-1"
                 class="mt-5 rounded-2xl border border-red-200 bg-red-50 p-4 text-red-700 dark:border-red-900 dark:bg-red-950/20 dark:text-red-300"
             >
                 <p class="font-bold">
