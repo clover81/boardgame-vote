@@ -54,8 +54,10 @@ test('elegir dos juegos abre la configuración del segundo', function () {
 
     $this->get(route('polls.create', [
         'parent_poll_id' => $first->id,
+        'game_id' => $this->games->first()->id,
     ]))->assertOk()->assertInertia(fn (Assert $page) => $page
         ->component('polls/create')
+        ->where('initialCandidateId', null)
         ->where('parentPoll.id', $first->id)
         ->where('parentPoll.name', $first->name)
         ->where(

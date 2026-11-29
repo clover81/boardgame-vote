@@ -1,0 +1,54 @@
+<?php
+
+namespace App\Support;
+
+use App\Models\Poll;
+use App\Models\Vote;
+use Illuminate\Support\Collection;
+
+final class PollDecision
+{
+    public static function voteCounts(array $candidateIds): Collection
+    {
+        return Vote::query()
+            ->whereIntegerInRaw('poll_candidate_id', $candidateIds)
+            ->select('poll_candidate_id')
+            ->selectRaw('SUM(CASE WHEN position = 1 THEN 1 ELSE 0 END) AS first_votes')
+            ->selectRaw('SUM(CASE WHEN position = 2 THEN 1 ELSE 0 END) AS second_votes')
+            ->selectRaw('SUM(CASE WHEN position = 3 THEN 1 ELSE 0 END) AS third_votes')
+            ->groupBy('poll_candidate_id')
+            ->get()
+            ->keyBy('poll_candidate_id');
+    }
+
+    /** @return array{winner_id: int|null, is_tied: bool} */
+    public static function resolve(Poll $poll, Collection $voteCounts): array
+    {
+        $scores = $poll->candidates->map(function ($candidate) use ($poll, $voteCounts) {
+            $counts = $voteCounts->get($candidate->id);
+            $first = (int) ($counts?->first_votes ?? 0);
+            $second = (int) ($counts?->second_votes ?? 0);
+            $third = (int) ($counts?->third_votes ?? 0);
+
+            return [
+                'id' => $candidate->id,
+                'score' => [$poll->votePoints($first, $second, $third), $first, $second],
+            ];
+        })->sortByDesc('score')->values();
+
+        $leader = $scores->first();
+        $hasVotes = ($leader['score'][0] ?? 0) > 0;
+        $winnerId = $hasVotes && $leader['score'] !== ($scores->get(1)['score'] ?? null)
+            ? (int) $leader['id']
+            : null;
+
+        if ($hasVotes && $winnerId === null && $poll->tie_break_for_poll_id === null) {
+            $gameId = PollTieBreakOutcome::forOriginal($poll)['winner']['game_id'] ?? null;
+            if ($gameId !== null) {
+                $winnerId = $poll->candidates->firstWhere('game_id', $gameId)?->id;
+            }
+        }
+
+        return ['winner_id' => $winnerId, 'is_tied' => $winnerId === null && $hasVotes];
+    }
+}

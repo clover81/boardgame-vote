@@ -4,6 +4,7 @@ use App\Models\Game;
 use App\Models\GameCollection;
 use App\Models\Play;
 use App\Models\Player;
+use App\Models\Poll;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -74,6 +75,18 @@ test('poll creation exposes only active games from owned collections and owned g
             ->where('players.0.name', 'A jugador')
             ->where('players.1.name', 'Z jugador')
         );
+
+    foreach ([
+        [$ownedGame->id, $ownedGame->id],
+        [$inactiveGame->id, null],
+        [$foreignGame->id, null],
+    ] as [$requestedId, $expectedId]) {
+        $this->get(route('polls.create', ['game_id' => $requestedId]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->where('initialCandidateId', $expectedId));
+    }
+
+    expect(Poll::count())->toBe(0);
 });
 
 test('an account without collections receives no games and can still select its own active players', function () {

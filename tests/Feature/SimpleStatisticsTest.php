@@ -3,6 +3,7 @@
 use App\Models\Game;
 use App\Models\GameCollection;
 use App\Models\Play;
+use App\Models\Poll;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -51,8 +52,7 @@ test('las estadisticas cuentan partidas propias y juegos de colecciones propias 
         ->where('mostPlayed.0.id', $played->id)
         ->where('mostPlayed.0.times_played', 2)
         ->where('mostPlayed.0.last_played_at', '2026-11-03')
-        ->has('withoutPlays', 1)
-        ->where('withoutPlays.0.id', $withoutPlay->id)
+        ->where('unpickedGames', [])
     );
 });
 
@@ -76,7 +76,7 @@ test('un usuario sin coleccion no ve datos de otros', function () {
                 'games_without_plays' => 0,
             ])
             ->where('mostPlayed', [])
-            ->where('withoutPlays', [])
+            ->where('unpickedGames', [])
         );
 });
 
@@ -90,4 +90,54 @@ test('rutas antiguas de estadisticas redirigen al resumen actual', function () {
     foreach (['/statistics/decisions', '/statistics/games'] as $oldUrl) {
         $this->get($oldUrl)->assertRedirect('/statistics');
     }
+});
+
+test('propone candidatos propios sin victoria ni partidas y cuenta sus votaciones resueltas', function () {
+    $this->withoutVite();
+    $user = User::factory()->create();
+    $other = User::factory()->create();
+    $collection = GameCollection::create(['created_by' => $user->id, 'name' => 'Colección']);
+    $games = collect(['Para repetir', 'Ganó alguna vez', 'Jugado', 'Aún empatado', 'Sin votos', 'Solo ajeno', 'Desempate ganador', 'Desempate perdedor', 'Abierta'])
+        ->map(fn ($name) => Game::create(['name' => $name, 'min_players' => 2, 'max_players' => 4, 'game_mode' => 'competitive']));
+    $collection->games()->attach($games->pluck('id')->all());
+
+    $newPoll = function ($owner, string $token, array $choices, array $votes, array $attributes = []) {
+        $poll = Poll::create($attributes + [
+            'created_by' => $owner->id, 'token' => $token, 'name' => $token, 'status' => 'closed', 'single_choice' => true,
+        ]);
+        foreach ($choices as $index => $game) {
+            $candidate = $poll->candidates()->create(['game_id' => $game->id]);
+            for ($i = 0; $i < ($votes[$index] ?? 0); $i++) {
+                $participant = $poll->participants()->create(['display_name' => "Jugador {$index}-{$i}"]);
+                $participant->votes()->create([
+                    'poll_id' => $poll->id, 'poll_candidate_id' => $candidate->id, 'position' => 1,
+                ]);
+            }
+        }
+
+        return $poll;
+    };
+
+    $newPoll($user, 'PRIMERA', [$games[0], $games[1], $games[2]], [0, 2, 0]);
+    $last = $newPoll($user, 'SEGUNDA', [$games[2], $games[0], $games[1]], [2, 0, 0]);
+    $newPoll($user, 'EMPATE', [$games[1], $games[3]], [1, 1]);
+    $newPoll($user, 'SIN-VOTOS', [$games[1], $games[4]], []);
+    $newPoll($other, 'AJENA', [$games[5], $games[1]], [0, 1]);
+    $newPoll($user, 'ABIERTA', [$games[1], $games[8]], [2, 0], ['status' => 'open']);
+
+    $original = $newPoll($user, 'EMPATE-ORIGINAL', [$games[6], $games[7]], [1, 1]);
+    $newPoll($user, 'SEGUNDA-RONDA', [$games[6], $games[7]], [1, 1], ['tie_break_for_poll_id' => $original->id]);
+    $original->update(['tie_break_draw_winner_game_id' => $games[6]->id]);
+    Play::create(['created_by' => $user->id, 'game_id' => $games[2]->id, 'played_at' => '2026-11-29']);
+
+    $this->actingAs($user)->get(route('statistics.index'))->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('unpickedGames', 2)
+            ->where('unpickedGames.0.id', $games[7]->id)
+            ->where('unpickedGames.0.last_poll_id', $original->id)
+            ->where('unpickedGames.0.poll_count', 1)
+            ->where('unpickedGames.1.id', $games[0]->id)
+            ->where('unpickedGames.1.last_poll_id', $last->id)
+            ->where('unpickedGames.1.poll_count', 2)
+            ->where('mostPlayed.0.id', $games[2]->id));
 });

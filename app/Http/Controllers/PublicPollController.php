@@ -4,11 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\Play;
 use App\Models\Poll;
-use App\Models\Vote;
+use App\Support\PollDecision;
 use App\Notifications\PollVoteReceived;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -92,7 +91,7 @@ class PublicPollController extends Controller
             ->groupBy('game_id')
             ->map(fn ($counts) => $counts->keyBy('player_id'));
 
-        $voteCounts = $poll->status === 'closed' ? $this->voteCountsByCandidate($poll) : collect();
+        $voteCounts = $poll->status === 'closed' ? PollDecision::voteCounts($poll->candidates->modelKeys()) : collect();
 
         /*
         |--------------------------------------------------------------------------
@@ -586,19 +585,6 @@ class PublicPollController extends Controller
     */
 
 
-    private function voteCountsByCandidate(Poll $poll): Collection
-    {
-        return Vote::query()
-            ->whereIn('poll_candidate_id', $poll->candidates->modelKeys())
-            ->select('poll_candidate_id')
-            ->selectRaw('SUM(CASE WHEN position = 1 THEN 1 ELSE 0 END) AS first_votes')
-            ->selectRaw('SUM(CASE WHEN position = 2 THEN 1 ELSE 0 END) AS second_votes')
-            ->selectRaw('SUM(CASE WHEN position = 3 THEN 1 ELSE 0 END) AS third_votes')
-            ->groupBy('poll_candidate_id')
-            ->get()
-            ->keyBy('poll_candidate_id');
-    }
-
     /**
      * Juegos consultables de la otra votación de la sesión.
      * No incluye enlaces personales ni votos individuales.
@@ -622,63 +608,15 @@ class PublicPollController extends Controller
             'candidates.expansion',
         ]);
 
-        $winnerId = null;
-        $isTied = false;
-
-        if ($linked->status === 'closed') {
-            $voteCounts = $this->voteCountsByCandidate($linked);
-
-            $scores = $linked->candidates->map(function ($candidate) use ($linked, $voteCounts) {
-                $counts = $voteCounts->get($candidate->id);
-                $first = (int) ($counts?->first_votes ?? 0);
-                $second = (int) ($counts?->second_votes ?? 0);
-                $third = (int) ($counts?->third_votes ?? 0);
-
-                return [
-                    'id' => $candidate->id,
-                    'first' => $first,
-                    'second' => $second,
-                    'points' => $linked->votePoints($first, $second, $third),
-                ];
-            })->sort(function ($a, $b) {
-                return ($b['points'] <=> $a['points'])
-                    ?: ($b['first'] <=> $a['first'])
-                    ?: ($b['second'] <=> $a['second']);
-            })->values();
-
-            $leader = $scores->first();
-
-            if ($leader && $leader['points'] > 0) {
-                $ties = $scores->filter(fn ($score) =>
-                    $score['points'] === $leader['points']
-                    && $score['first'] === $leader['first']
-                    && $score['second'] === $leader['second']
-                )->count();
-
-                if ($ties === 1) {
-                    $winnerId = $leader['id'];
-                }
-            }
-            // Si la votación original terminó empatada, consultar
-            // el ganador definitivo de su ronda de desempate.
-            if ($winnerId === null && $linked->tie_break_for_poll_id === null) {
-                $resolvedGameId = \App\Support\PollTieBreakOutcome::forOriginal($linked)['winner']['game_id'] ?? null;
-
-                if ($resolvedGameId !== null) {
-                    $winnerId = $linked->candidates
-                        ->first(fn ($candidate) =>
-                            (int) $candidate->game_id === (int) $resolvedGameId
-                        )?->id;
-                }
-            }
-
-            $isTied = $winnerId === null && ($leader['points'] ?? 0) > 0;
-        }
+        $decision = $linked->status === 'closed'
+            ? PollDecision::resolve($linked, PollDecision::voteCounts($linked->candidates->modelKeys()))
+            : ['winner_id' => null, 'is_tied' => false];
+        $winnerId = $decision['winner_id'];
 
         return [
             'name' => $linked->name,
             'status' => $linked->status,
-            'is_tied' => $isTied,
+            'is_tied' => $decision['is_tied'],
             'session_position' => $poll->parent_poll_id !== null ? 1 : 2,
             'candidates' => $linked->candidates
                 ->filter(fn ($candidate) => $candidate->game !== null)

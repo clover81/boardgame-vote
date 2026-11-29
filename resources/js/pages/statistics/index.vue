@@ -12,6 +12,11 @@ interface GameSummary {
     last_played_at: string | null;
 }
 
+interface UnpickedGame extends GameSummary {
+    last_poll_id: number;
+    poll_count: number;
+}
+
 interface Summary {
     total_plays: number;
     games_count: number;
@@ -22,7 +27,7 @@ interface Summary {
 const props = defineProps<{
     summary: Summary;
     mostPlayed: GameSummary[];
-    withoutPlays: GameSummary[];
+    unpickedGames: UnpickedGame[];
 }>();
 
 const brokenCoverIds = ref<number[]>([]);
@@ -97,24 +102,35 @@ const counters = [
                 <section class="min-w-0 rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-950 sm:p-6">
                     <div class="flex flex-wrap items-center justify-between gap-3">
                         <div>
-                            <h2 class="text-xl font-black">Juegos sin partidas registradas</h2>
-                            <p class="mt-1 text-sm text-zinc-500 dark:text-zinc-400">Para recuperar títulos que todavía no aparecen en tu historial.</p>
+                            <h2 class="text-xl font-black">Juegos por volver a proponer</h2>
+                            <p class="mt-1 text-sm text-zinc-500 dark:text-zinc-400">Candidatos de votaciones resueltas que nunca han ganado y siguen sin partidas registradas.</p>
                         </div>
-                        <Link href="/games" class="text-sm font-bold text-[#5200FF] hover:underline dark:text-[#CCFF00]">Ver colección</Link>
+                        <Link href="/polls/create?back=%2Fstatistics" class="text-sm font-bold text-[#5200FF] hover:underline dark:text-[#CCFF00]">Nueva votación</Link>
                     </div>
-                    <ul v-if="withoutPlays.length" class="mt-5 space-y-2">
-                        <li v-for="game in withoutPlays" :key="game.id" class="flex items-center gap-3 rounded-xl bg-zinc-50 p-2.5 dark:bg-zinc-900">
+                    <ul v-if="unpickedGames.length" class="mt-5 space-y-2">
+                        <li v-for="game in unpickedGames" :key="game.id" class="flex items-center gap-3 rounded-xl bg-zinc-50 p-2.5 dark:bg-zinc-900">
                             <div class="flex h-12 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-zinc-100 dark:bg-zinc-800">
                                 <img v-if="game.image_url && !brokenCoverIds.includes(game.id)" :src="game.image_url" :alt="`Portada de ${game.name}`" loading="lazy" class="h-full w-full object-contain" @error="markCoverBroken(game.id)" />
                                 <span v-else aria-hidden="true">🎲</span>
                             </div>
-                            <Link :href="`/games/${game.id}?from=statistics`" class="min-w-0 flex-1 font-bold text-zinc-900 hover:text-[#5200FF] dark:text-zinc-100">{{ game.name }}</Link>
+                            <div class="min-w-0 flex-1">
+                                <Link :href="`/games/${game.id}?from=statistics`" class="font-bold wrap-anywhere text-zinc-900 hover:text-[#5200FF] dark:text-zinc-100">{{ game.name }}</Link>
+                                <p class="mt-0.5 text-xs text-zinc-600 dark:text-zinc-400">
+                                    {{ game.poll_count }} {{ game.poll_count === 1 ? 'vez' : 'veces' }} como candidato
+                                    <span aria-hidden="true"> · </span>
+                                    <Link :href="`/polls/${game.last_poll_id}`" class="font-semibold text-[#5200FF] hover:underline dark:text-[#CCFF00]" :aria-label="`Ver última votación de ${game.name}`">Ver votación</Link>
+                                </p>
+                                <Link
+                                    :href="`/polls/create?game_id=${game.id}&back=%2Fstatistics`"
+                                    :aria-label="`Volver a proponer ${game.name}`"
+                                    class="inline-flex min-h-11 items-center text-sm font-bold text-[#5200FF] hover:underline dark:text-[#CCFF00]"
+                                >
+                                    Volver a proponer
+                                </Link>
+                            </div>
                         </li>
                     </ul>
-                    <p v-else class="mt-5 rounded-xl bg-zinc-50 p-4 text-sm text-zinc-500 dark:bg-zinc-900 dark:text-zinc-400">{{ summary.games_count === 0
-                        ? 'Tu colección no tiene juegos activos.'
-                        : 'Todos los juegos activos de tu colección tienen alguna partida registrada.' }}</p>
-                    <p v-if="summary.games_without_plays > withoutPlays.length" class="mt-3 text-xs text-zinc-500 dark:text-zinc-400">Mostrando {{ withoutPlays.length }} de {{ summary.games_without_plays }} juegos sin partidas.</p>
+                    <p v-else class="mt-5 rounded-xl bg-zinc-50 p-4 text-sm text-zinc-500 dark:bg-zinc-900 dark:text-zinc-400">Todavía no hay juegos pendientes de volver a proponer.</p>
                 </section>
             </div>
         </div>

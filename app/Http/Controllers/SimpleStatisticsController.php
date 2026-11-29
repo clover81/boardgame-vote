@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Game;
 use App\Models\Play;
+use App\Models\Poll;
+use App\Support\PollDecision;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -60,7 +62,55 @@ class SimpleStatisticsController extends Controller
                 'games_without_plays' => $notRecordedGames->count(),
             ],
             'mostPlayed' => $mostPlayed,
-            'withoutPlays' => $notRecordedGames->take(10)->values(),
+            'unpickedGames' => $this->unpickedGames($userId, $notRecordedGames->keyBy('id')->all()),
         ]);
+    }
+
+    private function unpickedGames(int $userId, array $availableGames): array
+    {
+        if ($availableGames === []) {
+            return [];
+        }
+
+        $polls = Poll::query()
+            ->where('created_by', $userId)
+            ->where('status', 'closed')
+            ->whereNull('tie_break_for_poll_id')
+            ->with('candidates:id,poll_id,game_id')
+            ->latest('id')
+            ->get(['id', 'status', 'single_choice', 'ranking_slots', 'tie_break_for_poll_id', 'tie_break_draw_winner_game_id']);
+
+        $counts = PollDecision::voteCounts($polls->flatMap(
+            fn (Poll $poll) => $poll->candidates->modelKeys()
+        )->all());
+        $winners = [];
+        $suggestions = [];
+
+        foreach ($polls as $poll) {
+            $winnerId = PollDecision::resolve($poll, $counts)['winner_id'];
+            if ($winnerId === null) {
+                continue;
+            }
+
+            foreach ($poll->candidates as $candidate) {
+                $gameId = $candidate->game_id;
+                if ($candidate->id === $winnerId) {
+                    $winners[$gameId] = true;
+                    continue;
+                }
+                if (! isset($availableGames[$gameId])) {
+                    continue;
+                }
+
+                $suggestions[$gameId] ??= [
+                    ...$availableGames[$gameId],
+                    'last_poll_id' => $poll->id,
+                    'poll_count' => 0,
+                ];
+                $suggestions[$gameId]['poll_count']++;
+            }
+        }
+
+        return array_values(array_diff_key($suggestions, $winners));
     }
 }

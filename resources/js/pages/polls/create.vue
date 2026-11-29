@@ -71,7 +71,7 @@ const page = usePage();
 const returnUrl = computed(() => {
     const back = new URLSearchParams(page.url.split('?')[1]).get('back');
 
-    if (back === '/games' || back?.startsWith('/games?') || back?.startsWith('/polls?')) {
+    if (back === '/statistics' || back === '/games' || back?.startsWith('/games?') || back?.startsWith('/polls?')) {
         return back;
     }
 
@@ -86,6 +86,8 @@ const props = defineProps<{
     games: Game[];
 
     submissionKey: string;
+
+    initialCandidateId: number | null;
 
     parentPoll?: {
         id: number;
@@ -104,18 +106,36 @@ const markCoverAsBroken = (gameId: number) => {
     }
 };
 
-const defaultCollectionIds = props.parentPoll
-    ? props.parentPoll.collection_ids.filter(id =>
-        props.collections.some(collection => collection.id === id)
-    )
-    : props.collections.filter(collection => collection.is_default)
-        .map(collection => collection.id);
+const initialCandidate = computed(() =>
+    props.games.find(game => game.id === props.initialCandidateId)
+);
 
-const defaultPlayerIds = props.parentPoll
-    ? props.parentPoll.player_ids.filter(id =>
-        props.players.some(player => player.id === id)
-    )
-    : [];
+const defaultCollectionIds = computed(() => {
+    if (props.parentPoll) {
+        return props.parentPoll.collection_ids.filter(id =>
+            props.collections.some(collection => collection.id === id)
+        );
+    }
+
+    const ids = props.collections.filter(collection => collection.is_default)
+        .map(collection => collection.id);
+    const candidate = initialCandidate.value;
+    if (candidate && !candidate.collection_ids.some(id => ids.includes(id))) {
+        const collection = props.collections.find(item => candidate.collection_ids.includes(item.id));
+        if (collection) ids.push(collection.id);
+    }
+
+    return ids;
+});
+
+const defaultPlayerIds = computed(() => props.parentPoll
+    ? props.parentPoll.player_ids.filter(id => props.players.some(player => player.id === id))
+    : []
+);
+
+const defaultCandidateIds = computed(() =>
+    initialCandidate.value ? [initialCandidate.value.id] : []
+);
 
 const form = useForm({
     name: props.parentPoll
@@ -127,13 +147,13 @@ const form = useForm({
     parent_poll_id: props.parentPoll?.id ?? null,
 
     collection_ids:
-        defaultCollectionIds,
+        [...defaultCollectionIds.value],
 
     player_ids:
-        [...defaultPlayerIds] as number[],
+        [...defaultPlayerIds.value],
 
     candidate_ids:
-        [] as number[],
+        [...defaultCandidateIds.value],
 
     candidate_notes:
         {} as Record<string, string>,
@@ -159,7 +179,7 @@ const form = useForm({
 // Si Inertia reutiliza el componente al cambiar de juego,
 // reconstruir las selecciones propias de esa votación.
 watch(
-    () => props.parentPoll?.id ?? null,
+    [() => props.parentPoll?.id, () => props.initialCandidateId],
     () => {
         const parent = props.parentPoll;
 
@@ -172,22 +192,9 @@ watch(
         form.ranking_slots = null;
         form.submission_key = props.submissionKey;
 
-        form.collection_ids = parent
-            ? parent.collection_ids.filter(id =>
-                props.collections.some(collection => collection.id === id)
-            )
-            : props.collections
-                .filter(collection => collection.is_default)
-                .map(collection => collection.id);
-
-        form.player_ids = parent
-            ? parent.player_ids.filter(id =>
-                props.players.some(player => player.id === id)
-            )
-            : [];
-
-        // Nunca heredar candidatos, notas ni expansiones.
-        form.candidate_ids = [];
+        form.collection_ids = [...defaultCollectionIds.value];
+        form.player_ids = [...defaultPlayerIds.value];
+        form.candidate_ids = [...defaultCandidateIds.value];
         form.candidate_notes = {};
         form.candidate_expansion_ids = {};
         form.clearErrors();
@@ -1139,7 +1146,7 @@ const submit = () => {
                 :href="parentPoll ? `/polls/${parentPoll.id}` : returnUrl"
                 class="text-sm font-semibold text-[#5200FF] hover:underline dark:text-[#CCFF00]"
             >
-                {{ parentPoll ? '← Volver al primer juego' : returnUrl.startsWith('/games') ? '← Volver a la colección' : '← Volver a votaciones' }}
+                {{ parentPoll ? '← Volver al primer juego' : returnUrl === '/statistics' ? '← Volver a estadísticas' : returnUrl.startsWith('/games') ? '← Volver a la colección' : '← Volver a votaciones' }}
             </Link>
 
             <!-- CABECERA -->
@@ -1155,6 +1162,12 @@ const submit = () => {
                     {{ parentPoll
                         ? 'Puedes cambiar jugadores, colecciones y juegos. Los votos y resultados serán independientes.'
                         : 'Elige si vais a jugar uno o dos juegos y prepara los participantes y candidatos.' }}
+                </p>
+                <p
+                    v-if="initialCandidate && form.candidate_ids.includes(initialCandidate.id)"
+                    class="mt-3 text-sm font-semibold wrap-anywhere text-violet-800 dark:text-violet-200"
+                >
+                    Candidato seleccionado: {{ initialCandidate.name }}
                 </p>
             </div>
 
