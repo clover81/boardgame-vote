@@ -17,6 +17,8 @@ import {
 } from '@inertiajs/vue3';
 
 import AppLayout from '@/layouts/AppLayout.vue';
+import PlayTeamResultBadge from '@/components/PlayTeamResultBadge.vue';
+import type { TeamResult } from '@/lib/play-results';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 import {
     Dialog,
@@ -119,6 +121,7 @@ interface RegisteredPlayPlayer {
 interface RegisteredPlay {
     id: number;
     played_at: string;
+    team_result: TeamResult | null;
     game: {
         id: number;
         name: string;
@@ -1989,8 +1992,11 @@ const modeLabel = (
                                 }}
                             </p>
 
+                            <div v-if="play.team_result" class="mt-2">
+                                <PlayTeamResultBadge :result="play.team_result" />
+                            </div>
                             <p
-                                v-if="play.players.some(player => player.is_winner)"
+                                v-else-if="play.players.some(player => player.is_winner)"
                                 class="mt-2 inline-flex flex-wrap items-center gap-1.5 text-sm font-semibold text-amber-700 dark:text-amber-300"
                             >
                                 <Trophy class="h-4 w-4 shrink-0" aria-hidden="true" />

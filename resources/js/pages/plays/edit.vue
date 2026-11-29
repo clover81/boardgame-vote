@@ -19,6 +19,8 @@ import {
 import AppLayout from '@/layouts/AppLayout.vue';
 import AlertError from '@/components/AlertError.vue';
 import PlayWinnersPicker from '@/components/PlayWinnersPicker.vue';
+import PlayTeamResultPicker from '@/components/PlayTeamResultPicker.vue';
+import type { TeamResult } from '@/lib/play-results';
 import InputError from '@/components/InputError.vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 
@@ -30,6 +32,7 @@ interface Expansion {
 interface Game {
     id: number;
     name: string;
+    uses_team_result: boolean;
     image_url: string | null;
     expansions: Expansion[];
 }
@@ -52,6 +55,7 @@ interface Play {
 
     player_ids: number[];
     winner_player_ids: number[];
+    team_result: TeamResult | null;
 }
 
 const props = defineProps<{
@@ -84,6 +88,8 @@ const form = useForm({
     winner_player_ids:
         [...props.play.winner_player_ids],
 
+    team_result: props.play.team_result,
+
     notes:
         props.play.notes ?? '',
 });
@@ -102,6 +108,11 @@ const selectedGame = computed(
                 form.game_id
         ) ?? null
 );
+
+const usesTeamResult = computed(() => Boolean(
+    selectedGame.value?.uses_team_result ||
+    (form.game_id === props.play.game_id && props.play.team_result !== null)
+));
 
 const availableExpansions =
     computed(() => {
@@ -201,6 +212,7 @@ watch(
         ) {
             form.expansion_id =
                 null;
+            form.team_result = newGameId === props.play.game_id ? props.play.team_result : null;
         }
 
         initialGameId =
@@ -247,7 +259,9 @@ const submit = () => {
         query.set('back', props.gameReturn);
     }
 
-    form.put(query.size ? `${url}?${query}` : url, {
+    form.transform(({ winner_player_ids, team_result, ...data }) => (
+        usesTeamResult.value ? { ...data, team_result } : { ...data, winner_player_ids }
+    )).put(query.size ? `${url}?${query}` : url, {
         preserveScroll: 'errors',
         onError: async () => {
             await nextTick();
@@ -569,13 +583,15 @@ const submit = () => {
                     <InputError :message="form.errors.player_ids" />
                 </section>
 
+                <PlayTeamResultPicker v-if="usesTeamResult" v-model="form.team_result" />
                 <PlayWinnersPicker
+                    v-else
                     v-model="form.winner_player_ids"
                     :players="players"
                     :participant-ids="form.player_ids"
                 />
 
-                <InputError :message="form.errors.winner_player_ids" />
+                <InputError :message="form.errors.winner_player_ids || form.errors.team_result" />
 
                 <!-- NOTAS -->
 

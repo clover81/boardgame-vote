@@ -77,6 +77,15 @@ class Game extends Model
         'is_active',
     ];
 
+    public function usesTeamResult(): bool
+    {
+        $modes = $this->game_modes ?: [$this->game_mode];
+
+        return in_array('cooperative', $modes, true)
+            && ! in_array('competitive', $modes, true)
+            && ! in_array('semi_cooperative', $modes, true);
+    }
+
     /** @return HasMany<Expansion, $this> */
     public function expansions(): HasMany
     {

@@ -51,7 +51,7 @@ class GameController extends Controller
             ->with(['players:id,name', 'expansion:id,name'])
             ->orderByDesc('played_at')
             ->orderByDesc('id')
-            ->get(['id', 'played_at', 'notes', 'expansion_id']);
+            ->get(['id', 'played_at', 'notes', 'expansion_id', 'team_result']);
 
         return Inertia::render(
             'games/show',
@@ -212,6 +212,8 @@ class GameController extends Controller
 
                                     'notes' =>
                                     $play->notes,
+
+                                    'team_result' => $play->team_result,
 
                                     'expansion' =>
                                     $play

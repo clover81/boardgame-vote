@@ -40,7 +40,7 @@ class PlayController extends Controller
             ])
             ->orderByDesc('played_at')
             ->orderByDesc('id')
-            ->get(['id', 'game_id', 'expansion_id', 'poll_id', 'played_at', 'notes']);
+            ->get(['id', 'game_id', 'expansion_id', 'poll_id', 'played_at', 'notes', 'team_result']);
 
         $uniqueGames = $plays
             ->pluck('game_id')
@@ -69,6 +69,8 @@ class PlayController extends Controller
 
                         'notes' =>
                         $play->notes,
+
+                        'team_result' => $play->team_result,
 
                         'poll' => $play->poll?->only(['id', 'name']),
 
@@ -165,6 +167,8 @@ class PlayController extends Controller
 
                         'image_url' =>
                         $game->image_url,
+
+                        'uses_team_result' => $game->usesTeamResult(),
 
                         'expansions' =>
                         $game
@@ -428,6 +432,7 @@ class PlayController extends Controller
                     'id' => $game->id,
                     'name' => $game->name,
                     'image_url' => $game->image_url,
+                    'uses_team_result' => $game->usesTeamResult(),
                     'planned_expansion_id' => $candidate?->expansion?->is_active
                         ? $candidate->expansion_id
                         : null,
@@ -549,6 +554,8 @@ class PlayController extends Controller
                     'exists:players,id',
                 ],
 
+                'team_results' => ['sometimes', 'array'],
+                'team_results.*' => ['nullable', 'in:won,lost'],
                 'winner_player_ids' => ['sometimes', 'array'],
                 'winner_player_ids.*' => ['array'],
                 'winner_player_ids.*.*' => [
@@ -578,7 +585,7 @@ class PlayController extends Controller
          * Todos los juegos deben pertenecer a alguna
          * colección del usuario.
          */
-        $ownedGameCount =
+        $ownedGames =
             Game::query()
                 ->whereKey(
                     $gameIds->all()
@@ -591,9 +598,10 @@ class PlayController extends Controller
                             $userId
                         )
                 )
-                ->count();
+                ->get(['id', 'game_mode', 'game_modes'])
+                ->keyBy('id');
 
-        if ($ownedGameCount !== $gameIds->count()) {
+        if ($ownedGames->count() !== $gameIds->count()) {
             throw ValidationException::withMessages([
                 'game_ids' =>
                     'El juego seleccionado no pertenece a tu colección.',
@@ -634,6 +642,19 @@ class PlayController extends Controller
             ]);
         }
 
+        $teamResults = [];
+
+        foreach ($validated['team_results'] ?? [] as $gameId => $teamResult) {
+            if (! ctype_digit((string) $gameId) || ! $gameIds->containsStrict((int) $gameId)
+                || ($teamResult !== null && ! $ownedGames->get((int) $gameId)->usesTeamResult())) {
+                throw ValidationException::withMessages([
+                    'team_results' => 'El resultado del equipo debe corresponder a un juego cooperativo seleccionado.',
+                ]);
+            }
+
+            $teamResults[(int) $gameId] = $teamResult;
+        }
+
         // Los ganadores deben ser participantes de la partida.
         // Cada juego puede tener ganadores distintos.
         $winnerGroups = [];
@@ -646,6 +667,12 @@ class PlayController extends Controller
                 throw ValidationException::withMessages([
                     'winner_player_ids' =>
                         'Los ganadores deben corresponder a un juego seleccionado.',
+                ]);
+            }
+
+            if ($winners !== [] && $ownedGames->get((int) $gameId)->usesTeamResult()) {
+                throw ValidationException::withMessages([
+                    'winner_player_ids' => 'En las partidas cooperativas se registra el resultado del equipo.',
                 ]);
             }
 
@@ -681,7 +708,8 @@ class PlayController extends Controller
             $pollId,
             $validated,
             $playerIds,
-            $winnerGroups
+            $winnerGroups,
+            $teamResults
         ): bool {
             if ($pollId) {
                 $poll = Poll::query()
@@ -734,6 +762,7 @@ class PlayController extends Controller
                     'poll_id' => $pollId,
                     'played_at' => $validated['played_at'],
                     'notes' => $validated['notes'] ?? null,
+                    'team_result' => $teamResults[$gameId] ?? null,
                 ]);
 
                 $play->players()->sync(
@@ -846,7 +875,7 @@ class PlayController extends Controller
     private function registrationGames(int $userId): Builder
     {
         return Game::query()
-            ->select(['id', 'name', 'image_url'])
+            ->select(['id', 'name', 'image_url', 'game_mode', 'game_modes'])
             ->where('is_active', true)
             ->whereHas('collections', fn ($query) => $query
                 ->where('game_collections.created_by', $userId))
@@ -908,6 +937,8 @@ class PlayController extends Controller
                         'image_url' =>
                         $game->image_url,
 
+                        'uses_team_result' => $game->usesTeamResult(),
+
                         'expansions' =>
                         $game->expansions
                             ->map(
@@ -961,6 +992,8 @@ class PlayController extends Controller
 
                     'notes' =>
                     $play->notes,
+
+                    'team_result' => $play->team_result,
 
                     'player_ids' =>
                     $play->players
@@ -1032,6 +1065,7 @@ class PlayController extends Controller
                     'exists:players,id',
                 ],
 
+                'team_result' => ['sometimes', 'nullable', 'in:won,lost'],
                 'winner_player_ids' => ['sometimes', 'array'],
                 'winner_player_ids.*' => [
                     'integer',
@@ -1079,6 +1113,25 @@ class PlayController extends Controller
             }
         }
 
+        $sameGame = (int) $game->id === (int) $play->game_id;
+        $savedTeamResult = $sameGame ? $play->team_result : null;
+        $usesTeamResult = $game->usesTeamResult() || $savedTeamResult !== null;
+        $teamResult = array_key_exists('team_result', $validated)
+            ? $validated['team_result']
+            : $savedTeamResult;
+
+        if ($teamResult !== null && ! $usesTeamResult) {
+            throw ValidationException::withMessages([
+                'team_result' => 'El resultado del equipo solo se aplica a partidas cooperativas.',
+            ]);
+        }
+
+        if ($usesTeamResult && ! empty($validated['winner_player_ids'])) {
+            throw ValidationException::withMessages([
+                'winner_player_ids' => 'En las partidas cooperativas se registra el resultado del equipo.',
+            ]);
+        }
+
         // Mantener los ganadores anteriores si un cliente antiguo
         // todavía no envía este campo.
         $winnerIds = array_key_exists('winner_player_ids', $validated)
@@ -1105,7 +1158,10 @@ class PlayController extends Controller
             ]);
         }
 
-        $winnerIds = $validWinnerIds;
+        // Conservar los registros antiguos si solo se cambian las notas o los jugadores.
+        $winnerIds = $teamResult !== null || ($usesTeamResult && ! $sameGame)
+            ? []
+            : $validWinnerIds;
         $gameReturn = $this->editGameReturn($request, $play);
 
         DB::transaction(
@@ -1114,7 +1170,8 @@ class PlayController extends Controller
                 $game,
                 $expansionId,
                 $validated,
-                $winnerIds
+                $winnerIds,
+                $teamResult
             ) {
                 $play->update([
                     'game_id' =>
@@ -1128,6 +1185,8 @@ class PlayController extends Controller
 
                     'notes' =>
                     $validated['notes'] ?? null,
+
+                    'team_result' => $teamResult,
                 ]);
 
                 $play

@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
  * @property int|null $expansion_id
  * @property CarbonInterface $played_at
  * @property string|null $notes
+ * @property string|null $team_result
  * @property CarbonInterface|null $created_at
  * @property CarbonInterface|null $updated_at
  * @property-read User|null $creator
@@ -34,6 +35,7 @@ class Play extends Model
         'expansion_id',
         'played_at',
         'notes',
+        'team_result',
     ];
 
     /** @return array<string, string> */

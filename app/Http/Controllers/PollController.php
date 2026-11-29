@@ -1343,6 +1343,7 @@ class PollController extends Controller
                     'plays' => $poll->plays->map(fn ($play) => [
                         'id' => $play->id,
                         'played_at' => $play->played_at->format('Y-m-d'),
+                        'team_result' => $play->team_result,
                         'game' => [
                             'id' => $play->game->id,
                             'name' => $play->game->name,
@@ -1364,6 +1365,7 @@ class PollController extends Controller
                         ? [
                             'id' => $registeredPlay->id,
                             'played_at' => $registeredPlay->played_at->format('Y-m-d'),
+                            'team_result' => $registeredPlay->team_result,
                             'game' => [
                                 'id' => $registeredPlay->game->id,
                                 'name' => $registeredPlay->game->name,

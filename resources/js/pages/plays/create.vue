@@ -21,6 +21,8 @@ import {
 import AppLayout from '@/layouts/AppLayout.vue';
 import AlertError from '@/components/AlertError.vue';
 import PlayWinnersPicker from '@/components/PlayWinnersPicker.vue';
+import PlayTeamResultPicker from '@/components/PlayTeamResultPicker.vue';
+import type { TeamResult } from '@/lib/play-results';
 import InputError from '@/components/InputError.vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 
@@ -44,6 +46,7 @@ interface Expansion {
 interface Game {
     id: number;
     name: string;
+    uses_team_result: boolean;
     image_url: string | null;
 
     /*
@@ -124,6 +127,8 @@ const form = useForm({
         [...(props.initial_player_ids ?? props.defaults.player_ids)],
 
     winner_player_ids: {} as Record<number, number[]>,
+
+    team_results: {} as Record<number, TeamResult | null>,
 
     notes: '',
 });
@@ -254,10 +259,12 @@ const submit = () => {
             data.game_ids.map((gameId) => [gameId, data.expansion_ids[gameId] ?? null])
         ),
         winner_player_ids: Object.fromEntries(
-            data.game_ids.map((gameId) => [
-                gameId,
-                data.winner_player_ids[gameId] ?? [],
-            ])
+            selectedGames.value.filter(game => !game.uses_team_result)
+                .map(game => [game.id, data.winner_player_ids[game.id] ?? []])
+        ),
+        team_results: Object.fromEntries(
+            selectedGames.value.filter(game => game.uses_team_result)
+                .map(game => [game.id, data.team_results[game.id] ?? null])
         ),
     })).post(`/plays${pollReturnQuery.value}`, {
         preserveScroll: 'errors',
@@ -588,18 +595,25 @@ const submit = () => {
                 </section>
 
                 <div v-if="selectedGames.length" class="space-y-4">
-                    <PlayWinnersPicker
-                        v-for="game in selectedGames"
-                        :key="game.id"
-                        :players="players"
-                        :participant-ids="form.player_ids"
-                        :model-value="form.winner_player_ids[game.id] ?? []"
-                        :heading="`Ganadores de ${game.name}`"
-                        @update:model-value="(ids: number[]) => (form.winner_player_ids[game.id] = ids)"
-                    />
+                    <template v-for="game in selectedGames" :key="game.id">
+                        <PlayTeamResultPicker
+                            v-if="game.uses_team_result"
+                            :model-value="form.team_results[game.id] ?? null"
+                            :heading="`Resultado de ${game.name}`"
+                            @update:model-value="form.team_results[game.id] = $event"
+                        />
+                        <PlayWinnersPicker
+                            v-else
+                            :players="players"
+                            :participant-ids="form.player_ids"
+                            :model-value="form.winner_player_ids[game.id] ?? []"
+                            :heading="`Ganadores de ${game.name}`"
+                            @update:model-value="(ids: number[]) => (form.winner_player_ids[game.id] = ids)"
+                        />
+                    </template>
                 </div>
 
-                <InputError :message="form.errors.winner_player_ids" />
+                <InputError :message="form.errors.winner_player_ids || form.errors.team_results" />
 
                 <!-- ================================================== -->
                 <!-- NOTAS                                              -->

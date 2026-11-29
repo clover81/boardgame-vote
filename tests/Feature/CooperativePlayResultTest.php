@@ -1,0 +1,135 @@
+<?php
+
+use App\Models\Game;
+use App\Models\GameCollection;
+use App\Models\Play;
+use App\Models\Player;
+use App\Models\Poll;
+use App\Models\User;
+use Inertia\Testing\AssertableInertia as Assert;
+
+beforeEach(function () {
+    $this->withoutVite();
+    $this->user = User::factory()->create();
+    $this->actingAs($this->user);
+    $collection = GameCollection::create(['created_by' => $this->user->id, 'name' => 'Juegos']);
+    $this->cooperative = Game::create([
+        'name' => 'Eternal Decks',
+        'min_players' => 1,
+        'max_players' => 4,
+        'game_mode' => 'cooperative',
+        'game_modes' => ['cooperative', 'solo'],
+    ]);
+    $this->competitive = Game::create([
+        'name' => 'Heat',
+        'min_players' => 1,
+        'max_players' => 6,
+        'game_mode' => 'competitive',
+    ]);
+    $collection->games()->attach([$this->cooperative->id, $this->competitive->id]);
+    $this->player = Player::create(['created_by' => $this->user->id, 'name' => 'Ana', 'is_active' => true]);
+    $this->details = [
+        'player_ids' => [$this->player->id],
+        'played_at' => '2026-11-29',
+        'notes' => 'Llegamos a la última ronda.',
+    ];
+    $this->poll = Poll::create([
+        'created_by' => $this->user->id,
+        'name' => 'Partida del domingo',
+        'token' => 'COOP-RESULT',
+        'status' => 'closed',
+    ]);
+    $this->poll->candidates()->create(['game_id' => $this->cooperative->id]);
+});
+
+test('a poll registers the cooperative team result and a competitive winner independently', function () {
+    $this->get(route('plays.create-from-poll', $this->poll))->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('games.0.uses_team_result', true)
+            ->where('games.1.uses_team_result', false));
+
+    $this->post(route('plays.store'), $this->details + [
+        'poll_id' => $this->poll->id,
+        'game_ids' => [$this->cooperative->id, $this->competitive->id],
+        'team_results' => [$this->cooperative->id => 'won'],
+        'winner_player_ids' => [$this->competitive->id => [$this->player->id]],
+    ])->assertSessionHasNoErrors()->assertRedirect(route('polls.show', $this->poll));
+
+    $plays = Play::with('players')->get()->keyBy('game_id');
+    $teamPlay = $plays[$this->cooperative->id];
+    $individualPlay = $plays[$this->competitive->id];
+
+    expect($teamPlay->team_result)->toBe('won')
+        ->and($teamPlay->notes)->toBe($this->details['notes'])
+        ->and((bool) $teamPlay->players->sole()->pivot->is_winner)->toBeFalse()
+        ->and($individualPlay->team_result)->toBeNull()
+        ->and((bool) $individualPlay->players->sole()->pivot->is_winner)->toBeTrue();
+
+    $this->get(route('polls.show', $this->poll))->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('poll.plays.0.team_result', 'won'));
+    $this->get(route('games.show', $this->cooperative))->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('history.plays.0.team_result', 'won'));
+});
+
+test('a cooperative defeat can be edited, left unspecified and seen in history', function () {
+    $this->post(route('plays.store'), $this->details + [
+        'game_ids' => [$this->cooperative->id],
+        'team_results' => [$this->cooperative->id => 'lost'],
+    ])->assertSessionHasNoErrors();
+
+    $play = Play::sole();
+    $this->get(route('plays.edit', $play))->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('play.team_result', 'lost')
+            ->where('play.notes', $this->details['notes']));
+    $this->get(route('plays.index'))->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('plays.0.team_result', 'lost'));
+
+    $payload = $this->details + ['game_id' => $this->cooperative->id];
+    $this->put(route('plays.update', $play), $payload)->assertSessionHasNoErrors();
+    expect($play->fresh()->team_result)->toBe('lost');
+
+    $this->put(route('plays.update', $play), $payload + ['team_result' => null])->assertSessionHasNoErrors();
+    expect($play->fresh()->team_result)->toBeNull()
+        ->and($play->fresh()->notes)->toBe($this->details['notes']);
+});
+
+test('team result validation rejects incompatible games and individual cooperative winners', function () {
+    $this->post(route('plays.store'), $this->details + [
+        'game_ids' => [$this->competitive->id],
+        'team_results' => [$this->competitive->id => 'won'],
+    ])->assertSessionHasErrors('team_results');
+
+    $this->post(route('plays.store'), $this->details + [
+        'game_ids' => [$this->cooperative->id],
+        'team_results' => [$this->competitive->id => 'lost'],
+    ])->assertSessionHasErrors('team_results');
+
+    $this->post(route('plays.store'), $this->details + [
+        'game_ids' => [$this->cooperative->id],
+        'team_results' => [$this->cooperative->id => 'draw'],
+    ])->assertSessionHasErrors('team_results.'.$this->cooperative->id);
+
+    $this->post(route('plays.store'), $this->details + [
+        'game_ids' => [$this->cooperative->id],
+        'winner_player_ids' => [$this->cooperative->id => [$this->player->id]],
+    ])->assertSessionHasErrors('winner_player_ids');
+
+    expect(Play::count())->toBe(0);
+});
+
+test('editing cooperative legacy notes preserves recorded winners until a team result is set', function () {
+    $play = Play::create([
+        'created_by' => $this->user->id,
+        'game_id' => $this->cooperative->id,
+        'played_at' => $this->details['played_at'],
+    ]);
+    $play->players()->attach($this->player, ['is_winner' => true]);
+    $payload = $this->details + ['game_id' => $this->cooperative->id];
+
+    $this->put(route('plays.update', $play), $payload + ['team_result' => null])->assertSessionHasNoErrors();
+    expect((bool) $play->players()->sole()->pivot->is_winner)->toBeTrue();
+
+    $this->put(route('plays.update', $play), $payload + ['team_result' => 'won'])->assertSessionHasNoErrors();
+    expect((bool) $play->players()->sole()->pivot->is_winner)->toBeFalse();
+});

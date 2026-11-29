@@ -20,6 +20,8 @@ import {
 import AppLayout from '@/layouts/AppLayout.vue';
 import AlertError from '@/components/AlertError.vue';
 import PlayWinnersPicker from '@/components/PlayWinnersPicker.vue';
+import PlayTeamResultPicker from '@/components/PlayTeamResultPicker.vue';
+import type { TeamResult } from '@/lib/play-results';
 import InputError from '@/components/InputError.vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 
@@ -37,6 +39,7 @@ interface Expansion {
 interface Game {
     id: number;
     name: string;
+    uses_team_result: boolean;
     image_url: string | null;
 
     expansions: Expansion[];
@@ -101,6 +104,8 @@ const form = useForm({
         (props.selected_player_id !== null ? [props.selected_player_id] : []) as number[],
 
     winner_ids: [] as number[],
+
+    team_result: null as TeamResult | null,
 
     notes:
         '',
@@ -233,6 +238,7 @@ watch(
     () => form.game_id,
     (newGameId, oldGameId) => {
         if (oldGameId !== null && newGameId !== oldGameId) {
+            form.team_result = null;
             form.expansion_id = null;
         }
     }
@@ -266,11 +272,16 @@ const submit = () => {
         form.player_ids.length === 0
     ) return;
 
-    form.transform(({ game_id, expansion_id, winner_ids, ...data }) => ({
+    form.transform(({ game_id, expansion_id, winner_ids, team_result, ...data }) => ({
         ...data,
         game_ids: game_id === null ? [] : [game_id],
         expansion_ids: game_id === null ? {} : { [game_id]: expansion_id },
-        winner_player_ids: game_id === null ? {} : { [game_id]: winner_ids },
+        winner_player_ids: game_id !== null && !selectedGame.value?.uses_team_result
+            ? { [game_id]: winner_ids }
+            : {},
+        team_results: game_id !== null && selectedGame.value?.uses_team_result
+            ? { [game_id]: team_result }
+            : {},
     })).post(playStoreUrl.value, {
         preserveScroll: 'errors',
         onError: async (errors) => {
@@ -282,6 +293,11 @@ const submit = () => {
             const expansionError = errors.expansion_ids ?? errors[`expansion_ids.${form.game_id}`];
             if (expansionError) {
                 form.setError('expansion_id', expansionError);
+            }
+
+            const teamError = errors.team_results ?? errors[`team_results.${form.game_id}`];
+            if (teamError) {
+                form.setError('team_result', teamError);
             }
 
             const winnerError = errors.winner_player_ids;
@@ -593,13 +609,15 @@ const submit = () => {
                     <InputError :message="form.errors.player_ids" />
                 </section>
 
+                <PlayTeamResultPicker v-if="selectedGame?.uses_team_result" v-model="form.team_result" />
                 <PlayWinnersPicker
+                    v-else
                     v-model="form.winner_ids"
                     :players="players"
                     :participant-ids="form.player_ids"
                 />
 
-                <InputError :message="form.errors.winner_ids" />
+                <InputError :message="form.errors.winner_ids || form.errors.team_result" />
 
                 <!-- ================================================== -->
                 <!-- NOTAS                                              -->

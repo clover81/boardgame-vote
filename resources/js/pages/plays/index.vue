@@ -14,6 +14,8 @@ import {
 } from '@inertiajs/vue3';
 
 import AppLayout from '@/layouts/AppLayout.vue';
+import PlayTeamResultBadge from '@/components/PlayTeamResultBadge.vue';
+import type { TeamResult } from '@/lib/play-results';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 import {
     Dialog,
@@ -50,6 +52,7 @@ interface Expansion {
 interface Play {
     id: number;
     played_at: string;
+    team_result: TeamResult | null;
     notes: string | null;
     poll: { id: number; name: string } | null;
 
@@ -730,6 +733,8 @@ const confirmDeletePlay = () => {
                             </div>
                         </div>
                     </div>
+
+                    <PlayTeamResultBadge v-if="play.team_result" :result="play.team_result" class="mx-3 mb-3 sm:mx-4" />
 
                     <!-- Las notas siguen disponibles sin alargar todas las tarjetas. -->
                     <details

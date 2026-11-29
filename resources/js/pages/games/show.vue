@@ -18,6 +18,8 @@ import {
 } from '@inertiajs/vue3';
 
 import AppLayout from '@/layouts/AppLayout.vue';
+import PlayTeamResultBadge from '@/components/PlayTeamResultBadge.vue';
+import type { TeamResult } from '@/lib/play-results';
 import BggExpansionsImporter from '@/components/BggExpansionsImporter.vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 import { getPollReturnUrl } from '@/lib/poll-return';
@@ -101,6 +103,7 @@ interface HistoryExpansion {
 interface HistoryPlay {
     id: number;
     played_at: string;
+    team_result: TeamResult | null;
     notes: string | null;
 
     expansion:
@@ -1244,6 +1247,8 @@ const formatGameMode = (
                                         </span>
                                     </div>
                                 </div>
+
+                                <PlayTeamResultBadge v-if="play.team_result" :result="play.team_result" class="mt-3" />
 
                                 <!-- NOTAS -->
 

@@ -400,7 +400,7 @@ test('legacy expansions are checked against the game for manual and poll registr
 ]);
 
 
-test('multiple games keep their own expansions and winners', function () {
+test('multiple games keep their own expansions and results', function () {
     $secondGame = Game::create([
         'name' => 'Segundo juego de la sesión',
         'min_players' => 1,
@@ -436,8 +436,8 @@ test('multiple games keep their own expansions and winners', function () {
         'player_ids' => [$this->player->id, $secondPlayer->id],
         'winner_player_ids' => [
             $this->game->id => [$this->player->id],
-            $secondGame->id => [$secondPlayer->id],
         ],
+        'team_results' => [$secondGame->id => 'lost'],
     ]);
 
     $this->actingAs($this->user)
@@ -453,13 +453,15 @@ test('multiple games keep their own expansions and winners', function () {
     expect($firstPlay->poll_id)->toBe($this->poll->id)
         ->and($secondPlay->poll_id)->toBe($this->poll->id)
         ->and($firstPlay->expansion_id)->toBe($firstExpansion->id)
-        ->and($secondPlay->expansion_id)->toBe($secondExpansion->id);
+        ->and($secondPlay->expansion_id)->toBe($secondExpansion->id)
+        ->and($firstPlay->team_result)->toBeNull()
+        ->and($secondPlay->team_result)->toBe('lost');
 
     foreach ([
         [$firstPlay, $this->player, 1],
         [$firstPlay, $secondPlayer, 0],
         [$secondPlay, $this->player, 0],
-        [$secondPlay, $secondPlayer, 1],
+        [$secondPlay, $secondPlayer, 0],
     ] as [$play, $player, $winner]) {
         $this->assertDatabaseHas('play_player', [
             'play_id' => $play->id,
