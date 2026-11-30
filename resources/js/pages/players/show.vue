@@ -4,14 +4,16 @@ import PlayingCardsFanIcon from '@/components/icons/PlayingCardsFanIcon.vue';
 import PencilSparklesIcon from '@/components/icons/PencilSparklesIcon.vue';
 import MeepleIcon from '@/components/icons/MeepleIcon.vue';
 import { playerNameColor } from '@/lib/player-colors';
-import { CalendarHeart } from '@lucide/vue';
+import { CalendarHeart, NotebookPen } from '@lucide/vue';
 import {
     Head,
     Link,
 } from '@inertiajs/vue3';
 
 import AppLayout from '@/layouts/AppLayout.vue';
+import PlayTeamResultBadge from '@/components/PlayTeamResultBadge.vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
+import type { TeamResult } from '@/lib/play-results';
 
 interface Player {
     id: number;
@@ -60,6 +62,7 @@ interface RecentPlay {
     id: number;
 
     played_at: string;
+    team_result: TeamResult | null;
 
     notes:
         string | null;
@@ -418,6 +421,7 @@ const formatDate = (
                                     <CalendarHeart class="h-4 w-4 shrink-0 text-lime-700 dark:text-[#CCFF00]" :stroke-width="2.2" aria-hidden="true" />
                                     {{ formatDate(play.played_at) }}
                                 </p>
+                                <PlayTeamResultBadge v-if="play.team_result" :result="play.team_result" class="mt-2" />
                                 <div class="mt-3 flex flex-wrap gap-1.5">
                                     <span
                                         v-for="playPlayer in play.players"
@@ -431,6 +435,14 @@ const formatDate = (
                                 </div>
                             </div>
                         </div>
+                        <details v-if="play.notes?.trim()" class="mt-3 border-t border-zinc-200 dark:border-zinc-800">
+                            <summary class="min-h-11 cursor-pointer rounded-sm py-3 text-sm font-semibold text-zinc-600 hover:text-[#5200FF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] dark:text-zinc-300 dark:hover:text-[#CCFF00] dark:focus-visible:outline-[#CCFF00]">
+                                <NotebookPen class="mr-1 inline-block size-4 align-[-0.14em] text-[#5200FF] dark:text-[#CCFF00]" aria-hidden="true" /> Ver notas de la partida
+                            </summary>
+                            <p class="wrap-anywhere whitespace-pre-line pb-1 text-sm leading-relaxed text-zinc-700 dark:text-zinc-300">
+                                {{ play.notes }}
+                            </p>
+                        </details>
                     </article>
                 </div>
                 <div v-else class="mt-5 rounded-xl border border-dashed border-zinc-300 p-8 text-center dark:border-zinc-700">

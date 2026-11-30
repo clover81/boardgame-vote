@@ -97,7 +97,7 @@ class PlayerController extends Controller
             ->orderByDesc('played_at')
             ->orderByDesc('id')
             ->limit(10)
-            ->get(['id', 'game_id', 'expansion_id', 'played_at', 'notes']);
+            ->get(['id', 'game_id', 'expansion_id', 'played_at', 'notes', 'team_result']);
 
         $recentPlays = $recent
             ->map(function (Play $play) {
@@ -105,6 +105,7 @@ class PlayerController extends Controller
                     'id' => $play->id,
                     'played_at' => $play->played_at->format('Y-m-d'),
                     'notes' => $play->notes,
+                    'team_result' => $play->team_result,
                     'game' => [
                         'id' => $play->game->id,
                         'name' => $play->game->name,

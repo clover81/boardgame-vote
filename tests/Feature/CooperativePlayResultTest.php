@@ -69,6 +69,13 @@ test('a poll registers the cooperative team result and a competitive winner inde
         ->assertInertia(fn (Assert $page) => $page->where('poll.plays.0.team_result', 'won'));
     $this->get(route('games.show', $this->cooperative))->assertOk()
         ->assertInertia(fn (Assert $page) => $page->where('history.plays.0.team_result', 'won'));
+    $this->get(route('players.show', $this->player))->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('stats.total_plays', 2)
+            ->where('recent_plays.0.id', $individualPlay->id)
+            ->where('recent_plays.0.team_result', null)
+            ->where('recent_plays.1.id', $teamPlay->id)
+            ->where('recent_plays.1.team_result', 'won'));
 });
 
 test('a cooperative defeat can be edited, left unspecified and seen in history', function () {
@@ -84,6 +91,8 @@ test('a cooperative defeat can be edited, left unspecified and seen in history',
             ->where('play.notes', $this->details['notes']));
     $this->get(route('plays.index'))->assertOk()
         ->assertInertia(fn (Assert $page) => $page->where('plays.0.team_result', 'lost'));
+    $this->get(route('players.show', $this->player))->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('recent_plays.0.team_result', 'lost'));
 
     $payload = $this->details + ['game_id' => $this->cooperative->id];
     $this->put(route('plays.update', $play), $payload)->assertSessionHasNoErrors();
