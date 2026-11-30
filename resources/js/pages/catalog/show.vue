@@ -50,6 +50,17 @@ const props = defineProps<{
 
 const imageDialog = ref<HTMLDialogElement | null>(null);
 const coverHasError = ref(false);
+const coverButton = ref<HTMLButtonElement | null>(null);
+const coverFallback = ref<HTMLElement | null>(null);
+
+const handleCoverError = async () => {
+    const hadFocus = document.activeElement === coverButton.value;
+    coverHasError.value = true;
+    if (!hadFocus) return;
+
+    await nextTick();
+    coverFallback.value?.focus({ preventScroll: true });
+};
 const hasOpenedImage = ref(false);
 const enlargedCoverHasError = ref(false);
 
@@ -74,13 +85,20 @@ useResizeObserver(descriptionParagraph, () => {
 
 const toggleDescription = async (event: MouseEvent) => {
     showFullDescription.value = !showFullDescription.value;
+    const keyboard = event.detail === 0;
 
-    if (event.detail !== 0) return;
+    if (!keyboard && showFullDescription.value) return;
 
     await nextTick();
     const paragraph = descriptionParagraph.value;
-    paragraph?.focus({ preventScroll: true });
-    paragraph?.scrollIntoView({ block: 'start', behavior: 'instant' });
+    if (!paragraph) return;
+
+    if (keyboard) paragraph.focus({ preventScroll: true });
+
+    const { top, bottom } = paragraph.getBoundingClientRect();
+    if (keyboard || bottom <= 0 || top >= window.innerHeight) {
+        paragraph.scrollIntoView({ block: 'start', behavior: 'instant' });
+    }
 };
 
 const openImage = () => {
@@ -248,6 +266,7 @@ const tutorialUrl = (game: Game): string =>
                 >
                     <button
                         v-if="game.image_url && !coverHasError"
+                        ref="coverButton"
                         type="button"
                         :aria-label="`Ampliar portada de ${game.name}`"
                         class="group flex w-full cursor-zoom-in items-center justify-center rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#5200FF]"
@@ -256,12 +275,12 @@ const tutorialUrl = (game: Game): string =>
                         <img
                             :src="game.image_url"
                             :alt="`Portada de ${game.name}`"
-                            @error="coverHasError = true"
+                            @error="handleCoverError"
                             class="max-h-[220px] w-full object-contain transition-transform duration-300 motion-safe:group-hover:scale-105 motion-reduce:transition-none sm:max-h-[440px]"
                         />
                     </button>
 
-                    <span v-else class="text-zinc-600">
+                    <span v-else ref="coverFallback" tabindex="-1" class="text-zinc-600">
                         Sin portada disponible
                     </span>
                 </div>
