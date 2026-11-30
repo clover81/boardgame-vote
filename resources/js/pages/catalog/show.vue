@@ -321,8 +321,8 @@ const tutorialUrl = (game: Game): string =>
                 </dialog>
 
                 <!-- INFORMACIÓN -->
-                <div class="flex flex-col justify-center">
-                    <h1 class="break-words text-2xl font-bold leading-tight sm:text-3xl">
+                <div class="flex min-w-0 flex-col justify-center">
+                    <h1 class="wrap-anywhere text-2xl font-bold leading-tight sm:text-3xl">
                         {{ game.name }}
                     </h1>
 
