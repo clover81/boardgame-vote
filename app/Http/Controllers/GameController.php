@@ -46,12 +46,24 @@ class GameController extends Controller
             },
         ]);
 
-        $plays = $game
-            ->plays()
-            ->where('created_by', $userId)
+        $playerHistory = $game->plays()->where('created_by', $userId);
+        $historySummary = (clone $playerHistory)
+            ->selectRaw('COUNT(*) as total_plays, MAX(played_at) as last_played_at')
+            ->toBase()
+            ->first();
+        $totalPlays = (int) $historySummary->total_plays;
+        $perPage = 10;
+        $lastPage = max(1, (int) ceil($totalPlays / $perPage));
+        $requestedPage = filter_var($request->query('plays_page'), FILTER_VALIDATE_INT, [
+            'options' => ['min_range' => 1],
+        ]);
+        $historyPage = min($requestedPage ?: 1, $lastPage);
+
+        $plays = $playerHistory
             ->with(['players:id,name', 'expansion:id,name'])
             ->orderByDesc('played_at')
             ->orderByDesc('id')
+            ->forPage($historyPage, $perPage)
             ->get(['id', 'played_at', 'notes', 'expansion_id', 'team_result']);
 
         return Inertia::render(
@@ -184,16 +196,12 @@ class GameController extends Controller
             */
 
                 'history' => [
-                    'total_plays' =>
-                    $plays->count(),
-
-                    'last_played_at' =>
-                    $plays
-                        ->first()
-                        ?->played_at
-                        ?->format(
-                            'Y-m-d'
-                        ),
+                    'total_plays' => $totalPlays,
+                    'last_played_at' => $historySummary->last_played_at === null
+                        ? null
+                        : substr((string) $historySummary->last_played_at, 0, 10),
+                    'current_page' => $historyPage,
+                    'last_page' => $lastPage,
 
                     'plays' =>
                     $plays

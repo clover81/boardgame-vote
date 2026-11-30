@@ -7,7 +7,7 @@ import { BuildingComplexPlus, LibraryBig, Link as ChainIcon, CalendarHeart, User
 import PlayingCardsFanIcon from '@/components/icons/PlayingCardsFanIcon.vue';
 
 
-import { computed, ref } from 'vue';
+import { computed, nextTick, ref } from 'vue';
 
 import {
     Head,
@@ -115,6 +115,8 @@ interface HistoryPlay {
 interface History {
     total_plays: number;
     last_played_at: string | null;
+    current_page: number;
+    last_page: number;
     plays: HistoryPlay[];
 }
 interface Collection {
@@ -134,6 +136,23 @@ const props = defineProps<{
 
 const page = usePage();
 const pollReturn = computed(() => getPollReturnUrl(page.url));
+
+const historyHeading = ref<HTMLHeadingElement | null>(null);
+
+const gameHistoryPageUrl = (number: number) => {
+    const [path, search] = page.url.split('?');
+    const query = new URLSearchParams(search);
+    if (number === 1) query.delete('plays_page');
+    else query.set('plays_page', String(number));
+
+    return query.size ? `${path}?${query}` : path;
+};
+
+const focusGameHistory = async () => {
+    await nextTick();
+    historyHeading.value?.scrollIntoView({ block: 'start' });
+    historyHeading.value?.focus({ preventScroll: true });
+};
 
 const gameSource = computed(() =>
     new URLSearchParams(page.url.split('?')[1]).get('from'),
@@ -1166,7 +1185,9 @@ const formatGameMode = (
 
                     <div class="mt-8">
                         <h3
-                            class="text-xl font-bold"
+                            ref="historyHeading"
+                            tabindex="-1"
+                            class="scroll-mt-4 text-xl font-bold"
                         >
                             Historial de partidas
                         </h3>
@@ -1275,7 +1296,7 @@ const formatGameMode = (
                                     </p>
 
                                     <p
-                                        class="mt-2 whitespace-pre-line text-sm leading-6 text-zinc-600 dark:text-zinc-300"
+                                        class="mt-2 wrap-anywhere whitespace-pre-line text-sm leading-6 text-zinc-600 dark:text-zinc-300"
                                     >
                                         {{
                                             play.notes
@@ -1284,6 +1305,29 @@ const formatGameMode = (
                                 </div>
                             </article>
                         </div>
+                        <nav v-if="history.last_page > 1" aria-label="Páginas del historial" class="mt-4 flex flex-wrap items-center gap-3">
+                            <Link
+                                v-if="history.current_page > 1"
+                                :href="gameHistoryPageUrl(history.current_page - 1)"
+                                :only="['history']"
+                                preserve-scroll
+                                preserve-state
+                                :on-success="focusGameHistory"
+                                class="inline-flex min-h-11 items-center rounded-xl border px-4 font-semibold text-[#5200FF] hover:underline dark:border-zinc-700 dark:text-[#CCFF00]"
+                            >Anterior</Link>
+                            <span class="text-sm text-zinc-600 dark:text-zinc-300">
+                                Página {{ history.current_page }} de {{ history.last_page }}
+                            </span>
+                            <Link
+                                v-if="history.current_page < history.last_page"
+                                :href="gameHistoryPageUrl(history.current_page + 1)"
+                                :only="['history']"
+                                preserve-scroll
+                                preserve-state
+                                :on-success="focusGameHistory"
+                                class="inline-flex min-h-11 items-center rounded-xl border px-4 font-semibold text-[#5200FF] hover:underline dark:border-zinc-700 dark:text-[#CCFF00]"
+                            >Siguiente</Link>
+                        </nav>
                     </div>
                 </template>
             </section>

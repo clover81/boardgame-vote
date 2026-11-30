@@ -120,6 +120,40 @@ test('game summaries count only the signed in users plays and agree with the gam
         );
 });
 
+test('a game loads its history ten plays at a time while keeping the complete summary', function () {
+    foreach (range(1, 12) as $day) {
+        Play::create([
+            'created_by' => $this->user->id,
+            'game_id' => $this->castle->id,
+            'played_at' => sprintf('2026-11-%02d', $day),
+        ]);
+    }
+    Play::create([
+        'created_by' => $this->otherUser->id,
+        'game_id' => $this->castle->id,
+        'played_at' => '2026-11-30',
+    ]);
+
+    $this->actingAs($this->user);
+    $this->get(route('games.show', $this->castle))->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('history.total_plays', 12)
+            ->where('history.last_played_at', '2026-11-12')
+            ->where('history.current_page', 1)
+            ->where('history.last_page', 2)
+            ->has('history.plays', 10)
+            ->where('history.plays.9.played_at', '2026-11-03'));
+
+    $this->get(route('games.show', ['game' => $this->castle, 'plays_page' => 9999]))->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('history.total_plays', 12)
+            ->where('history.last_played_at', '2026-11-12')
+            ->where('history.current_page', 2)
+            ->has('history.plays', 2)
+            ->where('history.plays.0.played_at', '2026-11-02')
+            ->where('history.plays.1.played_at', '2026-11-01'));
+});
+
 test('game history shows the most recently added play first on the same date', function () {
     $expansion = $this->castle->expansions()->create(['name' => 'Matcha']);
     $player = Player::create(['created_by' => $this->user->id, 'name' => 'Ana']);
