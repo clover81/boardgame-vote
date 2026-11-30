@@ -135,6 +135,14 @@ test('la ficha publica tiene metadatos personalizados para WhatsApp', function (
         );
 });
 
+test('la ficha publica declara el idioma de la interfaz aunque Laravel use otro', function () {
+    app()->setLocale('en');
+
+    $this->get(route('catalog.games.show', [$this->token, $this->game->id]))
+        ->assertOk()
+        ->assertSee('<html lang="es"', false);
+});
+
 test('la ficha publica sin portada usa la imagen de reserva en Open Graph', function () {
     $this->get(route('catalog.games.show', [
         $this->token, $this->game->id,

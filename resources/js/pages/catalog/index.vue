@@ -795,8 +795,8 @@ const tutorialUrl = (game: Game): string =>
                     <button
                         v-if="hasFilters || sortBy !== 'name' || catalogCopyPending"
                         type="button"
-                        :disabled="catalogCopyPending"
-                        class="min-h-11 text-sm font-bold text-[#5200FF] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-60"
+                        :aria-disabled="catalogCopyPending"
+                        class="min-h-11 text-sm font-bold text-[#5200FF] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 aria-disabled:cursor-wait aria-disabled:opacity-60"
                         @click="copyFilteredCatalog"
                     >
                         {{ catalogCopyPending ? 'Copiando…' : 'Copiar enlace con filtros' }}
