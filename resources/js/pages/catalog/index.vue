@@ -486,10 +486,9 @@ const sortedGames = computed(() => {
         return 2;
     };
 
-    const getDuration = (game: Game): number | null => {
-        const { min, max } = catalogPlaytime(game);
-        return max ?? min;
-    };
+    // Usar el mismo límite que «Tiempo disponible». Un mínimo por sí solo
+    // no permite comparar cuánto puede durar la partida.
+    const getDuration = (game: Game): number | null => catalogPlaytime(game).max;
 
     const getDifficulty = (game: Game): number | null => {
         if (game.complexity === null) return null;
@@ -967,7 +966,7 @@ const tutorialUrl = (game: Game): string =>
                     :key="chip.key"
                     type="button"
                     :aria-label="`Quitar filtro ${chip.label}`"
-                    class="inline-flex min-w-0 max-w-full items-center gap-2 rounded-full bg-violet-100 px-3 py-2 text-xs font-bold text-violet-800 transition hover:bg-violet-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600"
+                    class="inline-flex min-h-11 min-w-0 max-w-full items-center gap-2 rounded-full bg-violet-100 px-3 py-2 text-xs font-bold text-violet-800 transition hover:bg-violet-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600"
                     @click="removeFilter(chip.key, $event)"
                 >
                     <span class="min-w-0 max-w-xs wrap-break-word text-left">
