@@ -6,6 +6,7 @@ use App\Models\Play;
 use App\Models\Player;
 use App\Models\Poll;
 use App\Models\User;
+use Illuminate\Support\Facades\Event;
 use Inertia\Testing\AssertableInertia as Assert;
 
 test('poll creation exposes only active games from owned collections and owned game history', function () {
@@ -33,6 +34,7 @@ test('poll creation exposes only active games from owned collections and owned g
         ['name' => 'Inactiva', 'is_active' => false],
     ]);
     Play::create(['created_by' => $user->id, 'game_id' => $sharedGame->id, 'played_at' => '2026-10-20']);
+    Play::create(['created_by' => $user->id, 'game_id' => $sharedGame->id, 'played_at' => '2026-10-18']);
     Play::create(['created_by' => $otherUser->id, 'game_id' => $sharedGame->id, 'played_at' => '2026-10-21']);
     Player::query()->insert([
         [
@@ -52,6 +54,9 @@ test('poll creation exposes only active games from owned collections and owned g
         ],
     ]);
 
+    $playRetrieved = 'eloquent.retrieved: '.Play::class;
+    Event::fake([$playRetrieved]);
+
     $this->actingAs($user)->get(route('polls.create'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
@@ -69,7 +74,9 @@ test('poll creation exposes only active games from owned collections and owned g
                 ['id' => $expansions[1]->id, 'name' => 'A expansión'],
                 ['id' => $expansions[0]->id, 'name' => 'Z expansión'],
             ])
-            ->where('games.1.total_plays', 1)
+            ->where('games.0.total_plays', 0)
+            ->where('games.0.last_played_at', null)
+            ->where('games.1.total_plays', 2)
             ->where('games.1.last_played_at', '2026-10-20')
             ->has('players', 2)
             ->where('players.0.name', 'A jugador')
@@ -87,6 +94,7 @@ test('poll creation exposes only active games from owned collections and owned g
     }
 
     expect(Poll::count())->toBe(0);
+    Event::assertNotDispatched($playRetrieved);
 });
 
 test('an account without collections receives no games and can still select its own active players', function () {

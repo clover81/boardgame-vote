@@ -291,21 +291,11 @@ class PollController extends Controller
                         )
                         ->orderBy('name');
                 },
-
-                'plays' =>
-                function ($query) use (
-                    $userId
-                ) {
-                    $query
-                        ->where(
-                            'created_by',
-                            $userId
-                        )
-                        ->orderByDesc(
-                            'played_at'
-                        );
-                },
             ])
+            ->withCount(['plays as total_plays' => fn ($query) => $query
+                ->where('created_by', $userId)])
+            ->withMax(['plays as last_played_at' => fn ($query) => $query
+                ->where('created_by', $userId)], 'played_at')
 
             ->orderBy('name')
             ->get()
@@ -390,19 +380,11 @@ class PollController extends Controller
                     |--------------------------------------------------------------------------
                     */
 
-                        'total_plays' =>
-                        $game
-                            ->plays
-                            ->count(),
+                        'total_plays' => (int) $game->total_plays,
 
-                        'last_played_at' =>
-                        $game
-                            ->plays
-                            ->first()
-                            ?->played_at
-                            ?->format(
-                                'Y-m-d'
-                            ),
+                        'last_played_at' => $game->last_played_at
+                            ? substr((string) $game->last_played_at, 0, 10)
+                            : null,
                     ];
                 }
             )
@@ -2035,176 +2017,54 @@ class PollController extends Controller
                     );
                 }
             )
-            ->with([
-                'plays' =>
-                function ($query) use (
-                    $userId
-                ) {
-                    $query
-                        ->where(
-                            'created_by',
-                            $userId
-                        )
-                        ->with([
-                            'players:id,name',
-                        ])
-                        ->orderByDesc(
-                            'played_at'
-                        )
-                        ->orderByDesc('id');
-                },
-            ])
+            ->select(['id', 'name'])
+            ->withCount(['plays as total_plays' => fn ($query) => $query
+                ->where('created_by', $userId)])
             ->get();
 
-        /*
-    |--------------------------------------------------------------------------
-    | ANALIZAR HISTORIAL DEL GRUPO
-    |--------------------------------------------------------------------------
-    */
+        if ($games->isEmpty()) {
+            return response()->json(['recommendations' => []]);
+        }
 
-        $recommendations =
-            $games
-            ->map(
-                function (
-                    Game $game
-                ) use (
-                    $playerIds
-                ) {
-                    $plays =
-                        $game->plays;
+        // El registro play_player tiene una fila única por partida y jugador.
+        // Primero contamos cuántos jugadores seleccionados coinciden en cada partida.
+        $matches = DB::table('plays')
+            ->join('play_player', 'play_player.play_id', '=', 'plays.id')
+            ->where('plays.created_by', $userId)
+            ->whereIntegerInRaw('plays.game_id', $games->modelKeys())
+            ->whereIntegerInRaw('play_player.player_id', $playerIds->all())
+            ->select(['plays.game_id', 'plays.id as play_id', 'plays.played_at', 'play_player.player_id'])
+            ->selectRaw('COUNT(*) OVER (PARTITION BY plays.id) AS selected_count');
 
-                    /*
-                     * Partidas en las que estaban
-                     * TODOS los jugadores elegidos.
-                     *
-                     * Puede haber además otras
-                     * personas en esa partida.
-                     */
-                    $groupPlays =
-                        $plays
-                        ->filter(
-                            function (
-                                $play
-                            ) use (
-                                $playerIds
-                            ) {
-                                $playPlayerIds =
-                                    $play
-                                    ->players
-                                    ->pluck(
-                                        'id'
-                                    );
+        $history = DB::query()
+            ->fromSub($matches, 'matches')
+            ->select('game_id')
+            ->selectRaw('COUNT(DISTINCT player_id) AS familiar_players')
+            ->selectRaw('COUNT(DISTINCT CASE WHEN selected_count = ? THEN play_id END) AS group_plays', [$playerCount])
+            ->selectRaw('MAX(CASE WHEN selected_count = ? THEN played_at END) AS last_group_played_at', [$playerCount])
+            ->selectRaw('MAX(played_at) AS last_selected_played_at')
+            ->groupBy('game_id')
+            ->get()
+            ->keyBy('game_id');
 
-                                return
-                                    $playerIds
-                                    ->diff(
-                                        $playPlayerIds
-                                    )
-                                    ->isEmpty();
-                            }
-                        )
-                        ->values();
+        $recommendations = $games->map(function (Game $game) use ($history, $playerCount) {
+            $playHistory = $history->get($game->id);
 
-                    /*
-                     * Qué jugadores seleccionados
-                     * han jugado alguna vez a este
-                     * juego.
-                     */
-                    $familiarPlayerIds =
-                        $plays
-                        ->flatMap(
-                            fn($play) =>
-                            $play
-                                ->players
-                                ->pluck(
-                                    'id'
-                                )
-                        )
-                        ->intersect(
-                            $playerIds
-                        )
-                        ->unique()
-                        ->values();
-
-                    /*
-                     * Partidas en las que estaba
-                     * al menos uno de los jugadores.
-                     */
-                    $playsWithAnySelected =
-                        $plays
-                        ->filter(
-                            function (
-                                $play
-                            ) use (
-                                $playerIds
-                            ) {
-                                return
-                                    $play
-                                    ->players
-                                    ->pluck(
-                                        'id'
-                                    )
-                                    ->intersect(
-                                        $playerIds
-                                    )
-                                    ->isNotEmpty();
-                            }
-                        )
-                        ->values();
-
-                    return [
-                        'game_id' =>
-                        $game->id,
-
-                        'name' =>
-                        $game->name,
-
-                        /*
-                         * Veces que ESTE grupo
-                         * completo lo ha jugado.
-                         */
-                        'group_plays' =>
-                        $groupPlays
-                            ->count(),
-
-                        /*
-                         * Cuántos de los jugadores
-                         * seleccionados conocen ya
-                         * el juego según el historial.
-                         */
-                        'familiar_players' =>
-                        $familiarPlayerIds
-                            ->count(),
-
-                        'selected_players' =>
-                        $playerIds
-                            ->count(),
-
-                        /*
-                         * Partidas totales del juego
-                         * registradas por el usuario.
-                         */
-                        'total_plays' =>
-                        $plays->count(),
-
-                        'last_group_played_at' =>
-                        $groupPlays
-                            ->first()
-                            ?->played_at
-                            ?->format(
-                                'Y-m-d'
-                            ),
-
-                        'last_selected_played_at' =>
-                        $playsWithAnySelected
-                            ->first()
-                            ?->played_at
-                            ?->format(
-                                'Y-m-d'
-                            ),
-                    ];
-                }
-            );
+            return [
+                'game_id' => $game->id,
+                'name' => $game->name,
+                'group_plays' => (int) ($playHistory?->group_plays ?? 0),
+                'familiar_players' => (int) ($playHistory?->familiar_players ?? 0),
+                'selected_players' => $playerCount,
+                'total_plays' => (int) $game->total_plays,
+                'last_group_played_at' => $playHistory?->last_group_played_at
+                    ? substr((string) $playHistory->last_group_played_at, 0, 10)
+                    : null,
+                'last_selected_played_at' => $playHistory?->last_selected_played_at
+                    ? substr((string) $playHistory->last_selected_played_at, 0, 10)
+                    : null,
+            ];
+        });
 
         /*
     |--------------------------------------------------------------------------

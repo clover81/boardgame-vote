@@ -1,7 +1,9 @@
 <?php
 
+use App\Models\Play;
 use App\Models\Player;
 use App\Models\User;
+use Illuminate\Support\Facades\Event;
 
 test('a user cannot deactivate a player created by another account', function () {
     // Dos cuentas diferentes.
@@ -384,14 +386,12 @@ test('game recommendations work with players from the current account', function
         'is_active' => true,
     ]);
 
-    $this->actingAs($user)
-        ->getJson(route('polls.recommendations', [
-            'player_ids' => [
-                $player1->id,
-                $player2->id,
-            ],
-            'collection_ids' => [$collection->id],
-        ]))
+    $url = route('polls.recommendations', [
+        'player_ids' => [$player1->id, $player2->id],
+        'collection_ids' => [$collection->id],
+    ]);
+
+    $this->actingAs($user)->getJson($url)
         ->assertOk()
         ->assertJsonCount(1, 'recommendations')
         ->assertJsonPath(
@@ -410,4 +410,31 @@ test('game recommendations work with players from the current account', function
             'recommendations.0.rank',
             1
         );
+
+    $guest = Player::create(['created_by' => $user->id, 'name' => 'Cris', 'is_active' => true]);
+    $other = User::factory()->create();
+    $fullGroup = [$player1->id, $player2->id, $guest->id];
+
+    foreach ([
+        [$user, '2026-11-20', $fullGroup],
+        [$user, '2026-11-25', [$player1->id]],
+        [$user, '2026-11-27', [$guest->id]],
+        [$other, '2026-11-29', $fullGroup],
+    ] as [$owner, $date, $players]) {
+        $play = Play::create(['created_by' => $owner->id, 'game_id' => $game->id, 'played_at' => $date]);
+        $play->players()->attach($players);
+    }
+
+    $retrieved = ['eloquent.retrieved: '.Play::class, 'eloquent.retrieved: '.Player::class];
+    Event::fake($retrieved);
+    $this->getJson($url)->assertOk()
+        ->assertJsonPath('recommendations.0.total_plays', 3)
+        ->assertJsonPath('recommendations.0.group_plays', 1)
+        ->assertJsonPath('recommendations.0.familiar_players', 2)
+        ->assertJsonPath('recommendations.0.last_group_played_at', '2026-11-20')
+        ->assertJsonPath('recommendations.0.last_selected_played_at', '2026-11-25');
+
+    foreach ($retrieved as $event) {
+        Event::assertNotDispatched($event);
+    }
 });
