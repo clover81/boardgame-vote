@@ -125,6 +125,7 @@ interface Collection {
 
 const props = defineProps<{
     game: Game;
+    return_player_id: number | null;
 
     history: History;
 
@@ -154,19 +155,27 @@ const backToGames = computed(() => {
 
 const gameBackLink = computed(() => {
     if (pollReturn.value) return { href: pollReturn.value, label: 'Volver a la votación' };
+    if (props.return_player_id) return { href: `/players/${props.return_player_id}`, label: 'Volver a la ficha del jugador' };
     if (fromHistory.value) return { href: '/plays', label: 'Volver a mis partidas' };
     if (gameSource.value === 'statistics') return { href: '/statistics', label: 'Volver a estadísticas' };
 
     return { href: backToGames.value, label: 'Mi colección' };
 });
 
-const gameEditUrl = computed(() =>
-    pollReturn.value
-        ? `/games/${props.game.id}/edit?poll_return=${encodeURIComponent(pollReturn.value)}`
-        : fromHistory.value || gameSource.value === 'statistics'
-            ? `/games/${props.game.id}/edit?from=${gameSource.value}`
-            : `/games/${props.game.id}/edit?back=${encodeURIComponent(backToGames.value)}`
-);
+const gameEditUrl = computed(() => {
+    const path = `/games/${props.game.id}/edit`;
+    if (pollReturn.value) return `${path}?poll_return=${encodeURIComponent(pollReturn.value)}`;
+    if (props.return_player_id) return `${path}?player_return=${props.return_player_id}`;
+    if (fromHistory.value || gameSource.value === 'statistics') return `${path}?from=${gameSource.value}`;
+    return `${path}?back=${encodeURIComponent(backToGames.value)}`;
+});
+
+const registerPlayUrl = computed(() => {
+    const query = new URLSearchParams({ game_id: String(props.game.id), back: page.url });
+    if (props.return_player_id) query.set('player_id', String(props.return_player_id));
+
+    return `/plays/create?${query}`;
+});
 
 const removingCollectionId = ref<number | null>(null);
 const coverHasError = ref(false);
@@ -431,7 +440,7 @@ const formatGameMode = (
                     class="flex flex-wrap gap-2"
                 >
                     <Link
-                        :href="`/plays/create?game_id=${game.id}&back=${encodeURIComponent(page.url)}`"
+                        :href="registerPlayUrl"
                         class="rounded-xl bg-[#5200FF] px-5 py-3 font-bold text-white transition hover:opacity-90 dark:bg-[#CCFF00] dark:text-[#181424]"
                     >
                         <PlayingCardsFanIcon class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-current" aria-hidden="true" /> Registrar partida

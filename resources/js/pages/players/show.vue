@@ -267,7 +267,7 @@ const formatDate = (
                             :is="game.can_view ? Link : 'div'"
                             v-for="(game, index) in top_games"
                             :key="game.id"
-                            :href="game.can_view ? `/games/${game.id}` : undefined"
+                            :href="game.can_view ? `/games/${game.id}?player_return=${player.id}` : undefined"
                             class="group flex min-w-0 items-center gap-3 rounded-xl border border-zinc-200 bg-zinc-50 p-3 dark:border-zinc-800 dark:bg-zinc-900"
                             :class="game.can_view && 'transition-all duration-200 motion-safe:hover:-translate-y-0.5 hover:border-violet-400 hover:shadow-md hover:shadow-violet-500/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] dark:hover:border-violet-500'"
                         >
@@ -409,7 +409,7 @@ const formatDate = (
                             <div class="min-w-0 flex-1">
                                 <Link
                                     v-if="play.game.can_view"
-                                    :href="`/games/${play.game.id}`"
+                                    :href="`/games/${play.game.id}?player_return=${player.id}`"
                                     class="block break-words text-base font-bold text-zinc-900 hover:text-[#5200FF] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] dark:text-zinc-100 dark:hover:text-violet-300"
                                 >{{ play.game.name }}</Link>
                                 <p v-else class="break-words text-base font-bold text-zinc-900 dark:text-zinc-100">{{ play.game.name }}</p>

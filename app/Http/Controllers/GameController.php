@@ -57,6 +57,7 @@ class GameController extends Controller
         return Inertia::render(
             'games/show',
             [
+                'return_player_id' => $this->gameReturnPlayerId($request),
                 'game' => [
                     'id' =>
                     $game->id,
@@ -313,6 +314,7 @@ class GameController extends Controller
         return Inertia::render(
             'games/edit',
             [
+                'return_player_id' => $this->gameReturnPlayerId($request),
                 'game' => [
                     'id' =>
                     $game->id,
@@ -564,10 +566,17 @@ class GameController extends Controller
             }
         });
 
-        $pollReturn = $this->gamePollReturnUrl($request, $game);
+        $returnUrl = $this->gamePollReturnUrl($request, $game);
 
-        if ($pollReturn !== null) {
-            return redirect()->to($pollReturn)->with(
+        if ($returnUrl === null) {
+            $playerId = $this->gameReturnPlayerId($request);
+            if ($playerId !== null) {
+                $returnUrl = route('players.show', $playerId);
+            }
+        }
+
+        if ($returnUrl !== null) {
+            return redirect()->to($returnUrl)->with(
                 'success',
                 $usedByAnotherUser
                     ? 'Se han actualizado tus colecciones. La ficha compartida no se ha modificado.'
@@ -1495,6 +1504,21 @@ class GameController extends Controller
         $params += PollReturn::query($input['back'] ?? null);
 
         return route('polls.show', $params);
+    }
+
+    private function gameReturnPlayerId(Request $request): ?int
+    {
+        $playerId = filter_var($request->query('player_return'), FILTER_VALIDATE_INT, [
+            'options' => ['min_range' => 1],
+        ]);
+
+        if ($playerId === false) {
+            return null;
+        }
+
+        return Player::query()->whereKey($playerId)->where('created_by', $request->user()->id)->exists()
+            ? $playerId
+            : null;
     }
 
     private function gameListReturnFilters(Request $request): array

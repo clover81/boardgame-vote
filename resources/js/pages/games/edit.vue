@@ -72,6 +72,7 @@ interface Game {
 
 const props = defineProps<{
     game: Game;
+    return_player_id: number | null;
     collections: Collection[];
     game_collection_ids: number[];
     globalFieldsReadOnly: boolean;
@@ -319,19 +320,20 @@ const backToGames = computed(() => {
 
 const gameBackLink = computed(() => {
     if (pollReturn.value) return { href: pollReturn.value, label: 'Volver a la votación' };
+    if (props.return_player_id) return { href: `/players/${props.return_player_id}`, label: 'Volver a la ficha del jugador' };
     if (gameSource.value === 'history') return { href: '/plays', label: 'Volver al historial' };
     if (gameSource.value === 'statistics') return { href: '/statistics', label: 'Volver a estadísticas' };
 
     return { href: backToGames.value, label: 'Volver a la colección' };
 });
 
-const updateUrl = computed(() =>
-    pollReturn.value
-        ? `/games/${props.game.id}?poll_return=${encodeURIComponent(pollReturn.value)}`
-        : gameSource.value === 'history' || gameSource.value === 'statistics'
-            ? `/games/${props.game.id}?from=${gameSource.value}`
-            : `/games/${props.game.id}?back=${encodeURIComponent(backToGames.value)}`
-);
+const updateUrl = computed(() => {
+    const path = `/games/${props.game.id}`;
+    if (pollReturn.value) return `${path}?poll_return=${encodeURIComponent(pollReturn.value)}`;
+    if (props.return_player_id) return `${path}?player_return=${props.return_player_id}`;
+    if (gameSource.value === 'history' || gameSource.value === 'statistics') return `${path}?from=${gameSource.value}`;
+    return `${path}?back=${encodeURIComponent(backToGames.value)}`;
+});
 
 const deleting = ref(false);
 const removingCollectionId = ref<number | null>(null);

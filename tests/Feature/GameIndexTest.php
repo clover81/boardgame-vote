@@ -41,6 +41,39 @@ beforeEach(function () {
     $this->foreignCollection->games()->attach([$this->castle->id, $this->foreignGame->id]);
 });
 
+test('a game opened from a player keeps the return destination through edit and save', function () {
+    $player = Player::create(['created_by' => $this->user->id, 'name' => 'Ana', 'is_active' => true]);
+    $foreignPlayer = Player::create(['created_by' => $this->otherUser->id, 'name' => 'Otro', 'is_active' => true]);
+    $params = ['game' => $this->heat, 'player_return' => $player->id];
+    $payload = [
+        'name' => $this->heat->name,
+        'min_players' => 1,
+        'max_players' => 6,
+        'game_modes' => ['competitive'],
+        'ideal_player_counts' => [],
+        'collection_ids' => [$this->secondCollection->id],
+    ];
+
+    $this->actingAs($this->user);
+
+    foreach (['games.show', 'games.edit'] as $route) {
+        $this->get(route($route, $params))->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->where('return_player_id', $player->id));
+        $this->get(route($route, ['game' => $this->heat, 'player_return' => $foreignPlayer->id]))->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->where('return_player_id', null));
+    }
+
+    $this->put(route('games.update', $params), $payload)
+        ->assertSessionHasNoErrors()
+        ->assertRedirect(route('players.show', $player));
+
+    foreach ([$foreignPlayer->id, '//example.test', [$player->id]] as $invalidReturn) {
+        $this->put(route('games.update', ['game' => $this->heat, 'player_return' => $invalidReturn]), $payload)
+            ->assertSessionHasNoErrors()
+            ->assertRedirect(route('games.index'));
+    }
+});
+
 test('game summaries count only the signed in users plays and agree with the game history', function () {
     foreach ([
         [$this->user, $this->castle, '2026-10-20'],
