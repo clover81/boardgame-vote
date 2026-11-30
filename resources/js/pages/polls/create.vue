@@ -377,6 +377,10 @@ const recommendationByGame = computed(() => {
     );
 });
 
+const hasGroupHistory = computed(() =>
+    groupRecommendations.value.some(recommendation => recommendation.familiar_players > 0)
+);
+
 const groupRecommendationText = (gameId: number): string => {
     const recommendation = recommendationByGame.value.get(gameId);
 
@@ -385,11 +389,16 @@ const groupRecommendationText = (gameId: number): string => {
     }
 
     if (recommendation.familiar_players === 0) {
-        return 'Nadie del grupo lo ha jugado según tu historial.';
+        return 'Sin partidas registradas con estos jugadores.';
     }
 
     if (recommendation.group_plays === 0) {
-        return `${recommendation.familiar_players} de ${recommendation.selected_players} participantes lo han jugado, pero este grupo nunca lo ha jugado junto.`;
+        const players = recommendation.familiar_players;
+        const groupSize = recommendation.selected_players;
+
+        return players === 1
+            ? `Lo ha jugado 1 de ${groupSize}. El grupo aún no lo ha jugado junto.`
+            : `Lo han jugado ${players} de ${groupSize}. El grupo aún no lo ha jugado junto.`;
     }
 
     return `Este grupo lo ha jugado ${recommendation.group_plays} ${recommendation.group_plays === 1 ? 'vez' : 'veces'}.`;
@@ -404,11 +413,15 @@ const gameSort = ref<
     | 'least_played'
 >('name');
 
-let recommendationRequestId = 0;
+let recommendationRequest: AbortController | null = null;
+
+const cancelGroupRecommendationRequest = () => {
+    recommendationRequest?.abort();
+    recommendationRequest = null;
+};
 
 const loadGroupRecommendations = async () => {
-    // Invalidamos respuestas pendientes incluso si la selección deja de ser válida.
-    const requestId = ++recommendationRequestId;
+    cancelGroupRecommendationRequest();
 
     if (form.player_ids.length < 2 || form.collection_ids.length === 0) {
         groupRecommendations.value = [];
@@ -416,6 +429,9 @@ const loadGroupRecommendations = async () => {
         recommendationsError.value = '';
         return;
     }
+
+    const request = new AbortController();
+    recommendationRequest = request;
 
     recommendationsLoading.value = true;
     recommendationsError.value = '';
@@ -434,6 +450,7 @@ const loadGroupRecommendations = async () => {
         const response = await fetch(
             `/polls/recommendations?${params.toString()}`,
             {
+                signal: request.signal,
                 headers: {
                     Accept: 'application/json',
                 },
@@ -442,8 +459,7 @@ const loadGroupRecommendations = async () => {
 
         const data = await response.json();
 
-        // Una petición más reciente puede haber terminado antes.
-        if (requestId !== recommendationRequestId) {
+        if (request.signal.aborted) {
             return;
         }
 
@@ -457,7 +473,7 @@ const loadGroupRecommendations = async () => {
 
         groupRecommendations.value = data.recommendations ?? [];
     } catch {
-        if (requestId !== recommendationRequestId) {
+        if (request.signal.aborted) {
             return;
         }
 
@@ -465,7 +481,8 @@ const loadGroupRecommendations = async () => {
             'No se ha podido calcular la recomendación del grupo.';
         groupRecommendations.value = [];
     } finally {
-        if (requestId === recommendationRequestId) {
+        if (recommendationRequest === request) {
+            recommendationRequest = null;
             recommendationsLoading.value = false;
         }
     }
@@ -485,8 +502,7 @@ watch(
             recommendationTimer = null;
         }
 
-        // La selección actual invalida las recomendaciones anteriores.
-        recommendationRequestId++;
+        cancelGroupRecommendationRequest();
         recommendationsLoading.value = false;
         groupRecommendations.value = [];
         recommendationsError.value = '';
@@ -508,7 +524,7 @@ onUnmounted(() => {
         clearTimeout(recommendationTimer);
     }
 
-    recommendationRequestId++;
+    cancelGroupRecommendationRequest();
 });
 
 const playerCount =
@@ -1789,6 +1805,8 @@ const submit = () => {
                         </select>
                     </div>
 
+                    </div>
+
                     <p v-if="gameSort === 'group_history' && recommendationsLoading"
                         role="status"
                         class="mt-3 flex items-center gap-2 text-sm text-zinc-600 dark:text-zinc-300">
@@ -1800,7 +1818,13 @@ const submit = () => {
                         <span>{{ recommendationsError }}</span>
                         <button type="button" class="font-bold underline" @click="loadGroupRecommendations">Reintentar</button>
                     </div>
-                    </div>
+                    <p
+                        v-else-if="gameSort === 'group_history' && groupRecommendations.length && !hasGroupHistory"
+                        role="status"
+                        class="mt-3 text-sm text-zinc-600 dark:text-zinc-300"
+                    >
+                        No hay partidas registradas con estos jugadores y los juegos compatibles. La sugerencia prioriza los títulos menos jugados de tu colección.
+                    </p>
 
                     <div
                         v-if="playerCount >= 2"
@@ -1941,6 +1965,13 @@ const submit = () => {
                                         {{ game.name }}
                                     </span>
                                 </label>
+
+                                <p
+                                    v-if="gameSort === 'group_history' && hasGroupHistory && recommendationByGame.has(game.id)"
+                                    class="mt-2 text-xs leading-relaxed text-zinc-600 dark:text-zinc-300"
+                                >
+                                    {{ groupRecommendationText(game.id) }}
+                                </p>
 
                                 <span
                                     v-if="form.candidate_ids.includes(game.id)"
@@ -2360,6 +2391,13 @@ const submit = () => {
                                         </div>
                                     </div>
                                 </label>
+
+                                <p
+                                    v-if="gameSort === 'group_history' && hasGroupHistory && recommendationByGame.has(game.id)"
+                                    class="mt-2 text-xs leading-relaxed text-zinc-600 dark:text-zinc-300"
+                                >
+                                    {{ groupRecommendationText(game.id) }}
+                                </p>
 
                                 <!-- DATOS DEL CANDIDATO -->
 
