@@ -21,6 +21,7 @@ import {
 
 import AlertError from '@/components/AlertError.vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
+import VoteCelebration from '@/components/VoteCelebration.vue';
 import { normalizeSearchText } from '@/lib/search-text';
 
 /*
@@ -886,6 +887,12 @@ const myChoiceLabel = (candidateId: number): string | null => {
                 <h2 class="text-2xl font-bold sm:text-3xl">
                     Resultado de la votación
                 </h2>
+                <VoteCelebration
+                    v-if="finalTieBreakWinner || (hasRecordedVotes && winningResult)"
+                    :key="poll.id + ':' + currentParticipantId"
+                    :poll-id="poll.id"
+                    :participant-id="currentParticipantId"
+                />
 
                 <a
                     v-if="!poll.has_clear_winner"
