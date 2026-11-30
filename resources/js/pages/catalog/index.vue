@@ -431,6 +431,26 @@ watch(
 // Se agrupan las pulsaciones para no modificar el historial en cada tecla.
 let catalogUrlTimer: ReturnType<typeof setTimeout> | null = null;
 
+const syncCatalogUrl = (onFinish?: () => void) => {
+    if (catalogUrlTimer !== null) {
+        clearTimeout(catalogUrlTimer);
+        catalogUrlTimer = null;
+    }
+
+    const target = `${window.location.pathname}${catalogViewQuery.value}`;
+    const current = `${window.location.pathname}${window.location.search}`;
+    if (target === current) return false;
+
+    router.replace({
+        url: target,
+        preserveScroll: true,
+        preserveState: true,
+        onFinish,
+    });
+
+    return true;
+};
+
 watch(
     [
         search,
@@ -445,20 +465,7 @@ watch(
     () => {
         if (catalogUrlTimer !== null) clearTimeout(catalogUrlTimer);
 
-        catalogUrlTimer = setTimeout(() => {
-            const target = `${window.location.pathname}${catalogViewQuery.value}`;
-            const current = `${window.location.pathname}${window.location.search}`;
-
-            if (target !== current) {
-                router.replace({
-                    url: target,
-                    preserveScroll: true,
-                    preserveState: true,
-                });
-            }
-
-            catalogUrlTimer = null;
-        }, 300);
+        catalogUrlTimer = setTimeout(syncCatalogUrl, 300);
     },
 );
 
@@ -598,32 +605,51 @@ const gameDetailsUrl = (gameId: number) => {
     return `${path}${catalogViewQuery.value}`;
 };
 
-const catalogFocusKey = () => `catalog-card-focus:${window.location.pathname}`;
+const beforeOpeningCatalogCard = (gameId: number) => {
+    const detailsUrl = gameDetailsUrl(gameId);
+
+    // Si la escritura de filtros aún está pendiente, actualizar primero la
+    // entrada del catálogo para que Atrás recupere la misma vista.
+    return !syncCatalogUrl(() => router.visit(detailsUrl));
+};
+
+const catalogCardReturnKey = () => `catalog-card-return:${window.location.pathname}`;
 
 const rememberCatalogCard = (event: MouseEvent, gameId: number) => {
-    if (event.detail !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
 
     try {
-        sessionStorage.setItem(catalogFocusKey(), JSON.stringify({ gameId, view: catalogViewQuery.value }));
+        sessionStorage.setItem(catalogCardReturnKey(), JSON.stringify({
+            gameId,
+            view: catalogViewQuery.value,
+            keyboard: event.detail === 0,
+        }));
     } catch {
         // El enlace funciona también con el almacenamiento deshabilitado.
     }
 };
 
-onMounted(async () => {
-    await nextTick();
-
+const restoreCatalogCard = () => {
     try {
-        const key = catalogFocusKey();
+        const key = catalogCardReturnKey();
         const saved = JSON.parse(sessionStorage.getItem(key) ?? 'null');
         sessionStorage.removeItem(key);
-        if (saved?.view === catalogViewQuery.value && typeof saved.gameId === 'number') {
-            document.getElementById(`catalog-card-link-${saved.gameId}`)?.focus({ preventScroll: true });
+        if (saved?.view !== catalogViewQuery.value || typeof saved.gameId !== 'number') return;
+
+        const link = document.getElementById(`catalog-card-link-${saved.gameId}`);
+        if (!link) return;
+
+        // Si la cuadrícula cambió, la posición guardada puede caer en otra fila.
+        const { top, bottom } = link.getBoundingClientRect();
+        if (bottom <= 0 || top >= window.innerHeight) {
+            link.scrollIntoView({ block: 'center', behavior: 'instant' });
         }
+
+        if (saved.keyboard) link.focus({ preventScroll: true });
     } catch {
-        // El catálogo se puede navegar sin restaurar el foco.
+        // El catálogo se puede navegar sin recuperar la tarjeta.
     }
-});
+};
 
 // Evitar analizar varias veces las mismas direcciones externas.
 const externalUrlCache = new Map<string, string | undefined>();
@@ -1001,6 +1027,7 @@ const tutorialUrl = (game: Game): string =>
                         :id="`catalog-card-link-${game.id}`"
                         :href="gameDetailsUrl(game.id)"
                         :aria-label="`Ver ficha de ${game.name}`"
+                        :on-before="() => beforeOpeningCatalogCard(game.id)"
                         @click="rememberCatalogCard($event, game.id)"
                         class="absolute inset-0 z-10 rounded-3xl focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-[#5200FF]"
                     />
@@ -1188,6 +1215,10 @@ const tutorialUrl = (game: Game): string =>
             <a href="/creditos-iconos.html" class="ml-2 inline-block font-semibold text-[#5200FF] underline-offset-4 hover:underline focus-visible:underline">Créditos de iconos</a>
         </footer>
 
-        <ScrollToTopProgress :position-context="catalogViewQuery" compact-on-mobile />
+        <ScrollToTopProgress
+            :position-context="catalogViewQuery"
+            compact-on-mobile
+            @position-restored="restoreCatalogCard"
+        />
     </div>
 </template>

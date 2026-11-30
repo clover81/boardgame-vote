@@ -10,6 +10,8 @@ const props = withDefaults(defineProps<{ rememberPosition?: boolean; positionCon
     showAfter: 180,
 });
 
+const emit = defineEmits<{ 'position-restored': [] }>();
+
 const scrollY = ref(0);
 const progress = ref(0);
 const nearBottom = ref(false);
@@ -146,6 +148,7 @@ onMounted(async () => {
                 scrollPageTo(savedPosition);
             }
 
+            emit('position-restored');
             updateScroll();
         });
     });
