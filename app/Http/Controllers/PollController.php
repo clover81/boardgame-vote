@@ -7,6 +7,7 @@ use App\Models\Game;
 use App\Models\GameCollection;
 use App\Models\Player;
 use App\Models\Poll;
+use App\Support\PollReturn;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -997,7 +998,7 @@ class PollController extends Controller
             $poll->secondGamePoll()->doesntExist()
         ) {
             return redirect()
-                ->route('polls.create', ['parent_poll_id' => $poll->id])
+                ->route('polls.create', ['parent_poll_id' => $poll->id, ...PollReturn::query(request()->query('back'))])
                 ->with(
                     'success',
                     'Primer juego preparado. Configura ahora la segunda votación.'
@@ -1007,7 +1008,7 @@ class PollController extends Controller
         return redirect()
             ->route(
                 'polls.show',
-                $poll
+                $this->pollReturnParameters($poll)
             )
             ->with(
                 'success',
@@ -2427,10 +2428,6 @@ class PollController extends Controller
 
     private function pollReturnParameters(Poll $poll): array
     {
-        $back = request()->query('back');
-
-        return is_string($back) && str_starts_with($back, '/polls?')
-            ? ['poll' => $poll, 'back' => $back]
-            : ['poll' => $poll];
+        return ['poll' => $poll, ...PollReturn::query(request()->query('back'))];
     }
 }

@@ -118,7 +118,7 @@ const counters = [
                                 <p class="mt-0.5 text-xs text-zinc-600 dark:text-zinc-400">
                                     {{ game.poll_count }} {{ game.poll_count === 1 ? 'vez' : 'veces' }} como candidato
                                     <span aria-hidden="true"> · </span>
-                                    <Link :href="`/polls/${game.last_poll_id}`" class="font-semibold text-[#5200FF] hover:underline dark:text-[#CCFF00]" :aria-label="`Ver última votación de ${game.name}`">Ver votación</Link>
+                                    <Link :href="`/polls/${game.last_poll_id}?back=%2Fstatistics`" class="font-semibold text-[#5200FF] hover:underline dark:text-[#CCFF00]" :aria-label="`Ver última votación de ${game.name}`">Ver votación</Link>
                                 </p>
                                 <Link
                                     :href="`/polls/create?game_id=${game.id}&back=%2Fstatistics`"

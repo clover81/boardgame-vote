@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Poll;
+use App\Support\PollReturn;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -23,7 +24,7 @@ class PollTieBreakController extends Controller
 
             // Una segunda pulsación no crea otra ronda.
             if ($existing = $original->tieBreakPoll()->first()) {
-                return redirect()->route('polls.show', $existing);
+                return redirect()->route('polls.show', ['poll' => $existing, ...PollReturn::query(request()->query('back'))]);
             }
 
             if ($original->status !== 'closed' ||
@@ -112,7 +113,7 @@ class PollTieBreakController extends Controller
             );
 
             return redirect()
-                ->route('polls.show', $round)
+                ->route('polls.show', ['poll' => $round, ...PollReturn::query(request()->query('back'))])
                 ->with('success', 'Desempate preparado correctamente.');
         });
     }
@@ -151,7 +152,7 @@ class PollTieBreakController extends Controller
 
             // El sorteo es irreversible desde la interfaz.
             if ($original->tie_break_draw_winner_game_id !== null) {
-                return redirect()->route('polls.show', $original)
+                return redirect()->route('polls.show', ['poll' => $original, ...PollReturn::query(request()->query('back'))])
                     ->with('success', 'El sorteo ya estaba registrado.');
             }
 
@@ -189,7 +190,7 @@ class PollTieBreakController extends Controller
                 'tie_break_drawn_at' => now(),
             ]);
 
-            return redirect()->route('polls.show', $original)
+            return redirect()->route('polls.show', ['poll' => $original, ...PollReturn::query(request()->query('back'))])
                 ->with('success', 'Sorteo realizado y ganador registrado.');
         });
     }

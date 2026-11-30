@@ -220,3 +220,38 @@ test('la navegación enlaza las dos votaciones de la sesión', function () {
             ->where('poll.is_second_game', true)
         );
 });
+
+test('volver a estadisticas se conserva al preparar dos juegos y abrir la votacion', function () {
+    $back = '/statistics';
+    $store = route('polls.store', ['back' => $back]);
+
+    $firstResponse = $this->actingAs($this->owner)->post($store, [
+        ...$this->payload,
+        'create_second_game' => true,
+    ])->assertSessionHasNoErrors();
+
+    $first = Poll::sole();
+    $firstResponse->assertRedirect(route('polls.create', ['parent_poll_id' => $first->id, 'back' => $back]));
+
+    $secondResponse = $this->post($store, [
+        ...$this->payload,
+        'name' => 'Segunda partida',
+        'parent_poll_id' => $first->id,
+        'candidate_ids' => [$this->games[2]->id],
+    ])->assertSessionHasNoErrors();
+
+    $second = $first->secondGamePoll()->sole();
+    $destination = route('polls.show', ['poll' => $second, 'back' => $back]);
+    $secondResponse->assertRedirect($destination);
+
+    $this->patch(route('polls.open', ['poll' => $second, 'back' => $back]))->assertRedirect($destination);
+});
+
+test('una nueva votacion ignora destinos externos de vuelta', function () {
+    $response = $this->actingAs($this->owner)->post(
+        route('polls.store', ['back' => '//example.test/statistics']),
+        $this->payload,
+    )->assertSessionHasNoErrors();
+
+    $response->assertRedirect(route('polls.show', Poll::sole()));
+});

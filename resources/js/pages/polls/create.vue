@@ -78,6 +78,8 @@ const returnUrl = computed(() => {
     return '/polls';
 });
 
+const statisticsReturnQuery = computed(() => returnUrl.value === '/statistics' ? '?back=%2Fstatistics' : '');
+
 const props = defineProps<{
     players: Player[];
 
@@ -1122,7 +1124,7 @@ const submit = () => {
         create_second_game: props.parentPoll
             ? false
             : data.create_second_game,
-    })).post('/polls', {
+    })).post(`/polls${statisticsReturnQuery.value}`, {
         preserveState: 'errors',
         preserveScroll: 'errors',
         onError: async () => {
@@ -1143,7 +1145,7 @@ const submit = () => {
             class="mx-auto box-border w-full min-w-0 max-w-7xl px-4 py-6 sm:px-6"
         >
             <Link
-                :href="parentPoll ? `/polls/${parentPoll.id}` : returnUrl"
+                :href="parentPoll ? `/polls/${parentPoll.id}${statisticsReturnQuery}` : returnUrl"
                 class="text-sm font-semibold text-[#5200FF] hover:underline dark:text-[#CCFF00]"
             >
                 {{ parentPoll ? '← Volver al primer juego' : returnUrl === '/statistics' ? '← Volver a estadísticas' : returnUrl.startsWith('/games') ? '← Volver a la colección' : '← Volver a votaciones' }}

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getPollBackPath } from '@/lib/poll-return';
 import PencilSparklesIcon from '@/components/icons/PencilSparklesIcon.vue';
 import { playerNameColor, playerMeepleColor } from '@/lib/player-colors';
 import { getSecondPreferenceTieBreak, pendingTieBreakMessage } from '@/lib/poll-tiebreak';
@@ -229,12 +230,12 @@ const fromHistory = computed(() => pollQuery.value.get('from') === 'history');
 const backToPolls = computed(() => {
     const back = pollQuery.value.get('back');
 
-    return back?.startsWith('/polls?') ? back : '/polls';
+    return getPollBackPath(back) ?? '/polls';
 });
 
 const withPollReturn = (path: string) => backToPolls.value === '/polls'
     ? path
-    : `${path}?back=${encodeURIComponent(backToPolls.value)}`;
+    : `${path}${path.includes('?') ? '&' : '?'}back=${encodeURIComponent(backToPolls.value)}`;
 
 const pollNavigationUrl = (id: number): string => {
     const params = new URLSearchParams();
@@ -588,7 +589,7 @@ const creatingTieBreak = ref(false);
 const createTieBreak = () => {
     if (creatingTieBreak.value || !props.poll.can_create_tie_break) return;
 
-    router.post(`/polls/${props.poll.id}/tie-break`, {}, {
+    router.post(withPollReturn(`/polls/${props.poll.id}/tie-break`), {}, {
         preserveScroll: true,
         onStart: () => { creatingTieBreak.value = true; },
         onFinish: () => { creatingTieBreak.value = false; },
@@ -602,7 +603,7 @@ const drawTieBreakError = ref('');
 const confirmTieBreakDraw = () => {
     if (drawingTieBreak.value || !props.poll.can_draw_tie_break) return;
 
-    router.post(`/polls/${props.poll.id}/tie-break/draw`, {}, {
+    router.post(withPollReturn(`/polls/${props.poll.id}/tie-break/draw`), {}, {
         preserveScroll: true,
         onStart: () => {
             drawingTieBreak.value = true;
@@ -745,7 +746,7 @@ const modeLabel = (
                 :href="fromHistory ? '/plays' : backToPolls"
                 class="text-sm font-semibold text-[#5200FF] hover:underline dark:text-[#CCFF00]"
             >
-                {{ fromHistory ? '← Volver a mis partidas' : '← Volver a votaciones' }}
+                {{ fromHistory ? '← Volver a mis partidas' : backToPolls === '/statistics' ? '← Volver a estadísticas' : '← Volver a votaciones' }}
             </Link>
 
             <!-- ================================================== -->
@@ -847,7 +848,7 @@ const modeLabel = (
                             </p>
 
                             <Link
-                                :href="`/polls/create?parent_poll_id=${poll.id}`"
+                                :href="withPollReturn(`/polls/create?parent_poll_id=${poll.id}`)"
                                 class="mt-3 inline-flex min-h-11 items-center justify-center rounded-xl px-4 py-2.5 text-sm font-black transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF]"
                                 :class="poll.planned_second_game
                                     ? 'bg-[#CCFF00] text-black hover:bg-lime-300'

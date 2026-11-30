@@ -1,3 +1,6 @@
+export const getPollBackPath = (back: string | null): string | null =>
+    back === '/statistics' || back?.startsWith('/polls?') ? back : null;
+
 export const getPollReturnUrl = (pageUrl: string): string | null => {
     const raw = new URLSearchParams(
         pageUrl.split('?')[1] ?? ''
@@ -15,8 +18,8 @@ export const getPollReturnUrl = (pageUrl: string): string | null => {
         clean.set('from', 'history');
     }
 
-    const back = input.get('back');
-    if (back?.startsWith('/polls?')) {
+    const back = getPollBackPath(input.get('back'));
+    if (back) {
         clean.set('back', back);
     }
 

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getPollBackPath } from '@/lib/poll-return';
 import { today } from '@/lib/local-date';
 import MeepleIcon from '@/components/icons/MeepleIcon.vue';
 import { playerNameColor } from '@/lib/player-colors';
@@ -28,9 +29,9 @@ import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 
 const page = usePage();
 const pollReturnQuery = computed(() => {
-    const back = new URLSearchParams(page.url.split('?')[1]).get('back');
+    const back = getPollBackPath(new URLSearchParams(page.url.split('?')[1]).get('back'));
 
-    return back?.startsWith('/polls?') ? `?back=${encodeURIComponent(back)}` : '';
+    return back ? `?back=${encodeURIComponent(back)}` : '';
 });
 
 interface Player {

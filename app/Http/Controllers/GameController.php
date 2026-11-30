@@ -10,6 +10,7 @@ use App\Models\Play;
 use App\Models\Player;
 use App\Models\Poll;
 use App\Services\BggService;
+use App\Support\PollReturn;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -1491,10 +1492,7 @@ class GameController extends Controller
             $params['from'] = 'history';
         }
 
-        $back = $input['back'] ?? null;
-        if (is_string($back) && str_starts_with($back, '/polls?')) {
-            $params['back'] = $back;
-        }
+        $params += PollReturn::query($input['back'] ?? null);
 
         return route('polls.show', $params);
     }

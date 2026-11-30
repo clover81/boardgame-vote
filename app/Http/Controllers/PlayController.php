@@ -7,6 +7,7 @@ use App\Models\Game;
 use App\Models\Play;
 use App\Models\Player;
 use App\Models\Poll;
+use App\Support\PollReturn;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -499,11 +500,7 @@ class PlayController extends Controller
 
     private function pollReturnQuery(Request $request): array
     {
-        $back = $request->query('back');
-
-        return is_string($back) && str_starts_with($back, '/polls?')
-            ? ['back' => $back]
-            : [];
+        return PollReturn::query($request->query('back'));
     }
 
     public function store(
