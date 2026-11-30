@@ -306,6 +306,7 @@ const currentCatalogFilters = () => ({
     sortBy: sortBy.value,
 });
 
+const catalogCopyPending = ref(false);
 const catalogLinkMessage = ref('');
 const manualCatalogLink = ref('');
 const manualCatalogLinkInput = ref<HTMLInputElement | null>(null);
@@ -335,10 +336,13 @@ const catalogViewQuery = computed(() => {
 });
 
 const copyFilteredCatalog = async () => {
+    if (catalogCopyPending.value) return;
+
     const request = ++catalogCopyRequest;
     const url = new URL(window.location.pathname, window.location.origin);
     url.search = filteredCatalogQuery.value;
 
+    catalogCopyPending.value = true;
     catalogLinkMessage.value = '';
     manualCatalogLink.value = '';
     try {
@@ -351,6 +355,8 @@ const copyFilteredCatalog = async () => {
         catalogLinkMessage.value = 'Puedes copiar el enlace manualmente.';
         await nextTick();
         if (request === catalogCopyRequest) manualCatalogLinkInput.value?.focus();
+    } finally {
+        catalogCopyPending.value = false;
     }
 };
 
@@ -592,6 +598,33 @@ const gameDetailsUrl = (gameId: number) => {
     return `${path}${catalogViewQuery.value}`;
 };
 
+const catalogFocusKey = () => `catalog-card-focus:${window.location.pathname}`;
+
+const rememberCatalogCard = (event: MouseEvent, gameId: number) => {
+    if (event.detail !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+
+    try {
+        sessionStorage.setItem(catalogFocusKey(), JSON.stringify({ gameId, view: catalogViewQuery.value }));
+    } catch {
+        // El enlace funciona también con el almacenamiento deshabilitado.
+    }
+};
+
+onMounted(async () => {
+    await nextTick();
+
+    try {
+        const key = catalogFocusKey();
+        const saved = JSON.parse(sessionStorage.getItem(key) ?? 'null');
+        sessionStorage.removeItem(key);
+        if (saved?.view === catalogViewQuery.value && typeof saved.gameId === 'number') {
+            document.getElementById(`catalog-card-link-${saved.gameId}`)?.focus({ preventScroll: true });
+        }
+    } catch {
+        // El catálogo se puede navegar sin restaurar el foco.
+    }
+});
+
 // Evitar analizar varias veces las mismas direcciones externas.
 const externalUrlCache = new Map<string, string | undefined>();
 
@@ -732,14 +765,15 @@ const tutorialUrl = (game: Game): string =>
                     </button>
                 </div>
 
-                <div v-if="!catalogBasePath && (hasFilters || sortBy !== 'name' || catalogLinkMessage)" class="mb-4">
+                <div v-if="!catalogBasePath && (hasFilters || sortBy !== 'name' || catalogLinkMessage || catalogCopyPending)" class="mb-4">
                     <button
-                        v-if="hasFilters || sortBy !== 'name'"
+                        v-if="hasFilters || sortBy !== 'name' || catalogCopyPending"
                         type="button"
-                        class="min-h-11 text-sm font-bold text-[#5200FF] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
+                        :disabled="catalogCopyPending"
+                        class="min-h-11 text-sm font-bold text-[#5200FF] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-60"
                         @click="copyFilteredCatalog"
                     >
-                        Copiar enlace con filtros
+                        {{ catalogCopyPending ? 'Copiando…' : 'Copiar enlace con filtros' }}
                     </button>
                     <p role="status" class="text-sm text-zinc-600">{{ catalogLinkMessage }}</p>
                     <input
@@ -964,8 +998,10 @@ const tutorialUrl = (game: Game): string =>
                     <!-- Enlace que permite abrir la ficha pulsando
                          sobre cualquier zona libre de la tarjeta -->
                     <Link
+                        :id="`catalog-card-link-${game.id}`"
                         :href="gameDetailsUrl(game.id)"
                         :aria-label="`Ver ficha de ${game.name}`"
+                        @click="rememberCatalogCard($event, game.id)"
                         class="absolute inset-0 z-10 rounded-3xl focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-[#5200FF]"
                     />
 
