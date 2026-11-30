@@ -87,7 +87,7 @@ const counters = [
                                 <span v-else aria-hidden="true">🎲</span>
                             </div>
                             <div class="min-w-0 flex-1">
-                                <Link :href="`/games/${game.id}?from=statistics`" class="font-bold text-zinc-900 hover:text-[#5200FF] dark:text-zinc-100">{{ game.name }}</Link>
+                                <Link :href="`/games/${game.id}?from=statistics`" class="font-bold wrap-anywhere text-zinc-900 hover:text-[#5200FF] dark:text-zinc-100">{{ game.name }}</Link>
                                 <p class="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">Última: {{ formatDate(game.last_played_at) }}</p>
                             </div>
                             <div class="shrink-0 text-right">

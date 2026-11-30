@@ -16,28 +16,36 @@ class SimpleStatisticsController extends Controller
     {
         $userId = (int) $request->user()->id;
 
+        $playsByGame = Play::query()
+            ->where('created_by', $userId)
+            ->select('game_id')
+            ->selectRaw('COUNT(*) AS times_played, MAX(played_at) AS last_played_at')
+            ->groupBy('game_id')
+            ->toBase()
+            ->get()
+            ->keyBy('game_id');
+
         // Juegos activos de colecciones propias, sin duplicar los compartidos.
-        // Las partidas se cuentan por propietario y no por todos los usuarios.
         $games = Game::query()
             ->select(['id', 'name', 'image_url'])
             ->where('is_active', true)
             ->whereHas('collections', fn ($query) => $query
                 ->where('game_collections.created_by', $userId))
-            ->withCount(['plays as times_played' => fn ($query) => $query
-                ->where('created_by', $userId)])
-            ->withMax(['plays as last_played_at' => fn ($query) => $query
-                ->where('created_by', $userId)], 'played_at')
             ->orderBy('name')
             ->get()
-            ->map(fn (Game $game) => [
-                'id' => $game->id,
-                'name' => $game->name,
-                'image_url' => $game->image_url,
-                'times_played' => (int) $game->times_played,
-                'last_played_at' => $game->last_played_at
-                    ? substr((string) $game->last_played_at, 0, 10)
-                    : null,
-            ]);
+            ->map(function (Game $game) use ($playsByGame) {
+                $summary = $playsByGame->get($game->id);
+
+                return [
+                    'id' => $game->id,
+                    'name' => $game->name,
+                    'image_url' => $game->image_url,
+                    'times_played' => (int) ($summary->times_played ?? 0),
+                    'last_played_at' => $summary === null
+                        ? null
+                        : substr((string) $summary->last_played_at, 0, 10),
+                ];
+            });
 
         $playedGames = $games->filter(fn (array $game) => $game['times_played'] > 0);
         $notRecordedGames = $games->filter(fn (array $game) => $game['times_played'] === 0);
@@ -56,7 +64,7 @@ class SimpleStatisticsController extends Controller
 
         return Inertia::render('statistics/index', [
             'summary' => [
-                'total_plays' => Play::query()->where('created_by', $userId)->count(),
+                'total_plays' => (int) $playsByGame->sum('times_played'),
                 'games_count' => $games->count(),
                 'games_with_plays' => $playedGames->count(),
                 'games_without_plays' => $notRecordedGames->count(),
