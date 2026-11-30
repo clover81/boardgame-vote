@@ -296,47 +296,47 @@ const changeVotingMode = () => {
 };
 
 const copiedParticipantId = ref<number | null>(null);
-const copyFailedParticipantId = ref<number | null>(null);
-const sharingParticipantLink = ref(false);
+const manualParticipantLink = ref<{ participantId: number; url: string } | null>(null);
+const participantLinkPending = ref(false);
 
 const participantVotePath = (voteToken: string) => `/vote/${props.poll.token}/${voteToken}`;
 
 const participantVoteUrl = (voteToken: string) =>
     new URL(participantVotePath(voteToken), window.location.origin).href;
 
-const copyParticipantLink = async (participant: Participant) => {
-    if (!participant.vote_token) return;
+const useParticipantLink = async (participant: Participant, share = false) => {
+    if (!participant.vote_token || participantLinkPending.value) return;
 
-    copiedParticipantId.value = null;
-    copyFailedParticipantId.value = null;
+    const url = participantVoteUrl(participant.vote_token);
+    participantLinkPending.value = true;
 
     try {
-        await navigator.clipboard.writeText(participantVoteUrl(participant.vote_token));
+        if (share && navigator.share) {
+            try {
+                await navigator.share({ title: props.poll.name, url });
+                return;
+            } catch (error) {
+                if (error instanceof DOMException && error.name === 'AbortError') return;
+            }
+        }
+
+        copiedParticipantId.value = null;
+        manualParticipantLink.value = null;
+
+        await navigator.clipboard.writeText(url);
         copiedParticipantId.value = participant.id;
     } catch {
-        copyFailedParticipantId.value = participant.id;
-    }
-};
+        manualParticipantLink.value = { participantId: participant.id, url };
+        await nextTick();
 
-const shareParticipantLink = async (participant: Participant) => {
-    if (!participant.vote_token || sharingParticipantLink.value) return;
-
-    if (navigator.share) {
-        sharingParticipantLink.value = true;
-        try {
-            await navigator.share({
-                title: props.poll.name,
-                url: participantVoteUrl(participant.vote_token),
-            });
-            return;
-        } catch (error) {
-            if (error instanceof DOMException && error.name === 'AbortError') return;
-        } finally {
-            sharingParticipantLink.value = false;
+        const input = document.getElementById(`manual-vote-link-${participant.id}`);
+        if (input instanceof HTMLInputElement) {
+            input.focus();
+            input.select();
         }
+    } finally {
+        participantLinkPending.value = false;
     }
-
-    await copyParticipantLink(participant);
 };
 
 const secondPreferenceTieBreak = computed(() =>
@@ -1170,18 +1170,19 @@ const modeLabel = (
                                         <button
                                             type="button"
                                             class="col-span-2 inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-[#5200FF] px-3 text-center text-sm @min-[28rem]/vote-link:col-span-1 font-semibold text-white hover:bg-[#4100cc] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] disabled:opacity-50"
-                                            :disabled="sharingParticipantLink"
+                                            :disabled="participantLinkPending"
                                             :aria-label="`Compartir enlace de ${participant.display_name}`"
-                                            @click="shareParticipantLink(participant)"
+                                            @click="useParticipantLink(participant, true)"
                                         >
                                             <Share2 class="size-4 shrink-0" aria-hidden="true" />
                                             Compartir enlace
                                         </button>
                                         <button
                                             type="button"
-                                            class="min-h-11 rounded-xl bg-violet-100 px-2 text-center text-sm font-semibold text-[#5200FF] hover:bg-violet-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] dark:bg-violet-950 dark:text-violet-200"
+                                            class="min-h-11 rounded-xl bg-violet-100 px-2 text-center text-sm font-semibold text-[#5200FF] hover:bg-violet-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] disabled:opacity-50 dark:bg-violet-950 dark:text-violet-200"
+                                            :disabled="participantLinkPending"
                                             :aria-label="copiedParticipantId === participant.id ? `Copiado: enlace de ${participant.display_name}` : `Copiar enlace de ${participant.display_name}`"
-                                            @click="copyParticipantLink(participant)"
+                                            @click="useParticipantLink(participant)"
                                         >
                                             {{ copiedParticipantId === participant.id ? 'Copiado' : 'Copiar enlace' }}
                                         </button>
@@ -1195,12 +1196,22 @@ const modeLabel = (
                                             Abrir enlace
                                         </a>
                                     </div>
-                                    <p class="text-sm text-zinc-600 dark:text-zinc-400" role="status">
+                                    <p :id="`vote-link-status-${participant.id}`" class="text-sm text-zinc-600 dark:text-zinc-400" role="status">
                                         <span v-if="copiedParticipantId === participant.id" class="sr-only">Enlace copiado.</span>
-                                        <span v-else-if="copyFailedParticipantId === participant.id">
-                                            Abre el enlace y copia la dirección del navegador.
+                                        <span v-else-if="manualParticipantLink?.participantId === participant.id" class="mt-2 block">
+                                            No se pudo copiar automáticamente. Puedes copiar el enlace desde este campo.
                                         </span>
                                     </p>
+                                    <input
+                                        v-if="manualParticipantLink?.participantId === participant.id"
+                                        :id="`manual-vote-link-${participant.id}`"
+                                        :value="manualParticipantLink.url"
+                                        :aria-label="`Enlace de votación de ${participant.display_name}`"
+                                        :aria-describedby="`vote-link-status-${participant.id}`"
+                                        type="text"
+                                        readonly
+                                        class="mt-2 min-h-11 w-full min-w-0 rounded-xl border border-zinc-300 bg-white px-3 py-2 text-base text-zinc-900 focus-visible:outline-2 focus-visible:outline-[#5200FF] sm:text-sm dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
+                                    />
                                 </div>
                             </div>
                         </div>
