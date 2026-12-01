@@ -203,6 +203,24 @@ watch(
     }
 );
 
+// Mostrar "No especificar" cuando todavía no se ha elegido expansión.
+watch(
+    () => [...form.candidate_ids],
+    (candidateIds) => {
+        for (const id of candidateIds) {
+            const game = props.games.find(game => game.id === id);
+
+            if (
+                game?.expansions.length &&
+                form.candidate_expansion_ids[id] === undefined
+            ) {
+                form.candidate_expansion_ids[id] = null;
+            }
+        }
+    },
+    { immediate: true }
+);
+
 const togglePlayer = (playerId: number) => {
     const ids = form.player_ids.map(Number);
 
@@ -857,6 +875,42 @@ const clearGameFilters = async () => {
     gameFiltersHeading.value?.focus();
 };
 
+const revealCandidateOptions = async (event: Event) => {
+    const input = event.currentTarget;
+
+    if (!(input instanceof HTMLInputElement) || !input.checked) return;
+    if (!window.matchMedia('(max-width: 639px)').matches) return;
+
+    await nextTick();
+
+    if (!input.isConnected || !input.checked) return;
+
+    const card = input.closest('article');
+    const options = card?.querySelector('[data-candidate-options]');
+
+    if (!options) return;
+
+    const rect = options.getBoundingClientRect();
+    const availableBottom = window.innerHeight - 20;
+
+    // Acompañar la expansión sin saltar al final de la tarjeta.
+    const distance = Math.min(
+        120,
+        Math.max(0, Math.ceil(rect.bottom - availableBottom))
+    );
+
+    if (distance < 8) return;
+
+    const reducedMotion = window.matchMedia(
+        '(prefers-reduced-motion: reduce)'
+    ).matches;
+
+    window.scrollBy({
+        top: distance,
+        behavior: reducedMotion ? 'instant' : 'smooth',
+    });
+};
+
 const removeCandidate = async (gameId: number, event: MouseEvent) => {
     const button = event.currentTarget as HTMLButtonElement;
     const adjacent = button.nextElementSibling ?? button.previousElementSibling;
@@ -1264,9 +1318,9 @@ const submit = () => {
                         <legend class="font-bold text-zinc-900 dark:text-zinc-100">
                             ¿Cuántos juegos vais a jugar?
                         </legend>
-                        <div class="mt-3 grid gap-3 sm:grid-cols-2">
+                        <div class="mt-3 grid grid-cols-2 gap-2 sm:gap-3">
                             <label
-                                class="flex min-h-16 cursor-pointer items-center gap-3 rounded-xl border p-4 transition-colors"
+                                class="flex min-h-14 min-w-0 cursor-pointer items-center justify-center gap-2 rounded-xl border px-2 py-3 transition-colors focus-within:ring-2 focus-within:ring-violet-400 sm:min-h-16 sm:gap-3 sm:p-4"
                                 :class="!form.create_second_game
                                     ? 'border-[#5200FF] bg-violet-50 dark:bg-violet-950/30'
                                     : 'border-zinc-300 dark:border-zinc-700'"
@@ -1280,7 +1334,7 @@ const submit = () => {
                                 <span class="font-bold">1 juego</span>
                             </label>
                             <label
-                                class="flex min-h-16 cursor-pointer items-center gap-3 rounded-xl border p-4 transition-colors"
+                                class="flex min-h-14 min-w-0 cursor-pointer items-center justify-center gap-2 rounded-xl border px-2 py-3 transition-colors focus-within:ring-2 focus-within:ring-violet-400 sm:min-h-16 sm:gap-3 sm:p-4"
                                 :class="form.create_second_game
                                     ? 'border-[#5200FF] bg-violet-50 dark:bg-violet-950/30'
                                     : 'border-zinc-300 dark:border-zinc-700'"
@@ -1373,7 +1427,7 @@ const submit = () => {
                 >
                     <div class="flex items-center gap-3">
                         <div
-                            class="premium-primary flex h-9 w-9 items-center justify-center rounded-full font-black"
+                            class="premium-primary flex size-9 shrink-0 items-center justify-center rounded-full font-black"
                         >
                             1
                         </div>
@@ -1395,7 +1449,7 @@ const submit = () => {
                     </div>
 
                     <div
-                        class="mt-5 grid gap-3 sm:grid-cols-2"
+                        class="mt-4 grid gap-2.5 sm:grid-cols-2 sm:gap-3"
                     >
                         <label
                             v-for="collection in collections"
@@ -1410,7 +1464,7 @@ const submit = () => {
                             />
 
                             <div
-                                class="rounded-xl border border-zinc-200 bg-white p-4 transition peer-checked:border-[#5200FF] peer-checked:bg-violet-50 dark:border-zinc-800 dark:bg-zinc-900 dark:peer-checked:bg-violet-950/30"
+                                class="rounded-xl border border-zinc-200 bg-white p-3 transition peer-focus-visible:ring-2 peer-focus-visible:ring-violet-500 sm:p-4 peer-checked:border-[#5200FF] peer-checked:bg-violet-50 dark:border-zinc-800 dark:bg-zinc-900 dark:peer-checked:bg-violet-950/30"
                             >
                                 <div
                                     class="flex items-center justify-between gap-3"
@@ -1439,6 +1493,12 @@ const submit = () => {
                                             ? 'juego'
                                             : 'juegos'
                                     }}
+                                    <span
+                                        v-if="form.collection_ids.includes(collection.id)"
+                                        class="ml-1 inline-flex items-center rounded-full bg-[#CCFF00] px-2 py-0.5 text-xs font-bold text-black"
+                                    >
+                                        ✓ Seleccionada
+                                    </span>
                                 </p>
                             </div>
                         </label>
@@ -1488,7 +1548,7 @@ const submit = () => {
                 >
                     <div class="flex items-center gap-3">
                         <div
-                            class="premium-primary flex h-9 w-9 items-center justify-center rounded-full font-black"
+                            class="premium-primary flex size-9 shrink-0 items-center justify-center rounded-full font-black"
                         >
                             2
                         </div>
@@ -1517,21 +1577,21 @@ const submit = () => {
                             type="button"
                             @click="togglePlayer(player.id)"
                             :aria-pressed="isPlayerSelected(player.id)"
-                            class="box-border flex h-14 w-full min-w-0 items-center justify-between gap-2 rounded-xl border-2 px-3 text-left transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CCFF00] sm:h-16"
+                            class="box-border flex h-full min-h-14 w-full min-w-0 items-center justify-between gap-1.5 rounded-xl border-2 px-2 py-2 text-left transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CCFF00] sm:h-16"
                             :class="
                                 isPlayerSelected(player.id)
                                     ? 'border-[#5200FF] bg-[#5200FF]/15 dark:bg-[#5200FF]/20'
                                     : 'border-zinc-200 bg-zinc-50 hover:border-zinc-400 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-zinc-600'
                             "
                         >
-                            <span class="min-w-0 truncate text-sm font-bold text-zinc-900 dark:text-white sm:text-base">
-                                <span :class="['inline-flex items-center gap-1.5', playerNameColor(player.name)]"><MeepleIcon class="h-3.5 w-3.5 shrink-0" />{{ player.name }}</span>
+                            <span class="min-w-0 flex-1 text-sm font-bold leading-snug text-zinc-900 dark:text-white sm:text-base">
+                                <span :class="['flex min-w-0 items-center gap-1.5', playerNameColor(player.name)]"><MeepleIcon class="h-3.5 w-3.5 shrink-0" /><span class="min-w-0 wrap-anywhere">{{ player.name }}</span></span>
                             </span>
 
                             <!-- Mantener el espacio del check también al deseleccionar -->
                             <span
                                 aria-hidden="true"
-                                class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#CCFF00] text-sm font-black text-black transition-opacity duration-150"
+                                class="flex size-5 shrink-0 items-center justify-center rounded-full bg-[#CCFF00] text-xs font-black text-black transition-opacity duration-150 sm:size-6"
                                 :class="isPlayerSelected(player.id) ? 'opacity-100' : 'opacity-0'"
                             >
                                 ✓
@@ -1623,7 +1683,7 @@ const submit = () => {
                 >
                     <div class="flex items-center gap-3">
                         <div
-                            class="premium-primary flex h-9 w-9 items-center justify-center rounded-full font-black"
+                            class="premium-primary flex size-9 shrink-0 items-center justify-center rounded-full font-black"
                         >
                             3
                         </div>
@@ -1971,6 +2031,7 @@ const submit = () => {
                                         "
                                         type="checkbox"
                                         :value="game.id"
+                                        @change="revealCandidateOptions"
                                         class="h-5 w-5 accent-[#5200FF]"
                                     />
 
@@ -2107,6 +2168,7 @@ const submit = () => {
                                             game.id
                                         )
                                     "
+                                    data-candidate-options
                                     class="mt-5 space-y-4 border-t border-zinc-200 pt-4 dark:border-zinc-700"
                                 >
                                     <!-- EXPANSIÓN -->
@@ -2291,6 +2353,7 @@ const submit = () => {
                                         "
                                         type="checkbox"
                                         :value="game.id"
+                                        @change="revealCandidateOptions"
                                         class="mt-1 h-5 w-5 shrink-0 accent-[#5200FF]"
                                     />
 
@@ -2422,6 +2485,7 @@ const submit = () => {
                                             game.id
                                         )
                                     "
+                                    data-candidate-options
                                     class="mt-5 space-y-4 border-t border-zinc-200 pt-4 dark:border-zinc-700"
                                 >
                                     <div
@@ -2537,7 +2601,7 @@ const submit = () => {
                 >
                     <div class="flex items-center gap-3">
                         <div
-                            class="premium-primary flex h-9 w-9 items-center justify-center rounded-full font-black"
+                            class="premium-primary flex size-9 shrink-0 items-center justify-center rounded-full font-black"
                         >
                             4
                         </div>
@@ -2577,13 +2641,13 @@ const submit = () => {
                     </p>
 
                     <div
-                        class="mt-6 grid gap-5 md:grid-cols-3"
+                        class="mt-4 grid gap-3 md:grid-cols-3"
                     >
                         <!-- COLECCIONES -->
 
                         <div>
                             <p
-                                class="text-xs font-black uppercase tracking-wide text-zinc-400"
+                                class="premium-metadata text-xs font-bold uppercase tracking-wide"
                             >
                                 Colecciones
                             </p>
@@ -2612,7 +2676,7 @@ const submit = () => {
 
                         <div>
                             <p
-                                class="text-xs font-black uppercase tracking-wide text-zinc-400"
+                                class="premium-metadata text-xs font-bold uppercase tracking-wide"
                             >
                                 Jugadores
                             </p>
@@ -2641,7 +2705,7 @@ const submit = () => {
 
                         <div>
                             <p
-                                class="text-xs font-black uppercase tracking-wide text-zinc-400"
+                                class="premium-metadata text-xs font-bold uppercase tracking-wide"
                             >
                                 Juegos candidatos
                             </p>
@@ -2672,7 +2736,7 @@ const submit = () => {
                         class="mt-6 border-t border-zinc-200 pt-5 dark:border-zinc-800"
                     >
                         <p
-                            class="text-xs font-black uppercase tracking-wide text-zinc-400"
+                            class="premium-metadata text-xs font-bold uppercase tracking-wide"
                         >
                             Se votará entre
                         </p>

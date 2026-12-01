@@ -875,3 +875,36 @@ html[data-ui-palette="calm-blue"]
 .statistics-counter-icon {
     color: var(--premium-ideal-start);
 }
+
+
+/* Clover Premium: botones de votacion publica. */
+.clover-vote-premium .vote-premium-primary:not(:disabled) {
+    background-image: linear-gradient(
+        120deg,
+        #4500ce,
+        #6724e8
+    );
+    box-shadow: 0 3px 8px rgba(82, 0, 255, .16);
+}
+
+.clover-vote-premium .vote-premium-outline {
+    background-color: #fff;
+    border-color: #d9c9f5;
+    box-shadow: 0 2px 5px rgba(54, 29, 89, .04);
+}
+
+@media (hover: hover) {
+    .clover-vote-premium .vote-premium-primary:not(:disabled):hover {
+        background-image: linear-gradient(
+            120deg,
+            #3800b5,
+            #5200d9
+        );
+        box-shadow: 0 5px 12px rgba(82, 0, 255, .23);
+    }
+
+    .clover-vote-premium .vote-premium-outline:not(:disabled):hover {
+        background-color: #f5f0ff;
+        border-color: #8252d6;
+    }
+}

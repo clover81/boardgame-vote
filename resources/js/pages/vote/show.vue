@@ -937,7 +937,7 @@ const myChoiceLabel = (candidateId: number): string | null => {
             <button
                 v-if="poll.status === 'draft'"
                 type="button"
-                class="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-[#5200FF] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#4100cc] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] sm:w-auto"
+                class="vote-premium-primary inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-[#5200FF] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#4100cc] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] sm:w-auto"
                 @click="refreshVoteStatus"
             >
                 Actualizar estado
@@ -1077,7 +1077,7 @@ const myChoiceLabel = (candidateId: number): string | null => {
                                 :href="tutorialUrl(winningGame)"
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                class="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#5200FF] px-4 py-3 text-center text-sm font-bold text-white shadow-sm transition-colors hover:bg-[#4100CC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF]"
+                                class="vote-premium-primary inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#5200FF] px-4 py-3 text-center text-sm font-bold text-white shadow-sm transition-colors hover:bg-[#4100CC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF]"
                             >
                                 <YoutubeLogoIcon class="size-5 shrink-0" aria-hidden="true" />
                                 {{ externalUrl(winningGame.youtube_url) ? 'Ver tutorial del ganador' : 'Buscar tutorial del ganador' }}
@@ -1389,7 +1389,7 @@ const myChoiceLabel = (candidateId: number): string | null => {
                 >
                     <button
                         type="button"
-                        class="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#5200FF] px-4 py-3 text-center font-bold text-white hover:bg-[#4100cc] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] disabled:cursor-wait disabled:opacity-70"
+                        class="vote-premium-primary flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#5200FF] px-4 py-3 text-center font-bold text-white hover:bg-[#4100cc] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] disabled:cursor-wait disabled:opacity-70"
                         :disabled="checkingResults"
                         :aria-busy="checkingResults"
                         @click="refreshVoteStatus"
@@ -1443,7 +1443,7 @@ const myChoiceLabel = (candidateId: number): string | null => {
 
                     <a
                         href="#session-games"
-                        class="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-violet-200 bg-white px-4 py-3 text-center font-bold text-[#5200FF] hover:bg-violet-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF]"
+                        class="vote-premium-outline flex min-h-12 items-center justify-center gap-2 rounded-xl border border-violet-200 bg-white px-4 py-3 text-center font-bold text-[#5200FF] hover:bg-violet-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF]"
                     >
                         <YoutubeLogoIcon class="size-5 shrink-0" aria-hidden="true" />
                         Ver juegos y tutoriales
@@ -1451,7 +1451,7 @@ const myChoiceLabel = (candidateId: number): string | null => {
 
                     <button
                         type="button"
-                        class="rounded-xl border border-zinc-300 px-4 py-3 font-bold transition-[border-color,color,box-shadow] duration-200 hover:border-violet-500 hover:text-[#5200FF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5200FF] focus-visible:ring-offset-2"
+                        class="vote-premium-outline rounded-xl border border-zinc-300 px-4 py-3 font-bold transition-[border-color,color,box-shadow] duration-200 hover:border-violet-500 hover:text-[#5200FF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5200FF] focus-visible:ring-offset-2"
                         :disabled="checkingResults"
                         @click="editVote"
                     >
@@ -1595,7 +1595,7 @@ const myChoiceLabel = (candidateId: number): string | null => {
                                 :aria-label="`${externalUrl(candidate.game.youtube_url) ? 'Ver tutorial' : 'Buscar tutorial'} de ${candidate.game.name}`"
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                class="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-[#5200FF] px-3 py-2.5 text-center text-sm font-bold text-white hover:bg-[#4100cc] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF]"
+                                class="vote-premium-primary inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-[#5200FF] px-3 py-2.5 text-center text-sm font-bold text-white hover:bg-[#4100cc] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF]"
                             >
                                 <YoutubeLogoIcon class="size-5 shrink-0" aria-hidden="true" />
                                 {{ externalUrl(candidate.game.youtube_url) ? 'Ver tutorial' : 'Buscar tutorial' }}
@@ -1607,7 +1607,7 @@ const myChoiceLabel = (candidateId: number): string | null => {
                                 :aria-label="`Ver BGG de ${candidate.game.name}`"
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                class="inline-flex min-h-11 items-center justify-center gap-1 rounded-xl border border-zinc-300 px-3 text-sm font-bold text-[#5200FF] hover:bg-violet-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF]"
+                                class="vote-premium-outline inline-flex min-h-11 items-center justify-center gap-1 rounded-xl border border-zinc-300 px-3 text-sm font-bold text-[#5200FF] hover:bg-violet-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF]"
                             >
                                 BGG
                                 <ChainIcon class="size-4 shrink-0" aria-hidden="true" />
@@ -1719,7 +1719,7 @@ const myChoiceLabel = (candidateId: number): string | null => {
                                     :aria-label="`${externalUrl(candidate.game.youtube_url) ? 'Ver tutorial' : 'Buscar tutorial'} de ${candidate.game.name}`"
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    class="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-[#5200FF] px-3 py-2.5 text-center text-sm font-bold text-white hover:bg-[#4100cc] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF]"
+                                    class="vote-premium-primary inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-[#5200FF] px-3 py-2.5 text-center text-sm font-bold text-white hover:bg-[#4100cc] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF]"
                                 >
                                     <YoutubeLogoIcon class="size-5 shrink-0" aria-hidden="true" />
                                     {{ externalUrl(candidate.game.youtube_url) ? 'Ver tutorial' : 'Buscar tutorial' }}
@@ -1730,7 +1730,7 @@ const myChoiceLabel = (candidateId: number): string | null => {
                                     :aria-label="`Ver BGG de ${candidate.game.name}`"
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    class="inline-flex min-h-11 items-center justify-center gap-1 rounded-xl border border-zinc-300 px-3 text-sm font-bold text-[#5200FF] hover:bg-violet-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF]"
+                                    class="vote-premium-outline inline-flex min-h-11 items-center justify-center gap-1 rounded-xl border border-zinc-300 px-3 text-sm font-bold text-[#5200FF] hover:bg-violet-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF]"
                                 >
                                     BGG
                                     <ChainIcon class="size-4 shrink-0" aria-hidden="true" />
@@ -2212,7 +2212,7 @@ const myChoiceLabel = (candidateId: number): string | null => {
                     <button
                         type="button"
                         :disabled="!canSubmit || form.processing"
-                        class="w-full rounded-xl bg-[#5200FF] px-4 py-3 text-base font-black text-white transition-[background-color,box-shadow,transform] duration-200 hover:bg-[#4100cc] hover:shadow-lg hover:shadow-violet-500/20 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#5200FF]/40 focus-visible:ring-offset-2 motion-safe:active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-zinc-100 disabled:text-zinc-700 disabled:shadow-none disabled:hover:bg-zinc-100 sm:py-3.5"
+                        class="vote-premium-primary w-full rounded-xl bg-[#5200FF] px-4 py-3 text-base font-black text-white transition-[background-color,box-shadow,transform] duration-200 hover:bg-[#4100cc] hover:shadow-lg hover:shadow-violet-500/20 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#5200FF]/40 focus-visible:ring-offset-2 motion-safe:active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-zinc-100 disabled:text-zinc-700 disabled:shadow-none disabled:hover:bg-zinc-100 sm:py-3.5"
                         @click="submit"
                     >
                         <span class="sm:hidden">

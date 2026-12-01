@@ -1312,9 +1312,14 @@ const modeLabel = (
                                 : 'border-zinc-200 text-zinc-600 dark:border-zinc-800 dark:text-zinc-300'
                         "
                     >
-                        {{
-                            participant.display_name
-                        }}
+                        <span
+                            :class="['inline-flex min-w-0 items-center gap-1.5', playerNameColor(participant.display_name, participant.color)]"
+                        >
+                            <MeepleIcon
+                                :class="['size-4 shrink-0', playerMeepleColor(participant.display_name, participant.color)]"
+                            />
+                            <span class="min-w-0 wrap-anywhere">{{ participant.display_name }}</span>
+                        </span>
 
                         <span
                             v-if="
@@ -2066,7 +2071,7 @@ const modeLabel = (
             <DialogContent class="sm:max-w-md" @close-auto-focus="restoreClosePollFocus">
                 <DialogHeader>
                     <div
-                        class="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-purple-100 text-2xl dark:bg-purple-950"
+                        class="mx-auto mb-1 flex h-14 w-14 items-center justify-center rounded-2xl bg-purple-100 text-2xl sm:mx-0 sm:mb-3 dark:bg-purple-950"
                         aria-hidden="true"
                     >
                         🗳️
