@@ -816,3 +816,62 @@ html[data-ui-palette="calm-blue"]
         background: #10464d;
     }
 }
+
+
+/* Clover Premium: listado de votaciones compacto. */
+.poll-list-premium .poll-list-dice {
+    color: var(--premium-ideal-start);
+}
+
+.poll-list-premium .poll-list-tabs {
+    background: var(--premium-surface);
+    border: 1px solid var(--premium-border);
+}
+
+.poll-list-premium .poll-list-status[aria-pressed="false"] {
+    background: var(--premium-control);
+    color: var(--premium-heading);
+}
+
+.poll-list-premium
+.poll-list-status[aria-pressed="true"]:not([class~="bg-[#CCFF00]"]) {
+    color: #fff;
+    background: linear-gradient(
+        120deg,
+        var(--premium-start),
+        var(--premium-end)
+    );
+}
+
+.poll-list-premium .poll-list-status:focus-visible {
+    outline-color: var(--premium-focus);
+}
+
+.poll-list-premium .poll-list-count {
+    min-width: 1.4rem;
+    padding: .1rem .35rem;
+    border-radius: .4rem;
+    background: var(--premium-soft);
+    color: var(--premium-soft-ink);
+    font-size: .75rem;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 639px) {
+    .poll-list-premium
+    .poll-list-linked:nth-last-child(2) {
+        grid-column: span 2;
+    }
+}
+
+
+/* Clover Premium: iconos de estadisticas. */
+.statistics-premium .statistics-counter-icon {
+    color: var(--premium-accent);
+}
+
+.statistics-premium .statistics-premium-featured
+.statistics-counter-icon {
+    color: var(--premium-ideal-start);
+}

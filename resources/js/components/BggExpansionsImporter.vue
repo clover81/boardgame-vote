@@ -114,15 +114,15 @@ const markImageBroken = (id: number) => {
 <template>
     <section
         aria-labelledby="bgg-expansions-title"
-        class="rounded-2xl border border-zinc-200 bg-white p-5 sm:p-6 dark:border-zinc-800 dark:bg-zinc-950"
+        class="premium-panel rounded-2xl p-4 sm:p-6"
     >
         <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div>
                 <p class="text-xs font-black uppercase tracking-wider text-[#5200FF] dark:text-[#CCFF00]">
                     BOARDGAMEGEEK
                 </p>
-                <h3 id="bgg-expansions-title" class="mt-1 text-xl font-black">Buscar expansiones</h3>
-                <p class="mt-2 max-w-2xl text-sm text-zinc-500 dark:text-zinc-400">
+                <h3 id="bgg-expansions-title" class="premium-heading mt-1 text-xl font-black tracking-tight">Buscar expansiones</h3>
+                <p class="premium-metadata mt-2 max-w-2xl text-sm leading-6">
                     Consulta las expansiones relacionadas con este juego en BGG e importa solo las que quieras.
                 </p>
             </div>
@@ -130,7 +130,7 @@ const markImageBroken = (id: number) => {
                 v-if="bggId"
                 type="button"
                 :disabled="loading || importingId !== null || disabled"
-                class="w-full shrink-0 rounded-xl bg-[#5200FF] px-5 py-3 font-bold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+                class="premium-primary min-h-11 w-full shrink-0 rounded-xl px-5 py-3 font-bold disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
                 @click="search"
             >
                 {{ loading ? 'Buscando…' : loaded ? 'Actualizar resultados' : 'Buscar expansiones en BGG' }}

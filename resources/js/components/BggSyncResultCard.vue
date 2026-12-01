@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
-import { ChevronDown } from '@lucide/vue';
+import { ChevronDown, Layers3, Puzzle, Clock } from '@lucide/vue';
 import { computed } from 'vue';
 
 type Kind = 'games' | 'expansions' | 'pending';
@@ -52,26 +52,31 @@ const advice = (reason: string): string => {
 
 <template>
     <details
-        class="group min-w-0 rounded-xl border border-zinc-200 bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900"
+        class="premium-card group min-w-0 rounded-xl"
     >
         <summary
-            class="flex min-w-0 cursor-pointer list-none items-center justify-between gap-2 p-4 focus-visible:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] dark:focus-visible:outline-[#CCFF00] [&::-webkit-details-marker]:hidden"
+            class="flex min-w-0 cursor-pointer list-none items-center justify-between gap-2 p-3 sm:p-4 focus-visible:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] dark:focus-visible:outline-[#CCFF00] [&::-webkit-details-marker]:hidden"
         >
-            <span class="min-w-0">
-                <span class="block text-xs font-medium leading-5 text-zinc-600 dark:text-zinc-400">
+            <component
+                :is="kind === 'games' ? Layers3 : kind === 'expansions' ? Puzzle : Clock"
+                class="size-5 shrink-0 text-violet-600 dark:text-violet-300"
+                aria-hidden="true"
+            />
+            <span class="flex min-w-0 flex-1 items-center justify-between gap-2 @min-[38rem]/collections:flex-col @min-[38rem]/collections:items-start">
+                <span class="premium-metadata text-xs font-semibold leading-5">
                     {{ title }}
                 </span>
-                <span class="mt-1 block text-2xl font-bold text-zinc-900 dark:text-white">
+                <span class="premium-heading shrink-0 text-2xl font-black tabular-nums">
                     {{ count }}
                 </span>
             </span>
             <ChevronDown
-                class="size-5 shrink-0 text-zinc-500 transition-transform group-open:rotate-180"
+                class="premium-metadata size-4 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none"
                 aria-hidden="true"
             />
         </summary>
 
-        <div class="border-t border-zinc-200 px-4 pb-4 pt-3 dark:border-zinc-700">
+        <div class="premium-divider border-t px-3 pb-3 pt-3 sm:px-4">
             <p
                 v-if="!hasReport && count > 0"
                 class="text-sm leading-6 text-zinc-600 dark:text-zinc-300"

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
+import { LibraryBig, Dices, CircleCheck, Clock } from '@lucide/vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 
@@ -52,10 +53,10 @@ const formatDate = (date: string | null): string => {
 };
 
 const counters = [
-    { key: 'games_count', label: 'Juegos activos en colección', href: '/games' },
-    { key: 'total_plays', label: 'Partidas registradas', href: '/plays' },
-    { key: 'games_with_plays', label: 'Juegos con partidas', href: '/games?played=yes' },
-    { key: 'games_without_plays', label: 'Juegos sin partidas registradas', href: '/games?played=no' },
+    { key: 'games_count', label: 'Juegos activos en colección', icon: LibraryBig, href: '/games' },
+    { key: 'total_plays', label: 'Partidas registradas', icon: Dices, href: '/plays' },
+    { key: 'games_with_plays', label: 'Juegos con partidas', icon: CircleCheck, href: '/games?played=yes' },
+    { key: 'games_without_plays', label: 'Juegos sin partidas', icon: Clock, href: '/games?played=no' },
 ] as const;
 </script>
 
@@ -67,27 +68,30 @@ const counters = [
                 Estadísticas
             </h1>
 
-            <section aria-label="Resumen" class="mt-7 grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <section aria-label="Resumen" class="mt-5 grid grid-cols-2 gap-2.5 sm:mt-7 sm:gap-3 lg:grid-cols-4">
                 <Link
                     v-for="counter in counters"
                     :key="counter.key"
                     :href="counter.href"
-                    class="premium-card statistics-premium-counter min-w-0 rounded-2xl p-4 transition-[border-color,box-shadow] sm:p-5"
+                    class="premium-card statistics-premium-counter min-w-0 rounded-2xl p-3 transition-[border-color,box-shadow] sm:p-5"
                     :class="{ 'statistics-premium-featured': counter.key === 'total_plays' }"
                 >
-                    <p class="premium-heading statistics-counter-value text-3xl font-black tabular-nums">{{ props.summary[counter.key] }}</p>
+                    <div class="flex items-center justify-between gap-2">
+                        <p class="premium-heading statistics-counter-value text-2xl font-black tabular-nums sm:text-3xl">{{ props.summary[counter.key] }}</p>
+                        <component :is="counter.icon" class="statistics-counter-icon size-5 shrink-0 sm:size-6" aria-hidden="true" />
+                    </div>
                     <p class="statistics-counter-label premium-metadata mt-2 text-sm font-semibold leading-snug">{{ counter.label }}</p>
                 </Link>
             </section>
 
-            <div class="mt-8 grid gap-6 lg:grid-cols-2">
+            <div class="mt-5 grid gap-4 sm:mt-8 sm:gap-6 lg:grid-cols-2">
                 <section class="premium-panel min-w-0 rounded-2xl p-4 sm:p-6">
                     <div class="flex flex-wrap items-center justify-between gap-3">
                         <div>
                             <h2 class="text-xl font-black">Los más jugados</h2>
                             <p class="mt-1 text-sm text-zinc-500 dark:text-zinc-400">Tus 10 juegos con más partidas registradas.</p>
                         </div>
-                        <Link href="/plays" class="text-sm font-bold text-[#5200FF] hover:underline dark:text-[#CCFF00]">Ver historial</Link>
+                        <Link href="/plays" class="premium-outline inline-flex min-h-11 items-center rounded-xl px-3 py-2 text-sm font-bold">Ver historial</Link>
                     </div>
                     <ol v-if="mostPlayed.length" class="mt-5 space-y-2">
                         <li v-for="(game, index) in mostPlayed" :key="game.id" class="statistics-premium-row flex items-center gap-3 rounded-xl p-2.5">
@@ -124,7 +128,7 @@ const counters = [
                             <h2 class="text-xl font-black">Juegos por volver a proponer</h2>
                             <p class="mt-1 text-sm text-zinc-500 dark:text-zinc-400">Candidatos de votaciones resueltas que nunca han ganado y siguen sin partidas registradas.</p>
                         </div>
-                        <Link href="/polls/create?back=%2Fstatistics" class="text-sm font-bold text-[#5200FF] hover:underline dark:text-[#CCFF00]">Nueva votación</Link>
+                        <Link href="/polls/create?back=%2Fstatistics" class="premium-secondary inline-flex min-h-11 items-center rounded-xl px-3 py-2 text-sm font-bold">Nueva votación</Link>
                     </div>
                     <ul v-if="unpickedGames.length" class="mt-5 space-y-2">
                         <li v-for="game in unpickedGames" :key="game.id" class="statistics-premium-row flex items-center gap-3 rounded-xl p-2.5">

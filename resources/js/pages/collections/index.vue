@@ -1049,12 +1049,12 @@ watch(
 
             <div
                 v-if="collections.length"
-                class="mt-6 space-y-4"
+                class="mt-4 space-y-3 sm:mt-6 sm:space-y-4"
             >
                 <article
                     v-for="collection in collections"
                     :key="collection.id"
-                    class="premium-card collection-premium-card group rounded-2xl p-4 transition-[border-color,box-shadow,transform] duration-200 motion-safe:hover:-translate-y-0.5 sm:p-6"
+                    class="premium-card collection-premium-card group rounded-2xl p-3.5 transition-[border-color,box-shadow,transform] duration-200 motion-safe:hover:-translate-y-0.5 sm:p-6"
                 >
                     <div
                         class="flex flex-col gap-3 @min-[38rem]/collections:flex-row @min-[38rem]/collections:items-center @min-[38rem]/collections:justify-between sm:gap-5"
@@ -1069,7 +1069,7 @@ watch(
                                 <FolderUser class="size-6 text-current" aria-hidden="true" />
                             </span>
                             <div class="min-w-0">
-                                <div class="flex flex-wrap items-center gap-3">
+                                <div class="flex flex-wrap items-center gap-2">
                                     <h2 class="premium-heading min-w-0 wrap-anywhere text-xl font-bold">
                                         {{ collection.name }}
                                     </h2>
@@ -1080,16 +1080,18 @@ watch(
                                         Predeterminada
                                     </span>
                                 </div>
-                                <p class="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
+                                <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+<p class="premium-metadata text-sm font-medium">
                                     <PlayingCardsFanIcon class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-violet-600 dark:text-violet-300" aria-hidden="true" /> {{ collection.games_count }}
                                     {{ collection.games_count === 1 ? 'juego' : 'juegos' }}
                                 </p>
-                                <p class="mt-2 inline-flex items-start gap-1.5 text-xs font-semibold"
+                                <p class="inline-flex items-center gap-1.5 text-xs font-semibold"
                                    :class="collection.is_public ? 'text-emerald-700 dark:text-emerald-300' : 'text-zinc-500 dark:text-zinc-400'">
                                     <Globe2 v-if="collection.is_public" class="size-4 shrink-0" aria-hidden="true" />
                                     <LockKeyhole v-else class="size-4 shrink-0" aria-hidden="true" />
                                     <span>{{ collection.is_public ? 'Pública' : 'Privada' }}</span>
                                 </p>
+                                </div>
                             </div>
                         </div>
 
@@ -1279,7 +1281,7 @@ watch(
                 <div class="mt-5 flex flex-wrap gap-3">
                     <div
                         v-if="bggCollections.length === 1"
-                        class="flex min-w-48 flex-1 flex-col justify-center rounded-xl border border-zinc-300 bg-zinc-50 px-4 py-2.5 dark:border-zinc-700 dark:bg-zinc-900"
+                        class="premium-pill flex min-w-0 flex-1 flex-col justify-center rounded-xl px-4 py-3"
                     >
                         <span class="text-xs font-medium text-zinc-500 dark:text-zinc-400">
                             Colección vinculada
@@ -1296,7 +1298,7 @@ watch(
                         v-model.number="bggCollectionId"
                         :disabled="bggSyncing || bggRemovingId !== null || bggRemovingExpansionId !== null"
                         aria-label="Colección vinculada a BoardGameGeek"
-                        class="min-w-48 flex-1 rounded-xl border border-zinc-300 bg-white px-4 py-3 text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-white disabled:cursor-not-allowed disabled:opacity-60"
+                        class="premium-control min-w-0 flex-1 rounded-xl px-4 py-3 disabled:cursor-not-allowed disabled:opacity-60"
                     >
                         <option value="">Selecciona una colección</option>
                         <option
@@ -1319,7 +1321,7 @@ watch(
                     <button
                         type="button"
                         :disabled="bggPreviewBlocked"
-                        class="w-full min-w-0 rounded-xl bg-[#5200FF] px-5 py-3 text-center font-bold whitespace-nowrap text-white disabled:opacity-50 sm:w-52 sm:shrink-0"
+                        class="premium-primary min-h-12 w-full min-w-0 rounded-xl px-4 py-3 text-center font-bold disabled:opacity-50 @min-[38rem]/collections:w-auto @min-[38rem]/collections:flex-1"
                         @click="loadBggPreview"
                     >
                         {{
@@ -1345,7 +1347,7 @@ watch(
                     <button
                         type="button"
                         :disabled="bggChangesBlocked"
-                        class="rounded-xl bg-emerald-600 px-5 py-3 font-bold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+                        class="min-h-12 w-full min-w-0 rounded-xl bg-emerald-700 px-4 py-3 text-center font-bold text-white transition hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:cursor-not-allowed disabled:opacity-50 @min-[38rem]/collections:w-auto @min-[38rem]/collections:flex-1"
                         @click="syncBggCollection"
                     >
                         {{
@@ -1451,7 +1453,7 @@ watch(
 
                 <div
                     v-if="selectedBggCollection"
-                    class="mt-5 rounded-xl border border-zinc-200 p-5 dark:border-zinc-700"
+                    class="premium-panel mt-4 rounded-2xl p-3 sm:p-5"
                 >
                     <div class="flex flex-wrap items-center justify-between gap-3">
                         <h3 class="font-bold">
@@ -1502,7 +1504,7 @@ watch(
                     <template
                         v-if="['completed', 'failed'].includes(selectedBggCollection.bgg_sync_status)"
                     >
-                        <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                        <div class="mt-3 grid grid-cols-1 items-start gap-2 @min-[38rem]/collections:grid-cols-3">
                             <BggSyncResultCard
                                 :key="`${selectedBggCollection.id}-games`"
                                 kind="games"
@@ -1520,7 +1522,6 @@ watch(
                             <BggSyncResultCard
                                 :key="`${selectedBggCollection.id}-pending`"
                                 kind="pending"
-                                class="col-span-2 sm:col-span-1"
                                 :count="selectedBggCollection.bgg_sync_expansions_pending"
                                 :entries="selectedBggCollection.bgg_sync_report?.expansions_pending"
                                 :has-report="selectedBggCollection.bgg_sync_report !== null"

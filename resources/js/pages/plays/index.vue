@@ -382,7 +382,7 @@ const confirmDeletePlay = () => {
             <!-- CABECERA                                           -->
             <!-- ================================================== -->
 
-            <div class="mb-5 flex flex-col gap-3 sm:mb-8 sm:flex-row sm:items-center sm:justify-between">
+            <div class="mb-4 flex flex-col gap-3 sm:mb-8 sm:flex-row sm:items-center sm:justify-between">
                 <h1 ref="historyHeading" tabindex="-1" class="premium-heading text-2xl font-black tracking-tight sm:text-3xl">
                     Partidas jugadas
                 </h1>
@@ -400,7 +400,7 @@ const confirmDeletePlay = () => {
             <!-- ================================================== -->
 
             <div
-                class="mb-6 grid grid-cols-3 gap-2 sm:gap-4"
+                class="mb-4 grid grid-cols-3 gap-2 sm:mb-6 sm:gap-4"
             >
                 <!-- PARTIDAS -->
 
@@ -469,7 +469,7 @@ const confirmDeletePlay = () => {
 
             <section
                 v-if="plays.length"
-                class="premium-panel mb-5 rounded-2xl p-3.5 sm:mb-6 sm:p-5"
+                class="premium-panel mb-4 rounded-2xl p-3 sm:mb-6 sm:p-5"
             >
                 <!-- BUSCAR -->
 
@@ -493,7 +493,7 @@ const confirmDeletePlay = () => {
                 <!-- En móvil, los filtros secundarios no ocupan espacio al entrar. -->
                 <button
                     type="button"
-                    class="premium-secondary mt-3 inline-flex min-h-11 items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold @min-[38rem]/history:hidden"
+                    class="premium-secondary mt-2 inline-flex min-h-11 items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold @min-[38rem]/history:hidden"
                     :aria-expanded="showAdvancedFilters"
                     aria-controls="history-advanced-filters"
                     @click="showAdvancedFilters = !showAdvancedFilters"
@@ -602,7 +602,7 @@ const confirmDeletePlay = () => {
                 <!-- RESULTADOS -->
 
                 <div
-                    class="premium-divider mt-4 flex flex-wrap items-center justify-between gap-3 border-t pt-3 sm:mt-5 sm:pt-4"
+                    class="premium-divider mt-3 flex flex-wrap items-center justify-between gap-2 border-t pt-2 sm:mt-5 sm:pt-4"
                 >
                     <p
                         aria-live="polite"
@@ -654,7 +654,7 @@ const confirmDeletePlay = () => {
                 v-if="
                     filteredPlays.length
                 "
-                class="space-y-4"
+                class="space-y-3 sm:space-y-4"
             >
                 <article
                     v-for="play in filteredPlays"
@@ -662,8 +662,8 @@ const confirmDeletePlay = () => {
                     class="premium-card overflow-hidden rounded-2xl"
                 >
                     <!-- La portada y los datos principales comparten una sola fila. -->
-                    <div class="flex items-start gap-3 p-3 @min-[38rem]/history:gap-5 @min-[38rem]/history:p-4">
-                        <div class="premium-cover flex w-24 shrink-0 items-center justify-center rounded-xl p-2 @min-[38rem]/history:w-36 @min-[38rem]/history:p-3">
+                    <div class="grid grid-cols-[6rem_minmax(0,1fr)] items-start gap-x-3 gap-y-2 p-3 @min-[38rem]/history:grid-cols-[9rem_minmax(0,1fr)] @min-[38rem]/history:gap-x-5 @min-[38rem]/history:p-4">
+                        <div class="premium-cover flex w-24 shrink-0 @min-[38rem]/history:row-span-2 items-center justify-center rounded-xl p-2 @min-[38rem]/history:w-36 @min-[38rem]/history:p-3">
                             <img
                                 v-if="play.game.image_url && !brokenCoverIds.includes(play.game.id)"
                                 :src="play.game.image_url"
@@ -684,14 +684,14 @@ const confirmDeletePlay = () => {
                             >
                                 {{ play.game.name }}
                             </Link>
-                            <p class="mt-1 text-sm font-semibold text-[#5200FF] dark:text-[#CCFF00]">
+                            <p class="premium-metadata mt-1 text-sm font-semibold">
                                 <CalendarHeart class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-lime-700 dark:text-[#CCFF00]" :stroke-width="2.2" aria-hidden="true" /> {{ formatDate(play.played_at) }}
                             </p>
 
                             <Link
                                 v-if="play.poll"
                                 :href="`/polls/${play.poll.id}?from=history`"
-                                class="mt-2 inline-block max-w-full break-words text-sm font-semibold text-[#5200FF] hover:underline dark:text-violet-300"
+                                class="mt-2 inline-block max-w-full break-words text-sm font-semibold text-violet-700 hover:underline dark:text-violet-300"
                             >
                                 Votación: {{ play.poll.name }}
                             </Link>
@@ -703,33 +703,34 @@ const confirmDeletePlay = () => {
                                 <BuildingComplexPlus class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-[#6D28D9] dark:text-[#CCFF00]" :stroke-width="2" aria-hidden="true" /> {{ play.expansion.name }}
                             </p>
 
-                            <div class="mt-3">
-                                <p class="text-xs font-bold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
-                                    Participantes ({{ play.players.length }})
-                                </p>
-                                <div class="mt-2 flex flex-wrap gap-1.5">
+                        </div>
+
+                        <div class="col-span-2 min-w-0 @min-[38rem]/history:col-span-1 @min-[38rem]/history:col-start-2">
+                            <p class="text-xs font-bold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
+                                Participantes ({{ play.players.length }})
+                            </p>
+                            <div class="mt-2 flex flex-wrap gap-1.5">
+                                <span
+                                    v-for="player in play.players"
+                                    :key="player.id"
+                                    class="rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-semibold text-zinc-700 sm:text-sm dark:bg-zinc-800 dark:text-zinc-200"
+                                >
+                                    <span :class="['inline-flex items-center gap-1.5', playerNameColor(player.name)]"><MeepleIcon class="h-3.5 w-3.5 shrink-0" />{{ player.name }}</span>
                                     <span
-                                        v-for="player in play.players"
-                                        :key="player.id"
-                                        class="rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-semibold text-zinc-700 sm:text-sm dark:bg-zinc-800 dark:text-zinc-200"
+                                        v-if="player.is_winner"
+                                        class="ml-1 inline-flex items-center text-amber-600 dark:text-amber-400"
+                                        title="Ganador de la partida"
                                     >
-                                        <span :class="['inline-flex items-center gap-1.5', playerNameColor(player.name)]"><MeepleIcon class="h-3.5 w-3.5 shrink-0" />{{ player.name }}</span>
-                                        <span
-                                            v-if="player.is_winner"
-                                            class="ml-1 inline-flex items-center text-amber-600 dark:text-amber-400"
-                                            title="Ganador de la partida"
-                                        >
-                                            <Trophy class="h-4 w-4" aria-hidden="true" />
-                                            <span class="sr-only">Ganador de la partida</span>
-                                        </span>
+                                        <Trophy class="h-4 w-4" aria-hidden="true" />
+                                        <span class="sr-only">Ganador de la partida</span>
                                     </span>
-                                    <span
-                                        v-if="play.players.length === 0"
-                                        class="text-xs text-zinc-500 dark:text-zinc-400"
-                                    >
-                                        Sin participantes registrados
-                                    </span>
-                                </div>
+                                </span>
+                                <span
+                                    v-if="play.players.length === 0"
+                                    class="text-xs text-zinc-500 dark:text-zinc-400"
+                                >
+                                    Sin participantes registrados
+                                </span>
                             </div>
                         </div>
                     </div>

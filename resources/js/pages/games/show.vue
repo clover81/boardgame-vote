@@ -431,7 +431,7 @@ const formatGameMode = (
             <!-- CABECERA -->
 
             <div
-                class="mt-4 flex flex-col gap-4 sm:mt-6 sm:flex-row sm:items-start sm:justify-between"
+                class="mt-3 flex flex-col gap-3 sm:mt-6 sm:flex-row sm:items-start sm:justify-between"
             >
                 <div class="min-w-0">
                     <h1
@@ -487,7 +487,7 @@ const formatGameMode = (
             <!-- ================================================== -->
 
             <div
-                class="mt-5 grid items-start gap-5 sm:mt-8 sm:gap-8 md:grid-cols-2"
+                class="mt-4 grid items-start gap-4 sm:mt-8 sm:gap-8 md:grid-cols-2"
             >
                 <!-- PORTADA -->
 
@@ -498,13 +498,13 @@ const formatGameMode = (
                         v-if="game.image_url && !coverHasError"
                         :src="game.image_url"
                         :alt="game.name"
-                        class="premium-cover aspect-[3/4] w-full object-contain p-3 sm:p-4"
+                        class="premium-cover aspect-square w-full object-contain p-3 md:aspect-[3/4] sm:p-4"
                         @error="coverHasError = true"
                     />
 
                     <div
                         v-else
-                        class="premium-cover flex aspect-[3/4] items-center justify-center text-5xl"
+                        class="premium-cover flex aspect-square items-center md:aspect-[3/4] justify-center text-5xl"
                     >
                         <PlayingCardsFanIcon class="mr-1 inline-block size-12 shrink-0 align-[-0.14em] text-violet-600 dark:text-violet-300" aria-hidden="true" />
                     </div>
@@ -522,7 +522,7 @@ const formatGameMode = (
                     </h2>
 
                     <div class="mt-4 grid grid-cols-2 gap-2 sm:mt-5 sm:gap-3">
-                        <div class="premium-pill min-w-0 rounded-2xl p-3 sm:p-4">
+                        <div class="premium-pill min-w-0 rounded-xl p-2.5 sm:p-4">
                             <p class="premium-metadata text-xs font-bold uppercase">
                                 Jugadores
                             </p>
@@ -532,7 +532,7 @@ const formatGameMode = (
                             </p>
                         </div>
 
-                        <div class="premium-pill min-w-0 rounded-2xl p-3 sm:p-4">
+                        <div class="premium-pill min-w-0 rounded-xl p-2.5 sm:p-4">
                             <p class="premium-metadata text-xs font-bold uppercase">
                                 Duración
                             </p>
@@ -549,7 +549,7 @@ const formatGameMode = (
                             </p>
                         </div>
 
-                        <div class="premium-pill min-w-0 rounded-2xl p-3 sm:p-4">
+                        <div class="premium-pill min-w-0 rounded-xl p-2.5 sm:p-4">
                             <p class="premium-metadata text-xs font-bold uppercase">
                                 Complejidad
                             </p>
@@ -559,13 +559,13 @@ const formatGameMode = (
                             </p>
                         </div>
 
-                        <div class="premium-pill min-w-0 rounded-2xl p-3 sm:p-4">
+                        <div class="premium-pill min-w-0 rounded-xl p-2.5 sm:p-4">
                             <p class="premium-metadata text-xs font-bold uppercase">
                                 Tipo
                             </p>
 
-                            <p class="premium-heading mt-1 wrap-anywhere text-base font-black sm:text-lg">
-                                <Swords v-if="game.game_modes.includes('competitive')" class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-orange-500 dark:text-orange-300" :stroke-width="2.2" aria-hidden="true" /> {{ formatGameMode(game.game_modes, game.max_players) }}
+                            <p class="premium-heading mt-1 flex min-w-0 items-center gap-1.5 text-sm font-black sm:text-lg">
+                                <Swords v-if="game.game_modes.includes('competitive')" class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-orange-500 dark:text-orange-300" :stroke-width="2.2" aria-hidden="true" /> <span class="min-w-0 wrap-anywhere">{{ formatGameMode(game.game_modes, game.max_players) }}</span>
                             </p>
                         </div>
                     </div>
@@ -638,7 +638,7 @@ const formatGameMode = (
                 v-if="game.full_description || game.short_description"
                 class="premium-panel mt-6 rounded-3xl p-4 sm:mt-10 sm:p-8"
             >
-                <div class="mb-5 flex items-center gap-3">
+                <div class="mb-3 flex items-center gap-3 sm:mb-5">
                     <span class="text-2xl"><LibraryBig class="inline-block size-6 shrink-0 align-[-0.15em] text-violet-600 dark:text-violet-300" :stroke-width="2" aria-hidden="true" /></span>
 
                     <h2
@@ -649,7 +649,7 @@ const formatGameMode = (
                 </div>
 
                 <p
-                    class="max-w-4xl whitespace-pre-line text-base leading-8 text-zinc-600 dark:text-zinc-300"
+                    class="max-w-4xl whitespace-pre-line text-base leading-7 sm:leading-8 text-zinc-600 dark:text-zinc-300"
                 >
                     {{ game.full_description || game.short_description }}
                 </p>
@@ -686,10 +686,10 @@ const formatGameMode = (
             <!-- EXPANSIONES                                        -->
             <!-- ================================================== -->
 
-            <section class="mt-12">
+            <section class="mt-8 sm:mt-12">
                 <div>
                     <p
-                        class="font-semibold text-[#5200FF]"
+                        class="font-semibold text-violet-700 dark:text-violet-300"
                     >
                         EXPANSIONES
                     </p>
@@ -949,7 +949,7 @@ const formatGameMode = (
 
                 <div
                     v-else
-                    class="mt-6 rounded-2xl border border-dashed p-6 text-center text-zinc-500"
+                    class="premium-panel premium-metadata mt-4 rounded-2xl border-dashed p-4 text-center text-sm sm:p-6"
                 >
                     Este juego todavía no tiene
                     expansiones registradas.
@@ -1105,10 +1105,10 @@ const formatGameMode = (
             <!-- HISTORIAL                                         -->
             <!-- ================================================== -->
 
-            <section class="mt-12">
+            <section class="mt-8 sm:mt-12">
                 <div class="mb-6">
                     <p
-                        class="font-semibold text-[#5200FF]"
+                        class="font-semibold text-violet-700 dark:text-violet-300"
                     >
                         MI HISTORIAL
                     </p>
@@ -1134,7 +1134,7 @@ const formatGameMode = (
                         history.total_plays ===
                         0
                     "
-                    class="rounded-2xl border border-dashed p-8 text-center"
+                    class="premium-panel rounded-2xl border-dashed p-5 text-center sm:p-8"
                 >
                     <p
                         class="text-lg font-semibold"
