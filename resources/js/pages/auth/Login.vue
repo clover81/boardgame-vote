@@ -67,9 +67,9 @@ const heroImage = '/images/login-estanteria-estilo-catalogo.webp';
             </div>
         </aside>
 
-        <main class="flex min-h-svh items-center justify-center px-5 py-8 sm:px-10 lg:px-14">
+        <main class="clover-premium login-premium flex min-h-svh items-center justify-center px-5 py-6 sm:px-10 sm:py-8 lg:px-14">
             <div class="w-full max-w-[440px]">
-                <div class="mb-10 flex items-center gap-3 lg:hidden">
+                <div class="mb-7 flex items-center gap-3 lg:hidden">
                     <div class="flex size-11 items-center justify-center rounded-xl bg-gradient-to-br from-[#8c2bff] to-[#5200FF]">
                         <RollingDicesIcon class="size-7 text-[#cdd87a]" />
                     </div>
@@ -82,10 +82,13 @@ const heroImage = '/images/login-estanteria-estilo-catalogo.webp';
                 <div class="mb-7">
                     <p class="mb-3 text-xs font-bold uppercase tracking-[0.30em] text-[#5200FF] dark:text-[#cdd87a]">Bienvenido de nuevo</p>
 
-                    <p class="mt-3 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">Entra para organizar tu próxima partida.</p>
+                    <h1 class="premium-heading text-3xl font-black leading-tight tracking-tight sm:text-4xl">
+                        Tu próxima partida empieza aquí.
+                    </h1>
+                    <p class="premium-metadata mt-3 text-sm leading-relaxed">Entra para organizar tu próxima partida.</p>
                 </div>
 
-                <section aria-label="Formulario de inicio de sesión" class="rounded-3xl border border-zinc-200/80 bg-white p-6 shadow-[0_16px_50px_rgba(24,20,36,0.07)] sm:p-8 dark:border-white/10 dark:bg-[#1b1628]">
+                <section aria-label="Formulario de inicio de sesión" class="premium-panel login-premium-panel rounded-3xl p-5 sm:p-8">
                     <div v-if="status" role="status" class="mb-6 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">
                         {{ status }}
                     </div>
@@ -104,7 +107,7 @@ const heroImage = '/images/login-estanteria-estilo-catalogo.webp';
                                 :tabindex="1"
                                 autocomplete="email"
                                 placeholder="tu@email.com"
-                                class="h-11 rounded-xl border-zinc-200 bg-zinc-50 px-4 text-[#181424] placeholder:text-zinc-400 focus-visible:border-[#5200FF] focus-visible:ring-[#5200FF]/15 dark:border-white/15 dark:bg-white/5 dark:text-white dark:placeholder:text-zinc-500"
+                                class="premium-control h-12 rounded-xl px-4 text-base"
                             />
                             <InputError :message="errors.email" />
                         </div>
@@ -123,7 +126,7 @@ const heroImage = '/images/login-estanteria-estilo-catalogo.webp';
                                 :tabindex="2"
                                 autocomplete="current-password"
                                 placeholder="Introduce tu contraseña"
-                                class="h-11 rounded-xl border-zinc-200 bg-zinc-50 px-4 text-[#181424] placeholder:text-zinc-400 focus-visible:border-[#5200FF] focus-visible:ring-[#5200FF]/15 dark:border-white/15 dark:bg-white/5 dark:text-white dark:placeholder:text-zinc-500"
+                                class="premium-control h-12 rounded-xl px-4 text-base"
                             />
                             <InputError :message="errors.password" />
                         </div>
@@ -133,7 +136,7 @@ const heroImage = '/images/login-estanteria-estilo-catalogo.webp';
                             <span>Recordarme</span>
                         </Label>
 
-                        <Button type="submit" :tabindex="4" :disabled="processing" data-test="login-button" class="mt-2 h-12 w-full rounded-xl bg-[#5200FF] text-sm font-extrabold text-white shadow-md shadow-[#5200FF]/20 transition hover:bg-[#4300d1] hover:text-white focus-visible:ring-[#5200FF]/35">
+                        <Button type="submit" :tabindex="4" :disabled="processing" data-test="login-button" class="premium-primary mt-2 h-12 w-full rounded-xl text-sm font-extrabold disabled:cursor-not-allowed disabled:opacity-50">
                             <Spinner v-if="processing" />
                             Iniciar sesión
                         </Button>

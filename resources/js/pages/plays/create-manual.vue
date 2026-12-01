@@ -336,7 +336,7 @@ const submit = () => {
 
     <AppLayout>
         <div
-            class="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6"
+            class="clover-premium play-form-premium mx-auto w-full max-w-7xl px-4 py-4 sm:px-6 sm:py-6"
         >
             <!-- VOLVER -->
 
@@ -351,14 +351,14 @@ const submit = () => {
 
             <div class="mt-4">
                 <h1
-                    class="text-2xl font-bold text-zinc-900 dark:text-zinc-100 sm:text-3xl"
+                    class="premium-heading text-2xl font-black tracking-tight sm:text-3xl"
                 >
                     Registrar partida
                 </h1>
             </div>
 
             <form
-                class="mt-8 space-y-8"
+                class="mt-5 space-y-5 sm:mt-8 sm:space-y-8"
                 @submit.prevent="submit"
             >
                 <!-- ================================================== -->
@@ -366,7 +366,7 @@ const submit = () => {
                 <!-- ================================================== -->
 
                 <section
-                    class="rounded-2xl border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-950"
+                    class="premium-panel rounded-2xl p-4 sm:p-6"
                 >
                     <h2
                         class="text-xl font-bold"
@@ -395,7 +395,7 @@ const submit = () => {
                             type="search"
                             autocomplete="off"
                             placeholder="Ej.: castillo blanco, agrícola..."
-                            class="mt-2 w-full rounded-xl border border-zinc-300 bg-white px-4 py-3 text-zinc-900 outline-none transition focus:border-[#5200FF] focus:ring-4 focus:ring-violet-400/20 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
+                            class="mt-2 premium-control w-full min-w-0 rounded-xl px-3 py-3 min-h-11"
                         />
                         <p class="mt-2 text-xs text-zinc-500 dark:text-zinc-400" aria-live="polite">
                             {{ gameSearch.trim() ? matchingGamesCount + ' juegos encontrados' : props.games.length + ' juegos disponibles' }}
@@ -487,7 +487,7 @@ const submit = () => {
                 <!-- ================================================== -->
 
                 <section
-                    class="rounded-2xl border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-950"
+                    class="premium-panel rounded-2xl p-4 sm:p-6"
                 >
                     <div>
                         <label
@@ -505,7 +505,7 @@ const submit = () => {
                             id="played-expansion"
                             v-model="form.expansion_id"
                             :disabled="!form.game_id || !availableExpansions.length"
-                            class="mt-2 w-full rounded-xl border border-zinc-300 bg-white px-4 py-3 text-zinc-900 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
+                            class="mt-2 premium-control w-full min-w-0 rounded-xl px-3 py-3 min-h-11 disabled:cursor-not-allowed disabled:opacity-50"
                         >
                             <option :value="null">
                                 Sin expansión
@@ -537,7 +537,7 @@ const submit = () => {
                 <!-- ================================================== -->
 
                 <section
-                    class="rounded-2xl border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-950"
+                    class="premium-panel rounded-2xl p-4 sm:p-6"
                 >
                     <label
                         for="play-date"
@@ -552,7 +552,7 @@ const submit = () => {
                         "
                         id="play-date"
                         type="date"
-                        class="mt-3 w-full rounded-xl border border-zinc-300 bg-white px-4 py-3 text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
+                        class="mt-3 premium-control w-full min-w-0 rounded-xl px-3 py-3 min-h-11 [color-scheme:light] dark:[color-scheme:dark]"
                     />
 
                     <InputError :message="form.errors.played_at" />
@@ -563,7 +563,7 @@ const submit = () => {
                 <!-- ================================================== -->
 
                 <section
-                    class="rounded-2xl border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-950"
+                    class="premium-panel rounded-2xl p-4 sm:p-6"
                 >
                     <h2
                         class="text-xl font-bold"
@@ -641,7 +641,7 @@ const submit = () => {
                 <!-- ================================================== -->
 
                 <section
-                    class="rounded-2xl border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-950"
+                    class="premium-panel rounded-2xl p-4 sm:p-6"
                 >
                     <label
                         for="play-notes"
@@ -654,7 +654,7 @@ const submit = () => {
                         id="play-notes"
                         v-model="form.notes"
                         rows="4"
-                        class="mt-3 w-full rounded-xl border border-zinc-300 bg-white px-4 py-3 text-zinc-900 placeholder:text-zinc-400 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:placeholder:text-zinc-500"
+                        class="mt-3 premium-control w-full min-w-0 rounded-xl px-3 py-3"
                         placeholder="Ej: Primera partida con Matcha, partida muy igualada..."
                     ></textarea>
 
@@ -695,7 +695,7 @@ const submit = () => {
                         form.game_id === null ||
                         form.player_ids.length === 0
                     "
-                    class="w-full rounded-2xl bg-[#5200FF] px-6 py-4 text-lg font-black text-white shadow-[0_12px_28px_rgba(82,0,255,0.18)] transition-[background-color,transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:bg-[#4100cc] hover:shadow-[0_14px_32px_rgba(82,0,255,0.28)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-violet-400/40 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 motion-reduce:transform-none motion-reduce:transition-none"
+                    class="play-premium-submit w-full rounded-2xl bg-[#5200FF] px-6 py-4 text-lg font-black text-white shadow-[0_12px_28px_rgba(82,0,255,0.18)] transition-[background-color,transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:bg-[#4100cc] hover:shadow-[0_14px_32px_rgba(82,0,255,0.28)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-violet-400/40 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 motion-reduce:transform-none motion-reduce:transition-none"
                 >
                     {{
                         form.processing

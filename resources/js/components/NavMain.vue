@@ -33,7 +33,7 @@ const isSectionActive = (item: NavItem): boolean => {
 </script>
 
 <template>
-    <SidebarGroup class="px-2 py-0">
+    <SidebarGroup class="clover-premium nav-premium-group px-2 py-0">
         <SidebarGroupLabel
             class="px-3 text-[10px] font-bold uppercase tracking-[0.18em] text-[#5200FF]/70 dark:text-[#CCFF00]/70"
         >
@@ -45,7 +45,7 @@ const isSectionActive = (item: NavItem): boolean => {
                     as-child
                     :is-active="isSectionActive(item)"
                     :tooltip="item.title"
-                    class="clover-nav-item h-10 rounded-xl px-3 font-medium transition-colors hover:bg-[#5200FF]/10 hover:text-[#5200FF] data-[active=true]:bg-[#5200FF] data-[active=true]:font-bold data-[active=true]:text-white dark:hover:bg-[#CCFF00]/10 dark:hover:text-[#CCFF00] dark:data-[active=true]:bg-[#CCFF00] dark:data-[active=true]:text-black"
+                    class="clover-nav-item nav-premium-item h-10 rounded-xl px-3 font-medium transition-colors hover:bg-[#5200FF]/10 hover:text-[#5200FF] data-[active=true]:bg-[#5200FF] data-[active=true]:font-bold data-[active=true]:text-white dark:hover:bg-[#CCFF00]/10 dark:hover:text-[#CCFF00] dark:data-[active=true]:bg-[#CCFF00] dark:data-[active=true]:text-black"
                 >
                     <Link :href="item.href" @click="closeMobileSidebar">
                         <component :is="item.icon" />

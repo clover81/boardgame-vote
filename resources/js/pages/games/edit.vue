@@ -419,7 +419,7 @@ const confirmDeleteGame = () => {
     <Head :title="`Editar ${game.name}`" />
 
     <AppLayout>
-        <div class="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 2xl:max-w-7xl">
+        <div class="clover-premium game-form-premium mx-auto w-full max-w-5xl px-4 py-4 sm:px-6 sm:py-6 2xl:max-w-7xl">
             <div class="mb-6">
                 <Link
                     :href="gameBackLink.href"
@@ -428,7 +428,7 @@ const confirmDeleteGame = () => {
                     ← {{ gameBackLink.label }}
                 </Link>
 
-                <h1 class="mt-4 text-2xl font-bold text-zinc-900 dark:text-zinc-100 sm:text-3xl">
+                <h1 class="premium-heading mt-4 text-2xl font-black tracking-tight sm:text-3xl">
                     Editar juego
                 </h1>
 
@@ -452,7 +452,7 @@ const confirmDeleteGame = () => {
 
             <section
                 aria-labelledby="bgg-link-title"
-                class="mt-6 mb-6 rounded-2xl border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-950"
+                class="premium-panel mt-5 mb-5 rounded-2xl p-4 sm:mt-6 sm:mb-6 sm:p-6"
             >
                 <p class="text-xs font-black uppercase tracking-wider text-[#5200FF] dark:text-[#CCFF00]">
                     BOARDGAMEGEEK
@@ -488,12 +488,12 @@ const confirmDeleteGame = () => {
                                 type="text"
                                 maxlength="255"
                                 placeholder="Sky Team, URL o ID de BGG"
-                                class="min-w-0 flex-1 rounded-xl border border-zinc-300 bg-white px-4 py-3 transition focus-visible:border-[#5200FF] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#5200FF]/20 dark:border-zinc-700 dark:bg-zinc-900"
+                                class="premium-control min-h-11 min-w-0 flex-1 rounded-xl px-4 py-3"
                             />
                             <button
                                 type="submit"
                                 :disabled="bggSearching || bggLinkingId !== null || !bggQuery.trim()"
-                                class="rounded-xl bg-[#5200FF] px-5 py-3 font-bold text-white disabled:cursor-not-allowed disabled:opacity-40"
+                                class="premium-primary min-h-11 rounded-xl px-5 py-3 font-bold disabled:cursor-not-allowed disabled:opacity-40"
                             >
                                 {{ bggSearching ? 'Buscando...' : 'Buscar en BGG' }}
                             </button>
@@ -533,7 +533,7 @@ const confirmDeleteGame = () => {
             </section>
 
             <form
-                class="space-y-6 rounded-2xl border p-6"
+                class="premium-panel space-y-6 rounded-2xl p-4 sm:p-6"
                 @submit.prevent="submit"
             >
                 <fieldset
@@ -549,7 +549,7 @@ const confirmDeleteGame = () => {
                         id="edit-game-name"
                         v-model="form.name"
                         type="text"
-                        class="w-full rounded-xl border px-4 py-3"
+                        class="premium-control min-h-11 w-full rounded-xl px-3 py-3 sm:px-4"
                     />
 
                     <InputError :message="form.errors.name" />
@@ -571,7 +571,7 @@ const confirmDeleteGame = () => {
                                 v-model.number="form.min_players"
                                 type="number"
                                 min="1"
-                                class="w-full rounded-xl border px-4 py-3"
+                                class="premium-control min-h-11 w-full rounded-xl px-3 py-3 sm:px-4"
                             />
                             <InputError :message="form.errors.min_players" />
                         </div>
@@ -586,7 +586,7 @@ const confirmDeleteGame = () => {
                                 v-model.number="form.max_players"
                                 type="number"
                                 min="1"
-                                class="w-full rounded-xl border px-4 py-3"
+                                class="premium-control min-h-11 w-full rounded-xl px-3 py-3 sm:px-4"
                             />
                             <InputError :message="form.errors.max_players" />
                         </div>
@@ -650,7 +650,7 @@ const confirmDeleteGame = () => {
                                 v-model.number="form.min_playtime"
                                 type="number"
                                 min="1"
-                                class="w-full rounded-xl border px-4 py-3"
+                                class="premium-control min-h-11 w-full rounded-xl px-3 py-3 sm:px-4"
                             />
                             <InputError :message="form.errors.min_playtime" />
                         </div>
@@ -664,7 +664,7 @@ const confirmDeleteGame = () => {
                                 v-model.number="form.max_playtime"
                                 type="number"
                                 min="1"
-                                class="w-full rounded-xl border px-4 py-3"
+                                class="premium-control min-h-11 w-full rounded-xl px-3 py-3 sm:px-4"
                             />
                             <InputError :message="form.errors.max_playtime" />
                         </div>
@@ -683,7 +683,7 @@ const confirmDeleteGame = () => {
                         min="1"
                         max="5"
                         step="0.01"
-                        class="w-full rounded-xl border px-4 py-3"
+                        class="premium-control min-h-11 w-full rounded-xl px-3 py-3 sm:px-4"
                     />
                     <InputError :message="form.errors.complexity" />
                 </div>
@@ -741,7 +741,7 @@ const confirmDeleteGame = () => {
                     <textarea
                         v-model="form.short_description"
                         rows="4"
-                        class="w-full rounded-xl border px-4 py-3"
+                        class="premium-control min-h-11 w-full rounded-xl px-3 py-3 sm:px-4"
                     />
                 </div>
 
@@ -753,12 +753,12 @@ const confirmDeleteGame = () => {
                     <textarea
                         v-model="form.additional_information"
                         rows="3"
-                        class="w-full rounded-xl border px-4 py-3"
+                        class="premium-control min-h-11 w-full rounded-xl px-3 py-3 sm:px-4"
                     />
                 </div>
 
                 <div class="space-y-4">
-                    <div class="rounded-2xl border-2 border-violet-300 bg-violet-50/60 p-4 dark:border-violet-700 dark:bg-violet-950/20">
+                    <div class="game-form-premium-cover-section rounded-2xl p-4">
                         <label for="edit-game-image-url" class="block text-sm font-bold text-zinc-900 dark:text-zinc-100">
                             Portada del juego
                         </label>
@@ -773,11 +773,11 @@ const confirmDeleteGame = () => {
                             inputmode="url"
                             autocomplete="off"
                             placeholder="https://..."
-                            class="mt-3 block min-h-12 w-full min-w-0 rounded-xl border-2 border-zinc-400 bg-white px-3 py-3 text-base text-zinc-900 outline-none transition focus:border-[#5200FF] focus:ring-2 focus:ring-violet-200 dark:border-zinc-500 dark:bg-zinc-900 dark:text-white"
+                            class="premium-control game-form-premium-cover-input mt-3 block min-h-12 w-full min-w-0 rounded-xl px-3 py-3 text-base"
                         />
                         <InputError :message="form.errors.image_url" />
 
-                        <div class="mt-3 rounded-xl border border-dashed border-violet-300 bg-white p-3 dark:border-violet-700 dark:bg-zinc-900">
+                        <div class="premium-cover game-form-premium-preview mt-3 rounded-xl p-3">
                             <p class="mb-2 text-xs font-bold text-zinc-600 dark:text-zinc-300">
                                 Vista previa de la portada
                             </p>
@@ -799,14 +799,14 @@ const confirmDeleteGame = () => {
                         v-model="form.bgg_url"
                         type="url"
                         placeholder="BoardGameGeek"
-                        class="w-full rounded-xl border px-4 py-3"
+                        class="premium-control min-h-11 w-full rounded-xl px-3 py-3 sm:px-4"
                     />
 
                     <input
                         v-model="form.youtube_url"
                         type="url"
                         placeholder="Tutorial de YouTube"
-                        class="w-full rounded-xl border px-4 py-3"
+                        class="premium-control min-h-11 w-full rounded-xl px-3 py-3 sm:px-4"
                     />
                 </div>
 
@@ -832,7 +832,7 @@ const confirmDeleteGame = () => {
                 <button
                     type="submit"
                     :disabled="form.processing || deleting || removingCollectionId !== null || bggLinkingId !== null"
-                    class="w-full rounded-xl bg-[#5200FF] px-6 py-3 font-semibold text-white transition hover:opacity-90 disabled:opacity-50"
+                    class="premium-primary min-h-12 w-full rounded-xl px-6 py-3 font-bold disabled:cursor-not-allowed disabled:opacity-50"
                 >
                     {{
                         form.processing
@@ -851,7 +851,7 @@ const confirmDeleteGame = () => {
             />
 
             <section
-                class="mt-8 rounded-2xl border border-zinc-200 bg-white p-5 sm:p-6 dark:border-zinc-800 dark:bg-zinc-950"
+                class="premium-panel mt-8 rounded-2xl p-4 sm:p-6"
             >
                 <div>
                     <p
@@ -1182,7 +1182,7 @@ const confirmDeleteGame = () => {
 
             <section
                 aria-labelledby="current-collections-title"
-                class="mt-10 rounded-2xl border border-zinc-200 bg-white p-5 sm:p-6 dark:border-zinc-800 dark:bg-zinc-950"
+                class="premium-panel mt-8 rounded-2xl p-4 sm:mt-10 sm:p-6"
             >
                 <h2 id="current-collections-title" class="font-black text-[#5200FF] dark:text-violet-300">
                     COLECCIONES

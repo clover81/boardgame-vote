@@ -415,3 +415,202 @@ html.dark .clover-premium .premium-mode[data-mode="semi_cooperative"] {
         transition: none;
     }
 }
+
+
+/* Formularios de juegos: contraste y comodidad de uso. */
+.game-form-premium {
+    --premium-field-border: #8f819d;
+}
+
+html.dark .game-form-premium {
+    --premium-field-border: #8b789d;
+}
+
+html[data-ui-palette="calm-blue"] .game-form-premium {
+    --premium-field-border: #708d8a;
+}
+
+html.dark[data-ui-palette="calm-blue"] .game-form-premium {
+    --premium-field-border: #74938f;
+}
+
+.game-form-premium .premium-control {
+    border-color: var(--premium-field-border);
+}
+
+.game-form-premium .premium-control:focus-visible {
+    border-color: var(--premium-focus);
+}
+
+.game-form-premium .game-form-premium-cover-section {
+    background: var(--premium-soft);
+    border: 2px solid var(--premium-field-border);
+}
+
+.game-form-premium .game-form-premium-cover-input {
+    border-width: 2px;
+}
+
+.game-form-premium .game-form-premium-preview {
+    border: 1px dashed var(--premium-field-border);
+}
+
+.game-form-premium .premium-primary:disabled {
+    cursor: not-allowed;
+    background: linear-gradient(
+        120deg,
+        var(--premium-start),
+        var(--premium-end)
+    );
+}
+
+.game-form-premium .premium-outline:disabled {
+    cursor: not-allowed;
+}
+
+
+/* Clover Premium: formularios de partidas. */
+.play-form-premium .premium-control {
+    border-color: color-mix(
+        in srgb,
+        var(--premium-muted) 75%,
+        var(--premium-border)
+    );
+}
+
+.play-form-premium .premium-control:focus-visible {
+    border-color: var(--premium-focus);
+}
+
+.play-form-premium .play-premium-submit {
+    background-image: linear-gradient(
+        120deg,
+        var(--premium-start),
+        var(--premium-end)
+    );
+}
+
+.play-form-premium .play-premium-submit:focus-visible {
+    outline: 2px solid var(--premium-focus);
+    outline-offset: 3px;
+}
+
+@media (hover: hover) {
+    .play-form-premium .play-premium-submit:enabled:hover {
+        background-image: linear-gradient(
+            120deg,
+            var(--premium-start),
+            var(--premium-start)
+        );
+    }
+}
+
+
+/* Clover Premium: crear votaciones. */
+.poll-form-premium .premium-control {
+    border-color: color-mix(
+        in srgb,
+        var(--premium-muted) 75%,
+        var(--premium-border)
+    );
+}
+
+.poll-form-premium .premium-control:focus-visible {
+    border-color: var(--premium-focus);
+}
+
+
+/* Clover Premium: navegacion privada. */
+.clover-premium .clover-brand.nav-premium-brand,
+.clover-premium .clover-primary.nav-premium-primary {
+    background: linear-gradient(
+        120deg,
+        var(--premium-start),
+        var(--premium-end)
+    );
+    color: #fff;
+    box-shadow: 0 3px 8px var(--premium-shadow);
+}
+
+html .clover-premium.nav-premium-topbar.clover-topbar {
+    background: linear-gradient(
+        110deg,
+        var(--premium-surface),
+        var(--premium-control)
+    );
+    border-color: var(--premium-border);
+}
+
+.nav-premium-topbar .nav-premium-meeple {
+    background: var(--premium-soft);
+    border: 1px solid var(--premium-border);
+}
+
+html[data-ui-palette="original"]
+.clover-premium .nav-premium-item[data-active="true"] {
+    background: linear-gradient(
+        100deg,
+        var(--premium-soft),
+        var(--premium-control)
+    );
+    color: var(--premium-soft-ink);
+    box-shadow: inset 3px 0 var(--premium-focus);
+}
+
+html.dark[data-ui-palette="original"]
+.clover-premium .nav-premium-item[data-active="true"] {
+    box-shadow: inset 3px 0 #CCFF00;
+}
+
+.clover-premium .nav-premium-item:focus-visible,
+.clover-premium .nav-premium-primary:focus-visible {
+    outline: 2px solid var(--premium-focus);
+    outline-offset: 2px;
+}
+
+@media (hover: hover) {
+    html .clover-premium
+    .clover-primary.nav-premium-primary:hover {
+        background: var(--premium-start);
+        color: #fff;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .nav-premium-item,
+    .nav-premium-primary {
+        transition: none;
+    }
+}
+
+
+/* Clover Premium: inicio de sesion. */
+.login-premium {
+    background:
+        radial-gradient(
+            ellipse at 95% 0%,
+            var(--premium-cover-start),
+            transparent 48%
+        ),
+        var(--premium-control);
+}
+
+.login-premium .login-premium-panel {
+    box-shadow: 0 16px 50px var(--premium-shadow);
+}
+
+.login-premium .premium-control {
+    border-color: color-mix(
+        in srgb,
+        var(--premium-muted) 75%,
+        var(--premium-border)
+    );
+}
+
+.login-premium .premium-control:focus-visible {
+    border-color: var(--premium-focus);
+}
+
+.login-premium .premium-primary:disabled {
+    cursor: not-allowed;
+}

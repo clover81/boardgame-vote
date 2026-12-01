@@ -1173,7 +1173,7 @@ const submit = () => {
     <AppLayout>
         <div
             id="poll-start"
-            class="mx-auto box-border w-full min-w-0 max-w-7xl px-4 py-6 sm:px-6"
+            class="clover-premium poll-form-premium mx-auto box-border w-full min-w-0 max-w-7xl px-4 py-4 sm:px-6 sm:py-6"
         >
             <Link
                 :href="parentPoll ? `/polls/${parentPoll.id}${statisticsReturnQuery}` : returnUrl"
@@ -1186,7 +1186,7 @@ const submit = () => {
 
             <div class="mt-4">
                 <h1
-                    class="text-2xl font-bold text-zinc-900 dark:text-zinc-100 sm:text-3xl"
+                    class="premium-heading text-2xl font-black tracking-tight sm:text-3xl"
                 >
                     {{ parentPoll ? 'Segundo juego de la sesión' : 'Nueva votación' }}
                 </h1>
@@ -1241,7 +1241,7 @@ const submit = () => {
                 <!-- ================================================== -->
 
                 <section
-                    class="box-border w-full min-w-0 scroll-mt-24 rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-950 sm:p-6"
+                    class="premium-panel box-border w-full min-w-0 scroll-mt-24 rounded-2xl p-4 sm:p-6"
                 >
                     <div
                         v-if="parentPoll"
@@ -1312,7 +1312,7 @@ const submit = () => {
                         id="poll-name"
                         v-model="form.name"
                         type="text"
-                        class="w-full rounded-xl border border-zinc-300 bg-white px-4 py-3 text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
+                        class="premium-control min-h-11 w-full rounded-xl px-3 py-3"
                         placeholder="Partida del domingo"
                     />
 
@@ -1331,7 +1331,7 @@ const submit = () => {
                         <select
                             id="poll-ranking-slots"
                             v-model="form.ranking_slots"
-                            class="mt-3 min-h-11 w-full rounded-xl border border-zinc-300 bg-white px-4 py-3 text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
+                            class="premium-control mt-3 min-h-11 w-full rounded-xl px-3 py-3"
                         >
                             <option :value="null">Automático (recomendado)</option>
                             <option :value="1">Una preferencia · 1 punto</option>
@@ -1369,11 +1369,11 @@ const submit = () => {
 
                 <section
                     id="poll-collections"
-                    class="box-border w-full min-w-0 scroll-mt-24 rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-950 sm:p-6"
+                    class="premium-panel box-border w-full min-w-0 scroll-mt-24 rounded-2xl p-4 sm:p-6"
                 >
                     <div class="flex items-center gap-3">
                         <div
-                            class="flex h-9 w-9 items-center justify-center rounded-full bg-[#5200FF] font-black text-white"
+                            class="premium-primary flex h-9 w-9 items-center justify-center rounded-full font-black"
                         >
                             1
                         </div>
@@ -1484,11 +1484,11 @@ const submit = () => {
 
                 <section
                     id="poll-players"
-                    class="box-border w-full min-w-0 scroll-mt-24 rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-950 sm:p-6"
+                    class="premium-panel box-border w-full min-w-0 scroll-mt-24 rounded-2xl p-4 sm:p-6"
                 >
                     <div class="flex items-center gap-3">
                         <div
-                            class="flex h-9 w-9 items-center justify-center rounded-full bg-[#5200FF] font-black text-white"
+                            class="premium-primary flex h-9 w-9 items-center justify-center rounded-full font-black"
                         >
                             2
                         </div>
@@ -1619,11 +1619,11 @@ const submit = () => {
                 <section
                     id="poll-candidates"
                     v-if="playerCount >= 2"
-                    class="box-border w-full min-w-0 scroll-mt-24 rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-950 sm:p-6"
+                    class="premium-panel box-border w-full min-w-0 scroll-mt-24 rounded-2xl p-4 sm:p-6"
                 >
                     <div class="flex items-center gap-3">
                         <div
-                            class="flex h-9 w-9 items-center justify-center rounded-full bg-[#5200FF] font-black text-white"
+                            class="premium-primary flex h-9 w-9 items-center justify-center rounded-full font-black"
                         >
                             3
                         </div>
@@ -1662,7 +1662,7 @@ const submit = () => {
                                 @keydown.enter="preventSearchSubmit"
                                 type="search"
                                 placeholder="Buscar por nombre: castillo blanco..."
-                                class="w-full rounded-xl border border-zinc-300 bg-white px-4 py-3 text-zinc-900 outline-none focus:border-[#5200FF] dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
+                                class="premium-control min-h-11 w-full rounded-xl px-3 py-3"
                             />
                         </div>
 
@@ -1701,7 +1701,7 @@ const submit = () => {
 
                             <select
                                 v-model="gameDifficultyFilter"
-                                class="mt-2 w-full rounded-xl border border-zinc-300 bg-white px-4 py-3 text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
+                                class="premium-control mt-2 min-h-11 w-full rounded-xl px-3 py-3"
                             >
                                 <option value="all">Todas las dificultades</option>
                                 <option value="easy">Ligero (hasta 2)</option>
@@ -1717,7 +1717,7 @@ const submit = () => {
 
                             <select
                                 v-model="gameDurationFilter"
-                                class="mt-2 w-full rounded-xl border border-zinc-300 bg-white px-4 py-3 text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
+                                class="premium-control mt-2 min-h-11 w-full rounded-xl px-3 py-3"
                             >
                                 <option value="all">Cualquier duración</option>
                                 <option value="30">Hasta 30 minutos</option>
@@ -1737,7 +1737,7 @@ const submit = () => {
 
                         <select
                             v-model="gameModeFilter"
-                            class="mt-2 w-full rounded-xl border border-zinc-300 bg-white px-4 py-3 text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
+                            class="premium-control mt-2 min-h-11 w-full rounded-xl px-3 py-3"
                         >
                             <option value="all">
                                 Todas las modalidades
@@ -1783,7 +1783,7 @@ const submit = () => {
 
                         <select
                             v-model="gameSort"
-                            class="mt-2 w-full rounded-xl border border-zinc-300 bg-white px-4 py-3 text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
+                            class="premium-control mt-2 min-h-11 w-full rounded-xl px-3 py-3"
                         >
                             <option value="name">
                                 Nombre
@@ -2533,11 +2533,11 @@ const submit = () => {
 
                 <section
                     id="poll-review"
-                    class="box-border w-full min-w-0 scroll-mt-24 rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-950 sm:p-6"
+                    class="premium-panel box-border w-full min-w-0 scroll-mt-24 rounded-2xl p-4 sm:p-6"
                 >
                     <div class="flex items-center gap-3">
                         <div
-                            class="flex h-9 w-9 items-center justify-center rounded-full bg-[#5200FF] font-black text-white"
+                            class="premium-primary flex h-9 w-9 items-center justify-center rounded-full font-black"
                         >
                             4
                         </div>
@@ -2783,7 +2783,7 @@ const submit = () => {
                         form.processing ||
                         !canCreatePoll
                     "
-                    class="w-full rounded-2xl bg-[#5200FF] px-6 py-4 text-lg font-black text-white shadow-sm transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+                    class="premium-primary min-h-12 w-full rounded-2xl px-6 py-4 text-lg font-black disabled:cursor-not-allowed disabled:opacity-40"
                 >
                     {{
                         form.processing

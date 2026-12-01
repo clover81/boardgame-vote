@@ -292,7 +292,7 @@ const submit = () => {
 
     <AppLayout>
         <div
-            class="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6"
+            class="clover-premium play-form-premium mx-auto w-full max-w-5xl px-4 py-4 sm:px-6 sm:py-6"
         >
             <Link
                 :href="pollReturn?.url ?? gameReturn ?? '/plays'"
@@ -305,7 +305,7 @@ const submit = () => {
 
             <div class="mt-4">
                 <h1
-                    class="text-2xl font-bold text-zinc-900 dark:text-zinc-100 sm:text-3xl"
+                    class="premium-heading text-2xl font-black tracking-tight sm:text-3xl"
                 >
                     Editar partida
                 </h1>
@@ -320,7 +320,7 @@ const submit = () => {
                 <!-- ================================================== -->
 
                 <section
-                    class="rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm sm:p-5 dark:border-zinc-800 dark:bg-zinc-950"
+                    class="premium-panel rounded-2xl p-4 sm:p-5"
                 >
                     <!-- Selector compacto de juego para edicion -->
                     <div class="flex flex-wrap items-start justify-between gap-3">
@@ -384,7 +384,7 @@ const submit = () => {
                             type="search"
                             autocomplete="off"
                             placeholder="Escribe el nombre del juego..."
-                            class="mt-2 w-full rounded-xl border border-zinc-300 bg-white px-4 py-3 text-zinc-900 outline-none transition focus:border-[#5200FF] focus:ring-2 focus:ring-violet-300 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:focus:ring-violet-700"
+                            class="mt-2 premium-control w-full min-w-0 rounded-xl px-3 py-3 min-h-11"
                         />
                         <p class="mt-2 text-xs text-zinc-500 dark:text-zinc-400" aria-live="polite">
                             {{ matchingGames.length }} {{ matchingGames.length === 1 ? 'juego encontrado' : 'juegos encontrados' }}
@@ -448,7 +448,7 @@ const submit = () => {
                 <div class="grid gap-5 lg:grid-cols-[1.2fr_1fr]">
                 <section
                     v-if="selectedGame"
-                    class="rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm sm:p-5 dark:border-zinc-800 dark:bg-zinc-950"
+                    class="premium-panel rounded-2xl p-4 sm:p-5"
                 >
                     <h2
                         class="text-xl font-bold"
@@ -531,7 +531,7 @@ const submit = () => {
                 <!-- FECHA -->
 
                 <section
-                    class="rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm sm:p-5 dark:border-zinc-800 dark:bg-zinc-950"
+                    class="premium-panel rounded-2xl p-4 sm:p-5"
                 >
                     <label for="edit-play-date" class="font-bold">
                         Fecha de la partida
@@ -543,7 +543,7 @@ const submit = () => {
                             form.played_at
                         "
                         type="date"
-                        class="mt-3 w-full rounded-xl border border-zinc-300 bg-white px-4 py-3 text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 [color-scheme:light] dark:[color-scheme:dark]"
+                        class="mt-3 premium-control w-full min-w-0 rounded-xl px-3 py-3 min-h-11 [color-scheme:light] dark:[color-scheme:dark]"
                     />
 
                     <InputError :message="form.errors.played_at" />
@@ -553,7 +553,7 @@ const submit = () => {
                 <!-- PARTICIPANTES -->
 
                 <section
-                    class="rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm sm:p-5 dark:border-zinc-800 dark:bg-zinc-950"
+                    class="premium-panel rounded-2xl p-4 sm:p-5"
                 >
                     <h2
                         class="text-xl font-bold"
@@ -611,7 +611,7 @@ const submit = () => {
                 <!-- NOTAS -->
 
                 <section
-                    class="rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm sm:p-5 dark:border-zinc-800 dark:bg-zinc-950"
+                    class="premium-panel rounded-2xl p-4 sm:p-5"
                 >
                     <label for="edit-play-notes" class="font-bold">
                         Notas
@@ -621,7 +621,7 @@ const submit = () => {
                         id="edit-play-notes"
                         v-model="form.notes"
                         rows="4"
-                        class="mt-3 w-full rounded-xl border border-zinc-300 bg-white px-4 py-3 text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
+                        class="mt-3 premium-control w-full min-w-0 rounded-xl px-3 py-3"
                         placeholder="Notas de la partida..."
                     />
 
@@ -661,7 +661,7 @@ const submit = () => {
                         !selectedGame ||
                         form.player_ids.length === 0
                     "
-                    class="w-full rounded-xl bg-[#5200FF] px-6 py-4 text-lg font-bold text-white transition hover:opacity-90 disabled:opacity-50"
+                    class="play-premium-submit w-full rounded-xl bg-[#5200FF] px-6 py-4 text-lg font-bold text-white transition hover:opacity-90 disabled:opacity-50"
                 >
                     {{
                         form.processing

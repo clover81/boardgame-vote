@@ -88,7 +88,7 @@ const currentSection = computed(() => {
 
 <template>
     <header
-        class="clover-topbar flex h-14 shrink-0 items-center gap-3 border-b border-border/60 bg-background px-4 sm:px-6"
+        class="clover-premium nav-premium-topbar clover-topbar flex h-14 shrink-0 items-center gap-3 border-b border-border/60 bg-background px-4 sm:px-6"
     >
         <SidebarTrigger
             class="-ml-1 h-11 w-11 shrink-0 rounded-lg hover:bg-[#5200FF]/10 lg:h-7 lg:w-7"
@@ -109,7 +109,7 @@ const currentSection = computed(() => {
 
         <div class="ml-auto flex min-w-0 items-center gap-3 pl-2">
             <span
-                class="flex size-9 shrink-0 items-center justify-center rounded-xl border border-violet-200 bg-violet-50 dark:border-zinc-700 dark:bg-zinc-900"
+                class="nav-premium-meeple flex size-9 shrink-0 items-center justify-center rounded-xl"
                 aria-hidden="true"
             >
                 <MeepleIcon class="size-6" :class="welcomeMeepleColor" />
