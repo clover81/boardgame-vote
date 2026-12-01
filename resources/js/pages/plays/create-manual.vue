@@ -57,6 +57,7 @@ const props = defineProps<{
     selected_game_id:
         number | null;
     selected_player_id: number | null;
+    submissionKey: string;
 }>();
 const currentPage = usePage();
 
@@ -91,6 +92,7 @@ const playerReturnUrl = computed(() => {
 */
 
 const form = useForm({
+    submission_key: props.submissionKey,
     game_id:
         props.selected_game_id,
 
@@ -267,7 +269,7 @@ const saveError = ref<HTMLDivElement | null>(null);
 const saveConnectionError = ref('');
 
 const handleSaveConnectionError = () => {
-    saveConnectionError.value = 'Comprueba tu conexión y revisa el historial antes de volver a registrar la partida, para evitar duplicados.';
+    saveConnectionError.value = 'Comprueba tu conexión y vuelve a intentarlo desde este mismo formulario. Si la partida ya estaba registrada, no se duplicará.';
 
     void nextTick(() => {
         saveError.value?.scrollIntoView({ block: 'center' });

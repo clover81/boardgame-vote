@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
  * @property int $id
  * @property int|null $created_by
  * @property int|null $poll_id
+ * @property string|null $submission_key
  * @property int $game_id
  * @property int|null $expansion_id
  * @property CarbonInterface $played_at
@@ -31,6 +32,7 @@ class Play extends Model
     protected $fillable = [
         'created_by',
         'poll_id',
+        'submission_key',
         'game_id',
         'expansion_id',
         'played_at',

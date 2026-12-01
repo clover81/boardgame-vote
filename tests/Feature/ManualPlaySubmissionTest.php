@@ -1,0 +1,228 @@
+<?php
+
+use App\Models\Game;
+use App\Models\GameCollection;
+use App\Models\Play;
+use App\Models\Player;
+use App\Models\User;
+use Illuminate\Support\Str;
+use Inertia\Testing\AssertableInertia as Assert;
+
+beforeEach(function () {
+    $this->withoutVite();
+
+    $this->user = User::factory()->create();
+
+    $this->collection = GameCollection::create([
+        'created_by' => $this->user->id,
+        'name' => 'Mi colección',
+        'is_default' => true,
+    ]);
+
+    $this->game = Game::create([
+        'name' => 'The White Castle',
+        'min_players' => 1,
+        'max_players' => 4,
+        'game_mode' => 'competitive',
+        'is_active' => true,
+    ]);
+
+    $this->collection->games()->attach($this->game->id);
+
+    $this->player = Player::create([
+        'created_by' => $this->user->id,
+        'name' => 'Jugador',
+        'is_active' => true,
+    ]);
+
+    $this->payload = [
+        'game_ids' => [$this->game->id],
+        'player_ids' => [$this->player->id],
+        'played_at' => '2026-12-01',
+        'submission_key' => (string) Str::uuid(),
+    ];
+
+    $this->actingAs($this->user);
+});
+
+test('manual registration provides a valid submission key', function () {
+    $this->get(route('plays.create'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('plays/create-manual')
+            ->where('submissionKey', fn ($key) =>
+                is_string($key) && Str::isUuid($key))
+        );
+});
+
+test('repeating the same manual submission does not duplicate a play', function () {
+    $this->post(route('plays.store'), $this->payload)
+        ->assertSessionHasNoErrors();
+
+    $this->post(route('plays.store'), $this->payload)
+        ->assertSessionHasNoErrors()
+        ->assertRedirect(route('plays.index'));
+
+    expect(Play::count())->toBe(1);
+
+    $play = Play::firstOrFail();
+
+    expect($play->submission_key)
+        ->toBe($this->payload['submission_key']);
+
+    expect($play->players()->count())->toBe(1);
+});
+
+test('different submission keys allow identical legitimate plays', function () {
+    $this->post(route('plays.store'), $this->payload)
+        ->assertSessionHasNoErrors();
+
+    $this->post(route('plays.store'), [
+        ...$this->payload,
+        'submission_key' => (string) Str::uuid(),
+    ])->assertSessionHasNoErrors();
+
+    expect(Play::count())->toBe(2);
+});
+
+test('manual submissions without a key remain compatible', function () {
+    $payload = $this->payload;
+
+    unset($payload['submission_key']);
+
+    $this->post(route('plays.store'), $payload)
+        ->assertSessionHasNoErrors();
+
+    expect(Play::count())->toBe(1);
+    expect(Play::firstOrFail()->submission_key)->toBeNull();
+});
+
+test('an invalid submission key is rejected', function () {
+    $this->post(route('plays.store'), [
+        ...$this->payload,
+        'submission_key' => 'invalid-key',
+    ])->assertSessionHasErrors('submission_key');
+
+    expect(Play::count())->toBe(0);
+});
+
+test('a failed validation does not consume the submission key', function () {
+    $this->post(route('plays.store'), [
+        ...$this->payload,
+        'player_ids' => [],
+    ])->assertSessionHasErrors('player_ids');
+
+    expect(Play::count())->toBe(0);
+
+    $this->post(route('plays.store'), $this->payload)
+        ->assertSessionHasNoErrors();
+
+    expect(Play::count())->toBe(1);
+});
+
+test('submission keys are independent between users', function () {
+    $this->post(route('plays.store'), $this->payload)
+        ->assertSessionHasNoErrors();
+
+    $other = User::factory()->create();
+
+    $collection = GameCollection::create([
+        'created_by' => $other->id,
+        'name' => 'Otra colección',
+        'is_default' => true,
+    ]);
+
+    $collection->games()->attach($this->game->id);
+
+    $player = Player::create([
+        'created_by' => $other->id,
+        'name' => 'Otro jugador',
+        'is_active' => true,
+    ]);
+
+    $this->actingAs($other)
+        ->post(route('plays.store'), [
+            ...$this->payload,
+            'player_ids' => [$player->id],
+        ])->assertSessionHasNoErrors();
+
+    expect(Play::count())->toBe(2);
+});
+
+test('the database rejects duplicate submission keys for the same owner', function () {
+    $this->post(route('plays.store'), $this->payload)
+        ->assertSessionHasNoErrors();
+
+    $play = Play::firstOrFail();
+
+    expect(fn () => \Illuminate\Support\Facades\DB::transaction(
+        fn () => $play->replicate()->save()
+    ))->toThrow(
+        \Illuminate\Database\UniqueConstraintViolationException::class
+    );
+
+    expect(Play::count())->toBe(1);
+});
+
+test('retrying a submission with modified data preserves the original play', function () {
+    $this->post(route('plays.store'), [
+        ...$this->payload,
+        'notes' => 'Partida original',
+    ])->assertSessionHasNoErrors();
+
+    $this->post(route('plays.store'), [
+        ...$this->payload,
+        'notes' => 'Notas modificadas',
+        'played_at' => '2026-11-30',
+    ])->assertSessionHasNoErrors()
+        ->assertRedirect(route('plays.index'));
+
+    expect(Play::count())->toBe(1);
+
+    $play = Play::firstOrFail();
+
+    expect($play->notes)->toBe('Partida original');
+    expect($play->played_at->format('Y-m-d'))->toBe('2026-12-01');
+});
+
+test('independent manual registration forms receive different keys', function () {
+    $firstKey = null;
+
+    $this->get(route('plays.create'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('submissionKey', function ($key) use (&$firstKey) {
+                $firstKey = $key;
+
+                return is_string($key) && Str::isUuid($key);
+            })
+        );
+
+    $this->get(route('plays.create'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('submissionKey', fn ($key) =>
+                is_string($key)
+                && Str::isUuid($key)
+                && $key !== $firstKey)
+        );
+});
+
+test('a manual submission key cannot register multiple games', function () {
+    $secondGame = Game::create([
+        'name' => 'Maracaibo',
+        'min_players' => 1,
+        'max_players' => 4,
+        'game_mode' => 'competitive',
+        'is_active' => true,
+    ]);
+
+    $this->collection->games()->attach($secondGame->id);
+
+    $this->post(route('plays.store'), [
+        ...$this->payload,
+        'game_ids' => [$this->game->id, $secondGame->id],
+    ])->assertSessionHasErrors('game_ids');
+
+    expect(Play::count())->toBe(0);
+});

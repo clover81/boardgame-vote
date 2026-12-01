@@ -9,9 +9,11 @@ use App\Models\Player;
 use App\Models\Poll;
 use App\Support\PollReturn;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -255,6 +257,7 @@ class PlayController extends Controller
                 'selected_game_id' =>
                 $selectedGameId,
                 'selected_player_id' => $selectedPlayerId,
+                'submissionKey' => (string) Str::uuid(),
             ]
         );
     }
@@ -511,6 +514,8 @@ class PlayController extends Controller
 
         $validated =
             $request->validate([
+                'submission_key' => ['nullable', 'uuid'],
+
                 'game_ids' => [
                     'required',
                     'array',
@@ -572,6 +577,23 @@ class PlayController extends Controller
                     'exists:polls,id',
                 ],
             ]);
+
+        // Las partidas de votaciones mantienen su proteccion original.
+        $submissionKey = empty($validated['poll_id'])
+            ? ($validated['submission_key'] ?? null)
+            : null;
+
+        if ($submissionKey !== null) {
+            if (count($validated['game_ids']) !== 1) {
+                throw ValidationException::withMessages([
+                    'game_ids' => 'Registra una sola partida por formulario manual.',
+                ]);
+            }
+
+            if ($this->manualSubmissionExists($userId, $submissionKey)) {
+                return $this->manualSubmissionAlreadyRegistered();
+            }
+        }
 
         $gameIds = collect($validated['game_ids'])
             ->map(fn ($id) => (int) $id)
@@ -699,79 +721,92 @@ class PlayController extends Controller
                 ? (int) $validated['poll_id']
                 : null;
 
-        $registered = DB::transaction(function () use (
-            $userId,
-            $gameIds,
-            $pollId,
-            $validated,
-            $playerIds,
-            $winnerGroups,
-            $teamResults
-        ): bool {
-            if ($pollId) {
-                $poll = Poll::query()
-                    ->whereKey($pollId)
-                    ->where('created_by', $userId)
-                    ->where('status', 'closed')
-                    ->lockForUpdate()
-                    ->first();
+        try {
+            $registered = DB::transaction(function () use (
+                $userId,
+                $gameIds,
+                $pollId,
+                $validated,
+                $playerIds,
+                $winnerGroups,
+                $teamResults,
+                $submissionKey
+            ): bool {
+                if ($pollId) {
+                    $poll = Poll::query()
+                        ->whereKey($pollId)
+                        ->where('created_by', $userId)
+                        ->where('status', 'closed')
+                        ->lockForUpdate()
+                        ->first();
 
-                if (!$poll) {
-                    throw ValidationException::withMessages([
-                        'poll_id' => 'La votación seleccionada no está disponible.',
-                    ]);
-                }
-
-                if ($poll->tie_break_for_poll_id !== null) {
-                    throw ValidationException::withMessages([
-                        'poll_id' => 'Registra la partida desde la votación original.',
-                    ]);
-                }
-
-                if ($poll->plays()->exists()) {
-                    return false;
-                }
-            }
-
-            $expansionIds = $validated['expansion_ids'] ?? [];
-
-            foreach ($gameIds as $gameId) {
-                $expansionId = $expansionIds[$gameId] ?? null;
-
-                if ($expansionId !== null) {
-                    $expansionId = (int) $expansionId;
-                    $belongsToGame = Expansion::whereKey($expansionId)
-                        ->where('game_id', $gameId)
-                        ->exists();
-
-                    if (!$belongsToGame) {
+                    if (!$poll) {
                         throw ValidationException::withMessages([
-                            'expansion_ids' =>
-                                'La expansión seleccionada no pertenece al juego correspondiente.',
+                            'poll_id' => 'La votación seleccionada no está disponible.',
                         ]);
+                    }
+
+                    if ($poll->tie_break_for_poll_id !== null) {
+                        throw ValidationException::withMessages([
+                            'poll_id' => 'Registra la partida desde la votación original.',
+                        ]);
+                    }
+
+                    if ($poll->plays()->exists()) {
+                        return false;
                     }
                 }
 
-                $play = Play::create([
-                    'created_by' => $userId,
-                    'game_id' => $gameId,
-                    'expansion_id' => $expansionId,
-                    'poll_id' => $pollId,
-                    'played_at' => $validated['played_at'],
-                    'notes' => $validated['notes'] ?? null,
-                    'team_result' => $teamResults[$gameId] ?? null,
-                ]);
+                $expansionIds = $validated['expansion_ids'] ?? [];
 
-                $play->players()->sync(
-                    $this->playerWinnerSync(
-                        $playerIds->all(),
-                        $winnerGroups[$gameId] ?? []
-                    )
-                );
+                foreach ($gameIds as $gameId) {
+                    $expansionId = $expansionIds[$gameId] ?? null;
+
+                    if ($expansionId !== null) {
+                        $expansionId = (int) $expansionId;
+                        $belongsToGame = Expansion::whereKey($expansionId)
+                            ->where('game_id', $gameId)
+                            ->exists();
+
+                        if (!$belongsToGame) {
+                            throw ValidationException::withMessages([
+                                'expansion_ids' =>
+                                    'La expansión seleccionada no pertenece al juego correspondiente.',
+                            ]);
+                        }
+                    }
+
+                    $play = Play::create([
+                        'created_by' => $userId,
+                        'game_id' => $gameId,
+                        'expansion_id' => $expansionId,
+                        'poll_id' => $pollId,
+                        'submission_key' => $submissionKey,
+                        'played_at' => $validated['played_at'],
+                        'notes' => $validated['notes'] ?? null,
+                        'team_result' => $teamResults[$gameId] ?? null,
+                    ]);
+
+                    $play->players()->sync(
+                        $this->playerWinnerSync(
+                            $playerIds->all(),
+                            $winnerGroups[$gameId] ?? []
+                        )
+                    );
+                }
+
+                return true;
+            });
+        } catch (UniqueConstraintViolationException $exception) {
+            // Si dos solicitudes llegan simultaneamente, el indice unico
+            // garantiza que solamente una pueda registrar la partida.
+            if ($submissionKey !== null &&
+                $this->manualSubmissionExists($userId, $submissionKey)) {
+                return $this->manualSubmissionAlreadyRegistered();
             }
 
-            return true;
-        });
+            throw $exception;
+        }
 
         if (!$registered) {
             return redirect()
@@ -830,6 +865,22 @@ class PlayController extends Controller
     | EDITAR PARTIDA
     |--------------------------------------------------------------------------
     */
+
+    private function manualSubmissionExists(int $userId, string $key): bool
+    {
+        return Play::query()
+            ->where('created_by', $userId)
+            ->where('submission_key', $key)
+            ->whereNull('poll_id')
+            ->exists();
+    }
+
+    private function manualSubmissionAlreadyRegistered(): RedirectResponse
+    {
+        return redirect()
+            ->route('plays.index')
+            ->with('success', 'Esta partida ya estaba registrada. No se ha duplicado.');
+    }
 
     private function editPollReturn(Request $request, Play $play): ?array
     {
