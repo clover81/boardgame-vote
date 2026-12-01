@@ -11,6 +11,8 @@ import {
 } from '@inertiajs/vue3';
 
 import AppLayout from '@/layouts/AppLayout.vue';
+import PlayerAccountPanel from '@/components/PlayerAccountPanel.vue';
+import type { AccountLink } from '@/components/PlayerAccountPanel.vue';
 import PlayTeamResultBadge from '@/components/PlayTeamResultBadge.vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 import type { TeamResult } from '@/lib/play-results';
@@ -87,6 +89,7 @@ interface RecentPlay {
 
 defineProps<{
     player: Player;
+    accountLink: AccountLink;
 
     stats: Stats;
 
@@ -127,7 +130,7 @@ const formatDate = (
 
     <AppLayout>
         <div
-            class="clover-premium players-premium mx-auto w-full max-w-6xl px-4 pt-4 pb-24 sm:px-6 sm:pt-6"
+            class="clover-premium players-premium mx-auto w-full max-w-7xl px-4 pt-4 pb-24 sm:px-6 sm:pt-6"
         >
             <!-- VOLVER -->
 
@@ -174,6 +177,12 @@ const formatDate = (
                     </div>
                 </div>
             </header>
+
+            <PlayerAccountPanel
+                :key="player.id"
+                :player="player"
+                :account-link="accountLink"
+            />
 
             <!-- ESTADÍSTICAS -->
 

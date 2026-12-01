@@ -13,6 +13,9 @@ void createInertiaApp({
         switch (true) {
             case name === 'Welcome':
             case name.startsWith('catalog/'):
+            case name === 'meetups/public':
+            case name === 'meetups/access':
+            case name.startsWith('join/'):
             case name === 'vote/show':
             case name === 'auth/Login':
                 return null;

@@ -29,6 +29,19 @@ Route::prefix('invitation/{token}')
             ->name('meetups.public.show');
 
 
+        Route::get('/guest/{invitation}/{credential}', [\App\Http\Controllers\PublicMeetupController::class, 'showForGuest'])
+            ->whereNumber('invitation')->where('credential', '[a-f0-9]{64}')
+            ->name('meetups.public.guest');
+
+        Route::post('/guest/{invitation}/{credential}/respond', [\App\Http\Controllers\PublicMeetupController::class, 'respondForGuest'])
+            ->whereNumber('invitation')->where('credential', '[a-f0-9]{64}')
+            ->middleware('throttle:public-meetup-write')
+            ->name('meetups.public.guest.respond');
+
+        Route::get('/guest/{invitation}/{credential}/calendar', [\App\Http\Controllers\MeetupCalendarController::class, 'personalDownload'])
+            ->whereNumber('invitation')->where('credential', '[a-f0-9]{64}')
+            ->name('meetups.public.guest.calendar');
+
         Route::get('/calendar', [\App\Http\Controllers\MeetupCalendarController::class, 'publicDownload'])
             ->name('meetups.public.calendar');
 
@@ -39,6 +52,27 @@ Route::prefix('invitation/{token}')
         Route::post('/recover', [\App\Http\Controllers\PublicMeetupController::class, 'recover'])
             ->middleware('throttle:public-meetup-write')
             ->name('meetups.public.recover');
+    });
+
+
+// Registro privado mediante invitación personal.
+Route::prefix('join/{token}')
+    ->where(['token' => '[a-f0-9]{64}'])
+    ->middleware(\App\Http\Middleware\ProtectPublicVote::class)
+    ->group(function () {
+        Route::get('/', [\App\Http\Controllers\PlayerInvitationController::class, 'show'])
+            ->name('players.account.join');
+
+        Route::get('/login', [\App\Http\Controllers\PlayerInvitationController::class, 'login'])
+            ->name('players.account.login');
+
+        Route::get('/verify', [\App\Http\Controllers\PlayerInvitationController::class, 'verify'])
+            ->middleware('auth')
+            ->name('players.account.verify');
+
+        Route::post('/register', [\App\Http\Controllers\PlayerInvitationController::class, 'register'])
+            ->middleware('throttle:5,1')
+            ->name('players.account.register');
     });
 
 Route::redirect('/', '/games')
@@ -102,6 +136,10 @@ Route::middleware(Authenticate::class)->group(function () {
         ->whereNumber('meetup')
         ->name('meetups.cancel');
 
+    Route::delete('/meetups/{meetup}', [\App\Http\Controllers\MeetupStatusController::class, 'destroy'])
+        ->whereNumber('meetup')
+        ->name('meetups.destroy');
+
     Route::patch('/meetups/{meetup}/guests/{invitation}', [\App\Http\Controllers\MeetupGuestController::class, 'update'])
         ->whereNumber(['meetup', 'invitation'])
         ->name('meetups.guests.update');
@@ -144,8 +182,41 @@ Route::middleware(Authenticate::class)->group(function () {
         ->name('meetups.show');
 
 
+
+    // Vinculaciones personales de jugadores y cuentas.
+    Route::post('/players/{player}/account/invite', [\App\Http\Controllers\PlayerAccountLinkController::class, 'invite'])
+        ->whereNumber('player')
+        ->middleware('throttle:10,1')
+        ->name('players.account.invite');
+
+    Route::patch('/players/{player}/account', [\App\Http\Controllers\PlayerAccountLinkController::class, 'update'])
+        ->whereNumber('player')
+        ->name('players.account.update');
+
+    Route::delete('/players/{player}/account/invitation', [\App\Http\Controllers\PlayerAccountLinkController::class, 'revokeInvitation'])
+        ->whereNumber('player')
+        ->name('players.account.invitation.revoke');
+
+    Route::delete('/players/{player}/account', [\App\Http\Controllers\PlayerAccountLinkController::class, 'unlink'])
+        ->whereNumber('player')
+        ->name('players.account.unlink');
+
+    Route::post('/join/{token}/accept', [\App\Http\Controllers\PlayerAccountLinkController::class, 'accept'])
+        ->where('token', '[a-f0-9]{64}')
+        ->middleware([\App\Http\Middleware\ProtectPublicVote::class, 'throttle:10,1'])
+        ->name('players.account.accept');
+
+    Route::get('/group', [\App\Http\Controllers\GroupHistoryController::class, 'index'])
+        ->middleware(\App\Http\Middleware\ProtectPublicVote::class)
+        ->name('group.index');
+
+    Route::get('/group/activity', [\App\Http\Controllers\GroupActivityController::class, 'index'])
+        ->middleware(\App\Http\Middleware\ProtectPublicVote::class)
+        ->name('group.activity');
+
     // Vista sencilla de estadisticas de la coleccion y partidas.
     Route::get('/statistics', [\App\Http\Controllers\SimpleStatisticsController::class, 'index'])
+        ->middleware(\App\Http\Middleware\ProtectPublicVote::class)
         ->name('statistics.index');
 
     // Compatibilidad con enlaces guardados de las estadísticas anteriores.
@@ -450,7 +521,8 @@ Route::middleware(Authenticate::class)->group(function () {
             PlayerController::class,
             'show',
         ]
-    )->name('players.show');
+    )->middleware(\App\Http\Middleware\ProtectPublicVote::class)
+        ->name('players.show');
 
     Route::patch(
         '/players/{player}/toggle',

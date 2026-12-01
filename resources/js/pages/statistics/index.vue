@@ -4,6 +4,8 @@ import { computed, ref } from 'vue';
 import { LibraryBig, Dices, CircleCheck, Clock } from '@lucide/vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
+import GroupStatisticsPanel from '@/components/GroupStatisticsPanel.vue';
+import type { GroupStatistics } from '@/types/group-statistics';
 
 interface GameSummary {
     id: number;
@@ -26,12 +28,21 @@ interface Summary {
 }
 
 const props = defineProps<{
+    groupStatistics?: GroupStatistics | null;
     summary: Summary;
     mostPlayed: GameSummary[];
     unpickedGames: UnpickedGame[];
 }>();
 
 const page = usePage();
+
+const selectedScope = ref<'group' | 'personal'>(
+    props.groupStatistics ? 'group' : 'personal'
+);
+
+const showGroup = computed(() =>
+    selectedScope.value === 'group' && !!props.groupStatistics
+);
 
 const maxPlayedCount = computed(() =>
     Math.max(1, ...props.mostPlayed.map(game => game.times_played))
@@ -68,6 +79,44 @@ const counters = [
                 Estadísticas
             </h1>
 
+
+            <div
+                v-if="groupStatistics"
+                class="premium-panel mt-4 grid grid-cols-2 gap-2 rounded-xl p-1.5"
+                role="group"
+                aria-label="Seleccionar estadísticas"
+            >
+                <button
+                    type="button"
+                    :aria-pressed="showGroup"
+                    :class="[
+                        showGroup ? 'premium-primary' : 'premium-outline',
+                        'min-h-11 rounded-lg px-2 py-2 text-sm font-bold'
+                    ]"
+                    @click="selectedScope = 'group'"
+                >
+                    Nuestro grupo
+                </button>
+
+                <button
+                    type="button"
+                    :aria-pressed="!showGroup"
+                    :class="[
+                        !showGroup ? 'premium-primary' : 'premium-outline',
+                        'min-h-11 rounded-lg px-2 py-2 text-sm font-bold'
+                    ]"
+                    @click="selectedScope = 'personal'"
+                >
+                    Mi colección
+                </button>
+            </div>
+
+            <GroupStatisticsPanel
+                v-if="showGroup && groupStatistics"
+                :statistics="groupStatistics"
+            />
+
+            <template v-else>
             <section aria-label="Resumen" class="mt-5 grid grid-cols-2 gap-2.5 sm:mt-7 sm:gap-3 lg:grid-cols-4">
                 <Link
                     v-for="counter in counters"
@@ -156,6 +205,7 @@ const counters = [
                     <p v-else class="mt-5 rounded-xl bg-zinc-50 p-4 text-sm text-zinc-500 dark:bg-zinc-900 dark:text-zinc-400">Todavía no hay juegos pendientes de volver a proponer.</p>
                 </section>
             </div>
+            </template>
         </div>
         <ScrollToTopProgress
             :position-context="`statistics:${page.props.auth.user?.id}`"

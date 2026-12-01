@@ -4,7 +4,7 @@ use App\Models\Meetup;
 use App\Models\User;
 use App\Notifications\MeetupResponseReceived;
 use Illuminate\Support\Facades\Notification;
-use Illuminate\Support\Str;
+use App\Support\MeetupPersonalLink;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
@@ -128,11 +128,8 @@ test('se puede generar un enlace para una respuesta manual', function () {
 
     $recovery = session('meetup_recovery');
 
-    $credential = Str::after($recovery['url'], '#respuesta=');
-
-    expect(strlen($credential))->toBe(64)
-        ->and($this->guest->fresh()->response_token_hash)
-        ->toBe(hash('sha256', $credential));
+    expect($recovery['url'])->toBe(MeetupPersonalLink::url($this->meetup, $this->guest->fresh()))
+        ->and($this->guest->fresh()->response_token_hash)->not->toBeNull();
 
     $this->get(route('meetups.show', $this->meetup))
         ->assertInertia(fn (Assert $page) => $page
@@ -169,12 +166,15 @@ test('regenerar el acceso invalida el enlace anterior sin perder la respuesta', 
         ->assertSessionHasErrors('credential');
 });
 
-test('no se generan accesos personales para invitados pendientes', function () {
+test('se puede regenerar el enlace personal antes de responder', function () {
+    $old = MeetupPersonalLink::url($this->meetup, $this->guest);
     $this->actingAs($this->owner)
         ->post($this->recoveryUrl)
-        ->assertSessionHasErrors('recovery');
+        ->assertSessionHasNoErrors();
 
-    expect($this->guest->fresh()->response_token_hash)->toBeNull();
+    expect(MeetupPersonalLink::url($this->meetup, $this->guest->fresh()))->not->toBe($old)
+        ->and($this->guest->fresh()->responded_at)->toBeNull();
+    $this->get($old)->assertNotFound();
 });
 
 test('una partida cerrada puede reabrirse si sigue dentro del plazo', function () {

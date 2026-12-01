@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Meetup;
+use App\Support\MeetupPersonalLink;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -25,10 +26,13 @@ class MeetupCalendarController extends Controller
 
     public function publicDownload(string $token): Response
     {
-        $meetup = Meetup::query()
-            ->where('public_token', $token)
-            ->whereIn('status', ['open', 'closed'])
-            ->firstOrFail();
+        abort(404);
+    }
+
+    public function personalDownload(string $token, int $invitation, string $credential): Response
+    {
+        [$meetup] = MeetupPersonalLink::find($token, $invitation, $credential);
+        abort_unless(in_array($meetup->status, ['open', 'closed'], true), 404);
 
         return $this->calendar($meetup);
     }

@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
-import { Sun, Moon, Utensils, Clock, MessageSquare, Copy, ExternalLink, Share2, LockKeyholeOpen, Pencil, CopyPlus, Dices, CalendarPlus, BellRing } from '@lucide/vue';
+import { Sun, Moon, Utensils, Clock, MessageSquare, Copy, Share2, LockKeyholeOpen, Pencil, CopyPlus, Dices, CalendarPlus } from '@lucide/vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import MeetupHero from '@/components/MeetupHero.vue';
 import MeetupGuestEditor from '@/components/MeetupGuestEditor.vue';
 import MeepleIcon from '@/components/icons/MeepleIcon.vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
+import MeetupDeleteDialog from '@/components/MeetupDeleteDialog.vue';
 import { playerNameColor, playerMeepleColor } from '@/lib/player-colors';
 
 type Answer = 'yes' | 'no' | 'maybe' | null;
@@ -22,6 +23,7 @@ interface Invitation {
     comment: string | null;
     responded_at: string | null;
     available_for_poll: boolean;
+    personal_url: string | null;
 }
 
 const props = defineProps<{
@@ -39,7 +41,6 @@ const props = defineProps<{
         notify_by_email: boolean;
         mail_notifications_available: boolean;
         response_deadline: string | null;
-        public_url: string | null;
         accepting_responses: boolean;
         can_edit: boolean;
     };
@@ -91,8 +92,7 @@ const answerLabel = (answer: Answer): string => {
 };
 
 const statusForm = useForm({ status: '' });
-const copied = ref('');
-const invitationDetails = ref<HTMLDetailsElement | null>(null);
+const copied = ref<Record<number, string>>({});
 const closeConfirmation = ref(false);
 const cancelConfirmation = ref(false);
 const refreshing = ref(false);
@@ -110,8 +110,8 @@ const refreshAttendance = () => {
     });
 };
 
-const whatsappUrl = computed(() => {
-    if (!props.meetup.public_url) return '';
+const whatsappUrl = (guest: Invitation) => {
+    if (!guest.personal_url) return '';
 
     const meetup = props.meetup;
 
@@ -153,27 +153,26 @@ const whatsappUrl = computed(() => {
     }
 
     const message = [
+        `¡Hola, ${guest.display_name}!`,
         `*${meetup.name}*`,
         date,
         '',
         ...schedule,
         '',
-        'Confirma tu asistencia aquí:',
-        meetup.public_url,
+        guest.responded_at ? 'Consulta o actualiza tu asistencia aquí:' : 'Confirma tu asistencia aquí:',
+        guest.personal_url,
     ].join('\n');
 
     return 'https://wa.me/?text=' + encodeURIComponent(message);
-});
+};
 
-const copyInvitation = async () => {
-    if (!props.meetup.public_url) return;
-
+const copyInvitation = async (guest: Invitation) => {
+    if (!guest.personal_url) return;
     try {
-        await navigator.clipboard.writeText(props.meetup.public_url);
-        copied.value = 'Enlace copiado.';
+        await navigator.clipboard.writeText(guest.personal_url);
+        copied.value[guest.id] = 'Enlace copiado.';
     } catch {
-        if (invitationDetails.value) invitationDetails.value.open = true;
-        copied.value = 'Copia manualmente el enlace que aparece abajo.';
+        copied.value[guest.id] = 'Abre «Mostrar enlace personal» y cópialo.';
     }
 };
 
@@ -220,47 +219,13 @@ const confirmedGuests = (activity: Activity) =>
 const availableConfirmedCount = (activity: Activity) =>
     confirmedGuests(activity).filter(guest => guest.available_for_poll).length;
 
-const reminderGuests = computed(() =>
-    props.invitations.filter(guest =>
-        !guest.responded_at
-        || activities.value.some(activity =>
-            guest[activity.key] === 'maybe'
-        )
-    )
-);
-
-const provisionalCount = computed(() =>
-    reminderGuests.value.filter(guest => guest.responded_at).length
-);
-
-const reminderUrl = computed(() => {
-    if (!props.meetup.public_url) return '';
-
-    const message = [
-        '🎲 ¡Recordatorio de nuestra próxima partida!',
-        '',
-        props.meetup.name,
-        dateLabel.value,
-        '',
-        'Si todavía no has confirmado o tienes algún plan pendiente, puedes actualizar tu asistencia desde la invitación.',
-        '',
-        props.meetup.has_dinner
-            ? '¡Así podemos organizar las partidas y la cena! 😊'
-            : '¡Así podemos organizar las partidas! 😊',
-        '',
-        props.meetup.public_url,
-    ].join('\n');
-
-    return 'https://wa.me/?text=' + encodeURIComponent(message);
-});
-
 </script>
 
 <template>
     <Head :title="meetup.name" />
 
     <AppLayout>
-        <div class="clover-premium meetup-premium mx-auto box-border w-full min-w-0 max-w-6xl px-4 pt-4 pb-24 sm:px-6 sm:pt-6">
+        <div class="clover-premium meetup-premium mx-auto box-border w-full min-w-0 max-w-7xl px-4 pt-4 pb-24 sm:px-6 sm:pt-6">
             <Link href="/meetups" class="premium-metadata text-sm font-bold hover:underline">
                 ← Volver a partidas organizadas
             </Link>
@@ -367,7 +332,7 @@ const reminderUrl = computed(() => {
             </section>
 
             <section class="premium-panel mt-4 rounded-2xl p-4 sm:p-6">
-                <h2 class="premium-heading text-lg font-black">Compartir partida</h2>
+                <h2 class="premium-heading text-lg font-black">Invitaciones personales</h2>
 
                 <template v-if="meetup.status === 'draft'">
                     <p class="premium-metadata mt-2 text-sm">
@@ -384,7 +349,7 @@ const reminderUrl = computed(() => {
                     </button>
                 </template>
 
-                <template v-else-if="meetup.public_url">
+                <template v-else-if="meetup.status !== 'cancelled'">
                     <p
                         class="mt-3 inline-flex rounded-full px-3 py-1 text-xs font-bold"
                         :class="meetup.accepting_responses
@@ -394,100 +359,9 @@ const reminderUrl = computed(() => {
                         {{ meetup.accepting_responses ? 'Recibiendo confirmaciones' : 'No admite nuevas respuestas' }}
                     </p>
 
-                    <a
-                        v-if="meetup.accepting_responses"
-                        :href="whatsappUrl"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        class="mt-4 flex min-h-12 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-800 to-emerald-600 px-4 py-3 font-bold text-white shadow-sm hover:opacity-90"
-                    >
-                        <Share2 class="size-5" aria-hidden="true" />
-                        Compartir por WhatsApp
-                    </a>
-
-
-                    <div
-                        v-if="meetup.accepting_responses && reminderGuests.length"
-                        class="premium-divider mt-4 border-t pt-4"
-                    >
-                        <p class="premium-heading flex items-center gap-2 text-sm font-bold">
-                            <BellRing class="size-4 shrink-0" aria-hidden="true" />
-                            Recordatorio de asistencia
-                        </p>
-
-                        <p class="premium-metadata mt-2 text-sm">
-                            {{ pending }} sin responder ·
-                            {{ provisionalCount }} con planes provisionales
-                        </p>
-
-                        <div class="mt-3 flex flex-wrap gap-2">
-                            <span
-                                v-for="guest in reminderGuests"
-                                :key="guest.id"
-                                class="premium-pill inline-flex min-w-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold"
-                            >
-                                <MeepleIcon
-                                    :class="['size-4 shrink-0', playerMeepleColor(guest.display_name, guest.color)]"
-                                    aria-hidden="true"
-                                />
-                                <span
-                                    :class="['wrap-anywhere', playerNameColor(guest.display_name, guest.color)]"
-                                >
-                                    {{ guest.display_name }}
-                                </span>
-                            </span>
-                        </div>
-
-                        <a
-                            :href="reminderUrl"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            class="premium-outline mt-3 flex min-h-12 items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-sm font-bold"
-                        >
-                            <BellRing class="size-5 shrink-0" aria-hidden="true" />
-                            Recordar por WhatsApp
-                        </a>
-
-                        <p class="premium-metadata mt-2 text-xs">
-                            Tú eliges a quién enviar el mensaje.
-                        </p>
-                    </div>
-
-                    <div class="mt-2 grid grid-cols-2 gap-2">
-                        <button
-                            type="button"
-                            class="premium-outline flex min-h-11 items-center justify-center gap-2 rounded-xl px-2 text-sm font-bold"
-                            @click="copyInvitation"
-                        >
-                            <Copy class="size-4 shrink-0" aria-hidden="true" />
-                            Copiar enlace
-                        </button>
-
-                        <a
-                            :href="meetup.public_url"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            class="premium-outline flex min-h-11 items-center justify-center gap-2 rounded-xl px-2 text-sm font-bold"
-                        >
-                            <ExternalLink class="size-4 shrink-0" aria-hidden="true" />
-                            Ver invitación
-                        </a>
-                    </div>
-
-                    <details ref="invitationDetails" class="mt-3">
-                        <summary class="premium-metadata min-h-11 cursor-pointer py-2 text-sm font-semibold">
-                            Mostrar enlace de invitación
-                        </summary>
-                        <input
-                            :value="meetup.public_url"
-                            readonly
-                            aria-label="Enlace de invitación"
-                            class="premium-control w-full min-w-0 rounded-xl px-3 py-2 text-sm"
-                        />
-                    </details>
-
-                    <p role="status" class="premium-metadata mt-1 text-xs">
-                        {{ copied }}
+                    <p class="premium-metadata mt-3 text-sm leading-6">
+                        Envía a cada invitado su enlace desde la sección de asistencia.
+                        Cada enlace permite responder únicamente por su destinatario.
                     </p>
 
                     <button
@@ -587,6 +461,10 @@ const reminderUrl = computed(() => {
                     </div>
                 </details>
 
+                <div class="premium-divider mt-4 border-t pt-4">
+                    <MeetupDeleteDialog :meetup-id="meetup.id" :meetup-name="meetup.name" />
+                </div>
+
                 <p v-if="statusForm.errors.status" role="alert" class="mt-3 text-sm text-red-700 dark:text-red-300">
                     {{ statusForm.errors.status }}
                 </p>
@@ -641,13 +519,42 @@ const reminderUrl = computed(() => {
                             </div>
                         </div>
 
+                        <div v-if="guest.personal_url" class="mt-3 space-y-2">
+                            <div class="grid grid-cols-2 gap-2">
+                                <a
+                                    :href="whatsappUrl(guest)"
+                                    target="_blank" rel="noopener noreferrer"
+                                    class="flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-emerald-700 px-2 text-center text-xs font-bold text-white"
+                                >
+                                    <Share2 class="size-4 shrink-0" aria-hidden="true" />
+                                    {{ guest.responded_at ? 'Reenviar' : 'WhatsApp' }}
+                                </a>
+                                <button
+                                    type="button"
+                                    class="premium-outline flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-2 text-xs font-bold"
+                                    @click="copyInvitation(guest)"
+                                >
+                                    <Copy class="size-4 shrink-0" aria-hidden="true" />
+                                    Copiar enlace
+                                </button>
+                            </div>
+                            <details>
+                                <summary class="premium-metadata cursor-pointer py-2 text-xs font-semibold">Mostrar enlace personal</summary>
+                                <input :value="guest.personal_url" readonly
+                                    :aria-label="`Enlace personal de ${guest.display_name}`"
+                                    class="premium-control w-full min-w-0 rounded-lg px-2 py-2 text-xs"
+                                    @focus="($event.target as HTMLInputElement).select()" />
+                            </details>
+                            <p v-if="copied[guest.id]" role="status" class="premium-metadata text-xs">{{ copied[guest.id] }}</p>
+                        </div>
+
                         <MeetupGuestEditor
                             :meetup-id="meetup.id"
                             :guest="guest"
                             :has-second-game="meetup.has_second_game"
                             :has-dinner="meetup.has_dinner"
                             :status="meetup.status"
-                            :recovery-url="recoveryLink?.invitation_id === guest.id ? recoveryLink.url : null"
+                            :recovery-url="null"
                         />
                     </article>
                 </div>

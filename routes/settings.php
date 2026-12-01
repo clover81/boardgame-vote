@@ -26,6 +26,9 @@ Route::middleware(['auth'])->group(function () {
         ->name('user-password.update');
 
     Route::inertia('settings/appearance', 'settings/Appearance')->name('appearance.edit');
+
+    Route::patch('settings/appearance', [\App\Http\Controllers\Settings\AppearanceController::class, 'update'])
+        ->name('appearance.update');
 });
 
 Route::get('.well-known/passkey-endpoints', function () {

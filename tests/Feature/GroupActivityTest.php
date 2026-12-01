@@ -1,0 +1,250 @@
+<?php
+
+use App\Models\Game;
+use App\Models\Meetup;
+use App\Models\Player;
+use App\Models\Poll;
+use App\Models\User;
+use Inertia\Testing\AssertableInertia as Assert;
+
+beforeEach(function () {
+    $this->withoutVite();
+
+    $this->owner = User::factory()->create();
+    $this->friend = User::factory()->create();
+    $this->outsider = User::factory()->create();
+
+    $this->player = Player::create([
+        'created_by' => $this->owner->id,
+        'name' => 'Miki',
+        'color' => 'yellow',
+        'is_active' => true,
+    ]);
+
+    $this->friend->forceFill([
+        'profile_player_id' => $this->player->id,
+        'group_statistics_player_id' => $this->player->id,
+    ])->save();
+
+    $this->meetup = function (
+        string $name,
+        string $status = 'open',
+        ?string $date = null,
+        ?User $owner = null,
+        bool $invite = true
+    ) {
+        $meetup = Meetup::create([
+            'created_by' => ($owner ?? $this->owner)->id,
+            'name' => $name,
+            'status' => $status,
+            'starts_on' => $date
+                ?? now('Europe/Madrid')->addDays(3)->toDateString(),
+            'first_game_time' => '20:30',
+            'has_dinner' => true,
+            'dinner_time' => '22:30',
+            'description' => 'Nota que no se comparte',
+        ]);
+
+        if ($invite) {
+            $meetup->invitations()->create([
+                'player_id' => $this->player->id,
+                'display_name' => 'Miki',
+                'first_game' => 'yes',
+                'dinner' => 'maybe',
+                'comment' => 'Comentario privado',
+                'responded_at' => now(),
+            ]);
+        }
+
+        return $meetup;
+    };
+});
+
+test('solo aparecen partidas futuras del organizador a las que esta invitado', function () {
+    ($this->meetup)('Partida del sábado');
+
+    ($this->meetup)('Borrador', 'draft');
+    ($this->meetup)('Cancelada', 'cancelled');
+
+    ($this->meetup)(
+        'Pasada',
+        'closed',
+        now('Europe/Madrid')->subDay()->toDateString()
+    );
+
+    ($this->meetup)(
+        'Sin invitacion',
+        invite: false
+    );
+
+    ($this->meetup)(
+        'De otro propietario',
+        owner: $this->outsider
+    );
+
+    $this->actingAs($this->friend)
+        ->get('/group/activity')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('group/activity')
+            ->has('upcoming', 1)
+            ->where('upcoming.0.name', 'Partida del sábado')
+            ->has('upcoming.0.activities', 2)
+            ->where('upcoming.0.activities.0.time', '20:30')
+            ->where('upcoming.0.activities.0.answer', 'yes')
+            ->where('upcoming.0.activities.1.answer', 'maybe')
+            ->missing('upcoming.0.comment')
+            ->missing('upcoming.0.description')
+            ->missing('upcoming.0.public_token')
+        );
+});
+
+test('las partidas cerradas futuras conservan las confirmaciones', function () {
+    ($this->meetup)('Partida cerrada', 'closed');
+
+    $this->actingAs($this->friend)
+        ->get('/group/activity')
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('upcoming', 1)
+            ->where('upcoming.0.accepts_responses', false)
+            ->where('upcoming.0.has_responded', true)
+        );
+});
+
+test('el resultado de una votacion cerrada se comparte sin tokens ni votos individuales', function () {
+    $game = Game::create([
+        'name' => 'The White Castle',
+        'min_players' => 1,
+        'max_players' => 4,
+        'game_mode' => 'competitive',
+    ]);
+
+    $poll = Poll::create([
+        'created_by' => $this->owner->id,
+        'name' => 'Votación del viernes',
+        'token' => 'GROUP-TEST-CLOSED',
+        'status' => 'closed',
+        'single_choice' => true,
+    ]);
+
+    $candidate = $poll->candidates()->create([
+        'game_id' => $game->id,
+    ]);
+
+    $participant = $poll->participants()->create([
+        'player_id' => $this->player->id,
+        'display_name' => 'Miki',
+    ]);
+
+    $participant->votes()->create([
+        'poll_id' => $poll->id,
+        'poll_candidate_id' => $candidate->id,
+        'position' => 1,
+    ]);
+
+    $this->actingAs($this->friend)
+        ->get('/group/activity')
+        ->assertOk()
+        ->assertHeader('Referrer-Policy', 'no-referrer')
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('polls', 1)
+            ->where('polls.0.winner.name', 'The White Castle')
+            ->where('polls.0.is_tied', false)
+            ->missing('polls.0.token')
+            ->missing('polls.0.vote_token')
+            ->missing('polls.0.participants')
+            ->missing('polls.0.votes')
+        );
+});
+
+test('no se comparten votaciones abiertas ajenas o sin participacion', function () {
+    foreach ([
+        ['OPEN', 'open', $this->owner, true],
+        ['FOREIGN', 'closed', $this->outsider, true],
+        ['NO-PARTICIPANT', 'closed', $this->owner, false],
+    ] as [$token, $status, $owner, $participates]) {
+        $poll = Poll::create([
+            'created_by' => $owner->id,
+            'name' => $token,
+            'token' => $token,
+            'status' => $status,
+            'single_choice' => true,
+        ]);
+
+        if ($participates) {
+            $poll->participants()->create([
+                'player_id' => $this->player->id,
+                'display_name' => 'Miki',
+            ]);
+        }
+    }
+
+    $this->actingAs($this->friend)
+        ->get('/group/activity')
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('polls', [])
+        );
+});
+
+test('una cuenta no autorizada no puede consultar la actividad', function () {
+    $this->actingAs($this->outsider)
+        ->get('/group/activity')
+        ->assertForbidden();
+});
+
+test('revocar el permiso retira el acceso a la actividad', function () {
+    $this->friend->forceFill([
+        'group_statistics_player_id' => null,
+    ])->save();
+
+    $this->actingAs($this->friend->fresh())
+        ->get('/group/activity')
+        ->assertForbidden();
+});
+
+test('la actividad requiere iniciar sesion', function () {
+    $this->get('/group/activity')
+        ->assertRedirect(route('login'));
+});
+
+
+test('el grupo refleja el empate y el sorteo definitivo sin mostrar la ronda separada', function () {
+    $games = collect(['Juego A', 'Juego B'])->map(fn ($name) => Game::create([
+        'name' => $name, 'min_players' => 1, 'max_players' => 4,
+        'game_mode' => 'competitive',
+    ]));
+    $original = Poll::create([
+        'created_by' => $this->owner->id, 'name' => 'Empate del grupo',
+        'token' => 'GROUP-TIE-ORIGINAL', 'status' => 'closed', 'single_choice' => true,
+    ]);
+    $fillRound = function (Poll $poll) use ($games) {
+        foreach ($games as $i => $game) {
+            $candidate = $poll->candidates()->create(['game_id' => $game->id]);
+            $participant = $poll->participants()->create([
+                'player_id' => $i === 0 ? $this->player->id : null,
+                'display_name' => $i === 0 ? 'Miki' : 'Otro invitado',
+            ]);
+            $participant->votes()->create([
+                'poll_id' => $poll->id, 'poll_candidate_id' => $candidate->id, 'position' => 1,
+            ]);
+        }
+    };
+    $fillRound($original);
+    $this->actingAs($this->friend)->get('/group/activity')
+        ->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->has('polls', 1)->where('polls.0.is_tied', true)->where('polls.0.winner', null));
+
+    $round = Poll::create([
+        'created_by' => $this->owner->id, 'name' => 'Desempate',
+        'token' => 'GROUP-TIE-ROUND', 'status' => 'closed', 'single_choice' => true,
+        'tie_break_for_poll_id' => $original->id,
+    ]);
+    $fillRound($round);
+    $original->update([
+        'tie_break_draw_winner_game_id' => $games[1]->id,
+        'tie_break_drawn_at' => now(),
+    ]);
+    $this->get('/group/activity')->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->has('polls', 1)->where('polls.0.is_tied', false)
+        ->where('polls.0.winner.name', 'Juego B'));
+});

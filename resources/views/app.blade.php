@@ -142,7 +142,7 @@
             @endif
         @endif
 
-        @if (request()->routeIs('meetups.public.show'))
+        @if (request()->routeIs('meetups.public.show', 'meetups.public.guest'))
             <meta name="robots" content="noindex, nofollow">
             <meta name="description" content="Confirma tu asistencia a una partida de juegos.">
             <meta property="og:type" content="website">

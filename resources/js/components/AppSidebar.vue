@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Link, usePage } from '@inertiajs/vue3';
-import { watch } from 'vue';
+import { computed, watch } from 'vue';
 import {
     BarChart3,
     CalendarHeart,
@@ -39,7 +39,7 @@ const closeMobileSidebar = () => {
 // Cerrar también cuando se navega desde el menú de usuario u otra ruta Inertia.
 watch(() => page.url, closeMobileSidebar);
 
-const mainNavItems: NavItem[] = [
+const mainNavItems = computed<NavItem[]>(() => [
     { title: 'Mi colección', href: '/games', icon: Gamepad2 },
     { title: 'Organizar partidas', href: '/meetups', icon: CalendarHeart },
     { title: 'Votaciones', href: '/polls', icon: Vote },
@@ -51,7 +51,14 @@ const mainNavItems: NavItem[] = [
         href: '/statistics',
         icon: BarChart3,
     },
-];
+    ...(page.props.can_access_group === true
+        ? [{
+            title: 'Nuestro grupo',
+            href: '/group',
+            icon: Users,
+        }]
+        : []),
+]);
 </script>
 
 <template>

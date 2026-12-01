@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Game;
 use App\Models\Play;
 use App\Models\Poll;
+use App\Services\GroupStatisticsService;
 use App\Support\PollDecision;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -63,6 +64,8 @@ class SimpleStatisticsController extends Controller
             ->values();
 
         return Inertia::render('statistics/index', [
+            'groupStatistics' => app(GroupStatisticsService::class)
+                ->forUser($request->user()),
             'summary' => [
                 'total_plays' => (int) $playsByGame->sum('times_played'),
                 'games_count' => $games->count(),

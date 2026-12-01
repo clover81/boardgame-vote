@@ -4,6 +4,7 @@ use App\Models\Meetup;
 use App\Models\User;
 use App\Notifications\MeetupResponseReceived;
 use App\Services\MeetupResponseService;
+use App\Support\MeetupPersonalLink;
 use Illuminate\Support\Facades\Notification;
 
 beforeEach(function () {
@@ -31,7 +32,7 @@ beforeEach(function () {
         'display_name' => 'Otro invitado',
     ]);
 
-    $this->token = bin2hex(random_bytes(32));
+    $this->token = MeetupPersonalLink::credential($this->meetup, $this->guest);
     $this->service = app(MeetupResponseService::class);
 
     $this->answers = [
@@ -192,7 +193,7 @@ test('la ultima respuesta actualiza el recuento completo', function () {
     $this->service->respond(
         $this->meetup,
         $other->id,
-        bin2hex(random_bytes(32)),
+        MeetupPersonalLink::credential($this->meetup, $other),
         $this->answers
     );
 

@@ -3,6 +3,7 @@
 use App\Models\Meetup;
 use App\Models\User;
 use App\Services\MeetupResponseService;
+use App\Support\MeetupPersonalLink;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -24,7 +25,7 @@ beforeEach(function () {
         'color' => 'yellow',
     ]);
 
-    $this->token = bin2hex(random_bytes(32));
+    $this->token = MeetupPersonalLink::credential($this->meetup, $this->guest);
     $this->service = app(MeetupResponseService::class);
 
     $this->answers = [
@@ -51,7 +52,7 @@ test('un invitado puede confirmar su asistencia', function () {
         'first_game' => 'yes',
         'second_game' => 'maybe',
         'dinner' => 'yes',
-        'response_token_hash' => hash('sha256', $this->token),
+        'response_token_hash' => null,
     ]);
 });
 

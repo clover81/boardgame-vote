@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+import { computed, ref } from 'vue';
 import { Head, useForm } from '@inertiajs/vue3';
 import {
     CalendarHeart, Sun, Moon, Utensils,
-    CheckCircle2, MessageSquare, Copy, Pencil, KeyRound, CalendarPlus,
+    CheckCircle2, MessageSquare, Copy, Pencil, CalendarPlus,
 } from '@lucide/vue';
 import MeepleIcon from '@/components/icons/MeepleIcon.vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
@@ -40,74 +40,26 @@ const props = defineProps<{
         accepting_responses: boolean;
         response_deadline: string | null;
     };
-    guests: Guest[];
-    accessRevoked: boolean;
-    ownResponse: OwnResponse | null;
+    ownResponse: OwnResponse;
+    hasResponded: boolean;
     responseUrl: string;
     calendarUrl: string | null;
-    recoverUrl: string;
     personalLink: string | null;
 }>();
 
-const editing = ref(!props.ownResponse);
+const editing = ref(!props.hasResponded);
 const showPersonalLink = ref(false);
 const copyMessage = ref('');
 const networkError = ref('');
 
 const form = useForm({
-    invitation_id: props.ownResponse?.id ?? (null as number | null),
     first_game: props.ownResponse?.first_game ?? (null as Answer),
     second_game: props.ownResponse?.second_game ?? (null as Answer),
     dinner: props.ownResponse?.dinner ?? (null as Answer),
     comment: props.ownResponse?.comment ?? '',
 });
 
-const recovery = useForm({ credential: '' });
-const recoveryConnectionError = ref('');
-
-onMounted(() => {
-    const hash = new URLSearchParams(window.location.hash.slice(1));
-    const credential = hash.get('respuesta');
-
-    if (credential && /^[a-f0-9]{64}$/.test(credential)) {
-        recovery.credential = credential;
-
-        window.history.replaceState(
-            window.history.state,
-            '',
-            window.location.pathname + window.location.search
-        );
-    }
-});
-
-const recover = () => {
-    if (recovery.processing) return;
-
-    recoveryConnectionError.value = '';
-
-    recovery.post(props.recoverUrl, {
-        preserveState: 'errors',
-        onNetworkError: () => {
-            recoveryConnectionError.value =
-                'No hemos podido recuperar tu respuesta. Revisa tu conexión y vuelve a intentarlo.';
-            return false;
-        },
-    });
-};
-
-const cancelRecovery = () => {
-    if (recovery.processing) return;
-
-    recovery.reset();
-    recovery.clearErrors();
-    recoveryConnectionError.value = '';
-};
-
-const selectedGuest = computed(() =>
-    props.ownResponse
-    ?? props.guests.find(guest => guest.id === form.invitation_id)
-    ?? null
-);
+const selectedGuest = computed(() => props.ownResponse);
 
 const activities = computed(() => [
     {
@@ -183,8 +135,6 @@ const answeredCount = computed(() =>
 
 const ready = computed(() =>
     props.meetup.accepting_responses
-    && !props.accessRevoked
-    && form.invitation_id !== null
     && activities.value.every(activity => form[activity.key] !== null)
 );
 
@@ -265,6 +215,7 @@ const copyPersonalLink = async () => {
                     <p class="mt-6 text-sm font-bold text-[#CCFF00]">
                         ¿Te apuntas a la partida?
                     </p>
+                    <p class="mt-2 wrap-anywhere text-xl font-black">¡Hola, {{ ownResponse.display_name }}!</p>
 
                     <h1 class="mt-2 wrap-anywhere text-3xl font-black tracking-tight sm:text-4xl">
                         {{ meetup.name }}
@@ -326,62 +277,7 @@ const copyPersonalLink = async () => {
             </section>
 
             <section
-                v-if="recovery.credential"
-                class="vote-premium-panel mt-4 rounded-2xl border bg-white p-4"
-            >
-                <h2 class="flex items-center gap-2 font-black">
-                    <KeyRound class="size-5 text-[#5200FF]" aria-hidden="true" />
-                    Recuperar mi respuesta
-                </h2>
-                <p class="mt-2 text-sm text-zinc-600">
-                    Has abierto tu enlace personal. Pulsa para recuperar tu confirmación.
-                </p>
-                <p v-if="recovery.errors.credential" role="alert" class="mt-2 text-sm text-red-700">
-                    {{ recovery.errors.credential }}
-                </p>
-                <button
-                    type="button"
-                    :disabled="recovery.processing"
-                    class="vote-premium-primary mt-3 min-h-12 w-full rounded-xl bg-[#5200FF] px-4 py-3 font-bold text-white disabled:opacity-50"
-                    @click="recover"
-                >
-                    {{ recovery.processing ? 'Recuperando...' : 'Recuperar respuesta' }}
-                </button>
-
-                <p
-                    v-if="recoveryConnectionError"
-                    role="alert"
-                    class="mt-3 text-sm text-red-700"
-                >
-                    {{ recoveryConnectionError }}
-                </p>
-
-                <button
-                    type="button"
-                    :disabled="recovery.processing"
-                    class="vote-premium-outline mt-2 min-h-11 w-full rounded-xl border border-violet-200 px-3 text-sm font-bold text-[#5200FF]"
-                    @click="cancelRecovery"
-                >
-                    Volver a la invitación
-                </button>
-            </section>
-
-            <section
-                v-else-if="accessRevoked"
-                class="vote-premium-panel mt-4 rounded-2xl border bg-white p-4 sm:p-6"
-            >
-                <h2 class="flex items-center gap-2 text-lg font-black">
-                    <KeyRound class="size-5 shrink-0 text-[#5200FF]" aria-hidden="true" />
-                    Tu acceso personal ha cambiado
-                </h2>
-                <p class="mt-2 text-sm leading-6 text-zinc-600">
-                    Utiliza el nuevo enlace personal que te facilite el organizador.
-                    Desde esta sesión ya no se pueden registrar nuevas respuestas.
-                </p>
-            </section>
-
-            <section
-                v-else-if="ownResponse && (!editing || !meetup.accepting_responses)"
+                v-if="hasResponded && (!editing || !meetup.accepting_responses)"
                 class="vote-premium-panel mt-4 rounded-2xl border bg-white p-4 sm:p-6"
             >
                 <div class="text-center">
@@ -476,19 +372,7 @@ const copyPersonalLink = async () => {
                 @submit.prevent="submit"
             >
                 <section class="vote-premium-panel rounded-2xl border bg-white p-4">
-                    <h2 class="text-lg font-black">¿Quién eres?</h2>
-
-                    <select
-                        v-if="!ownResponse"
-                        v-model="form.invitation_id"
-                        aria-label="Selecciona tu nombre"
-                        class="mt-3 min-h-12 w-full min-w-0 rounded-xl border border-violet-200 bg-white px-3 font-semibold text-zinc-900"
-                    >
-                        <option :value="null" disabled>Elige tu nombre</option>
-                        <option v-for="guest in guests" :key="guest.id" :value="guest.id">
-                            {{ guest.display_name }}
-                        </option>
-                    </select>
+                    <h2 class="text-lg font-black">Tu invitación personal</h2>
 
                     <div
                         v-if="selectedGuest"
@@ -503,7 +387,7 @@ const copyPersonalLink = async () => {
                     </div>
 
                     <p class="mt-2 text-xs text-zinc-600">
-                        Si ya has respondido desde otro dispositivo, utiliza tu enlace personal.
+                        Este enlace es solo para ti. Puedes volver a utilizarlo para actualizar tus planes.
                     </p>
                 </section>
 
@@ -592,11 +476,11 @@ const copyPersonalLink = async () => {
                     class="vote-premium-primary flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-[#5200FF] px-4 py-3 font-black text-white disabled:bg-zinc-300 disabled:text-zinc-700"
                 >
                     <CheckCircle2 class="size-5" aria-hidden="true" />
-                    {{ form.processing ? 'Guardando...' : 'Confirmar asistencia' }}
+                    {{ form.processing ? 'Guardando...' : 'Confirmar mi asistencia' }}
                 </button>
 
                 <button
-                    v-if="ownResponse"
+                    v-if="hasResponded"
                     type="button"
                     class="min-h-11 w-full rounded-xl border border-violet-200 bg-white px-4 font-bold text-[#5200FF]"
                     @click="cancelEditing"

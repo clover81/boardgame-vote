@@ -4,6 +4,7 @@ import { CalendarPlus, UsersRound, Utensils } from '@lucide/vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import MeetupHero from '@/components/MeetupHero.vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
+import MeetupDeleteDialog from '@/components/MeetupDeleteDialog.vue';
 
 interface Meetup {
     id: number;
@@ -114,6 +115,7 @@ const progress = (meetup: Meetup) =>
                     >
                         Ver partida →
                     </Link>
+                    <MeetupDeleteDialog :meetup-id="meetup.id" :meetup-name="meetup.name" />
                 </article>
             </div>
 
@@ -123,7 +125,7 @@ const progress = (meetup: Meetup) =>
                     Tu próxima partida empieza aquí
                 </h2>
                 <p class="premium-metadata mt-2 text-sm">
-                    Invita a tus amigos y organiza las partidas sin tener que preguntar uno a uno.
+                    Invita a tus amigos y reúne sus confirmaciones en un mismo lugar.
                 </p>
             </section>
         </div>

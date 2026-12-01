@@ -209,7 +209,7 @@ const copyRecovery = async () => {
             </div>
         </form>
 
-        <template v-if="guest.responded_at && status !== 'draft'">
+        <template v-if="status !== 'draft'">
             <button
                 v-if="!confirmRecovery"
                 type="button"
@@ -226,7 +226,7 @@ const copyRecovery = async () => {
             >
                 <p class="text-sm text-amber-900 dark:text-amber-200">
                     El acceso personal anterior dejará de funcionar.
-                    La respuesta seguirá guardada.
+                    Si ya hay una respuesta, seguirá guardada.
                 </p>
 
                 <div class="mt-3 grid grid-cols-2 gap-2">

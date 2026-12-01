@@ -4,11 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Models\Meetup;
 use App\Models\MeetupInvitation;
+use App\Support\MeetupPersonalLink;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
 
 class MeetupGuestController extends Controller
 {
@@ -116,22 +116,13 @@ class MeetupGuestController extends Controller
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            if (!$guest->hasResponded()) {
-                throw ValidationException::withMessages([
-                    'recovery' => 'El invitado todavía no ha respondido.',
-                ]);
-            }
-
             $credential = bin2hex(random_bytes(32));
 
             $guest->forceFill([
                 'response_token_hash' => hash('sha256', $credential),
             ])->save();
 
-            return route(
-                'meetups.public.show',
-                $locked->public_token
-            ).'#respuesta='.$credential;
+            return MeetupPersonalLink::url($locked, $guest);
         }, 3);
 
         return redirect()

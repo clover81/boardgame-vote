@@ -1,0 +1,262 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Player;
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+
+class PlayerAccountLinkService
+{
+    private function lockOwnedPlayer(
+        User $owner,
+        Player $player
+    ): Player {
+        return Player::query()
+            ->whereKey($player->id)
+            ->where('created_by', $owner->id)
+            ->lockForUpdate()
+            ->firstOrFail();
+    }
+
+    private function linkedAccounts(Player $player)
+    {
+        return User::query()
+            ->where('profile_player_id', $player->id);
+    }
+
+    public function invite(
+        User $owner,
+        Player $player,
+        string $email,
+        bool $shareStatistics
+    ): string {
+        return DB::transaction(function () use (
+            $owner,
+            $player,
+            $email,
+            $shareStatistics
+        ) {
+            $locked = $this->lockOwnedPlayer($owner, $player);
+
+            abort_unless($locked->is_active, 403);
+
+            if ($this->linkedAccounts($locked)->exists()) {
+                throw ValidationException::withMessages([
+                    'email' => 'Este jugador ya tiene una cuenta vinculada.',
+                ]);
+            }
+
+            $email = Str::lower(trim($email));
+
+            if ($email === Str::lower($owner->email)) {
+                throw ValidationException::withMessages([
+                    'email' => 'Introduce el correo de tu amigo, no el tuyo.',
+                ]);
+            }
+
+            $token = bin2hex(random_bytes(32));
+
+            DB::table('player_account_invitations')->updateOrInsert(
+                ['player_id' => $locked->id],
+                [
+                    'email' => $email,
+                    'token_hash' => hash('sha256', $token),
+                    'share_statistics' => $shareStatistics,
+                    'expires_at' => now()->addDays(7),
+                    'consumed_at' => null,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]
+            );
+
+            return $token;
+        }, 3);
+    }
+
+    public function accept(
+        User $account,
+        string $token
+    ): Player {
+        abort_unless(
+            preg_match('/\A[a-f0-9]{64}\z/', $token) === 1,
+            404
+        );
+
+        $hash = hash('sha256', $token);
+
+        $initial = DB::table('player_account_invitations')
+            ->where('token_hash', $hash)
+            ->first();
+
+        abort_unless($initial, 404);
+
+        return DB::transaction(function () use (
+            $account,
+            $initial,
+            $hash
+        ) {
+            // Mismo orden de bloqueo que las operaciones del propietario.
+            $player = Player::query()
+                ->whereKey($initial->player_id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $invitation = DB::table('player_account_invitations')
+                ->where('player_id', $player->id)
+                ->where('token_hash', $hash)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($invitation, 404);
+
+            abort_if(
+                $invitation->consumed_at !== null
+                || now()->greaterThanOrEqualTo(
+                    \Carbon\CarbonImmutable::parse(
+                        $invitation->expires_at
+                    )
+                ),
+                410
+            );
+
+            $user = User::query()
+                ->whereKey($account->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            abort_unless(
+                $player->is_active
+                && $player->created_by !== null
+                && $player->created_by !== $user->id
+                && $user->hasVerifiedEmail()
+                && Str::lower($user->email) === $invitation->email,
+                403
+            );
+
+            if (
+                $user->profile_player_id !== null
+                && (int) $user->profile_player_id !== $player->id
+            ) {
+                throw ValidationException::withMessages([
+                    'invitation' =>
+                        'Tu cuenta ya representa a otro jugador.',
+                ]);
+            }
+
+            if (
+                $this->linkedAccounts($player)
+                    ->where('id', '<>', $user->id)
+                    ->exists()
+            ) {
+                throw ValidationException::withMessages([
+                    'invitation' =>
+                        'Este jugador ya está asociado a otra cuenta.',
+                ]);
+            }
+
+            $user->forceFill([
+                'profile_player_id' => $player->id,
+                'group_statistics_player_id' =>
+                    $invitation->share_statistics
+                        ? $player->id
+                        : null,
+            ])->save();
+
+            DB::table('player_account_invitations')
+                ->where('id', $invitation->id)
+                ->update([
+                    'consumed_at' => now(),
+                    'updated_at' => now(),
+                ]);
+
+            return $player;
+        }, 3);
+    }
+
+    public function updateAccess(
+        User $owner,
+        Player $player,
+        bool $shareStatistics
+    ): void {
+        DB::transaction(function () use (
+            $owner,
+            $player,
+            $shareStatistics
+        ) {
+            $locked = $this->lockOwnedPlayer($owner, $player);
+
+            $accounts = $this->linkedAccounts($locked)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+
+            if (
+                $accounts->count() !== 1
+                || $accounts->first()->id === $owner->id
+            ) {
+                throw ValidationException::withMessages([
+                    'share_statistics' =>
+                        'No existe una vinculación única válida.',
+                ]);
+            }
+
+            if ($shareStatistics && !$locked->is_active) {
+                throw ValidationException::withMessages([
+                    'share_statistics' =>
+                        'Activa primero el jugador.',
+                ]);
+            }
+
+            $accounts->first()->forceFill([
+                'group_statistics_player_id' =>
+                    $shareStatistics ? $locked->id : null,
+            ])->save();
+
+        }, 3);
+    }
+
+    public function revokeInvitation(
+        User $owner,
+        Player $player
+    ): void {
+        DB::transaction(function () use ($owner, $player) {
+            $locked = $this->lockOwnedPlayer($owner, $player);
+
+            DB::table('player_account_invitations')
+                ->where('player_id', $locked->id)
+                ->whereNull('consumed_at')
+                ->delete();
+        }, 3);
+    }
+
+    public function unlink(
+        User $owner,
+        Player $player
+    ): void {
+        DB::transaction(function () use ($owner, $player) {
+            $locked = $this->lockOwnedPlayer($owner, $player);
+
+            $accounts = $this->linkedAccounts($locked)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+
+            foreach ($accounts as $account) {
+                $account->forceFill([
+                    'profile_player_id' => null,
+                    'group_statistics_player_id' => null,
+                ])->save();
+            }
+
+            DB::table('player_account_invitations')
+                ->where('player_id', $locked->id)
+                ->delete();
+
+            // Se conservan el jugador, su historial y todas
+            // las partidas, votaciones y colecciones existentes.
+        }, 3);
+    }
+}

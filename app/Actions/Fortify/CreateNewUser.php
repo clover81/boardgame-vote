@@ -22,12 +22,23 @@ class CreateNewUser implements CreatesNewUsers
         Validator::make($input, [
             ...$this->profileRules(),
             'password' => $this->passwordRules(),
+            'ui_palette' => [
+                'nullable',
+                'string',
+                'in:original,calm-blue',
+            ],
         ])->validate();
 
-        return User::create([
+        $user = new User([
             'name' => $input['name'],
             'email' => $input['email'],
             'password' => $input['password'],
         ]);
+
+        $user->forceFill([
+            'ui_palette' => $input['ui_palette'] ?? null,
+        ])->save();
+
+        return $user;
     }
 }

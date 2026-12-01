@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Play;
 use App\Models\Player;
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -128,7 +130,63 @@ class PlayerController extends Controller
             })
             ->values();
 
+        $linkedAccounts = User::query()
+            ->where('profile_player_id', $player->id)
+            ->orderBy('id')
+            ->get([
+                'id',
+                'name',
+                'email_verified_at',
+                'group_statistics_player_id',
+            ]);
+
+        $linkedAccount = $linkedAccounts->count() === 1
+            ? $linkedAccounts->first()
+            : null;
+
+        $pendingInvitation = DB::table('player_account_invitations')
+            ->where('player_id', $player->id)
+            ->whereNull('consumed_at')
+            ->where('expires_at', '>', now())
+            ->first(['email', 'expires_at', 'token_hash']);
+
+        $generated = $request->hasSession()
+            ? $request->session()->get('player_account_invitation')
+            : null;
+
+        $generatedToken = is_array($generated)
+            && (int) ($generated['player_id'] ?? 0) === $player->id
+                ? ($generated['token'] ?? null)
+                : null;
+
+        $invitationUrl = is_string($generatedToken)
+            && preg_match('/^[a-f0-9]{64}$/D', $generatedToken)
+            && $player->is_active
+            && $linkedAccounts->isEmpty()
+            && $pendingInvitation !== null
+            && hash_equals(
+                $pendingInvitation->token_hash,
+                hash('sha256', $generatedToken)
+            )
+                ? url('/join/'.$generatedToken)
+                : null;
+
         return Inertia::render('players/show', [
+            'accountLink' => [
+                'conflict' => $linkedAccounts->count() > 1,
+                'account' => $linkedAccount ? [
+                    'name' => $linkedAccount->name,
+                    'verified' => $linkedAccount->hasVerifiedEmail(),
+                    'share_statistics' =>
+                        (int) $linkedAccount->group_statistics_player_id
+                            === $player->id,
+                ] : null,
+                'pending' => $pendingInvitation ? [
+                    'email' => $pendingInvitation->email,
+                    'expires_at' => $pendingInvitation->expires_at,
+                ] : null,
+                'invitation_url' => $invitationUrl,
+            ],
             'player' => [
                 'id' => $player->id,
                 'name' => $player->name,

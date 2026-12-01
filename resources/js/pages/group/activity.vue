@@ -1,0 +1,349 @@
+<script setup lang="ts">
+import { ref } from 'vue';
+import { Head } from '@inertiajs/vue3';
+import {
+    CalendarHeart, CalendarDays, Clock,
+    Trophy, Vote, Dices, CircleCheck,
+    CircleHelp, CircleX, Timer,
+} from '@lucide/vue';
+
+import GroupNavigation from '@/components/GroupNavigation.vue';
+import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
+
+type Answer = 'yes' | 'no' | 'maybe' | null;
+
+interface UpcomingMeetup {
+    id: number;
+    name: string;
+    starts_on: string;
+    accepts_responses: boolean;
+    has_responded: boolean;
+    activities: {
+        label: string;
+        time: string | null;
+        answer: Answer;
+    }[];
+}
+
+interface ClosedPoll {
+    id: number;
+    name: string;
+    created_on: string | null;
+    is_tied: boolean;
+    winner: {
+        name: string;
+        image_url: string | null;
+        expansion: string | null;
+    } | null;
+}
+
+defineProps<{
+    playerName: string;
+    upcoming: UpcomingMeetup[];
+    polls: ClosedPoll[];
+}>();
+
+const brokenImages = ref<number[]>([]);
+
+const markBroken = (id: number) => {
+    if (!brokenImages.value.includes(id)) {
+        brokenImages.value.push(id);
+    }
+};
+
+const formatter = new Intl.DateTimeFormat('es-ES', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+});
+
+const formatDate = (date: string | null) =>
+    date
+        ? formatter.format(new Date(date + 'T12:00:00Z'))
+        : '';
+
+const answerDetails = (answer: Answer) => {
+    switch (answer) {
+        case 'yes':
+            return {
+                label: 'Confirmada',
+                icon: CircleCheck,
+                color: 'text-emerald-700 dark:text-emerald-300',
+            };
+
+        case 'no':
+            return {
+                label: 'No asisto',
+                icon: CircleX,
+                color: 'text-red-700 dark:text-red-300',
+            };
+
+        case 'maybe':
+            return {
+                label: 'Por decidir',
+                icon: CircleHelp,
+                color: 'text-amber-700 dark:text-amber-300',
+            };
+
+        default:
+            return {
+                label: 'Sin responder',
+                icon: Timer,
+                color: 'text-muted-foreground',
+            };
+    }
+};
+</script>
+
+<template>
+    <Head title="Próximas partidas · Nuestro grupo" />
+
+    <div class="clover-premium mx-auto box-border w-full min-w-0 max-w-7xl px-4 pt-4 pb-24 sm:px-6 sm:pt-6">
+
+        <header class="relative isolate overflow-hidden rounded-2xl p-5 text-white sm:p-7"
+            style="background:var(--premium-start)" >
+
+            <img
+                src="/images/catalog-shelf-comic.webp"
+                alt=""
+                aria-hidden="true"
+                class="pointer-events-none absolute inset-y-0 right-0 -z-10 h-full w-[55%] object-cover object-[center_40%]"
+            />
+
+            <div
+                aria-hidden="true"
+                class="pointer-events-none absolute inset-0 -z-10"
+                style="background:linear-gradient(90deg,var(--premium-start) 30%,transparent 100%)"
+            />
+
+            <p class="flex items-center gap-2 text-xs font-bold"
+                style="color:var(--premium-ideal-start)" >
+                <CalendarHeart class="size-4" aria-hidden="true" />
+                Nuestro grupo · Clover
+            </p>
+
+            <h1 class="mt-2 text-3xl font-black tracking-tight sm:text-4xl">
+                Próximas partidas
+            </h1>
+
+            <p class="mt-2 text-sm leading-6">
+                Tus invitaciones y los juegos que hemos elegido.
+            </p>
+        </header>
+
+        <div class="mt-4">
+            <GroupNavigation active="activity" />
+        </div>
+
+        <div class="mt-5 grid min-w-0 items-start gap-4 lg:grid-cols-2">
+
+            <section class="premium-panel min-w-0 rounded-2xl p-4 sm:p-6">
+
+                <h2 class="premium-heading flex items-center gap-2 text-xl font-black">
+                    <CalendarHeart class="size-5 shrink-0" />
+                    Mis próximas partidas
+                </h2>
+
+                <p class="premium-metadata mt-2 text-sm leading-5">
+                    Las próximas diez partidas a las que estás invitado.
+                </p>
+
+                <div
+                    v-if="upcoming.length"
+                    class="mt-4 space-y-3"
+                >
+                    <article
+                        v-for="meetup in upcoming"
+                        :key="meetup.id"
+                        class="premium-card min-w-0 rounded-xl p-3 sm:p-4"
+                    >
+                        <div class="flex min-w-0 items-start gap-3">
+
+                            <div class="premium-pill flex min-w-14 shrink-0 flex-col items-center rounded-xl p-2">
+                                <p class="premium-heading text-2xl font-black tabular-nums">
+                                    {{ meetup.starts_on.slice(8, 10) }}
+                                </p>
+
+                                <CalendarDays class="size-4" />
+                            </div>
+
+                            <div class="min-w-0 flex-1">
+                                <h3 class="wrap-anywhere font-bold">
+                                    {{ meetup.name }}
+                                </h3>
+
+                                <p class="premium-metadata mt-1 text-xs capitalize">
+                                    {{ formatDate(meetup.starts_on) }}
+                                </p>
+
+                                <p class="premium-metadata mt-2 text-xs font-semibold">
+                                    {{ meetup.accepts_responses
+                                        ? 'Confirmación abierta'
+                                        : 'Confirmación cerrada' }}
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="premium-divider mt-3 space-y-3 border-t pt-3">
+
+                            <div
+                                v-for="activity in meetup.activities"
+                                :key="activity.label"
+                                class="flex flex-wrap items-center justify-between gap-2"
+                            >
+                                <div class="min-w-0">
+                                    <p class="text-sm font-bold">
+                                        {{ activity.label }}
+                                    </p>
+
+                                    <p class="premium-metadata mt-1 flex items-center gap-1 text-xs">
+                                        <Clock class="size-3.5 shrink-0" />
+
+                                        {{ activity.time ?? 'Por concretar' }}
+                                    </p>
+                                </div>
+
+                                <span
+                                    :class="answerDetails(activity.answer).color"
+                                    class="inline-flex items-center gap-1 text-xs font-bold"
+                                >
+                                    <component
+                                        :is="answerDetails(activity.answer).icon"
+                                        class="size-4 shrink-0"
+                                        aria-hidden="true"
+                                    />
+
+                                    {{ answerDetails(activity.answer).label }}
+                                </span>
+                            </div>
+                        </div>
+
+                        <p
+                            v-if="meetup.accepts_responses"
+                            class="premium-metadata mt-4 text-xs leading-5"
+                        >
+                            Para confirmar o modificar tu asistencia,
+                            utiliza el enlace de invitación que te ha
+                            enviado el organizador.
+                        </p>
+                    </article>
+                </div>
+
+                <div
+                    v-else
+                    class="premium-metadata mt-6 p-4 text-center text-sm"
+                >
+                    <CalendarHeart class="mx-auto mb-3 size-10" />
+
+                    No tienes próximas partidas pendientes.
+                </div>
+            </section>
+
+            <section class="premium-panel min-w-0 rounded-2xl p-4 sm:p-6">
+
+                <h2 class="premium-heading flex items-center gap-2 text-xl font-black">
+                    <Vote class="size-5 shrink-0" />
+                    Últimas votaciones
+                </h2>
+
+                <p class="premium-metadata mt-2 text-sm leading-5">
+                    Los resultados de las últimas diez votaciones
+                    cerradas en las que estabas incluido.
+                </p>
+
+                <div
+                    v-if="polls.length"
+                    class="mt-4 space-y-3"
+                >
+                    <article
+                        v-for="poll in polls"
+                        :key="poll.id"
+                        class="premium-card min-w-0 rounded-xl p-3 sm:p-4"
+                    >
+                        <p class="premium-metadata wrap-anywhere text-xs font-semibold">
+                            {{ poll.name }}
+                        </p>
+
+                        <p
+                            v-if="poll.created_on"
+                            class="premium-metadata mt-1 text-xs"
+                        >
+                            Creada el {{ formatDate(poll.created_on) }}
+                        </p>
+
+                        <div
+                            v-if="poll.winner"
+                            class="mt-3 flex min-w-0 items-center gap-3"
+                        >
+                            <div class="flex h-20 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-zinc-100 dark:bg-zinc-800">
+                                <img
+                                    v-if="poll.winner.image_url && !brokenImages.includes(poll.id)"
+                                    :src="poll.winner.image_url"
+                                    alt=""
+                                    loading="lazy"
+                                    class="h-full w-full object-contain"
+                                    @error="markBroken(poll.id)"
+                                />
+
+                                <Dices
+                                    v-else
+                                    class="premium-heading size-7"
+                                    aria-hidden="true"
+                                />
+                            </div>
+
+                            <div class="min-w-0 flex-1">
+
+                                <p class="flex items-center gap-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-300">
+                                    <Trophy class="size-4 shrink-0" />
+                                    Juego ganador
+                                </p>
+
+                                <h3 class="premium-heading mt-1 wrap-anywhere text-lg font-black">
+                                    {{ poll.winner.name }}
+                                </h3>
+
+                                <p
+                                    v-if="poll.winner.expansion"
+                                    class="premium-metadata mt-1 wrap-anywhere text-xs"
+                                >
+                                    + {{ poll.winner.expansion }}
+                                </p>
+                            </div>
+                        </div>
+
+                        <div
+                            v-else
+                            class="premium-metadata mt-3 rounded-lg border border-border p-3 text-sm"
+                        >
+                            {{ poll.is_tied
+                                ? 'Empate pendiente de resolver'
+                                : 'Sin ganador registrado' }}
+                        </div>
+                    </article>
+                </div>
+
+                <div
+                    v-else
+                    class="premium-metadata mt-6 p-4 text-center text-sm"
+                >
+                    <Vote class="mx-auto mb-3 size-10" />
+
+                    Todavía no tienes votaciones cerradas en el grupo.
+                </div>
+            </section>
+        </div>
+
+        <p class="premium-metadata mt-6 text-center text-xs leading-5">
+            Actividad compartida · {{ playerName }}.
+            Solo se muestran tus invitaciones y votaciones.
+        </p>
+    </div>
+
+    <ScrollToTopProgress
+        :remember-position="false"
+        compact-on-mobile
+    />
+</template>

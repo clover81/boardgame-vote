@@ -78,6 +78,9 @@ const currentSection = computed(() => {
     if (path.startsWith('/players')) {
         return { title: 'Jugadores', icon: Users };
     }
+    if (path === '/group' || path.startsWith('/group/')) {
+        return { title: 'Nuestro grupo', icon: Users };
+    }
     if (path.startsWith('/statistics')) {
         return { title: 'Estadísticas', icon: BarChart3 };
     }

@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Meetup;
 use App\Models\MeetupInvitation;
+use App\Support\MeetupPersonalLink;
 use App\Notifications\MeetupResponseReceived;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -12,8 +13,8 @@ use Illuminate\Validation\Rule;
 class MeetupResponseService
 {
     /**
-     * El token debe proceder de la sesión privada del invitado.
-     * Nunca debe confiarse en un token enviado como campo del formulario.
+     * La credencial pertenece exclusivamente a la invitación de la URL.
+     * Se comprueba de nuevo bajo bloqueo antes de guardar.
      *
      * @return array{invitation: MeetupInvitation, changed: bool}
      */
@@ -28,12 +29,10 @@ class MeetupResponseService
             403
         );
 
-        $hash = hash('sha256', $token);
-
         return DB::transaction(function () use (
             $meetup,
             $invitationId,
-            $hash,
+            $token,
             $answers
         ) {
             // Bloquear primero la partida para coordinar
@@ -55,27 +54,11 @@ class MeetupResponseService
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            $existingHash = $invitation->response_token_hash;
-
-            if ($existingHash !== null) {
-                abort_unless(
-                    hash_equals($existingHash, $hash),
-                    403,
-                    'Esta respuesta pertenece a otro invitado.'
-                );
-            } else {
-                // No reclamar una respuesta ya registrada.
-                abort_if($invitation->hasResponded(), 403);
-
-                // Una credencial no puede gestionar dos invitados.
-                abort_if(
-                    $lockedMeetup->invitations()
-                        ->where('response_token_hash', $hash)
-                        ->where('id', '<>', $invitation->id)
-                        ->exists(),
-                    403
-                );
-            }
+            abort_unless(
+                MeetupPersonalLink::matches($lockedMeetup, $invitation, $token),
+                403,
+                'El enlace personal no es válido.'
+            );
 
             $validated = Validator::make($answers, [
                 'first_game' => [
@@ -121,7 +104,6 @@ class MeetupResponseService
             // Un reintento idéntico no genera otra confirmación.
             if ($changed) {
                 $invitation->forceFill([
-                    'response_token_hash' => $hash,
                     'responded_at' => now(),
                 ])->save();
             }

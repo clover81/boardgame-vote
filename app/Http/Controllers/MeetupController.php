@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Meetup;
+use App\Support\MeetupPersonalLink;
 use App\Models\Player;
 use App\Models\Poll;
 use App\Notifications\MeetupResponseReceived;
@@ -164,6 +165,15 @@ class MeetupController extends Controller
             $recovery = null;
         }
 
+        if ($recovery !== null) {
+            $recoveryGuest = $invitations->firstWhere('id', $recovery['invitation_id'] ?? null);
+            if (!$recoveryGuest
+                || !in_array($meetup->status, ['open', 'closed'], true)
+                || ($recovery['url'] ?? null) !== MeetupPersonalLink::url($meetup, $recoveryGuest)) {
+                $recovery = null;
+            }
+        }
+
         return Inertia::render('meetups/show', [
             'recoveryLink' => $recovery
                 ? [
@@ -184,9 +194,6 @@ class MeetupController extends Controller
                 'status' => $meetup->status,
                 'notify_by_email' => $meetup->notify_by_email,
                 'mail_notifications_available' => MeetupResponseReceived::enabled(),
-                'public_url' => $meetup->status !== 'draft'
-                    ? route('meetups.public.show', $meetup->public_token)
-                    : null,
                 'accepting_responses' => $meetup->acceptsResponses(),
                 'can_edit' => $this->canEdit($meetup),
                 'response_deadline' => $meetup->response_deadline_at
@@ -209,7 +216,10 @@ class MeetupController extends Controller
                     'dinner',
                     'comment',
                     'responded_at',
-                ]), 'available_for_poll' => in_array(
+                ]), 'personal_url' => in_array($meetup->status, ['open', 'closed'], true)
+                    ? MeetupPersonalLink::url($meetup, $invitation)
+                    : null,
+                'available_for_poll' => in_array(
                     $invitation->player_id,
                     $availablePlayerIds,
                     true

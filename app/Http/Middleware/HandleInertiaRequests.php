@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\Player;
+use App\Services\GroupStatisticsService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Inertia\Middleware;
@@ -44,10 +45,23 @@ class HandleInertiaRequests extends Middleware
         $usesOriginalPalette = $user === null
             || ($ownerId !== false && (int) $user->id === $ownerId);
 
+        $palette = $usesOriginalPalette ? 'original' : 'calm-blue';
+
+        if (
+            $user !== null
+            && in_array($user->ui_palette, ['original', 'calm-blue'], true)
+        ) {
+            $palette = $user->ui_palette;
+        }
+
         return [
             ...parent::share($request),
             'name' => config('app.name'),
-            'ui_palette' => $usesOriginalPalette ? 'original' : 'calm-blue',
+            'ui_palette' => $palette,
+            'can_access_group' => fn () =>
+                $user !== null
+                && app(GroupStatisticsService::class)
+                    ->authorizedPlayer($user) !== null,
             'auth' => [
                 // Compartir solo los datos de cuenta necesarios en Vue.
                 'user' => $user ? Arr::only($user->toArray(), [

@@ -2,6 +2,7 @@
 
 use App\Models\Meetup;
 use App\Models\User;
+use App\Support\MeetupPersonalLink;
 
 beforeEach(function () {
     $this->owner = User::factory()->create();
@@ -20,10 +21,12 @@ beforeEach(function () {
         'status' => 'open',
     ]);
 
-    $this->publicUrl = route(
-        'meetups.public.calendar',
-        $this->meetup->public_token
-    );
+    $guest = $this->meetup->invitations()->create(['display_name' => 'Invitado calendario']);
+    $this->publicUrl = route('meetups.public.guest.calendar', [
+        $this->meetup->public_token,
+        $guest->id,
+        MeetupPersonalLink::credential($this->meetup, $guest),
+    ]);
 
     $this->privateUrl = route(
         'meetups.calendar',
@@ -153,4 +156,9 @@ test('los textos especiales se escapan y las lineas respetan UTF-8', function ()
         expect(strlen($line))->toBeLessThanOrEqual(75);
         expect(mb_check_encoding($line, 'UTF-8'))->toBeTrue();
     }
+});
+
+
+test('el enlace comun ya no descarga el calendario', function () {
+    $this->get(route('meetups.public.calendar', $this->meetup->public_token))->assertNotFound();
 });
