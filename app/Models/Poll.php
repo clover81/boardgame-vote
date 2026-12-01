@@ -26,6 +26,8 @@ class Poll extends Model
         'tie_break_drawn_at',
         'submission_key',
         'planned_second_game',
+        'meetup_id',
+        'meetup_slot',
     ];
 
     protected $casts = [
@@ -36,6 +38,8 @@ class Poll extends Model
         'tie_break_draw_winner_game_id' => 'integer',
         'tie_break_drawn_at' => 'datetime',
         'planned_second_game' => 'boolean',
+        'meetup_id' => 'integer',
+        'meetup_slot' => 'integer',
     ];
 
     public static function suggestedRankingSlots(

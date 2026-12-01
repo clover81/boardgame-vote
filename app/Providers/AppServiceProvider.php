@@ -29,6 +29,10 @@ class AppServiceProvider extends ServiceProvider
         $this->configureDefaults();
 
         // Limitar escrituras publicas sin afectar a las consultas.
+        RateLimiter::for('public-meetup-write', function (Request $request) {
+            return Limit::perMinute(30)->by((string) $request->ip());
+        });
+
         RateLimiter::for('public-vote-write', function (Request $request) {
             return Limit::perMinute(60)->by((string) $request->ip());
         });

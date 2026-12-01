@@ -18,6 +18,8 @@ return [
 
     'poll_vote_notifications' => env('MAIL_POLL_VOTE_NOTIFICATIONS', false),
 
+    'meetup_notifications' => env('MAIL_MEETUP_NOTIFICATIONS', false),
+
     /*
     |--------------------------------------------------------------------------
     | Mailer Configurations

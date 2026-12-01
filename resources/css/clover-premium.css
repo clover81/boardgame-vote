@@ -908,3 +908,94 @@ html[data-ui-palette="calm-blue"]
         border-color: #8252d6;
     }
 }
+
+
+/* Organizar partidas: respetar las dos paletas y el tema de los controles nativos. */
+.meetup-premium {
+    color-scheme: light;
+}
+
+html.dark .meetup-premium {
+    color-scheme: dark;
+}
+
+.meetup-premium .meetup-choice {
+    background: var(--premium-surface);
+    border: 2px solid var(--premium-border);
+    color: var(--premium-heading);
+}
+
+.meetup-premium .meetup-choice[aria-pressed="true"] {
+    background: var(--premium-soft);
+    border-color: var(--premium-focus);
+}
+
+.meetup-premium .meetup-choice-check {
+    color: var(--premium-ideal-ink);
+    background: var(--premium-ideal-start);
+}
+
+.meetup-premium .meetup-accent {
+    accent-color: var(--premium-focus);
+}
+
+.meetup-premium .meetup-progress {
+    background: linear-gradient(120deg, var(--premium-start), var(--premium-end));
+}
+
+.meetup-premium .meetup-status {
+    color: var(--premium-soft-ink);
+    background: var(--premium-soft);
+    border: 1px solid var(--premium-border);
+}
+
+.meetup-premium .meetup-status[data-status="open"] {
+    color: #065f46;
+    background: #d1fae5;
+    border-color: #a7f3d0;
+}
+
+.meetup-premium .meetup-status[data-status="cancelled"] {
+    color: #991b1b;
+    background: #fef2f2;
+    border-color: #fecaca;
+}
+
+html.dark .meetup-premium .meetup-status[data-status="open"] {
+    color: #a7f3d0;
+    background: #064e3b;
+    border-color: #047857;
+}
+
+html.dark .meetup-premium .meetup-status[data-status="cancelled"] {
+    color: #fecaca;
+    background: #450a0a;
+    border-color: #991b1b;
+}
+
+.meetup-premium :is(button, a, input, select, textarea, summary):focus-visible {
+    outline: 2px solid var(--premium-focus);
+    outline-offset: 2px;
+}
+
+.meetup-premium button:disabled {
+    cursor: not-allowed;
+}
+
+.meetup-premium .meetup-choice:disabled {
+    border-style: dashed;
+}
+
+/* La invitación conserva su tema claro, incluidos los controles del navegador. */
+.meetup-public {
+    color-scheme: light;
+}
+
+.meetup-public :is(button, a, input, select, textarea):focus-visible {
+    outline: 2px solid #6940bf;
+    outline-offset: 2px;
+}
+
+.meetup-public button:disabled {
+    cursor: not-allowed;
+}

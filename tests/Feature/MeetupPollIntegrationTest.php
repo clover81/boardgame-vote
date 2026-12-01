@@ -1,0 +1,299 @@
+<?php
+
+use App\Models\Game;
+use App\Models\GameCollection;
+use App\Models\Meetup;
+use App\Models\Player;
+use App\Models\Poll;
+use App\Models\User;
+use Illuminate\Support\Str;
+use Inertia\Testing\AssertableInertia as Assert;
+
+beforeEach(function () {
+    $this->withoutVite();
+
+    $this->owner = User::factory()->create();
+
+    $this->players = collect(['Ana', 'Miki', 'Dani', 'Alejo'])
+        ->map(fn ($name) => Player::create([
+            'created_by' => $this->owner->id,
+            'name' => $name,
+            'is_active' => true,
+        ]));
+
+    $this->meetup = Meetup::create([
+        'created_by' => $this->owner->id,
+        'name' => 'Sábado de juegos',
+        'starts_on' => now('Europe/Madrid')->addDays(3)->toDateString(),
+        'status' => 'open',
+        'has_second_game' => true,
+        'has_dinner' => true,
+    ]);
+
+    $answers = [
+        ['yes', 'yes'],
+        ['yes', 'no'],
+        ['maybe', 'yes'],
+        ['no', 'maybe'],
+    ];
+
+    foreach ($this->players as $i => $player) {
+        $this->meetup->invitations()->create([
+            'player_id' => $player->id,
+            'display_name' => $player->name,
+            'first_game' => $answers[$i][0],
+            'second_game' => $answers[$i][1],
+            'dinner' => 'yes',
+            'responded_at' => now(),
+        ]);
+    }
+
+    $this->collection = GameCollection::create([
+        'created_by' => $this->owner->id,
+        'name' => 'Colección de prueba',
+        'is_default' => true,
+    ]);
+
+    $this->game = Game::create([
+        'name' => 'Juego de prueba',
+        'min_players' => 1,
+        'max_players' => 6,
+        'game_mode' => 'competitive',
+        'is_active' => true,
+    ]);
+
+    $this->collection->games()->attach($this->game->id);
+
+    $this->payload = [
+        'name' => 'Sábado de juegos · Juego 1',
+        'collection_ids' => [$this->collection->id],
+        'candidate_ids' => [$this->game->id],
+        'player_ids' => [
+            $this->players[0]->id,
+            $this->players[1]->id,
+        ],
+        'meetup_id' => $this->meetup->id,
+        'meetup_slot' => 1,
+        'submission_key' => (string) Str::uuid(),
+    ];
+});
+
+test('la primera partida preselecciona solo asistentes confirmados', function () {
+    $this->actingAs($this->owner)
+        ->get(route('polls.create', [
+            'meetup_id' => $this->meetup->id,
+            'meetup_slot' => 1,
+        ]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('polls/create')
+            ->where('meetupSource.id', $this->meetup->id)
+            ->where('meetupSource.slot', 1)
+            ->where('meetupSource.player_ids', [
+                $this->players[0]->id,
+                $this->players[1]->id,
+            ])
+        );
+});
+
+test('la segunda partida utiliza sus propias confirmaciones', function () {
+    $this->actingAs($this->owner)
+        ->get(route('polls.create', [
+            'meetup_id' => $this->meetup->id,
+            'meetup_slot' => 2,
+        ]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('meetupSource.player_ids', [
+                $this->players[0]->id,
+                $this->players[2]->id,
+            ])
+        );
+});
+
+test('los jugadores inactivos no se preseleccionan', function () {
+    $this->players[1]->update(['is_active' => false]);
+
+    $this->actingAs($this->owner)
+        ->get(route('polls.create', [
+            'meetup_id' => $this->meetup->id,
+            'meetup_slot' => 1,
+        ]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('meetupSource.player_ids', [
+                $this->players[0]->id,
+            ])
+        );
+});
+
+test('crear una votacion la vincula con su partida', function () {
+    $this->actingAs($this->owner)
+        ->post(route('polls.store'), $this->payload)
+        ->assertSessionHasNoErrors();
+
+    $poll = Poll::sole();
+
+    expect($poll->meetup_id)->toBe($this->meetup->id)
+        ->and($poll->meetup_slot)->toBe(1)
+        ->and($poll->status)->toBe('draft');
+
+    $this->get(route('meetups.show', $this->meetup))
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('meetupPolls', 1)
+            ->where('meetupPolls.0.id', $poll->id)
+        );
+});
+
+test('la misma partida no admite votaciones duplicadas', function () {
+    $this->actingAs($this->owner)
+        ->post(route('polls.store'), $this->payload)
+        ->assertSessionHasNoErrors();
+
+    $this->post(route('polls.store'), [
+        ...$this->payload,
+        'submission_key' => (string) Str::uuid(),
+    ])->assertSessionHasErrors('meetup_id');
+
+    $this->assertDatabaseCount('polls', 1);
+});
+
+test('reintentar el mismo formulario no duplica la votacion', function () {
+    $this->actingAs($this->owner)
+        ->post(route('polls.store'), $this->payload)
+        ->assertSessionHasNoErrors();
+
+    $this->post(route('polls.store'), $this->payload)
+        ->assertSessionHasNoErrors();
+
+    $this->assertDatabaseCount('polls', 1);
+});
+
+test('las dos votaciones se vinculan si la primera sigue en borrador', function () {
+    $this->actingAs($this->owner)
+        ->post(route('polls.store'), $this->payload)
+        ->assertSessionHasNoErrors();
+
+    $first = Poll::sole();
+
+    $this->get(route('polls.create', [
+        'meetup_id' => $this->meetup->id,
+        'meetup_slot' => 2,
+    ]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('parentPoll.id', $first->id)
+            ->where('meetupSource.player_ids', [
+                $this->players[0]->id,
+                $this->players[2]->id,
+            ])
+        );
+
+    $this->post(route('polls.store'), [
+        ...$this->payload,
+        'name' => 'Sábado de juegos · Juego 2',
+        'meetup_slot' => 2,
+        'parent_poll_id' => $first->id,
+        'submission_key' => (string) Str::uuid(),
+        'player_ids' => [
+            $this->players[0]->id,
+            $this->players[2]->id,
+        ],
+    ])->assertSessionHasNoErrors();
+
+    $second = $first->secondGamePoll()->sole();
+
+    expect($second->meetup_id)->toBe($this->meetup->id)
+        ->and($second->meetup_slot)->toBe(2);
+
+    expect($second->participants()->pluck('player_id')->all())
+        ->toEqualCanonicalizing([
+            $this->players[0]->id,
+            $this->players[2]->id,
+        ]);
+});
+
+test('la segunda partida puede prepararse independientemente cuando la primera ya esta abierta', function () {
+    $this->actingAs($this->owner)
+        ->post(route('polls.store'), $this->payload)
+        ->assertSessionHasNoErrors();
+
+    $first = Poll::sole();
+    $first->update(['status' => 'open']);
+
+    $this->get(route('polls.create', [
+        'meetup_id' => $this->meetup->id,
+        'meetup_slot' => 2,
+    ]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('parentPoll', null)
+            ->where('meetupSource.slot', 2)
+        );
+
+    $this->post(route('polls.store'), [
+        ...$this->payload,
+        'meetup_slot' => 2,
+        'submission_key' => (string) Str::uuid(),
+    ])->assertSessionHasNoErrors();
+
+    $second = Poll::where('meetup_slot', 2)->sole();
+
+    expect($second->parent_poll_id)->toBeNull()
+        ->and($second->meetup_id)->toBe($this->meetup->id);
+});
+
+test('otra cuenta no puede preparar una votacion de una partida ajena', function () {
+    $this->actingAs(User::factory()->create())
+        ->get(route('polls.create', [
+            'meetup_id' => $this->meetup->id,
+            'meetup_slot' => 1,
+        ]))
+        ->assertNotFound();
+});
+
+test('una partida cancelada no permite preparar votaciones', function () {
+    $this->meetup->update(['status' => 'cancelled']);
+
+    $this->actingAs($this->owner)
+        ->post(route('polls.store'), $this->payload)
+        ->assertSessionHasErrors('meetup_id');
+
+    $this->assertDatabaseCount('polls', 0);
+});
+
+test('no se puede preparar una segunda partida inexistente', function () {
+    $this->meetup->update(['has_second_game' => false]);
+
+    $this->actingAs($this->owner)
+        ->post(route('polls.store'), [
+            ...$this->payload,
+            'meetup_slot' => 2,
+        ])->assertSessionHasErrors('meetup_id');
+
+    $this->assertDatabaseCount('polls', 0);
+});
+
+test('cambiar la asistencia no modifica una votacion creada', function () {
+    $this->actingAs($this->owner)
+        ->post(route('polls.store'), $this->payload)
+        ->assertSessionHasNoErrors();
+
+    $poll = Poll::sole();
+
+    $this->meetup->invitations()
+        ->where('player_id', $this->players[0]->id)
+        ->update(['first_game' => 'no']);
+
+    expect($poll->participants()->pluck('player_id')->all())
+        ->toEqualCanonicalizing($this->payload['player_ids']);
+});
+
+test('una votacion normal no necesita pertenecer a una partida', function () {
+    $payload = $this->payload;
+
+    unset($payload['meetup_id'], $payload['meetup_slot']);
+
+    $this->actingAs($this->owner)
+        ->post(route('polls.store'), $payload)
+        ->assertSessionHasNoErrors();
+
+    expect(Poll::sole()->meetup_id)->toBeNull();
+});

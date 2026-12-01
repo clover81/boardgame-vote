@@ -1,0 +1,59 @@
+<script setup lang="ts">
+import { CalendarHeart } from '@lucide/vue';
+
+defineProps<{
+    title: string;
+    subtitle?: string;
+}>();
+</script>
+
+<template>
+    <header class="meetup-hero relative isolate grid min-w-0 overflow-hidden rounded-2xl shadow-sm">
+        <div class="relative z-10 min-w-0 p-4 sm:p-6">
+            <p class="meetup-hero-kicker flex items-center gap-2 text-xs font-bold tracking-wide">
+                <CalendarHeart class="size-4 shrink-0" aria-hidden="true" />
+                Partidas · Clover
+            </p>
+            <h1 class="mt-2 wrap-anywhere text-2xl font-black tracking-tight sm:text-3xl">
+                {{ title }}
+            </h1>
+            <p v-if="subtitle" class="mt-2 wrap-anywhere text-sm leading-5 sm:text-base sm:leading-6">
+                {{ subtitle }}
+            </p>
+            <slot />
+        </div>
+        <div class="meetup-hero-art relative min-w-0 overflow-hidden" aria-hidden="true">
+            <img
+                src="/images/catalog-shelf-comic.webp"
+                alt=""
+                class="absolute inset-0 h-full w-full object-cover object-center"
+                decoding="async"
+            />
+        </div>
+    </header>
+</template>
+
+<style scoped>
+.meetup-hero {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 30%);
+    background: var(--premium-start);
+    color: #fff;
+}
+
+.meetup-hero-kicker {
+    color: var(--premium-ideal-start);
+}
+
+.meetup-hero-art::after {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, var(--premium-start), transparent 70%);
+    content: '';
+}
+
+@media (min-width: 640px) {
+    .meetup-hero {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 38%);
+    }
+}
+</style>

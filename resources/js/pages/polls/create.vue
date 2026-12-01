@@ -91,6 +91,14 @@ const props = defineProps<{
 
     initialCandidateId: number | null;
 
+    meetupSource?: {
+        id: number;
+        slot: number;
+        name: string;
+        poll_name: string;
+        player_ids: number[];
+    } | null;
+
     parentPoll?: {
         id: number;
         name: string;
@@ -130,9 +138,21 @@ const defaultCollectionIds = computed(() => {
     return ids;
 });
 
-const defaultPlayerIds = computed(() => props.parentPoll
-    ? props.parentPoll.player_ids.filter(id => props.players.some(player => player.id === id))
-    : []
+const defaultPlayerIds = computed(() => {
+    const ids = props.meetupSource?.player_ids
+        ?? props.parentPoll?.player_ids
+        ?? [];
+
+    return ids.filter(id =>
+        props.players.some(player => player.id === id)
+    );
+});
+
+const defaultPollName = computed(() =>
+    props.meetupSource?.poll_name
+    ?? (props.parentPoll
+        ? `${props.parentPoll.name.slice(0, 230)} · Juego 2`
+        : 'Partida')
 );
 
 const defaultCandidateIds = computed(() =>
@@ -140,9 +160,9 @@ const defaultCandidateIds = computed(() =>
 );
 
 const form = useForm({
-    name: props.parentPoll
-        ? `${props.parentPoll.name.slice(0, 230)} · Juego 2`
-        : 'Partida',
+    name: defaultPollName.value,
+    meetup_id: props.meetupSource?.id ?? null,
+    meetup_slot: props.meetupSource?.slot ?? null,
     ranking_slots: null as number | null,
     submission_key: props.submissionKey,
     create_second_game: false,
@@ -181,13 +201,18 @@ const form = useForm({
 // Si Inertia reutiliza el componente al cambiar de juego,
 // reconstruir las selecciones propias de esa votación.
 watch(
-    [() => props.parentPoll?.id, () => props.initialCandidateId],
+    [
+        () => props.parentPoll?.id,
+        () => props.initialCandidateId,
+        () => props.meetupSource?.id,
+        () => props.meetupSource?.slot,
+    ],
     () => {
         const parent = props.parentPoll;
 
-        form.name = parent
-            ? `${parent.name.slice(0, 230)} · Juego 2`
-            : 'Partida';
+        form.name = defaultPollName.value;
+        form.meetup_id = props.meetupSource?.id ?? null;
+        form.meetup_slot = props.meetupSource?.slot ?? null;
 
         form.parent_poll_id = parent?.id ?? null;
         form.create_second_game = false;
@@ -1205,7 +1230,9 @@ const submit = () => {
     form.transform(data => ({
         ...data,
         parent_poll_id: props.parentPoll?.id ?? null,
-        create_second_game: props.parentPoll
+        meetup_id: props.meetupSource?.id ?? null,
+        meetup_slot: props.meetupSource?.slot ?? null,
+        create_second_game: props.parentPoll || props.meetupSource
             ? false
             : data.create_second_game,
     })).post(`/polls${statisticsReturnQuery.value}`, {
@@ -1230,10 +1257,12 @@ const submit = () => {
             class="clover-premium poll-form-premium mx-auto box-border w-full min-w-0 max-w-7xl px-4 py-4 sm:px-6 sm:py-6"
         >
             <Link
-                :href="parentPoll ? `/polls/${parentPoll.id}${statisticsReturnQuery}` : returnUrl"
+                :href="meetupSource
+                    ? `/meetups/${meetupSource.id}`
+                    : parentPoll ? `/polls/${parentPoll.id}${statisticsReturnQuery}` : returnUrl"
                 class="text-sm font-semibold text-[#5200FF] hover:underline dark:text-[#CCFF00]"
             >
-                {{ parentPoll ? '← Volver al primer juego' : returnUrl === '/statistics' ? '← Volver a estadísticas' : returnUrl.startsWith('/games') ? '← Volver a la colección' : '← Volver a votaciones' }}
+                {{ meetupSource ? '← Volver a la partida' : parentPoll ? '← Volver al primer juego' : returnUrl === '/statistics' ? '← Volver a estadísticas' : returnUrl.startsWith('/games') ? '← Volver a la colección' : '← Volver a votaciones' }}
             </Link>
 
             <!-- CABECERA -->
@@ -1250,6 +1279,32 @@ const submit = () => {
                         ? 'Puedes cambiar jugadores, colecciones y juegos. Los votos y resultados serán independientes.'
                         : 'Elige si vais a jugar uno o dos juegos y prepara los participantes y candidatos.' }}
                 </p>
+
+                <div
+                    v-if="meetupSource"
+                    class="premium-panel mt-4 rounded-xl p-3 sm:p-4"
+                >
+                    <p class="premium-heading flex items-center gap-2 font-black">
+                        <CalendarHeart class="size-5 shrink-0" aria-hidden="true" />
+                        Desde tu partida
+                    </p>
+                    <p class="premium-metadata mt-2 wrap-anywhere text-sm font-semibold">
+                        {{ meetupSource.name }} ·
+                        {{ meetupSource.slot === 1 ? 'Primera partida' : 'Segunda partida' }}
+                    </p>
+                    <p class="mt-2 text-sm leading-6">
+                        Hemos preseleccionado {{ meetupSource.player_ids.length }}
+                        jugadores que han confirmado su asistencia.
+                        Puedes ajustar la selección antes de crear la votación.
+                    </p>
+                    <p
+                        v-if="meetupSource.player_ids.length < 2"
+                        class="mt-2 text-sm font-semibold text-amber-700 dark:text-amber-300"
+                    >
+                        Necesitas al menos dos jugadores para crear la votación.
+                    </p>
+                </div>
+
                 <p
                     v-if="initialCandidate && form.candidate_ids.includes(initialCandidate.id)"
                     class="mt-3 text-sm font-semibold wrap-anywhere text-violet-800 dark:text-violet-200"
@@ -1306,15 +1361,16 @@ const submit = () => {
                         </p>
                         <p class="mt-1 text-sm text-zinc-600 dark:text-zinc-300">
                             La primera votación, «{{ parentPoll.name }}», ya está creada como borrador.
-                            Hemos preseleccionado sus jugadores y colecciones;
-                            puedes modificarlos para este segundo juego.
+                            {{ meetupSource
+                                ? 'Los jugadores se han seleccionado según la asistencia a la segunda partida. Puedes modificarlos.'
+                                : 'Hemos preseleccionado sus jugadores y colecciones; puedes modificarlos para este segundo juego.' }}
                         </p>
                         <p class="mt-2 text-sm text-zinc-600 dark:text-zinc-300">
                             Los candidatos se eligen de nuevo y no se comparten los votos.
                         </p>
                     </div>
 
-                    <fieldset v-else class="mb-5">
+                    <fieldset v-else-if="!meetupSource" class="mb-5">
                         <legend class="font-bold text-zinc-900 dark:text-zinc-100">
                             ¿Cuántos juegos vais a jugar?
                         </legend>

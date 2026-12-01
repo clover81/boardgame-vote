@@ -5,6 +5,7 @@ import MeepleIcon from '@/components/icons/MeepleIcon.vue';
 import { playerColorOptions, playerMeepleColor } from '@/lib/player-colors';
 import {
     BarChart3,
+    CalendarHeart,
     Gamepad2,
     History,
     LayoutGrid,
@@ -61,6 +62,9 @@ const currentSection = computed(() => {
 
     if (path.startsWith('/games')) {
         return { title: 'Mi colección', icon: Gamepad2 };
+    }
+    if (path.startsWith('/meetups')) {
+        return { title: 'Organizar partidas', icon: CalendarHeart };
     }
     if (path.startsWith('/polls')) {
         return { title: 'Votaciones', icon: Vote };

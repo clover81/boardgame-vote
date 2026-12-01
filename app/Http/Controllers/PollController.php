@@ -7,6 +7,7 @@ use App\Models\Game;
 use App\Models\GameCollection;
 use App\Models\Player;
 use App\Models\Poll;
+use App\Models\Meetup;
 use App\Support\PollReturn;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
@@ -210,11 +211,81 @@ class PollController extends Controller
         $parentPoll = null;
         $parentPollId = request()->integer('parent_poll_id');
 
+        $meetupSource = null;
+        $meetup = null;
+
+        $sourceInput = request()->validate([
+            'meetup_id' => [
+                'nullable', 'required_with:meetup_slot',
+                'integer', 'min:1',
+            ],
+            'meetup_slot' => [
+                'nullable', 'required_with:meetup_id',
+                'integer', 'in:1,2',
+            ],
+        ]);
+
+        if (!empty($sourceInput['meetup_id'])) {
+            $meetup = Meetup::query()
+                ->whereKey($sourceInput['meetup_id'])
+                ->where('created_by', $userId)
+                ->firstOrFail();
+
+            $slot = (int) $sourceInput['meetup_slot'];
+
+            abort_unless(
+                $this->canPrepareMeetupPoll($meetup, $slot),
+                403
+            );
+
+            abort_if(
+                $this->meetupPoll($meetup, $slot)->exists(),
+                403,
+                'Esta partida ya tiene una votación.'
+            );
+
+            $parentPollId = $this->meetupPollParent(
+                $meetup,
+                $slot
+            )?->id ?? 0;
+
+            $activity = $slot === 1 ? 'first_game' : 'second_game';
+
+            $confirmedIds = $meetup->invitations()
+                ->where($activity, 'yes')
+                ->whereNotNull('responded_at')
+                ->whereNotNull('player_id')
+                ->pluck('player_id')
+                ->all();
+
+            $meetupSource = [
+                'id' => $meetup->id,
+                'slot' => $slot,
+                'name' => $meetup->name,
+                'poll_name' => Str::limit($meetup->name, 220, '')
+                    .' · Juego '.$slot,
+                'player_ids' => Player::query()
+                    ->where('created_by', $userId)
+                    ->where('is_active', true)
+                    ->whereIn('id', $confirmedIds)
+                    ->orderBy('id')
+                    ->pluck('id')
+                    ->all(),
+            ];
+        }
+
         if ($parentPollId > 0) {
             $parentPoll = Poll::query()
                 ->whereKey($parentPollId)
                 ->where('created_by', $userId)
                 ->firstOrFail();
+
+            abort_if(
+                $parentPoll->meetup_id !== null
+                    && $meetupSource === null,
+                403,
+                'Prepara el segundo juego desde la partida.'
+            );
 
             abort_unless(
                 $parentPoll->parent_poll_id === null
@@ -436,6 +507,7 @@ class PollController extends Controller
                     ? $candidateId
                     : null,
                 'submissionKey' => (string) Str::uuid(),
+                'meetupSource' => $meetupSource,
                 'parentPoll' => $parentPoll
                     ? [
                         'id' => $parentPoll->id,
@@ -476,6 +548,14 @@ class PollController extends Controller
                 'ranking_slots' => ['nullable', 'integer', 'between:1,3'],
                 'create_second_game' => ['sometimes', 'boolean'],
                 'submission_key' => ['nullable', 'uuid'],
+                'meetup_id' => [
+                    'nullable', 'required_with:meetup_slot',
+                    'integer', 'min:1',
+                ],
+                'meetup_slot' => [
+                    'nullable', 'required_with:meetup_id',
+                    'integer', 'in:1,2',
+                ],
                 'parent_poll_id' => [
                     'nullable', 'integer', 'exists:polls,id',
                 ],
@@ -809,6 +889,61 @@ class PollController extends Controller
                 $rankingSlots,
                 $submissionKey
             ) {
+                $meetup = null;
+                $meetupSlot = null;
+
+                if (!empty($validated['meetup_id'])) {
+                    $meetup = Meetup::query()
+                        ->whereKey($validated['meetup_id'])
+                        ->where('created_by', $userId)
+                        ->lockForUpdate()
+                        ->firstOrFail();
+
+                    $meetupSlot = (int) $validated['meetup_slot'];
+
+                    $existing = $this->meetupPoll(
+                        $meetup,
+                        $meetupSlot
+                    )->first();
+
+                    if ($existing) {
+                        if (
+                            $submissionKey !== null
+                            && $existing->submission_key === $submissionKey
+                        ) {
+                            return $existing;
+                        }
+
+                        throw ValidationException::withMessages([
+                            'meetup_id' => 'Esta partida ya tiene una votación.',
+                        ]);
+                    }
+
+                    if (!$this->canPrepareMeetupPoll($meetup, $meetupSlot)) {
+                        throw ValidationException::withMessages([
+                            'meetup_id' => 'Ya no se puede preparar una votación para esta sesión.',
+                        ]);
+                    }
+
+                    if (!empty($validated['create_second_game'])) {
+                        throw ValidationException::withMessages([
+                            'meetup_id' => 'Prepara cada votación desde Organizar partidas.',
+                        ]);
+                    }
+
+                    $expectedParentId = $this->meetupPollParent(
+                        $meetup,
+                        $meetupSlot
+                    )?->id;
+
+                    if ($parentPollId !== $expectedParentId) {
+                        throw ValidationException::withMessages([
+                            'meetup_id' =>
+                                'La primera votación ha cambiado. Vuelve a abrir la preparación desde la partida.',
+                        ]);
+                    }
+                }
+
                 if ($parentPollId !== null) {
                     $parent = Poll::query()
                         ->lockForUpdate()
@@ -818,6 +953,20 @@ class PollController extends Controller
                         (int) $parent->created_by === $userId,
                         403
                     );
+
+                    if (
+                        $parent->meetup_id !== null
+                        && (
+                            $meetup === null
+                            || $parent->meetup_id !== $meetup->id
+                            || $meetupSlot !== 2
+                        )
+                    ) {
+                        throw ValidationException::withMessages([
+                            'parent_poll_id' =>
+                                'Prepara el segundo juego desde la partida.',
+                        ]);
+                    }
 
                     if (
                         $parent->parent_poll_id !== null ||
@@ -875,6 +1024,8 @@ class PollController extends Controller
                         'ranking_slots' => $rankingSlots,
                         'parent_poll_id' => $parentPollId,
                         'submission_key' => $submissionKey,
+                        'meetup_id' => $meetup?->id,
+                        'meetup_slot' => $meetupSlot,
                         'planned_second_game' =>
                             $parentPollId === null
                             && !empty($validated['create_second_game']),
@@ -1306,8 +1457,11 @@ class PollController extends Controller
                         ]
                         : null,
 
+                    'meetup_id' => $poll->meetup_id,
+
                     'can_add_second_game' =>
-                        $poll->parent_poll_id === null
+                        $poll->meetup_id === null
+                        && $poll->parent_poll_id === null
                         && $poll->tie_break_for_poll_id === null
                         && $poll->status === 'draft'
                         && $linkedPoll === null,
@@ -2294,6 +2448,44 @@ class PollController extends Controller
                     'Votación cerrada. Ya puedes ver los resultados.'
                 );
         });
+    }
+
+
+    private function canPrepareMeetupPoll(
+        Meetup $meetup,
+        int $slot
+    ): bool {
+        return $meetup->status !== 'cancelled'
+            && $meetup->starts_on->toDateString()
+                >= now($meetup->timezone)->toDateString()
+            && (
+                $slot === 1
+                || ($slot === 2 && $meetup->has_second_game)
+            );
+    }
+
+    private function meetupPoll(Meetup $meetup, int $slot)
+    {
+        return Poll::query()
+            ->where('created_by', $meetup->created_by)
+            ->where('meetup_id', $meetup->id)
+            ->where('meetup_slot', $slot);
+    }
+
+    private function meetupPollParent(
+        Meetup $meetup,
+        int $slot
+    ): ?Poll {
+        if ($slot !== 2) {
+            return null;
+        }
+
+        return $this->meetupPoll($meetup, 1)
+            ->where('status', 'draft')
+            ->whereNull('parent_poll_id')
+            ->whereNull('tie_break_for_poll_id')
+            ->whereDoesntHave('secondGamePoll')
+            ->first();
     }
 
     private function pollReturnParameters(Poll $poll): array

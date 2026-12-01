@@ -1,0 +1,54 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class MeetupInvitation extends Model
+{
+    public const ANSWERS = [
+        'yes',
+        'no',
+        'maybe',
+    ];
+
+    protected $fillable = [
+        'player_id',
+        'display_name',
+        'color',
+        'first_game',
+        'second_game',
+        'dinner',
+        'comment',
+        'responded_at',
+    ];
+
+    protected $hidden = [
+        'response_token_hash',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'meetup_id' => 'integer',
+            'player_id' => 'integer',
+            'responded_at' => 'datetime',
+        ];
+    }
+
+    public function meetup(): BelongsTo
+    {
+        return $this->belongsTo(Meetup::class);
+    }
+
+    public function player(): BelongsTo
+    {
+        return $this->belongsTo(Player::class);
+    }
+
+    public function hasResponded(): bool
+    {
+        return $this->responded_at !== null;
+    }
+}

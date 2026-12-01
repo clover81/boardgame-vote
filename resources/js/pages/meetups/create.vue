@@ -1,0 +1,494 @@
+<script setup lang="ts">
+import { Head, Link, useForm } from '@inertiajs/vue3';
+import { computed, ref, watch } from 'vue';
+import { CalendarHeart, Sun, Moon, Utensils, UsersRound } from '@lucide/vue';
+import AppLayout from '@/layouts/AppLayout.vue';
+import MeetupHero from '@/components/MeetupHero.vue';
+import AlertError from '@/components/AlertError.vue';
+import MeepleIcon from '@/components/icons/MeepleIcon.vue';
+import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
+import { playerNameColor, playerMeepleColor } from '@/lib/player-colors';
+
+interface Player {
+    id: number;
+    name: string;
+    color: string | null;
+}
+
+interface MeetupFields {
+    name: string;
+    starts_on: string;
+    first_game_time: string;
+    has_second_game: boolean;
+    second_game_time: string;
+    has_dinner: boolean;
+    dinner_time: string;
+    description: string;
+    response_deadline_at: string;
+    notify_by_email: boolean;
+    player_ids: number[];
+}
+
+const props = defineProps<{
+    players: Player[];
+    today: string;
+    submissionKey: string;
+    initial?: MeetupFields;
+    editingId?: number;
+    duplicating?: boolean;
+    lockedActivities?: boolean;
+    protectedPlayerIds?: number[];
+    hasResponses?: boolean;
+}>();
+
+const form = useForm({
+    name: 'Partida de juegos',
+    starts_on: props.today,
+    first_game_time: '',
+    has_second_game: true,
+    second_game_time: '',
+    has_dinner: true,
+    dinner_time: '',
+    description: '',
+    response_deadline_at: '',
+    notify_by_email: true,
+    submission_key: props.submissionKey,
+    player_ids: [] as number[],
+    ...props.initial,
+    confirm_schedule_change: false,
+});
+
+const scheduleChanged = computed(() => {
+    const initial = props.initial;
+
+    return !!props.editingId && !!initial && (
+        form.starts_on !== initial.starts_on
+        || form.first_game_time !== initial.first_game_time
+        || form.second_game_time !== initial.second_game_time
+        || form.dinner_time !== initial.dinner_time
+    );
+});
+
+const requiresScheduleConfirmation = computed(() =>
+    scheduleChanged.value && (props.hasResponses || !!form.errors.confirm_schedule_change)
+);
+
+watch(
+    () => [form.starts_on, form.first_game_time, form.second_game_time, form.dinner_time],
+    () => { form.confirm_schedule_change = false; }
+);
+
+const protectedIds = computed(() => props.protectedPlayerIds ?? []);
+
+const title = computed(() =>
+    props.editingId
+        ? 'Editar partida'
+        : props.duplicating
+            ? 'Duplicar partida'
+            : 'Nueva partida'
+);
+
+const backUrl = computed(() =>
+    props.editingId ? `/meetups/${props.editingId}` : '/meetups'
+);
+
+const connectionError = ref('');
+
+const toggleAll = () => {
+    form.player_ids = form.player_ids.length === props.players.length
+        ? [...protectedIds.value]
+        : props.players.map(player => player.id);
+};
+
+const togglePlayer = (id: number) => {
+    if (protectedIds.value.includes(id)) return;
+
+    form.player_ids = form.player_ids.includes(id)
+        ? form.player_ids.filter(value => value !== id)
+        : [...form.player_ids, id];
+};
+
+const submit = () => {
+    if (form.processing || (requiresScheduleConfirmation.value && !form.confirm_schedule_change)) return;
+
+    connectionError.value = '';
+
+    const options = {
+        preserveScroll: 'errors' as const,
+        onNetworkError: () => {
+            connectionError.value =
+                'No hemos podido confirmar el guardado. Revisa tu conexión y vuelve a intentarlo.';
+            return false as const;
+        },
+    };
+
+    if (props.editingId) {
+        form.patch(`/meetups/${props.editingId}`, options);
+    } else {
+        form.post('/meetups', options);
+    }
+};
+
+// Utilizar la fecha de España proporcionada por Laravel.
+// Los cálculos UTC evitan desplazamientos de día por zona horaria.
+const upcomingDate = (weekday: number): string => {
+    const date = new Date(props.today + 'T00:00:00Z');
+    const distance = (weekday - date.getUTCDay() + 7) % 7;
+
+    date.setUTCDate(date.getUTCDate() + distance);
+
+    return date.toISOString().slice(0, 10);
+};
+
+const quickDates = computed(() => [
+    { label: 'Hoy', value: props.today },
+    { label: 'Viernes', value: upcomingDate(5) },
+    { label: 'Sábado', value: upcomingDate(6) },
+    { label: 'Domingo', value: upcomingDate(0) },
+].filter((option, index, options) =>
+    options.findIndex(item => item.value === option.value) === index
+).sort((a, b) => a.value.localeCompare(b.value)));
+
+const shortDate = (value: string): string =>
+    new Intl.DateTimeFormat('es-ES', {
+        day: 'numeric',
+        month: 'long',
+        timeZone: 'UTC',
+    }).format(new Date(value + 'T00:00:00Z'));
+
+const selectedDateLabel = computed(() =>
+    form.starts_on
+        ? new Intl.DateTimeFormat('es-ES', {
+            dateStyle: 'full',
+            timeZone: 'UTC',
+        }).format(new Date(form.starts_on + 'T00:00:00Z'))
+        : ''
+);
+
+</script>
+
+<template>
+    <Head :title="title" />
+
+    <AppLayout>
+        <div class="clover-premium meetup-premium mx-auto box-border w-full min-w-0 max-w-5xl px-4 py-4 sm:px-6 sm:py-6">
+            <Link :href="backUrl" class="premium-metadata text-sm font-bold hover:underline">
+                ← Volver a partidas organizadas
+            </Link>
+
+            <MeetupHero
+                class="mt-3"
+                :title="title"
+                :subtitle="editingId
+                    ? 'Actualiza los detalles conservando las confirmaciones.'
+                    : duplicating
+                        ? 'Elige una nueva fecha. Las respuestas anteriores no se copiarán.'
+                        : 'Preparad una tarde de juegos, una cena y buenos momentos.'"
+            />
+
+            <form class="mt-5 space-y-4 sm:space-y-6" @submit.prevent="submit">
+                <section class="premium-panel space-y-4 rounded-2xl p-4 sm:p-6">
+                    <h2 class="premium-heading flex items-center gap-2 text-lg font-black">
+                        <CalendarHeart class="size-5" aria-hidden="true" />
+                        ¿Cuándo jugamos?
+                    </h2>
+
+                    <label class="block text-sm font-semibold">
+                        Nombre de la partida
+                        <input
+                            v-model="form.name"
+                            required
+                            maxlength="150"
+                            class="premium-control mt-2 min-h-11 w-full rounded-xl px-3 py-3"
+                        />
+                    </label>
+
+                    <div class="space-y-3">
+                        <p class="premium-heading text-sm font-bold">
+                            ¿Qué día jugamos?
+                        </p>
+
+                        <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                            <button
+                                v-for="option in quickDates"
+                                :key="option.value"
+                                type="button"
+                                :aria-pressed="form.starts_on === option.value"
+                                class="meetup-choice flex min-h-16 min-w-0 flex-col items-start justify-center gap-1 rounded-xl px-3 py-2 text-left"
+                                @click="form.starts_on = option.value"
+                            >
+                                <span class="premium-heading flex w-full items-center justify-between gap-1 text-sm font-black">
+                                    {{ option.label }}
+
+                                    <span
+                                        v-if="form.starts_on === option.value"
+                                        class="flex size-5 shrink-0 items-center justify-center rounded-full meetup-choice-check text-xs font-black"
+                                        aria-hidden="true"
+                                    >
+                                        ✓
+                                    </span>
+                                </span>
+
+                                <span class="premium-metadata text-xs">
+                                    {{ shortDate(option.value) }}
+                                </span>
+                            </button>
+                        </div>
+
+                        <label class="block text-sm font-semibold">
+                            O elige cualquier otra fecha
+
+                            <input
+                                v-model="form.starts_on"
+                                type="date"
+                                :min="today"
+                                required
+                                class="premium-control mt-2 min-h-12 w-full min-w-0 rounded-xl px-3 py-3"
+                            />
+                        </label>
+
+                        <div
+                            v-if="selectedDateLabel"
+                            class="premium-ideal flex items-center gap-2 rounded-xl p-3"
+                            aria-live="polite"
+                        >
+                            <CalendarHeart
+                                class="size-5 shrink-0"
+                                aria-hidden="true"
+                            />
+
+                            <span class="text-sm font-bold capitalize">
+                                {{ selectedDateLabel }}
+                            </span>
+                        </div>
+                    </div>
+
+                    <label class="block text-sm font-semibold">
+                        Información para tus amigos
+                        <textarea
+                            v-model="form.description"
+                            rows="3"
+                            maxlength="2000"
+                            placeholder="Lugar, planes, lo que hay que llevar..."
+                            class="premium-control mt-2 w-full rounded-xl px-3 py-3"
+                        />
+                    </label>
+                </section>
+
+                <section class="premium-panel space-y-3 rounded-2xl p-4 sm:p-6">
+                    <h2 class="premium-heading text-lg font-black">El plan</h2>
+
+                    <div class="premium-pill rounded-xl p-3">
+                        <label class="block text-sm font-bold">
+                            <Sun class="mr-1 inline-block size-5" aria-hidden="true" />
+                            Primera partida
+                            <input
+                                v-model="form.first_game_time"
+                                type="time"
+                                aria-label="Hora aproximada de la primera partida"
+                                class="premium-control mt-2 min-h-11 w-full min-w-0 rounded-xl px-3 py-2"
+                            />
+                        </label>
+                    </div>
+
+                    <div class="premium-pill rounded-xl p-3">
+                        <label class="flex min-h-11 cursor-pointer items-center gap-3 font-bold">
+                            <input
+                                v-model="form.has_second_game"
+                                :disabled="lockedActivities"
+                                type="checkbox"
+                                class="size-5 shrink-0 meetup-accent"
+                            />
+                            <Moon class="size-5 shrink-0" aria-hidden="true" />
+                            Segunda partida
+                        </label>
+
+                        <input
+                            v-if="form.has_second_game"
+                            v-model="form.second_game_time"
+                            type="time"
+                            aria-label="Hora aproximada de la segunda partida"
+                            class="premium-control mt-2 min-h-11 w-full min-w-0 rounded-xl px-3 py-2"
+                        />
+                    </div>
+
+                    <div class="premium-pill rounded-xl p-3">
+                        <label class="flex min-h-11 cursor-pointer items-center gap-3 font-bold">
+                            <input
+                                v-model="form.has_dinner"
+                                :disabled="lockedActivities"
+                                type="checkbox"
+                                class="size-5 shrink-0 meetup-accent"
+                            />
+                            <Utensils class="size-5 shrink-0" aria-hidden="true" />
+                            Cena incluida
+                        </label>
+
+                        <input
+                            v-if="form.has_dinner"
+                            v-model="form.dinner_time"
+                            type="time"
+                            aria-label="Hora aproximada de la cena"
+                            class="premium-control mt-2 min-h-11 w-full min-w-0 rounded-xl px-3 py-2"
+                        />
+                    </div>
+
+                    <p class="premium-metadata text-xs">
+                        Puedes dejar las horas sin indicar.
+                    </p>
+
+                    <p
+                        v-if="lockedActivities"
+                        class="rounded-xl bg-amber-50 p-3 text-xs leading-5 text-amber-900 dark:bg-amber-950/30 dark:text-amber-200"
+                    >
+                        Las actividades están protegidas para conservar las confirmaciones.
+                        Puedes modificar sus horarios.
+                    </p>
+                </section>
+
+                <section class="premium-panel rounded-2xl p-4 sm:p-6">
+                    <h2 class="premium-heading flex items-center gap-2 text-lg font-black">
+                        <UsersRound class="size-5" aria-hidden="true" />
+                        ¿A quién invitamos?
+                    </h2>
+
+                    <p class="premium-metadata mt-1 text-sm">
+                        Inclúyete también si quieres registrar tu propia asistencia.
+                    </p>
+
+                    <p
+                        v-if="protectedIds.length"
+                        class="premium-metadata mt-2 text-xs font-semibold"
+                    >
+                        Los invitados que ya han respondido no pueden retirarse.
+                    </p>
+
+                    <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
+                        <span class="premium-ideal rounded-full px-3 py-1.5 text-xs font-bold">
+                            {{ form.player_ids.length }} seleccionados
+                        </span>
+                        <button
+                            type="button"
+                            class="premium-outline min-h-11 rounded-xl px-3 text-sm font-bold"
+                            @click="toggleAll"
+                        >
+                            {{ form.player_ids.length === players.length ? (protectedIds.length ? 'Quitar no confirmados' : 'Quitar todos') : 'Seleccionar todos' }}
+                        </button>
+                    </div>
+
+                    <div class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                        <button
+                            v-for="player in players"
+                            :key="player.id"
+                            type="button"
+                            :aria-pressed="form.player_ids.includes(player.id)"
+                            :disabled="protectedIds.includes(player.id)"
+                            :title="protectedIds.includes(player.id) ? 'Ya ha respondido: invitado protegido' : undefined"
+                            class="meetup-choice flex min-h-14 min-w-0 items-center gap-2 rounded-xl p-2 text-left"
+                            @click="togglePlayer(player.id)"
+                        >
+                            <MeepleIcon
+                                :class="['size-5 shrink-0', playerMeepleColor(player.name, player.color)]"
+                                aria-hidden="true"
+                            />
+                            <span
+                                :class="['min-w-0 flex-1 wrap-anywhere text-sm font-bold', playerNameColor(player.name, player.color)]"
+                            >
+                                {{ player.name }}
+                            </span>
+                            <span
+                                aria-hidden="true"
+                                class="flex size-5 shrink-0 items-center justify-center rounded-full meetup-choice-check text-xs font-black"
+                                :class="form.player_ids.includes(player.id) ? 'opacity-100' : 'opacity-0'"
+                            >
+                                ✓
+                            </span>
+                        </button>
+                    </div>
+
+                    <Link
+                        v-if="!players.length"
+                        href="/players/create"
+                        class="premium-metadata mt-3 block font-bold underline"
+                    >
+                        Añade primero a tus jugadores habituales.
+                    </Link>
+                </section>
+
+                <section class="premium-panel space-y-4 rounded-2xl p-4 sm:p-6">
+                    <h2 class="premium-heading text-lg font-black">
+                        Confirmaciones
+                    </h2>
+
+                    <label class="block text-sm font-semibold">
+                        Fecha límite de respuesta (opcional)
+                        <input
+                            v-model="form.response_deadline_at"
+                            type="datetime-local"
+                            class="premium-control mt-2 min-h-11 w-full min-w-0 rounded-xl px-3 py-3"
+                        />
+                    </label>
+
+                    <label class="flex cursor-pointer items-start gap-3 text-sm font-medium">
+                        <input
+                            v-model="form.notify_by_email"
+                            type="checkbox"
+                            class="mt-0.5 size-5 shrink-0 meetup-accent"
+                        />
+                        Recibir avisos por correo cuando respondan
+                    </label>
+
+                    <p class="premium-metadata text-xs">
+                        Horarios de España peninsular.
+                    </p>
+                </section>
+
+                <div
+                    v-if="requiresScheduleConfirmation"
+                    class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200"
+                >
+                    <p class="font-bold">Has cambiado la fecha o los horarios</p>
+                    <p class="mt-2 text-sm leading-6">
+                        Ya hay respuestas registradas. Se conservarán, pero deberás avisar
+                        a tus amigos para que revisen su asistencia. No se enviará un aviso automático.
+                    </p>
+                    <label class="mt-3 flex cursor-pointer items-start gap-3 text-sm font-semibold">
+                        <input
+                            v-model="form.confirm_schedule_change"
+                            type="checkbox"
+                            class="mt-0.5 size-5 shrink-0 meetup-accent"
+                        />
+                        Avisaré a los invitados del cambio.
+                    </label>
+                </div>
+
+                <AlertError
+                    v-if="form.hasErrors || connectionError"
+                    title="Revisa los datos de la partida"
+                    :errors="[...Object.values(form.errors), ...(connectionError ? [connectionError] : [])]"
+                />
+
+                <button
+                    type="submit"
+                    :disabled="form.processing || !form.name.trim() || !form.starts_on || !form.player_ids.length || (requiresScheduleConfirmation && !form.confirm_schedule_change)"
+                    class="premium-primary min-h-12 w-full rounded-xl px-5 py-3 font-black disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                    {{ form.processing ? 'Guardando...' : editingId ? 'Guardar cambios' : 'Crear partida' }}
+                </button>
+
+                <p class="premium-metadata text-center text-sm">
+                    {{ editingId
+                        ? 'Se conservarán los enlaces y las respuestas existentes.'
+                        : 'La partida se guardará como borrador.' }}
+                </p>
+            </form>
+        </div>
+
+        <ScrollToTopProgress
+            :remember-position="false"
+            compact-on-mobile
+            hide-near-bottom
+            :hide-near-bottom-distance="96"
+        />
+    </AppLayout>
+</template>

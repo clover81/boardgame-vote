@@ -1,0 +1,95 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class Meetup extends Model
+{
+    public const STATUSES = [
+        'draft',
+        'open',
+        'closed',
+        'cancelled',
+    ];
+
+    protected $fillable = [
+        'created_by',
+        'name',
+        'starts_on',
+        'timezone',
+        'first_game_time',
+        'has_second_game',
+        'second_game_time',
+        'has_dinner',
+        'dinner_time',
+        'description',
+        'response_deadline_at',
+        'status',
+        'notify_by_email',
+        'submission_key',
+    ];
+
+    protected $hidden = [
+        'public_token',
+        'submission_key',
+    ];
+
+    protected $attributes = [
+        'status' => 'draft',
+        'timezone' => 'Europe/Madrid',
+        'has_second_game' => false,
+        'has_dinner' => false,
+        'notify_by_email' => true,
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'created_by' => 'integer',
+            'starts_on' => 'date',
+            'response_deadline_at' => 'datetime',
+            'has_second_game' => 'boolean',
+            'has_dinner' => 'boolean',
+            'notify_by_email' => 'boolean',
+        ];
+    }
+
+    protected static function booted(): void
+    {
+        static::creating(function (Meetup $meetup) {
+            if (!$meetup->public_token) {
+                $meetup->public_token = bin2hex(random_bytes(32));
+            }
+        });
+    }
+
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function invitations(): HasMany
+    {
+        return $this->hasMany(MeetupInvitation::class);
+    }
+
+    public function acceptsResponses(): bool
+    {
+        if ($this->status !== 'open') {
+            return false;
+        }
+
+        if (
+            $this->response_deadline_at !== null &&
+            now()->greaterThanOrEqualTo($this->response_deadline_at)
+        ) {
+            return false;
+        }
+
+        return now($this->timezone)->toDateString()
+            <= $this->starts_on->toDateString();
+    }
+}

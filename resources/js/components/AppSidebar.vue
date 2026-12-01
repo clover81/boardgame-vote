@@ -3,6 +3,7 @@ import { Link, usePage } from '@inertiajs/vue3';
 import { watch } from 'vue';
 import {
     BarChart3,
+    CalendarHeart,
     Dices,
     Gamepad2,
     History,
@@ -40,6 +41,7 @@ watch(() => page.url, closeMobileSidebar);
 
 const mainNavItems: NavItem[] = [
     { title: 'Mi colección', href: '/games', icon: Gamepad2 },
+    { title: 'Organizar partidas', href: '/meetups', icon: CalendarHeart },
     { title: 'Votaciones', href: '/polls', icon: Vote },
     { title: 'Mis partidas', href: '/plays', icon: History },
     { title: 'Colecciones', href: '/collections', icon: LibraryBig },

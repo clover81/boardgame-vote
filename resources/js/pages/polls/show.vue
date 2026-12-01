@@ -188,6 +188,7 @@ interface Poll {
     is_second_game: boolean;
     planned_second_game: boolean;
     can_add_second_game: boolean;
+    meetup_id: number | null;
     linked_poll: {
         id: number;
         name: string;
@@ -750,6 +751,16 @@ const modeLabel = (
             </Link>
 
             <!-- ================================================== -->
+
+            <div v-if="poll.meetup_id" class="mt-3">
+                <Link
+                    :href="`/meetups/${poll.meetup_id}`"
+                    class="premium-secondary inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-bold"
+                >
+                    ← Volver a la partida
+                </Link>
+            </div>
+
             <div v-if="poll.original_poll" class="mt-3">
                 <Link
                     :href="pollNavigationUrl(poll.original_poll.id)"

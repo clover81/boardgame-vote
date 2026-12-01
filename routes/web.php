@@ -20,6 +20,27 @@ use App\Http\Controllers\BggController;
 |--------------------------------------------------------------------------
 */
 
+
+Route::prefix('invitation/{token}')
+    ->where(['token' => '[a-f0-9]{64}'])
+    ->middleware(\App\Http\Middleware\ProtectPublicVote::class)
+    ->group(function () {
+        Route::get('/', [\App\Http\Controllers\PublicMeetupController::class, 'show'])
+            ->name('meetups.public.show');
+
+
+        Route::get('/calendar', [\App\Http\Controllers\MeetupCalendarController::class, 'publicDownload'])
+            ->name('meetups.public.calendar');
+
+        Route::post('/respond', [\App\Http\Controllers\PublicMeetupController::class, 'respond'])
+            ->middleware('throttle:public-meetup-write')
+            ->name('meetups.public.respond');
+
+        Route::post('/recover', [\App\Http\Controllers\PublicMeetupController::class, 'recover'])
+            ->middleware('throttle:public-meetup-write')
+            ->name('meetups.public.recover');
+    });
+
 Route::redirect('/', '/games')
     ->name('home');
 
@@ -66,6 +87,62 @@ Route::get(
 */
 
 Route::middleware(Authenticate::class)->group(function () {
+
+
+    Route::patch('/meetups/{meetup}/open', [\App\Http\Controllers\MeetupStatusController::class, 'open'])
+        ->whereNumber('meetup')
+        ->name('meetups.open');
+
+    Route::patch('/meetups/{meetup}/close', [\App\Http\Controllers\MeetupStatusController::class, 'close'])
+        ->whereNumber('meetup')
+        ->name('meetups.close');
+
+
+    Route::patch('/meetups/{meetup}/cancel', [\App\Http\Controllers\MeetupStatusController::class, 'cancel'])
+        ->whereNumber('meetup')
+        ->name('meetups.cancel');
+
+    Route::patch('/meetups/{meetup}/guests/{invitation}', [\App\Http\Controllers\MeetupGuestController::class, 'update'])
+        ->whereNumber(['meetup', 'invitation'])
+        ->name('meetups.guests.update');
+
+    Route::post('/meetups/{meetup}/guests/{invitation}/recovery', [\App\Http\Controllers\MeetupGuestController::class, 'regenerateLink'])
+        ->whereNumber(['meetup', 'invitation'])
+        ->name('meetups.guests.recovery');
+
+
+    Route::get('/meetups/{meetup}/edit', [\App\Http\Controllers\MeetupController::class, 'edit'])
+        ->whereNumber('meetup')
+        ->name('meetups.edit');
+
+    Route::get('/meetups/{meetup}/duplicate', [\App\Http\Controllers\MeetupController::class, 'duplicate'])
+        ->whereNumber('meetup')
+        ->name('meetups.duplicate');
+
+    Route::patch('/meetups/{meetup}', [\App\Http\Controllers\MeetupController::class, 'update'])
+        ->whereNumber('meetup')
+        ->name('meetups.update');
+
+
+    Route::get('/meetups/{meetup}/calendar', [\App\Http\Controllers\MeetupCalendarController::class, 'download'])
+        ->whereNumber('meetup')
+        ->name('meetups.calendar');
+
+    // Partidas: organizacion privada de sesiones de juego.
+    Route::get('/meetups', [\App\Http\Controllers\MeetupController::class, 'index'])
+        ->name('meetups.index');
+
+    Route::get('/meetups/create', [\App\Http\Controllers\MeetupController::class, 'create'])
+        ->name('meetups.create');
+
+    Route::post('/meetups', [\App\Http\Controllers\MeetupController::class, 'store'])
+        ->name('meetups.store');
+
+    Route::get('/meetups/{meetup}', [\App\Http\Controllers\MeetupController::class, 'show'])
+        ->whereNumber('meetup')
+        ->middleware(\App\Http\Middleware\ProtectPublicVote::class)
+        ->name('meetups.show');
+
 
     // Vista sencilla de estadisticas de la coleccion y partidas.
     Route::get('/statistics', [\App\Http\Controllers\SimpleStatisticsController::class, 'index'])

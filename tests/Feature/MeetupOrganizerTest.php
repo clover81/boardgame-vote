@@ -1,0 +1,229 @@
+<?php
+
+use App\Models\Meetup;
+use App\Models\User;
+use App\Notifications\MeetupResponseReceived;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Str;
+use Inertia\Testing\AssertableInertia as Assert;
+
+beforeEach(function () {
+    $this->withoutVite();
+
+    $this->owner = User::factory()->create();
+
+    $this->meetup = Meetup::create([
+        'created_by' => $this->owner->id,
+        'name' => 'Partida de pruebas',
+        'starts_on' => now('Europe/Madrid')->addDays(3)->toDateString(),
+        'status' => 'open',
+        'has_second_game' => true,
+        'has_dinner' => true,
+        'notify_by_email' => true,
+    ]);
+
+    $this->guest = $this->meetup->invitations()->create([
+        'display_name' => 'Invitado',
+    ]);
+
+    $this->updateUrl = route('meetups.guests.update', [
+        $this->meetup,
+        $this->guest->id,
+    ]);
+
+    $this->recoveryUrl = route('meetups.guests.recovery', [
+        $this->meetup,
+        $this->guest->id,
+    ]);
+
+    $this->answers = [
+        'first_game' => 'yes',
+        'second_game' => 'no',
+        'dinner' => 'yes',
+        'comment' => 'Confirmado por telefono.',
+    ];
+});
+
+test('el organizador puede registrar asistencia manualmente sin recibir correo', function () {
+    config(['mail.meetup_notifications' => true, 'mail.default' => 'smtp']);
+
+    Notification::fake();
+
+    $this->actingAs($this->owner)
+        ->patch($this->updateUrl, $this->answers)
+        ->assertSessionHasNoErrors();
+
+    expect($this->guest->fresh()->hasResponded())->toBeTrue();
+
+    $this->assertDatabaseHas('meetup_invitations', [
+        'id' => $this->guest->id,
+        'first_game' => 'yes',
+        'second_game' => 'no',
+        'dinner' => 'yes',
+        'comment' => 'Confirmado por telefono.',
+    ]);
+
+    Notification::assertNotSentTo(
+        $this->owner,
+        MeetupResponseReceived::class
+    );
+});
+
+test('una correccion manual conserva la credencial del invitado', function () {
+    $hash = hash('sha256', bin2hex(random_bytes(32)));
+
+    $this->guest->forceFill([
+        'response_token_hash' => $hash,
+        'responded_at' => now(),
+        'first_game' => 'maybe',
+    ])->save();
+
+    $this->actingAs($this->owner)
+        ->patch($this->updateUrl, $this->answers)
+        ->assertSessionHasNoErrors();
+
+    expect($this->guest->fresh()->response_token_hash)->toBe($hash)
+        ->and($this->guest->fresh()->first_game)->toBe('yes');
+});
+
+test('otra cuenta no puede editar asistencia ni generar enlaces', function () {
+    $this->actingAs(User::factory()->create())
+        ->patch($this->updateUrl, $this->answers)
+        ->assertForbidden();
+
+    $this->post($this->recoveryUrl)
+        ->assertForbidden();
+
+    expect($this->guest->fresh()->responded_at)->toBeNull();
+});
+
+test('un invitado ajeno a la partida no puede modificarse', function () {
+    $other = Meetup::create([
+        'created_by' => $this->owner->id,
+        'name' => 'Otra partida',
+        'starts_on' => $this->meetup->starts_on,
+    ]);
+
+    $guest = $other->invitations()->create([
+        'display_name' => 'Otro invitado',
+    ]);
+
+    $this->actingAs($this->owner)
+        ->patch(route('meetups.guests.update', [
+            $this->meetup,
+            $guest->id,
+        ]), $this->answers)
+        ->assertNotFound();
+
+    expect($guest->fresh()->responded_at)->toBeNull();
+});
+
+test('se puede generar un enlace para una respuesta manual', function () {
+    $this->actingAs($this->owner)
+        ->patch($this->updateUrl, $this->answers);
+
+    $this->post($this->recoveryUrl)
+        ->assertSessionHasNoErrors()
+        ->assertSessionHas('meetup_recovery');
+
+    $recovery = session('meetup_recovery');
+
+    $credential = Str::after($recovery['url'], '#respuesta=');
+
+    expect(strlen($credential))->toBe(64)
+        ->and($this->guest->fresh()->response_token_hash)
+        ->toBe(hash('sha256', $credential));
+
+    $this->get(route('meetups.show', $this->meetup))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('recoveryLink.invitation_id', $this->guest->id)
+            ->where('recoveryLink.url', $recovery['url'])
+        );
+});
+
+test('regenerar el acceso invalida el enlace anterior sin perder la respuesta', function () {
+    $credential = bin2hex(random_bytes(32));
+
+    $this->guest->forceFill([
+        'response_token_hash' => hash('sha256', $credential),
+        'responded_at' => now(),
+        'first_game' => 'yes',
+        'comment' => 'Mi comentario original',
+    ])->save();
+
+    $this->actingAs($this->owner)
+        ->post($this->recoveryUrl)
+        ->assertSessionHasNoErrors();
+
+    $guest = $this->guest->fresh();
+
+    expect($guest->response_token_hash)
+        ->not->toBe(hash('sha256', $credential))
+        ->and($guest->first_game)->toBe('yes')
+        ->and($guest->comment)->toBe('Mi comentario original');
+
+    $this->post(route(
+        'meetups.public.recover',
+        $this->meetup->public_token
+    ), ['credential' => $credential])
+        ->assertSessionHasErrors('credential');
+});
+
+test('no se generan accesos personales para invitados pendientes', function () {
+    $this->actingAs($this->owner)
+        ->post($this->recoveryUrl)
+        ->assertSessionHasErrors('recovery');
+
+    expect($this->guest->fresh()->response_token_hash)->toBeNull();
+});
+
+test('una partida cerrada puede reabrirse si sigue dentro del plazo', function () {
+    $this->meetup->update(['status' => 'closed']);
+
+    $this->actingAs($this->owner)
+        ->patch(route('meetups.open', $this->meetup))
+        ->assertSessionHasNoErrors();
+
+    expect($this->meetup->fresh()->status)->toBe('open');
+});
+
+test('no se puede reabrir una partida cuyo plazo ha terminado', function () {
+    $this->meetup->update([
+        'status' => 'closed',
+        'response_deadline_at' => now()->subMinute(),
+    ]);
+
+    $this->actingAs($this->owner)
+        ->patch(route('meetups.open', $this->meetup))
+        ->assertSessionHasErrors('status');
+
+    expect($this->meetup->fresh()->status)->toBe('closed');
+});
+
+test('cancelar conserva la asistencia pero impide nuevas modificaciones', function () {
+    $this->actingAs($this->owner)
+        ->patch($this->updateUrl, $this->answers);
+
+    $this->patch(route('meetups.cancel', $this->meetup))
+        ->assertSessionHasNoErrors();
+
+    expect($this->meetup->fresh()->status)->toBe('cancelled')
+        ->and($this->meetup->fresh()->acceptsResponses())->toBeFalse()
+        ->and($this->guest->fresh()->first_game)->toBe('yes');
+
+    $this->patch($this->updateUrl, [
+        ...$this->answers,
+        'first_game' => 'no',
+    ])->assertForbidden();
+
+    $this->patch(route('meetups.open', $this->meetup))
+        ->assertForbidden();
+});
+
+test('otra cuenta no puede cancelar una partida', function () {
+    $this->actingAs(User::factory()->create())
+        ->patch(route('meetups.cancel', $this->meetup))
+        ->assertForbidden();
+
+    expect($this->meetup->fresh()->status)->toBe('open');
+});
