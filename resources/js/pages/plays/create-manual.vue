@@ -264,6 +264,18 @@ const preventSearchSubmit = (event: KeyboardEvent) => {
 };
 
 const saveError = ref<HTMLDivElement | null>(null);
+const saveConnectionError = ref('');
+
+const handleSaveConnectionError = () => {
+    saveConnectionError.value = 'Comprueba tu conexión y revisa el historial antes de volver a registrar la partida, para evitar duplicados.';
+
+    void nextTick(() => {
+        saveError.value?.scrollIntoView({ block: 'center' });
+        saveError.value?.focus({ preventScroll: true });
+    });
+
+    return false;
+};
 
 const submit = () => {
     if (
@@ -271,6 +283,8 @@ const submit = () => {
         form.game_id === null ||
         form.player_ids.length === 0
     ) return;
+
+    saveConnectionError.value = '';
 
     form.transform(({ game_id, expansion_id, winner_ids, team_result, ...data }) => ({
         ...data,
@@ -310,6 +324,7 @@ const submit = () => {
             saveError.value?.scrollIntoView({ block: 'center' });
             saveError.value?.focus({ preventScroll: true });
         },
+        onNetworkError: handleSaveConnectionError,
     });
 };
 </script>
@@ -648,10 +663,10 @@ const submit = () => {
                 <!-- GUARDAR                                            -->
                 <!-- ================================================== -->
 
-                <div v-if="form.hasErrors" ref="saveError" tabindex="-1">
+                <div v-if="form.hasErrors || saveConnectionError" ref="saveError" tabindex="-1">
                     <AlertError
-                        title="No se ha podido registrar la partida"
-                        :errors="Object.values(form.errors)"
+                        :title="saveConnectionError ? 'No se ha podido confirmar el guardado' : 'No se ha podido registrar la partida'"
+                        :errors="[...Object.values(form.errors), ...(saveConnectionError ? [saveConnectionError] : [])]"
                     />
                 </div>
 
@@ -688,6 +703,11 @@ const submit = () => {
                 </button>
             </form>
         </div>
-        <ScrollToTopProgress :remember-position="false" compact-on-mobile hide-near-bottom />
+        <ScrollToTopProgress
+            :remember-position="false"
+            compact-on-mobile
+            hide-near-bottom
+            :hide-near-bottom-distance="96"
+        />
     </AppLayout>
 </template>

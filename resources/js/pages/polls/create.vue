@@ -1119,6 +1119,18 @@ const formatDate = (
 };
 
 const saveError = ref<HTMLDivElement | null>(null);
+const saveConnectionError = ref('');
+
+const handleSaveConnectionError = () => {
+    saveConnectionError.value = 'Comprueba tu conexión y vuelve a intentarlo. Conservaremos tus selecciones.';
+
+    void nextTick(() => {
+        saveError.value?.scrollIntoView({ block: 'center' });
+        saveError.value?.focus({ preventScroll: true });
+    });
+
+    return false;
+};
 
 const submit = () => {
     if (form.processing || !canCreatePoll.value) {
@@ -1134,6 +1146,8 @@ const submit = () => {
         form.create_second_game = false;
     }
 
+    saveConnectionError.value = '';
+
     form.transform(data => ({
         ...data,
         parent_poll_id: props.parentPoll?.id ?? null,
@@ -1148,6 +1162,7 @@ const submit = () => {
             saveError.value?.scrollIntoView({ block: 'center' });
             saveError.value?.focus({ preventScroll: true });
         },
+        onNetworkError: handleSaveConnectionError,
     });
 };
 </script>
@@ -2755,10 +2770,10 @@ const submit = () => {
 
                 <!-- CREAR -->
 
-                <div v-if="form.hasErrors" ref="saveError" tabindex="-1">
+                <div v-if="form.hasErrors || saveConnectionError" ref="saveError" tabindex="-1">
                     <AlertError
-                        title="No se ha podido crear la votación"
-                        :errors="Object.values(form.errors)"
+                        :title="saveConnectionError ? 'No se ha podido confirmar el guardado' : 'No se ha podido crear la votación'"
+                        :errors="[...Object.values(form.errors), ...(saveConnectionError ? [saveConnectionError] : [])]"
                     />
                 </div>
 
@@ -2794,7 +2809,12 @@ const submit = () => {
 
             <!-- Mismo indicador circular del catálogo, sin restaurar la posición
                  anterior al iniciar una votación nueva. -->
-            <ScrollToTopProgress :remember-position="false" compact hide-near-bottom />
+            <ScrollToTopProgress
+                :remember-position="false"
+                compact-on-mobile
+                hide-near-bottom
+                :hide-near-bottom-distance="96"
+            />
         </div>
     </AppLayout>
 </template>

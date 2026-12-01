@@ -242,6 +242,18 @@ const preventSearchSubmit = (event: KeyboardEvent) => {
 };
 
 const saveError = ref<HTMLDivElement | null>(null);
+const saveConnectionError = ref('');
+
+const handleSaveConnectionError = () => {
+    saveConnectionError.value = 'Comprueba tu conexión y verifica si los cambios se han guardado antes de volver a intentarlo.';
+
+    void nextTick(() => {
+        saveError.value?.scrollIntoView({ block: 'center' });
+        saveError.value?.focus({ preventScroll: true });
+    });
+
+    return false;
+};
 
 const submit = () => {
     if (
@@ -259,6 +271,8 @@ const submit = () => {
         query.set('back', props.gameReturn);
     }
 
+    saveConnectionError.value = '';
+
     form.transform(({ winner_player_ids, team_result, ...data }) => (
         usesTeamResult.value ? { ...data, team_result } : { ...data, winner_player_ids }
     )).put(query.size ? `${url}?${query}` : url, {
@@ -268,6 +282,7 @@ const submit = () => {
             saveError.value?.scrollIntoView({ block: 'center' });
             saveError.value?.focus({ preventScroll: true });
         },
+        onNetworkError: handleSaveConnectionError,
     });
 };
 </script>
@@ -615,10 +630,10 @@ const submit = () => {
 
                 <!-- GUARDAR -->
 
-                <div v-if="form.hasErrors" ref="saveError" tabindex="-1">
+                <div v-if="form.hasErrors || saveConnectionError" ref="saveError" tabindex="-1">
                     <AlertError
-                        title="No se han podido guardar los cambios"
-                        :errors="Object.values(form.errors)"
+                        :title="saveConnectionError ? 'No se ha podido confirmar el guardado' : 'No se han podido guardar los cambios'"
+                        :errors="[...Object.values(form.errors), ...(saveConnectionError ? [saveConnectionError] : [])]"
                     />
                 </div>
 
@@ -656,6 +671,11 @@ const submit = () => {
                 </button>
             </form>
         </div>
-        <ScrollToTopProgress :remember-position="false" compact-on-mobile hide-near-bottom />
+        <ScrollToTopProgress
+            :remember-position="false"
+            compact-on-mobile
+            hide-near-bottom
+            :hide-near-bottom-distance="96"
+        />
     </AppLayout>
 </template>

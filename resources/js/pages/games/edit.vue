@@ -292,18 +292,30 @@ const invalidIdealPlayers = computed(() => {
 });
 
 const saveError = ref<HTMLDivElement | null>(null);
+const saveConnectionError = ref('');
+
+const handleSaveConnectionError = () => {
+    saveConnectionError.value =
+        'Comprueba tu conexión. Antes de volver a intentarlo, verifica si los cambios se han guardado.';
+
+    void nextTick(() => saveError.value?.focus());
+    return false;
+};
 
 const submit = () => {
     if (form.processing || deleting.value || removingCollectionId.value !== null || bggLinkingId.value !== null) {
         return;
     }
 
+    saveConnectionError.value = '';
+
     form.put(updateUrl.value, {
         preserveScroll: true,
         onError: async () => {
             await nextTick();
-            saveError.value?.focus({ preventScroll: true });
+            saveError.value?.focus();
         },
+        onNetworkError: handleSaveConnectionError,
     });
 };
 
@@ -806,10 +818,10 @@ const confirmDeleteGame = () => {
                     :error="form.errors.collection_ids"
                 />
 
-                <div v-if="form.hasErrors" ref="saveError" tabindex="-1">
+                <div v-if="form.hasErrors || saveConnectionError" ref="saveError" tabindex="-1">
                     <AlertError
-                        title="No se han podido guardar los cambios"
-                        :errors="Object.values(form.errors)"
+                        :title="saveConnectionError ? 'No se ha podido confirmar el guardado' : 'No se han podido guardar los cambios'"
+                        :errors="[...Object.values(form.errors), ...(saveConnectionError ? [saveConnectionError] : [])]"
                     />
                 </div>
 

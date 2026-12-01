@@ -246,6 +246,18 @@ watch(
 );
 
 const saveError = ref<HTMLDivElement | null>(null);
+const saveConnectionError = ref('');
+
+const handleSaveConnectionError = () => {
+    saveConnectionError.value = 'Comprueba tu conexión y verifica si las partidas ya se han registrado desde la votación.';
+
+    void nextTick(() => {
+        saveError.value?.scrollIntoView({ block: 'center' });
+        saveError.value?.focus({ preventScroll: true });
+    });
+
+    return false;
+};
 
 const submit = () => {
     if (
@@ -253,6 +265,8 @@ const submit = () => {
         form.game_ids.length === 0 ||
         form.player_ids.length === 0
     ) return;
+
+    saveConnectionError.value = '';
 
     form.transform((data) => ({
         ...data,
@@ -274,6 +288,7 @@ const submit = () => {
             saveError.value?.scrollIntoView({ block: 'center' });
             saveError.value?.focus({ preventScroll: true });
         },
+        onNetworkError: handleSaveConnectionError,
     });
 };
 </script>
@@ -659,10 +674,10 @@ const submit = () => {
                     </li>
                 </ul>
 
-                <div v-if="form.hasErrors" ref="saveError" tabindex="-1">
+                <div v-if="form.hasErrors || saveConnectionError" ref="saveError" tabindex="-1">
                     <AlertError
-                        title="No se ha podido registrar la partida"
-                        :errors="Object.values(form.errors)"
+                        :title="saveConnectionError ? 'No se ha podido confirmar el guardado' : 'No se ha podido registrar la partida'"
+                        :errors="[...Object.values(form.errors), ...(saveConnectionError ? [saveConnectionError] : [])]"
                     />
                 </div>
 

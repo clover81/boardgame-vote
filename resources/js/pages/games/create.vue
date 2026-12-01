@@ -543,6 +543,15 @@ const invalidIdealPlayers = computed(() => {
 });
 
 const saveError = ref<HTMLDivElement | null>(null);
+const saveConnectionError = ref('');
+
+const handleSaveConnectionError = () => {
+    saveConnectionError.value =
+        'Comprueba tu conexión. Antes de volver a intentarlo, verifica si los cambios se han guardado.';
+
+    void nextTick(() => saveError.value?.focus());
+    return false;
+};
 const gameForm = ref<HTMLFormElement | null>(null);
 
 const goToGameForm = () => {
@@ -564,6 +573,8 @@ const goToGameForm = () => {
 const submit = () => {
     if (bggBusy.value || form.processing || existingGameForm.processing) return;
 
+    saveConnectionError.value = '';
+
     // Los juegos existentes solo se asocian a nuestras colecciones.
     const existingGame = existingBggGame.value;
     if (existingGame && !collectionsToAttach.value.length) return;
@@ -576,8 +587,9 @@ const submit = () => {
         preserveScroll: 'errors',
         onError: async () => {
             await nextTick();
-            saveError.value?.focus({ preventScroll: true });
+            saveError.value?.focus();
         },
+        onNetworkError: handleSaveConnectionError,
     });
 };
 </script>
@@ -1664,10 +1676,10 @@ const submit = () => {
                     :error="form.errors.collection_ids"
                 />
 
-                <div v-if="form.hasErrors" ref="saveError" tabindex="-1">
+                <div v-if="form.hasErrors || saveConnectionError" ref="saveError" tabindex="-1">
                     <AlertError
-                        title="No se ha podido añadir el juego"
-                        :errors="Object.values(form.errors)"
+                        :title="saveConnectionError ? 'No se ha podido confirmar el guardado' : 'No se ha podido añadir el juego'"
+                        :errors="[...Object.values(form.errors), ...(saveConnectionError ? [saveConnectionError] : [])]"
                     />
                 </div>
 
@@ -1700,6 +1712,11 @@ const submit = () => {
 
             </form>
         </div>
-        <ScrollToTopProgress :remember-position="false" compact-on-mobile hide-near-bottom />
+        <ScrollToTopProgress
+            :remember-position="false"
+            compact-on-mobile
+            hide-near-bottom
+            :hide-near-bottom-distance="96"
+        />
     </AppLayout>
 </template>
