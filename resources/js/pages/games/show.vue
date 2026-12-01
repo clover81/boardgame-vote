@@ -139,6 +139,14 @@ const pollReturn = computed(() => getPollReturnUrl(page.url));
 
 const historyHeading = ref<HTMLHeadingElement | null>(null);
 
+// Cada pagina del historial tiene su propio contexto de desplazamiento.
+const gamePositionContext = computed(() => JSON.stringify([
+    page.props.auth.user?.id,
+    props.game.id,
+    props.return_player_id,
+    props.history.current_page,
+]));
+
 const gameHistoryPageUrl = (number: number) => {
     const [path, search] = page.url.split('?');
     const query = new URLSearchParams(search);
@@ -1331,7 +1339,10 @@ const formatGameMode = (
                     </div>
                 </template>
             </section>
-            <ScrollToTopProgress compact-on-mobile />
+            <ScrollToTopProgress
+                :position-context="gamePositionContext"
+                compact-on-mobile
+            />
         </div>
         <Dialog v-model:open="deleteExpansionDialogOpen">
             <DialogContent class="sm:max-w-md">

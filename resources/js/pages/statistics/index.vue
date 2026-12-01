@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, Link } from '@inertiajs/vue3';
+import { Head, Link, usePage } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
@@ -29,6 +29,8 @@ const props = defineProps<{
     mostPlayed: GameSummary[];
     unpickedGames: UnpickedGame[];
 }>();
+
+const page = usePage();
 
 const brokenCoverIds = ref<number[]>([]);
 const markCoverBroken = (id: number) => {
@@ -87,7 +89,7 @@ const counters = [
                                 <span v-else aria-hidden="true">🎲</span>
                             </div>
                             <div class="min-w-0 flex-1">
-                                <Link :href="`/games/${game.id}?from=statistics`" class="font-bold wrap-anywhere text-zinc-900 hover:text-[#5200FF] dark:text-zinc-100">{{ game.name }}</Link>
+                                <Link :href="`/games/${game.id}?from=statistics`" class="rounded-sm font-bold wrap-anywhere text-zinc-900 hover:text-[#5200FF] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] dark:text-zinc-100 dark:hover:text-[#CCFF00] dark:focus-visible:outline-[#CCFF00]">{{ game.name }}</Link>
                                 <p class="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">Última: {{ formatDate(game.last_played_at) }}</p>
                             </div>
                             <div class="shrink-0 text-right">
@@ -114,7 +116,7 @@ const counters = [
                                 <span v-else aria-hidden="true">🎲</span>
                             </div>
                             <div class="min-w-0 flex-1">
-                                <Link :href="`/games/${game.id}?from=statistics`" class="font-bold wrap-anywhere text-zinc-900 hover:text-[#5200FF] dark:text-zinc-100">{{ game.name }}</Link>
+                                <Link :href="`/games/${game.id}?from=statistics`" class="rounded-sm font-bold wrap-anywhere text-zinc-900 hover:text-[#5200FF] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] dark:text-zinc-100 dark:hover:text-[#CCFF00] dark:focus-visible:outline-[#CCFF00]">{{ game.name }}</Link>
                                 <p class="mt-0.5 text-xs text-zinc-600 dark:text-zinc-400">
                                     {{ game.poll_count }} {{ game.poll_count === 1 ? 'vez' : 'veces' }} como candidato
                                     <span aria-hidden="true"> · </span>
@@ -134,6 +136,9 @@ const counters = [
                 </section>
             </div>
         </div>
-        <ScrollToTopProgress :remember-position="false" compact-on-mobile />
+        <ScrollToTopProgress
+            :position-context="`statistics:${page.props.auth.user?.id}`"
+            compact-on-mobile
+        />
     </AppLayout>
 </template>

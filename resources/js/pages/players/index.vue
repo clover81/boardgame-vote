@@ -4,7 +4,7 @@ import { playerMeepleColor, playerNameColor } from '@/lib/player-colors';
 import MeepleIcon from '@/components/icons/MeepleIcon.vue';
 import PencilSparklesIcon from '@/components/icons/PencilSparklesIcon.vue';
 import PlayingCardsFanIcon from '@/components/icons/PlayingCardsFanIcon.vue';
-import { Head, Link, router } from '@inertiajs/vue3';
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
@@ -19,6 +19,8 @@ interface Player {
 defineProps<{
     players: Player[];
 }>();
+
+const page = usePage();
 
 const togglingPlayerId = ref<number | null>(null);
 
@@ -149,6 +151,9 @@ const togglePlayer = (player: Player) => {
             </div>
 
         </div>
-        <ScrollToTopProgress :remember-position="false" compact-on-mobile />
+        <ScrollToTopProgress
+            :position-context="`players:${page.props.auth.user?.id}`"
+            compact-on-mobile
+        />
     </AppLayout>
 </template>

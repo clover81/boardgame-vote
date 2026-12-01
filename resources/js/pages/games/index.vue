@@ -7,6 +7,7 @@ import {
     Head,
     Link,
     router,
+    usePage,
 } from '@inertiajs/vue3';
 
 import AppLayout from '@/layouts/AppLayout.vue';
@@ -129,6 +130,22 @@ const gamesReturnUrl = computed(() => {
 
     return params.size ? `/games?${params}` : '/games';
 });
+
+// Recuperar el desplazamiento solo si corresponde al listado
+// realmente cargado, con los mismos filtros y el mismo usuario.
+const page = usePage();
+
+const gamesPositionContext = computed(() => JSON.stringify([
+    page.props.auth.user?.id,
+    props.selected_collection_id,
+    props.selected_played,
+    props.filters.q.trim(),
+    props.filters.players,
+    props.filters.mode,
+    props.filters.duration,
+    props.filters.difficulty,
+    props.filters.sort,
+]));
 
 const applyFilters = () => {
     cancelSearchTimer();
@@ -796,7 +813,10 @@ const formatDate = (date: string | null): string => {
                 Todavía no hay juegos en tus colecciones.
             </div>
 
-            <ScrollToTopProgress compact-on-mobile />
+            <ScrollToTopProgress
+                :position-context="gamesPositionContext"
+                compact-on-mobile
+            />
         </div>
     </AppLayout>
 </template>
