@@ -694,7 +694,7 @@ const tutorialUrl = (game: Game): string =>
 <template>
     <Head :title="catalogOwnerName ? `Colección de ${catalogOwnerName}` : 'Catálogo de juegos de mesa'" />
 
-    <div class="catalog-public-light min-h-screen bg-[#f7f7f5] text-zinc-950">
+    <div class="catalog-premium catalog-public-light min-h-screen bg-[#f7f7f5] text-zinc-950">
 
         <!-- CABECERA PUBLICA COMPACTA - Clover -->
         <div class="mx-auto max-w-7xl px-4 pt-5 sm:px-8 sm:pt-8">
@@ -762,7 +762,7 @@ const tutorialUrl = (game: Game): string =>
 
         <main class="mx-auto max-w-7xl px-4 py-5 sm:px-8 sm:py-7">
             <!-- FILTROS -->
-            <section class="rounded-3xl border border-zinc-200 bg-white p-4 shadow-sm sm:p-6">
+            <section class="catalog-premium-panel rounded-3xl p-3.5 sm:p-6">
                 <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
                     <h2 class="text-xl font-black">
                         Encuentra tu juego
@@ -825,7 +825,7 @@ const tutorialUrl = (game: Game): string =>
                             v-model="search"
                             type="search"
                             placeholder="Busca por nombre o temática..."
-                            class="mt-2 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-4 py-3 outline-none focus:border-[#5200FF]"
+                            class="catalog-premium-control mt-2 min-h-11 w-full rounded-xl px-3 py-2.5"
                         />
                     </div>
 
@@ -841,7 +841,7 @@ const tutorialUrl = (game: Game): string =>
                             <select
                                 id="catalog-players"
                                 v-model.number="playerCount"
-                                class="mt-2 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-4 py-3 outline-none focus:border-[#5200FF]"
+                                class="catalog-premium-control mt-2 min-h-11 w-full rounded-xl px-3 py-2.5"
                             >
                                 <option value="">Cualquier número</option>
                                 <option
@@ -863,7 +863,7 @@ const tutorialUrl = (game: Game): string =>
                             <select
                                 id="catalog-collection"
                                 v-model.number="collectionId"
-                                class="mt-2 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-4 py-3 outline-none focus:border-[#5200FF]"
+                                class="catalog-premium-control mt-2 min-h-11 w-full rounded-xl px-3 py-2.5"
                             >
                                 <option value="">Todas las colecciones</option>
                                 <option
@@ -887,7 +887,7 @@ const tutorialUrl = (game: Game): string =>
                             <select
                                 id="catalog-duration"
                                 v-model.number="durationLimit"
-                                class="mt-2 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-4 py-3 outline-none focus:border-[#5200FF]"
+                                class="catalog-premium-control mt-2 min-h-11 w-full rounded-xl px-3 py-2.5"
                             >
                                 <option value="">Cualquier duración</option>
                                 <option :value="30">Hasta 30 minutos</option>
@@ -909,7 +909,7 @@ const tutorialUrl = (game: Game): string =>
                             <select
                                 id="catalog-difficulty"
                                 v-model="difficulty"
-                                class="mt-2 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-4 py-3 outline-none focus:border-[#5200FF]"
+                                class="catalog-premium-control mt-2 min-h-11 w-full rounded-xl px-3 py-2.5"
                             >
                                 <option value="">Cualquier dificultad</option>
                                 <option value="light">🟢 Ligero (hasta 2)</option>
@@ -929,7 +929,7 @@ const tutorialUrl = (game: Game): string =>
                             <select
                                 id="catalog-game-mode"
                                 v-model="selectedGameMode"
-                                class="mt-2 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-4 py-3 outline-none focus:border-[#5200FF]"
+                                class="catalog-premium-control mt-2 min-h-11 w-full rounded-xl px-3 py-2.5"
                             >
                                 <option value="">Todos los tipos</option>
                                 <option v-for="[mode, label] in gameModeOptions" :key="mode" :value="mode">
@@ -1001,7 +1001,7 @@ const tutorialUrl = (game: Game): string =>
                     <select
                         id="catalog-sort"
                         v-model="sortBy"
-                        class="rounded-xl border border-zinc-200 bg-white px-4 py-2.5 text-sm font-semibold outline-none focus:border-[#5200FF]"
+                        class="catalog-premium-control min-h-11 rounded-xl px-3 py-2.5 text-sm font-semibold"
                     >
                         <option value="name">{{ search.trim() ? 'Relevancia (A–Z)' : 'Nombre (A–Z)' }}</option>
                         <option value="name_desc">Nombre (Z–A)</option>
@@ -1020,7 +1020,7 @@ const tutorialUrl = (game: Game): string =>
                 <article
                     v-for="(game, index) in sortedGames"
                     :key="game.id"
-                    class="group relative flex h-full flex-col overflow-hidden rounded-3xl border border-zinc-200 bg-white shadow-sm transition duration-300 motion-safe:hover:-translate-y-1 hover:border-[#5200FF] hover:shadow-xl motion-reduce:transition-none"
+                    class="catalog-premium-card group relative flex h-full flex-col overflow-hidden rounded-3xl border border-zinc-200 bg-white shadow-sm transition duration-300 motion-safe:hover:-translate-y-1 hover:border-[#5200FF] hover:shadow-xl motion-reduce:transition-none"
                 >
                     <!-- Enlace que permite abrir la ficha pulsando
                          sobre cualquier zona libre de la tarjeta -->
@@ -1035,7 +1035,7 @@ const tutorialUrl = (game: Game): string =>
 
                     <!-- PORTADA DEL JUEGO -->
                     <div
-                        class="relative flex h-40 items-center justify-center overflow-hidden bg-gradient-to-br from-[#f0ebff] via-white to-[#eef2fa] p-4 sm:aspect-square sm:h-auto sm:p-6"
+                        class="catalog-premium-cover relative flex h-40 items-center justify-center overflow-hidden p-4 sm:aspect-square sm:h-auto sm:p-6"
                     >
                         <img
                             v-if="game.image_url && brokenCoverUrls.get(game.id) !== game.image_url"
@@ -1179,7 +1179,7 @@ const tutorialUrl = (game: Game): string =>
 
                             <div
                                 aria-hidden="true"
-                                class="pointer-events-none flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#5200FF] px-3 py-2.5 text-center text-sm font-extrabold text-white shadow-sm transition-all duration-200 group-hover:bg-[#4000cc] group-hover:shadow-lg group-focus-within:ring-2 group-focus-within:ring-[#5200FF] group-focus-within:ring-offset-2 motion-reduce:transition-none"
+                                class="catalog-premium-action pointer-events-none flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#5200FF] px-3 py-2.5 text-center text-sm font-extrabold text-white shadow-sm transition-all duration-200 group-hover:bg-[#4000cc] group-hover:shadow-lg group-focus-within:ring-2 group-focus-within:ring-[#5200FF] group-focus-within:ring-offset-2 motion-reduce:transition-none"
                             >
                                 Ver ficha del juego <span aria-hidden="true">→</span>
                             </div>

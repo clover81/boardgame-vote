@@ -614,3 +614,205 @@ html.dark[data-ui-palette="original"]
 .login-premium .premium-primary:disabled {
     cursor: not-allowed;
 }
+
+
+/* Clover Premium: catalogo compartido. */
+.catalog-premium {
+    background: #f9f7fc;
+}
+
+.catalog-premium .catalog-premium-panel {
+    background: #fff;
+    border: 1px solid #e3dcec;
+    box-shadow: 0 4px 18px rgba(54, 29, 89, .07);
+}
+
+.catalog-premium .catalog-premium-control {
+    color: #21132f;
+    background: #faf8fc;
+    border: 1px solid #9487a3;
+}
+
+.catalog-premium .catalog-premium-control:focus-visible {
+    border-color: #6940bf;
+    outline: 2px solid #6940bf;
+    outline-offset: 2px;
+}
+
+.catalog-premium .catalog-premium-card {
+    border-color: #e3dcec;
+    box-shadow: 0 4px 15px rgba(54, 29, 89, .08);
+}
+
+.catalog-premium .catalog-premium-cover {
+    background: linear-gradient(
+        140deg,
+        #e7ddf8,
+        #fdfbff 55%,
+        #edeaf5
+    );
+    border-bottom: 1px solid #e3dcec;
+}
+
+.catalog-premium .catalog-premium-action {
+    color: #fff;
+    background: linear-gradient(
+        120deg,
+        #38216b,
+        #7040d0
+    );
+}
+
+@media (hover: hover) {
+    .catalog-premium .catalog-premium-card:hover {
+        border-color: #7040d0;
+        box-shadow: 0 12px 28px rgba(54, 29, 89, .15);
+    }
+
+    .catalog-premium .catalog-premium-card:hover
+    .catalog-premium-action {
+        background: #38216b;
+    }
+}
+
+
+/* Clover Premium: fichas publicas. */
+.catalog-detail-premium .catalog-premium-header {
+    background: linear-gradient(
+        110deg,
+        #190c30,
+        #38216b 65%,
+        #4b287f
+    );
+    box-shadow: 0 3px 15px rgba(54, 29, 89, .14);
+}
+
+.catalog-detail-premium .catalog-stats
+.catalog-premium-panel {
+    box-shadow: 0 3px 10px rgba(54, 29, 89, .06);
+}
+
+@media (hover: hover) {
+    .catalog-detail-premium
+    .catalog-premium-action:hover {
+        background: #38216b;
+    }
+}
+
+@media (max-width: 639px) {
+    .catalog-detail-premium
+    .catalog-premium-card .catalog-premium-cover {
+        border-bottom: 0;
+        border-right: 1px solid #e3dcec;
+    }
+}
+
+
+/* Revision final: contraste de controles. */
+.clover-premium {
+    --premium-field-border: #8f819d;
+}
+
+html.dark .clover-premium {
+    --premium-field-border: #8b789d;
+}
+
+html[data-ui-palette="calm-blue"] .clover-premium {
+    --premium-field-border: #708d8a;
+}
+
+html.dark[data-ui-palette="calm-blue"] .clover-premium {
+    --premium-field-border: #74938f;
+}
+
+.clover-premium .premium-control {
+    border-color: var(--premium-field-border);
+}
+
+.clover-premium .premium-control:focus-visible {
+    border-color: var(--premium-focus);
+}
+
+.clover-premium button:disabled:is(
+    .premium-primary,
+    .premium-secondary,
+    .premium-outline
+) {
+    cursor: not-allowed;
+}
+
+.clover-premium button.premium-primary:disabled:hover {
+    background: linear-gradient(
+        120deg,
+        var(--premium-start),
+        var(--premium-end)
+    );
+}
+
+
+/* Revision final: catalogo petroleo. */
+html[data-ui-palette="calm-blue"] .catalog-premium {
+    background: #f6faf9;
+}
+
+html[data-ui-palette="calm-blue"]
+.catalog-premium .catalog-premium-panel,
+html[data-ui-palette="calm-blue"]
+.catalog-premium .catalog-premium-card {
+    border-color: #d6e7e3;
+    box-shadow: 0 4px 15px rgba(16, 70, 77, .08);
+}
+
+html[data-ui-palette="calm-blue"]
+.catalog-premium .catalog-premium-cover {
+    background: linear-gradient(
+        140deg,
+        #d8eee8,
+        #fbfdfc 55%,
+        #e9f1ef
+    );
+    border-color: #d6e7e3;
+}
+
+html[data-ui-palette="calm-blue"]
+.catalog-premium .catalog-premium-control {
+    color: #12373d;
+    background: #f6faf9;
+    border-color: #708d8a;
+}
+
+html[data-ui-palette="calm-blue"]
+.catalog-premium .catalog-premium-control:focus-visible {
+    outline-color: #14656b;
+    border-color: #14656b;
+}
+
+html[data-ui-palette="calm-blue"]
+.catalog-premium .catalog-premium-action {
+    background: linear-gradient(
+        120deg,
+        #10464d,
+        #18756f
+    );
+}
+
+html[data-ui-palette="calm-blue"]
+.catalog-premium header [class~="text-[#CCFF00]"] {
+    color: #f6be78;
+}
+
+@media (hover: hover) {
+    html[data-ui-palette="calm-blue"]
+    .catalog-premium .catalog-premium-card:hover {
+        border-color: #14656b;
+        box-shadow: 0 12px 28px rgba(16, 70, 77, .15);
+    }
+
+    html[data-ui-palette="calm-blue"]
+    .catalog-premium .catalog-premium-card:hover
+    .catalog-premium-action,
+    html[data-ui-palette="calm-blue"]
+    .catalog-premium .catalog-premium-action:hover {
+        background: #10464d;
+    }
+}
