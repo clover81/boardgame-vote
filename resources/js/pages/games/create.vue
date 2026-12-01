@@ -1313,11 +1313,12 @@ const submit = () => {
                     <!-- Nombre -->
 
                     <div>
-                        <label class="mb-2 block font-semibold">
+                        <label for="create-game-name" class="mb-2 block font-semibold">
                             Nombre
                         </label>
 
                         <input
+                            id="create-game-name"
                             v-model="form.name"
                             type="text"
                             class="w-full rounded-xl border px-4 py-3"
@@ -1454,19 +1455,33 @@ const submit = () => {
 
                         <div class="grid grid-cols-2 gap-4">
 
-                            <input
-                                v-model.number="form.min_playtime"
-                                type="number"
-                                placeholder="Mín. minutos"
-                                class="rounded-xl border px-4 py-3"
-                            />
+                            <div class="min-w-0">
+                                <label for="create-game-min-playtime" class="mb-1 block text-sm">
+                                    Mínimo (min)
+                                </label>
+                                <input
+                                    id="create-game-min-playtime"
+                                    v-model.number="form.min_playtime"
+                                    type="number"
+                                    min="1"
+                                    class="w-full rounded-xl border px-4 py-3"
+                                />
+                                <InputError :message="form.errors.min_playtime" />
+                            </div>
 
-                            <input
-                                v-model.number="form.max_playtime"
-                                type="number"
-                                placeholder="Máx. minutos"
-                                class="rounded-xl border px-4 py-3"
-                            />
+                            <div class="min-w-0">
+                                <label for="create-game-max-playtime" class="mb-1 block text-sm">
+                                    Máximo (min)
+                                </label>
+                                <input
+                                    id="create-game-max-playtime"
+                                    v-model.number="form.max_playtime"
+                                    type="number"
+                                    min="1"
+                                    class="w-full rounded-xl border px-4 py-3"
+                                />
+                                <InputError :message="form.errors.max_playtime" />
+                            </div>
 
                         </div>
                     </div>
@@ -1475,11 +1490,12 @@ const submit = () => {
                     <!-- Dificultad -->
 
                     <div>
-                        <label class="mb-2 block font-semibold">
+                        <label for="create-game-complexity" class="mb-2 block font-semibold">
                             Dificultad
                         </label>
 
                         <input
+                            id="create-game-complexity"
                             v-model.number="form.complexity"
                             type="number"
                             min="1"
@@ -1488,6 +1504,7 @@ const submit = () => {
                             class="w-full rounded-xl border px-4 py-3"
                             placeholder="Ej: 2.82"
                         />
+                        <InputError :message="form.errors.complexity" />
                     </div>
 
 

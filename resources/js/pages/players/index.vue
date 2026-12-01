@@ -5,6 +5,7 @@ import MeepleIcon from '@/components/icons/MeepleIcon.vue';
 import PencilSparklesIcon from '@/components/icons/PencilSparklesIcon.vue';
 import PlayingCardsFanIcon from '@/components/icons/PlayingCardsFanIcon.vue';
 import { Head, Link, router } from '@inertiajs/vue3';
+import { ref } from 'vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 
@@ -19,11 +20,23 @@ defineProps<{
     players: Player[];
 }>();
 
+const togglingPlayerId = ref<number | null>(null);
+
 const togglePlayer = (player: Player) => {
+    // Impedir nuevas pulsaciones mientras se procesa el cambio.
+    if (togglingPlayerId.value !== null) return;
+
+    togglingPlayerId.value = player.id;
+
     router.patch(
         `/players/${player.id}/toggle`,
         {},
-        { preserveScroll: true }
+        {
+            preserveScroll: true,
+            onFinish: () => {
+                togglingPlayerId.value = null;
+            },
+        }
     );
 };
 </script>
@@ -108,14 +121,20 @@ const togglePlayer = (player: Player) => {
 
                         <button
                             type="button"
-                            class="min-h-11 rounded-xl border px-4 py-2 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF]"
+                            :disabled="togglingPlayerId !== null"
+                            :aria-busy="togglingPlayerId === player.id"
+                            class="min-h-11 rounded-xl border px-4 py-2 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] disabled:cursor-wait disabled:opacity-60"
                             :class="player.is_active
                                 ? 'border-zinc-300 text-zinc-700 hover:border-amber-300 hover:bg-amber-50 hover:text-amber-800 dark:border-zinc-700 dark:text-zinc-200 dark:hover:border-amber-700 dark:hover:bg-amber-950/40 dark:hover:text-amber-200'
                                 : 'border-violet-200 bg-violet-50 text-[#5200FF] hover:border-violet-400 hover:bg-violet-100 dark:border-violet-800 dark:bg-violet-950/30 dark:text-violet-200 dark:hover:bg-violet-900/40'"
-                            :aria-label="`${player.is_active ? 'Desactivar' : 'Activar'} a ${player.name}`"
+                            :aria-label="togglingPlayerId === player.id
+                                ? `Actualizando a ${player.name}`
+                                : `${player.is_active ? 'Desactivar' : 'Activar'} a ${player.name}`"
                             @click="togglePlayer(player)"
                         >
-                            {{ player.is_active ? 'Desactivar' : 'Activar' }}
+                            {{ togglingPlayerId === player.id
+                                ? 'Actualizando...'
+                                : player.is_active ? 'Desactivar' : 'Activar' }}
                         </button>
                     </div>
                 </article>

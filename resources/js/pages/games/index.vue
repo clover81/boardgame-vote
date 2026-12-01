@@ -60,6 +60,8 @@ const props = defineProps<{
     selected_collection_id:
         number | null;
 
+    selected_played: 'yes' | 'no' | null;
+
     filters: {
         q: string;
         players: number | null;
@@ -83,6 +85,7 @@ const gameMode = ref(props.filters.mode ?? '');
 const sortOrder = ref(props.filters.sort ?? 'name');
 const playerCount = ref<number | ''>(props.filters.players ?? '');
 const selectedCollectionId = ref(props.selected_collection_id);
+const playedFilter = ref<'yes' | 'no' | ''>(props.selected_played ?? '');
 const durationLimit = ref<number | ''>(props.filters.duration ?? '');
 const difficulty = ref<'' | 'light' | 'medium' | 'heavy'>(props.filters.difficulty ?? '');
 const playerOptions = Array.from({ length: 20 }, (_, index) => index + 1);
@@ -109,6 +112,7 @@ onBeforeUnmount(cancelSearchTimer);
 
 const filterQuery = computed(() => ({
     collection_id: selectedCollectionId.value ?? undefined,
+    played: playedFilter.value || undefined,
     q: search.value.trim() || undefined,
     players: Number(playerCount.value) || undefined,
     mode: gameMode.value || undefined,
@@ -177,6 +181,7 @@ const clearFilters = async () => {
     difficulty.value = '';
     playerCount.value = '';
     selectedCollectionId.value = null;
+    playedFilter.value = '';
     showMobileFilters.value = false;
     applyFilters();
     await nextTick();
@@ -188,7 +193,8 @@ const advancedFilterCount = computed(() =>
     Number(gameMode.value !== '') +
     Number(durationLimit.value !== '') +
     Number(difficulty.value !== '') +
-    Number(selectedCollectionId.value !== null)
+    Number(selectedCollectionId.value !== null) +
+    Number(playedFilter.value !== '')
 );
 
 const hasActiveFilters = computed(() =>
@@ -223,7 +229,7 @@ const sortLabels: Record<string, string> = {
     most_played: 'Más jugados',
 };
 
-type FilterKey = 'search' | 'players' | 'collection' | 'duration' | 'difficulty' | 'mode' | 'sort';
+type FilterKey = 'search' | 'players' | 'collection' | 'duration' | 'difficulty' | 'mode' | 'sort' | 'played';
 type FilterChip = { key: FilterKey; label: string };
 
 const activeFilterChips = computed<FilterChip[]>(() => {
@@ -239,6 +245,14 @@ const activeFilterChips = computed<FilterChip[]>(() => {
     if (selectedCollectionId.value !== null) {
         const collection = props.collections.find(c => c.id === Number(selectedCollectionId.value));
         chips.push({ key: 'collection', label: `Colección: ${collection?.name ?? 'Seleccionada'}` });
+    }
+    if (playedFilter.value !== '') {
+        chips.push({
+            key: 'played',
+            label: playedFilter.value === 'yes'
+                ? 'Con partidas registradas'
+                : 'Sin partidas registradas',
+        });
     }
     if (durationLimit.value !== '') {
         const durationLabels: Record<number, string> = {
@@ -272,6 +286,7 @@ const removeFilter = async (key: FilterKey, event: MouseEvent) => {
         case 'difficulty': difficulty.value = ''; break;
         case 'mode': gameMode.value = ''; break;
         case 'sort': sortOrder.value = 'name'; break;
+        case 'played': playedFilter.value = ''; break;
     }
     applyFilters();
 
@@ -365,6 +380,21 @@ const formatDate = (date: string | null): string => {
                         <span aria-hidden="true">{{ showMobileFilters ? ' −' : ' +' }}</span>
                     </button>
                     <div id="game-advanced-filters" :class="showMobileFilters ? 'contents' : 'hidden @min-[40rem]/games:contents'">
+                        <div class="min-w-0">
+                            <label for="game-played-filter" class="text-sm font-bold">
+                                Partidas registradas
+                            </label>
+                            <select
+                                id="game-played-filter"
+                                v-model="playedFilter"
+                                @change="applyFilters"
+                                class="mt-1.5 w-full rounded-xl border border-zinc-300 bg-zinc-50 px-4 py-2.5 text-zinc-900 outline-none focus:border-[#5200FF] dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
+                            >
+                                <option value="">Todos los juegos</option>
+                                <option value="yes">Ya jugados</option>
+                                <option value="no">Sin partidas registradas</option>
+                            </select>
+                        </div>
                         <div class="min-w-0">
                             <label for="game-player-count" class="text-sm font-bold">Jugadores ideales</label>
                             <select id="game-player-count" v-model.number="playerCount" @change="applyFilters" class="mt-1.5 w-full rounded-xl border border-zinc-300 bg-zinc-50 px-4 py-2.5 text-zinc-900 outline-none focus:border-[#5200FF] dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100">

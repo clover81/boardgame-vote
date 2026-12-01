@@ -641,6 +641,12 @@ class GameController extends Controller
         }
 
         $gameMode = $request->query('mode', '');
+
+        // Filtrar por partidas propias, no por las de otros usuarios.
+        $playedFilter = $request->query('played');
+        if (! in_array($playedFilter, ['yes', 'no'], true)) {
+            $playedFilter = null;
+        }
         $requestedSort = $request->query('sort', 'name');
         $allowedSorts = ['name', 'name_desc', 'recent', 'most_played'];
         $sort = is_string($requestedSort) && in_array($requestedSort, $allowedSorts, true)
@@ -688,6 +694,12 @@ class GameController extends Controller
             ->where('is_active', true)
             ->whereHas('collections', fn ($query) => $query
                 ->where('game_collections.created_by', $userId))
+            ->when($playedFilter === 'yes', fn ($query) => $query
+                ->whereHas('plays', fn ($plays) => $plays
+                    ->where('created_by', $userId)))
+            ->when($playedFilter === 'no', fn ($query) => $query
+                ->whereDoesntHave('plays', fn ($plays) => $plays
+                    ->where('created_by', $userId)))
             ->when($collectionId, fn ($query, $collectionId) => $query
                 ->whereHas('collections', fn ($collectionQuery) => $collectionQuery
                     ->where('game_collections.id', $collectionId)
@@ -849,6 +861,7 @@ class GameController extends Controller
                 ])
                 ->values(),
             'selected_collection_id' => $collectionId,
+            'selected_played' => $playedFilter,
             'filters' => [
                 'q' => $search,
                 'players' => $playerCount,
@@ -1535,7 +1548,7 @@ class GameController extends Controller
         $back = $request->query('back');
         if (is_string($back) && str_starts_with($back, '/games?')) {
             parse_str(substr($back, strlen('/games?')), $query);
-            foreach (['collection_id', 'q', 'players', 'mode', 'duration', 'difficulty', 'sort'] as $key) {
+            foreach (['collection_id', 'q', 'players', 'mode', 'duration', 'difficulty', 'sort', 'played'] as $key) {
                 if (isset($query[$key]) && is_string($query[$key])) {
                     $filters[$key] = $query[$key];
                 }

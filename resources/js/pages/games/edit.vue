@@ -529,11 +529,12 @@ const confirmDeleteGame = () => {
                     class="min-w-0 space-y-6 disabled:opacity-60"
                 >
                 <div>
-                    <label class="mb-2 block font-semibold">
+                    <label for="edit-game-name" class="mb-2 block font-semibold">
                         Nombre
                     </label>
 
                     <input
+                        id="edit-game-name"
                         v-model="form.name"
                         type="text"
                         class="w-full rounded-xl border px-4 py-3"
@@ -549,29 +550,33 @@ const confirmDeleteGame = () => {
 
                     <div class="grid grid-cols-2 gap-4">
                         <div>
-                            <label class="mb-1 block text-sm">
+                            <label for="edit-game-min-players" class="mb-1 block text-sm">
                                 Mínimo
                             </label>
 
                             <input
+                                id="edit-game-min-players"
                                 v-model.number="form.min_players"
                                 type="number"
                                 min="1"
                                 class="w-full rounded-xl border px-4 py-3"
                             />
+                            <InputError :message="form.errors.min_players" />
                         </div>
 
                         <div>
-                            <label class="mb-1 block text-sm">
+                            <label for="edit-game-max-players" class="mb-1 block text-sm">
                                 Máximo
                             </label>
 
                             <input
+                                id="edit-game-max-players"
                                 v-model.number="form.max_players"
                                 type="number"
                                 min="1"
                                 class="w-full rounded-xl border px-4 py-3"
                             />
+                            <InputError :message="form.errors.max_players" />
                         </div>
                     </div>
                 </div>
@@ -624,28 +629,43 @@ const confirmDeleteGame = () => {
                     </h2>
 
                     <div class="grid grid-cols-2 gap-4">
-                        <input
-                            v-model.number="form.min_playtime"
-                            type="number"
-                            placeholder="Mín. minutos"
-                            class="rounded-xl border px-4 py-3"
-                        />
+                        <div class="min-w-0">
+                            <label for="edit-game-min-playtime" class="mb-1 block text-sm">
+                                Mínimo (min)
+                            </label>
+                            <input
+                                id="edit-game-min-playtime"
+                                v-model.number="form.min_playtime"
+                                type="number"
+                                min="1"
+                                class="w-full rounded-xl border px-4 py-3"
+                            />
+                            <InputError :message="form.errors.min_playtime" />
+                        </div>
 
-                        <input
-                            v-model.number="form.max_playtime"
-                            type="number"
-                            placeholder="Máx. minutos"
-                            class="rounded-xl border px-4 py-3"
-                        />
+                        <div class="min-w-0">
+                            <label for="edit-game-max-playtime" class="mb-1 block text-sm">
+                                Máximo (min)
+                            </label>
+                            <input
+                                id="edit-game-max-playtime"
+                                v-model.number="form.max_playtime"
+                                type="number"
+                                min="1"
+                                class="w-full rounded-xl border px-4 py-3"
+                            />
+                            <InputError :message="form.errors.max_playtime" />
+                        </div>
                     </div>
                 </div>
 
                 <div>
-                    <label class="mb-2 block font-semibold">
+                    <label for="edit-game-complexity" class="mb-2 block font-semibold">
                         Dificultad
                     </label>
 
                     <input
+                        id="edit-game-complexity"
                         v-model.number="form.complexity"
                         type="number"
                         min="1"
@@ -653,6 +673,7 @@ const confirmDeleteGame = () => {
                         step="0.01"
                         class="w-full rounded-xl border px-4 py-3"
                     />
+                    <InputError :message="form.errors.complexity" />
                 </div>
 
                 <fieldset>

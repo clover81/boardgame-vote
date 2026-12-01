@@ -45,8 +45,8 @@ const formatDate = (date: string | null): string => {
 const counters = [
     { key: 'games_count', label: 'Juegos activos en colección', href: '/games' },
     { key: 'total_plays', label: 'Partidas registradas', href: '/plays' },
-    { key: 'games_with_plays', label: 'Juegos con partidas', href: '/games' },
-    { key: 'games_without_plays', label: 'Juegos sin partidas registradas', href: '/games' },
+    { key: 'games_with_plays', label: 'Juegos con partidas', href: '/games?played=yes' },
+    { key: 'games_without_plays', label: 'Juegos sin partidas registradas', href: '/games?played=no' },
 ] as const;
 </script>
 

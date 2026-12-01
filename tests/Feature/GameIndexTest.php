@@ -589,3 +589,57 @@ test('empty mode lists respect legacy classifications in solo and unclassified f
             ->has('games', 1)
             ->where('games.0.id', $this->heat->id));
 });
+
+
+test('the played filter only considers the current users plays', function () {
+    Play::create([
+        'created_by' => $this->user->id,
+        'game_id' => $this->castle->id,
+        'played_at' => '2026-11-20',
+    ]);
+
+    // Una partida ajena no debe hacer que Heat figure como jugado.
+    Play::create([
+        'created_by' => $this->otherUser->id,
+        'game_id' => $this->heat->id,
+        'played_at' => '2026-11-21',
+    ]);
+
+    $this->actingAs($this->user);
+
+    $this->get(route('games.index', ['played' => 'yes']))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('selected_played', 'yes')
+            ->has('games', 1)
+            ->where('games.0.id', $this->castle->id)
+        );
+
+    $this->get(route('games.index', ['played' => 'no']))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('selected_played', 'no')
+            ->has('games', 2)
+            ->where('games.0.id', $this->heat->id)
+            ->where('games.1.id', $this->sky->id)
+        );
+
+    // Los filtros también pueden combinarse.
+    $this->get(route('games.index', [
+        'played' => 'no',
+        'collection_id' => $this->secondCollection->id,
+    ]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('games', 1)
+            ->where('games.0.id', $this->heat->id)
+        );
+
+    // Un filtro desconocido no modifica el catálogo privado.
+    $this->get(route('games.index', ['played' => 'invalid']))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('selected_played', null)
+            ->has('games', 3)
+        );
+});
