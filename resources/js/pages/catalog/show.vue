@@ -523,6 +523,7 @@ const tutorialUrl = (game: Game): string =>
                                 @error="markExpansionAsBroken(expansion.id)"
                                 :alt="`Portada de ${expansion.name}`"
                                 loading="lazy"
+                                decoding="async"
                                 class="max-h-44 w-full object-contain drop-shadow-xl transition-transform duration-500 motion-safe:group-hover:scale-105 motion-reduce:transition-none motion-reduce:transform-none sm:h-full sm:max-h-none"
                             />
 

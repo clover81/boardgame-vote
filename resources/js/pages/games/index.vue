@@ -91,11 +91,11 @@ const durationLimit = ref<number | ''>(props.filters.duration ?? '');
 const difficulty = ref<'' | 'light' | 'medium' | 'heavy'>(props.filters.difficulty ?? '');
 const playerOptions = Array.from({ length: 20 }, (_, index) => index + 1);
 
-const brokenCoverIds = ref<number[]>([]);
+const brokenCoverUrls = ref(new Map<number, string>());
 
-const markCoverAsBroken = (gameId: number) => {
-    if (!brokenCoverIds.value.includes(gameId)) {
-        brokenCoverIds.value.push(gameId);
+const markCoverAsBroken = (game: Game) => {
+    if (game.image_url) {
+        brokenCoverUrls.value.set(game.id, game.image_url);
     }
 };
 
@@ -525,7 +525,7 @@ const formatDate = (date: string | null): string => {
                 class="grid gap-5 scroll-mt-4 @min-[32rem]/games:grid-cols-2 @min-[50rem]/games:grid-cols-3"
             >
                 <article
-                    v-for="game in games"
+                    v-for="(game, index) in games"
                     :key="game.id"
                     class="group flex h-full flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm transition duration-200 motion-safe:hover:-translate-y-0.5 hover:border-violet-300 hover:shadow-md focus-within:ring-2 focus-within:ring-[#5200FF]/20 dark:border-zinc-800 dark:bg-zinc-950 dark:hover:border-violet-700"
                 >
@@ -541,12 +541,14 @@ const formatDate = (date: string | null): string => {
                             class="aspect-[5/4] overflow-hidden bg-zinc-100 dark:bg-zinc-900"
                         >
                             <img
-                                v-if="game.image_url && !brokenCoverIds.includes(game.id)"
+                                v-if="game.image_url && brokenCoverUrls.get(game.id) !== game.image_url"
                                 :src="game.image_url"
-                                @error="markCoverAsBroken(game.id)"
+                                @error="markCoverAsBroken(game)"
                                 :alt="game.name"
                                 class="h-full w-full object-contain p-2"
-                                loading="lazy"
+                                :loading="index === 0 ? 'eager' : 'lazy'"
+                                :fetchpriority="index === 0 ? 'high' : 'auto'"
+                                decoding="async"
                             />
 
                             <div

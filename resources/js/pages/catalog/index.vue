@@ -49,11 +49,11 @@ const difficulty = ref<'' | 'light' | 'medium' | 'heavy'>('');
 const selectedGameMode = ref('');
 const showAdvancedFilters = ref(false);
 
-const brokenCoverIds = ref<number[]>([]);
+const brokenCoverUrls = ref(new Map<number, string>());
 
-const markCoverAsBroken = (gameId: number) => {
-    if (!brokenCoverIds.value.includes(gameId)) {
-        brokenCoverIds.value.push(gameId);
+const markCoverAsBroken = (game: Game) => {
+    if (game.image_url) {
+        brokenCoverUrls.value.set(game.id, game.image_url);
     }
 };
 
@@ -473,6 +473,8 @@ onBeforeUnmount(() => {
     if (catalogUrlTimer !== null) clearTimeout(catalogUrlTimer);
 });
 
+const catalogNameCollator = new Intl.Collator('es');
+
 const sortedGames = computed(() => {
     const terms = searchTerms.value;
     const searchPrefix = terms.join(' ');
@@ -526,7 +528,7 @@ const sortedGames = computed(() => {
 
         switch (sortBy.value) {
             case 'name_desc':
-                result = b.name.localeCompare(a.name, 'es');
+                result = catalogNameCollator.compare(b.name, a.name);
                 break;
 
             case 'duration_asc':
@@ -555,7 +557,7 @@ const sortedGames = computed(() => {
         }
 
         // En caso de empate, ordenar por nombre.
-        return result || a.name.localeCompare(b.name, 'es');
+        return result || catalogNameCollator.compare(a.name, b.name);
     });
 });
 
@@ -1036,12 +1038,13 @@ const tutorialUrl = (game: Game): string =>
                         class="relative flex h-40 items-center justify-center overflow-hidden bg-gradient-to-br from-[#f0ebff] via-white to-[#eef2fa] p-4 sm:aspect-square sm:h-auto sm:p-6"
                     >
                         <img
-                            v-if="game.image_url && !brokenCoverIds.includes(game.id)"
+                            v-if="game.image_url && brokenCoverUrls.get(game.id) !== game.image_url"
                             :src="game.image_url"
-                            @error="markCoverAsBroken(game.id)"
+                            @error="markCoverAsBroken(game)"
                             :alt="`Portada de ${game.name}`"
                             :loading="index === 0 ? 'eager' : 'lazy'"
                             :fetchpriority="index === 0 ? 'high' : 'auto'"
+                            decoding="async"
                             class="h-full w-full object-contain drop-shadow-xl transition-transform duration-500 motion-safe:group-hover:scale-105 motion-reduce:transition-none"
                         />
 
