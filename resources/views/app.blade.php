@@ -147,7 +147,7 @@
             <meta name="description" content="Confirma tu asistencia a una partida de juegos.">
             <meta property="og:type" content="website">
             <meta property="og:site_name" content="Juegos de mesa · Clover">
-            <meta property="og:title" content="🎲 ¡Nos vemos en la mesa! · Clover">
+            <meta property="og:title" content="🎲 ¿Te apuntas a la partida? · Clover">
             <meta property="og:description" content="Confirma si vienes a jugar, si te quedas a cenar y cuéntanos tus planes.">
             <meta property="og:image" content="{{ asset('images/catalog-shelf-comic.webp') }}">
         @endif

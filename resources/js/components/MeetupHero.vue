@@ -26,7 +26,7 @@ defineProps<{
             <img
                 src="/images/catalog-shelf-comic.webp"
                 alt=""
-                class="absolute inset-0 h-full w-full object-cover object-center"
+                class="absolute inset-0 h-full w-full object-cover object-center brightness-110 saturate-[1.15]"
                 decoding="async"
             />
         </div>
@@ -35,7 +35,7 @@ defineProps<{
 
 <style scoped>
 .meetup-hero {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 30%);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 42%);
     background: var(--premium-start);
     color: #fff;
 }
@@ -47,13 +47,13 @@ defineProps<{
 .meetup-hero-art::after {
     position: absolute;
     inset: 0;
-    background: linear-gradient(90deg, var(--premium-start), transparent 70%);
+    background: linear-gradient(90deg, var(--premium-start), transparent 48%);
     content: '';
 }
 
 @media (min-width: 640px) {
     .meetup-hero {
-        grid-template-columns: minmax(0, 1fr) minmax(0, 38%);
+        grid-template-columns: minmax(0, 1fr) minmax(0, 52%);
     }
 }
 </style>

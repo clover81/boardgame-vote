@@ -113,16 +113,34 @@ const refreshAttendance = () => {
 const whatsappUrl = computed(() => {
     if (!props.meetup.public_url) return '';
 
+    const meetup = props.meetup;
+
+    const schedule = [
+        `\u2600\uFE0F Primera partida: ${timeLabel(meetup.first_game_time)}`,
+    ];
+
+    if (meetup.has_second_game) {
+        schedule.push(
+            `\u{1F319} Segunda partida: ${timeLabel(meetup.second_game_time)}`
+        );
+    }
+
+    if (meetup.has_dinner) {
+        schedule.push(
+            `\u{1F374} Cena: ${timeLabel(meetup.dinner_time)}`
+        );
+    }
+
     const message = [
-        '🎲 ¡Nos vemos en la mesa!',
+        '\u{1F3B2} *\u00BFTe apuntas a la partida?*',
         '',
-        props.meetup.name,
-        dateLabel.value,
+        `*${meetup.name}*`,
+        `\u{1F4C5} ${dateLabel.value}`,
         '',
-        props.meetup.has_dinner
-            ? 'Confirma si vienes a jugar y si te quedas a cenar:'
-            : 'Confirma si vienes a jugar:',
-        props.meetup.public_url,
+        ...schedule,
+        '',
+        'Confirma tu asistencia aquí:',
+        meetup.public_url,
     ].join('\n');
 
     return 'https://wa.me/?text=' + encodeURIComponent(message);

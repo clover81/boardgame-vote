@@ -240,9 +240,16 @@ const copyPersonalLink = async () => {
                     src="/images/catalog-shelf-comic.webp"
                     alt=""
                     aria-hidden="true"
-                    class="absolute inset-0 -z-10 h-full w-full object-cover"
+                    class="pointer-events-none absolute inset-0 -z-10 h-full w-full object-cover object-[center_40%] brightness-110 saturate-[1.15]"
                 />
-                <div class="absolute inset-0 -z-10 bg-gradient-to-r from-[#211333]/95 to-[#38216b]/80" />
+                <div
+                    aria-hidden="true"
+                    class="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-t from-[#170927]/95 via-[#210d3b]/45 to-[#170927]/10 sm:from-[#24083e]/75 sm:via-[#210d3b]/10 sm:to-transparent"
+                />
+                <div
+                    aria-hidden="true"
+                    class="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-r from-[#170927]/65 via-[#250940]/15 to-transparent sm:from-[#170927]/90 sm:via-[#250940]/35 sm:to-[#19072b]/5"
+                />
 
                 <div class="p-5 sm:p-8">
                     <div class="flex items-center gap-3">
@@ -256,7 +263,7 @@ const copyPersonalLink = async () => {
                     </div>
 
                     <p class="mt-6 text-sm font-bold text-[#CCFF00]">
-                        ¡Nos vemos en la mesa!
+                        ¿Te apuntas a la partida?
                     </p>
 
                     <h1 class="mt-2 wrap-anywhere text-3xl font-black tracking-tight sm:text-4xl">
