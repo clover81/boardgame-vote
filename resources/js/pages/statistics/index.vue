@@ -111,7 +111,7 @@ const counters = [
                             </div>
                             <div class="shrink-0 text-right">
                                 <p class="premium-heading text-xl font-black tabular-nums">{{ game.times_played }}</p>
-                                <p class="text-xs text-zinc-500">{{ game.times_played === 1 ? 'partida' : 'partidas' }}</p>
+                                <p class="premium-metadata text-xs">{{ game.times_played === 1 ? 'partida' : 'partidas' }}</p>
                             </div>
                         </li>
                     </ol>

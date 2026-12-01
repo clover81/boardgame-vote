@@ -13,6 +13,7 @@ import {
     Head,
     Link,
     router,
+    usePage,
 } from '@inertiajs/vue3';
 
 import AppLayout from '@/layouts/AppLayout.vue';
@@ -79,6 +80,17 @@ const props = withDefaults(defineProps<{
     collections: () => [],
     filters: () => ({ collection_id: null, status: '', search: '' }),
 });
+
+const page = usePage();
+
+const pollPositionContext = computed(() =>
+    JSON.stringify({
+        user: page.props.auth.user?.id,
+        search: props.filters.search,
+        collection: props.filters.collection_id,
+        status: props.filters.status,
+    }),
+);
 
 type StatusFilter = 'all' | PollStatus;
 
@@ -813,7 +825,7 @@ const confirmPollDeletion = () => {
                 </DialogContent>
             </Dialog>
 
-            <ScrollToTopProgress compact-on-mobile />
+            <ScrollToTopProgress :position-context="pollPositionContext" compact-on-mobile />
         </div>
     </AppLayout>
 </template>

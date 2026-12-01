@@ -104,7 +104,6 @@ const heroImage = '/images/login-estanteria-estilo-catalogo.webp';
                                 name="email"
                                 required
                                 v-focus
-                                :tabindex="1"
                                 autocomplete="email"
                                 placeholder="tu@email.com"
                                 class="premium-control h-12 rounded-xl px-4 text-base"
@@ -115,7 +114,7 @@ const heroImage = '/images/login-estanteria-estilo-catalogo.webp';
                         <div class="grid gap-2">
                             <div class="flex items-center justify-between gap-3">
                                 <Label for="password" class="font-semibold">Contraseña</Label>
-                                <a v-if="canResetPassword" :href="request().url" :tabindex="5" class="text-xs font-bold text-[#5200FF] underline-offset-4 hover:underline focus-visible:underline dark:text-[#CCFF00]">
+                                <a v-if="canResetPassword" :href="request().url" class="text-xs font-bold text-[#5200FF] underline-offset-4 hover:underline focus-visible:underline dark:text-[#CCFF00]">
                                     ¿Has olvidado tu contraseña?
                                 </a>
                             </div>
@@ -123,7 +122,6 @@ const heroImage = '/images/login-estanteria-estilo-catalogo.webp';
                                 id="password"
                                 name="password"
                                 required
-                                :tabindex="2"
                                 autocomplete="current-password"
                                 placeholder="Introduce tu contraseña"
                                 class="premium-control h-12 rounded-xl px-4 text-base"
@@ -132,11 +130,11 @@ const heroImage = '/images/login-estanteria-estilo-catalogo.webp';
                         </div>
 
                         <Label for="remember" class="flex cursor-pointer items-center gap-3 text-sm text-zinc-600 dark:text-zinc-300">
-                            <Checkbox id="remember" name="remember" :tabindex="3" class="border-zinc-300 data-[state=checked]:border-[#5200FF] data-[state=checked]:bg-[#5200FF] dark:border-zinc-600" />
+                            <Checkbox id="remember" name="remember" class="border-zinc-300 data-[state=checked]:border-[#5200FF] data-[state=checked]:bg-[#5200FF] dark:border-zinc-600" />
                             <span>Recordarme</span>
                         </Label>
 
-                        <Button type="submit" :tabindex="4" :disabled="processing" data-test="login-button" class="premium-primary mt-2 h-12 w-full rounded-xl text-sm font-extrabold disabled:cursor-not-allowed disabled:opacity-50">
+                        <Button type="submit" :disabled="processing" data-test="login-button" class="premium-primary mt-2 h-12 w-full rounded-xl text-sm font-extrabold disabled:cursor-not-allowed disabled:opacity-50">
                             <Spinner v-if="processing" />
                             Iniciar sesión
                         </Button>
