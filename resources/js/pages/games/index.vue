@@ -13,6 +13,7 @@ import {
 import AppLayout from '@/layouts/AppLayout.vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 import RollingDicesIcon from '@/components/icons/RollingDicesIcon.vue';
+import { formatCatalogPlaytime } from '@/lib/catalog-playtime';
 
 interface Collection {
     id: number;
@@ -334,7 +335,7 @@ const formatDate = (date: string | null): string => {
 
     <AppLayout>
         <div
-            class="@container/games mx-auto w-full max-w-7xl px-4 py-6 sm:px-6"
+            class="games-premium @container/games mx-auto w-full max-w-7xl px-4 py-4 sm:px-6 sm:py-6"
         >
             <!-- ================================================== -->
             <!-- CABECERA                                           -->
@@ -348,25 +349,25 @@ const formatDate = (date: string | null): string => {
                 <span aria-hidden="true" class="mr-1.5">←</span> Volver a colecciones
             </Link>
 
-            <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                <h1 ref="gamesHeading" tabindex="-1" class="text-2xl font-bold text-zinc-900 dark:text-zinc-100 sm:text-3xl">
+            <div class="flex flex-col gap-3 @min-[40rem]/games:flex-row @min-[40rem]/games:items-center @min-[40rem]/games:justify-between">
+                <h1 ref="gamesHeading" tabindex="-1" class="premium-heading text-2xl font-black tracking-tight sm:text-3xl">
                     Mis juegos
                 </h1>
 
-                <div class="flex flex-wrap gap-2">
+                <div class="grid grid-cols-2 gap-2 @min-[40rem]/games:flex @min-[40rem]/games:flex-wrap">
                     <Link
                         :href="`/polls/create?back=${encodeURIComponent(gamesReturnUrl)}`"
                         @start="cancelSearchTimer"
-                        class="clover-secondary inline-flex min-h-12 items-center justify-center gap-2.5 rounded-xl border border-[#5200FF]/35 bg-[#5200FF]/5 px-4 py-2 font-bold text-[#5200FF] shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-[#5200FF] hover:bg-[#5200FF]/10 hover:shadow-[0_8px_22px_rgba(82,0,255,0.16)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] motion-reduce:transform-none dark:border-[#CCFF00]/45 dark:bg-[#5200FF]/10 dark:text-[#CCFF00] dark:hover:bg-[#5200FF]/20"
+                        class="premium-secondary inline-flex min-h-11 min-w-0 items-center justify-center gap-2 rounded-xl px-2.5 py-2 text-center text-sm font-bold sm:min-h-12 sm:px-4 sm:text-base"
                     >
-                        <RollingDicesIcon class="clover-secondary-icon size-7 shrink-0 text-[#5200FF] dark:text-[#CCFF00]" aria-hidden="true" />
+                        <RollingDicesIcon class="size-5 shrink-0 sm:size-7" aria-hidden="true" />
                         <span>Nueva votación</span>
                     </Link>
 
                     <Link
                         :href="`/games/create?back=${encodeURIComponent(gamesReturnUrl)}${selectedCollectionId === null ? '' : `&collection_id=${selectedCollectionId}`}`"
                         @start="cancelSearchTimer"
-                        class="clover-primary inline-flex min-h-12 items-center justify-center rounded-xl bg-[#5200FF] px-5 py-2.5 font-bold text-white transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF]"
+                        class="premium-primary inline-flex min-h-11 min-w-0 items-center justify-center rounded-xl px-2.5 py-2 text-center text-sm font-bold sm:min-h-12 sm:px-5 sm:text-base"
                     >
                         + Añadir juego
                     </Link>
@@ -378,19 +379,19 @@ const formatDate = (date: string | null): string => {
             <!-- ================================================== -->
 
             <form
-                class="mt-5 rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-950 sm:mt-5 sm:p-5"
+                class="premium-panel mt-4 rounded-2xl p-3.5 sm:mt-5 sm:p-5"
                 :class="activeFilterChips.length ? 'mb-3' : 'mb-6'"
                 @submit.prevent="applyFilters"
             >
-                <div class="grid gap-x-4 gap-y-3 @min-[40rem]/games:grid-cols-2 @min-[50rem]/games:grid-cols-3">
+                <div class="grid gap-x-4 gap-y-2.5 @min-[40rem]/games:grid-cols-2 @min-[50rem]/games:grid-cols-3">
                     <div class="min-w-0">
                         <label for="game-search" class="text-sm font-bold">Buscar juego</label>
                         <input id="game-search" v-model="search" type="search"
                             @input="scheduleSearch"
                             placeholder="Busca por nombre o temática..."
-                            class="mt-1.5 w-full rounded-xl border border-zinc-300 bg-zinc-50 px-4 py-2.5 text-zinc-900 outline-none focus:border-[#5200FF] dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100" />
+                            class="premium-control mt-1.5 min-h-11 w-full rounded-xl px-3 py-2.5" />
                     </div>
-                    <button type="button" class="rounded-xl border border-zinc-300 px-4 py-2.5 text-sm font-bold @min-[40rem]/games:hidden dark:border-zinc-700"
+                    <button type="button" class="premium-secondary min-h-11 rounded-xl px-4 py-2 text-sm font-bold @min-[40rem]/games:hidden"
                         :aria-expanded="showMobileFilters" aria-controls="game-advanced-filters"
                         @click="showMobileFilters = !showMobileFilters">
                         Filtros <span v-if="advancedFilterCount">({{ advancedFilterCount }})</span>
@@ -405,7 +406,7 @@ const formatDate = (date: string | null): string => {
                                 id="game-played-filter"
                                 v-model="playedFilter"
                                 @change="applyFilters"
-                                class="mt-1.5 w-full rounded-xl border border-zinc-300 bg-zinc-50 px-4 py-2.5 text-zinc-900 outline-none focus:border-[#5200FF] dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
+                                class="premium-control mt-1.5 min-h-11 w-full rounded-xl px-3 py-2.5"
                             >
                                 <option value="">Todos los juegos</option>
                                 <option value="yes">Ya jugados</option>
@@ -414,7 +415,7 @@ const formatDate = (date: string | null): string => {
                         </div>
                         <div class="min-w-0">
                             <label for="game-player-count" class="text-sm font-bold">Jugadores ideales</label>
-                            <select id="game-player-count" v-model.number="playerCount" @change="applyFilters" class="mt-1.5 w-full rounded-xl border border-zinc-300 bg-zinc-50 px-4 py-2.5 text-zinc-900 outline-none focus:border-[#5200FF] dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100">
+                            <select id="game-player-count" v-model.number="playerCount" @change="applyFilters" class="premium-control mt-1.5 min-h-11 w-full rounded-xl px-3 py-2.5">
                                 <option value="">Cualquier número</option>
                                 <option v-for="number in playerOptions" :key="number" :value="number">
                                     {{ number }} {{ number === 1 ? 'jugador' : 'jugadores' }}
@@ -424,14 +425,14 @@ const formatDate = (date: string | null): string => {
                         </div>
                         <div class="min-w-0">
                             <label for="games-collection" class="text-sm font-bold">Colección</label>
-                            <select id="games-collection" v-model="selectedCollectionId" @change="applyFilters" class="mt-1.5 w-full rounded-xl border border-zinc-300 bg-zinc-50 px-4 py-2.5 text-zinc-900 outline-none focus:border-[#5200FF] dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100">
+                            <select id="games-collection" v-model="selectedCollectionId" @change="applyFilters" class="premium-control mt-1.5 min-h-11 w-full rounded-xl px-3 py-2.5">
                                 <option :value="null">Todas las colecciones</option>
                                 <option v-for="collection in collections" :key="collection.id" :value="collection.id">{{ collection.name }}</option>
                             </select>
                         </div>
                         <div class="min-w-0">
                             <label for="games-duration" class="text-sm font-bold">Tiempo disponible</label>
-                            <select id="games-duration" v-model.number="durationLimit" @change="applyFilters" class="mt-1.5 w-full rounded-xl border border-zinc-300 bg-zinc-50 px-4 py-2.5 text-zinc-900 outline-none focus:border-[#5200FF] dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100">
+                            <select id="games-duration" v-model.number="durationLimit" @change="applyFilters" class="premium-control mt-1.5 min-h-11 w-full rounded-xl px-3 py-2.5">
                                 <option value="">Cualquier duración</option>
                                 <option :value="30">Hasta 30 minutos</option>
                                 <option :value="60">Hasta 1 hora</option>
@@ -442,7 +443,7 @@ const formatDate = (date: string | null): string => {
                         </div>
                         <div class="min-w-0">
                             <label for="games-difficulty" class="text-sm font-bold">Dificultad</label>
-                            <select id="games-difficulty" v-model="difficulty" @change="applyFilters" class="mt-1.5 w-full rounded-xl border border-zinc-300 bg-zinc-50 px-4 py-2.5 text-zinc-900 outline-none focus:border-[#5200FF] dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100">
+                            <select id="games-difficulty" v-model="difficulty" @change="applyFilters" class="premium-control mt-1.5 min-h-11 w-full rounded-xl px-3 py-2.5">
                                 <option value="">Cualquier dificultad</option>
                                 <option value="light">Ligero (hasta 2)</option>
                                 <option value="medium">Medio (más de 2 a 3)</option>
@@ -451,7 +452,7 @@ const formatDate = (date: string | null): string => {
                         </div>
                         <div class="min-w-0">
                             <label for="game-mode-filter" class="text-sm font-bold">Tipo de juego</label>
-                            <select id="game-mode-filter" v-model="gameMode" @change="applyFilters" class="mt-1.5 w-full rounded-xl border border-zinc-300 bg-zinc-50 px-4 py-2.5 text-zinc-900 outline-none focus:border-[#5200FF] dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100">
+                            <select id="game-mode-filter" v-model="gameMode" @change="applyFilters" class="premium-control mt-1.5 min-h-11 w-full rounded-xl px-3 py-2.5">
                                 <option value="">Todos los tipos</option>
                                 <option value="competitive">Competitivo</option>
                                 <option value="cooperative">Cooperativo</option>
@@ -466,7 +467,7 @@ const formatDate = (date: string | null): string => {
                 <button
                     v-if="showMobileFilters"
                     type="button"
-                    class="mt-4 flex min-h-11 w-full items-center justify-center rounded-xl bg-[#5200FF] px-4 py-3 text-sm font-bold text-white transition hover:bg-[#4000cc] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] @min-[40rem]/games:hidden"
+                    class="premium-primary mt-3 flex min-h-11 w-full items-center justify-center rounded-xl px-4 py-2.5 text-sm font-bold @min-[40rem]/games:hidden"
                     @click="revealGames"
                 >
                     Ver {{ games.length }}
@@ -474,7 +475,7 @@ const formatDate = (date: string | null): string => {
                     <span aria-hidden="true">↓</span>
                 </button>
 
-                <div class="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-zinc-200 pt-3 dark:border-zinc-800">
+                <div class="premium-divider mt-3 flex flex-wrap items-center justify-between gap-2 border-t pt-3">
                     <div class="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
                         <p class="text-sm text-zinc-500 dark:text-zinc-400" aria-live="polite" aria-atomic="true">
                             Mostrando <strong class="text-zinc-900 dark:text-zinc-100">{{ games.length }}</strong>
@@ -485,7 +486,7 @@ const formatDate = (date: string | null): string => {
                             <select
                                 id="game-sort"
                                 v-model="sortOrder"
-                                class="min-w-0 max-w-[12rem] rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-sm font-semibold text-zinc-800 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
+                                class="premium-control min-h-11 min-w-0 max-w-[12rem] rounded-xl px-3 py-2 text-sm font-semibold"
                                 @change="applyFilters"
                             >
                                 <option v-for="(label, value) in sortLabels" :key="value" :value="value">{{ label }}</option>
@@ -522,12 +523,12 @@ const formatDate = (date: string | null): string => {
                 v-if="games.length"
                 id="games-results"
                 tabindex="-1"
-                class="grid gap-5 scroll-mt-4 @min-[32rem]/games:grid-cols-2 @min-[50rem]/games:grid-cols-3"
+                class="grid gap-4 scroll-mt-4 sm:gap-5 @min-[32rem]/games:grid-cols-2 @min-[50rem]/games:grid-cols-3"
             >
                 <article
                     v-for="(game, index) in games"
                     :key="game.id"
-                    class="group flex h-full flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm transition duration-200 motion-safe:hover:-translate-y-0.5 hover:border-violet-300 hover:shadow-md focus-within:ring-2 focus-within:ring-[#5200FF]/20 dark:border-zinc-800 dark:bg-zinc-950 dark:hover:border-violet-700"
+                    class="premium-card group flex h-full flex-col overflow-hidden rounded-2xl"
                 >
                     <!-- PORTADA -->
 
@@ -538,7 +539,7 @@ const formatDate = (date: string | null): string => {
                         class="block"
                     >
                         <div
-                            class="aspect-[5/4] overflow-hidden bg-zinc-100 dark:bg-zinc-900"
+                            class="premium-cover aspect-[5/4] overflow-hidden"
                         >
                             <img
                                 v-if="game.image_url && brokenCoverUrls.get(game.id) !== game.image_url"
@@ -560,12 +561,12 @@ const formatDate = (date: string | null): string => {
                         </div>
                     </Link>
 
-                    <div class="flex flex-1 flex-col p-5">
+                    <div class="flex flex-1 flex-col p-3.5 sm:p-5">
 
                         <!-- NOMBRE -->
 
                         <div
-                            class="flex min-h-[3.5rem] items-start justify-between gap-3"
+                            class="flex items-start justify-between gap-2 sm:min-h-[3.5rem]"
                         >
                             <Link
                                 :href="`/games/${game.id}?back=${encodeURIComponent(gamesReturnUrl)}`"
@@ -573,7 +574,7 @@ const formatDate = (date: string | null): string => {
                                 class="min-w-0"
                             >
                                 <h2
-                                    class="line-clamp-2 text-lg font-black leading-snug hover:text-[#5200FF]"
+                                    class="premium-card-title line-clamp-2 text-lg font-black leading-snug"
                                     :title="game.name"
                                 >
                                     {{ game.name }}
@@ -582,7 +583,7 @@ const formatDate = (date: string | null): string => {
 
                             <span
                                 v-if="game.bgg_id"
-                                class="shrink-0 rounded-full border border-zinc-200 bg-zinc-100 px-2 py-1 text-xs font-semibold text-zinc-600 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400"
+                                class="premium-pill shrink-0 rounded-full px-2 py-1 text-xs font-semibold"
                             >
                                 BGG
                             </span>
@@ -590,27 +591,20 @@ const formatDate = (date: string | null): string => {
 
                         <!-- MODALIDADES -->
 
-                        <div class="mt-3 flex flex-wrap gap-2">
+                        <div class="mt-2.5 flex flex-wrap gap-1.5 sm:mt-3">
                             <span
                                 v-for="mode in visibleGameModes(game)"
                                 :key="mode"
-                                class="rounded-full px-3 py-1 text-xs font-bold"
-                                :class="{
-                                    'bg-orange-100 text-orange-800':
-                                        mode === 'competitive',
-                                    'bg-blue-100 text-blue-800':
-                                        mode === 'cooperative',
-                                    'bg-purple-100 text-purple-800':
-                                        mode === 'semi_cooperative',
-                                }"
+                                class="premium-mode rounded-full px-2.5 py-1 text-xs font-bold"
+                                :data-mode="mode"
                             >
-                                <Swords v-if="mode === 'competitive'" class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-orange-500 dark:text-orange-300" :stroke-width="2.2" aria-hidden="true" />
+                                <Swords v-if="mode === 'competitive'" class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-current" :stroke-width="2.2" aria-hidden="true" />
                                 {{ gameModeLabels[mode] ?? mode }}
                             </span>
 
                             <span
                                 v-if="visibleGameModes(game).length === 0"
-                                class="rounded-full bg-zinc-100 px-3 py-1 text-xs font-bold text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300"
+                                class="premium-mode rounded-full px-2.5 py-1 text-xs font-bold"
                             >
                                 {{
                                     game.max_players === 1
@@ -624,7 +618,7 @@ const formatDate = (date: string | null): string => {
 
                         <div
                             v-if="game.collections.length"
-                            class="mt-3 flex flex-wrap gap-1.5"
+                            class="mt-2 flex flex-wrap gap-1.5 sm:mt-3"
                         >
                             <span
                                 v-for="
@@ -632,7 +626,7 @@ const formatDate = (date: string | null): string => {
                                     game.collections
                                 "
                                 :key="collection.id"
-                                class="rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-semibold text-zinc-600 dark:bg-zinc-900 dark:text-zinc-300"
+                                class="premium-pill max-w-full wrap-anywhere rounded-full px-2.5 py-1 text-xs font-semibold"
                             >
                                 {{ collection.name }}
                             </span>
@@ -641,7 +635,7 @@ const formatDate = (date: string | null): string => {
                         <!-- DATOS -->
 
                         <div
-                            class="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-sm text-zinc-600 dark:text-zinc-300"
+                            class="premium-metadata mt-3 flex flex-wrap gap-x-3 gap-y-2 text-sm sm:mt-4 sm:gap-x-4"
                         >
                             <span>
                                 <UsersRound class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-[#6D28D9] dark:text-[#C4B5FD]" :stroke-width="2.2" role="img" aria-label="Jugadores" />
@@ -654,20 +648,7 @@ const formatDate = (date: string | null): string => {
                                 "
                             >
                                 <HourglassCog class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-[#1D4ED8] dark:text-[#CCFF00]" :stroke-width="2.2" role="img" aria-label="Duración" />
-                                {{ game.min_playtime ?? game.max_playtime }}
-
-                                <template
-                                    v-if="
-                                        game.min_playtime !== null &&
-                                        game.max_playtime !== null &&
-                                        game.max_playtime !==
-                                            game.min_playtime
-                                    "
-                                >
-                                    –{{ game.max_playtime }}
-                                </template>
-
-                                min
+                                {{ formatCatalogPlaytime(game) }}
                             </span>
 
                             <span
@@ -685,7 +666,7 @@ const formatDate = (date: string | null): string => {
                             v-if="
                                 game.ideal_player_counts.length
                             "
-                            class="mt-4 flex flex-wrap gap-2"
+                            class="mt-3 flex flex-wrap gap-1.5 sm:mt-4"
                         >
                             <span
                                 v-for="
@@ -693,7 +674,7 @@ const formatDate = (date: string | null): string => {
                                     game.ideal_player_counts
                                 "
                                 :key="number"
-                                class="rounded-full bg-[#CCFF00] px-2.5 py-1 text-xs font-black text-black"
+                                class="premium-ideal rounded-full px-2.5 py-1 text-xs font-black"
                             >
                                 Ideal {{ number }}
                             </span>
@@ -702,7 +683,7 @@ const formatDate = (date: string | null): string => {
                         <!-- HISTORIAL -->
 
                         <div
-                            class="mt-4 flex min-h-10 items-center border-t border-zinc-200 pt-3 dark:border-zinc-800"
+                            class="premium-divider mt-3 flex min-h-9 items-center border-t pt-2.5 sm:mt-4 sm:min-h-10 sm:pt-3"
                         >
                             <p
                                 v-if="
@@ -745,12 +726,12 @@ const formatDate = (date: string | null): string => {
                         <!-- ACCIONES -->
 
                         <div
-                            class="mt-auto grid grid-cols-2 gap-2 pt-5"
+                            class="mt-auto grid grid-cols-2 gap-2 pt-3.5 sm:pt-5"
                         >
                             <Link
                                 :href="`/games/${game.id}?back=${encodeURIComponent(gamesReturnUrl)}`"
                                 @start="cancelSearchTimer"
-                                class="flex min-h-11 items-center justify-center rounded-xl bg-[#5200FF] px-3 py-2.5 text-center text-sm font-bold text-white transition hover:bg-[#3F00C7] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF]"
+                                class="premium-primary flex min-h-11 items-center justify-center rounded-xl px-3 py-2.5 text-center text-sm font-bold"
                             >
                                 Ver ficha
                             </Link>
@@ -758,7 +739,7 @@ const formatDate = (date: string | null): string => {
                             <Link
                                 :href="`/games/${game.id}/edit?back=${encodeURIComponent(gamesReturnUrl)}`"
                                 @start="cancelSearchTimer"
-                                class="flex min-h-11 items-center justify-center rounded-xl border border-zinc-300 px-3 py-2.5 text-center text-sm font-bold transition hover:border-[#5200FF] hover:text-[#5200FF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] dark:border-zinc-700 dark:text-zinc-200 dark:hover:border-[#CCFF00] dark:hover:text-[#CCFF00]"
+                                class="premium-outline flex min-h-11 items-center justify-center rounded-xl px-3 py-2.5 text-center text-sm font-bold"
                             >
                                 <span class="inline-flex items-center justify-center gap-1.5"><PencilSparklesIcon class="h-4 w-4 shrink-0 text-violet-500 dark:text-[#CCFF00]" />Editar</span>
                             </Link>
@@ -822,3 +803,247 @@ const formatDate = (date: string | null): string => {
         </div>
     </AppLayout>
 </template>
+
+
+<style>
+/* Clover Premium: exclusivamente Mi colección. */
+.games-premium {
+    --premium-heading: #21132f;
+    --premium-surface: #ffffff;
+    --premium-border: #e3dcec;
+    --premium-muted: #64596e;
+    --premium-accent: #5530a8;
+    --premium-focus: #6940bf;
+    --premium-start: #38216b;
+    --premium-end: #7040d0;
+    --premium-soft: #f0eafa;
+    --premium-soft-ink: #55308c;
+    --premium-control: #faf8fc;
+    --premium-cover-start: #e7ddf8;
+    --premium-cover-mid: #fdfbff;
+    --premium-cover-end: #edeaf5;
+    --premium-ideal-start: #e6f99a;
+    --premium-ideal-end: #d8f86a;
+    --premium-ideal-ink: #25310e;
+    --premium-shadow: rgba(54, 29, 89, .09);
+}
+
+html.dark .games-premium {
+    --premium-heading: #f5efff;
+    --premium-surface: #211b2c;
+    --premium-border: #473659;
+    --premium-muted: #c5b9d1;
+    --premium-accent: #d3baff;
+    --premium-focus: #bb9ae8;
+    --premium-soft: #352447;
+    --premium-soft-ink: #e2cfff;
+    --premium-control: #18141f;
+    --premium-cover-start: #38264d;
+    --premium-cover-mid: #241b33;
+    --premium-cover-end: #1b1525;
+    --premium-shadow: rgba(0, 0, 0, .20);
+}
+
+/* Paleta petróleo y albaricoque de las demás cuentas. */
+html[data-ui-palette="calm-blue"] .games-premium {
+    --premium-heading: #12373d;
+    --premium-border: #d6e7e3;
+    --premium-muted: #4b6264;
+    --premium-accent: #14656b;
+    --premium-focus: #14656b;
+    --premium-start: #10464d;
+    --premium-end: #18756f;
+    --premium-soft: #e8f4f1;
+    --premium-soft-ink: #14575b;
+    --premium-control: #f6faf9;
+    --premium-cover-start: #d8eee8;
+    --premium-cover-mid: #fbfdfc;
+    --premium-cover-end: #e9f1ef;
+    --premium-ideal-start: #ffe0ad;
+    --premium-ideal-end: #f6be78;
+    --premium-ideal-ink: #492d12;
+    --premium-shadow: rgba(16, 70, 77, .09);
+}
+
+html.dark[data-ui-palette="calm-blue"] .games-premium {
+    --premium-heading: #e3f7f2;
+    --premium-surface: #192b2e;
+    --premium-border: #345357;
+    --premium-muted: #b7d1ce;
+    --premium-accent: #a9e5d7;
+    --premium-focus: #a9e5d7;
+    --premium-soft: #233d40;
+    --premium-soft-ink: #c5eee5;
+    --premium-control: #142326;
+    --premium-cover-start: #294d50;
+    --premium-cover-mid: #203639;
+    --premium-cover-end: #172729;
+    --premium-shadow: rgba(0, 0, 0, .20);
+}
+
+.games-premium .premium-heading,
+.games-premium .premium-card-title {
+    color: var(--premium-heading);
+}
+
+.games-premium .premium-primary {
+    color: #fff;
+    border: 1px solid transparent;
+    background: linear-gradient(
+        120deg,
+        var(--premium-start),
+        var(--premium-end)
+    );
+    box-shadow: 0 3px 8px var(--premium-shadow);
+}
+
+.games-premium .premium-secondary,
+.games-premium .premium-outline {
+    color: var(--premium-soft-ink);
+    border: 1px solid var(--premium-border);
+    background: var(--premium-soft);
+}
+
+.games-premium .premium-outline {
+    background: var(--premium-surface);
+}
+
+.games-premium .premium-primary,
+.games-premium .premium-secondary,
+.games-premium .premium-outline {
+    transition: background-color .18s, border-color .18s;
+}
+
+.games-premium .premium-panel,
+.games-premium .premium-card {
+    border: 1px solid var(--premium-border);
+    background: var(--premium-surface);
+    box-shadow: 0 3px 12px var(--premium-shadow);
+}
+
+.games-premium .premium-cover {
+    background: linear-gradient(
+        140deg,
+        var(--premium-cover-start),
+        var(--premium-cover-mid) 55%,
+        var(--premium-cover-end)
+    );
+    border-bottom: 1px solid var(--premium-border);
+}
+
+.games-premium .premium-control {
+    color: var(--premium-heading);
+    border: 1px solid var(--premium-border);
+    background: var(--premium-control);
+}
+
+.games-premium .premium-control::placeholder {
+    color: var(--premium-muted);
+    opacity: 1;
+}
+
+.games-premium .premium-divider {
+    border-color: var(--premium-border);
+}
+
+.games-premium .premium-metadata {
+    color: var(--premium-muted);
+}
+
+.games-premium .premium-pill {
+    color: var(--premium-soft-ink);
+    background: var(--premium-soft);
+    border: 1px solid var(--premium-border);
+}
+
+.games-premium .premium-mode {
+    color: var(--premium-muted);
+    background: var(--premium-control);
+    border: 1px solid var(--premium-border);
+}
+
+.games-premium .premium-mode[data-mode="competitive"] {
+    color: #934d16;
+    background: #fff0db;
+    border-color: #f3d9b7;
+}
+
+.games-premium .premium-mode[data-mode="cooperative"] {
+    color: #2857a1;
+    background: #eaf2ff;
+    border-color: #cdddf6;
+}
+
+.games-premium .premium-mode[data-mode="semi_cooperative"] {
+    color: #70418d;
+    background: #f4eafa;
+    border-color: #e6d3ef;
+}
+
+html.dark .games-premium .premium-mode[data-mode="competitive"] {
+    color: #ffd39b;
+    background: #49301e;
+    border-color: #684728;
+}
+
+html.dark .games-premium .premium-mode[data-mode="cooperative"] {
+    color: #b8d5ff;
+    background: #20364e;
+    border-color: #385676;
+}
+
+html.dark .games-premium .premium-mode[data-mode="semi_cooperative"] {
+    color: #e9c7ff;
+    background: #3e284b;
+    border-color: #5b3e6c;
+}
+
+.games-premium .premium-ideal {
+    color: var(--premium-ideal-ink);
+    background: linear-gradient(
+        115deg,
+        var(--premium-ideal-start),
+        var(--premium-ideal-end)
+    );
+    border: 1px solid transparent;
+}
+
+.games-premium :is(
+    .premium-primary,
+    .premium-secondary,
+    .premium-outline,
+    .premium-control,
+    .premium-card a
+):focus-visible {
+    outline: 2px solid var(--premium-focus);
+    outline-offset: 2px;
+}
+
+.games-premium .premium-card:focus-within {
+    border-color: var(--premium-focus);
+}
+
+@media (hover: hover) {
+    .games-premium .premium-primary:hover {
+        background: var(--premium-start);
+    }
+
+    .games-premium .premium-secondary:hover,
+    .games-premium .premium-outline:hover {
+        border-color: var(--premium-accent);
+        background: var(--premium-soft);
+    }
+
+    .games-premium .premium-card-title:hover {
+        color: var(--premium-accent);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .games-premium .premium-primary,
+    .games-premium .premium-secondary,
+    .games-premium .premium-outline {
+        transition: none;
+    }
+}
+</style>
