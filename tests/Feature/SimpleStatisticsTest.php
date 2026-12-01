@@ -141,3 +141,113 @@ test('propone candidatos propios sin victoria ni partidas y cuenta sus votacione
             ->where('unpickedGames.1.poll_count', 2)
             ->where('mostPlayed.0.id', $games[2]->id));
 });
+
+test('las consultas de desempate en estadisticas no crecen con cada votacion', function () {
+    $this->withoutVite();
+
+    $user = User::factory()->create();
+
+    $collection = GameCollection::create([
+        'created_by' => $user->id,
+        'name' => 'Colección de rendimiento',
+    ]);
+
+    $games = collect(['Ganador', 'Pendiente'])->map(
+        fn ($name) => Game::create([
+            'name' => $name,
+            'min_players' => 1,
+            'max_players' => 4,
+            'game_mode' => 'competitive',
+            'is_active' => true,
+        ])
+    );
+
+    $collection->games()->attach($games->pluck('id')->all());
+
+    $createTie = function (int $number) use ($user, $games) {
+        $original = Poll::create([
+            'created_by' => $user->id,
+            'name' => "Original $number",
+            'token' => "PERF-ORIGINAL-$number",
+            'status' => 'closed',
+            'single_choice' => true,
+            'ranking_slots' => 1,
+        ]);
+
+        $round = Poll::create([
+            'created_by' => $user->id,
+            'name' => "Desempate $number",
+            'token' => "PERF-ROUND-$number",
+            'status' => 'closed',
+            'single_choice' => true,
+            'ranking_slots' => 1,
+            'tie_break_for_poll_id' => $original->id,
+        ]);
+
+        foreach ([$original, $round] as $poll) {
+            $candidates = $games->map(
+                fn ($game) => $poll->candidates()->create([
+                    'game_id' => $game->id,
+                ])
+            );
+
+            $choices = $poll->id === $original->id
+                ? [0, 1]
+                : [0, 0];
+
+            foreach ($choices as $index => $choice) {
+                $participant = $poll->participants()->create([
+                    'display_name' => "Jugador $index",
+                ]);
+
+                $participant->votes()->create([
+                    'poll_id' => $poll->id,
+                    'poll_candidate_id' => $candidates[$choice]->id,
+                    'position' => 1,
+                ]);
+            }
+        }
+    };
+
+    $measureQueries = function (int $expectedCount) use ($games) {
+        $db = \Illuminate\Support\Facades\DB::connection();
+
+        $db->flushQueryLog();
+        $db->enableQueryLog();
+
+        try {
+            $this->get(route('statistics.index'))
+                ->assertOk()
+                ->assertInertia(fn (Assert $page) => $page
+                    ->has('unpickedGames', 1)
+                    ->where('unpickedGames.0.id', $games[1]->id)
+                    ->where('unpickedGames.0.poll_count', $expectedCount)
+                );
+
+            return collect($db->getQueryLog())
+                ->filter(fn ($query) => preg_match(
+                    '/\bfrom\s+[`"]?(polls|poll_candidates|votes)\b/i',
+                    $query['query']
+                ))
+                ->count();
+        } finally {
+            $db->disableQueryLog();
+            $db->flushQueryLog();
+        }
+    };
+
+    $this->actingAs($user);
+
+    $createTie(1);
+
+    $initialQueries = $measureQueries(1);
+
+    foreach (range(2, 8) as $number) {
+        $createTie($number);
+    }
+
+    $finalQueries = $measureQueries(8);
+
+    expect($initialQueries)->toBeGreaterThan(0);
+    expect($finalQueries)->toBe($initialQueries);
+});

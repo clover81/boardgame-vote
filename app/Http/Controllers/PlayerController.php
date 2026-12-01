@@ -17,7 +17,7 @@ class PlayerController extends Controller
         $players = Player::query()
             ->where('created_by', $request->user()->id)
             ->orderBy('name')
-            ->get();
+            ->get(['id', 'name', 'is_active', 'color']);
 
         return Inertia::render('players/index', [
             'players' => $players,

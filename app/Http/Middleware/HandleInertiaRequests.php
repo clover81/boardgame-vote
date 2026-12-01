@@ -68,8 +68,8 @@ class HandleInertiaRequests extends Middleware
             'player_colors' => fn () => $request->user()
                 ? Player::query()
                     ->where('created_by', $request->user()->id)
+                    ->whereNotNull('color')
                     ->get(['name', 'color'])
-                    ->filter(fn ($player) => $player->color !== null)
                     ->mapWithKeys(fn ($player) => [mb_strtolower(trim($player->name), 'UTF-8') => $player->color])
                     ->all()
                 : [],

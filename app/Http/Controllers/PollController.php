@@ -48,6 +48,16 @@ class PollController extends Controller
         $search = trim(request()->string('search')->toString());
 
         $polls = Poll::query()
+            ->select([
+                'id',
+                'name',
+                'token',
+                'status',
+                'parent_poll_id',
+                'planned_second_game',
+                'tie_break_for_poll_id',
+                'created_at',
+            ])
             ->where('created_by', $userId)
             ->withCount([
                 'participants',
@@ -57,7 +67,11 @@ class PollController extends Controller
             ])
             ->with([
                 'gameCollections' => fn ($query) => $query
-                    ->where('created_by', $userId),
+                    ->where('game_collections.created_by', $userId)
+                    ->select([
+                        'game_collections.id',
+                        'game_collections.name',
+                    ]),
                 'secondGamePoll' => fn ($query) => $query
                     ->where('created_by', $userId)
                     ->select(['id', 'parent_poll_id', 'status']),
@@ -84,26 +98,24 @@ class PollController extends Controller
                 'plays.created_by as play_owner_id',
                 'played_poll.parent_poll_id',
             ])
+            ->distinct()
             ->get();
 
         $playedPollIds = $playLinks
             ->filter(fn ($play) => (int) $play->play_owner_id === (int) $userId)
             ->pluck('poll_id')
-            ->map(fn ($id) => (int) $id)
-            ->unique()
+            ->mapWithKeys(fn ($id) => [(int) $id => true])
             ->all();
 
         $allPlayedPollIds = $playLinks
             ->pluck('poll_id')
-            ->map(fn ($id) => (int) $id)
-            ->unique()
+            ->mapWithKeys(fn ($id) => [(int) $id => true])
             ->all();
 
         $originalsWithPlayedSecondIds = $playLinks
             ->pluck('parent_poll_id')
             ->filter(fn ($id) => $id !== null)
-            ->map(fn ($id) => (int) $id)
-            ->unique()
+            ->mapWithKeys(fn ($id) => [(int) $id => true])
             ->all();
 
         $polls = $polls->map(function (Poll $poll) use (
@@ -118,12 +130,12 @@ class PollController extends Controller
 
             $relatedHasPlay = collect($relatedIds)->contains(
                 fn ($id) =>
-                    in_array($id, $allPlayedPollIds, true)
-                    || in_array($id, $originalsWithPlayedSecondIds, true)
+                    isset($allPlayedPollIds[$id])
+                    || isset($originalsWithPlayedSecondIds[$id])
             );
 
             $deleteBlockReason = match (true) {
-                in_array((int) $poll->id, $allPlayedPollIds, true) =>
+                isset($allPlayedPollIds[(int) $poll->id]) =>
                     'Tiene partidas registradas. No puede eliminarse.',
                 $poll->secondGamePoll !== null =>
                     'Elimina primero la votación del juego 2.',
@@ -158,10 +170,8 @@ class PollController extends Controller
             'tie_break_for_poll_id' => $poll->tie_break_for_poll_id !== null
                 ? (int) $poll->tie_break_for_poll_id
                 : null,
-            'has_registered_play' => in_array(
-                (int) ($poll->tie_break_for_poll_id ?? $poll->id),
-                $playedPollIds,
-                true
+            'has_registered_play' => isset(
+                $playedPollIds[(int) ($poll->tie_break_for_poll_id ?? $poll->id)]
             ),
             'created_at' => $poll->created_at?->toIso8601String(),
             'votes_count' => (int) $poll->votes_count,

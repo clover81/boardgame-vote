@@ -388,3 +388,61 @@ test('un desempate no se elimina si el original tiene partidas', function () {
     $this->assertDatabaseHas('polls', ['id' => $round->id]);
     $this->assertDatabaseHas('polls', ['id' => $this->poll->id]);
 });
+
+test('el listado filtrado mantiene la proteccion de una sesion con partidas', function () {
+    $second = Poll::create([
+        'created_by' => $this->owner->id,
+        'name' => 'Segundo juego filtrado',
+        'token' => 'FILTERSECONDPLAY',
+        'status' => 'draft',
+        'parent_poll_id' => $this->poll->id,
+    ]);
+
+    Play::create([
+        'created_by' => $this->owner->id,
+        'poll_id' => $this->poll->id,
+        'game_id' => $this->game->id,
+        'played_at' => '2026-12-01',
+    ]);
+
+    $rows = $this->actingAs($this->owner)
+        ->get(route('polls.index', [
+            'search' => 'Segundo juego filtrado',
+        ]))
+        ->assertOk()
+        ->inertiaProps('polls');
+
+    expect($rows)->toHaveCount(1);
+
+    $row = collect($rows)->first();
+
+    expect($row['id'])->toBe($second->id)
+        ->and($row['session_position'])->toBe(2)
+        ->and($row['linked_poll_id'])->toBe($this->poll->id)
+        ->and($row['delete_block_reason'])
+        ->toBe('Pertenece a una sesión con partidas registradas.');
+});
+
+test('una partida ajena vinculada protege el borrado sin contar como propia', function () {
+    $this->poll->update(['status' => 'closed']);
+
+    $other = User::factory()->create();
+
+    Play::create([
+        'created_by' => $other->id,
+        'poll_id' => $this->poll->id,
+        'game_id' => $this->game->id,
+        'played_at' => '2026-12-01',
+    ]);
+
+    $rows = $this->actingAs($this->owner)
+        ->get(route('polls.index'))
+        ->assertOk()
+        ->inertiaProps('polls');
+
+    $row = collect($rows)->firstWhere('id', $this->poll->id);
+
+    expect($row['has_registered_play'])->toBeFalse()
+        ->and($row['delete_block_reason'])
+        ->toBe('Tiene partidas registradas. No puede eliminarse.');
+});

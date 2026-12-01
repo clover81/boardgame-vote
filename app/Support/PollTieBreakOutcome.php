@@ -6,9 +6,13 @@ use App\Models\Poll;
 
 final class PollTieBreakOutcome
 {
-    public static function forOriginal(Poll $original): ?array
-    {
-        $round = $original->tieBreakPoll()->first();
+    public static function forOriginal(
+        Poll $original,
+        bool $usePreloaded = false
+    ): ?array {
+        $round = $usePreloaded && $original->relationLoaded('tieBreakPoll')
+            ? $original->getRelation('tieBreakPoll')
+            : $original->tieBreakPoll()->first();
 
         if ($round === null) {
             return null;
@@ -25,7 +29,7 @@ final class PollTieBreakOutcome
             return $outcome;
         }
 
-        $round->load([
+        $round->loadMissing([
             'candidates.game',
             'candidates.votes',
         ]);
