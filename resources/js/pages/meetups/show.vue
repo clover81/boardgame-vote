@@ -115,27 +115,46 @@ const whatsappUrl = computed(() => {
 
     const meetup = props.meetup;
 
+    const currentYear = new Intl.DateTimeFormat('es-ES', {
+        year: 'numeric',
+        timeZone: 'Europe/Madrid',
+    }).format(new Date());
+
+    const formattedDate = new Intl.DateTimeFormat('es-ES', {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        ...(meetup.starts_on.slice(0, 4) !== currentYear
+            ? { year: 'numeric' as const }
+            : {}),
+        timeZone: 'UTC',
+    }).format(new Date(meetup.starts_on + 'T12:00:00Z'));
+
+    const date = formattedDate.charAt(0).toUpperCase()
+        + formattedDate.slice(1);
+
+    const shortTime = (time: string | null) =>
+        time ? time.slice(0, 5) : 'Por concretar';
+
     const schedule = [
-        `\u2600\uFE0F Primera partida: ${timeLabel(meetup.first_game_time)}`,
+        `\u2600\uFE0F 1.\u00AA partida: ${shortTime(meetup.first_game_time)}`,
     ];
 
     if (meetup.has_second_game) {
         schedule.push(
-            `\u{1F319} Segunda partida: ${timeLabel(meetup.second_game_time)}`
+            `\u{1F319} 2.\u00AA partida: ${shortTime(meetup.second_game_time)}`
         );
     }
 
     if (meetup.has_dinner) {
         schedule.push(
-            `\u{1F374} Cena: ${timeLabel(meetup.dinner_time)}`
+            `\u{1F374} Cena: ${shortTime(meetup.dinner_time)}`
         );
     }
 
     const message = [
-        '\u{1F3B2} *\u00BFTe apuntas a la partida?*',
-        '',
         `*${meetup.name}*`,
-        `\u{1F4C5} ${dateLabel.value}`,
+        date,
         '',
         ...schedule,
         '',

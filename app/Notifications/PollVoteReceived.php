@@ -27,17 +27,18 @@ class PollVoteReceived extends Notification implements ShouldQueue
     public function toMail(object $notifiable): MailMessage
     {
         $ready = $this->completed === $this->total;
-        $mail = (new MailMessage)
+
+        return (new MailMessage)
             ->subject($ready
                 ? "Ya puedes cerrar: {$this->pollName}"
                 : "{$this->playerName} ha votado: {$this->pollName}")
-            ->greeting('¡Hola!')
-            ->line("{$this->playerName} ha votado en «{$this->pollName}». Van {$this->completed} de {$this->total}.");
-
-        if ($ready) {
-            $mail->line('Ya han votado todos. Puedes cerrar la votación.');
-        }
-
-        return $mail->action('Abrir votación', route('polls.show', $this->pollId));
+            ->view('emails.poll-vote', [
+                'pollName' => $this->pollName,
+                'playerName' => $this->playerName,
+                'completed' => $this->completed,
+                'total' => $this->total,
+                'ready' => $ready,
+                'pollUrl' => route('polls.show', $this->pollId),
+            ]);
     }
 }
