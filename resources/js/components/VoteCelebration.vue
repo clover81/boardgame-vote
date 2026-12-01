@@ -5,7 +5,7 @@ const props = defineProps<{ pollId: number; participantId: number }>();
 const canvas = ref<HTMLCanvasElement | null>(null);
 const active = ref(false);
 const colors = ['#5200FF', '#CCFF00', '#38CFEA', '#FF4AA2', '#FFBE3D', '#A78BFA'];
-const duration = 2.85;
+const duration = 3.65;
 let frame = 0;
 let motion: MediaQueryList | undefined;
 
@@ -50,10 +50,10 @@ const celebrate = () => {
         lift: random(-1.65, 0.8),
         sway: random(6, 24),
         angle: random(0, Math.PI * 2),
-        spin: random(-8, 8),
-        flip: random(5, 12),
-        width: random(4, 9),
-        height: random(2, 5),
+        spin: random(-6, 6),
+        flip: random(3.5, 8),
+        width: random(5.5, 11),
+        height: random(3, 6.5),
         color: colors[index % colors.length],
     }));
 
@@ -90,7 +90,7 @@ const celebrate = () => {
             const x = originX + piece.side * piece.reach * width * spread
                 + piece.sway * Math.sin(age * 5) * spread;
             const y = (piece.originY + piece.lift * (1 - Math.exp(-2.2 * age)) / 2.2
-                + 0.21 * age ** 2) * height;
+                + 0.12 * age ** 2) * height;
             if (y < -12 || y > height + 12) continue;
 
             context.save();
