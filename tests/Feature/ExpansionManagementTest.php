@@ -535,3 +535,78 @@ test('game references from other accounts protect all expansion mutations', func
     expect($this->expansion->fresh()->getAttributes())->toBe($before);
     expect(Expansion::count())->toBe($count);
 })->with(['play', 'poll', 'other_expansion']);
+
+test('editing an expansion rejects duplicate names within the same game', function () {
+    $this->game->expansions()->create([
+        'name' => 'Nombre ocupado',
+    ]);
+
+    $before = $this->expansion->fresh()->toArray();
+
+    $this->actingAs($this->user)
+        ->patch($this->updateUrl, [
+            ...$this->payload,
+            'name' => 'Nombre ocupado',
+        ])
+        ->assertRedirect($this->editUrl)
+        ->assertSessionHasErrors('name');
+
+    expect($this->expansion->fresh()->toArray())
+        ->toBe($before);
+});
+
+test('editing an expansion allows keeping its current name', function () {
+    $this->actingAs($this->user)
+        ->patch($this->updateUrl, [
+            ...$this->payload,
+            'name' => $this->expansion->name,
+        ])
+        ->assertRedirect($this->editUrl)
+        ->assertSessionHasNoErrors();
+
+    expect($this->expansion->fresh()->name)
+        ->toBe('Zeta');
+});
+
+test('expansions of different games may have the same name', function () {
+    $otherGame = Game::create([
+        'name' => 'Otro juego',
+        'min_players' => 1,
+        'max_players' => 4,
+        'game_mode' => 'competitive',
+    ]);
+
+    $otherGame->expansions()->create([
+        'name' => 'Nombre compartido',
+    ]);
+
+    $this->actingAs($this->user)
+        ->patch($this->updateUrl, [
+            ...$this->payload,
+            'name' => 'Nombre compartido',
+        ])
+        ->assertRedirect($this->editUrl)
+        ->assertSessionHasNoErrors();
+
+    expect($this->expansion->fresh()->name)
+        ->toBe('Nombre compartido');
+});
+
+test('editing an expansion rejects URLs exceeding the database limit', function (string $field) {
+    $before = $this->expansion->fresh()->toArray();
+
+    $this->actingAs($this->user)
+        ->patch($this->updateUrl, [
+            ...$this->payload,
+            $field => 'https://example.com/'.str_repeat('a', 240),
+        ])
+        ->assertRedirect($this->editUrl)
+        ->assertSessionHasErrors($field);
+
+    expect($this->expansion->fresh()->toArray())
+        ->toBe($before);
+})->with([
+    'image_url',
+    'bgg_url',
+    'youtube_url',
+]);

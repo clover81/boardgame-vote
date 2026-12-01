@@ -606,3 +606,85 @@ test('el organizador conserva el color guardado aunque cambie el nombre', functi
             ->where('poll.participants.0.display_name', 'Nombre anterior')
         );
 });
+
+test('los enlaces personales protegen sus respuestas frente a caches y referencias externas', function ($status) {
+    $this->poll->update(['status' => $status]);
+
+    $response = $this->get($this->personalUrl)
+        ->assertOk()
+        ->assertHeader('Referrer-Policy', 'no-referrer')
+        ->assertHeader('X-Robots-Tag', 'noindex, nofollow');
+
+    $cacheControl = $response->headers->get('Cache-Control');
+
+    expect($cacheControl)
+        ->toContain('private')
+        ->toContain('no-store');
+})->with(['draft', 'open', 'closed']);
+
+test('el envio de votos tambien protege el enlace personal', function () {
+    $response = $this->post($this->voteUrl, [
+        'first_candidate_id' => $this->candidate->id,
+    ])
+        ->assertRedirect($this->personalUrl)
+        ->assertSessionHasNoErrors()
+        ->assertHeader('Referrer-Policy', 'no-referrer')
+        ->assertHeader('X-Robots-Tag', 'noindex, nofollow');
+
+    expect($response->headers->get('Cache-Control'))
+        ->toContain('private')
+        ->toContain('no-store');
+});
+
+test('los envios publicos masivos se limitan sin bloquear las consultas', function () {
+    $this->withServerVariables([
+        'REMOTE_ADDR' => '192.0.2.10',
+    ]);
+
+    $invalidUrl = route('vote.participant.store', [
+        'UNKNOWN',
+        $this->participant->vote_token,
+    ]);
+
+    $payload = [
+        'first_candidate_id' => $this->candidate->id,
+    ];
+
+    for ($attempt = 0; $attempt < 60; $attempt++) {
+        $this->postJson($invalidUrl, $payload)
+            ->assertNotFound();
+    }
+
+    $this->postJson($this->voteUrl, $payload)
+        ->assertStatus(429)
+        ->assertHeader('Retry-After');
+
+    expect($this->participant->votes()->get()->toArray())
+        ->toBe($this->originalVotes);
+
+    // La consulta de la votacion sigue disponible.
+    $this->get($this->personalUrl)->assertOk();
+
+    // Otra direccion IP conserva su propio limite.
+    $this->withServerVariables([
+        'REMOTE_ADDR' => '192.0.2.11',
+    ]);
+
+    $this->post($this->voteUrl, $payload)
+        ->assertRedirect($this->personalUrl)
+        ->assertSessionHasNoErrors();
+
+    // Una vez transcurrido el limite, la IP original
+    // puede volver a enviar votos.
+    $this->travel(61)->seconds();
+
+    $this->withServerVariables([
+        'REMOTE_ADDR' => '192.0.2.10',
+    ]);
+
+    $this->post($this->voteUrl, $payload)
+        ->assertRedirect($this->personalUrl)
+        ->assertSessionHasNoErrors();
+
+    $this->assertDatabaseCount('votes', 1);
+});

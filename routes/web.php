@@ -32,7 +32,9 @@ Route::redirect('/', '/games')
 Route::get(
     '/vote/{token}/{voteToken}',
     [PublicPollController::class, 'showForParticipant']
-)->name('vote.participant.show');
+)
+    ->middleware(\App\Http\Middleware\ProtectPublicVote::class)
+    ->name('vote.participant.show');
 
 Route::get('/vote/{token}', fn () => abort(404))
     ->name('vote.participant.incomplete');
@@ -40,7 +42,10 @@ Route::get('/vote/{token}', fn () => abort(404))
 Route::post(
     '/vote/{token}/{voteToken}',
     [PublicPollController::class, 'voteForParticipant']
-)->name('vote.participant.store');
+)
+    ->middleware(\App\Http\Middleware\ProtectPublicVote::class)
+    ->middleware('throttle:public-vote-write')
+    ->name('vote.participant.store');
 
 Route::get(
     '/catalog/{token}',

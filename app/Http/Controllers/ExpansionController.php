@@ -59,24 +59,27 @@ class ExpansionController extends Controller
                 'required',
                 'string',
                 'max:255',
+                Rule::unique('expansions', 'name')
+                    ->where('game_id', $game->id)
+                    ->ignore($expansion->id),
             ],
 
             'image_url' => [
                 'nullable',
                 'url',
-                'max:2048',
+                'max:255',
             ],
 
             'bgg_url' => [
                 'nullable',
                 'url',
-                'max:2048',
+                'max:255',
             ],
 
             'youtube_url' => [
                 'nullable',
                 'url',
-                'max:2048',
+                'max:255',
             ],
 
             'notes' => [
