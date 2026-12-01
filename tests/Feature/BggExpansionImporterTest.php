@@ -150,3 +150,54 @@ test('consulta solo la expansion nueva cuando hay existentes', function () {
         'game_id' => $this->ownGame->id,
     ]);
 });
+
+test('recupera las expansiones existentes con una sola consulta agrupada', function () {
+    $this->expansion->update([
+        'game_id' => $this->ownGame->id,
+    ]);
+
+    foreach (range(1, 7) as $number) {
+        $expansion = $this->ownGame->expansions()->create([
+            'name' => "Expansion $number",
+            'bgg_id' => 5000 + $number,
+        ]);
+
+        $this->ownedBggPreview['expansions'][] = [
+            'bgg_id' => $expansion->bgg_id,
+            'name' => $expansion->name,
+        ];
+    }
+
+    $db = \Illuminate\Support\Facades\DB::connection();
+
+    $db->flushQueryLog();
+    $db->enableQueryLog();
+
+    try {
+        $result = app(BggExpansionImporter::class)
+            ->run($this->collection, true);
+
+        $queries = collect($db->getQueryLog())
+            ->filter(fn ($query) => preg_match(
+                '/\bfrom\s+[`"]?expansions\b/i',
+                $query['query']
+            ))
+            ->count();
+    } finally {
+        $db->disableQueryLog();
+        $db->flushQueryLog();
+    }
+
+    expect($result['existing'])->toHaveCount(8)
+        ->and($result['pending'])->toBeEmpty()
+        ->and($result['errors'])->toBeEmpty()
+        ->and($queries)->toBe(1);
+
+    Http::assertSentCount(0);
+
+    // La simulacion no modifica las colecciones.
+    $this->assertDatabaseCount(
+        'game_collection_expansion',
+        0
+    );
+});

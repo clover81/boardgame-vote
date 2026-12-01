@@ -67,11 +67,19 @@ class BggExpansionImporter
       array_column($ownedExpansions, 'bgg_id')
     );
 
-    $existingIds = Expansion::query()
+    $existingExpansions = Expansion::query()
       ->whereIn('bgg_id', $ids)
-      ->pluck('bgg_id')
+      ->get(['id', 'bgg_id', 'game_id'])
+      ->keyBy('bgg_id');
+
+    $existingIds = $existingExpansions->keys()
       ->map(fn ($id) => (int) $id)
       ->all();
+
+    $ownedBaseGameIds = array_fill_keys(
+      array_map('intval', array_column($localBases, 'id')),
+      true
+    );
 
     $newIds = array_values(array_diff($ids, $existingIds));
 
@@ -92,20 +100,16 @@ class BggExpansionImporter
       $bggId = (int) $item['bgg_id'];
 
       // Respetar expansiones registradas previamente.
-      $existingExpansion = Expansion::where('bgg_id', $bggId)->first();
+      // Reutilizar la carga agrupada. Si no estaba registrada,
+      // comprobar si otra importacion la ha creado mientras tanto.
+      $existingExpansion = $existingExpansions->get($bggId)
+        ?? Expansion::where('bgg_id', $bggId)->first();
 
       if ($existingExpansion) {
         // La expansión solo puede asociarse si su juego base
         // pertenece a esta colección y está marcado como propio en BGG.
-        $ownedBaseGameIds = array_map(
-          'intval',
-          array_column($localBases, 'id')
-        );
-
-        if (!in_array(
-          (int) $existingExpansion->game_id,
-          $ownedBaseGameIds,
-          true
+        if (!isset(
+          $ownedBaseGameIds[(int) $existingExpansion->game_id]
         )) {
           $result['pending'][] = [
             'bgg_id' => $bggId,

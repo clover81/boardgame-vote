@@ -9,23 +9,7 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::call(function () {
-    // Activar la IA únicamente durante esta ejecución.
-    config()->set(
-        'services.game_descriptions.enabled',
-        true
-    );
-
-    // Reponer de forma controlada si está habilitado.
-    app(\App\Services\GameDescriptionAutoRefill::class)
-        ->refillIfNeeded();
-
-    // Procesar como máximo un trabajo.
-    Artisan::call('queue:work', [
-        'connection' => 'database',
-        '--queue' => 'descriptions',
-        '--once' => true,
-        '--timeout' => 180,
-    ]);
+    app(\App\Services\GameDescriptionQueueProcessor::class)->run();
 })
     ->name('procesar-descripciones-bgg')
     ->hourly()
