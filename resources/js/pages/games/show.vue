@@ -417,7 +417,7 @@ const formatGameMode = (
 
     <AppLayout>
         <div
-            class="mx-auto w-full max-w-6xl px-4 pt-6 pb-24 sm:px-6"
+            class="clover-premium mx-auto w-full max-w-6xl px-4 pt-4 pb-24 sm:px-6 sm:pt-6"
         >
             <!-- VOLVER -->
 
@@ -431,11 +431,11 @@ const formatGameMode = (
             <!-- CABECERA -->
 
             <div
-                class="mt-6 flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between"
+                class="mt-4 flex flex-col gap-4 sm:mt-6 sm:flex-row sm:items-start sm:justify-between"
             >
                 <div class="min-w-0">
                     <h1
-                        class="break-words text-2xl font-bold sm:text-3xl text-zinc-900 dark:text-zinc-100"
+                        class="premium-heading wrap-anywhere text-2xl font-black tracking-tight sm:text-3xl"
                     >
                         {{ game.name }}
                     </h1>
@@ -447,7 +447,7 @@ const formatGameMode = (
                         <div
                             v-for="collection in collections"
                             :key="collection.id"
-                            class="rounded-xl bg-violet-100 px-3 py-2 text-xs text-[#5200FF] dark:bg-violet-950/40 dark:text-violet-300"
+                            class="premium-pill max-w-full wrap-anywhere rounded-xl px-3 py-2 text-xs"
                         >
                             <p class="font-bold">{{ collection.name }}</p>
                             <button
@@ -468,14 +468,14 @@ const formatGameMode = (
                 >
                     <Link
                         :href="registerPlayUrl"
-                        class="rounded-xl bg-[#5200FF] px-5 py-3 font-bold text-white transition hover:opacity-90 dark:bg-[#CCFF00] dark:text-[#181424]"
+                        class="premium-primary inline-flex min-h-11 items-center justify-center rounded-xl px-3 py-2.5 text-center text-sm font-bold sm:px-5 sm:py-3 sm:text-base"
                     >
                         <PlayingCardsFanIcon class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-current" aria-hidden="true" /> Registrar partida
                     </Link>
 
                     <Link
                         :href="gameEditUrl"
-                        class="rounded-xl border border-zinc-300 px-5 py-3 font-bold text-zinc-700 transition hover:border-[#5200FF] hover:text-[#5200FF] dark:border-zinc-700 dark:text-zinc-200"
+                        class="premium-outline inline-flex min-h-11 items-center justify-center rounded-xl px-3 py-2.5 text-center text-sm font-bold sm:px-5 sm:py-3 sm:text-base"
                     >
                         <span class="inline-flex items-center justify-center gap-1.5"><PencilSparklesIcon class="h-4 w-4 shrink-0 text-violet-500 dark:text-[#CCFF00]" />Editar</span>
                     </Link>
@@ -487,24 +487,24 @@ const formatGameMode = (
             <!-- ================================================== -->
 
             <div
-                class="mt-8 grid items-start gap-8 md:grid-cols-2"
+                class="mt-5 grid items-start gap-5 sm:mt-8 sm:gap-8 md:grid-cols-2"
             >
                 <!-- PORTADA -->
 
                 <div
-                    class="mx-auto w-full max-w-md overflow-hidden rounded-3xl border border-zinc-200 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-950"
+                    class="premium-card mx-auto w-full max-w-md overflow-hidden rounded-3xl"
                 >
                     <img
                         v-if="game.image_url && !coverHasError"
                         :src="game.image_url"
                         :alt="game.name"
-                        class="aspect-[3/4] w-full object-contain p-4 bg-zinc-100 dark:bg-zinc-900"
+                        class="premium-cover aspect-[3/4] w-full object-contain p-3 sm:p-4"
                         @error="coverHasError = true"
                     />
 
                     <div
                         v-else
-                        class="flex aspect-[3/4] items-center justify-center bg-zinc-100 text-5xl dark:bg-zinc-900"
+                        class="premium-cover flex aspect-[3/4] items-center justify-center text-5xl"
                     >
                         <PlayingCardsFanIcon class="mr-1 inline-block size-12 shrink-0 align-[-0.14em] text-violet-600 dark:text-violet-300" aria-hidden="true" />
                     </div>
@@ -513,7 +513,7 @@ const formatGameMode = (
                 <!-- CARACTERÍSTICAS -->
 
                 <div
-                    class="rounded-2xl border bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-950"
+                    class="premium-panel rounded-2xl p-4 sm:p-6"
                 >
                     <h2
                         class="text-xl font-bold"
@@ -521,23 +521,23 @@ const formatGameMode = (
                         Características
                     </h2>
 
-                    <div class="mt-5 grid grid-cols-2 gap-3">
-                        <div class="rounded-2xl bg-zinc-50 p-4 dark:bg-zinc-900">
-                            <p class="text-xs font-bold uppercase text-zinc-400">
+                    <div class="mt-4 grid grid-cols-2 gap-2 sm:mt-5 sm:gap-3">
+                        <div class="premium-pill min-w-0 rounded-2xl p-3 sm:p-4">
+                            <p class="premium-metadata text-xs font-bold uppercase">
                                 Jugadores
                             </p>
 
-                            <p class="mt-1 text-lg font-black text-zinc-900 dark:text-zinc-100">
+                            <p class="premium-heading mt-1 wrap-anywhere text-base font-black sm:text-lg">
                                 <UsersRound class="mr-1 inline-block size-5 shrink-0 align-[-0.15em] text-[#6D28D9] dark:text-[#C4B5FD]" :stroke-width="2.2" role="img" aria-label="Jugadores" /> {{ game.min_players === game.max_players ? game.min_players : `${game.min_players}–${game.max_players}` }}
                             </p>
                         </div>
 
-                        <div class="rounded-2xl bg-zinc-50 p-4 dark:bg-zinc-900">
-                            <p class="text-xs font-bold uppercase text-zinc-400">
+                        <div class="premium-pill min-w-0 rounded-2xl p-3 sm:p-4">
+                            <p class="premium-metadata text-xs font-bold uppercase">
                                 Duración
                             </p>
 
-                            <p class="mt-1 text-lg font-black text-zinc-900 dark:text-zinc-100">
+                            <p class="premium-heading mt-1 wrap-anywhere text-base font-black sm:text-lg">
                                 <HourglassCog class="mr-1 inline-block size-5 shrink-0 align-[-0.15em] text-[#1D4ED8] dark:text-[#CCFF00]" :stroke-width="2.2" role="img" aria-label="Duración" />
                                 <template v-if="game.min_playtime !== null || game.max_playtime !== null">
                                     {{ game.min_playtime ?? game.max_playtime }}<template
@@ -549,22 +549,22 @@ const formatGameMode = (
                             </p>
                         </div>
 
-                        <div class="rounded-2xl bg-zinc-50 p-4 dark:bg-zinc-900">
-                            <p class="text-xs font-bold uppercase text-zinc-400">
+                        <div class="premium-pill min-w-0 rounded-2xl p-3 sm:p-4">
+                            <p class="premium-metadata text-xs font-bold uppercase">
                                 Complejidad
                             </p>
 
-                            <p class="mt-1 text-lg font-black text-zinc-900 dark:text-zinc-100 inline-flex items-center gap-2">
+                            <p class="premium-heading mt-1 inline-flex items-center gap-2 text-base font-black sm:text-lg">
                                 <BrainCog class="size-5 shrink-0 text-pink-400 dark:text-pink-300" :stroke-width="2.2" aria-hidden="true" /> {{ game.complexity === null ? '—' : Number(game.complexity).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' / 5' }}
                             </p>
                         </div>
 
-                        <div class="rounded-2xl bg-zinc-50 p-4 dark:bg-zinc-900">
-                            <p class="text-xs font-bold uppercase text-zinc-400">
+                        <div class="premium-pill min-w-0 rounded-2xl p-3 sm:p-4">
+                            <p class="premium-metadata text-xs font-bold uppercase">
                                 Tipo
                             </p>
 
-                            <p class="mt-1 text-lg font-black text-zinc-900 dark:text-zinc-100">
+                            <p class="premium-heading mt-1 wrap-anywhere text-base font-black sm:text-lg">
                                 <Swords v-if="game.game_modes.includes('competitive')" class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-orange-500 dark:text-orange-300" :stroke-width="2.2" aria-hidden="true" /> {{ formatGameMode(game.game_modes, game.max_players) }}
                             </p>
                         </div>
@@ -573,7 +573,7 @@ const formatGameMode = (
                     <!-- IDEAL -->
 
                     <div
-                        class="mt-6 border-t pt-5 dark:border-zinc-800"
+                        class="premium-divider mt-5 border-t pt-4 sm:mt-6 sm:pt-5"
                     >
                         <h3 class="font-bold">
                             Número ideal de jugadores
@@ -590,7 +590,7 @@ const formatGameMode = (
                             <span
                                 v-for="number in game.ideal_player_counts"
                                 :key="number"
-                                class="rounded-full bg-[#CCFF00] px-4 py-2 text-sm font-bold text-black"
+                                class="premium-ideal rounded-full px-3 py-1.5 text-sm font-bold sm:px-4 sm:py-2"
                             >
                                 Ideal a {{ number }}
                             </span>
@@ -607,7 +607,7 @@ const formatGameMode = (
 
                     <div
                         v-if="game.bgg_url || game.youtube_url"
-                        class="mt-6 flex flex-wrap gap-4 border-t border-zinc-200 pt-5 dark:border-zinc-800"
+                        class="premium-divider mt-5 flex flex-wrap gap-4 border-t pt-4 sm:mt-6 sm:pt-5"
                     >
                         <a
                             v-if="game.bgg_url"
@@ -636,7 +636,7 @@ const formatGameMode = (
 
             <section
                 v-if="game.full_description || game.short_description"
-                class="mt-10 rounded-3xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-950 sm:p-8"
+                class="premium-panel mt-6 rounded-3xl p-4 sm:mt-10 sm:p-8"
             >
                 <div class="mb-5 flex items-center gap-3">
                     <span class="text-2xl"><LibraryBig class="inline-block size-6 shrink-0 align-[-0.15em] text-violet-600 dark:text-violet-300" :stroke-width="2" aria-hidden="true" /></span>
@@ -670,7 +670,7 @@ const formatGameMode = (
                 </h2>
 
                 <div
-                    class="mt-4 rounded-2xl border bg-white p-6 dark:border-zinc-800 dark:bg-zinc-950"
+                    class="premium-panel mt-4 rounded-2xl p-4 sm:p-6"
                 >
                     <p
                         class="whitespace-pre-line leading-7 text-zinc-600 dark:text-zinc-300"
@@ -728,7 +728,7 @@ const formatGameMode = (
                     <article
                         v-for="expansion in game.expansions"
                         :key="expansion.id"
-                        class="overflow-hidden rounded-2xl border bg-white dark:border-zinc-800 dark:bg-zinc-950"
+                        class="premium-card overflow-hidden rounded-2xl"
                     >
                         <template
                             v-if="
@@ -739,7 +739,7 @@ const formatGameMode = (
                             <!-- IMAGEN -->
                             <div
                                 v-if="expansion.image_url && brokenExpansionCovers[expansion.id] !== expansion.image_url"
-                                class="flex aspect-[4/3] items-center justify-center bg-zinc-100 p-3 dark:bg-zinc-900"
+                                class="premium-cover flex aspect-[4/3] items-center justify-center p-3"
                             >
                                 <img
                                     :key="expansion.image_url"
@@ -753,7 +753,7 @@ const formatGameMode = (
                             <!-- PORTADA ALTERNATIVA -->
                             <div
                                 v-else
-                                class="flex aspect-[4/3] flex-col items-center justify-center gap-2 bg-zinc-100 text-zinc-400 dark:bg-zinc-900"
+                                class="premium-cover premium-metadata flex aspect-[4/3] flex-col items-center justify-center gap-2"
                             >
                                 <span class="text-4xl"><BuildingComplexPlus class="inline-block size-10 shrink-0 align-[-0.15em] text-[#6D28D9] dark:text-[#CCFF00]" :stroke-width="2" aria-hidden="true" /></span>
                                 <span class="text-sm font-medium">
@@ -974,7 +974,7 @@ const formatGameMode = (
                 <form
                     v-if="manualExpansionOpen"
                     id="manual-expansion-form"
-                    class="mt-4 rounded-2xl border bg-white p-6 dark:border-zinc-800 dark:bg-zinc-950"
+                    class="premium-panel mt-4 rounded-2xl p-4 sm:p-6"
                     @submit.prevent="submitExpansion"
                 >
                     <h3
@@ -1151,7 +1151,7 @@ const formatGameMode = (
                         class="grid gap-4 sm:grid-cols-2"
                     >
                         <div
-                            class="rounded-2xl border bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-950"
+                            class="premium-panel rounded-2xl p-4 sm:p-6"
                         >
                             <p
                                 class="text-sm font-semibold text-zinc-500"
@@ -1160,7 +1160,7 @@ const formatGameMode = (
                             </p>
 
                             <p
-                                class="mt-3 text-4xl font-black text-[#5200FF]"
+                                class="premium-heading mt-3 text-4xl font-black"
                             >
                                 {{
                                     history.total_plays
@@ -1169,7 +1169,7 @@ const formatGameMode = (
                         </div>
 
                         <div
-                            class="rounded-2xl border bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-950"
+                            class="premium-panel rounded-2xl p-4 sm:p-6"
                         >
                             <p
                                 class="text-sm font-semibold text-zinc-500"
@@ -1206,7 +1206,7 @@ const formatGameMode = (
                             <article
                                 v-for="play in history.plays"
                                 :key="play.id"
-                                class="rounded-2xl border bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-950"
+                                class="premium-panel rounded-2xl p-4 sm:p-6"
                             >
                                 <div
                                     class="flex flex-wrap items-start justify-between gap-3"

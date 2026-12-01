@@ -738,7 +738,7 @@ const modeLabel = (
 
     <AppLayout>
         <div
-            class="@container/poll mx-auto w-full max-w-6xl px-4 pt-6 pb-24 sm:px-6"
+            class="clover-premium polls-premium @container/poll mx-auto w-full max-w-6xl px-4 pt-4 pb-24 sm:px-6 sm:pt-6"
         >
             <!-- VOLVER -->
 
@@ -767,7 +767,7 @@ const modeLabel = (
             >
                 <div class="min-w-0">
                     <h1
-                        class="break-words text-2xl font-bold sm:text-3xl text-zinc-900 dark:text-zinc-100"
+                        class="premium-heading wrap-anywhere text-2xl font-black tracking-tight sm:text-3xl"
                     >
                         {{ poll.name }}
                     </h1>
@@ -991,7 +991,7 @@ const modeLabel = (
                             <span
                                 v-for="collection in poll.collections"
                                 :key="collection.id"
-                                class="rounded-full bg-violet-100 px-3 py-1 text-sm font-semibold text-[#5200FF] dark:bg-violet-950/40 dark:text-violet-300"
+                                class="premium-pill max-w-full wrap-anywhere rounded-full px-3 py-1 text-sm font-semibold"
                             >
                                 {{ collection.name }}
                             </span>
@@ -1018,7 +1018,7 @@ const modeLabel = (
 
                     <div
                         v-if="poll.status === 'draft'"
-                        class="rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-950"
+                        class="premium-panel rounded-2xl p-4 sm:p-5"
                     >
                         <p
                             class="text-xs font-black uppercase tracking-wide text-zinc-400"
@@ -1244,7 +1244,7 @@ const modeLabel = (
 
                     <div
                         v-if="poll.status === 'closed'"
-                        class="rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-950"
+                        class="premium-panel rounded-2xl p-4 sm:p-5"
                     >
                         <p
                             class="text-xs font-black uppercase tracking-wide text-[#5200FF]"
@@ -1291,7 +1291,7 @@ const modeLabel = (
 
             <section v-if="poll.status !== 'open'" class="mt-10">
                 <h2
-                    class="text-xl font-bold text-zinc-900 dark:text-zinc-100"
+                    class="premium-heading text-xl font-bold"
                 >
                     Jugadores
                 </h2>
@@ -1335,7 +1335,7 @@ const modeLabel = (
 
             <section class="mt-10">
                 <div class="flex flex-wrap items-center justify-between gap-3">
-                    <h2 ref="candidatesHeading" tabindex="-1" class="text-xl font-bold text-zinc-900 dark:text-zinc-100">
+                    <h2 ref="candidatesHeading" tabindex="-1" class="premium-heading text-xl font-bold">
                         Juegos candidatos
                     </h2>
                     <button
@@ -1413,7 +1413,7 @@ const modeLabel = (
                     <article
                         v-for="candidate in poll.candidates"
                         :key="candidate.id"
-                        class="group relative cursor-pointer overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm transition-all duration-200 motion-safe:hover:-translate-y-0.5 hover:border-violet-400 hover:shadow-lg hover:shadow-violet-500/10 focus-within:ring-2 focus-within:ring-violet-500/30 dark:border-zinc-800 dark:bg-zinc-950 dark:hover:border-violet-500"
+                        class="poll-premium-card group relative cursor-pointer overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm transition-all duration-200 motion-safe:hover:-translate-y-0.5 hover:border-violet-400 hover:shadow-lg hover:shadow-violet-500/10 focus-within:ring-2 focus-within:ring-violet-500/30 dark:border-zinc-800 dark:bg-zinc-950 dark:hover:border-violet-500"
                     >
                         <a
                             :href="`/games/${candidate.game.id}/edit?poll_return=${encodeURIComponent(page.url)}`"
@@ -1430,7 +1430,7 @@ const modeLabel = (
                                     .image_url &&
                                 !failedGameImageIds.includes(candidate.game.id)
                             "
-                            class="relative flex aspect-[4/3] items-center justify-center bg-zinc-100 p-3 dark:bg-zinc-900"
+                            class="premium-cover relative flex aspect-[4/3] items-center justify-center p-3"
                         >
                             <img
                                 :src="
@@ -1449,14 +1449,14 @@ const modeLabel = (
 
                         <div
                             v-else
-                            class="flex aspect-[4/3] flex-col items-center justify-center gap-2 bg-zinc-100 text-zinc-500 dark:bg-zinc-900 dark:text-zinc-400"
+                            class="premium-cover premium-metadata flex aspect-[4/3] flex-col items-center justify-center gap-2"
                         >
                             <span class="text-3xl" aria-hidden="true"><PlayingCardsFanIcon class="mr-1 inline-block size-8 shrink-0 align-[-0.14em] text-violet-600 dark:text-violet-300" aria-hidden="true" /></span>
                             <span class="text-sm font-medium">Sin portada</span>
                         </div>
 
                         <div class="p-5">
-                            <h3 class="text-xl font-bold text-zinc-900 dark:text-zinc-100">
+                            <h3 class="premium-heading text-xl font-bold">
                                 {{ candidate.game.name }}
                             </h3>
 
@@ -1651,7 +1651,7 @@ const modeLabel = (
                 <div v-if="results.length" class="mb-5">
                     <button
                         type="button"
-                        class="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#5200FF] px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-[#4100cc] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-500 disabled:opacity-60 sm:w-auto"
+                        class="premium-primary inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold disabled:opacity-60 sm:w-auto"
                         :disabled="sharingResults"
                         @click="shareResults"
                     >
@@ -1815,7 +1815,7 @@ const modeLabel = (
                         :key="
                             result.candidate_id
                         "
-                        class="group flex flex-col gap-4 rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm transition-all duration-200 motion-safe:hover:-translate-y-0.5 hover:border-violet-400 hover:shadow-lg hover:shadow-violet-500/10 focus-within:ring-2 focus-within:ring-violet-500/30 sm:flex-row sm:items-center max-sm:grid max-sm:grid-cols-[2.5rem_4rem_minmax(0,1fr)] max-sm:items-center max-sm:gap-3 max-sm:p-3 dark:border-zinc-800 dark:bg-zinc-950 dark:hover:border-violet-500"
+                        class="poll-premium-card group flex flex-col gap-4 rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm transition-all duration-200 motion-safe:hover:-translate-y-0.5 hover:border-violet-400 hover:shadow-lg hover:shadow-violet-500/10 focus-within:ring-2 focus-within:ring-violet-500/30 sm:flex-row sm:items-center max-sm:grid max-sm:grid-cols-[2.5rem_4rem_minmax(0,1fr)] max-sm:items-center max-sm:gap-3 max-sm:p-3 dark:border-zinc-800 dark:bg-zinc-950 dark:hover:border-violet-500"
                     >
                         <!-- POSICIÓN -->
 
@@ -1849,7 +1849,7 @@ const modeLabel = (
                         <!-- PORTADA -->
 
                         <div
-                            class="h-24 w-24 shrink-0 overflow-hidden rounded-xl bg-zinc-100 max-sm:h-20 max-sm:w-16 dark:bg-zinc-900"
+                            class="premium-cover h-24 w-24 shrink-0 overflow-hidden rounded-xl max-sm:h-20 max-sm:w-16"
                         >
                             <img
                                 v-if="
@@ -1957,7 +1957,7 @@ const modeLabel = (
 
                 <div
                     v-if="poll.plays.length"
-                    class="mt-6 rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-950"
+                    class="premium-panel mt-6 rounded-2xl p-4 sm:p-5"
                 >
                     <p class="text-sm font-bold uppercase tracking-wide text-[#5200FF]">
                         <PlayingCardsFanIcon class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-violet-600 dark:text-violet-300" aria-hidden="true" />

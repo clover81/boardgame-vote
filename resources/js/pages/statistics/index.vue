@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, Link, usePage } from '@inertiajs/vue3';
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 
@@ -32,6 +32,13 @@ const props = defineProps<{
 
 const page = usePage();
 
+const maxPlayedCount = computed(() =>
+    Math.max(1, ...props.mostPlayed.map(game => game.times_played))
+);
+
+const playedBarWidth = (count: number): string =>
+    `${Math.min(100, Math.max(0, count / maxPlayedCount.value * 100))}%`;
+
 const brokenCoverIds = ref<number[]>([]);
 const markCoverBroken = (id: number) => {
     if (!brokenCoverIds.value.includes(id)) brokenCoverIds.value.push(id);
@@ -55,8 +62,8 @@ const counters = [
 <template>
     <Head title="Estadísticas" />
     <AppLayout>
-        <div class="mx-auto w-full max-w-7xl px-4 pt-6 pb-24 sm:px-6">
-            <h1 class="text-2xl font-bold text-zinc-900 dark:text-zinc-100 sm:text-3xl">
+        <div class="clover-premium statistics-premium mx-auto w-full max-w-7xl px-4 pt-4 pb-24 sm:px-6 sm:pt-6">
+            <h1 class="premium-heading text-2xl font-black tracking-tight sm:text-3xl">
                 Estadísticas
             </h1>
 
@@ -65,15 +72,16 @@ const counters = [
                     v-for="counter in counters"
                     :key="counter.key"
                     :href="counter.href"
-                    class="rounded-2xl border border-zinc-200 bg-white p-4 transition hover:border-[#5200FF] hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] dark:border-zinc-800 dark:bg-zinc-950 sm:p-5"
+                    class="premium-card statistics-premium-counter min-w-0 rounded-2xl p-4 transition-[border-color,box-shadow] sm:p-5"
+                    :class="{ 'statistics-premium-featured': counter.key === 'total_plays' }"
                 >
-                    <p class="text-3xl font-black text-[#5200FF] dark:text-[#CCFF00]">{{ props.summary[counter.key] }}</p>
-                    <p class="mt-2 text-sm font-semibold leading-snug text-zinc-700 dark:text-zinc-300">{{ counter.label }}</p>
+                    <p class="premium-heading statistics-counter-value text-3xl font-black tabular-nums">{{ props.summary[counter.key] }}</p>
+                    <p class="statistics-counter-label premium-metadata mt-2 text-sm font-semibold leading-snug">{{ counter.label }}</p>
                 </Link>
             </section>
 
             <div class="mt-8 grid gap-6 lg:grid-cols-2">
-                <section class="min-w-0 rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-950 sm:p-6">
+                <section class="premium-panel min-w-0 rounded-2xl p-4 sm:p-6">
                     <div class="flex flex-wrap items-center justify-between gap-3">
                         <div>
                             <h2 class="text-xl font-black">Los más jugados</h2>
@@ -82,8 +90,8 @@ const counters = [
                         <Link href="/plays" class="text-sm font-bold text-[#5200FF] hover:underline dark:text-[#CCFF00]">Ver historial</Link>
                     </div>
                     <ol v-if="mostPlayed.length" class="mt-5 space-y-2">
-                        <li v-for="(game, index) in mostPlayed" :key="game.id" class="flex items-center gap-3 rounded-xl bg-zinc-50 p-2.5 dark:bg-zinc-900">
-                            <span class="w-5 shrink-0 text-center text-sm font-black text-zinc-500">{{ index + 1 }}</span>
+                        <li v-for="(game, index) in mostPlayed" :key="game.id" class="statistics-premium-row flex items-center gap-3 rounded-xl p-2.5">
+                            <span class="premium-pill flex size-7 shrink-0 items-center justify-center rounded-lg text-sm font-black tabular-nums">{{ index + 1 }}</span>
                             <div class="flex h-14 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-zinc-100 dark:bg-zinc-800">
                                 <img v-if="game.image_url && !brokenCoverIds.includes(game.id)" :src="game.image_url" :alt="`Portada de ${game.name}`" loading="lazy" class="h-full w-full object-contain" @error="markCoverBroken(game.id)" />
                                 <span v-else aria-hidden="true">🎲</span>
@@ -91,9 +99,18 @@ const counters = [
                             <div class="min-w-0 flex-1">
                                 <Link :href="`/games/${game.id}?from=statistics`" class="rounded-sm font-bold wrap-anywhere text-zinc-900 hover:text-[#5200FF] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] dark:text-zinc-100 dark:hover:text-[#CCFF00] dark:focus-visible:outline-[#CCFF00]">{{ game.name }}</Link>
                                 <p class="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">Última: {{ formatDate(game.last_played_at) }}</p>
+                                <div
+                                    class="statistics-premium-track mt-2 h-1.5 overflow-hidden rounded-full"
+                                    aria-hidden="true"
+                                >
+                                    <div
+                                        class="statistics-premium-bar h-full rounded-full"
+                                        :style="{ width: playedBarWidth(game.times_played) }"
+                                    />
+                                </div>
                             </div>
                             <div class="shrink-0 text-right">
-                                <p class="text-xl font-black text-[#5200FF] dark:text-[#CCFF00]">{{ game.times_played }}</p>
+                                <p class="premium-heading text-xl font-black tabular-nums">{{ game.times_played }}</p>
                                 <p class="text-xs text-zinc-500">{{ game.times_played === 1 ? 'partida' : 'partidas' }}</p>
                             </div>
                         </li>
@@ -101,7 +118,7 @@ const counters = [
                     <p v-else class="mt-5 rounded-xl bg-zinc-50 p-4 text-sm text-zinc-500 dark:bg-zinc-900 dark:text-zinc-400">Todavía no has registrado partidas de los juegos de tu colección.</p>
                 </section>
 
-                <section class="min-w-0 rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-950 sm:p-6">
+                <section class="premium-panel min-w-0 rounded-2xl p-4 sm:p-6">
                     <div class="flex flex-wrap items-center justify-between gap-3">
                         <div>
                             <h2 class="text-xl font-black">Juegos por volver a proponer</h2>
@@ -110,7 +127,7 @@ const counters = [
                         <Link href="/polls/create?back=%2Fstatistics" class="text-sm font-bold text-[#5200FF] hover:underline dark:text-[#CCFF00]">Nueva votación</Link>
                     </div>
                     <ul v-if="unpickedGames.length" class="mt-5 space-y-2">
-                        <li v-for="game in unpickedGames" :key="game.id" class="flex items-center gap-3 rounded-xl bg-zinc-50 p-2.5 dark:bg-zinc-900">
+                        <li v-for="game in unpickedGames" :key="game.id" class="statistics-premium-row flex items-center gap-3 rounded-xl p-2.5">
                             <div class="flex h-12 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-zinc-100 dark:bg-zinc-800">
                                 <img v-if="game.image_url && !brokenCoverIds.includes(game.id)" :src="game.image_url" :alt="`Portada de ${game.name}`" loading="lazy" class="h-full w-full object-contain" @error="markCoverBroken(game.id)" />
                                 <span v-else aria-hidden="true">🎲</span>

@@ -376,20 +376,20 @@ const confirmDeletePlay = () => {
 
     <AppLayout>
         <div
-            class="@container/history mx-auto w-full max-w-7xl px-4 py-6 sm:px-6"
+            class="clover-premium history-premium @container/history mx-auto w-full max-w-7xl px-4 py-4 sm:px-6 sm:py-6"
         >
             <!-- ================================================== -->
             <!-- CABECERA                                           -->
             <!-- ================================================== -->
 
-            <div class="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                <h1 ref="historyHeading" tabindex="-1" class="text-2xl font-bold text-zinc-900 dark:text-zinc-100 sm:text-3xl">
+            <div class="mb-5 flex flex-col gap-3 sm:mb-8 sm:flex-row sm:items-center sm:justify-between">
+                <h1 ref="historyHeading" tabindex="-1" class="premium-heading text-2xl font-black tracking-tight sm:text-3xl">
                     Partidas jugadas
                 </h1>
 
                 <Link
                     href="/plays/create?back=%2Fplays"
-                    class="inline-flex w-full items-center justify-center rounded-xl bg-[#5200FF] px-5 py-3 font-bold text-white transition hover:opacity-90 sm:w-auto"
+                    class="premium-primary inline-flex min-h-11 w-full items-center justify-center rounded-xl px-5 py-2.5 font-bold sm:w-auto sm:py-3"
                 >
                     + Registrar partida
                 </Link>
@@ -405,7 +405,7 @@ const confirmDeletePlay = () => {
                 <!-- PARTIDAS -->
 
                 <div
-                    class="flex flex-col rounded-2xl border border-zinc-200 bg-white p-3 shadow-sm sm:p-5 dark:border-zinc-800 dark:bg-zinc-950"
+                    class="premium-panel history-premium-counter flex min-w-0 flex-col rounded-2xl p-3 sm:p-5"
                 >
                     <p
                         class="text-xs font-semibold leading-snug text-zinc-500 sm:text-sm dark:text-zinc-400"
@@ -414,7 +414,7 @@ const confirmDeletePlay = () => {
                     </p>
 
                     <p
-                        class="mt-auto pt-2 text-2xl font-black text-[#5200FF] sm:text-3xl"
+                        class="premium-heading mt-auto pt-2 text-2xl font-black tabular-nums sm:text-3xl"
                     >
                         {{
                             stats.total_plays
@@ -425,7 +425,7 @@ const confirmDeletePlay = () => {
                 <!-- JUEGOS -->
 
                 <div
-                    class="flex flex-col rounded-2xl border border-zinc-200 bg-white p-3 shadow-sm sm:p-5 dark:border-zinc-800 dark:bg-zinc-950"
+                    class="premium-panel history-premium-counter flex min-w-0 flex-col rounded-2xl p-3 sm:p-5"
                 >
                     <p
                         class="text-xs font-semibold leading-snug text-zinc-500 sm:text-sm dark:text-zinc-400"
@@ -434,7 +434,7 @@ const confirmDeletePlay = () => {
                     </p>
 
                     <p
-                        class="mt-auto pt-2 text-2xl font-black text-zinc-900 sm:text-3xl dark:text-zinc-100"
+                        class="premium-heading mt-auto pt-2 text-2xl font-black tabular-nums sm:text-3xl"
                     >
                         {{
                             stats.unique_games
@@ -445,7 +445,7 @@ const confirmDeletePlay = () => {
                 <!-- JUGADORES -->
 
                 <div
-                    class="flex flex-col rounded-2xl border border-zinc-200 bg-white p-3 shadow-sm sm:p-5 dark:border-zinc-800 dark:bg-zinc-950"
+                    class="premium-panel history-premium-counter flex min-w-0 flex-col rounded-2xl p-3 sm:p-5"
                 >
                     <p
                         class="text-xs font-semibold leading-snug text-zinc-500 sm:text-sm dark:text-zinc-400"
@@ -454,7 +454,7 @@ const confirmDeletePlay = () => {
                     </p>
 
                     <p
-                        class="mt-auto pt-2 text-2xl font-black text-zinc-900 sm:text-3xl dark:text-zinc-100"
+                        class="premium-heading mt-auto pt-2 text-2xl font-black tabular-nums sm:text-3xl"
                     >
                         {{
                             stats.unique_players
@@ -469,7 +469,7 @@ const confirmDeletePlay = () => {
 
             <section
                 v-if="plays.length"
-                class="mb-6 rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm sm:p-5 dark:border-zinc-800 dark:bg-zinc-950"
+                class="premium-panel mb-5 rounded-2xl p-3.5 sm:mb-6 sm:p-5"
             >
                 <!-- BUSCAR -->
 
@@ -485,7 +485,7 @@ const confirmDeletePlay = () => {
                         id="history-search"
                         v-model="search"
                         type="search"
-                        class="mt-2 w-full rounded-xl border border-zinc-300 bg-white px-4 py-3 text-zinc-900 outline-none placeholder:text-zinc-400 focus:border-[#5200FF] dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:placeholder:text-zinc-500"
+                        class="premium-control mt-2 min-h-11 w-full rounded-xl px-3 py-2.5"
                         placeholder="Juego, expansión, jugador, votación o nota..."
                     />
                 </div>
@@ -493,7 +493,7 @@ const confirmDeletePlay = () => {
                 <!-- En móvil, los filtros secundarios no ocupan espacio al entrar. -->
                 <button
                     type="button"
-                    class="mt-3 inline-flex items-center gap-2 rounded-xl border border-zinc-200 px-3 py-2 text-sm font-semibold text-[#5200FF] @min-[38rem]/history:hidden dark:border-zinc-700 dark:text-[#CCFF00]"
+                    class="premium-secondary mt-3 inline-flex min-h-11 items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold @min-[38rem]/history:hidden"
                     :aria-expanded="showAdvancedFilters"
                     aria-controls="history-advanced-filters"
                     @click="showAdvancedFilters = !showAdvancedFilters"
@@ -522,7 +522,7 @@ const confirmDeletePlay = () => {
                             v-model="
                                 selectedGameId
                             "
-                            class="mt-2 w-full rounded-xl border border-zinc-300 bg-white px-4 py-3 text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
+                            class="premium-control mt-2 min-h-11 w-full rounded-xl px-3 py-2.5"
                         >
                             <option
                                 :value="null"
@@ -555,7 +555,7 @@ const confirmDeletePlay = () => {
                             v-model="
                                 selectedPlayerId
                             "
-                            class="mt-2 w-full rounded-xl border border-zinc-300 bg-white px-4 py-3 text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
+                            class="premium-control mt-2 min-h-11 w-full rounded-xl px-3 py-2.5"
                         >
                             <option
                                 :value="null"
@@ -586,7 +586,7 @@ const confirmDeletePlay = () => {
                         <select
                             id="history-sort"
                             v-model="sortBy"
-                            class="mt-2 w-full rounded-xl border border-zinc-300 bg-white px-4 py-3 text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
+                            class="premium-control mt-2 min-h-11 w-full rounded-xl px-3 py-2.5"
                         >
                             <option value="newest">
                                 Más recientes
@@ -602,7 +602,7 @@ const confirmDeletePlay = () => {
                 <!-- RESULTADOS -->
 
                 <div
-                    class="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-zinc-200 pt-4 dark:border-zinc-800"
+                    class="premium-divider mt-4 flex flex-wrap items-center justify-between gap-3 border-t pt-3 sm:mt-5 sm:pt-4"
                 >
                     <p
                         aria-live="polite"
@@ -659,11 +659,11 @@ const confirmDeletePlay = () => {
                 <article
                     v-for="play in filteredPlays"
                     :key="play.id"
-                    class="overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-950"
+                    class="premium-card overflow-hidden rounded-2xl"
                 >
                     <!-- La portada y los datos principales comparten una sola fila. -->
                     <div class="flex items-start gap-3 p-3 @min-[38rem]/history:gap-5 @min-[38rem]/history:p-4">
-                        <div class="flex w-24 shrink-0 items-center justify-center rounded-xl bg-zinc-100 p-2 dark:bg-zinc-900 @min-[38rem]/history:w-36 @min-[38rem]/history:p-3">
+                        <div class="premium-cover flex w-24 shrink-0 items-center justify-center rounded-xl p-2 @min-[38rem]/history:w-36 @min-[38rem]/history:p-3">
                             <img
                                 v-if="play.game.image_url && !brokenCoverIds.includes(play.game.id)"
                                 :src="play.game.image_url"
@@ -680,7 +680,7 @@ const confirmDeletePlay = () => {
                         <div class="min-w-0 flex-1">
                             <Link
                                 :href="`/games/${play.game.id}?from=history`"
-                                class="block break-words text-lg font-bold leading-snug text-zinc-900 transition hover:text-[#5200FF] sm:text-xl dark:text-zinc-100 dark:hover:text-[#CCFF00]"
+                                class="premium-card-title block wrap-anywhere text-lg font-bold leading-snug transition sm:text-xl"
                             >
                                 {{ play.game.name }}
                             </Link>
@@ -739,7 +739,7 @@ const confirmDeletePlay = () => {
                     <!-- Las notas siguen disponibles sin alargar todas las tarjetas. -->
                     <details
                         v-if="play.notes"
-                        class="mx-3 border-t border-zinc-200 sm:mx-4 dark:border-zinc-800"
+                        class="premium-divider mx-3 border-t sm:mx-4"
                     >
                         <summary class="cursor-pointer py-3 text-sm font-semibold text-zinc-600 hover:text-[#5200FF] dark:text-zinc-300 dark:hover:text-[#CCFF00]">
                             <NotebookPen class="mr-1 inline-block size-4 align-[-0.14em] text-[#5200FF] dark:text-[#CCFF00]" aria-hidden="true" /> Ver notas de la partida
@@ -749,7 +749,7 @@ const confirmDeletePlay = () => {
                         </p>
                     </details>
 
-                    <div class="mx-3 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-zinc-200 py-3 text-sm sm:mx-4 dark:border-zinc-800">
+                    <div class="premium-divider mx-3 flex flex-wrap items-center gap-x-4 gap-y-2 border-t py-3 text-sm sm:mx-4">
                         <Link
                             :href="`/games/${play.game.id}?from=history`"
                             class="font-bold text-[#5200FF] hover:underline dark:text-[#CCFF00]"
@@ -832,13 +832,13 @@ const confirmDeletePlay = () => {
                 <div class="mt-5 flex flex-wrap justify-center gap-3">
                     <Link
                         href="/plays/create?back=%2Fplays"
-                        class="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#5200FF] px-5 py-3 font-bold text-white transition hover:opacity-90"
+                        class="premium-primary inline-flex min-h-11 items-center justify-center rounded-xl px-5 py-3 font-bold"
                     >
                         Registrar partida
                     </Link>
                     <Link
                         href="/polls?status=closed"
-                        class="inline-flex min-h-11 items-center justify-center rounded-xl border border-zinc-300 px-5 py-3 font-bold text-[#5200FF] transition hover:bg-violet-50 dark:border-zinc-700 dark:text-[#CCFF00] dark:hover:bg-violet-950/30"
+                        class="premium-outline inline-flex min-h-11 items-center justify-center rounded-xl px-5 py-3 font-bold"
                     >
                         Ver votaciones cerradas
                     </Link>

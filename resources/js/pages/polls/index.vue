@@ -317,22 +317,22 @@ const confirmPollDeletion = () => {
 
     <AppLayout>
         <div
-            class="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6"
+            class="clover-premium polls-premium mx-auto w-full max-w-7xl px-4 py-4 sm:px-6 sm:py-6"
         >
             <!-- ================================================== -->
             <!-- CABECERA                                           -->
             <!-- ================================================== -->
 
             <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                <h1 ref="pollListHeading" tabindex="-1" class="text-2xl font-bold text-zinc-900 dark:text-zinc-100 sm:text-3xl">
+                <h1 ref="pollListHeading" tabindex="-1" class="premium-heading text-2xl font-black tracking-tight sm:text-3xl">
                     Mis votaciones
                 </h1>
 
                 <Link
                     :href="withPollListReturn('/polls/create')"
-                    class="inline-flex min-h-12 w-full items-center justify-center gap-2.5 rounded-xl border border-[#5200FF]/35 bg-[#5200FF]/5 px-4 py-2 font-bold text-[#5200FF] shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-[#5200FF] hover:bg-[#5200FF]/10 hover:shadow-[0_8px_22px_rgba(82,0,255,0.16)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] motion-reduce:transform-none dark:border-[#CCFF00]/45 dark:bg-[#5200FF]/10 dark:text-[#CCFF00] dark:hover:bg-[#5200FF]/20 sm:w-auto"
+                    class="premium-secondary poll-premium-new inline-flex min-h-11 w-full items-center justify-center gap-2.5 rounded-xl px-4 py-2 font-bold motion-safe:hover:-translate-y-0.5 sm:min-h-12 sm:w-auto"
                 >
-                    <RollingDicesIcon class="size-7 shrink-0 text-[#5200FF] dark:text-[#CCFF00]" aria-hidden="true" />
+                    <RollingDicesIcon class="size-7 shrink-0 text-current" aria-hidden="true" />
                     <span>Nueva votación</span>
                 </Link>
             </div>
@@ -406,7 +406,7 @@ const confirmPollDeletion = () => {
             <!-- ================================================== -->
 
             <section
-                class="mt-4 rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-950 sm:mt-6 sm:p-5"
+                class="premium-panel mt-4 rounded-2xl p-3.5 sm:mt-6 sm:p-5"
             >
                 <div
                     class="grid gap-4 md:grid-cols-2"
@@ -425,7 +425,7 @@ const confirmPollDeletion = () => {
                             id="poll-search"
                             v-model="search"
                             type="search"
-                            class="mt-2 w-full rounded-xl border border-zinc-300 bg-white px-4 py-3 text-zinc-900 outline-none transition-colors placeholder:text-zinc-400 focus:border-[#5200FF] focus:ring-2 focus:ring-violet-500/15 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:placeholder:text-zinc-500"
+                            class="premium-control mt-2 min-h-11 w-full rounded-xl px-3 py-2.5"
                             placeholder="Nombre de la votación..."
                             @input="scheduleSearch"
                         />
@@ -447,7 +447,7 @@ const confirmPollDeletion = () => {
                             v-model="
                                 collectionId
                             "
-                            class="mt-2 w-full rounded-xl border border-zinc-300 bg-white px-4 py-3 text-zinc-900 outline-none transition-colors focus:border-[#5200FF] focus:ring-2 focus:ring-violet-500/15 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
+                            class="premium-control mt-2 min-h-11 w-full rounded-xl px-3 py-2.5"
                         >
                             <option
                                 :value="null"
@@ -473,7 +473,7 @@ const confirmPollDeletion = () => {
                 </div>
 
                 <div
-                    class="mt-4 flex items-center justify-between border-t border-zinc-200 pt-4 dark:border-zinc-800"
+                    class="premium-divider mt-4 flex items-center justify-between border-t pt-3 sm:pt-4"
                 >
                     <p
                         role="status"
@@ -515,10 +515,10 @@ const confirmPollDeletion = () => {
                 <article
                     v-for="poll in filteredPolls"
                     :key="poll.id"
-                    class="group rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm transition-all duration-200 motion-safe:hover:-translate-y-0.5 hover:border-violet-400 hover:shadow-lg hover:shadow-violet-500/10 focus-within:ring-2 focus-within:ring-violet-500/30 dark:border-zinc-800 dark:bg-zinc-950 dark:hover:border-violet-500"
+                    class="poll-premium-card group rounded-2xl border border-zinc-200 bg-white p-4 sm:p-5 shadow-sm transition-all duration-200 motion-safe:hover:-translate-y-0.5 hover:border-violet-400 hover:shadow-lg hover:shadow-violet-500/10 focus-within:ring-2 focus-within:ring-violet-500/30 dark:border-zinc-800 dark:bg-zinc-950 dark:hover:border-violet-500"
                 >
                     <div
-                        class="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between"
+                        class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-5"
                     >
                         <div>
                             <div
@@ -634,7 +634,7 @@ const confirmPollDeletion = () => {
                         >
                             <Link
                                 :href="withPollListReturn(`/polls/${poll.id}`)"
-                                class="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#5200FF] max-sm:col-span-2 px-4 py-2.5 text-center text-sm font-bold text-white shadow-sm transition-all duration-200 hover:bg-[#4000cc] hover:shadow-md hover:shadow-violet-500/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF]"
+                                class="premium-primary inline-flex min-h-11 items-center justify-center rounded-xl max-sm:col-span-2 px-4 py-2.5 text-center text-sm font-bold"
                             >
                                 {{
                                     poll.status === 'closed'

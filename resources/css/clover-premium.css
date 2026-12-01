@@ -1,0 +1,417 @@
+/* Clover Premium: sistema visual reutilizable. */
+.clover-premium {
+    --premium-heading: #21132f;
+    --premium-surface: #ffffff;
+    --premium-border: #e3dcec;
+    --premium-muted: #64596e;
+    --premium-accent: #5530a8;
+    --premium-focus: #6940bf;
+    --premium-start: #38216b;
+    --premium-end: #7040d0;
+    --premium-soft: #f0eafa;
+    --premium-soft-ink: #55308c;
+    --premium-control: #faf8fc;
+    --premium-cover-start: #e7ddf8;
+    --premium-cover-mid: #fdfbff;
+    --premium-cover-end: #edeaf5;
+    --premium-ideal-start: #e6f99a;
+    --premium-ideal-end: #d8f86a;
+    --premium-ideal-ink: #25310e;
+    --premium-shadow: rgba(54, 29, 89, .09);
+}
+
+html.dark .clover-premium {
+    --premium-heading: #f5efff;
+    --premium-surface: #211b2c;
+    --premium-border: #473659;
+    --premium-muted: #c5b9d1;
+    --premium-accent: #d3baff;
+    --premium-focus: #bb9ae8;
+    --premium-soft: #352447;
+    --premium-soft-ink: #e2cfff;
+    --premium-control: #18141f;
+    --premium-cover-start: #38264d;
+    --premium-cover-mid: #241b33;
+    --premium-cover-end: #1b1525;
+    --premium-shadow: rgba(0, 0, 0, .20);
+}
+
+/* Paleta petróleo y albaricoque de las demás cuentas. */
+html[data-ui-palette="calm-blue"] .clover-premium {
+    --premium-heading: #12373d;
+    --premium-border: #d6e7e3;
+    --premium-muted: #4b6264;
+    --premium-accent: #14656b;
+    --premium-focus: #14656b;
+    --premium-start: #10464d;
+    --premium-end: #18756f;
+    --premium-soft: #e8f4f1;
+    --premium-soft-ink: #14575b;
+    --premium-control: #f6faf9;
+    --premium-cover-start: #d8eee8;
+    --premium-cover-mid: #fbfdfc;
+    --premium-cover-end: #e9f1ef;
+    --premium-ideal-start: #ffe0ad;
+    --premium-ideal-end: #f6be78;
+    --premium-ideal-ink: #492d12;
+    --premium-shadow: rgba(16, 70, 77, .09);
+}
+
+html.dark[data-ui-palette="calm-blue"] .clover-premium {
+    --premium-heading: #e3f7f2;
+    --premium-surface: #192b2e;
+    --premium-border: #345357;
+    --premium-muted: #b7d1ce;
+    --premium-accent: #a9e5d7;
+    --premium-focus: #a9e5d7;
+    --premium-soft: #233d40;
+    --premium-soft-ink: #c5eee5;
+    --premium-control: #142326;
+    --premium-cover-start: #294d50;
+    --premium-cover-mid: #203639;
+    --premium-cover-end: #172729;
+    --premium-shadow: rgba(0, 0, 0, .20);
+}
+
+.clover-premium .premium-heading,
+.clover-premium .premium-card-title {
+    color: var(--premium-heading);
+}
+
+.clover-premium .premium-primary {
+    color: #fff;
+    border: 1px solid transparent;
+    background: linear-gradient(
+        120deg,
+        var(--premium-start),
+        var(--premium-end)
+    );
+    box-shadow: 0 3px 8px var(--premium-shadow);
+}
+
+.clover-premium .premium-secondary,
+.clover-premium .premium-outline {
+    color: var(--premium-soft-ink);
+    border: 1px solid var(--premium-border);
+    background: var(--premium-soft);
+}
+
+.clover-premium .premium-outline {
+    background: var(--premium-surface);
+}
+
+.clover-premium .premium-primary,
+.clover-premium .premium-secondary,
+.clover-premium .premium-outline {
+    transition: background-color .18s, border-color .18s;
+}
+
+.clover-premium .premium-panel,
+.clover-premium .premium-card {
+    border: 1px solid var(--premium-border);
+    background: var(--premium-surface);
+    box-shadow: 0 3px 12px var(--premium-shadow);
+}
+
+.clover-premium .premium-cover {
+    background: linear-gradient(
+        140deg,
+        var(--premium-cover-start),
+        var(--premium-cover-mid) 55%,
+        var(--premium-cover-end)
+    );
+    border-bottom: 1px solid var(--premium-border);
+}
+
+.clover-premium .premium-control {
+    color: var(--premium-heading);
+    border: 1px solid var(--premium-border);
+    background: var(--premium-control);
+}
+
+.clover-premium .premium-control::placeholder {
+    color: var(--premium-muted);
+    opacity: 1;
+}
+
+.clover-premium .premium-divider {
+    border-color: var(--premium-border);
+}
+
+.clover-premium .premium-metadata {
+    color: var(--premium-muted);
+}
+
+.clover-premium .premium-pill {
+    color: var(--premium-soft-ink);
+    background: var(--premium-soft);
+    border: 1px solid var(--premium-border);
+}
+
+.clover-premium .premium-mode {
+    color: var(--premium-muted);
+    background: var(--premium-control);
+    border: 1px solid var(--premium-border);
+}
+
+.clover-premium .premium-mode[data-mode="competitive"] {
+    color: #934d16;
+    background: #fff0db;
+    border-color: #f3d9b7;
+}
+
+.clover-premium .premium-mode[data-mode="cooperative"] {
+    color: #2857a1;
+    background: #eaf2ff;
+    border-color: #cdddf6;
+}
+
+.clover-premium .premium-mode[data-mode="semi_cooperative"] {
+    color: #70418d;
+    background: #f4eafa;
+    border-color: #e6d3ef;
+}
+
+html.dark .clover-premium .premium-mode[data-mode="competitive"] {
+    color: #ffd39b;
+    background: #49301e;
+    border-color: #684728;
+}
+
+html.dark .clover-premium .premium-mode[data-mode="cooperative"] {
+    color: #b8d5ff;
+    background: #20364e;
+    border-color: #385676;
+}
+
+html.dark .clover-premium .premium-mode[data-mode="semi_cooperative"] {
+    color: #e9c7ff;
+    background: #3e284b;
+    border-color: #5b3e6c;
+}
+
+.clover-premium .premium-ideal {
+    color: var(--premium-ideal-ink);
+    background: linear-gradient(
+        115deg,
+        var(--premium-ideal-start),
+        var(--premium-ideal-end)
+    );
+    border: 1px solid transparent;
+}
+
+.clover-premium :is(
+    .premium-primary,
+    .premium-secondary,
+    .premium-outline,
+    .premium-control,
+    .premium-card a
+):focus-visible {
+    outline: 2px solid var(--premium-focus);
+    outline-offset: 2px;
+}
+
+.clover-premium .premium-card:focus-within {
+    border-color: var(--premium-focus);
+}
+
+@media (hover: hover) {
+    .clover-premium .premium-primary:hover {
+        background: var(--premium-start);
+    }
+
+    .clover-premium .premium-secondary:hover,
+    .clover-premium .premium-outline:hover {
+        border-color: var(--premium-accent);
+        background: var(--premium-soft);
+    }
+
+    .clover-premium .premium-card-title:hover {
+        color: var(--premium-accent);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .clover-premium .premium-primary,
+    .clover-premium .premium-secondary,
+    .clover-premium .premium-outline {
+        transition: none;
+    }
+}
+
+
+/* Votaciones publicas: conservar su identidad y estados originales.
+   Solo se modifican el fondo y los paneles informativos.
+   La votacion conserva su tema claro independientemente de la cuenta. */
+
+.clover-vote-premium {
+    background-color: #f9f7fc;
+}
+
+.clover-vote-premium .vote-premium-panel {
+    border-color: #e3dcec;
+    box-shadow: 0 3px 12px rgba(54, 29, 89, .07);
+}
+
+
+/* Colecciones: profundidad y estados interactivos. */
+.collections-premium .collection-premium-share {
+    background: linear-gradient(
+        135deg,
+        var(--premium-surface),
+        var(--premium-soft)
+    );
+}
+
+@media (hover: hover) {
+    .collections-premium .collection-premium-card:hover {
+        border-color: var(--premium-accent);
+        box-shadow: 0 8px 24px var(--premium-shadow);
+    }
+
+    .collections-premium .group:hover .collection-premium-icon {
+        border-color: var(--premium-accent);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .collections-premium .collection-premium-card,
+    .collections-premium .collection-premium-icon {
+        transition: none;
+    }
+}
+
+
+/* Jugadores: mantener intactos sus colores personales. */
+.players-premium .player-premium-avatar {
+    border: 1px solid var(--premium-border);
+    background: var(--premium-surface);
+}
+
+.players-premium .player-premium-hero {
+    background: linear-gradient(
+        135deg,
+        var(--premium-surface),
+        var(--premium-soft)
+    );
+}
+
+.players-premium .player-premium-link {
+    color: var(--premium-accent);
+}
+
+.players-premium .player-premium-link:focus-visible {
+    outline: 2px solid var(--premium-focus);
+    outline-offset: 2px;
+}
+
+.players-premium .premium-primary:disabled {
+    background: linear-gradient(
+        120deg,
+        var(--premium-start),
+        var(--premium-end)
+    );
+}
+
+@media (hover: hover) {
+    .players-premium .player-premium-card:hover {
+        border-color: var(--premium-accent);
+        box-shadow: 0 8px 24px var(--premium-shadow);
+    }
+
+    .players-premium .group:hover .player-premium-avatar {
+        border-color: var(--premium-accent);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .players-premium .player-premium-card,
+    .players-premium .player-premium-avatar {
+        transition: none;
+    }
+}
+
+
+/* Historial y estadísticas: destacar el número de partidas. */
+.history-premium .history-premium-counter:first-child,
+.statistics-premium .statistics-premium-featured {
+    background: linear-gradient(
+        135deg,
+        var(--premium-start),
+        var(--premium-end)
+    );
+    border-color: transparent;
+}
+
+.history-premium .history-premium-counter:first-child p,
+.statistics-premium .statistics-premium-featured
+    :is(.statistics-counter-value, .statistics-counter-label) {
+    color: #fff;
+}
+
+.statistics-premium .statistics-premium-row {
+    background: var(--premium-control);
+    border: 1px solid var(--premium-border);
+}
+
+.statistics-premium .statistics-premium-track {
+    background: var(--premium-border);
+}
+
+.statistics-premium .statistics-premium-bar {
+    background: linear-gradient(
+        90deg,
+        var(--premium-accent),
+        var(--premium-focus)
+    );
+}
+
+.statistics-premium .statistics-premium-counter:focus-visible {
+    outline: 2px solid var(--premium-focus);
+    outline-offset: 3px;
+}
+
+@media (hover: hover) {
+    .statistics-premium .statistics-premium-counter:hover {
+        border-color: var(--premium-accent);
+        box-shadow: 0 8px 24px var(--premium-shadow);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .statistics-premium .statistics-premium-counter {
+        transition: none;
+    }
+}
+
+
+/* Votaciones privadas: conservar sombras, movimiento y estados. */
+.polls-premium .poll-premium-card {
+    background-color: var(--premium-surface);
+    border-color: var(--premium-border);
+}
+
+.polls-premium .poll-premium-card:focus-within {
+    border-color: var(--premium-focus);
+}
+
+.polls-premium .poll-premium-new {
+    transition: border-color .2s, box-shadow .2s, transform .2s;
+}
+
+@media (hover: hover) {
+    .polls-premium .poll-premium-card:hover {
+        border-color: var(--premium-accent);
+    }
+
+    .polls-premium .poll-premium-new:hover {
+        box-shadow: 0 8px 22px var(--premium-shadow);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .polls-premium .poll-premium-card,
+    .polls-premium .poll-premium-new {
+        transition: none;
+    }
+}

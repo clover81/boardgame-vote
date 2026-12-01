@@ -942,20 +942,20 @@ watch(
 
     <AppLayout>
         <div
-            class="@container/collections mx-auto w-full max-w-7xl px-4 pt-6 pb-24 sm:px-6"
+            class="clover-premium collections-premium @container/collections mx-auto w-full max-w-7xl px-4 pt-4 pb-24 sm:px-6 sm:pt-6"
         >
             <!-- ================================================== -->
             <!-- CABECERA                                           -->
             <!-- ================================================== -->
 
             <div class="flex flex-col gap-4 @min-[38rem]/collections:flex-row @min-[38rem]/collections:items-center @min-[38rem]/collections:justify-between">
-                <h1 class="text-2xl font-bold text-zinc-900 dark:text-zinc-100 sm:text-3xl">
+                <h1 class="premium-heading text-2xl font-black tracking-tight sm:text-3xl">
                     Mis colecciones
                 </h1>
 
                 <button
                     type="button"
-                    class="inline-flex w-full items-center justify-center rounded-xl bg-[#5200FF] px-5 py-3 font-bold text-white transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] dark:focus-visible:outline-[#CCFF00] @min-[38rem]/collections:w-auto"
+                    class="premium-primary inline-flex min-h-11 w-full items-center justify-center rounded-xl px-5 py-2.5 font-bold @min-[38rem]/collections:w-auto sm:py-3"
                     ref="createCollectionButton"
                     :aria-expanded="showCreateForm"
                     :aria-disabled="form.processing"
@@ -975,7 +975,7 @@ watch(
 
             <form
                 v-if="showCreateForm"
-                class="mt-6 rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-950 sm:mt-8 sm:p-6"
+                class="premium-panel mt-4 rounded-2xl p-4 sm:mt-8 sm:p-6"
                 @submit.prevent="submit"
             >
                 <h2
@@ -1003,7 +1003,7 @@ watch(
                             aria-label="Nombre de la colección"
                             :aria-invalid="Boolean(form.errors.name)"
                             :aria-describedby="form.errors.name ? 'collection-name-error' : undefined"
-                            class="w-full rounded-xl border border-zinc-300 bg-white px-4 py-3 text-zinc-900 placeholder:text-zinc-400 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:placeholder:text-zinc-500"
+                            class="premium-control min-h-11 w-full rounded-xl px-4 py-3"
                             placeholder="Nombre de la colección"
                         />
 
@@ -1054,28 +1054,28 @@ watch(
                 <article
                     v-for="collection in collections"
                     :key="collection.id"
-                    class="group rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm transition-all duration-200 motion-safe:hover:-translate-y-0.5 hover:border-violet-400 hover:shadow-lg hover:shadow-violet-500/10 focus-within:ring-2 focus-within:ring-violet-500/30 dark:border-zinc-800 dark:bg-zinc-950 dark:hover:border-violet-500 sm:p-6"
+                    class="premium-card collection-premium-card group rounded-2xl p-4 transition-[border-color,box-shadow,transform] duration-200 motion-safe:hover:-translate-y-0.5 sm:p-6"
                 >
                     <div
-                        class="flex flex-col gap-5 @min-[38rem]/collections:flex-row @min-[38rem]/collections:items-center @min-[38rem]/collections:justify-between"
+                        class="flex flex-col gap-3 @min-[38rem]/collections:flex-row @min-[38rem]/collections:items-center @min-[38rem]/collections:justify-between sm:gap-5"
                     >
                         <!-- INFO -->
 
                         <div class="flex min-w-0 items-start gap-3">
                             <span
-                                class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-violet-100 text-xl shadow-sm transition-colors duration-200 group-hover:bg-violet-200 dark:bg-violet-950/60 dark:group-hover:bg-violet-900/70"
+                                class="premium-pill collection-premium-icon flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-xl shadow-sm transition-colors duration-200"
                                 aria-hidden="true"
                             >
-                                <FolderUser class="size-6 text-violet-700 dark:text-violet-200" aria-hidden="true" />
+                                <FolderUser class="size-6 text-current" aria-hidden="true" />
                             </span>
                             <div class="min-w-0">
                                 <div class="flex flex-wrap items-center gap-3">
-                                    <h2 class="min-w-0 wrap-anywhere text-xl font-bold text-zinc-900 dark:text-zinc-100">
+                                    <h2 class="premium-heading min-w-0 wrap-anywhere text-xl font-bold">
                                         {{ collection.name }}
                                     </h2>
                                     <span
                                         v-if="collection.is_default"
-                                        class="rounded-full bg-[#CCFF00] px-3 py-1 text-xs font-bold text-black"
+                                        class="premium-ideal rounded-full px-3 py-1 text-xs font-bold"
                                     >
                                         Predeterminada
                                     </span>
@@ -1098,7 +1098,7 @@ watch(
                             <Link
                                 :href="`/games?collection_id=${collection.id}`"
                                 :aria-label="`Ver juegos de ${collection.name}`"
-                                class="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl bg-[#5200FF] px-5 py-2 text-sm font-bold text-white shadow-sm transition-all duration-200 hover:bg-[#4000cc] hover:shadow-md hover:shadow-violet-500/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] @min-[38rem]/collections:flex-initial"
+                                class="premium-primary inline-flex min-h-11 flex-1 items-center justify-center rounded-xl px-5 py-2 text-sm font-bold @min-[38rem]/collections:flex-initial"
                             >
                                 Ver juegos
                             </Link>
@@ -1108,7 +1108,7 @@ watch(
                                     <button
                                         type="button"
                                         :aria-label="`Opciones de ${collection.name}`"
-                                        class="inline-flex size-11 shrink-0 items-center justify-center rounded-xl border border-zinc-300 bg-white text-zinc-700 transition-colors hover:border-violet-500 hover:text-[#5200FF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
+                                        class="premium-outline inline-flex size-11 shrink-0 items-center justify-center rounded-xl"
                                     >
                                         <MoreHorizontal class="size-5" aria-hidden="true" />
                                     </button>
@@ -1167,7 +1167,7 @@ watch(
             </div>
             <!-- Colecciones de otros usuarios: SOLO LECTURA. -->
             <section id="friend-collections" v-if="friendCollections.length" class="mt-10 scroll-mt-24">
-                <h2 class="mb-4 text-2xl font-bold text-zinc-900 dark:text-zinc-100">
+                <h2 class="premium-heading mb-4 text-2xl font-black tracking-tight">
                     De otros usuarios
                 </h2>
 
@@ -1175,11 +1175,11 @@ watch(
                     <article
                         v-for="friendCollection in friendCollections"
                         :key="friendCollection.id"
-                        class="rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-950 sm:p-6"
+                        class="premium-card collection-premium-card rounded-2xl p-4 sm:p-6"
                     >
                         <div class="flex flex-col gap-4 @min-[38rem]/collections:flex-row @min-[38rem]/collections:items-center @min-[38rem]/collections:justify-between">
                             <div class="min-w-0">
-                                <h3 class="wrap-anywhere text-lg font-bold text-zinc-900 dark:text-zinc-100">
+                                <h3 class="premium-heading wrap-anywhere text-lg font-bold">
                                     {{ friendCollection.name }}
                                 </h3>
                                 <p class="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
@@ -1193,7 +1193,7 @@ watch(
                             <Link
                                 :href="`/friends/collections/${friendCollection.id}`"
                                 :aria-label="`Ver juegos de ${friendCollection.name}`"
-                                class="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl bg-[#5200FF] px-5 py-2 text-sm font-bold text-white transition hover:bg-[#4000cc] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] dark:focus-visible:outline-[#CCFF00]"
+                                class="premium-primary inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl px-5 py-2 text-sm font-bold"
                             >
                                 Ver juegos
                             </Link>
@@ -1205,7 +1205,7 @@ watch(
             <!-- COMPARTIR CATÁLOGO -->
             <section
                 v-if="publicCatalogPath"
-                class="mt-8 rounded-2xl border border-violet-200 bg-violet-50 p-6 dark:border-violet-900 dark:bg-violet-950/30"
+                class="premium-panel collection-premium-share mt-6 rounded-2xl p-4 sm:mt-8 sm:p-6"
             >
                 <h2 class="text-xl font-bold text-zinc-900 dark:text-white">
                     Compartir mi catálogo
@@ -1221,14 +1221,14 @@ watch(
                         :href="publicCatalogPath"
                         target="_blank"
                         rel="noopener noreferrer"
-                        class="inline-flex min-h-11 items-center rounded-xl bg-[#5200FF] px-5 py-3 text-sm font-bold text-white transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] dark:focus-visible:outline-[#CCFF00]"
+                        class="premium-primary inline-flex min-h-11 items-center rounded-xl px-4 py-2.5 text-sm font-bold"
                     >
                         Ver mi catálogo <ChainIcon class="ml-1 inline-block h-4 w-4 shrink-0 align-[-0.15em]" aria-hidden="true" />
                     </a>
 
                     <button
                         type="button"
-                        class="inline-flex min-h-11 items-center rounded-xl border border-violet-300 bg-white px-5 py-3 text-sm font-bold text-[#5200FF] transition hover:bg-violet-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] dark:focus-visible:outline-[#CCFF00]"
+                        class="premium-outline inline-flex min-h-11 items-center rounded-xl px-4 py-2.5 text-sm font-bold"
                         @click="copyCatalogLink"
                     >
                         {{ copiedCatalogLink
@@ -1241,7 +1241,7 @@ watch(
 
             <!-- SINCRONIZACIÓN BGG -->
             <section
-                class="mt-8 rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-950 sm:p-6"
+                class="premium-panel mt-6 rounded-2xl p-4 sm:mt-8 sm:p-6"
             >
                 <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <div class="min-w-0">

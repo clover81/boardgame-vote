@@ -803,7 +803,7 @@ const myChoiceLabel = (candidateId: number): string | null => {
     <Head :title="poll.name" />
 
     <main
-        class="min-h-screen bg-zinc-50 text-zinc-900"
+        class="clover-vote-premium min-h-screen text-zinc-900"
     >
         <!-- ===================================================== -->
         <!-- CABECERA                                              -->
@@ -1757,7 +1757,7 @@ const myChoiceLabel = (candidateId: number): string | null => {
                 <div
                     ref="voteEditor"
                     tabindex="-1"
-                    class="mb-4 flex items-center justify-between rounded-xl bg-white px-4 py-3 shadow-sm"
+                    class="vote-premium-panel mb-4 flex items-center justify-between rounded-xl border bg-white px-4 py-3 shadow-sm"
                 >
                     <div class="min-w-0">
                         <p
@@ -1790,7 +1790,7 @@ const myChoiceLabel = (candidateId: number): string | null => {
                 <section
                     v-if="poll.participants.length"
                     aria-label="Jugadores de esta votación"
-                    class="mb-4 rounded-xl border border-zinc-200 bg-white p-3 shadow-sm sm:p-4"
+                    class="vote-premium-panel mb-4 rounded-xl border bg-white p-3 shadow-sm sm:p-4"
                 >
                     <p class="text-xs font-bold uppercase tracking-wide text-zinc-600">
                         <UsersRound
@@ -1837,7 +1837,7 @@ const myChoiceLabel = (candidateId: number): string | null => {
 
                 <!-- JUEGOS -->
 
-                <div v-if="poll.candidates.length >= 8" class="mb-4 rounded-xl bg-white p-3 sm:p-4">
+                <div v-if="poll.candidates.length >= 8" class="vote-premium-panel mb-4 rounded-xl border bg-white p-3 sm:p-4">
                     <label for="vote-candidate-search" class="text-sm font-bold">Buscar juego</label>
                     <input
                         id="vote-candidate-search"

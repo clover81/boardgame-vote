@@ -127,7 +127,7 @@ const formatDate = (
 
     <AppLayout>
         <div
-            class="mx-auto w-full max-w-6xl px-4 pt-6 pb-24 sm:px-6"
+            class="clover-premium players-premium mx-auto w-full max-w-6xl px-4 pt-4 pb-24 sm:px-6 sm:pt-6"
         >
             <!-- VOLVER -->
 
@@ -139,10 +139,10 @@ const formatDate = (
             </Link>
 
             <!-- CABECERA PERSONALIZADA -->
-            <header class="mt-5 rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-950 sm:p-6">
+            <header class="premium-panel player-premium-hero mt-5 rounded-2xl p-4 sm:p-6">
                 <div class="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
                     <div class="flex min-w-0 items-center gap-4">
-                        <div class="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-zinc-200 bg-zinc-100 shadow-sm dark:border-zinc-700 dark:bg-zinc-900 sm:h-20 sm:w-20" aria-hidden="true">
+                        <div class="player-premium-avatar flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl shadow-sm sm:h-20 sm:w-20" aria-hidden="true">
                             <MeepleIcon class="h-11 w-11 sm:h-14 sm:w-14" :class="playerNameColor(player.name, player.color)" />
                         </div>
                         <div class="min-w-0">
@@ -159,14 +159,14 @@ const formatDate = (
                     <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
                         <Link
                             :href="`/players/${player.id}/edit`"
-                            class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-zinc-300 px-4 py-2.5 text-sm font-bold text-zinc-800 transition hover:border-violet-500 hover:text-[#5200FF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] dark:border-zinc-700 dark:text-zinc-100 dark:hover:border-violet-400 dark:hover:text-violet-300"
+                            class="premium-outline inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold"
                         >
                             <PencilSparklesIcon class="h-4 w-4 shrink-0" aria-hidden="true" />
                             Editar jugador
                         </Link>
                         <Link
                             :href="`/plays/create?player_id=${player.id}&back=%2Fplayers%2F${player.id}`"
-                            class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#5200FF] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#4100CC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF]"
+                            class="premium-primary inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold"
                         >
                             <PlayingCardsFanIcon class="h-4 w-4 shrink-0 text-white" aria-hidden="true" />
                             Registrar partida
@@ -181,7 +181,7 @@ const formatDate = (
                 class="mt-5 grid gap-3 sm:grid-cols-3"
             >
                 <div
-                    class="rounded-2xl border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-950"
+                    class="premium-panel rounded-2xl p-4 sm:p-6"
                 >
                     <p
                         class="text-sm font-bold uppercase tracking-wide text-zinc-500 dark:text-zinc-400"
@@ -190,7 +190,7 @@ const formatDate = (
                     </p>
 
                     <p
-                        class="mt-2 text-4xl font-black text-zinc-900 dark:text-zinc-100"
+                        class="premium-heading mt-2 text-4xl font-black"
                     >
                         {{
                             stats.total_plays
@@ -199,7 +199,7 @@ const formatDate = (
                 </div>
 
                 <div
-                    class="rounded-2xl border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-950"
+                    class="premium-panel rounded-2xl p-4 sm:p-6"
                 >
                     <p
                         class="text-sm font-bold uppercase tracking-wide text-zinc-500 dark:text-zinc-400"
@@ -208,7 +208,7 @@ const formatDate = (
                     </p>
 
                     <p
-                        class="mt-2 text-4xl font-black text-zinc-900 dark:text-zinc-100"
+                        class="premium-heading mt-2 text-4xl font-black"
                     >
                         {{
                             stats.unique_games
@@ -217,7 +217,7 @@ const formatDate = (
                 </div>
 
                 <div
-                    class="rounded-2xl border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-950"
+                    class="premium-panel rounded-2xl p-4 sm:p-6"
                 >
                     <p
                         class="text-sm font-bold uppercase tracking-wide text-zinc-500 dark:text-zinc-400"
@@ -226,7 +226,7 @@ const formatDate = (
                     </p>
 
                     <p
-                        class="mt-3 text-xl font-black text-zinc-900 dark:text-zinc-100"
+                        class="premium-heading mt-3 text-xl font-black"
                     >
                         {{
                             formatDate(
@@ -245,7 +245,7 @@ const formatDate = (
                 <!-- JUEGOS MÁS JUGADOS -->
 
                 <section
-                    class="rounded-2xl border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-950"
+                    class="premium-panel rounded-2xl p-4 sm:p-6"
                 >
                     <p
                         class="font-semibold text-[#5200FF]"
@@ -254,7 +254,7 @@ const formatDate = (
                     </p>
 
                     <h2
-                        class="mt-1 text-xl font-bold text-zinc-900 dark:text-zinc-100"
+                        class="premium-heading mt-1 text-xl font-bold"
                     >
                         Juegos más jugados
                     </h2>
@@ -330,7 +330,7 @@ const formatDate = (
                                 class="text-right"
                             >
                                 <p
-                                    class="text-xl font-black text-[#5200FF] dark:text-[#CCFF00]"
+                                    class="premium-heading text-xl font-black"
                                 >
                                     {{
                                         game.plays_count
@@ -356,9 +356,9 @@ const formatDate = (
                 </section>
 
                 <!-- COMPAÑEROS -->
-                <section class="rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-950 sm:p-6">
+                <section class="premium-panel rounded-2xl p-4 sm:p-6">
                     <p class="text-xs font-extrabold uppercase tracking-wide text-[#FF6B00]">GRUPO</p>
-                    <h2 class="mt-1 text-xl font-bold text-zinc-900 dark:text-zinc-100">Suele jugar con</h2>
+                    <h2 class="premium-heading mt-1 text-xl font-bold">Suele jugar con</h2>
                     <div v-if="frequent_players.length" class="mt-5 space-y-3">
                         <component
                             :is="otherPlayer.can_view ? Link : 'div'"
@@ -385,9 +385,9 @@ const formatDate = (
             </div>
 
             <!-- HISTORIAL -->
-            <section class="mt-6 rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-950 sm:p-6">
+            <section class="premium-panel mt-6 rounded-2xl p-4 sm:p-6">
                 <p class="text-xs font-extrabold uppercase tracking-wide text-[#5200FF] dark:text-violet-400">HISTORIAL</p>
-                <h2 class="mt-1 text-xl font-bold text-zinc-900 dark:text-zinc-100">Últimas partidas</h2>
+                <h2 class="premium-heading mt-1 text-xl font-bold">Últimas partidas</h2>
 
                 <div v-if="recent_plays.length" class="mt-5 grid gap-3 lg:grid-cols-2">
                     <article
