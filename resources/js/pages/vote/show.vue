@@ -3,7 +3,7 @@ import { playerMeepleColor, playerNameColor } from '@/lib/player-colors';
 import { getSecondPreferenceTieBreak, pendingTieBreakMessage } from '@/lib/poll-tiebreak';
 import MeepleIcon from '@/components/icons/MeepleIcon.vue';
 import YoutubeLogoIcon from '@/components/icons/YoutubeLogoIcon.vue';
-import { BuildingComplexPlus, LibraryBig, Link as ChainIcon, UsersRound, HourglassCog, Swords, BrainCog, NotebookPen , Trophy, Medal, CircleStar, SquareStar} from '@lucide/vue';
+import { BuildingComplexPlus, LibraryBig, Link as ChainIcon, UsersRound, HourglassCog, Swords, BrainCog, NotebookPen , Trophy, Medal, CircleStar, SquareStar, Clock, LoaderCircle} from '@lucide/vue';
 
 import PlayingCardsFanIcon from '@/components/icons/PlayingCardsFanIcon.vue';
 
@@ -16,6 +16,7 @@ import {
 
 import {
     Head,
+    router,
     useForm,
 } from '@inertiajs/vue3';
 
@@ -254,6 +255,9 @@ const focusVoteRegion = async (
 };
 
 const editVote = async () => {
+    if (checkingResults.value) return;
+
+    resultStatus.value = 'idle';
     candidateSearch.value = '';
     lastSelectedCandidateId.value = null;
     voteSaved.value = false;
@@ -538,8 +542,67 @@ const cancelVoteEdit = async () => {
     );
 };
 
-const refreshDraftVote = () => {
-    if (props.poll.status === 'draft') window.location.reload();
+const checkingResults = ref(false);
+const resultStatus = ref<'idle' | 'open' | 'error'>('idle');
+const resultsHeading = ref<HTMLElement | null>(null);
+
+const refreshVoteStatus = () => {
+    if (props.poll.status === 'draft') {
+        window.location.reload();
+        return;
+    }
+
+    if (
+        props.poll.status !== 'open' ||
+        !voteSaved.value ||
+        checkingResults.value
+    ) {
+        return;
+    }
+
+    checkingResults.value = true;
+    resultStatus.value = 'idle';
+
+    router.reload({
+        only: ['poll', 'results', 'linkedSession'],
+
+        onSuccess: async () => {
+            await nextTick();
+
+            if (props.poll.status === 'closed') {
+                resultsHeading.value?.focus({ preventScroll: true });
+                resultsHeading.value?.scrollIntoView({
+                    behavior: 'instant',
+                    block: 'start',
+                });
+                return;
+            }
+
+            resultStatus.value = 'open';
+        },
+
+        onError: () => {
+            resultStatus.value = 'error';
+        },
+
+        onNetworkError: () => {
+            resultStatus.value = 'error';
+            return false;
+        },
+
+        onHttpException: () => {
+            resultStatus.value = 'error';
+            return false;
+        },
+
+        onCancel: () => {
+            resultStatus.value = 'error';
+        },
+
+        onFinish: () => {
+            checkingResults.value = false;
+        },
+    });
 };
 
 const submit = () => {
@@ -875,7 +938,7 @@ const myChoiceLabel = (candidateId: number): string | null => {
                 v-if="poll.status === 'draft'"
                 type="button"
                 class="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-[#5200FF] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#4100cc] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] sm:w-auto"
-                @click="refreshDraftVote"
+                @click="refreshVoteStatus"
             >
                 Actualizar estado
             </button>
@@ -884,7 +947,11 @@ const myChoiceLabel = (candidateId: number): string | null => {
                 v-if="poll.status === 'closed'"
                 class="mx-auto max-w-3xl"
             >
-                <h2 class="text-2xl font-bold sm:text-3xl">
+                <h2
+                    ref="resultsHeading"
+                    tabindex="-1"
+                    class="scroll-mt-6 text-2xl font-bold sm:text-3xl"
+                >
                     Resultado de la votación
                 </h2>
                 <VoteCelebration
@@ -950,6 +1017,14 @@ const myChoiceLabel = (candidateId: number): string | null => {
                                 class="h-28 w-20 shrink-0 rounded-lg border border-zinc-200/70 object-contain shadow-sm sm:h-36 sm:w-28"
                                 @error="winningResult && markCoverAsBroken(winningResult.candidate_id)"
                             />
+                            <div
+                                v-else
+                                class="flex h-28 w-20 shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-zinc-100 sm:h-36 sm:w-28"
+                                role="img"
+                                :aria-label="`Sin portada de ${winningResult.game.name}`"
+                            >
+                                <PlayingCardsFanIcon class="size-8 text-violet-700" aria-hidden="true" />
+                            </div>
 
                             <div class="min-w-0 flex-1">
                                 <h3 class="break-words text-xl font-black leading-snug sm:text-2xl">
@@ -1083,7 +1158,7 @@ const myChoiceLabel = (candidateId: number): string | null => {
                 <details
                     v-if="hasRecordedVotes"
                     :open="results.length <= 4"
-                    class="group mt-7"
+                    class="group/classification mt-7"
                 >
                     <summary class="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-white px-4 py-3 font-bold text-[#5200FF] shadow-sm hover:bg-violet-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] [&::-webkit-details-marker]:hidden">
                         <span class="inline-flex min-w-0 items-center gap-2">
@@ -1095,7 +1170,7 @@ const myChoiceLabel = (candidateId: number): string | null => {
                         </span>
                         <span
                             aria-hidden="true"
-                            class="shrink-0 text-xl transition-transform group-open:rotate-180"
+                            class="shrink-0 text-xl transition-transform group-open/classification:rotate-180"
                         >⌄</span>
                     </summary>
                     <div class="mt-4 space-y-4">
@@ -1104,12 +1179,12 @@ const myChoiceLabel = (candidateId: number): string | null => {
                         :key="
                             result.candidate_id
                         "
-                        class="group flex min-w-0 items-center gap-3 rounded-2xl border border-zinc-200 bg-white p-3 shadow-sm transition-[border-color,box-shadow,transform] duration-200 motion-safe:hover:-translate-y-0.5 hover:border-violet-400 hover:shadow-[0_12px_30px_rgba(82,0,255,0.10)] sm:gap-4 sm:p-5"
+                        class="group flex min-w-0 items-center gap-2 rounded-2xl border border-zinc-200 bg-white p-3 shadow-sm transition-[border-color,box-shadow,transform] duration-200 motion-safe:hover:-translate-y-0.5 hover:border-violet-400 hover:shadow-[0_12px_30px_rgba(82,0,255,0.10)] sm:gap-4 sm:p-5"
                     >
                         <!-- POSICIÓN -->
 
                         <div
-                            class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-lg font-black sm:h-14 sm:w-14 sm:text-xl"
+                            class="flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-black sm:size-14 sm:text-xl"
                             :class="{
                                 'bg-[#CCFF00] text-black':
                                     result.is_winner,
@@ -1123,14 +1198,17 @@ const myChoiceLabel = (candidateId: number): string | null => {
                             }"
                         >
                             <span v-if="result.is_winner">
+                                <span class="sr-only">Primera posición, ganador</span>
                                 <Medal class="inline-block size-4 text-[#5200FF]" :stroke-width="2" aria-hidden="true" />
                             </span>
 
                             <span v-else-if="result.is_top_tie">
+                                <span class="sr-only">Empate en primera posición</span>
                                 <CircleStar class="inline-block size-4 text-[#5200FF]" :stroke-width="2" aria-hidden="true" />
                             </span>
 
                             <span v-else>
+                                <span class="sr-only">Posición </span>
                                 {{ result.rank }}
                             </span>
                         </div>
@@ -1142,12 +1220,12 @@ const myChoiceLabel = (candidateId: number): string | null => {
                             :src="result.game.image_url"
                             :alt="`Portada de ${result.game.name}`"
                             loading="lazy"
-                            class="h-16 w-12 shrink-0 rounded-lg bg-zinc-100 object-contain transition-transform duration-300 motion-safe:group-hover:scale-[1.04] sm:h-20 sm:w-16"
+                            class="h-14 w-10 shrink-0 rounded-lg bg-zinc-100 object-contain transition-transform duration-300 motion-safe:group-hover:scale-[1.04] sm:h-20 sm:w-16"
                             @error="markCoverAsBroken(result.candidate_id)"
                         />
                         <div
                             v-else
-                            class="flex h-16 w-12 shrink-0 items-center justify-center rounded-lg bg-zinc-100 text-lg sm:h-20 sm:w-16"
+                            class="flex h-14 w-10 shrink-0 items-center justify-center rounded-lg bg-zinc-100 text-lg sm:h-20 sm:w-16"
                             role="img"
                             :aria-label="`Sin portada de ${result.game.name}`"
                         >
@@ -1160,7 +1238,7 @@ const myChoiceLabel = (candidateId: number): string | null => {
                             class="min-w-0 flex-1"
                         >
                             <h3
-                                class="wrap-anywhere text-lg font-bold leading-snug"
+                                class="wrap-anywhere text-base font-bold leading-snug sm:text-lg"
                             >
                                 {{
                                     result.game.name
@@ -1192,10 +1270,10 @@ const myChoiceLabel = (candidateId: number): string | null => {
                         <!-- PUNTOS -->
 
                         <div
-                            class="text-right"
+                            class="shrink-0 text-right"
                         >
                             <p
-                                class="text-2xl font-black text-[#5200FF] sm:text-3xl"
+                                class="text-xl font-black text-[#5200FF] sm:text-3xl"
                             >
                                 {{
                                     result.points
@@ -1309,9 +1387,63 @@ const myChoiceLabel = (candidateId: number): string | null => {
                 <div
                     class="mt-6 grid gap-3"
                 >
+                    <button
+                        type="button"
+                        class="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#5200FF] px-4 py-3 text-center font-bold text-white hover:bg-[#4100cc] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] disabled:cursor-wait disabled:opacity-70"
+                        :disabled="checkingResults"
+                        :aria-busy="checkingResults"
+                        @click="refreshVoteStatus"
+                    >
+                        <LoaderCircle
+                            v-if="checkingResults"
+                            class="size-5 shrink-0 motion-safe:animate-spin"
+                            aria-hidden="true"
+                        />
+                        <Trophy
+                            v-else
+                            class="size-5 shrink-0"
+                            aria-hidden="true"
+                        />
+                        {{ checkingResults ? 'Consultando resultados…' : 'Consultar resultados' }}
+                    </button>
+
+                    <div role="status" aria-live="polite" aria-atomic="true">
+                        <div
+                            v-if="resultStatus === 'open'"
+                            class="flex items-start gap-3 rounded-xl border border-orange-200 bg-orange-50 p-4 text-left text-orange-900"
+                        >
+                            <Clock
+                                class="mt-0.5 size-5 shrink-0"
+                                aria-hidden="true"
+                            />
+                            <div>
+                                <p class="text-sm font-bold">
+                                    La votación sigue abierta
+                                </p>
+                                <p class="mt-1 text-sm leading-relaxed">
+                                    Tus votos están guardados. Podrás consultar
+                                    los resultados cuando se cierre la votación.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div
+                            v-else-if="resultStatus === 'error'"
+                            class="rounded-xl border border-red-200 bg-red-50 p-4 text-left text-sm text-red-800"
+                        >
+                            <p class="font-bold">
+                                No hemos podido consultar los resultados
+                            </p>
+                            <p class="mt-1 leading-relaxed">
+                                Comprueba tu conexión y vuelve a intentarlo.
+                                Tus votos no se han modificado.
+                            </p>
+                        </div>
+                    </div>
+
                     <a
                         href="#session-games"
-                        class="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#5200FF] px-4 py-3 text-center font-bold text-white hover:bg-[#4100cc] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF]"
+                        class="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-violet-200 bg-white px-4 py-3 text-center font-bold text-[#5200FF] hover:bg-violet-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF]"
                     >
                         <YoutubeLogoIcon class="size-5 shrink-0" aria-hidden="true" />
                         Ver juegos y tutoriales
@@ -1320,6 +1452,7 @@ const myChoiceLabel = (candidateId: number): string | null => {
                     <button
                         type="button"
                         class="rounded-xl border border-zinc-300 px-4 py-3 font-bold transition-[border-color,color,box-shadow] duration-200 hover:border-violet-500 hover:text-[#5200FF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5200FF] focus-visible:ring-offset-2"
+                        :disabled="checkingResults"
                         @click="editVote"
                     >
                         {{ needsSecondChoice ? 'Modificar mis votos' : 'Modificar mi voto' }}
