@@ -223,6 +223,7 @@ const props = defineProps<{
     availableGames: AvailableGame[];
     canAddCandidates: boolean;
     canRemoveCandidates: boolean;
+    canRemoveParticipants: boolean;
     canChangeVotingMode: boolean;
 }>();
 
@@ -637,6 +638,49 @@ const canOpenPoll = computed(() =>
 const openingPoll = ref(false);
 const participantLinksHeading = ref<HTMLElement | null>(null);
 const pollErrorAlert = ref<HTMLElement | null>(null);
+const participantsHeading = ref<HTMLHeadingElement | null>(null);
+const attendanceDifferences = ref<HTMLDetailsElement | null>(null);
+const participantsManagement = ref<HTMLDetailsElement | null>(null);
+
+const showDisclosure = (disclosure: HTMLDetailsElement | null) => {
+    if (!disclosure) return;
+
+    disclosure.open = true;
+    disclosure.querySelector('summary')?.focus();
+};
+const participantToRemove = ref<Participant | null>(null);
+const removingParticipant = ref(false);
+const removalConfirmation = ref<HTMLElement | null>(null);
+
+const selectParticipantToRemove = async (participant: Participant) => {
+    participantToRemove.value = participant;
+    await nextTick();
+    removalConfirmation.value?.focus();
+};
+
+const cancelParticipantRemoval = async () => {
+    const participantId = participantToRemove.value?.id;
+    participantToRemove.value = null;
+    await nextTick();
+    document.getElementById(`remove-draft-participant-${participantId}`)?.focus();
+};
+
+const removeDraftParticipant = () => {
+    const participant = participantToRemove.value;
+    if (!participant || removingParticipant.value || !props.canRemoveParticipants) return;
+
+    removingParticipant.value = true;
+    router.delete(withPollReturn(`/polls/${props.poll.id}/participants/${participant.id}`), {
+        preserveScroll: true,
+        onSuccess: async () => {
+            participantToRemove.value = null;
+            await nextTick();
+            participantsHeading.value?.focus();
+        },
+        onError: () => nextTick(() => pollErrorAlert.value?.focus()),
+        onFinish: () => { removingParticipant.value = false; },
+    });
+};
 const addingGuest = ref(false);
 
 const addConfirmedGuest = (invitationId: number) => {
@@ -1133,6 +1177,7 @@ const modeLabel = (
                 >
                     <details
                         v-if="poll.meetup_id && poll.meetup_attendance && (poll.meetup_attendance.confirmed_not_in_poll.length || poll.meetup_attendance.poll_not_confirmed.length)"
+                        ref="attendanceDifferences"
                         class="mb-3 rounded-xl border border-amber-200 bg-amber-50 px-3 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200"
                     >
                         <summary class="min-h-11 cursor-pointer py-3 font-semibold">
@@ -1174,10 +1219,20 @@ const modeLabel = (
                                     </a>
                                 </div>
                             </template>
-                            <p v-if="poll.meetup_attendance.poll_not_confirmed.length" class="wrap-anywhere">
-                                <strong>En la votación sin confirmación disponible:</strong>
-                                {{ poll.meetup_attendance.poll_not_confirmed.join(', ') }}.
-                            </p>
+                            <div v-if="poll.meetup_attendance.poll_not_confirmed.length">
+                                <p class="wrap-anywhere">
+                                    <strong>En la votación sin confirmación disponible:</strong>
+                                    {{ poll.meetup_attendance.poll_not_confirmed.join(', ') }}.
+                                </p>
+                                <button
+                                    v-if="canRemoveParticipants"
+                                    type="button"
+                                    class="min-h-11 text-left font-semibold underline underline-offset-2"
+                                    @click="showDisclosure(participantsManagement)"
+                                >
+                                    Gestionar jugadores
+                                </button>
+                            </div>
                             <p>La votación conserva los participantes que seleccionaste.</p>
                             <Link
                                 :href="`/meetups/${poll.meetup_id}#asistencia`"
@@ -1227,7 +1282,15 @@ const modeLabel = (
                             class="mt-3 space-y-1 text-sm font-semibold text-orange-800 dark:text-orange-300"
                         >
                             <li v-if="missingPlayers">
-                                {{ missingPlayers === 1 ? 'Falta 1 jugador.' : 'Faltan 2 jugadores.' }}
+                                <p>{{ missingPlayers === 1 ? 'Falta 1 jugador.' : 'Faltan 2 jugadores.' }}</p>
+                                <button
+                                    v-if="poll.addable_meetup_guests.length"
+                                    type="button"
+                                    class="min-h-11 text-left underline underline-offset-2"
+                                    @click="showDisclosure(attendanceDifferences)"
+                                >
+                                    Revisar confirmados
+                                </button>
                             </li>
                             <li v-if="missingCandidate">Falta añadir un juego.</li>
                             <li v-if="poll.opening_candidate_error" class="wrap-anywhere">
@@ -1480,9 +1543,7 @@ const modeLabel = (
             <!-- ================================================== -->
 
             <section v-if="poll.status !== 'open'" class="mt-10">
-                <h2
-                    class="premium-heading text-xl font-bold"
-                >
+                <h2 ref="participantsHeading" tabindex="-1" class="premium-heading scroll-mt-20 text-xl font-bold">
                     Jugadores
                 </h2>
 
@@ -1522,6 +1583,36 @@ const modeLabel = (
 
                     </span>
                 </div>
+
+                <details v-if="canRemoveParticipants" ref="participantsManagement" class="premium-panel mt-3 rounded-xl px-3 text-sm">
+                    <summary class="min-h-11 cursor-pointer py-3 font-semibold">Gestionar jugadores del borrador</summary>
+                    <ul class="space-y-2 pb-3">
+                        <li v-for="participant in poll.participants" :key="participant.id">
+                            <button
+                                type="button"
+                                :disabled="removingParticipant"
+                                class="premium-outline min-h-11 max-w-full rounded-lg px-3 text-left font-semibold wrap-anywhere disabled:opacity-50"
+                                :id="`remove-draft-participant-${participant.id}`"
+                                @click="selectParticipantToRemove(participant)"
+                            >
+                                Quitar a {{ participant.display_name }}
+                            </button>
+                        </li>
+                    </ul>
+                    <div v-if="participantToRemove" ref="removalConfirmation" tabindex="-1" class="space-y-2 border-t border-red-200 py-3 dark:border-red-900">
+                        <p class="wrap-anywhere font-semibold">¿Retirar a {{ participantToRemove.display_name }} de esta votación?</p>
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" class="premium-outline min-h-11 rounded-lg px-3 font-semibold"
+                                :disabled="removingParticipant" @click="cancelParticipantRemoval">
+                                Cancelar
+                            </button>
+                            <button type="button" class="min-h-11 rounded-lg bg-red-700 px-3 font-semibold text-white disabled:opacity-50"
+                                :disabled="removingParticipant" @click="removeDraftParticipant">
+                                Confirmar retirada
+                            </button>
+                        </div>
+                    </div>
+                </details>
             </section>
 
             <!-- ================================================== -->

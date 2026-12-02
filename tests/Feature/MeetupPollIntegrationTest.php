@@ -486,3 +486,38 @@ test('las diferencias respetan el turno y la disponibilidad de los jugadores', f
             ->where('poll.meetup_attendance.poll_not_confirmed', ['Dani'])
         );
 });
+
+test('retirar a un jugador del borrador conserva su invitación y permite incorporar a otro', function () {
+    $this->actingAs($this->owner)
+        ->post(route('polls.store'), $this->payload)
+        ->assertSessionHasNoErrors();
+
+    $poll = Poll::sole();
+    $remaining = $poll->participants()->where('player_id', $this->players[0]->id)->sole();
+    $leaving = $poll->participants()->where('player_id', $this->players[1]->id)->sole();
+    $invitation = $this->meetup->invitations()->where('player_id', $leaving->player_id)->sole();
+    $invitation->update(['first_game' => 'no']);
+    $newGuest = $this->meetup->invitations()->where('player_id', $this->players[2]->id)->sole();
+    $newGuest->update(['first_game' => 'yes']);
+
+    $this->get(route('polls.show', $poll))
+        ->assertInertia(fn (Assert $page) => $page->where('canRemoveParticipants', true));
+    $this->delete(route('polls.participants.destroy', [$poll, $leaving->id]))
+        ->assertRedirect(route('polls.show', $poll))->assertSessionHasNoErrors();
+
+    expect($invitation->fresh()->first_game)->toBe('no')
+        ->and($poll->participants()->sole()->vote_token)->toBe($remaining->vote_token);
+
+    $this->from(route('polls.show', $poll))->patch(route('polls.open', $poll))
+        ->assertSessionHasErrors('poll');
+    expect($poll->fresh()->status)->toBe('draft');
+
+    $this->post(route('polls.confirmed-guests.store', [$poll, $newGuest->id]))
+        ->assertSessionHasNoErrors();
+    $this->patch(route('polls.open', $poll))->assertSessionHasNoErrors();
+
+    expect($poll->fresh()->status)->toBe('open');
+    $this->delete(route('polls.participants.destroy', [$poll, $remaining->id]))
+        ->assertSessionHasErrors('poll');
+    expect($remaining->fresh())->not->toBeNull();
+});

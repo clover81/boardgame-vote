@@ -1452,6 +1452,8 @@ class PollController extends Controller
             [
                 'canAddCandidates' => $canAddCandidates,
                 'canRemoveCandidates' => $canAddCandidates && $poll->status === 'draft' && $candidateCount > 1,
+                'canRemoveParticipants' => $canAddCandidates && $poll->status === 'draft'
+                    && $poll->meetup_id !== null && $poll->participants->count() > 1,
                 'canChangeVotingMode' => $canAddCandidates,
                 'availableGames' => $availableGames,
                 'poll' => [
@@ -2068,6 +2070,32 @@ class PollController extends Controller
 
             return redirect()->route('polls.show', $this->pollReturnParameters($current))
                 ->with('success', 'Juego retirado del borrador.');
+        }, 3);
+    }
+
+    public function removeDraftParticipant(Request $request, Poll $poll, int $participant): RedirectResponse
+    {
+        $userId = (int) $request->user()->id;
+        abort_unless($poll->created_by === $userId, 403);
+
+        return DB::transaction(function () use ($poll, $participant, $userId) {
+            $current = Poll::query()->whereKey($poll->id)
+                ->where('created_by', $userId)->lockForUpdate()->firstOrFail();
+
+            if ($current->status !== 'draft' || $current->meetup_id === null
+                || $current->tie_break_for_poll_id !== null || $current->votes()->exists()) {
+                return back()->withErrors(['poll' => 'Solo puedes quitar jugadores de un borrador vinculado a una partida.']);
+            }
+
+            $chosen = $current->participants()->whereKey($participant)->firstOrFail();
+            if ($current->participants()->count() < 2) {
+                return back()->withErrors(['poll' => 'El borrador debe conservar al menos un jugador.']);
+            }
+
+            $chosen->delete();
+
+            return redirect()->route('polls.show', $this->pollReturnParameters($current))
+                ->with('success', "{$chosen->display_name} se ha retirado de la votación.");
         }, 3);
     }
 
