@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Meetup;
+use App\Support\MeetupCalendar;
 use App\Support\MeetupPersonalLink;
 use App\Support\MeetupPollAttendance;
 use App\Models\Player;
@@ -180,6 +181,8 @@ class MeetupController extends Controller
             }
         }
 
+        $canEdit = $this->canEdit($meetup);
+
         return Inertia::render('meetups/show', [
             'recoveryLink' => $recovery
                 ? [
@@ -201,7 +204,8 @@ class MeetupController extends Controller
                 'notify_by_email' => $meetup->notify_by_email,
                 'mail_notifications_available' => MeetupResponseReceived::enabled(),
                 'accepting_responses' => $meetup->acceptsResponses(),
-                'can_edit' => $this->canEdit($meetup),
+                'can_edit' => $canEdit,
+                'google_calendar_url' => $canEdit ? MeetupCalendar::googleUrl($meetup) : null,
                 'response_deadline' => $meetup->response_deadline_at
                     ?->setTimezone($meetup->timezone)
                     ->format('d/m/Y H:i'),

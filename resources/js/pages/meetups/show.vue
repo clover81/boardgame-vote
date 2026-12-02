@@ -45,6 +45,7 @@ const props = defineProps<{
         response_deadline: string | null;
         accepting_responses: boolean;
         can_edit: boolean;
+        google_calendar_url: string | null;
     };
     invitations: Invitation[];
     meetupPolls: {
@@ -328,14 +329,23 @@ const confirmedGuests = (activity: Activity) =>
             </div>
 
 
-            <a
-                v-if="meetup.can_edit"
-                :href="`/meetups/${meetup.id}/calendar`"
-                class="premium-outline mt-2 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-sm font-bold"
-            >
-                <CalendarPlus class="size-5 shrink-0" aria-hidden="true" />
-                Añadir al calendario
-            </a>
+            <div v-if="meetup.google_calendar_url" class="mt-2 grid gap-2 sm:grid-cols-2">
+                <a
+                    :href="meetup.google_calendar_url"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="premium-outline flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-center text-sm font-bold"
+                >
+                    <CalendarPlus class="size-5 shrink-0" aria-hidden="true" />
+                    Añadir a Google Calendar
+                </a>
+                <a
+                    :href="`/meetups/${meetup.id}/calendar`"
+                    class="premium-outline flex min-h-11 items-center justify-center rounded-xl px-3 py-2.5 text-center text-sm font-bold"
+                >
+                    Descargar para otros calendarios
+                </a>
+            </div>
 
             <section class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-2 lg:grid-cols-4" aria-label="Resumen de asistencia">
                 <div

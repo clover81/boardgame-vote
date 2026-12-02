@@ -147,6 +147,27 @@ test('el calendario nunca incluye comentarios ni credenciales privadas', functio
         ->not->toContain($this->meetup->public_token);
 });
 
+test('el panel del organizador ofrece Google Calendar para una partida próxima', function () {
+    $this->travelTo(now()->setDate(2026, 12, 4)->startOfDay());
+
+    $this->actingAs($this->owner)
+        ->get(route('meetups.show', $this->meetup))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('meetup.google_calendar_url', function (string $url) {
+                parse_str(parse_url($url, PHP_URL_QUERY), $params);
+
+                return parse_url($url, PHP_URL_HOST) === 'calendar.google.com'
+                    && $params['dates'] === '20261205T160000Z/20261205T213000Z';
+            })
+        );
+
+    $this->meetup->update(['status' => 'cancelled']);
+
+    $this->get(route('meetups.show', $this->meetup))
+        ->assertInertia(fn (Assert $page) => $page->where('meetup.google_calendar_url', null));
+});
+
 test('el propietario puede descargar el calendario privado', function () {
     $this->actingAs($this->owner)
         ->get($this->privateUrl)

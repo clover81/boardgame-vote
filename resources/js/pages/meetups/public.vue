@@ -474,7 +474,7 @@ const copyPersonalLink = async () => {
                     :href="calendarUrl"
                     class="vote-premium-outline flex min-h-11 items-center justify-center rounded-xl border border-violet-200 bg-white px-4 py-2.5 text-center text-sm font-bold text-[#5200FF]"
                 >
-                    Descargar .ics
+                    Descargar para otros calendarios
                 </a>
             </div>
 
