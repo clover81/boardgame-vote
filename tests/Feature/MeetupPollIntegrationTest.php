@@ -297,3 +297,65 @@ test('una votacion normal no necesita pertenecer a una partida', function () {
 
     expect(Poll::sole()->meetup_id)->toBeNull();
 });
+
+test('la ficha muestra diferencias actuales sin modificar una votacion preparada', function () {
+    $this->actingAs($this->owner)
+        ->post(route('polls.store'), $this->payload)
+        ->assertSessionHasNoErrors();
+
+    $poll = Poll::sole();
+
+    $this->get(route('meetups.show', $this->meetup))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('meetupPolls.0.participants_count', 2)
+            ->where('meetupPolls.0.confirmed_not_in_poll', [])
+            ->where('meetupPolls.0.poll_not_confirmed', [])
+            ->missing('meetupPolls.0.participants')
+        );
+
+    $this->meetup->invitations()
+        ->where('player_id', $this->players[1]->id)
+        ->update(['first_game' => 'no']);
+    $this->meetup->invitations()
+        ->where('player_id', $this->players[2]->id)
+        ->update(['first_game' => 'yes']);
+
+    $this->get(route('meetups.show', $this->meetup))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('meetupPolls.0.participants_count', 2)
+            ->where('meetupPolls.0.confirmed_not_in_poll', ['Dani'])
+            ->where('meetupPolls.0.poll_not_confirmed', ['Miki'])
+        );
+
+    expect($poll->participants()->pluck('player_id')->all())
+        ->toEqualCanonicalizing([$this->players[0]->id, $this->players[1]->id]);
+    expect($poll->fresh()->status)->toBe('draft');
+});
+
+test('las diferencias respetan el turno y la disponibilidad de los jugadores', function () {
+    $this->actingAs($this->owner)
+        ->post(route('polls.store'), $this->payload)
+        ->assertSessionHasNoErrors();
+
+    $first = Poll::sole();
+    $this->post(route('polls.store'), [
+        ...$this->payload,
+        'name' => 'Sábado de juegos · Juego 2',
+        'meetup_slot' => 2,
+        'parent_poll_id' => $first->id,
+        'submission_key' => (string) Str::uuid(),
+        'player_ids' => [$this->players[0]->id, $this->players[2]->id],
+    ])->assertSessionHasNoErrors();
+
+    $this->players[2]->update(['is_active' => false]);
+
+    $this->get(route('meetups.show', $this->meetup))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('meetupPolls.0.confirmed_not_in_poll', [])
+            ->where('meetupPolls.0.poll_not_confirmed', [])
+            ->where('meetupPolls.1.meetup_slot', 2)
+            ->where('meetupPolls.1.confirmed_not_in_poll', [])
+            ->where('meetupPolls.1.poll_not_confirmed', ['Dani'])
+            ->where('meetupPolls.1.participants_count', 2)
+        );
+});

@@ -8,8 +8,10 @@ import {
     DialogTitle, DialogDescription, DialogFooter,
 } from '@/components/ui/dialog';
 
-const props = defineProps<{ meetupId: number; meetupName: string }>();
+const props = defineProps<{ meetupId: number; meetupName: string; compact?: boolean }>();
 const open = ref(false);
+const connectionError = ref('');
+const cancelButton = ref<HTMLButtonElement | null>(null);
 const form = useForm({ confirmation: '' });
 
 const setOpen = (value: boolean) => {
@@ -17,13 +19,26 @@ const setOpen = (value: boolean) => {
     open.value = value;
     form.reset();
     form.clearErrors();
+    connectionError.value = '';
+};
+
+// Evita abrir el teclado en móvil antes de que el usuario decida escribir.
+const focusCancel = (event: Event) => {
+    if (!cancelButton.value) return;
+    event.preventDefault();
+    cancelButton.value.focus();
 };
 
 const remove = () => {
     if (form.processing || form.confirmation !== 'ELIMINAR') return;
+    connectionError.value = '';
     form.delete(`/meetups/${props.meetupId}`, {
         preserveScroll: true,
         onSuccess: () => { open.value = false; form.reset(); },
+        onNetworkError: () => {
+            connectionError.value = 'No se ha podido confirmar el borrado. Comprueba el listado antes de volver a intentarlo.';
+            return false;
+        },
     });
 };
 </script>
@@ -32,22 +47,27 @@ const remove = () => {
     <Dialog :open="open" @update:open="setOpen">
         <DialogTrigger as-child>
             <button type="button"
-                class="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-red-300 px-3 py-2 text-sm font-bold text-red-700 hover:bg-red-50 focus-visible:ring-2 focus-visible:ring-red-500 dark:border-red-900 dark:text-red-300 dark:hover:bg-red-950/40">
+                :aria-label="`Eliminar definitivamente ${meetupName}`"
+                :title="`Eliminar definitivamente ${meetupName}`"
+                :class="compact ? 'size-11 shrink-0' : 'min-h-11 w-full gap-2 px-3 py-2'"
+                class="inline-flex items-center justify-center rounded-xl border border-red-300 text-sm font-bold text-red-700 hover:bg-red-50 focus-visible:ring-2 focus-visible:ring-red-500 dark:border-red-900 dark:text-red-300 dark:hover:bg-red-950/40">
                 <Trash2 class="size-4 shrink-0" aria-hidden="true" />
-                Eliminar definitivamente
+                <span v-if="!compact">Eliminar definitivamente</span>
             </button>
         </DialogTrigger>
-        <DialogContent class="w-[calc(100%-2rem)] max-w-md rounded-2xl">
+        <DialogContent :show-close-button="false" class="max-w-[calc(100%-2rem)] gap-3 rounded-2xl p-4 sm:max-w-md sm:p-6"
+            @open-auto-focus="focusCancel">
             <DialogHeader>
                 <DialogTitle class="flex items-center gap-2 text-red-700 dark:text-red-300">
                     <Trash2 class="size-5 shrink-0" aria-hidden="true" />
                     Eliminar partida organizada
                 </DialogTitle>
                 <DialogDescription class="break-words text-left">
-                    Se eliminarán las invitaciones, las respuestas y la organización de esta partida. Los enlaces dejarán de funcionar. Las votaciones asociadas y las partidas jugadas se conservarán.
+                    Se eliminarán la organización, las invitaciones y las respuestas. Sus enlaces dejarán de funcionar.
+                    Las votaciones asociadas y las partidas jugadas se conservarán. Esta acción no se puede deshacer.
                 </DialogDescription>
             </DialogHeader>
-            <form class="min-w-0 space-y-4" @submit.prevent="remove">
+            <form class="min-w-0 space-y-3" @submit.prevent="remove">
                 <p class="wrap-anywhere font-bold">{{ meetupName }}</p>
                 <label class="block text-sm font-semibold">
                     Escribe ELIMINAR para confirmar.
@@ -56,8 +76,9 @@ const remove = () => {
                         class="mt-2 min-h-12 w-full rounded-xl border border-input bg-background px-3 text-base focus-visible:ring-2 focus-visible:ring-red-500" />
                 </label>
                 <InputError :message="form.errors.confirmation" />
-                <DialogFooter class="gap-2">
-                    <button type="button" :disabled="form.processing" @click="setOpen(false)"
+                <p v-if="connectionError" role="alert" class="text-sm text-red-700 dark:text-red-300">{{ connectionError }}</p>
+                <DialogFooter class="grid grid-cols-2 gap-2 sm:grid-cols-2">
+                    <button ref="cancelButton" type="button" :disabled="form.processing" @click="setOpen(false)"
                         class="min-h-11 rounded-xl border border-input px-4 text-sm font-bold disabled:opacity-50">Cancelar</button>
                     <button type="submit" :disabled="form.processing || form.confirmation !== 'ELIMINAR'"
                         class="min-h-11 rounded-xl bg-red-700 px-4 text-sm font-bold text-white disabled:opacity-50">

@@ -1,14 +1,12 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { Head, useForm } from '@inertiajs/vue3';
+import { Head, useForm, usePage } from '@inertiajs/vue3';
 import {
     CalendarHeart, Sun, Moon, Utensils,
     CheckCircle2, MessageSquare, Copy, Pencil, CalendarPlus,
 } from '@lucide/vue';
-import MeepleIcon from '@/components/icons/MeepleIcon.vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 import AlertError from '@/components/AlertError.vue';
-import { playerNameColor, playerMeepleColor } from '@/lib/player-colors';
 
 type Answer = 'yes' | 'no' | 'maybe' | null;
 type Activity = 'first_game' | 'second_game' | 'dinner';
@@ -60,7 +58,16 @@ const form = useForm({
     comment: props.ownResponse?.comment ?? '',
 });
 
-const selectedGuest = computed(() => props.ownResponse);
+const page = usePage();
+const flash = computed(() =>
+    (page.props.flash as { success?: string | null; error?: string | null } | undefined) ?? {}
+);
+const justSaved = computed(() =>
+    flash.value.success === 'Tu respuesta está guardada.'
+);
+const showSavedResponse = computed(() =>
+    props.hasResponded && (!editing.value || !props.meetup.accepting_responses)
+);
 
 const activities = computed(() => [
     {
@@ -122,10 +129,11 @@ const answerClass = (answer: Answer) => {
     return 'bg-zinc-100 text-zinc-600';
 };
 
-const dateLabel = computed(() =>
-    new Intl.DateTimeFormat('es-ES', { dateStyle: 'full' })
-        .format(new Date(props.meetup.starts_on + 'T12:00:00'))
-);
+const dateLabel = computed(() => {
+    const date = new Intl.DateTimeFormat('es-ES', { dateStyle: 'full', timeZone: 'UTC' })
+        .format(new Date(props.meetup.starts_on + 'T12:00:00Z'));
+    return date.charAt(0).toLocaleUpperCase('es-ES') + date.slice(1);
+});
 
 const timeLabel = (time: string | null) =>
     time ? time.slice(0, 5) + ' h' : 'Hora por concretar';
@@ -138,12 +146,6 @@ const ready = computed(() =>
     props.meetup.accepting_responses
     && activities.value.every(activity => form[activity.key] !== null)
 );
-
-const publicNameColor = (guest: Guest) =>
-    playerNameColor(guest.display_name, guest.color)
-        .split(/\s+/)
-        .filter(value => !value.startsWith('dark:'))
-        .join(' ');
 
 const submit = () => {
     if (!ready.value || form.processing) return;
@@ -162,6 +164,7 @@ const submit = () => {
 };
 
 const cancelEditing = () => {
+    if (form.processing) return;
     form.reset();
     form.clearErrors();
     networkError.value = '';
@@ -202,34 +205,31 @@ const copyPersonalLink = async () => {
                     class="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-r from-[#170927]/65 via-[#250940]/15 to-transparent sm:from-[#170927]/90 sm:via-[#250940]/35 sm:to-[#19072b]/5"
                 />
 
-                <div class="p-5 sm:p-8">
+                <div class="p-4 sm:p-7">
                     <div class="flex items-center gap-3">
-                        <span class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#CCFF00] text-[#5200FF]">
+                        <span class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#CCFF00] text-[#5200FF] sm:size-11">
                             <CalendarHeart class="size-6" aria-hidden="true" />
                         </span>
                         <div>
-                            <p class="font-bold">Juegos de mesa</p>
-                            <p class="text-sm text-violet-100">Partidas · Clover</p>
+                            <p class="font-bold">Partidas · Clover</p>
+                            <p class="text-xs text-violet-100">Invitación personal</p>
                         </div>
                     </div>
 
-                    <p class="mt-6 text-sm font-bold text-[#CCFF00]">
-                        ¿Te apuntas a la partida?
-                    </p>
-                    <p class="mt-2 wrap-anywhere text-xl font-black">¡Hola, {{ ownResponse.display_name }}!</p>
+                    <p class="mt-4 wrap-anywhere text-lg font-bold text-[#CCFF00]">¡Hola, {{ ownResponse.display_name }}!</p>
 
-                    <h1 class="mt-2 wrap-anywhere text-3xl font-black tracking-tight sm:text-4xl">
+                    <h1 class="mt-1 wrap-anywhere text-2xl font-black tracking-tight sm:text-4xl">
                         {{ meetup.name }}
                     </h1>
 
-                    <p class="mt-3 font-semibold capitalize text-violet-100">
+                    <p class="mt-2 text-sm font-semibold text-violet-100 sm:text-base">
                         {{ dateLabel }}
                     </p>
                 </div>
             </header>
 
             <section
-                v-if="meetup.status !== 'cancelled'"
+                v-if="meetup.status !== 'cancelled' && !showSavedResponse && !meetup.accepting_responses"
                 aria-label="Horario previsto"
                 class="vote-premium-panel mt-3 grid gap-2 rounded-2xl border bg-white p-3"
                 :class="activities.length === 1 ? 'sm:grid-cols-1' : activities.length === 2 ? 'sm:grid-cols-2' : 'sm:grid-cols-3'"
@@ -242,16 +242,6 @@ const copyPersonalLink = async () => {
                     </div>
                 </div>
             </section>
-
-            <a
-                v-if="calendarUrl"
-                :href="calendarUrl"
-                class="vote-premium-outline mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-violet-200 bg-white px-4 py-2.5 text-sm font-bold text-[#5200FF]"
-            >
-                <CalendarPlus class="size-5 shrink-0" aria-hidden="true" />
-                Añadir al calendario
-            </a>
-
 
             <div
                 v-if="meetup.status === 'cancelled'"
@@ -266,36 +256,37 @@ const copyPersonalLink = async () => {
             </div>
 
             <section
-                v-if="meetup.description || (meetup.response_deadline && meetup.accepting_responses)"
-                class="vote-premium-panel mt-4 rounded-2xl border bg-white p-4"
+                v-if="meetup.description"
+                class="vote-premium-panel mt-3 rounded-2xl border bg-white p-3 sm:p-4"
             >
                 <p v-if="meetup.description" class="whitespace-pre-line wrap-anywhere text-sm leading-6">
                     {{ meetup.description }}
                 </p>
-                <p v-if="meetup.response_deadline && meetup.accepting_responses" class="mt-2 text-xs font-medium text-zinc-600">
-                    Confirma antes del {{ meetup.response_deadline }}
-                </p>
             </section>
 
+            <p v-if="flash.error" role="alert" class="mt-3 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-900">
+                {{ flash.error }}
+            </p>
+
             <section
-                v-if="hasResponded && (!editing || !meetup.accepting_responses)"
+                v-if="showSavedResponse"
                 class="vote-premium-panel mt-4 rounded-2xl border bg-white p-4 sm:p-6"
             >
                 <div class="text-center">
-                    <span class="mx-auto flex size-16 items-center justify-center rounded-full bg-[#e6f99a] text-[#5200FF]">
-                        <CheckCircle2 class="size-9" aria-hidden="true" />
+                    <span
+                        class="mx-auto flex size-12 items-center justify-center rounded-full bg-[#e6f99a] text-[#5200FF]"
+                        :class="{ 'meetup-saved-pop': justSaved }"
+                    >
+                        <CheckCircle2 class="size-7" aria-hidden="true" />
                     </span>
-                    <h2 class="mt-4 text-2xl font-black">¡Respuesta guardada!</h2>
-                    <p class="mt-2 text-sm text-zinc-600">
-                        Gracias, <span class="wrap-anywhere">{{ ownResponse.display_name }}</span>.
-                    </p>
+                    <h2 class="mt-2 text-xl font-black" role="status">{{ justSaved ? '¡Respuesta guardada!' : 'Tu respuesta' }}</h2>
                 </div>
 
-                <div class="mt-5 space-y-2">
+                <div class="mt-3 space-y-2">
                     <div
                         v-for="activity in activities"
                         :key="activity.key"
-                        class="flex items-center gap-3 rounded-xl border border-violet-100 bg-[#faf8fc] p-3"
+                        class="flex items-center gap-2 rounded-xl border border-violet-100 bg-[#faf8fc] p-2.5"
                     >
                         <component :is="activity.icon" class="size-5 shrink-0 text-[#5200FF]" aria-hidden="true" />
                         <div class="min-w-0 flex-1">
@@ -318,84 +309,34 @@ const copyPersonalLink = async () => {
                 <button
                     v-if="meetup.accepting_responses"
                     type="button"
-                    class="vote-premium-primary mt-5 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#5200FF] px-4 py-3 font-bold text-white"
+                    class="vote-premium-primary mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#5200FF] px-4 py-3 font-bold text-white"
                     @click="editing = true"
                 >
                     <Pencil class="size-4" aria-hidden="true" />
                     Modificar mi respuesta
                 </button>
 
-                <p v-else class="mt-4 rounded-xl bg-zinc-100 p-3 text-center text-sm font-medium">
+                <p v-else class="mt-3 rounded-xl bg-zinc-100 p-3 text-center text-sm font-medium">
                     {{ meetup.status === 'cancelled' ? 'La partida está cancelada.' : 'Las confirmaciones están cerradas.' }}
                 </p>
 
-                <div v-if="personalLink" class="mt-4 rounded-xl border border-violet-100 p-3">
-                    <p class="text-sm font-bold">Guarda tu enlace personal</p>
-                    <p class="mt-1 text-xs leading-5 text-zinc-600">
-                        Te permitirá recuperar tu respuesta desde otro dispositivo.
-                        No lo compartas con otras personas.
-                    </p>
-
-                    <button
-                        type="button"
-                        class="vote-premium-outline mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-violet-200 px-3 text-sm font-bold text-[#5200FF]"
-                        @click="copyPersonalLink"
-                    >
-                        <Copy class="size-4" aria-hidden="true" />
-                        Copiar enlace personal
-                    </button>
-
-                    <button
-                        type="button"
-                        class="mt-2 min-h-11 w-full text-sm font-bold text-violet-700 underline"
-                        @click="showPersonalLink = !showPersonalLink"
-                    >
-                        {{ showPersonalLink ? 'Ocultar enlace' : 'Mostrar enlace' }}
-                    </button>
-
-                    <input
-                        v-if="showPersonalLink"
-                        :value="personalLink"
-                        readonly
-                        aria-label="Enlace personal de recuperación"
-                        class="mt-2 w-full min-w-0 rounded-lg border border-zinc-300 px-3 py-2 text-sm"
-                    />
-
-                    <p role="status" class="mt-1 text-xs text-zinc-600">
-                        {{ copyMessage }}
-                    </p>
-                </div>
+                <p v-if="meetup.response_deadline && meetup.accepting_responses" class="mt-2 text-center text-xs text-zinc-600">
+                    Puedes modificar tu respuesta hasta el {{ meetup.response_deadline }} h.
+                </p>
             </section>
 
             <form
                 v-else-if="meetup.accepting_responses"
-                class="mt-4 space-y-4"
+                class="vote-premium-panel mt-3 space-y-3 rounded-2xl border bg-white p-3 sm:p-5"
                 @submit.prevent="submit"
             >
-                <section class="vote-premium-panel rounded-2xl border bg-white p-4">
-                    <h2 class="text-lg font-black">Tu invitación personal</h2>
-
-                    <div
-                        v-if="selectedGuest"
-                        class="mt-3 flex min-w-0 items-center gap-2 font-bold"
-                        :class="publicNameColor(selectedGuest)"
-                    >
-                        <MeepleIcon
-                            :class="['size-7 shrink-0', playerMeepleColor(selectedGuest.display_name, selectedGuest.color)]"
-                            aria-hidden="true"
-                        />
-                        <span class="min-w-0 wrap-anywhere">{{ selectedGuest.display_name }}</span>
-                    </div>
-
-                    <p class="mt-2 text-xs text-zinc-600">
-                        Este enlace es solo para ti. Puedes volver a utilizarlo para actualizar tus planes.
-                    </p>
-                </section>
-
-                <section class="vote-premium-panel rounded-2xl border bg-white p-4 sm:p-6">
-                    <h2 class="text-xl font-black">¿Te apuntas?</h2>
+                <section aria-labelledby="meetup-questions">
+                    <h2 id="meetup-questions" class="text-xl font-black">{{ hasResponded ? 'Modifica tu asistencia' : '¿Te apuntas?' }}</h2>
                     <p class="mt-1 text-sm text-zinc-600">
                         Cuéntanos a qué partes del plan puedes venir.
+                    </p>
+                    <p v-if="meetup.response_deadline" class="mt-2 text-xs font-medium text-zinc-700">
+                        {{ hasResponded ? 'Puedes modificar tu respuesta hasta el' : 'Confirma antes del' }} {{ meetup.response_deadline }} h.
                     </p>
 
                     <p class="mt-3 text-xs font-semibold text-zinc-600" role="status">
@@ -408,12 +349,13 @@ const copyPersonalLink = async () => {
                     <fieldset
                         v-for="activity in activities"
                         :key="activity.key"
-                        class="mt-4 min-w-0 rounded-xl border border-violet-100 bg-[#faf8fc] p-3"
+                        :disabled="form.processing"
+                        class="mt-3 min-w-0 rounded-xl border border-violet-100 bg-[#faf8fc] p-2.5 sm:p-3 disabled:opacity-70"
                     >
                         <legend class="sr-only">{{ activity.label }}</legend>
 
                         <div class="flex items-center gap-3">
-                            <span class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-violet-100 text-[#5200FF]">
+                            <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-violet-100 text-[#5200FF] sm:size-10">
                                 <component :is="activity.icon" class="size-5" aria-hidden="true" />
                             </span>
                             <div>
@@ -422,11 +364,11 @@ const copyPersonalLink = async () => {
                             </div>
                         </div>
 
-                        <div class="mt-3 grid grid-cols-3 gap-2">
+                        <div class="mt-2 grid grid-cols-3 gap-1.5 sm:gap-2">
                             <label
                                 v-for="choice in choices"
                                 :key="choice.label"
-                                class="flex min-h-12 min-w-0 cursor-pointer items-center justify-center gap-1 rounded-xl border-2 px-1 py-2 text-sm font-bold motion-safe:transition-colors focus-within:ring-2 focus-within:ring-violet-500"
+                                class="flex min-h-11 min-w-0 cursor-pointer items-center justify-center gap-1 rounded-xl border-2 px-1 py-2 text-sm font-bold motion-safe:transition-colors focus-within:ring-2 focus-within:ring-violet-500"
                                 :class="form[activity.key] === choice.value
                                     ? choice.selectedClass
                                     : 'border-zinc-200 bg-white text-zinc-700'"
@@ -445,8 +387,8 @@ const copyPersonalLink = async () => {
                     </fieldset>
                 </section>
 
-                <section class="vote-premium-panel rounded-2xl border bg-white p-4">
-                    <label class="flex items-center gap-2 font-black" for="meetup-comment">
+                <section class="border-t border-violet-100 pt-3">
+                    <label class="flex items-center gap-2 text-sm font-bold" for="meetup-comment">
                         <MessageSquare class="size-5 text-[#5200FF]" aria-hidden="true" />
                         ¿Algo que quieras comentar?
                     </label>
@@ -454,10 +396,11 @@ const copyPersonalLink = async () => {
                     <textarea
                         id="meetup-comment"
                         v-model="form.comment"
-                        rows="3"
+                        :disabled="form.processing"
+                        rows="2"
                         maxlength="1000"
                         placeholder="Llegaré más tarde, llevo algo para cenar..."
-                        class="mt-3 w-full rounded-xl border border-violet-200 bg-white px-3 py-3 text-zinc-900"
+                        class="mt-2 w-full resize-y rounded-xl border border-violet-200 bg-white px-3 py-2 text-base text-zinc-900"
                     />
 
                     <p class="mt-1 text-xs text-zinc-600">
@@ -477,20 +420,22 @@ const copyPersonalLink = async () => {
                     class="vote-premium-primary flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-[#5200FF] px-4 py-3 font-black text-white disabled:bg-zinc-300 disabled:text-zinc-700"
                 >
                     <CheckCircle2 class="size-5" aria-hidden="true" />
-                    {{ form.processing ? 'Guardando...' : 'Confirmar mi asistencia' }}
+                    {{ form.processing ? 'Guardando...' : hasResponded ? 'Guardar cambios' : 'Confirmar mi asistencia' }}
                 </button>
 
                 <button
                     v-if="hasResponded"
                     type="button"
-                    class="min-h-11 w-full rounded-xl border border-violet-200 bg-white px-4 font-bold text-[#5200FF]"
+                    :disabled="form.processing"
+                    class="min-h-11 w-full rounded-xl border border-violet-200 bg-white px-4 font-bold text-[#5200FF] disabled:opacity-50"
                     @click="cancelEditing"
                 >
                     Cancelar cambios
                 </button>
 
                 <p class="text-center text-xs text-zinc-600">
-                    Puedes modificar tus planes mientras las confirmaciones estén abiertas.
+                    <span v-if="!ready">Responde a todas las opciones para continuar. </span>
+                    Tu enlace es personal. Puedes modificar tus planes mientras las confirmaciones estén abiertas.
                 </p>
             </form>
 
@@ -502,6 +447,53 @@ const copyPersonalLink = async () => {
                     Ya no se admiten nuevas respuestas.
                 </p>
             </section>
+
+            <a
+                v-if="calendarUrl"
+                :href="calendarUrl"
+                class="vote-premium-outline mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-violet-200 bg-white px-4 py-2.5 text-sm font-bold text-[#5200FF]"
+            >
+                <CalendarPlus class="size-5 shrink-0" aria-hidden="true" />
+                Añadir al calendario
+            </a>
+
+            <details v-if="personalLink && showSavedResponse" class="vote-premium-panel mt-3 rounded-xl border bg-white p-3">
+                <summary class="min-h-11 cursor-pointer py-3 text-sm font-bold text-[#5200FF]">Guardar o recuperar mi enlace personal</summary>
+                <p class="mt-1 text-xs leading-5 text-zinc-600">
+                    Te permitirá recuperar tu respuesta desde otro dispositivo.
+                    No lo compartas con otras personas.
+                </p>
+
+                <button
+                    type="button"
+                    class="vote-premium-outline mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-violet-200 px-3 text-sm font-bold text-[#5200FF]"
+                    @click="copyPersonalLink"
+                >
+                    <Copy class="size-4" aria-hidden="true" />
+                    Copiar enlace personal
+                </button>
+
+                <button
+                    type="button"
+                    class="mt-2 min-h-11 w-full text-sm font-bold text-violet-700 underline"
+                    @click="showPersonalLink = !showPersonalLink"
+                >
+                    {{ showPersonalLink ? 'Ocultar enlace' : 'Mostrar enlace' }}
+                </button>
+
+                <input
+                    v-if="showPersonalLink"
+                    :value="personalLink"
+                    readonly
+                    aria-label="Enlace personal de recuperación"
+                    class="mt-2 min-h-11 w-full min-w-0 rounded-lg border border-zinc-300 px-3 py-2 text-base"
+                    @focus="($event.target as HTMLInputElement).select()"
+                />
+
+                <p role="status" class="mt-1 text-xs text-zinc-600">
+                    {{ copyMessage }}
+                </p>
+            </details>
 
             <a
                 v-if="groupReturnUrl"
@@ -525,3 +517,17 @@ const copyPersonalLink = async () => {
         />
     </main>
 </template>
+
+<style scoped>
+@media (prefers-reduced-motion: no-preference) {
+    .meetup-saved-pop {
+        animation: meetup-saved-pop 420ms ease-out both;
+    }
+}
+
+@keyframes meetup-saved-pop {
+    0% { transform: scale(0.82); opacity: 0.6; }
+    65% { transform: scale(1.08); opacity: 1; }
+    100% { transform: scale(1); opacity: 1; }
+}
+</style>

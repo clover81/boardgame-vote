@@ -50,6 +50,9 @@ const props = defineProps<{
         name: string;
         status: string;
         meetup_slot: number;
+        participants_count: number;
+        confirmed_not_in_poll: string[];
+        poll_not_confirmed: string[];
     }[];
     recoveryLink: {
         invitation_id: number;
@@ -58,9 +61,9 @@ const props = defineProps<{
 }>();
 
 const activities = computed(() => [
-    { key: 'first_game' as Activity, label: 'Primera partida', icon: Sun, visible: true },
-    { key: 'second_game' as Activity, label: 'Segunda partida', icon: Moon, visible: props.meetup.has_second_game },
-    { key: 'dinner' as Activity, label: 'Cena', icon: Utensils, visible: props.meetup.has_dinner },
+    { key: 'first_game' as Activity, label: 'Primera partida', shortLabel: '1.ª partida', icon: Sun, visible: true },
+    { key: 'second_game' as Activity, label: 'Segunda partida', shortLabel: '2.ª partida', icon: Moon, visible: props.meetup.has_second_game },
+    { key: 'dinner' as Activity, label: 'Cena', shortLabel: 'Cena', icon: Utensils, visible: props.meetup.has_dinner },
 ].filter(activity => activity.visible));
 
 const pending = computed(() =>
@@ -74,9 +77,11 @@ const comments = computed(() =>
     props.invitations.filter(invitation => invitation.comment?.trim())
 );
 
-const dateLabel = computed(() => new Intl.DateTimeFormat('es-ES', {
-    dateStyle: 'full',
-}).format(new Date(props.meetup.starts_on + 'T12:00:00')));
+const dateLabel = computed(() => {
+    const date = new Intl.DateTimeFormat('es-ES', { dateStyle: 'full', timeZone: 'UTC' })
+        .format(new Date(props.meetup.starts_on + 'T12:00:00Z'));
+    return date.charAt(0).toLocaleUpperCase('es-ES') + date.slice(1);
+});
 
 const timeLabel = (time: string | null) =>
     time ? time.slice(0, 5) + ' h' : 'Hora por concretar';
@@ -92,18 +97,24 @@ const answerLabel = (answer: Answer): string => {
 };
 
 const statusForm = useForm({ status: '' });
-const copied = ref<Record<number, string>>({});
+const copied = ref<Record<number, { url: string; success: boolean }>>({});
 const closeConfirmation = ref(false);
 const cancelConfirmation = ref(false);
 const refreshing = ref(false);
+const refreshError = ref('');
 
 const refreshAttendance = () => {
     if (refreshing.value) return;
 
     refreshing.value = true;
+    refreshError.value = '';
 
     router.reload({
         only: ['meetup', 'invitations', 'meetupPolls', 'recoveryLink'],
+        onNetworkError: () => {
+            refreshError.value = 'No se ha podido actualizar la asistencia. Revisa tu conexión y vuelve a intentarlo.';
+            return false;
+        },
         onFinish: () => {
             refreshing.value = false;
         },
@@ -167,12 +178,13 @@ const whatsappUrl = (guest: Invitation) => {
 };
 
 const copyInvitation = async (guest: Invitation) => {
-    if (!guest.personal_url) return;
+    const url = guest.personal_url;
+    if (!url) return;
     try {
-        await navigator.clipboard.writeText(guest.personal_url);
-        copied.value[guest.id] = 'Enlace copiado.';
+        await navigator.clipboard.writeText(url);
+        copied.value[guest.id] = { url, success: true };
     } catch {
-        copied.value[guest.id] = 'Abre «Mostrar enlace personal» y cópialo.';
+        copied.value[guest.id] = { url, success: false };
     }
 };
 
@@ -207,17 +219,27 @@ const pollActivities = computed(() => [
     },
 ].filter(activity => activity.visible));
 
-const pollFor = (slot: number) =>
-    props.meetupPolls.find(poll => poll.meetup_slot === slot);
+const pollCards = computed(() => pollActivities.value.map(activity => {
+    const poll = props.meetupPolls.find(item => item.meetup_slot === activity.slot);
+    const confirmed = confirmedGuests(activity.key);
+    return {
+        ...activity,
+        poll,
+        confirmed,
+        available: confirmed.filter(guest => guest.available_for_poll).length,
+        hasDifferences: !!poll && (poll.confirmed_not_in_poll.length > 0 || poll.poll_not_confirmed.length > 0),
+    };
+}));
+
+const pollStatusLabel: Record<string, string> = {
+    draft: 'Borrador', open: 'Abierta', closed: 'Cerrada',
+};
 
 const confirmedGuests = (activity: Activity) =>
     props.invitations.filter(guest =>
         guest.responded_at && guest[activity] === 'yes'
     );
 
-
-const availableConfirmedCount = (activity: Activity) =>
-    confirmedGuests(activity).filter(guest => guest.available_for_poll).length;
 
 </script>
 
@@ -230,7 +252,7 @@ const availableConfirmedCount = (activity: Activity) =>
                 ← Volver a partidas organizadas
             </Link>
 
-            <MeetupHero class="mt-4" :title="meetup.name" :subtitle="dateLabel">
+            <MeetupHero class="mt-3" :title="meetup.name" :subtitle="dateLabel" compact>
                 <span class="meetup-status mt-3 inline-flex rounded-full px-3 py-1 text-xs font-bold" :data-status="meetup.status">
                     {{ { draft: 'Borrador', open: 'Abierta', closed: 'Cerrada', cancelled: 'Cancelada' }[meetup.status] ?? meetup.status }}
                 </span>
@@ -484,29 +506,37 @@ const availableConfirmedCount = (activity: Activity) =>
                     </button>
                 </div>
 
-                <div class="mt-4 grid items-start gap-3 lg:grid-cols-2">
+                <p v-if="refreshError" role="alert" class="mt-2 text-xs leading-5 text-red-700 dark:text-red-300">{{ refreshError }}</p>
+
+                <div class="mt-3 grid items-start gap-2 sm:gap-3 lg:grid-cols-2">
                     <article
                         v-for="guest in invitations"
                         :key="guest.id"
-                        class="premium-card min-w-0 rounded-xl p-3"
+                        class="premium-card min-w-0 rounded-xl p-2.5 sm:p-3"
                     >
-                        <p :class="['flex min-w-0 items-center gap-2 font-bold wrap-anywhere', playerNameColor(guest.display_name, guest.color)]">
-                            <MeepleIcon
-                                :class="['size-5 shrink-0', playerMeepleColor(guest.display_name, guest.color)]"
-                                aria-hidden="true"
-                            />
-                            <span class="min-w-0 flex-1 wrap-anywhere">{{ guest.display_name }}</span>
-                        </p>
+                        <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                            <p :class="['flex min-w-0 flex-1 items-center gap-1.5 text-sm font-bold sm:text-base', playerNameColor(guest.display_name, guest.color)]">
+                                <MeepleIcon
+                                    :class="['size-5 shrink-0', playerMeepleColor(guest.display_name, guest.color)]"
+                                    aria-hidden="true"
+                                />
+                                <span class="min-w-0 wrap-anywhere">{{ guest.display_name }}</span>
+                            </p>
+                            <span class="text-xs font-semibold" :class="guest.responded_at ? 'text-emerald-700 dark:text-emerald-300' : 'premium-metadata'">
+                                {{ guest.responded_at ? 'Respondido' : 'Sin responder' }}
+                            </span>
+                        </div>
 
-                        <div class="mt-3 grid gap-2" :class="activities.length === 3 ? 'grid-cols-3' : activities.length === 2 ? 'grid-cols-2' : 'grid-cols-1'">
+                        <div class="mt-2 grid gap-1.5" :class="activities.length === 3 ? 'grid-cols-3' : activities.length === 2 ? 'grid-cols-2' : 'grid-cols-1'">
                             <div
                                 v-for="activity in activities"
                                 :key="activity.key"
-                                class="premium-pill min-w-0 rounded-lg p-2 text-center"
+                                class="premium-pill min-w-0 rounded-lg px-1 py-1.5 text-center sm:px-2"
                             >
-                                <p class="premium-metadata wrap-anywhere text-xs">{{ activity.label }}</p>
+                                <component :is="activity.icon" class="premium-metadata mx-auto mb-0.5 size-3.5" aria-hidden="true" />
+                                <p class="premium-metadata text-xs leading-tight" :title="activity.label">{{ activity.shortLabel }}</p>
                                 <p
-                                    class="mt-1 text-xs font-bold"
+                                    class="mt-0.5 text-xs font-bold leading-tight"
                                     :class="{
                                         'text-emerald-700 dark:text-emerald-300': guest[activity.key] === 'yes',
                                         'text-red-700 dark:text-red-300': guest[activity.key] === 'no',
@@ -519,166 +549,146 @@ const availableConfirmedCount = (activity: Activity) =>
                             </div>
                         </div>
 
-                        <div v-if="guest.personal_url" class="mt-3 space-y-2">
-                            <div class="grid grid-cols-2 gap-2">
-                                <a
-                                    :href="whatsappUrl(guest)"
-                                    target="_blank" rel="noopener noreferrer"
-                                    class="flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-emerald-700 px-2 text-center text-xs font-bold text-white"
-                                >
-                                    <Share2 class="size-4 shrink-0" aria-hidden="true" />
-                                    {{ guest.responded_at ? 'Reenviar' : 'WhatsApp' }}
-                                </a>
-                                <button
-                                    type="button"
-                                    class="premium-outline flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-2 text-xs font-bold"
-                                    @click="copyInvitation(guest)"
-                                >
-                                    <Copy class="size-4 shrink-0" aria-hidden="true" />
-                                    Copiar enlace
-                                </button>
-                            </div>
-                            <details>
-                                <summary class="premium-metadata cursor-pointer py-2 text-xs font-semibold">Mostrar enlace personal</summary>
-                                <input :value="guest.personal_url" readonly
-                                    :aria-label="`Enlace personal de ${guest.display_name}`"
-                                    class="premium-control w-full min-w-0 rounded-lg px-2 py-2 text-xs"
-                                    @focus="($event.target as HTMLInputElement).select()" />
-                            </details>
-                            <p v-if="copied[guest.id]" role="status" class="premium-metadata text-xs">{{ copied[guest.id] }}</p>
-                        </div>
-
                         <MeetupGuestEditor
                             :meetup-id="meetup.id"
                             :guest="guest"
                             :has-second-game="meetup.has_second_game"
                             :has-dinner="meetup.has_dinner"
                             :status="meetup.status"
+                            :has-personal-link="!!guest.personal_url"
                             :recovery-url="null"
-                        />
+                        >
+                            <template v-if="guest.personal_url" #share>
+                                <a
+                                    :href="whatsappUrl(guest)"
+                                    target="_blank" rel="noopener noreferrer"
+                                    :aria-label="`${guest.responded_at ? 'Reenviar' : 'Enviar'} invitación por WhatsApp a ${guest.display_name}`"
+                                    class="flex min-h-11 min-w-24 flex-1 items-center justify-center gap-1.5 rounded-xl bg-emerald-700 px-2 text-center text-xs font-bold text-white"
+                                >
+                                    <Share2 class="size-4 shrink-0" aria-hidden="true" />
+                                    {{ guest.responded_at ? 'Reenviar' : 'WhatsApp' }}
+                                </a>
+                                <button
+                                    type="button"
+                                    class="premium-outline flex size-11 shrink-0 items-center justify-center rounded-xl"
+                                    :aria-label="`Copiar enlace de ${guest.display_name}`"
+                                    title="Copiar enlace personal"
+                                    @click="copyInvitation(guest)"
+                                >
+                                    <Copy class="size-4" aria-hidden="true" />
+                                </button>
+                            </template>
+                            <template v-if="guest.personal_url" #link>
+                                <label class="block text-xs font-semibold">
+                                    Mostrar enlace personal
+                                    <input :value="guest.personal_url" readonly
+                                        :aria-label="`Enlace personal de ${guest.display_name}`"
+                                        class="premium-control mt-1 min-h-11 w-full min-w-0 rounded-lg px-2 text-xs"
+                                        @focus="($event.target as HTMLInputElement).select()" />
+                                </label>
+                            </template>
+                            <template #feedback>
+                                <div v-if="guest.personal_url && copied[guest.id]?.url === guest.personal_url" class="min-w-0">
+                                    <p role="status" class="premium-metadata text-xs">
+                                        {{ copied[guest.id].success ? 'Enlace copiado. Compártelo solo con este invitado.' : 'No se ha podido copiar automáticamente. Selecciona el enlace.' }}
+                                    </p>
+                                    <input v-if="!copied[guest.id].success" :value="guest.personal_url" readonly
+                                        :aria-label="`Copiar manualmente el enlace de ${guest.display_name}`"
+                                        class="premium-control mt-1 min-h-11 w-full min-w-0 rounded-lg px-2 text-xs"
+                                        @focus="($event.target as HTMLInputElement).select()" />
+                                </div>
+                            </template>
+                        </MeetupGuestEditor>
                     </article>
                 </div>
             </section>
 
 
-            <section class="premium-panel mt-5 rounded-2xl p-4 sm:p-6">
+            <section class="premium-panel mt-4 rounded-2xl p-3 sm:p-6">
                 <h2 class="premium-heading flex items-center gap-2 text-lg font-black">
-                    <Dices class="size-5" aria-hidden="true" />
+                    <Dices class="size-5 shrink-0" aria-hidden="true" />
                     Preparar los juegos
                 </h2>
-
-                <p class="premium-metadata mt-2 text-sm">
-                    Crea las votaciones con los jugadores que han confirmado
-                    su asistencia a cada partida.
+                <p class="premium-metadata mt-1 text-xs leading-5 sm:text-sm">
+                    Prepara cada votación con los asistentes confirmados.
                 </p>
 
-                <div class="mt-4 grid gap-3 md:grid-cols-2">
+                <div class="mt-3 grid items-start gap-2 sm:gap-3 md:grid-cols-2">
                     <article
-                        v-for="activity in pollActivities"
+                        v-for="activity in pollCards"
                         :key="activity.slot"
-                        class="premium-card flex min-w-0 flex-col gap-3 rounded-2xl p-4"
+                        class="premium-card flex min-w-0 flex-col gap-2 rounded-xl p-3 sm:p-4"
                     >
-                        <div class="flex items-center gap-3">
-                            <div class="premium-pill flex size-11 shrink-0 items-center justify-center rounded-xl">
-                                <component
-                                    :is="activity.icon"
-                                    class="size-6"
-                                    aria-hidden="true"
-                                />
+                        <div class="flex min-w-0 flex-wrap items-center gap-2">
+                            <div class="premium-pill flex size-9 shrink-0 items-center justify-center rounded-lg">
+                                <component :is="activity.icon" class="size-5" aria-hidden="true" />
                             </div>
-
                             <div class="min-w-0 flex-1">
-                                <h3 class="premium-heading font-black">
-                                    {{ activity.label }}
-                                </h3>
-                                <p class="premium-metadata text-xs">
-                                    {{ timeLabel(activity.time) }}
-                                </p>
+                                <h3 class="premium-heading text-sm font-black sm:text-base">{{ activity.label }}</h3>
+                                <p class="premium-metadata text-xs">{{ timeLabel(activity.time) }}</p>
                             </div>
-
-                            <div class="premium-ideal shrink-0 rounded-xl px-3 py-2 text-center">
-                                <p class="text-xl font-black tabular-nums">
-                                    {{ confirmedGuests(activity.key).length }}
-                                </p>
-                                <p class="text-[10px] font-bold">
-                                    Confirmados
-                                </p>
-                            </div>
-                        </div>
-
-                        <div class="flex flex-wrap gap-2">
-                            <span
-                                v-for="guest in confirmedGuests(activity.key)"
-                                :key="guest.id"
-                                class="premium-pill inline-flex min-w-0 max-w-full flex-wrap items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold"
-                            >
-                                <MeepleIcon
-                                    :class="['size-4 shrink-0', playerMeepleColor(guest.display_name, guest.color)]"
-                                    aria-hidden="true"
-                                />
-                                <span :class="['min-w-0 wrap-anywhere', playerNameColor(guest.display_name, guest.color)]">{{ guest.display_name }}</span>
-                                <span
-                                    v-if="!guest.available_for_poll"
-                                    class="rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-900 dark:bg-amber-950 dark:text-amber-200"
-                                >
-                                    No disponible
-                                </span>
+                            <span class="rounded-full px-2 py-1 text-xs font-bold tabular-nums"
+                                :class="activity.confirmed.length ? 'premium-ideal' : 'premium-pill'">
+                                {{ activity.confirmed.length }} {{ activity.confirmed.length === 1 ? 'confirmado' : 'confirmados' }}
                             </span>
                         </div>
 
-                        <p
-                            v-if="!confirmedGuests(activity.key).length"
-                            class="premium-metadata text-sm"
-                        >
-                            Todavía no hay asistentes confirmados.
+                        <div v-if="activity.confirmed.length" class="flex flex-wrap gap-1.5">
+                            <span v-for="guest in activity.confirmed" :key="guest.id"
+                                class="premium-pill inline-flex min-w-0 max-w-full flex-wrap items-center gap-1 rounded-full px-2 py-1 text-xs font-bold">
+                                <MeepleIcon :class="['size-4 shrink-0', playerMeepleColor(guest.display_name, guest.color)]" aria-hidden="true" />
+                                <span :class="['min-w-0 wrap-anywhere', playerNameColor(guest.display_name, guest.color)]">{{ guest.display_name }}</span>
+                                <span v-if="!guest.available_for_poll" class="rounded-full bg-amber-100 px-1.5 py-0.5 text-xs font-semibold text-amber-900 dark:bg-amber-950 dark:text-amber-200">No disponible</span>
+                            </span>
+                        </div>
+                        <p v-else class="premium-metadata text-xs">Sin asistentes confirmados.</p>
+
+                        <p v-if="activity.confirmed.length !== activity.available" class="premium-metadata text-xs leading-5">
+                            {{ activity.available }} disponibles para votar. No se preseleccionan jugadores inactivos o eliminados.
                         </p>
 
-                        <p
-                            v-if="confirmedGuests(activity.key).length !== availableConfirmedCount(activity.key)"
-                            class="premium-metadata text-xs leading-5"
-                        >
-                            {{ availableConfirmedCount(activity.key) }} confirmados disponibles para votar.
-                            Los jugadores eliminados o inactivos no se preseleccionan.
-                        </p>
-
-                        <p
-                            v-if="!pollFor(activity.slot) && meetup.can_edit && availableConfirmedCount(activity.key) < 2"
-                            class="text-xs leading-5 text-amber-800 dark:text-amber-200"
-                        >
-                            Necesitas al menos dos jugadores. Puedes completar la selección manualmente.
-                        </p>
-
-                        <template v-if="pollFor(activity.slot)">
-                            <p class="premium-metadata wrap-anywhere text-xs">
-                                {{ pollFor(activity.slot)?.name }}
-                            </p>
-
-                            <Link
-                                :href="`/polls/${pollFor(activity.slot)?.id}`"
-                                class="premium-outline mt-auto flex min-h-12 items-center justify-center gap-2 rounded-xl px-3 text-sm font-bold"
-                            >
+                        <template v-if="activity.poll">
+                            <div class="premium-divider flex flex-wrap items-center justify-between gap-1.5 border-t pt-2">
+                                <span class="premium-metadata min-w-0 wrap-anywhere text-xs font-semibold">{{ activity.poll.name }}</span>
+                                <span class="meetup-status shrink-0 rounded-full px-2 py-1 text-xs font-bold" :data-status="activity.poll.status">
+                                    {{ pollStatusLabel[activity.poll.status] ?? activity.poll.status }}
+                                </span>
+                            </div>
+                            <p class="premium-metadata text-xs">{{ activity.poll.participants_count }} participantes en la votación</p>
+                            <details v-if="activity.hasDifferences && activity.poll.status !== 'closed'" class="rounded-lg border border-amber-200 bg-amber-50 px-2.5 dark:border-amber-900 dark:bg-amber-950/30">
+                                <summary class="min-h-11 cursor-pointer py-3 text-xs font-bold text-amber-900 dark:text-amber-200">
+                                    Revisar diferencias de asistencia
+                                </summary>
+                                <div class="space-y-2 pb-3 text-xs leading-5 text-amber-900 dark:text-amber-200">
+                                    <p v-if="activity.poll.confirmed_not_in_poll.length" class="wrap-anywhere">
+                                        <strong>Confirmados disponibles que no están en la votación:</strong>
+                                        {{ activity.poll.confirmed_not_in_poll.join(', ') }}.
+                                    </p>
+                                    <p v-if="activity.poll.poll_not_confirmed.length" class="wrap-anywhere">
+                                        <strong>Participantes sin confirmación disponible actual:</strong>
+                                        {{ activity.poll.poll_not_confirmed.join(', ') }}.
+                                    </p>
+                                    <p>Puede deberse a cambios de asistencia o a una selección manual. No se modifica la votación automáticamente.</p>
+                                </div>
+                            </details>
+                            <Link :href="`/polls/${activity.poll.id}`" class="premium-outline flex min-h-11 items-center justify-center rounded-xl px-3 text-sm font-bold">
                                 Ver votación →
                             </Link>
                         </template>
-
-                        <Link
-                            v-else-if="meetup.can_edit"
-                            :href="`/polls/create?meetup_id=${meetup.id}&meetup_slot=${activity.slot}`"
-                            class="premium-primary mt-auto flex min-h-12 items-center justify-center gap-2 rounded-xl px-3 text-sm font-bold"
-                        >
-                            <Dices class="size-5 shrink-0" aria-hidden="true" />
-                            {{ activity.slot === 1 ? 'Preparar primera votación' : 'Preparar segunda votación' }}
-                        </Link>
-
-                        <p v-else class="premium-metadata text-sm">
-                            No se pueden preparar nuevas votaciones para esta partida.
-                        </p>
+                        <template v-else-if="meetup.can_edit">
+                            <p v-if="activity.available < 2" class="text-xs leading-5 text-amber-800 dark:text-amber-200">
+                                Necesitas al menos dos jugadores. Puedes añadirlos manualmente.
+                            </p>
+                            <Link :href="`/polls/create?meetup_id=${meetup.id}&meetup_slot=${activity.slot}`" class="premium-primary flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 text-sm font-bold">
+                                <Dices class="size-4 shrink-0" aria-hidden="true" />
+                                {{ activity.slot === 1 ? 'Preparar primera votación' : 'Preparar segunda votación' }}
+                            </Link>
+                        </template>
+                        <p v-else class="premium-metadata text-xs">No se pueden preparar nuevas votaciones para esta partida.</p>
                     </article>
                 </div>
-
-                <p class="premium-metadata mt-3 text-xs leading-5">
-                    Las votaciones ya creadas mantienen sus propios participantes.
-                    Los cambios posteriores de asistencia no las modifican automáticamente.
+                <p class="premium-metadata mt-2 text-xs leading-5">
+                    Las votaciones conservan sus propios participantes. Actualiza la asistencia para comprobar las confirmaciones recientes.
                 </p>
             </section>
 

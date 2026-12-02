@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { nextTick, ref } from 'vue';
 import { useForm } from '@inertiajs/vue3';
-import { Pencil, KeyRound, Copy } from '@lucide/vue';
+import { Pencil, KeyRound, Copy, MoreHorizontal } from '@lucide/vue';
 import AlertError from '@/components/AlertError.vue';
 
 type Answer = 'yes' | 'no' | 'maybe' | null;
@@ -23,10 +23,16 @@ const props = defineProps<{
     hasDinner: boolean;
     status: string;
     recoveryUrl: string | null;
+    hasPersonalLink?: boolean;
 }>();
 
 const editing = ref(false);
+const editButton = ref<HTMLButtonElement | null>(null);
+const firstAnswer = ref<HTMLSelectElement | null>(null);
 const confirmRecovery = ref(false);
+const moreOptions = ref(false);
+const recoveryMessage = ref('');
+const recoveryError = ref('');
 const copyMessage = ref('');
 const connectionError = ref('');
 
@@ -50,11 +56,18 @@ const beginEditing = () => {
     form.clearErrors();
     connectionError.value = '';
     editing.value = true;
+    void nextTick(() => firstAnswer.value?.focus());
+};
+
+const closeEditor = () => {
+    editing.value = false;
+    void nextTick(() => editButton.value?.focus());
 };
 
 const save = () => {
     if (
         form.processing
+        || recoveryForm.processing
         || !form.first_game
         || (props.hasSecondGame && !form.second_game)
         || (props.hasDinner && !form.dinner)
@@ -67,7 +80,7 @@ const save = () => {
         {
             preserveScroll: true,
             onSuccess: () => {
-                editing.value = false;
+                closeEditor();
             },
             onNetworkError: () => {
                 connectionError.value =
@@ -79,9 +92,11 @@ const save = () => {
 };
 
 const generateRecovery = () => {
-    if (recoveryForm.processing) return;
+    if (recoveryForm.processing || form.processing) return;
 
     copyMessage.value = '';
+    recoveryMessage.value = '';
+    recoveryError.value = '';
 
     recoveryForm.post(
         `/meetups/${props.meetupId}/guests/${props.guest.id}/recovery`,
@@ -89,6 +104,12 @@ const generateRecovery = () => {
             preserveScroll: true,
             onSuccess: () => {
                 confirmRecovery.value = false;
+                recoveryMessage.value = 'Nuevo enlace generado. Copia o reenvía el enlace actualizado.';
+            },
+            onNetworkError: () => {
+                recoveryError.value = 'No se ha podido confirmar la regeneración. Actualiza la asistencia antes de copiar o reenviar el enlace.';
+                confirmRecovery.value = false;
+                return false;
             },
         }
     );
@@ -107,19 +128,45 @@ const copyRecovery = async () => {
 </script>
 
 <template>
-    <div v-if="status !== 'cancelled'" class="mt-3 space-y-3">
-        <button
-            v-if="!editing"
-            type="button"
-            class="premium-outline flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-3 text-sm font-bold"
-            @click="beginEditing"
-        >
-            <Pencil class="size-4 shrink-0" aria-hidden="true" />
-            {{ guest.responded_at ? 'Editar asistencia' : 'Registrar asistencia' }}
-        </button>
+    <div v-if="status !== 'cancelled'" class="mt-2 space-y-2">
+        <div class="flex flex-wrap items-center gap-1.5">
+            <slot name="share" />
+            <button
+                type="button"
+                ref="editButton"
+                :disabled="editing || recoveryForm.processing"
+                :aria-label="`${guest.responded_at ? 'Editar' : 'Registrar'} asistencia de ${guest.display_name}`"
+                :title="guest.responded_at ? 'Editar asistencia' : 'Registrar asistencia'"
+                :aria-expanded="editing"
+                :aria-controls="`guest-editor-${guest.id}`"
+                :class="hasPersonalLink ? 'size-11 shrink-0' : 'min-h-11 flex-1 px-3'"
+                class="premium-outline flex items-center justify-center gap-2 rounded-xl text-sm font-bold disabled:opacity-50"
+                @click="beginEditing"
+            >
+                <Pencil class="size-4 shrink-0" aria-hidden="true" />
+                <span :class="{ 'sr-only': hasPersonalLink }">{{ guest.responded_at ? 'Editar asistencia' : 'Registrar asistencia' }}</span>
+            </button>
+            <button
+                v-if="status !== 'draft'"
+                type="button"
+                :disabled="recoveryForm.processing"
+                :aria-expanded="moreOptions"
+                :aria-controls="`guest-options-${guest.id}`"
+                :aria-label="`Opciones del enlace de ${guest.display_name}`"
+                title="Opciones del enlace"
+                class="premium-outline flex size-11 shrink-0 items-center justify-center rounded-xl"
+                @click="moreOptions = !moreOptions"
+            >
+                <MoreHorizontal class="size-5" aria-hidden="true" />
+            </button>
+        </div>
+        <slot name="feedback" />
+        <p v-if="recoveryMessage" role="status" class="text-xs font-semibold text-emerald-700 dark:text-emerald-300">{{ recoveryMessage }}</p>
+        <p v-if="recoveryError" role="alert" class="text-xs leading-5 text-red-700 dark:text-red-300">{{ recoveryError }}</p>
 
         <form
-            v-else
+            v-show="editing"
+            :id="`guest-editor-${guest.id}`"
             class="premium-panel space-y-3 rounded-xl p-3"
             @submit.prevent="save"
         >
@@ -131,7 +178,9 @@ const copyRecovery = async () => {
                 Primera partida
 
                 <select
+                    ref="firstAnswer"
                     v-model="form.first_game"
+                    :disabled="form.processing"
                     required
                     class="premium-control mt-1 min-h-11 w-full rounded-lg px-3 py-2"
                 >
@@ -147,6 +196,7 @@ const copyRecovery = async () => {
 
                 <select
                     v-model="form.second_game"
+                    :disabled="form.processing"
                     required
                     class="premium-control mt-1 min-h-11 w-full rounded-lg px-3 py-2"
                 >
@@ -162,6 +212,7 @@ const copyRecovery = async () => {
 
                 <select
                     v-model="form.dinner"
+                    :disabled="form.processing"
                     required
                     class="premium-control mt-1 min-h-11 w-full rounded-lg px-3 py-2"
                 >
@@ -177,6 +228,7 @@ const copyRecovery = async () => {
 
                 <textarea
                     v-model="form.comment"
+                    :disabled="form.processing"
                     rows="3"
                     maxlength="1000"
                     class="premium-control mt-1 w-full rounded-lg px-3 py-2"
@@ -194,14 +246,14 @@ const copyRecovery = async () => {
                     type="button"
                     :disabled="form.processing"
                     class="premium-outline min-h-11 rounded-xl px-2 text-sm font-bold"
-                    @click="editing = false"
+                    @click="closeEditor"
                 >
                     Cancelar
                 </button>
 
                 <button
                     type="submit"
-                    :disabled="form.processing || !form.first_game || (hasSecondGame && !form.second_game) || (hasDinner && !form.dinner)"
+                    :disabled="form.processing || recoveryForm.processing || !form.first_game || (hasSecondGame && !form.second_game) || (hasDinner && !form.dinner)"
                     class="premium-primary min-h-11 rounded-xl px-2 text-sm font-bold disabled:opacity-40"
                 >
                     {{ form.processing ? 'Guardando...' : 'Guardar' }}
@@ -209,10 +261,12 @@ const copyRecovery = async () => {
             </div>
         </form>
 
-        <template v-if="status !== 'draft'">
+        <div v-if="status !== 'draft'" v-show="moreOptions" :id="`guest-options-${guest.id}`" class="premium-panel space-y-2 rounded-xl p-2.5">
+            <slot name="link" />
             <button
                 v-if="!confirmRecovery"
                 type="button"
+                :disabled="form.processing"
                 class="premium-metadata flex min-h-11 w-full items-center justify-center gap-2 rounded-lg text-xs font-semibold hover:underline"
                 @click="confirmRecovery = true"
             >
@@ -241,7 +295,7 @@ const copyRecovery = async () => {
 
                     <button
                         type="button"
-                        :disabled="recoveryForm.processing"
+                        :disabled="recoveryForm.processing || form.processing"
                         class="premium-primary min-h-11 rounded-lg text-sm font-bold disabled:opacity-50"
                         @click="generateRecovery"
                     >
@@ -257,7 +311,7 @@ const copyRecovery = async () => {
             >
                 {{ recoveryForm.errors.recovery }}
             </p>
-        </template>
+        </div>
 
         <div v-if="recoveryUrl" class="premium-pill rounded-xl p-3">
             <p class="text-sm font-bold">Nuevo enlace personal</p>

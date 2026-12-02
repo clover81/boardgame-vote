@@ -4,6 +4,7 @@ import { computed, ref, watch } from 'vue';
 import { CalendarHeart, Sun, Moon, Utensils, UsersRound } from '@lucide/vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import MeetupHero from '@/components/MeetupHero.vue';
+import MeetupOptionalSchedule from '@/components/MeetupOptionalSchedule.vue';
 import AlertError from '@/components/AlertError.vue';
 import MeepleIcon from '@/components/icons/MeepleIcon.vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
@@ -178,16 +179,17 @@ const selectedDateLabel = computed(() =>
 
             <MeetupHero
                 class="mt-3"
+                compact
                 :title="title"
                 :subtitle="editingId
-                    ? 'Actualiza los detalles conservando las confirmaciones.'
+                    ? 'Conserva las confirmaciones al editar.'
                     : duplicating
-                        ? 'Elige una nueva fecha. Las respuestas anteriores no se copiarán.'
-                        : 'Preparad una tarde de juegos, una cena y buenos momentos.'"
+                        ? 'Nueva fecha, sin copiar las respuestas.'
+                        : 'Elige el día, el plan y los invitados.'"
             />
 
-            <form class="mt-5 space-y-4 sm:space-y-6" @submit.prevent="submit">
-                <section class="premium-panel space-y-4 rounded-2xl p-4 sm:p-6">
+            <form class="mt-4 space-y-3 sm:space-y-5" @submit.prevent="submit">
+                <section class="premium-panel space-y-3 rounded-2xl p-3 sm:space-y-4 sm:p-6">
                     <h2 class="premium-heading flex items-center gap-2 text-lg font-black">
                         <CalendarHeart class="size-5" aria-hidden="true" />
                         ¿Cuándo jugamos?
@@ -199,11 +201,11 @@ const selectedDateLabel = computed(() =>
                             v-model="form.name"
                             required
                             maxlength="150"
-                            class="premium-control mt-2 min-h-11 w-full rounded-xl px-3 py-3"
+                            class="premium-control mt-1 min-h-11 w-full rounded-xl px-3 py-2"
                         />
                     </label>
 
-                    <div class="space-y-3">
+                    <div class="space-y-2">
                         <p class="premium-heading text-sm font-bold">
                             ¿Qué día jugamos?
                         </p>
@@ -214,7 +216,7 @@ const selectedDateLabel = computed(() =>
                                 :key="option.value"
                                 type="button"
                                 :aria-pressed="form.starts_on === option.value"
-                                class="meetup-choice flex min-h-16 min-w-0 flex-col items-start justify-center gap-1 rounded-xl px-3 py-2 text-left"
+                                class="meetup-choice flex min-h-14 min-w-0 flex-col items-start justify-center gap-0.5 rounded-xl px-3 py-2 text-left"
                                 @click="form.starts_on = option.value"
                             >
                                 <span class="premium-heading flex w-full items-center justify-between gap-1 text-sm font-black">
@@ -236,29 +238,29 @@ const selectedDateLabel = computed(() =>
                         </div>
 
                         <label class="block text-sm font-semibold">
-                            O elige cualquier otra fecha
+                            Fecha de la partida
 
                             <input
                                 v-model="form.starts_on"
                                 type="date"
                                 :min="today"
                                 required
-                                class="premium-control mt-2 min-h-12 w-full min-w-0 rounded-xl px-3 py-3"
+                                class="premium-control mt-1 min-h-11 w-full min-w-0 rounded-xl px-3 py-2"
                             />
                         </label>
 
                         <div
-                            v-if="selectedDateLabel"
-                            class="premium-ideal flex items-center gap-2 rounded-xl p-3"
+                            v-if="selectedDateLabel && !quickDates.some(option => option.value === form.starts_on)"
+                            class="premium-metadata flex items-center gap-1.5 text-xs"
                             aria-live="polite"
                         >
                             <CalendarHeart
-                                class="size-5 shrink-0"
+                                class="size-4 shrink-0"
                                 aria-hidden="true"
                             />
 
-                            <span class="text-sm font-bold capitalize">
-                                {{ selectedDateLabel }}
+                            <span class="font-semibold">
+                                {{ selectedDateLabel.charAt(0).toUpperCase() + selectedDateLabel.slice(1) }}
                             </span>
                         </div>
                     </div>
@@ -267,71 +269,78 @@ const selectedDateLabel = computed(() =>
                         Información para tus amigos
                         <textarea
                             v-model="form.description"
-                            rows="3"
+                            rows="2"
                             maxlength="2000"
                             placeholder="Lugar, planes, lo que hay que llevar..."
-                            class="premium-control mt-2 w-full rounded-xl px-3 py-3"
+                            class="premium-control mt-1 w-full resize-y rounded-xl px-3 py-2"
                         />
                     </label>
                 </section>
 
-                <section class="premium-panel space-y-3 rounded-2xl p-4 sm:p-6">
+                <section class="premium-panel space-y-2 rounded-2xl p-3 sm:space-y-3 sm:p-6">
                     <h2 class="premium-heading text-lg font-black">El plan</h2>
 
-                    <div class="premium-pill rounded-xl p-3">
-                        <label class="block text-sm font-bold">
-                            <Sun class="mr-1 inline-block size-5" aria-hidden="true" />
-                            Primera partida
-                            <input
-                                v-model="form.first_game_time"
-                                type="time"
-                                aria-label="Hora aproximada de la primera partida"
-                                class="premium-control mt-2 min-h-11 w-full min-w-0 rounded-xl px-3 py-2"
-                            />
-                        </label>
-                    </div>
+                    <MeetupOptionalSchedule
+                        v-model="form.first_game_time"
+                        type="time"
+                        label="Hora aproximada de la primera partida"
+                        empty-label="Por concretar"
+                        clear-label="Quitar hora de la primera partida"
+                        class="premium-pill rounded-xl p-2.5 sm:p-3"
+                    >
+                        <template #heading>
+                            <p class="flex min-h-6 items-center gap-2 text-sm font-bold">
+                                <Sun class="size-5 shrink-0" aria-hidden="true" />
+                                Primera partida
+                            </p>
+                        </template>
+                    </MeetupOptionalSchedule>
 
-                    <div class="premium-pill rounded-xl p-3">
-                        <label class="flex min-h-11 cursor-pointer items-center gap-3 font-bold">
-                            <input
-                                v-model="form.has_second_game"
-                                :disabled="lockedActivities"
-                                type="checkbox"
-                                class="size-5 shrink-0 meetup-accent"
-                            />
-                            <Moon class="size-5 shrink-0" aria-hidden="true" />
-                            Segunda partida
-                        </label>
+                    <MeetupOptionalSchedule
+                        v-model="form.second_game_time"
+                        :enabled="form.has_second_game"
+                        type="time"
+                        label="Hora aproximada de la segunda partida"
+                        empty-label="Por concretar"
+                        clear-label="Quitar hora de la segunda partida"
+                        class="premium-pill rounded-xl p-2.5 sm:p-3"
+                    >
+                        <template #heading>
+                            <label class="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-bold">
+                                <input
+                                    v-model="form.has_second_game"
+                                    :disabled="lockedActivities"
+                                    type="checkbox"
+                                    class="size-5 shrink-0 meetup-accent"
+                                />
+                                <Moon class="size-5 shrink-0" aria-hidden="true" />
+                                Segunda partida
+                            </label>
+                        </template>
+                    </MeetupOptionalSchedule>
 
-                        <input
-                            v-if="form.has_second_game"
-                            v-model="form.second_game_time"
-                            type="time"
-                            aria-label="Hora aproximada de la segunda partida"
-                            class="premium-control mt-2 min-h-11 w-full min-w-0 rounded-xl px-3 py-2"
-                        />
-                    </div>
-
-                    <div class="premium-pill rounded-xl p-3">
-                        <label class="flex min-h-11 cursor-pointer items-center gap-3 font-bold">
-                            <input
-                                v-model="form.has_dinner"
-                                :disabled="lockedActivities"
-                                type="checkbox"
-                                class="size-5 shrink-0 meetup-accent"
-                            />
-                            <Utensils class="size-5 shrink-0" aria-hidden="true" />
-                            Cena incluida
-                        </label>
-
-                        <input
-                            v-if="form.has_dinner"
-                            v-model="form.dinner_time"
-                            type="time"
-                            aria-label="Hora aproximada de la cena"
-                            class="premium-control mt-2 min-h-11 w-full min-w-0 rounded-xl px-3 py-2"
-                        />
-                    </div>
+                    <MeetupOptionalSchedule
+                        v-model="form.dinner_time"
+                        :enabled="form.has_dinner"
+                        type="time"
+                        label="Hora aproximada de la cena"
+                        empty-label="Por concretar"
+                        clear-label="Quitar hora de la cena"
+                        class="premium-pill rounded-xl p-2.5 sm:p-3"
+                    >
+                        <template #heading>
+                            <label class="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-bold">
+                                <input
+                                    v-model="form.has_dinner"
+                                    :disabled="lockedActivities"
+                                    type="checkbox"
+                                    class="size-5 shrink-0 meetup-accent"
+                                />
+                                <Utensils class="size-5 shrink-0" aria-hidden="true" />
+                                Cena incluida
+                            </label>
+                        </template>
+                    </MeetupOptionalSchedule>
 
                     <p class="premium-metadata text-xs">
                         Puedes dejar las horas sin indicar.
@@ -346,7 +355,7 @@ const selectedDateLabel = computed(() =>
                     </p>
                 </section>
 
-                <section class="premium-panel rounded-2xl p-4 sm:p-6">
+                <section class="premium-panel rounded-2xl p-3 sm:p-6">
                     <h2 class="premium-heading flex items-center gap-2 text-lg font-black">
                         <UsersRound class="size-5" aria-hidden="true" />
                         ¿A quién invitamos?
@@ -376,7 +385,7 @@ const selectedDateLabel = computed(() =>
                         </button>
                     </div>
 
-                    <div class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                    <div class="mt-2 grid grid-cols-2 gap-1.5 sm:grid-cols-3 sm:gap-2">
                         <button
                             v-for="player in players"
                             :key="player.id"
@@ -384,7 +393,7 @@ const selectedDateLabel = computed(() =>
                             :aria-pressed="form.player_ids.includes(player.id)"
                             :disabled="protectedIds.includes(player.id)"
                             :title="protectedIds.includes(player.id) ? 'Ya ha respondido: invitado protegido' : undefined"
-                            class="meetup-choice flex min-h-14 min-w-0 items-center gap-2 rounded-xl p-2 text-left"
+                            class="meetup-choice flex min-h-11 min-w-0 items-center gap-1.5 rounded-xl p-2 text-left"
                             @click="togglePlayer(player.id)"
                         >
                             <MeepleIcon
@@ -398,7 +407,7 @@ const selectedDateLabel = computed(() =>
                             </span>
                             <span
                                 aria-hidden="true"
-                                class="flex size-5 shrink-0 items-center justify-center rounded-full meetup-choice-check text-xs font-black"
+                                class="flex size-4 shrink-0 items-center justify-center rounded-full meetup-choice-check text-[10px] font-black"
                                 :class="form.player_ids.includes(player.id) ? 'opacity-100' : 'opacity-0'"
                             >
                                 ✓
@@ -415,19 +424,22 @@ const selectedDateLabel = computed(() =>
                     </Link>
                 </section>
 
-                <section class="premium-panel space-y-4 rounded-2xl p-4 sm:p-6">
+                <section class="premium-panel space-y-3 rounded-2xl p-3 sm:p-6">
                     <h2 class="premium-heading text-lg font-black">
                         Confirmaciones
                     </h2>
 
-                    <label class="block text-sm font-semibold">
-                        Fecha límite de respuesta (opcional)
-                        <input
-                            v-model="form.response_deadline_at"
-                            type="datetime-local"
-                            class="premium-control mt-2 min-h-11 w-full min-w-0 rounded-xl px-3 py-3"
-                        />
-                    </label>
+                    <MeetupOptionalSchedule
+                        v-model="form.response_deadline_at"
+                        type="datetime-local"
+                        label="Fecha límite de respuesta (opcional)"
+                        empty-label="Sin fecha límite"
+                        clear-label="Quitar fecha límite de respuesta"
+                    >
+                        <template #heading>
+                            <p class="text-sm font-semibold">Fecha límite de respuesta (opcional)</p>
+                        </template>
+                    </MeetupOptionalSchedule>
 
                     <label class="flex cursor-pointer items-start gap-3 text-sm font-medium">
                         <input

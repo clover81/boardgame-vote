@@ -4,12 +4,16 @@ import { CalendarHeart } from '@lucide/vue';
 defineProps<{
     title: string;
     subtitle?: string;
+    compact?: boolean;
 }>();
 </script>
 
 <template>
-    <header class="meetup-hero relative isolate grid min-w-0 overflow-hidden rounded-2xl shadow-sm">
-        <div class="relative z-10 min-w-0 p-4 sm:p-6">
+    <header
+        class="meetup-hero relative isolate grid min-w-0 overflow-hidden rounded-2xl shadow-sm"
+        :class="{ 'meetup-hero-compact': compact }"
+    >
+        <div class="relative z-10 min-w-0 sm:p-6" :class="compact ? 'p-3' : 'p-4'">
             <p class="meetup-hero-kicker flex items-center gap-2 text-xs font-bold tracking-wide">
                 <CalendarHeart class="size-4 shrink-0" aria-hidden="true" />
                 Partidas · Clover
@@ -38,6 +42,12 @@ defineProps<{
     grid-template-columns: minmax(0, 1fr) minmax(0, 42%);
     background: var(--premium-start);
     color: #fff;
+}
+
+@media (max-width: 639px) {
+    .meetup-hero-compact {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 34%);
+    }
 }
 
 .meetup-hero-kicker {
