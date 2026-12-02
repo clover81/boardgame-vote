@@ -44,6 +44,17 @@ beforeEach(function () {
     $this->originalVotes = $this->participant->votes()->get()->toArray();
 });
 
+test('the short voting link opens the same personal ballot', function () {
+    $short = route('vote.participant.short', $this->participant->vote_token);
+
+    expect(parse_url($short, PHP_URL_PATH))->toBe('/vota/'.$this->participant->vote_token)
+        ->and(strlen($short))->toBeLessThan(strlen($this->personalUrl));
+    $this->get($short)->assertRedirect($this->personalUrl)
+        ->assertHeader('Referrer-Policy', 'no-referrer')
+        ->assertHeader('X-Robots-Tag', 'noindex, nofollow');
+    $this->get(route('vote.participant.short', str_repeat('b', 40)))->assertNotFound();
+});
+
 test('a draft vote link shows a waiting message in its link preview', function () {
     $this->poll->update(['status' => 'draft']);
 

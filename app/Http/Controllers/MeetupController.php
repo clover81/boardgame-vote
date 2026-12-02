@@ -231,6 +231,9 @@ class MeetupController extends Controller
                 ]), 'personal_url' => in_array($meetup->status, ['open', 'closed'], true)
                     ? MeetupPersonalLink::url($meetup, $invitation)
                     : null,
+                'share_url' => in_array($meetup->status, ['open', 'closed'], true)
+                    ? MeetupPersonalLink::shortUrl($meetup, $invitation)
+                    : null,
                 'available_for_poll' => in_array(
                     $invitation->player_id,
                     $availablePlayerIds,

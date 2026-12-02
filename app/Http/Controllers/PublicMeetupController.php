@@ -37,6 +37,13 @@ class PublicMeetupController extends Controller
         abort(403, 'Utiliza tu enlace personal.');
     }
 
+    public function redirectGuest(int $invitation, string $code): RedirectResponse
+    {
+        [$meetup, $guest] = MeetupPersonalLink::findByShortCode($invitation, $code);
+
+        return redirect()->to(MeetupPersonalLink::url($meetup, $guest));
+    }
+
     public function showForGuest(Request $request, string $token, int $invitation, string $credential): Response
     {
         [$meetup, $guest] = MeetupPersonalLink::find($token, $invitation, $credential);

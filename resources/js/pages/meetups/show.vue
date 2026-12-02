@@ -25,6 +25,7 @@ interface Invitation {
     responded_at: string | null;
     available_for_poll: boolean;
     personal_url: string | null;
+    share_url: string | null;
 }
 
 const props = defineProps<{
@@ -131,7 +132,7 @@ const refreshAttendance = () => {
 };
 
 const whatsappUrl = (guest: Invitation) => {
-    if (!guest.personal_url) return '';
+    if (!guest.share_url) return '';
 
     const meetup = props.meetup;
 
@@ -180,14 +181,14 @@ const whatsappUrl = (guest: Invitation) => {
         ...schedule,
         '',
         guest.responded_at ? 'Consulta o actualiza tu asistencia aquí:' : 'Confirma tu asistencia aquí:',
-        guest.personal_url,
+        guest.share_url,
     ].join('\n');
 
     return 'https://wa.me/?text=' + encodeURIComponent(message);
 };
 
 const copyInvitation = async (guest: Invitation) => {
-    const url = guest.personal_url;
+    const url = guest.share_url;
     if (!url) return;
     try {
         await navigator.clipboard.writeText(url);
@@ -579,7 +580,7 @@ const confirmedGuests = (activity: Activity) =>
                             :has-personal-link="!!guest.personal_url"
                             :recovery-url="null"
                         >
-                            <template v-if="guest.personal_url && meetup.accepting_responses" #share>
+                            <template v-if="guest.share_url && meetup.accepting_responses" #share>
                                 <a
                                     :href="whatsappUrl(guest)"
                                     target="_blank" rel="noopener noreferrer"
@@ -609,11 +610,11 @@ const confirmedGuests = (activity: Activity) =>
                                 </label>
                             </template>
                             <template #feedback>
-                                <div v-if="meetup.accepting_responses && guest.personal_url && copied[guest.id]?.url === guest.personal_url" class="min-w-0">
+                                <div v-if="meetup.accepting_responses && guest.share_url && copied[guest.id]?.url === guest.share_url" class="min-w-0">
                                     <p role="status" class="premium-metadata text-xs">
                                         {{ copied[guest.id].success ? 'Enlace copiado. Compártelo solo con este invitado.' : 'No se ha podido copiar automáticamente. Selecciona el enlace.' }}
                                     </p>
-                                    <input v-if="!copied[guest.id].success" :value="guest.personal_url" readonly
+                                    <input v-if="!copied[guest.id].success" :value="guest.share_url" readonly
                                         :aria-label="`Copiar manualmente el enlace de ${guest.display_name}`"
                                         class="premium-control mt-1 min-h-11 w-full min-w-0 rounded-lg px-2 text-xs"
                                         @focus="($event.target as HTMLInputElement).select()" />

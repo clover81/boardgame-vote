@@ -42,6 +42,32 @@ final class MeetupPersonalLink
         ]);
     }
 
+    public static function shortUrl(Meetup $meetup, MeetupInvitation $guest): string
+    {
+        return route('meetups.public.guest.short', [
+            'invitation' => $guest->id,
+            'code' => self::shortCode($meetup, $guest),
+        ]);
+    }
+
+    public static function findByShortCode(int $invitation, string $code): array
+    {
+        $guest = MeetupInvitation::query()->with('meetup')->findOrFail($invitation);
+        $meetup = $guest->meetup;
+
+        abort_unless($meetup !== null && $meetup->status !== 'draft'
+            && hash_equals(self::shortCode($meetup, $guest), $code), 404);
+
+        return [$meetup, $guest];
+    }
+
+    private static function shortCode(Meetup $meetup, MeetupInvitation $guest): string
+    {
+        $credential = hex2bin(self::credential($meetup, $guest));
+
+        return rtrim(strtr(base64_encode($credential), '+/', '-_'), '=');
+    }
+
     public static function find(string $token, int $invitation, string $credential): array
     {
         $meetup = Meetup::query()->where('public_token', $token)

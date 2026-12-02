@@ -130,7 +130,22 @@ test('una credencial antigua incorrecta no recupera una respuesta', function () 
     ])->assertSessionHasErrors('credential');
 });
 
+test('el enlace corto de asistencia abre la invitación personal y depende de su credencial', function () {
+    $short = MeetupPersonalLink::shortUrl($this->meetup, $this->guest);
+
+    expect(parse_url($short, PHP_URL_PATH))->toStartWith('/voy/')
+        ->and(strlen($short))->toBeLessThan(strlen($this->url));
+    $this->get($short)->assertRedirect($this->url)
+        ->assertHeader('Referrer-Policy', 'no-referrer')
+        ->assertHeader('X-Robots-Tag', 'noindex, nofollow');
+    $this->get(route('meetups.public.guest.short', [$this->other->id, basename($short)]))->assertNotFound();
+
+    $this->meetup->update(['status' => 'draft']);
+    $this->get($short)->assertNotFound();
+});
+
 test('regenerar el enlace invalida lectura escritura y calendario anteriores sin perder asistencia', function () {
+    $short = MeetupPersonalLink::shortUrl($this->meetup, $this->guest);
     $this->post($this->respondUrl, $this->answers)->assertSessionHasNoErrors();
     $this->actingAs($this->owner)->post(route('meetups.guests.recovery', [$this->meetup, $this->guest->id]))
         ->assertSessionHasNoErrors();
@@ -139,6 +154,8 @@ test('regenerar el enlace invalida lectura escritura y calendario anteriores sin
     $this->get($this->url)->assertNotFound();
     $this->post($this->respondUrl, $this->answers)->assertNotFound();
     $this->get($this->url.'/calendar')->assertNotFound();
+    $this->get($short)->assertNotFound();
+    $this->get(MeetupPersonalLink::shortUrl($this->meetup, $this->guest->fresh()))->assertRedirect($new);
     $this->get($new)->assertInertia(fn (Assert $page) => $page
         ->where('ownResponse.comment', 'Comentario privado')->where('hasResponded', true));
 });

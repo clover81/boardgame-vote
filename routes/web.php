@@ -21,6 +21,11 @@ use App\Http\Controllers\BggController;
 */
 
 
+Route::get('/voy/{invitation}/{code}', [\App\Http\Controllers\PublicMeetupController::class, 'redirectGuest'])
+    ->whereNumber('invitation')->where('code', '[A-Za-z0-9_-]{43}')
+    ->middleware(\App\Http\Middleware\ProtectPublicVote::class)
+    ->name('meetups.public.guest.short');
+
 Route::prefix('invitation/{token}')
     ->where(['token' => '[a-f0-9]{64}'])
     ->middleware(\App\Http\Middleware\ProtectPublicVote::class)
@@ -83,6 +88,11 @@ Route::redirect('/', '/games')
 | Votación pública
 |--------------------------------------------------------------------------
 */
+
+Route::get('/vota/{voteToken}', [PublicPollController::class, 'redirectParticipant'])
+    ->where('voteToken', '[A-Za-z0-9]{1,64}')
+    ->middleware(\App\Http\Middleware\ProtectPublicVote::class)
+    ->name('vote.participant.short');
 
 Route::get(
     '/vote/{token}/{voteToken}',

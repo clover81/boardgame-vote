@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Play;
 use App\Models\Poll;
+use App\Models\PollParticipant;
 use App\Support\PollDecision;
 use App\Notifications\PollVoteReceived;
 use Illuminate\Http\RedirectResponse;
@@ -19,6 +20,21 @@ class PublicPollController extends Controller
     | MOSTRAR VOTACIÓN PÚBLICA
     |--------------------------------------------------------------------------
     */
+
+    public function redirectParticipant(string $voteToken): RedirectResponse
+    {
+        $participant = PollParticipant::query()
+            ->where('vote_token', $voteToken)
+            ->with('poll:id,token')
+            ->firstOrFail();
+
+        abort_unless($participant->poll !== null && hash_equals($participant->vote_token, $voteToken), 404);
+
+        return redirect()->route('vote.participant.show', [
+            'token' => $participant->poll->token,
+            'voteToken' => $participant->vote_token,
+        ]);
+    }
 
     public function showForParticipant(
         string $token,

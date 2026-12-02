@@ -307,7 +307,7 @@ const participantLinkPending = ref(false);
 const participantVotePath = (voteToken: string) => `/vote/${props.poll.token}/${voteToken}`;
 
 const participantVoteUrl = (voteToken: string) =>
-    new URL(participantVotePath(voteToken), window.location.origin).href;
+    new URL(`/vota/${voteToken}`, window.location.origin).href;
 
 const useParticipantLink = async (participant: Participant, share = false) => {
     if (!participant.vote_token || participantLinkPending.value) return;
