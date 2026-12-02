@@ -1217,6 +1217,7 @@ class PollController extends Controller
         ]);
 
         $meetupAttendance = null;
+        $addableGuests = [];
 
         if ($poll->meetup_id !== null && in_array($poll->status, ['draft', 'open'], true)) {
             $availableInvitations = MeetupInvitation::query()
@@ -1225,10 +1226,18 @@ class PollController extends Controller
                 ->whereHas('player', fn ($query) => $query
                     ->where('created_by', $poll->created_by)
                     ->where('is_active', true))
+                ->with('meetup:id,status')
                 ->orderBy('display_name')
-                ->get(['player_id', 'display_name', 'first_game', 'second_game', 'responded_at']);
+                ->get(['id', 'meetup_id', 'player_id', 'display_name', 'first_game', 'second_game', 'responded_at']);
 
             $meetupAttendance = MeetupPollAttendance::differences($poll, $availableInvitations);
+            if ($poll->status === 'draft' && $poll->tie_break_for_poll_id === null
+                && $availableInvitations->first()?->meetup?->status !== 'cancelled') {
+                $addableGuests = $meetupAttendance['missing_invitations']
+                    ->map(fn (MeetupInvitation $guest) => $guest->only(['id', 'display_name']))
+                    ->values()->all();
+            }
+            unset($meetupAttendance['missing_invitations']);
         }
 
         /*
@@ -1482,6 +1491,10 @@ class PollController extends Controller
 
                     'meetup_id' => $poll->meetup_id,
                     'meetup_attendance' => $meetupAttendance,
+                    'addable_meetup_guests' => $addableGuests,
+                    'meetup_guest_addition_error' => $addableGuests !== []
+                        ? $this->meetupGuestAdditionError($poll, $poll->participants->count() + 1)
+                        : null,
 
                     'can_add_second_game' =>
                         $poll->meetup_id === null
@@ -2015,6 +2028,63 @@ class PollController extends Controller
                 ->route('polls.show', $this->pollReturnParameters($current))
                 ->with('success', 'Juego añadido a la votación.');
         });
+    }
+
+    public function addConfirmedGuest(Request $request, Poll $poll, int $invitation): RedirectResponse
+    {
+        $userId = (int) $request->user()->id;
+        abort_unless($poll->created_by === $userId, 403);
+
+        return DB::transaction(function () use ($poll, $invitation, $userId) {
+            $meetup = Meetup::query()->whereKey($poll->meetup_id)
+                ->where('created_by', $userId)->lockForUpdate()->firstOrFail();
+            $current = Poll::query()->whereKey($poll->id)
+                ->where('created_by', $userId)->where('meetup_id', $meetup->id)
+                ->lockForUpdate()->firstOrFail();
+
+            if ($current->status !== 'draft' || $current->tie_break_for_poll_id !== null
+                || $meetup->status === 'cancelled') {
+                return back()->withErrors(['poll' => 'Solo puedes añadir invitados a un borrador de una partida activa.']);
+            }
+
+            $guest = $meetup->invitations()->whereKey($invitation)
+                ->whereHas('player', fn ($query) => $query
+                    ->where('created_by', $userId)->where('is_active', true))
+                ->first();
+
+            if ($guest === null || !MeetupPollAttendance::isConfirmed($current, $guest)) {
+                return back()->withErrors(['poll' => 'Este jugador ya no tiene una confirmación disponible para este juego.']);
+            }
+
+            $destination = redirect()->route('polls.show', $this->pollReturnParameters($current));
+            if ($current->participants()->where('player_id', $guest->player_id)->exists()) {
+                return $destination;
+            }
+
+            $additionError = $this->meetupGuestAdditionError($current, $current->participants()->count() + 1);
+            if ($additionError !== null) {
+                return back()->withErrors(['poll' => $additionError]);
+            }
+
+            $current->participants()->create([
+                'player_id' => $guest->player_id,
+                'display_name' => $guest->display_name,
+            ]);
+
+            return $destination->with('success', "{$guest->display_name} se ha añadido a la votación.");
+        }, 3);
+    }
+
+    private function meetupGuestAdditionError(Poll $poll, int $newCount): ?string
+    {
+        $poll->loadMissing('candidates.game:id,name,min_players,max_players');
+        $incompatibleGame = $poll->candidates->map(fn ($candidate) => $candidate->game)
+            ->first(fn ($game) => $game !== null
+                && ($newCount < (int) $game->min_players || $newCount > (int) $game->max_players));
+
+        return $incompatibleGame !== null
+            ? "«{$incompatibleGame->name}» no admite {$newCount} jugadores."
+            : null;
     }
 
     /*

@@ -452,6 +452,11 @@ Route::middleware(Authenticate::class)->group(function () {
         [PollController::class, 'addCandidate']
     )->name('polls.candidates.store');
 
+    Route::post(
+        '/polls/{poll}/confirmed-guests/{invitation}',
+        [PollController::class, 'addConfirmedGuest']
+    )->whereNumber('invitation')->name('polls.confirmed-guests.store');
+
     Route::patch(
         '/polls/{poll}/open',
         [PollController::class, 'open']

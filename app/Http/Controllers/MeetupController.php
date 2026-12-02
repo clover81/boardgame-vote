@@ -13,6 +13,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -223,7 +224,7 @@ class MeetupController extends Controller
                 ->map(fn (Poll $poll) => [
                     ...$poll->only(['id', 'name', 'status', 'meetup_slot']),
                     'participants_count' => $poll->participants->count(),
-                    ...MeetupPollAttendance::differences($poll, $availableInvitations),
+                    ...Arr::except(MeetupPollAttendance::differences($poll, $availableInvitations), 'missing_invitations'),
                 ]),
 
             'invitations' => $invitations->map(

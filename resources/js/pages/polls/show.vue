@@ -189,6 +189,8 @@ interface Poll {
     planned_second_game: boolean;
     can_add_second_game: boolean;
     meetup_id: number | null;
+    addable_meetup_guests: { id: number; display_name: string }[];
+    meetup_guest_addition_error: string | null;
     meetup_attendance: {
         confirmed_not_in_poll: string[];
         poll_not_confirmed: string[];
@@ -564,6 +566,18 @@ const canOpenPoll = computed(() => missingPlayers.value === 0 && !missingCandida
 const openingPoll = ref(false);
 const participantLinksHeading = ref<HTMLElement | null>(null);
 const pollErrorAlert = ref<HTMLElement | null>(null);
+const addingGuest = ref(false);
+
+const addConfirmedGuest = (invitationId: number) => {
+    if (addingGuest.value) return;
+
+    addingGuest.value = true;
+    router.post(withPollReturn(`/polls/${props.poll.id}/confirmed-guests/${invitationId}`), {}, {
+        preserveScroll: true,
+        onError: () => nextTick(() => pollErrorAlert.value?.focus()),
+        onFinish: () => { addingGuest.value = false; },
+    });
+};
 
 const openPoll = () => {
     if (openingPoll.value || !canOpenPoll.value) {
@@ -1037,9 +1051,27 @@ const modeLabel = (
                             Revisar diferencias de asistencia
                         </summary>
                         <div class="space-y-2 pb-3 leading-5">
-                            <p v-if="poll.meetup_attendance.confirmed_not_in_poll.length" class="wrap-anywhere">
+                            <div v-if="poll.addable_meetup_guests.length && !poll.meetup_guest_addition_error">
+                                <p class="font-bold">Confirmados fuera de la votación</p>
+                                <ul class="mt-1 space-y-1">
+                                    <li v-for="guest in poll.addable_meetup_guests" :key="guest.id">
+                                        <button
+                                            type="button"
+                                            :disabled="addingGuest"
+                                            class="premium-outline min-h-11 max-w-full rounded-lg px-3 text-left font-semibold wrap-anywhere disabled:opacity-50"
+                                            @click="addConfirmedGuest(guest.id)"
+                                        >
+                                            Añadir a {{ guest.display_name }}
+                                        </button>
+                                    </li>
+                                </ul>
+                            </div>
+                            <p v-else-if="poll.meetup_attendance.confirmed_not_in_poll.length" class="wrap-anywhere">
                                 <strong>Confirmados fuera de la votación:</strong>
                                 {{ poll.meetup_attendance.confirmed_not_in_poll.join(', ') }}.
+                            </p>
+                            <p v-if="poll.meetup_guest_addition_error" class="wrap-anywhere font-semibold">
+                                {{ poll.meetup_guest_addition_error }}
                             </p>
                             <p v-if="poll.meetup_attendance.poll_not_confirmed.length" class="wrap-anywhere">
                                 <strong>En la votación sin confirmación disponible:</strong>

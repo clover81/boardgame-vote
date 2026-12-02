@@ -398,6 +398,60 @@ test('la ficha muestra diferencias actuales sin modificar una votacion preparada
         ->assertInertia(fn (Assert $page) => $page->where('poll.meetup_attendance', null));
 });
 
+test('el organizador puede añadir a un confirmado al borrador conservando los enlaces', function () {
+    $this->actingAs($this->owner)
+        ->post(route('polls.store'), $this->payload)
+        ->assertSessionHasNoErrors();
+
+    $poll = Poll::sole();
+    $existingTokens = $poll->participants()->pluck('vote_token', 'id')->all();
+    $guest = $this->meetup->invitations()->where('player_id', $this->players[2]->id)->sole();
+    $guest->update(['first_game' => 'yes']);
+    $url = route('polls.confirmed-guests.store', [$poll, $guest->id]);
+
+    $this->get(route('polls.show', $poll))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('poll.addable_meetup_guests', [['id' => $guest->id, 'display_name' => 'Dani']])
+            ->where('poll.meetup_guest_addition_error', null)
+        );
+
+    foreach ([1, 2] as $attempt) {
+        $this->post($url)->assertRedirect(route('polls.show', $poll))->assertSessionHasNoErrors();
+    }
+
+    expect($poll->participants()->count())->toBe(3)
+        ->and($poll->participants()->whereIn('id', array_keys($existingTokens))->pluck('vote_token', 'id')->all())->toBe($existingTokens)
+        ->and($poll->participants()->where('player_id', $guest->player_id)->sole()->vote_token)->not->toBeEmpty()
+        ->and($poll->fresh()->status)->toBe('draft');
+
+    $this->actingAs(User::factory()->create())->post($url)->assertForbidden();
+});
+
+test('la incorporación al borrador respeta la confirmación, el rango del juego y el estado', function (string $block) {
+    $this->actingAs($this->owner)->post(route('polls.store'), $this->payload)->assertSessionHasNoErrors();
+    $poll = Poll::sole();
+    $guest = $this->meetup->invitations()->where('player_id', $this->players[2]->id)->sole();
+
+    if ($block !== 'not_confirmed') {
+        $guest->update(['first_game' => 'yes']);
+    }
+    if ($block === 'capacity') {
+        $this->game->update(['max_players' => 2]);
+        $this->get(route('polls.show', $poll))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('poll.meetup_guest_addition_error', '«Juego de prueba» no admite 3 jugadores.')
+            );
+    }
+    if ($block === 'open') {
+        $poll->update(['status' => 'open']);
+    }
+
+    $this->post(route('polls.confirmed-guests.store', [$poll, $guest->id]))
+        ->assertSessionHasErrors('poll');
+
+    expect($poll->participants()->count())->toBe(2);
+})->with(['not_confirmed', 'capacity', 'open']);
+
 test('las diferencias respetan el turno y la disponibilidad de los jugadores', function () {
     $this->actingAs($this->owner)
         ->post(route('polls.store'), $this->payload)
