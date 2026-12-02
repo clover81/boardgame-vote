@@ -62,7 +62,9 @@ test('the owner sees only available games from the selected collections', functi
             ->component('polls/show')
             ->where('canAddCandidates', true)
             ->has('availableGames', 1)
-            ->where('availableGames.0.id', $this->newGame->id));
+            ->where('availableGames.0.id', $this->newGame->id)
+            ->where('availableGames.0.min_players', 1)
+            ->where('availableGames.0.max_players', 4));
 });
 
 test('a candidate may not be added twice', function () {
@@ -127,3 +129,45 @@ test('a different user cannot alter the poll', function () {
 
     expect($this->poll->candidates()->count())->toBe(1);
 });
+
+test('removing a draft candidate keeps the game and adjusts the number of preferences', function () {
+    $this->withoutVite();
+    $this->poll->update(['ranking_slots' => 2, 'single_choice' => false]);
+    $remaining = $this->poll->candidates()->create(['game_id' => $this->newGame->id]);
+    $participant = $this->poll->participants()->create(['display_name' => 'Ana']);
+
+    $this->actingAs($this->owner)
+        ->get(route('polls.show', $this->poll))
+        ->assertInertia(fn (Assert $page) => $page->where('canRemoveCandidates', true));
+
+    $this->delete(route('polls.candidates.destroy', [$this->poll, $this->existingCandidate->id]))
+        ->assertRedirect(route('polls.show', $this->poll))
+        ->assertSessionHasNoErrors();
+
+    expect($this->poll->candidates()->sole()->id)->toBe($remaining->id)
+        ->and($this->existingGame->fresh())->not->toBeNull()
+        ->and($participant->fresh()->vote_token)->toBe($participant->vote_token)
+        ->and($this->poll->fresh()->ranking_slots)->toBe(1)
+        ->and($this->poll->fresh()->single_choice)->toBeTrue();
+});
+
+test('removing a candidate requires ownership and a draft with another candidate', function (string $case) {
+    if ($case !== 'last') {
+        $this->poll->candidates()->create(['game_id' => $this->newGame->id]);
+    }
+
+    if ($case === 'open') {
+        $this->poll->update(['status' => 'open']);
+    }
+
+    $this->actingAs($case === 'other owner' ? User::factory()->create() : $this->owner);
+    $response = $this->delete(route('polls.candidates.destroy', [$this->poll, $this->existingCandidate->id]));
+
+    if ($case === 'other owner') {
+        $response->assertForbidden();
+    } else {
+        $response->assertSessionHasErrors('game_id');
+    }
+
+    expect($this->existingCandidate->fresh())->not->toBeNull();
+})->with(['last', 'open', 'other owner']);

@@ -1444,13 +1444,14 @@ class PollController extends Controller
                     ->where('game_collections.created_by', request()->user()->id)
                     ->whereIn('game_collections.id', $collectionIds))
                 ->orderBy('name')
-                ->get(['id', 'name', 'image_url']);
+                ->get(['id', 'name', 'image_url', 'min_players', 'max_players']);
         }
 
         return Inertia::render(
             'polls/show',
             [
                 'canAddCandidates' => $canAddCandidates,
+                'canRemoveCandidates' => $canAddCandidates && $poll->status === 'draft' && $candidateCount > 1,
                 'canChangeVotingMode' => $canAddCandidates,
                 'availableGames' => $availableGames,
                 'poll' => [
@@ -2028,6 +2029,43 @@ class PollController extends Controller
                 ->route('polls.show', $this->pollReturnParameters($current))
                 ->with('success', 'Juego añadido a la votación.');
         });
+    }
+
+    public function removeCandidate(Request $request, Poll $poll, int $candidate): RedirectResponse
+    {
+        $userId = (int) $request->user()->id;
+        abort_unless($poll->created_by === $userId, 403);
+
+        return DB::transaction(function () use ($poll, $candidate, $userId) {
+            $current = Poll::query()->whereKey($poll->id)
+                ->where('created_by', $userId)->lockForUpdate()->firstOrFail();
+
+            if ($current->status !== 'draft' || $current->tie_break_for_poll_id !== null
+                || $current->votes()->exists()) {
+                return back()->withErrors(['game_id' => 'Solo puedes quitar juegos de un borrador de votación.']);
+            }
+
+            $chosen = $current->candidates()->whereKey($candidate)->firstOrFail();
+            $candidateCount = $current->candidates()->count();
+
+            if ($candidateCount < 2) {
+                return back()->withErrors(['game_id' => 'Añade otro juego antes de quitar el último candidato.']);
+            }
+
+            $chosen->delete();
+
+            $slots = $current->requiredVoteCount($candidateCount);
+            $maximum = max(1, min(3, $candidateCount - 2));
+            if ($slots > $maximum) {
+                $current->update([
+                    'ranking_slots' => $maximum,
+                    'single_choice' => $maximum === 1,
+                ]);
+            }
+
+            return redirect()->route('polls.show', $this->pollReturnParameters($current))
+                ->with('success', 'Juego retirado del borrador.');
+        }, 3);
     }
 
     public function addConfirmedGuest(Request $request, Poll $poll, int $invitation): RedirectResponse

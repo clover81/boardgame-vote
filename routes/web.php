@@ -452,6 +452,11 @@ Route::middleware(Authenticate::class)->group(function () {
         [PollController::class, 'addCandidate']
     )->name('polls.candidates.store');
 
+    Route::delete(
+        '/polls/{poll}/candidates/{candidate}',
+        [PollController::class, 'removeCandidate']
+    )->whereNumber('candidate')->name('polls.candidates.destroy');
+
     Route::post(
         '/polls/{poll}/confirmed-guests/{invitation}',
         [PollController::class, 'addConfirmedGuest']

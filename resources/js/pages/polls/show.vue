@@ -87,6 +87,8 @@ interface Candidate {
 }
 
 interface AvailableGame {
+    min_players: number;
+    max_players: number;
     id: number;
     name: string;
     image_url: string | null;
@@ -219,6 +221,7 @@ const props = defineProps<{
     results: Result[];
     availableGames: AvailableGame[];
     canAddCandidates: boolean;
+    canRemoveCandidates: boolean;
     canChangeVotingMode: boolean;
 }>();
 
@@ -470,18 +473,40 @@ const addCandidateOpen = ref(false);
 const addCandidateButton = ref<HTMLButtonElement | null>(null);
 const candidatesHeading = ref<HTMLHeadingElement | null>(null);
 const candidateQuery = ref('');
+const alternativeSearch = ref(false);
+const candidateSearchLabel = ref<HTMLLabelElement | null>(null);
+const expandedGroupSize = computed(() => props.poll.participants_count + 1);
+
+const toggleCandidateSearch = () => {
+    alternativeSearch.value = false;
+    addCandidateOpen.value = !addCandidateOpen.value;
+};
+
+const findAlternative = async () => {
+    candidateQuery.value = '';
+    alternativeSearch.value = true;
+    addCandidateOpen.value = true;
+    await nextTick();
+    candidateSearchLabel.value?.focus();
+};
 const addingCandidateId = ref<number | null>(null);
 const normalizeCandidateSearch = (value: string) =>
     value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es').trim();
 
-const matchingCandidateGames = computed(() => {
-    const query = normalizeCandidateSearch(candidateQuery.value);
-    if (query.length < 2) return [];
+const normalizedCandidateQuery = computed(() => normalizeCandidateSearch(candidateQuery.value));
+const canSearchCandidates = computed(() => normalizedCandidateQuery.value.length >= 2
+    || (alternativeSearch.value && normalizedCandidateQuery.value === ''));
 
-    const terms = query.split(/\s+/);
+const matchingCandidateGames = computed(() => {
+    if (!canSearchCandidates.value) return [];
+
+    const terms = normalizedCandidateQuery.value.split(/\s+/);
 
     return props.availableGames
         .filter((game) => {
+            if (alternativeSearch.value && (game.min_players > props.poll.participants_count
+                || game.max_players < expandedGroupSize.value)) return false;
+
             const name = normalizeCandidateSearch(game.name);
             return terms.every(term => name.includes(term));
         })
@@ -502,6 +527,7 @@ const addCandidate = (gameId: number) => {
         onStart: () => { addingCandidateId.value = gameId; },
         onSuccess: async () => {
             candidateQuery.value = '';
+            alternativeSearch.value = false;
             addCandidateOpen.value = false;
 
             await nextTick();
@@ -514,6 +540,19 @@ const addCandidate = (gameId: number) => {
             candidateErrorAlert.value?.focus();
         },
         onFinish: () => { addingCandidateId.value = null; },
+    });
+};
+
+const removingCandidate = ref(false);
+const removeDraftCandidate = (candidateId: number) => {
+    if (!props.canRemoveCandidates || removingCandidate.value) return;
+
+    removingCandidate.value = true;
+    router.delete(withPollReturn(`/polls/${props.poll.id}/candidates/${candidateId}`), {
+        preserveScroll: true,
+        onSuccess: () => nextTick(() => candidatesHeading.value?.focus()),
+        onError: () => nextTick(() => candidateErrorAlert.value?.focus()),
+        onFinish: () => { removingCandidate.value = false; },
     });
 };
 
@@ -1070,9 +1109,22 @@ const modeLabel = (
                                 <strong>Confirmados fuera de la votación:</strong>
                                 {{ poll.meetup_attendance.confirmed_not_in_poll.join(', ') }}.
                             </p>
-                            <p v-if="poll.meetup_guest_addition_error" class="wrap-anywhere font-semibold">
-                                {{ poll.meetup_guest_addition_error }}
-                            </p>
+                            <template v-if="poll.meetup_guest_addition_error">
+                                <p class="wrap-anywhere font-semibold">{{ poll.meetup_guest_addition_error }}</p>
+                                <div class="flex flex-wrap gap-x-4">
+                                    <button
+                                        v-if="canAddCandidates"
+                                        type="button"
+                                        class="min-h-11 font-semibold underline underline-offset-2"
+                                        @click="findAlternative"
+                                    >
+                                        Buscar otro juego
+                                    </button>
+                                    <a v-if="canRemoveCandidates" href="#candidatos" class="inline-flex min-h-11 items-center font-semibold underline underline-offset-2">
+                                        Revisar juegos candidatos
+                                    </a>
+                                </div>
+                            </template>
                             <p v-if="poll.meetup_attendance.poll_not_confirmed.length" class="wrap-anywhere">
                                 <strong>En la votación sin confirmación disponible:</strong>
                                 {{ poll.meetup_attendance.poll_not_confirmed.join(', ') }}.
@@ -1413,7 +1465,7 @@ const modeLabel = (
 
             <section class="mt-10">
                 <div class="flex flex-wrap items-center justify-between gap-3">
-                    <h2 ref="candidatesHeading" tabindex="-1" class="premium-heading text-xl font-bold">
+                    <h2 id="candidatos" ref="candidatesHeading" tabindex="-1" class="premium-heading scroll-mt-20 text-xl font-bold">
                         Juegos candidatos
                     </h2>
                     <button
@@ -1422,12 +1474,15 @@ const modeLabel = (
                         type="button"
                         class="rounded-xl border border-[#5200FF] px-4 py-2 text-sm font-bold text-[#5200FF] transition hover:bg-violet-50 dark:border-[#CCFF00] dark:text-[#CCFF00] dark:hover:bg-zinc-900"
                         :aria-expanded="addCandidateOpen"
-                        @click="addCandidateOpen = !addCandidateOpen"
+                        @click="toggleCandidateSearch"
                     >
                         {{ addCandidateOpen ? 'Cerrar' : '+ Añadir juego' }}
                     </button>
                 </div>
 
+                <p v-if="canAddCandidates && poll.meetup_guest_addition_error && poll.candidates.length === 1" class="premium-metadata mt-2 text-sm">
+                    Añade otro juego antes de quitar el último candidato.
+                </p>
                 <p v-if="candidateError" ref="candidateErrorAlert" tabindex="-1" class="mt-2 text-sm font-semibold text-red-600 dark:text-red-300" role="alert">
                     {{ candidateError }}
                 </p>
@@ -1436,9 +1491,17 @@ const modeLabel = (
                     v-if="canAddCandidates && addCandidateOpen"
                     class="mt-4 rounded-2xl border border-violet-300 bg-violet-50/60 p-4 dark:border-violet-900 dark:bg-violet-950/20"
                 >
-                    <label for="candidate-search" class="block text-sm font-bold">
-                        Buscar un juego de las colecciones de esta votación
+                    <label ref="candidateSearchLabel" for="candidate-search" tabindex="-1" class="block scroll-mt-20 text-sm font-bold">
+                        {{ alternativeSearch ? `Juegos para ${poll.participants_count} y ${expandedGroupSize} jugadores` : 'Buscar un juego de las colecciones de esta votación' }}
                     </label>
+                    <button
+                        v-if="alternativeSearch"
+                        type="button"
+                        class="min-h-11 text-sm font-semibold text-[#5200FF] underline underline-offset-2 dark:text-[#CCFF00]"
+                        @click="alternativeSearch = false"
+                    >
+                        Quitar filtro de jugadores
+                    </button>
                     <input
                         id="candidate-search"
                         v-model="candidateQuery"
@@ -1448,7 +1511,7 @@ const modeLabel = (
                         class="mt-2 w-full rounded-xl border border-zinc-300 bg-white px-3 py-3 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
                     />
                     <div class="mt-3 max-h-56 space-y-2 overflow-y-auto sm:max-h-80">
-                        <p v-if="candidateQuery.trim().length < 2" class="text-sm text-zinc-500 dark:text-zinc-400">
+                        <p v-if="!canSearchCandidates" class="text-sm text-zinc-500 dark:text-zinc-400">
                             Escribe al menos 2 letras para buscar un juego.
                         </p>
                         <div
@@ -1461,13 +1524,14 @@ const modeLabel = (
                                 type="button"
                                 :disabled="addingCandidateId !== null"
                                 class="shrink-0 rounded-lg bg-[#5200FF] px-3 py-2 text-xs font-bold text-white disabled:opacity-50"
+                                :aria-label="`Añadir ${game.name}`"
                                 @click="addCandidate(game.id)"
                             >
                                 {{ addingCandidateId === game.id ? 'Añadiendo…' : 'Añadir' }}
                             </button>
                         </div>
-                        <p v-if="candidateQuery.trim().length >= 2 && !matchingCandidateGames.length" class="text-sm text-zinc-500 dark:text-zinc-400">
-                            No hay juegos disponibles con esa búsqueda.
+                        <p v-if="canSearchCandidates && !matchingCandidateGames.length" class="text-sm text-zinc-500 dark:text-zinc-400">
+                            {{ alternativeSearch && !normalizedCandidateQuery ? 'No tienes otros juegos para ambos tamaños de grupo en estas colecciones.' : 'No hay juegos disponibles con esa búsqueda.' }}
                         </p>
                     </div>
                     <p class="mt-3 text-xs text-zinc-600 dark:text-zinc-400">
@@ -1679,6 +1743,24 @@ const modeLabel = (
                                     }}
                                 </p>
                             </div>
+
+                            <details v-if="canRemoveCandidates" class="relative z-20 mt-4 cursor-default rounded-lg border border-red-200 px-3 text-sm text-red-700 dark:border-red-900 dark:text-red-300">
+                                <summary
+                                    :aria-label="`Quitar ${candidate.game.name} del borrador`"
+                                    class="min-h-11 cursor-pointer py-3 font-semibold"
+                                >
+                                    Quitar del borrador
+                                </summary>
+                                <p class="pb-2">Se retirará de los candidatos de esta votación.</p>
+                                <button
+                                    type="button"
+                                    :disabled="removingCandidate"
+                                    class="mb-3 min-h-11 rounded-lg bg-red-700 px-3 font-semibold text-white disabled:opacity-50"
+                                    @click="removeDraftCandidate(candidate.id)"
+                                >
+                                    Confirmar retirada
+                                </button>
+                            </details>
                         </div>
                     </article>
                 </div>
