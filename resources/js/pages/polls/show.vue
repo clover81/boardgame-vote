@@ -291,6 +291,24 @@ const refreshVotes = () => {
     });
 };
 
+const attendanceRefreshResult = ref<'updated' | 'failed' | null>(null);
+
+const refreshAttendance = () => {
+    if (refreshingVotes.value) return;
+
+    attendanceRefreshResult.value = null;
+    refreshingVotes.value = true;
+
+    router.reload({
+        onSuccess: () => { attendanceRefreshResult.value = 'updated'; },
+        onNetworkError: () => {
+            attendanceRefreshResult.value = 'failed';
+            return false;
+        },
+        onFinish: () => { refreshingVotes.value = false; },
+    });
+};
+
 const changeVotingMode = () => {
     if (changingVotingMode.value) return;
 
@@ -810,12 +828,29 @@ const modeLabel = (
             <!-- ================================================== -->
 
             <div v-if="poll.meetup_id" class="mt-3">
-                <Link
-                    :href="`/meetups/${poll.meetup_id}`"
-                    class="premium-secondary inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-bold"
-                >
-                    ← Volver a la partida
-                </Link>
+                <div class="flex flex-wrap gap-2">
+                    <Link
+                        :href="`/meetups/${poll.meetup_id}`"
+                        class="premium-secondary inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-bold"
+                    >
+                        ← Volver a la partida
+                    </Link>
+                    <button
+                        v-if="poll.status === 'draft'"
+                        type="button"
+                        :disabled="refreshingVotes"
+                        class="premium-outline min-h-11 rounded-xl px-3 text-sm font-bold disabled:opacity-50"
+                        @click="refreshAttendance"
+                    >
+                        {{ refreshingVotes ? 'Actualizando…' : 'Actualizar asistencia' }}
+                    </button>
+                </div>
+                <p v-if="attendanceRefreshResult === 'updated'" role="status" class="mt-2 text-sm text-emerald-700 dark:text-emerald-300">
+                    Asistencia actualizada.
+                </p>
+                <p v-else-if="attendanceRefreshResult === 'failed'" role="alert" class="mt-2 text-sm text-red-700 dark:text-red-300">
+                    No se ha podido actualizar la asistencia. Vuelve a intentarlo.
+                </p>
             </div>
 
             <div v-if="poll.original_poll" class="mt-3">
