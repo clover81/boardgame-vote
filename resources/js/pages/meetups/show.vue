@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
-import { Sun, Moon, Utensils, Clock, MessageSquare, Copy, Share2, LockKeyholeOpen, Pencil, CopyPlus, Dices, CalendarPlus } from '@lucide/vue';
+import { Sun, Moon, Utensils, Clock, MessageSquare, Copy, Share2, LockKeyholeOpen, Pencil, CopyPlus, Dices, CalendarPlus, UserPlus } from '@lucide/vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import MeetupHero from '@/components/MeetupHero.vue';
 import MeetupGuestEditor from '@/components/MeetupGuestEditor.vue';
@@ -44,6 +44,7 @@ const props = defineProps<{
         mail_notifications_available: boolean;
         response_deadline: string | null;
         accepting_responses: boolean;
+        attendance_updated: boolean;
         opening_issue: 'past' | 'expired' | 'no_guests' | null;
         can_edit: boolean;
         google_calendar_url: string | null;
@@ -547,16 +548,29 @@ const confirmedGuests = (activity: Activity) =>
                         Asistencia
                     </h2>
 
-                    <button
-                        type="button"
-                        :disabled="refreshing"
-                        class="premium-outline min-h-11 rounded-xl px-3 text-xs font-bold disabled:opacity-50"
-                        @click="refreshAttendance"
-                    >
-                        {{ refreshing ? 'Actualizando...' : 'Actualizar asistencia' }}
-                    </button>
+                    <div class="flex flex-wrap gap-2">
+                        <Link
+                            v-if="meetup.status === 'open' && meetup.can_edit"
+                            :href="`/meetups/${meetup.id}/edit#invitados`"
+                            class="premium-secondary inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-xs font-bold"
+                        >
+                            <UserPlus class="size-4 shrink-0" aria-hidden="true" />
+                            Añadir invitados
+                        </Link>
+                        <button
+                            type="button"
+                            :disabled="refreshing"
+                            class="premium-outline min-h-11 rounded-xl px-3 text-xs font-bold disabled:opacity-50"
+                            @click="refreshAttendance"
+                        >
+                            {{ refreshing ? 'Actualizando...' : 'Actualizar asistencia' }}
+                        </button>
+                    </div>
                 </div>
 
+                <p v-if="meetup.attendance_updated" role="status" class="mt-3 rounded-lg bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200">
+                    Lista de invitados guardada.
+                </p>
                 <p v-if="refreshError" role="alert" class="mt-2 text-xs leading-5 text-red-700 dark:text-red-300">{{ refreshError }}</p>
 
                 <div class="mt-3 grid items-start gap-2 sm:gap-3 lg:grid-cols-2">

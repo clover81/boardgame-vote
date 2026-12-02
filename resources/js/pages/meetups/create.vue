@@ -43,6 +43,7 @@ const props = defineProps<{
 }>();
 
 const guestsHeading = ref<HTMLHeadingElement | null>(null);
+const returnToAttendance = ref(false);
 const confirmationsHeading = ref<HTMLHeadingElement | null>(null);
 
 onMounted(() => {
@@ -50,6 +51,7 @@ onMounted(() => {
 
     const fragment = window.location.hash;
     if (fragment === '#invitados') {
+        returnToAttendance.value = true;
         guestsHeading.value?.focus({ preventScroll: true });
     } else if (fragment === '#confirmaciones') {
         confirmationsHeading.value?.focus({ preventScroll: true });
@@ -103,9 +105,11 @@ const title = computed(() =>
             : 'Organizar partida'
 );
 
-const backUrl = computed(() =>
-    props.editingId ? `/meetups/${props.editingId}` : '/meetups'
-);
+const backUrl = computed(() => {
+    if (!props.editingId) return '/meetups';
+
+    return `/meetups/${props.editingId}${returnToAttendance.value ? '#asistencia' : ''}`;
+});
 
 const connectionError = ref('');
 
@@ -138,7 +142,8 @@ const submit = () => {
     };
 
     if (props.editingId) {
-        form.patch(`/meetups/${props.editingId}`, options);
+        const destination = returnToAttendance.value ? '?volver=asistencia' : '';
+        form.patch(`/meetups/${props.editingId}${destination}`, options);
     } else {
         form.post('/meetups', options);
     }

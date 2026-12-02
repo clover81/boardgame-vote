@@ -95,6 +95,7 @@ test('editar los detalles conserva el enlace y las respuestas', function () {
 
     $this->actingAs($this->owner)
         ->patch(route('meetups.update', $this->meetup), $this->payload)
+        ->assertRedirect(route('meetups.show', $this->meetup))
         ->assertSessionHasNoErrors();
 
     $meetup = $this->meetup->fresh();
@@ -118,11 +119,19 @@ test('se pueden retirar invitados pendientes y anadir otros nuevos', function ()
     ]);
 
     $this->actingAs($this->owner)
-        ->patch(route('meetups.update', $this->meetup), [
+        ->patch(route('meetups.update', ['meetup' => $this->meetup, 'volver' => 'asistencia']), [
             ...$this->payload,
             'player_ids' => [$this->player->id, $new->id],
         ])
-        ->assertSessionHasNoErrors();
+        ->assertRedirect(route('meetups.show', $this->meetup).'#asistencia')
+        ->assertSessionHasNoErrors()
+        ->assertSessionHas('meetup_attendance_updated', $this->meetup->id)
+        ->assertSessionMissing('success');
+
+    $this->get(route('meetups.show', $this->meetup))
+        ->assertInertia(fn (Assert $page) => $page->where('meetup.attendance_updated', true));
+    $this->get(route('meetups.show', $this->meetup))
+        ->assertInertia(fn (Assert $page) => $page->where('meetup.attendance_updated', false));
 
     $this->assertDatabaseMissing('meetup_invitations', [
         'id' => $this->pending->id,

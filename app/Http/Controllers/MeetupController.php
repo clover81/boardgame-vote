@@ -204,6 +204,7 @@ class MeetupController extends Controller
                 'notify_by_email' => $meetup->notify_by_email,
                 'mail_notifications_available' => MeetupResponseReceived::enabled(),
                 'accepting_responses' => $meetup->acceptsResponses(),
+                'attendance_updated' => $request->session()->get('meetup_attendance_updated') === $meetup->id,
                 'opening_issue' => in_array($meetup->status, ['draft', 'closed'], true)
                     ? $meetup->openingIssue($invitations->isNotEmpty())
                     : null,
@@ -588,8 +589,12 @@ class MeetupController extends Controller
             // personales de los invitados que se conservan.
         }, 3);
 
-        return redirect()
-            ->route('meetups.show', $meetup)
-            ->with('success', 'Partida actualizada.');
+        $next = route('meetups.show', $meetup);
+        if ($request->query('volver') === 'asistencia') {
+            return redirect()->to($next.'#asistencia')
+                ->with('meetup_attendance_updated', $meetup->id);
+        }
+
+        return redirect()->to($next)->with('success', 'Partida actualizada.');
     }
 }
