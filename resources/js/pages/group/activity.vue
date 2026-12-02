@@ -11,6 +11,7 @@ import {
 import GroupNavigation from '@/components/GroupNavigation.vue';
 import GroupCatalogCover from '@/components/GroupCatalogCover.vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
+import { meetupDisplayStatus, meetupStatusLabels } from '@/lib/meetup-status';
 
 type Answer = 'yes' | 'no' | 'maybe' | null;
 
@@ -51,7 +52,6 @@ const props = defineProps<{
 }>();
 
 const ownerOverview = computed(() => props.groupView.is_owner && props.groupView.preview_player_id === null);
-const statuses: Record<string, string> = { draft: 'Borrador', open: 'Abierta', closed: 'Cerrada', cancelled: 'Cancelada' };
 const brokenImages = ref<number[]>([]);
 
 const markBroken = (id: number) => {
@@ -198,9 +198,9 @@ const answerDetails = (answer: Answer) => {
                                 </p>
 
                                 <p class="premium-metadata mt-2 text-xs font-semibold">
-                                    {{ ownerOverview ? (statuses[meetup.status ?? ''] ?? '') : meetup.accepts_responses
-                                        ? 'Confirmación abierta'
-                                        : 'Confirmación cerrada' }}
+                                    {{ ownerOverview
+                                        ? meetupStatusLabels[meetupDisplayStatus(meetup.status ?? '', meetup.accepts_responses)]
+                                        : meetup.accepts_responses ? 'Confirmación abierta' : 'Confirmación cerrada' }}
                                 </p>
                             </div>
                         </div>

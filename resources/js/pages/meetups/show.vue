@@ -9,6 +9,7 @@ import MeepleIcon from '@/components/icons/MeepleIcon.vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 import MeetupDeleteDialog from '@/components/MeetupDeleteDialog.vue';
 import { playerNameColor, playerMeepleColor } from '@/lib/player-colors';
+import { meetupDisplayStatus, meetupStatusLabels } from '@/lib/meetup-status';
 
 type Answer = 'yes' | 'no' | 'maybe' | null;
 type Activity = 'first_game' | 'second_game' | 'dinner';
@@ -231,6 +232,10 @@ const pollCards = computed(() => pollActivities.value.map(activity => {
     };
 }));
 
+const displayStatus = computed(() =>
+    meetupDisplayStatus(props.meetup.status, props.meetup.accepting_responses)
+);
+
 const pollStatusLabel: Record<string, string> = {
     draft: 'Borrador', open: 'Abierta', closed: 'Cerrada',
 };
@@ -253,8 +258,8 @@ const confirmedGuests = (activity: Activity) =>
             </Link>
 
             <MeetupHero class="mt-3" :title="meetup.name" :subtitle="dateLabel" compact>
-                <span class="meetup-status mt-3 inline-flex rounded-full px-3 py-1 text-xs font-bold" :data-status="meetup.status">
-                    {{ { draft: 'Borrador', open: 'Abierta', closed: 'Cerrada', cancelled: 'Cancelada' }[meetup.status] ?? meetup.status }}
+                <span class="meetup-status mt-3 inline-flex rounded-full px-3 py-1 text-xs font-bold" :data-status="displayStatus">
+                    {{ meetupStatusLabels[displayStatus] ?? displayStatus }}
                 </span>
             </MeetupHero>
 
@@ -279,7 +284,7 @@ const confirmedGuests = (activity: Activity) =>
                 </p>
 
                 <p v-if="meetup.response_deadline" class="premium-metadata mt-3 text-xs">
-                    Confirmar antes del {{ meetup.response_deadline }}
+                    Plazo de confirmación · {{ meetup.response_deadline }}
                 </p>
 
                 <p class="premium-metadata mt-3 text-xs" role="status">
@@ -381,9 +386,15 @@ const confirmedGuests = (activity: Activity) =>
                         {{ meetup.accepting_responses ? 'Recibiendo confirmaciones' : 'No admite nuevas respuestas' }}
                     </p>
 
-                    <p class="premium-metadata mt-3 text-sm leading-6">
+                    <p v-if="meetup.accepting_responses" class="premium-metadata mt-3 text-sm leading-6">
                         Envía a cada invitado su enlace desde la sección de asistencia.
                         Cada enlace permite responder únicamente por su destinatario.
+                    </p>
+                    <p v-if="displayStatus === 'expired' && meetup.can_edit" class="premium-metadata mt-2 text-sm leading-6">
+                        <Link :href="`/meetups/${meetup.id}/edit`" class="font-bold underline underline-offset-2">
+                            Ampliar el plazo
+                        </Link>
+                        para volver a recibir confirmaciones con los mismos enlaces.
                     </p>
 
                     <button
@@ -558,7 +569,7 @@ const confirmedGuests = (activity: Activity) =>
                             :has-personal-link="!!guest.personal_url"
                             :recovery-url="null"
                         >
-                            <template v-if="guest.personal_url" #share>
+                            <template v-if="guest.personal_url && meetup.accepting_responses" #share>
                                 <a
                                     :href="whatsappUrl(guest)"
                                     target="_blank" rel="noopener noreferrer"
@@ -588,7 +599,7 @@ const confirmedGuests = (activity: Activity) =>
                                 </label>
                             </template>
                             <template #feedback>
-                                <div v-if="guest.personal_url && copied[guest.id]?.url === guest.personal_url" class="min-w-0">
+                                <div v-if="meetup.accepting_responses && guest.personal_url && copied[guest.id]?.url === guest.personal_url" class="min-w-0">
                                     <p role="status" class="premium-metadata text-xs">
                                         {{ copied[guest.id].success ? 'Enlace copiado. Compártelo solo con este invitado.' : 'No se ha podido copiar automáticamente. Selecciona el enlace.' }}
                                     </p>

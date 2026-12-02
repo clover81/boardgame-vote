@@ -39,6 +39,7 @@ class MeetupController extends Controller
                 'name' => $meetup->name,
                 'starts_on' => $meetup->starts_on->toDateString(),
                 'status' => $meetup->status,
+                'accepting_responses' => $meetup->acceptsResponses(),
                 'has_second_game' => $meetup->has_second_game,
                 'has_dinner' => $meetup->has_dinner,
                 'invitations_count' => $meetup->invitations_count,

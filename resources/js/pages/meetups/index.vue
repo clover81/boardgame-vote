@@ -6,12 +6,14 @@ import AppLayout from '@/layouts/AppLayout.vue';
 import MeetupHero from '@/components/MeetupHero.vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 import MeetupDeleteDialog from '@/components/MeetupDeleteDialog.vue';
+import { meetupDisplayStatus, meetupStatusLabels } from '@/lib/meetup-status';
 
 interface Meetup {
     id: number;
     name: string;
     starts_on: string;
     status: string;
+    accepting_responses: boolean;
     has_second_game: boolean;
     has_dinner: boolean;
     invitations_count: number;
@@ -21,13 +23,6 @@ interface Meetup {
 const props = defineProps<{ meetups: Meetup[]; today: string }>();
 
 const page = usePage();
-
-const statuses: Record<string, string> = {
-    draft: 'Borrador',
-    open: 'Abierta',
-    closed: 'Cerrada',
-    cancelled: 'Cancelada',
-};
 
 type MeetupFilter = 'all' | 'upcoming' | 'history';
 const filter = ref<MeetupFilter>('all');
@@ -72,7 +67,11 @@ const visibleMeetups = computed(() => [...props.meetups]
         if (aUpcoming !== bUpcoming) return aUpcoming ? -1 : 1;
         return (aUpcoming ? a.starts_on.localeCompare(b.starts_on) : b.starts_on.localeCompare(a.starts_on))
             || b.id - a.id;
-    }));
+    })
+    .map(meetup => ({
+        ...meetup,
+        displayStatus: meetupDisplayStatus(meetup.status, meetup.accepting_responses),
+    })));
 
 const datePart = (date: string, part: 'day' | 'month') =>
     new Intl.DateTimeFormat('es-ES', {
@@ -149,8 +148,8 @@ const progress = (meetup: Meetup) =>
                                 {{ meetup.has_second_game ? '2 partidas' : '1 partida' }}
                                 <span v-if="meetup.has_dinner"> · Cena</span>
                             </p>
-                            <span class="meetup-status mt-2 inline-flex rounded-full px-3 py-1 text-xs font-bold" :data-status="meetup.status">
-                                {{ statuses[meetup.status] ?? meetup.status }}
+                            <span class="meetup-status mt-2 inline-flex rounded-full px-3 py-1 text-xs font-bold" :data-status="meetup.displayStatus">
+                                {{ meetupStatusLabels[meetup.displayStatus] ?? meetup.displayStatus }}
                             </span>
                             <span v-if="meetup.starts_on < today" class="premium-metadata ml-2 text-xs">
                                 Pasada

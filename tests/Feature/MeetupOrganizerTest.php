@@ -187,6 +187,37 @@ test('una partida cerrada puede reabrirse si sigue dentro del plazo', function (
     expect($this->meetup->fresh()->status)->toBe('open');
 });
 
+test('el organizador y el invitado ven que las confirmaciones dejan de admitirse al vencer el plazo', function () {
+    $deadline = now()->startOfMinute()->addMinute();
+    $this->meetup->update(['response_deadline_at' => $deadline]);
+
+    $this->actingAs($this->owner)
+        ->get(route('meetups.index'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('meetups.0.id', $this->meetup->id)
+            ->where('meetups.0.accepting_responses', true)
+        );
+
+    $this->travelTo($deadline);
+
+    $this->get(route('meetups.index'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('meetups.0.status', 'open')
+            ->where('meetups.0.accepting_responses', false)
+        );
+
+    $this->get(route('meetups.show', $this->meetup))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('meetup.status', 'open')
+            ->where('meetup.accepting_responses', false)
+        );
+
+    $this->get(MeetupPersonalLink::url($this->meetup, $this->guest))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('meetup.accepting_responses', false)
+        );
+});
+
 test('no se puede reabrir una partida cuyo plazo ha terminado', function () {
     $this->meetup->update([
         'status' => 'closed',
