@@ -214,6 +214,11 @@ Route::middleware(Authenticate::class)->group(function () {
         ->middleware(\App\Http\Middleware\ProtectPublicVote::class)
         ->name('group.activity');
 
+    Route::get('/group/activity/{meetup}/invitation', [\App\Http\Controllers\GroupActivityController::class, 'invitation'])
+        ->whereNumber('meetup')
+        ->middleware(\App\Http\Middleware\ProtectPublicVote::class)
+        ->name('group.activity.invitation');
+
     Route::get('/group/statistics', [\App\Http\Controllers\GroupStatisticsController::class, 'index'])
         ->middleware(\App\Http\Middleware\ProtectPublicVote::class)
         ->name('group.statistics');

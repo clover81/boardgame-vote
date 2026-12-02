@@ -4,12 +4,13 @@ import type { GroupView } from '@/types/group-statistics';
 import { Head, Link, router } from '@inertiajs/vue3';
 import {
     UsersRound, Dices, Trophy, Search,
-    ChevronLeft, ChevronRight, CalendarDays,
+    ChevronLeft, ChevronRight, CalendarDays, SlidersHorizontal,
 } from '@lucide/vue';
 
 import MeepleIcon from '@/components/icons/MeepleIcon.vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 import GroupNavigation from '@/components/GroupNavigation.vue';
+import GroupCatalogCover from '@/components/GroupCatalogCover.vue';
 
 import {
     playerNameColor,
@@ -26,6 +27,7 @@ interface SharedPlay {
         id: number;
         name: string;
         image_url: string | null;
+        catalog_url?: string | null;
     };
     expansion: {
         id: number;
@@ -54,16 +56,38 @@ const props = defineProps<{
     filters: {
         scope: Scope;
         q: string;
+        year: number | null;
+        month: number | null;
+        filter_player_id: number | null;
+    };
+    filterOptions: {
+        years: number[];
+        players: { id: number; name: string }[];
     };
 }>();
 
 const ownerOverview = computed(() => props.groupView.is_owner && props.groupView.preview_player_id === null);
 const search = ref(props.filters.q);
+const year = ref(props.filters.year);
+const month = ref(props.filters.month);
+const filterPlayer = ref(props.filters.filter_player_id);
+const expandedFilters = ref(year.value !== null || month.value !== null || filterPlayer.value !== null);
+const advancedCount = computed(() => [year.value, month.value, filterPlayer.value].filter(value => value !== null).length);
+const monthOptions = Array.from({ length: 12 }, (_, i) => ({
+    value: i + 1,
+    label: new Intl.DateTimeFormat('es-ES', { month: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(2026, i, 1))),
+}));
 const busy = ref(false);
 const brokenImages = ref<number[]>([]);
 
-watch(() => props.filters.q, value => {
-    search.value = value;
+watch(() => props.filters, value => {
+    search.value = value.q;
+    year.value = value.year;
+    month.value = value.month;
+    filterPlayer.value = value.filter_player_id;
+    if (value.year !== null || value.month !== null || value.filter_player_id !== null) {
+        expandedFilters.value = true;
+    }
 });
 
 const formatDate = (date: string) =>
@@ -85,6 +109,9 @@ const applyFilters = (
     router.get('/group', {
         scope,
         q: q.trim(),
+        ...(year.value !== null ? { year: year.value } : {}),
+        ...(month.value !== null ? { month: month.value } : {}),
+        ...(filterPlayer.value !== null ? { filter_player_id: filterPlayer.value } : {}),
         ...(props.groupView.preview_player_id !== null ? { preview_player_id: props.groupView.preview_player_id } : {}),
     }, {
         preserveState: true,
@@ -96,7 +123,11 @@ const applyFilters = (
 };
 
 const resetFilters = () => {
+    if (busy.value) return;
     search.value = '';
+    year.value = null;
+    month.value = null;
+    filterPlayer.value = null;
     applyFilters('all', '');
 };
 
@@ -113,7 +144,7 @@ const markBroken = (id: number) => {
     <div class="clover-premium history-premium mx-auto box-border w-full min-w-0 max-w-7xl px-4 pt-4 pb-24 sm:px-6 sm:pt-6">
 
         <header
-            class="relative isolate overflow-hidden rounded-2xl p-5 text-white sm:p-7"
+            class="relative isolate overflow-hidden rounded-2xl p-4 text-white sm:p-7"
             style="background:var(--premium-start)"
         >
             <img
@@ -138,11 +169,11 @@ const markBroken = (id: number) => {
                     Clover · Nuestro grupo
                 </p>
 
-                <h1 class="mt-2 text-3xl font-black tracking-tight sm:text-4xl">
+                <h1 class="mt-1.5 text-2xl font-black tracking-tight sm:text-4xl">
                     Nuestro grupo
                 </h1>
 
-                <p class="mt-2 text-sm leading-6">
+                <p class="mt-1.5 text-sm leading-5 sm:leading-6">
                     Revive las partidas que hemos compartido.
                 </p>
             </div>
@@ -216,7 +247,44 @@ const markBroken = (id: number) => {
             </form>
 
             <button
-                v-if="filters.q || filters.scope === 'mine'"
+                type="button"
+                :aria-expanded="expandedFilters"
+                aria-controls="group-history-extra-filters"
+                class="premium-outline flex min-h-11 w-full items-center justify-between gap-2 rounded-xl px-3 text-sm font-bold"
+                @click="expandedFilters = !expandedFilters"
+            >
+                <span class="flex items-center gap-2">
+                    <SlidersHorizontal class="size-4" aria-hidden="true" />
+                    Filtros de fecha y jugador
+                </span>
+                <span v-if="advancedCount" class="premium-pill rounded-full px-2 py-0.5 text-xs">{{ advancedCount }}</span>
+                <span v-else class="text-xs">{{ expandedFilters ? 'Ocultar' : 'Mostrar' }}</span>
+            </button>
+            <div v-show="expandedFilters" id="group-history-extra-filters" class="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                <label class="flex min-w-0 flex-col gap-1 text-xs font-semibold">
+                    Año
+                    <select v-model="year" :disabled="busy" class="premium-control min-h-11 w-full min-w-0 rounded-xl border px-2 text-sm" @change="applyFilters()">
+                        <option :value="null">Todos</option>
+                        <option v-for="item in filterOptions.years" :key="item" :value="item">{{ item }}</option>
+                    </select>
+                </label>
+                <label class="flex min-w-0 flex-col gap-1 text-xs font-semibold">
+                    Mes
+                    <select v-model="month" :disabled="busy" class="premium-control min-h-11 w-full min-w-0 rounded-xl border px-2 text-sm" @change="applyFilters()">
+                        <option :value="null">Todos</option>
+                        <option v-for="item in monthOptions" :key="item.value" :value="item.value">{{ item.label }}</option>
+                    </select>
+                </label>
+                <label class="col-span-2 flex min-w-0 flex-col gap-1 text-xs font-semibold sm:col-span-1">
+                    Jugador participante
+                    <select v-model="filterPlayer" :disabled="busy" class="premium-control min-h-11 w-full min-w-0 rounded-xl border px-2 text-sm" @change="applyFilters()">
+                        <option :value="null">Todos los jugadores</option>
+                        <option v-for="item in filterOptions.players" :key="item.id" :value="item.id">{{ item.name }}</option>
+                    </select>
+                </label>
+            </div>
+            <button
+                v-if="filters.q || filters.scope === 'mine' || advancedCount"
                 type="button"
                 :disabled="busy"
                 class="premium-metadata min-h-9 text-sm font-semibold hover:underline"
@@ -247,7 +315,7 @@ const markBroken = (id: number) => {
                 class="premium-card min-w-0 rounded-2xl p-3 sm:p-5"
             >
                 <div class="flex min-w-0 gap-3 sm:gap-4">
-                    <div class="flex h-24 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-zinc-100 dark:bg-zinc-800">
+                    <GroupCatalogCover :href="play.game.catalog_url" :name="play.game.name" class="flex h-20 w-16 shrink-0 sm:h-24 sm:w-20 items-center justify-center overflow-hidden rounded-xl bg-zinc-100 dark:bg-zinc-800">
                         <img
                             v-if="play.game.image_url && !brokenImages.includes(play.game.id)"
                             :src="play.game.image_url"
@@ -262,7 +330,7 @@ const markBroken = (id: number) => {
                             class="premium-heading size-9"
                             aria-hidden="true"
                         />
-                    </div>
+                    </GroupCatalogCover>
 
                     <div class="min-w-0 flex-1">
                         <p class="premium-metadata flex items-center gap-1.5 text-xs">
@@ -297,12 +365,12 @@ const markBroken = (id: number) => {
 
                 <div
                     v-if="play.players.length"
-                    class="premium-divider mt-3 flex flex-wrap gap-2 border-t pt-3"
+                    class="premium-divider mt-2 flex flex-wrap gap-1.5 border-t pt-2 sm:mt-3 sm:gap-2 sm:pt-3"
                 >
                     <span
                         v-for="participant in play.players"
                         :key="participant.id"
-                        class="premium-pill inline-flex max-w-full items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-bold"
+                        class="premium-pill inline-flex max-w-full items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-bold sm:gap-1.5 sm:px-2.5 sm:py-2"
                     >
                         <span
                             class="shrink-0"

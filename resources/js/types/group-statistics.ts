@@ -13,6 +13,7 @@ export interface GroupStatistics {
         id: number;
         name: string;
         image_url: string | null;
+        catalog_url?: string | null;
         times_played: number;
     }[];
 
@@ -21,6 +22,7 @@ export interface GroupStatistics {
         played_at: string;
         game_name: string;
         image_url: string | null;
+        catalog_url?: string | null;
         is_winner: boolean;
     }[];
 }

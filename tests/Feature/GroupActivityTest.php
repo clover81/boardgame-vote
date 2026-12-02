@@ -248,3 +248,95 @@ test('el grupo refleja el empate y el sorteo definitivo sin mostrar la ronda sep
         ->has('polls', 1)->where('polls.0.is_tied', false)
         ->where('polls.0.winner.name', 'Juego B'));
 });
+
+test('el invitado abre su propia invitacion desde el grupo y actualiza la asistencia', function () {
+    $meetup = ($this->meetup)('Partida del grupo');
+    $meetup->update(['notify_by_email' => false]);
+    $guest = $meetup->invitations()->firstOrFail();
+    $other = $meetup->invitations()->create(['display_name' => 'Otro invitado']);
+    $url = \App\Support\MeetupPersonalLink::url($meetup, $guest);
+    $entry = route('group.activity.invitation', $meetup->id);
+
+    $this->actingAs($this->friend)->get($entry.'?invitation_id='.$other->id)
+        ->assertRedirect($url)->assertHeader('Referrer-Policy', 'no-referrer');
+    $this->get($url)->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->component('meetups/public')->where('ownResponse.id', $guest->id)
+        ->where('groupReturnUrl', '/group/activity'));
+    $this->post($url.'/respond', ['first_game' => 'no', 'dinner' => 'yes'])
+        ->assertRedirect($url)->assertSessionHasNoErrors();
+    expect($guest->fresh()->first_game)->toBe('no');
+    expect($other->fresh()->responded_at)->toBeNull();
+    $this->get('/group/activity')->assertInertia(fn (Assert $page) => $page
+        ->where('upcoming.0.activities.0.answer', 'no')
+        ->missing('upcoming.0.personalLink')->missing('upcoming.0.public_token'));
+});
+
+test('la entrada desde el grupo exige una cuenta vinculada verificada y autorizada', function () {
+    $meetup = ($this->meetup)('Partida protegida');
+    $entry = route('group.activity.invitation', $meetup->id);
+    $this->get($entry)->assertRedirect(route('login'));
+    $this->actingAs($this->outsider)->get($entry)->assertForbidden();
+    $this->actingAs($this->owner)->get($entry.'?preview_player_id='.$this->player->id)->assertForbidden();
+    $this->friend->forceFill(['email_verified_at' => null])->save();
+    $this->actingAs($this->friend->fresh())->get($entry)->assertForbidden();
+    $this->friend->forceFill(['email_verified_at' => now(), 'group_statistics_player_id' => null])->save();
+    $this->actingAs($this->friend->fresh())->get($entry)->assertForbidden();
+    $this->friend->forceFill(['group_statistics_player_id' => $this->player->id])->save();
+    $this->player->update(['is_active' => false]);
+    $this->actingAs($this->friend->fresh())->get($entry)->assertForbidden();
+});
+
+test('la entrada no permite abrir partidas ajenas canceladas borradores ni sin invitacion', function () {
+    $this->actingAs($this->friend);
+    foreach ([
+        ($this->meetup)('Ajena', owner: $this->outsider),
+        ($this->meetup)('Cancelada', 'cancelled'),
+        ($this->meetup)('Borrador', 'draft'),
+        ($this->meetup)('Sin invitación', invite: false),
+    ] as $meetup) {
+        $this->get(route('group.activity.invitation', $meetup->id))->assertNotFound();
+    }
+});
+
+test('el acceso directo usa la credencial vigente y permite consultar confirmaciones cerradas', function () {
+    $meetup = ($this->meetup)('Partida cerrada', 'closed');
+    $guest = $meetup->invitations()->firstOrFail();
+    $old = \App\Support\MeetupPersonalLink::url($meetup, $guest);
+    $guest->forceFill(['response_token_hash' => hash('sha256', random_bytes(32))])->save();
+    $new = \App\Support\MeetupPersonalLink::url($meetup, $guest->fresh());
+    expect($new)->not->toBe($old);
+    $this->actingAs($this->friend)->get(route('group.activity.invitation', $meetup->id))->assertRedirect($new);
+    $this->get($old)->assertNotFound();
+    $this->get($new)->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('meetup.accepting_responses', false)->where('groupReturnUrl', '/group/activity'));
+    $this->actingAs($this->outsider)->get($new)->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('groupReturnUrl', null));
+});
+
+test('la asistencia de whatsapp y del grupo comparte exactamente la misma invitacion', function () {
+    $meetup = ($this->meetup)('Respuesta por ambos accesos');
+    $meetup->update(['notify_by_email' => false]);
+    $guest = $meetup->invitations()->firstOrFail();
+    $guest->update(['responded_at' => null, 'first_game' => null, 'dinner' => null, 'comment' => null]);
+    $url = \App\Support\MeetupPersonalLink::url($meetup, $guest);
+    // Primera confirmación como visitante desde el enlace enviado por WhatsApp.
+    $this->post($url.'/respond', ['first_game' => 'yes', 'dinner' => 'no', 'comment' => 'Llego pronto'])
+        ->assertRedirect($url)->assertSessionHasNoErrors();
+    $this->actingAs($this->friend)->get('/group/activity')->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('upcoming.0.has_responded', true)
+            ->where('upcoming.0.activities.0.answer', 'yes')
+            ->where('upcoming.0.activities.1.answer', 'no'));
+    $this->get(route('group.activity.invitation', $meetup->id))->assertRedirect($url);
+    $this->get($url)->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('ownResponse.comment', 'Llego pronto')->where('hasResponded', true));
+    $this->post($url.'/respond', ['first_game' => 'maybe', 'dinner' => 'yes', 'comment' => 'Llegaré tarde'])
+        ->assertRedirect($url)->assertSessionHasNoErrors();
+    expect($meetup->invitations()->count())->toBe(1);
+    expect($guest->fresh()->first_game)->toBe('maybe');
+    $this->app['auth']->forgetGuards();
+    $this->flushSession();
+    $this->get($url)->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('ownResponse.first_game', 'maybe')
+        ->where('ownResponse.comment', 'Llegaré tarde'));
+});

@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import { Link } from '@inertiajs/vue3';
+import { rankGroupItems } from '@/lib/group-ranking';
 import {
     Trophy, UsersRound, Dices,
 } from '@lucide/vue';
@@ -21,55 +23,39 @@ const props = defineProps<{
     companions: GroupCompanion[];
     showCompanions?: boolean;
     preview?: boolean;
+    previewPlayers?: { id: number; name: string }[];
 }>();
 
-type RankingMode = 'total_plays' | 'wins';
+type RankingMode = 'total_plays' | 'wins' | 'win_rate';
 
 const mode = ref<RankingMode>('total_plays');
+const canPreview = (id: number) => props.previewPlayers?.some(player => player.id === id) ?? false;
 
 const modes = [
     { id: 'total_plays', label: 'Participación' },
     { id: 'wins', label: 'Victorias' },
+    { id: 'win_rate', label: '% victorias' },
 ] as const;
 
-const sortedPlayers = computed(() => {
-    const key = mode.value;
+const positions = computed(() =>
+    rankGroupItems(props.ranking, player => player[mode.value])
+);
 
-    return [...props.ranking].sort((a, b) =>
-        b[key] - a[key]
-        || a.name.localeCompare(b.name, 'es')
-        || a.id - b.id
-    );
-});
+const maximum = computed(() => mode.value === 'win_rate'
+    ? 100
+    : Math.max(1, ...props.ranking.map(player => player[mode.value] ?? 0))
+);
 
-// Los empates comparten posicion.
-const positions = computed(() => {
-    let position = 1;
-
-    return sortedPlayers.value.map((player, index, list) => {
-        if (
-            index > 0
-            && player[mode.value] !== list[index - 1][mode.value]
-        ) {
-            position = index + 1;
-        }
-
-        return { ...player, position };
-    });
-});
-
-const maximum = computed(() =>
-    Math.max(
-        1,
-        ...props.ranking.map(player => player[mode.value])
-    )
+const metricLabel = computed(() => mode.value === 'win_rate'
+    ? 'de victorias'
+    : mode.value === 'wins' ? 'Victorias' : 'Partidas'
 );
 </script>
 
 <template>
     <div class="grid min-w-0 items-start gap-4" :class="{ 'lg:grid-cols-2': showCompanions !== false }">
 
-        <section class="premium-panel min-w-0 rounded-2xl p-4 sm:p-6">
+        <section class="premium-panel min-w-0 rounded-2xl p-3 sm:p-6">
 
             <h2 class="premium-heading flex items-center gap-2 text-xl font-black">
                 <Trophy class="size-5 shrink-0" aria-hidden="true" />
@@ -83,14 +69,14 @@ const maximum = computed(() =>
             <div
                 role="group"
                 aria-label="Ordenar jugadores"
-                class="mt-4 grid grid-cols-2 gap-2"
+                class="mt-3 grid grid-cols-3 gap-1.5 sm:gap-2"
             >
                 <button
                     v-for="option in modes"
                     :key="option.id"
                     type="button"
                     :aria-pressed="mode === option.id"
-                    class="min-h-11 rounded-xl px-2 text-sm font-bold"
+                    class="min-h-11 min-w-0 rounded-xl px-1 text-xs font-bold leading-tight sm:px-2 sm:text-sm"
                     :class="mode === option.id
                         ? 'premium-primary' : 'premium-outline'"
                     @click="mode = option.id"
@@ -104,12 +90,12 @@ const maximum = computed(() =>
                 <li
                     v-for="player in positions"
                     :key="player.id"
-                    class="statistics-premium-row min-w-0 rounded-xl p-3"
+                    class="statistics-premium-row min-w-0 rounded-xl p-2.5 sm:p-3"
                 >
-                    <div class="flex min-w-0 items-center gap-3">
+                    <div class="flex min-w-0 items-center gap-2 sm:gap-3">
 
                         <span class="premium-pill flex size-7 shrink-0 items-center justify-center rounded-lg text-xs font-black tabular-nums">
-                            {{ player.position }}
+                            {{ player.position ?? "–" }}
                         </span>
 
                         <span
@@ -133,7 +119,15 @@ const maximum = computed(() =>
                                     player.color
                                 )"
                             >
-                                {{ player.name }}
+                                <Link
+                                    v-if="canPreview(player.id) && !player.is_me"
+                                    :href="`/group/statistics?preview_player_id=${player.id}`"
+                                    :aria-label="`Consultar estadísticas de ${player.name}`"
+                                    class="inline-flex min-h-9 items-center underline decoration-1 underline-offset-4 hover:decoration-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+                                >
+                                    {{ player.name }}
+                                </Link>
+                                <template v-else>{{ player.name }}</template>
 
                                 <span
                                     v-if="player.is_me"
@@ -150,7 +144,7 @@ const maximum = computed(() =>
                                 <div
                                     class="statistics-premium-bar h-full rounded-full"
                                     :style="{
-                                        width: `${player[mode] / maximum * 100}%`
+                                        width: `${(player[mode] ?? 0) / maximum * 100}%`
                                     }"
                                 />
                             </div>
@@ -158,25 +152,23 @@ const maximum = computed(() =>
 
                         <div class="shrink-0 text-right">
                             <p class="premium-heading text-xl font-black tabular-nums">
-                                {{ player[mode] }}
+                                {{ player[mode] === null ? "—" : `${player[mode]}${mode === "win_rate" ? "%" : ""}` }}
                             </p>
 
                             <p class="premium-metadata text-xs">
-                                {{ mode === 'wins'
-                                    ? 'Victorias'
-                                    : 'Partidas' }}
+                                {{ metricLabel }}
                             </p>
                         </div>
                     </div>
 
                     <div
-                        v-if="mode === 'wins'"
+                        v-if="mode !== 'total_plays'"
                         class="premium-metadata mt-2 pl-1 text-xs leading-5"
                     >
                         <template v-if="player.win_rate !== null">
-                            {{ player.win_rate }} % de victorias
-                            · {{ player.known_results }}
-                            con ganador registrado
+                            {{ mode === 'wins' ? `${player.win_rate} % · ` : '' }}
+                            {{ player.wins }} {{ player.wins === 1 ? 'victoria' : 'victorias' }}
+                            en {{ player.known_results }} {{ player.known_results === 1 ? 'partida' : 'partidas' }} con ganador registrado
                         </template>
 
                         <template v-else>
@@ -190,9 +182,10 @@ const maximum = computed(() =>
                     >
                         <UsersRound class="size-3.5 shrink-0" />
 
-                        {{ player.team_wins }}
-                        de {{ player.known_team_results }}
-                        victorias cooperativas
+                        Cooperativas: {{ player.team_wins }}
+                        {{ player.team_wins === 1 ? 'victoria' : 'victorias' }}
+                        en {{ player.known_team_results }}
+                        {{ player.known_team_results === 1 ? 'partida' : 'partidas' }}
                     </p>
                 </li>
             </ol>
@@ -204,11 +197,13 @@ const maximum = computed(() =>
             <p class="premium-metadata mt-4 text-xs leading-5">
                 Las partidas sin ganador registrado no se
                 consideran derrotas. Los resultados cooperativos
-                se contabilizan por separado.
+                se contabilizan por separado. El porcentaje utiliza
+                solo partidas individuales con ganador registrado;
+                junto a él se muestra el número de partidas de referencia.
             </p>
         </section>
 
-        <section v-if="showCompanions !== false" class="premium-panel min-w-0 rounded-2xl p-4 sm:p-6">
+        <section v-if="showCompanions !== false" class="premium-panel min-w-0 rounded-2xl p-3 sm:p-6">
 
             <h2 class="premium-heading flex items-center gap-2 text-xl font-black">
                 <UsersRound class="size-5 shrink-0" aria-hidden="true" />
@@ -224,7 +219,7 @@ const maximum = computed(() =>
                 <li
                     v-for="companion in companions"
                     :key="companion.id"
-                    class="statistics-premium-row flex min-w-0 items-center gap-3 rounded-xl p-3"
+                    class="statistics-premium-row flex min-w-0 items-center gap-3 rounded-xl p-2.5 sm:p-3"
                 >
                     <span
                         class="premium-pill flex size-11 shrink-0 items-center justify-center rounded-xl"

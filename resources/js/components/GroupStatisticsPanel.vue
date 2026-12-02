@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue';
 import GroupPlayerRanking from '@/components/GroupPlayerRanking.vue';
 import GroupNavigation from '@/components/GroupNavigation.vue';
+import GroupCatalogCover from '@/components/GroupCatalogCover.vue';
 import { Link } from '@inertiajs/vue3';
 import {
     UsersRound, Dices, LibraryBig, Trophy, History,
@@ -11,6 +12,7 @@ import MeepleIcon from '@/components/icons/MeepleIcon.vue';
 import { playerNameColor, playerMeepleColor } from '@/lib/player-colors';
 import type { GroupStatistics, GroupView } from '@/types/group-statistics';
 import { groupHref } from '@/lib/group-view';
+import { rankGroupItems } from '@/lib/group-ranking';
 
 const props = defineProps<{
     statistics: GroupStatistics;
@@ -40,7 +42,15 @@ const counters = computed(() => [
         value: props.statistics.personal_wins,
         icon: Trophy,
     },
-].slice(0, ownerOverview.value ? 2 : 4));
+].slice(0, ownerOverview.value ? 2 : 4).concat(ownerOverview.value ? [{
+    label: 'Jugadores participantes',
+    value: props.statistics.ranking.length,
+    icon: UsersRound,
+}] : []));
+
+const rankedGames = computed(() =>
+    rankGroupItems(props.statistics.top_games, game => game.times_played)
+);
 
 const maximum = computed(() =>
     Math.max(
@@ -131,14 +141,14 @@ const formatDate = (date: string) =>
             </div>
         </div>
 
-        <div class="grid grid-cols-2 gap-3" :class="{ 'lg:grid-cols-4': !ownerOverview }">
+        <div class="grid gap-2 sm:gap-3" :class="ownerOverview ? 'grid-cols-3' : 'grid-cols-2 lg:grid-cols-4'">
             <article
                 v-for="counter in counters"
                 :key="counter.label"
-                class="premium-card statistics-premium-counter min-w-0 rounded-2xl p-3 sm:p-5"
+                class="premium-card statistics-premium-counter min-w-0 rounded-2xl p-2.5 sm:p-5"
             >
-                <div class="flex items-center justify-between gap-2">
-                    <p class="premium-heading text-2xl font-black tabular-nums sm:text-3xl">
+                <div class="flex flex-wrap items-center justify-between gap-x-1 gap-y-1 sm:gap-2">
+                    <p class="premium-heading min-w-0 wrap-anywhere text-xl font-black tabular-nums sm:text-3xl">
                         {{ counter.value }}
                     </p>
 
@@ -149,14 +159,22 @@ const formatDate = (date: string) =>
                     />
                 </div>
 
-                <p class="premium-metadata mt-2 text-sm font-semibold leading-snug">
+                <p class="premium-metadata mt-1 text-xs font-semibold leading-snug sm:text-sm">
                     {{ counter.label }}
                 </p>
             </article>
         </div>
 
-        <div class="grid min-w-0 gap-4 lg:grid-cols-2">
-            <section class="premium-panel min-w-0 rounded-2xl p-4 sm:p-6">
+        <GroupPlayerRanking
+            :ranking="statistics.ranking"
+            :companions="statistics.companions"
+            :show-companions="!ownerOverview"
+            :preview="isPreview"
+            :preview-players="groupView?.is_owner ? groupView.players : []"
+        />
+
+        <div class="grid min-w-0 gap-3 lg:grid-cols-2">
+            <section class="premium-panel min-w-0 rounded-2xl p-3 sm:p-6">
                 <h2 class="premium-heading flex items-center gap-2 text-xl font-black">
                     <Dices class="size-5 shrink-0" aria-hidden="true" />
                     Los más jugados
@@ -168,15 +186,15 @@ const formatDate = (date: string) =>
 
                 <ol v-if="statistics.top_games.length" class="mt-4 space-y-2">
                     <li
-                        v-for="(game, index) in statistics.top_games"
+                        v-for="game in rankedGames"
                         :key="game.id"
-                        class="statistics-premium-row flex min-w-0 items-center gap-3 rounded-xl p-2.5"
+                        class="statistics-premium-row flex min-w-0 items-center gap-2 rounded-xl p-2 sm:gap-3 sm:p-2.5"
                     >
                         <span class="premium-pill flex size-7 shrink-0 items-center justify-center rounded-lg text-sm font-black tabular-nums">
-                            {{ index + 1 }}
+                            {{ game.position }}
                         </span>
 
-                        <div class="flex h-14 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-zinc-100 dark:bg-zinc-800">
+                        <GroupCatalogCover :href="game.catalog_url" :name="game.name" class="flex h-12 w-10 shrink-0 sm:h-14 sm:w-12 items-center justify-center overflow-hidden rounded-lg bg-zinc-100 dark:bg-zinc-800">
                             <img
                                 v-if="game.image_url && !brokenImages.includes(game.image_url)"
                                 :src="game.image_url"
@@ -186,7 +204,7 @@ const formatDate = (date: string) =>
                                 @error="markBroken(game.image_url)"
                             />
                             <Dices v-else class="size-6" aria-hidden="true" />
-                        </div>
+                        </GroupCatalogCover>
 
                         <div class="min-w-0 flex-1">
                             <p class="wrap-anywhere text-sm font-bold">
@@ -222,7 +240,7 @@ const formatDate = (date: string) =>
                 </p>
             </section>
 
-            <section class="premium-panel min-w-0 rounded-2xl p-4 sm:p-6">
+            <section class="premium-panel min-w-0 rounded-2xl p-3 sm:p-6">
                 <h2 class="premium-heading flex items-center gap-2 text-xl font-black">
                     <History class="size-5 shrink-0" aria-hidden="true" />
                     {{ ownerOverview ? 'Últimas partidas del grupo' : isPreview ? `Últimas partidas de ${statistics.player_name}` : 'Mis últimas partidas' }}
@@ -236,9 +254,9 @@ const formatDate = (date: string) =>
                     <li
                         v-for="play in statistics.recent_plays"
                         :key="play.id"
-                        class="statistics-premium-row flex min-w-0 items-center gap-3 rounded-xl p-2.5"
+                        class="statistics-premium-row flex min-w-0 items-center gap-2 rounded-xl p-2 sm:gap-3 sm:p-2.5"
                     >
-                        <div class="flex h-14 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-zinc-100 dark:bg-zinc-800">
+                        <GroupCatalogCover :href="play.catalog_url" :name="play.game_name" class="flex h-12 w-10 shrink-0 sm:h-14 sm:w-12 items-center justify-center overflow-hidden rounded-lg bg-zinc-100 dark:bg-zinc-800">
                             <img
                                 v-if="play.image_url && !brokenImages.includes(play.image_url)"
                                 :src="play.image_url"
@@ -248,7 +266,7 @@ const formatDate = (date: string) =>
                                 @error="markBroken(play.image_url)"
                             />
                             <Dices v-else class="size-6" aria-hidden="true" />
-                        </div>
+                        </GroupCatalogCover>
 
                         <div class="min-w-0 flex-1">
                             <p class="wrap-anywhere text-sm font-bold">
@@ -283,13 +301,6 @@ const formatDate = (date: string) =>
             <History class="size-5" aria-hidden="true" />
             Ver historial completo del grupo
         </Link>
-
-        <GroupPlayerRanking
-            :ranking="statistics.ranking"
-            :companions="statistics.companions"
-            :show-companions="!ownerOverview"
-            :preview="isPreview"
-        />
 
         <p class="premium-metadata text-xs leading-5">
             Estas estadísticas se actualizan automáticamente a partir

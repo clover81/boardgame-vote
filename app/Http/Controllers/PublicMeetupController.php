@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Meetup;
+use App\Services\GroupStatisticsService;
 use App\Services\MeetupResponseService;
 use App\Support\MeetupPersonalLink;
 use Illuminate\Http\RedirectResponse;
@@ -35,10 +36,15 @@ class PublicMeetupController extends Controller
         abort(403, 'Utiliza tu enlace personal.');
     }
 
-    public function showForGuest(string $token, int $invitation, string $credential): Response
+    public function showForGuest(Request $request, string $token, int $invitation, string $credential): Response
     {
         [$meetup, $guest] = MeetupPersonalLink::find($token, $invitation, $credential);
         $params = ['token' => $token, 'invitation' => $invitation, 'credential' => $credential];
+        $user = $request->user();
+        $player = $user ? app(GroupStatisticsService::class)->authorizedPlayer($user) : null;
+        $canReturnToGroup = $player !== null
+            && $player->id === $guest->player_id
+            && $player->created_by === $meetup->created_by;
 
         return Inertia::render('meetups/public', [
             'meetup' => [
@@ -63,6 +69,7 @@ class PublicMeetupController extends Controller
             'calendarUrl' => $meetup->status !== 'cancelled'
                 ? route('meetups.public.guest.calendar', $params) : null,
             'personalLink' => MeetupPersonalLink::url($meetup, $guest),
+            'groupReturnUrl' => $canReturnToGroup ? route('group.activity', [], false) : null,
         ]);
     }
 

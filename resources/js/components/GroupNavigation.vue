@@ -63,31 +63,29 @@ const changeView = (event: Event) => {
             </span>
         </Link>
     </nav>
-    <section v-if="groupView?.is_owner" class="premium-panel mt-3 rounded-2xl p-3 sm:p-4">
-        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <section v-if="groupView?.is_owner" class="premium-panel mt-2 rounded-xl p-2.5 sm:p-4">
+        <div class="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
             <div class="min-w-0">
-                <p class="premium-heading text-sm font-bold">
-                    {{ groupView.preview_player_id ? `Vista previa · ${groupView.player_name}` : 'Vista del organizador' }}
-                </p>
-                <p class="premium-metadata mt-1 text-xs leading-5">
+                <label for="group-view-player" class="premium-heading text-xs font-bold sm:text-sm">
+                    {{ groupView.preview_player_id ? 'Vista previa · solo lectura' : 'Ver grupo como' }}
+                </label>
+                <p class="premium-metadata mt-1 hidden text-xs sm:block">
                     {{ groupView.preview_player_id
-                        ? 'Solo lectura. No cambias de cuenta ni concedes permisos.'
-                        : 'Consulta tu grupo completo o previsualiza la información de un jugador.' }}
+                        ? 'No cambias de cuenta ni concedes permisos.'
+                        : 'Selecciona un jugador para previsualizar su información.' }}
                 </p>
             </div>
-            <label class="flex min-w-0 flex-col gap-1 text-xs font-semibold sm:min-w-52">
-                Ver como
-                <select
-                    :value="groupView.preview_player_id ?? ''"
-                    class="premium-control min-h-11 w-full rounded-xl border px-3 text-sm"
-                    @change="changeView"
-                >
-                    <option value="">Organizador · grupo completo</option>
-                    <option v-for="player in groupView.players" :key="player.id" :value="player.id">
-                        {{ player.name }}
-                    </option>
-                </select>
-            </label>
+            <select
+                id="group-view-player"
+                :value="groupView.preview_player_id ?? ''"
+                class="premium-control min-h-11 w-full min-w-0 rounded-xl border px-3 text-sm sm:w-auto sm:max-w-[60%]"
+                @change="changeView"
+            >
+                <option value="">Organizador · grupo completo</option>
+                <option v-for="player in groupView.players" :key="player.id" :value="player.id">
+                    {{ player.name }}
+                </option>
+            </select>
         </div>
     </section>
 </template>

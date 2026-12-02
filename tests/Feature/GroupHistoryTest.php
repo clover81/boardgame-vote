@@ -166,3 +166,87 @@ test('el historial pagina sin perder el filtro', function () {
             ->where('filters.scope', 'mine')
         );
 });
+
+test('los filtros de fecha jugador y juego se combinan dentro del grupo', function () {
+    $past = Play::create([
+        'created_by' => $this->owner->id,
+        'game_id' => $this->game->id,
+        'played_at' => '2025-11-28',
+    ]);
+    $past->players()->attach($this->player->id);
+    $december = Play::create([
+        'created_by' => $this->owner->id,
+        'game_id' => $this->game->id,
+        'played_at' => '2026-12-01',
+    ]);
+    $december->players()->attach($this->player->id);
+    $this->actingAs($this->friend)
+        ->get('/group?year=2026&month=11&q=Castle&filter_player_id='.$this->player->id)
+        ->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->where('plays.total', 1)
+            ->where('plays.data.0.id', $this->play->id)
+            ->where('filters.year', 2026)
+            ->where('filters.month', 11)
+            ->where('filters.filter_player_id', $this->player->id)
+            ->where('filterOptions.years', [2026, 2025])
+        );
+    $this->get('/group?month=11&filter_player_id='.$this->player->id)
+        ->assertOk()->assertInertia(fn (Assert $page) => $page->where('plays.total', 2));
+});
+
+test('el filtro de jugador no permite acceder a jugadores ajenos ni revela jugadores sin historial', function () {
+    $foreign = Player::create([
+        'created_by' => $this->outsider->id, 'name' => 'Ajeno', 'is_active' => true,
+    ]);
+    $unused = Player::create([
+        'created_by' => $this->owner->id, 'name' => 'Sin partidas', 'is_active' => true,
+    ]);
+    $this->actingAs($this->friend)->get('/group')->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('filterOptions.players', 1)
+            ->where('filterOptions.players.0.id', $this->player->id));
+    foreach ([$foreign, $unused] as $player) {
+        $this->get('/group?filter_player_id='.$player->id)->assertNotFound();
+    }
+});
+
+test('los filtros se conservan al paginar y en la vista previa', function () {
+    for ($i = 0; $i < 21; $i++) {
+        $play = Play::create([
+            'created_by' => $this->owner->id,
+            'game_id' => $this->game->id,
+            'played_at' => '2026-11-29',
+        ]);
+        $play->players()->attach($this->player->id);
+    }
+    $url = '/group?scope=mine&year=2026&month=11&filter_player_id='.$this->player->id
+        .'&preview_player_id='.$this->player->id;
+    $response = $this->actingAs($this->owner)->get($url)->assertOk();
+    $response->assertInertia(fn (Assert $page) => $page
+        ->where('plays.total', 22)
+        ->where('plays.next_page_url', function ($url) {
+            parse_str(parse_url($url, PHP_URL_QUERY), $params);
+            return ($params['year'] ?? null) === '2026'
+                && ($params['month'] ?? null) === '11'
+                && ($params['filter_player_id'] ?? null) === (string) $this->player->id
+                && ($params['preview_player_id'] ?? null) === (string) $this->player->id
+                && ($params['scope'] ?? null) === 'mine';
+        }));
+    $this->get($url.'&page=2')->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('plays.current_page', 2)->has('plays.data', 2));
+});
+
+test('el historial valida los valores de fecha y jugador', function () {
+    $this->actingAs($this->friend)->getJson('/group?year=0&month=13&filter_player_id=-1')
+        ->assertUnprocessable()->assertJsonValidationErrors(['year', 'month', 'filter_player_id']);
+});
+
+// Un dato antiguo inconsistente no debe mezclar victorias cooperativas e individuales.
+test('el historial cooperativo no muestra trofeos individuales aunque exista un ganador antiguo', function () {
+    $this->play->update(['team_result' => 'won']);
+
+    $this->actingAs($this->friend)->get('/group')->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('plays.data.0.team_result', 'won')
+            ->where('plays.data.0.players.0.is_winner', false));
+});

@@ -9,6 +9,7 @@ import {
 } from '@lucide/vue';
 
 import GroupNavigation from '@/components/GroupNavigation.vue';
+import GroupCatalogCover from '@/components/GroupCatalogCover.vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 
 type Answer = 'yes' | 'no' | 'maybe' | null;
@@ -37,6 +38,7 @@ interface ClosedPoll {
     winner: {
         name: string;
         image_url: string | null;
+        catalog_url?: string | null;
         expansion: string | null;
     } | null;
 }
@@ -66,10 +68,20 @@ const formatter = new Intl.DateTimeFormat('es-ES', {
     timeZone: 'UTC',
 });
 
-const formatDate = (date: string | null) =>
-    date
-        ? formatter.format(new Date(date + 'T12:00:00Z'))
-        : '';
+const formatDate = (date: string | null, capitalize = true) => {
+    if (!date) return '';
+    const formatted = formatter.format(new Date(date + 'T12:00:00Z'));
+    return capitalize
+        ? formatted.replace(/^./u, letter => letter.toLocaleUpperCase('es-ES'))
+        : formatted;
+};
+
+const responseProgress = (meetup: UpcomingMeetup) => {
+    const total = meetup.invitations_count ?? 0;
+    return total > 0
+        ? Math.min(100, Math.max(0, Math.round((meetup.responded_count ?? 0) / total * 100)))
+        : 0;
+};
 
 const answerDetails = (answer: Answer) => {
     switch (answer) {
@@ -109,7 +121,7 @@ const answerDetails = (answer: Answer) => {
 
     <div class="clover-premium mx-auto box-border w-full min-w-0 max-w-7xl px-4 pt-4 pb-24 sm:px-6 sm:pt-6">
 
-        <header class="relative isolate overflow-hidden rounded-2xl p-5 text-white sm:p-7"
+        <header class="relative isolate overflow-hidden rounded-2xl p-4 text-white sm:p-7"
             style="background:var(--premium-start)" >
 
             <img
@@ -131,11 +143,11 @@ const answerDetails = (answer: Answer) => {
                 Nuestro grupo · Clover
             </p>
 
-            <h1 class="mt-2 text-3xl font-black tracking-tight sm:text-4xl">
+            <h1 class="mt-1.5 text-2xl font-black tracking-tight sm:text-4xl">
                 Próximas partidas
             </h1>
 
-            <p class="mt-2 text-sm leading-6">
+            <p class="mt-1.5 text-sm leading-5 sm:leading-6">
                 {{ ownerOverview ? 'Tus partidas organizadas y los juegos que hemos elegido.' : 'Las invitaciones y los juegos que hemos elegido.' }}
             </p>
         </header>
@@ -146,7 +158,7 @@ const answerDetails = (answer: Answer) => {
 
         <div class="mt-5 grid min-w-0 items-start gap-4 lg:grid-cols-2">
 
-            <section class="premium-panel min-w-0 rounded-2xl p-4 sm:p-6">
+            <section class="premium-panel min-w-0 rounded-2xl p-3 sm:p-6">
 
                 <h2 class="premium-heading flex items-center gap-2 text-xl font-black">
                     <CalendarHeart class="size-5 shrink-0" />
@@ -159,7 +171,7 @@ const answerDetails = (answer: Answer) => {
 
                 <div
                     v-if="upcoming.length"
-                    class="mt-4 space-y-3"
+                    class="mt-3 space-y-2.5 sm:mt-4 sm:space-y-3"
                 >
                     <article
                         v-for="meetup in upcoming"
@@ -181,7 +193,7 @@ const answerDetails = (answer: Answer) => {
                                     {{ meetup.name }}
                                 </h3>
 
-                                <p class="premium-metadata mt-1 text-xs capitalize">
+                                <p class="premium-metadata mt-1 text-xs">
                                     {{ formatDate(meetup.starts_on) }}
                                 </p>
 
@@ -193,19 +205,19 @@ const answerDetails = (answer: Answer) => {
                             </div>
                         </div>
 
-                        <div class="premium-divider mt-3 space-y-3 border-t pt-3">
+                        <div class="premium-divider mt-2 space-y-2 border-t pt-2 sm:mt-3 sm:pt-3">
 
                             <div
                                 v-for="activity in meetup.activities"
                                 :key="activity.label"
                                 class="flex flex-wrap items-center justify-between gap-2"
                             >
-                                <div class="min-w-0">
+                                <div class="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
                                     <p class="text-sm font-bold">
                                         {{ activity.label }}
                                     </p>
 
-                                    <p class="premium-metadata mt-1 flex items-center gap-1 text-xs">
+                                    <p class="premium-metadata flex shrink-0 items-center gap-1 text-xs">
                                         <Clock class="size-3.5 shrink-0" />
 
                                         {{ activity.time ?? 'Por concretar' }}
@@ -228,21 +240,33 @@ const answerDetails = (answer: Answer) => {
                             </div>
                         </div>
 
-                        <div v-if="ownerOverview" class="mt-4 flex flex-wrap items-center justify-between gap-2">
+                        <div v-if="ownerOverview" class="mt-3 space-y-2">
+                            <div class="premium-pill h-1.5 overflow-hidden rounded-full" role="progressbar" :aria-label="`Respuestas de ${meetup.name}`" :aria-valuenow="responseProgress(meetup)" aria-valuemin="0" aria-valuemax="100">
+                                <div class="h-full rounded-full" style="background:var(--premium-start)" :style="{ width: `${responseProgress(meetup)}%` }" />
+                            </div>
+                            <div class="flex flex-wrap items-center justify-between gap-2">
                             <span class="premium-metadata text-xs font-semibold">
                                 {{ meetup.responded_count }} de {{ meetup.invitations_count }} respuestas
                             </span>
                             <Link :href="`/meetups/${meetup.id}`" class="premium-outline inline-flex min-h-10 items-center rounded-xl px-3 text-xs font-bold">
                                 Ver organización
                             </Link>
+                            </div>
                         </div>
-                        <p
-                            v-else-if="meetup.accepts_responses && !groupView.is_owner"
-                            class="premium-metadata mt-4 text-xs leading-5"
+                        <a
+                            v-else-if="!groupView.is_owner"
+                            :href="`/group/activity/${meetup.id}/invitation`"
+                            :class="meetup.accepts_responses ? 'premium-primary' : 'premium-outline'"
+                            class="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-bold"
+                            referrerpolicy="no-referrer"
                         >
-                            Para confirmar o modificar tu asistencia,
-                            utiliza el enlace de invitación que te ha
-                            enviado el organizador.
+                            <CalendarHeart class="size-4 shrink-0" aria-hidden="true" />
+                            {{ meetup.accepts_responses
+                                ? (meetup.has_responded ? 'Modificar asistencia' : 'Confirmar asistencia')
+                                : 'Consultar invitación' }}
+                        </a>
+                        <p v-else class="premium-metadata mt-3 text-xs leading-5">
+                            Vista previa de solo lectura.
                         </p>
                     </article>
                 </div>
@@ -257,7 +281,7 @@ const answerDetails = (answer: Answer) => {
                 </div>
             </section>
 
-            <section class="premium-panel min-w-0 rounded-2xl p-4 sm:p-6">
+            <section class="premium-panel min-w-0 rounded-2xl p-3 sm:p-6">
 
                 <h2 class="premium-heading flex items-center gap-2 text-xl font-black">
                     <Vote class="size-5 shrink-0" />
@@ -270,7 +294,7 @@ const answerDetails = (answer: Answer) => {
 
                 <div
                     v-if="polls.length"
-                    class="mt-4 space-y-3"
+                    class="mt-3 space-y-2.5 sm:mt-4 sm:space-y-3"
                 >
                     <article
                         v-for="poll in polls"
@@ -285,14 +309,14 @@ const answerDetails = (answer: Answer) => {
                             v-if="poll.created_on"
                             class="premium-metadata mt-1 text-xs"
                         >
-                            Creada el {{ formatDate(poll.created_on) }}
+                            Creada el {{ formatDate(poll.created_on, false) }}
                         </p>
 
                         <div
                             v-if="poll.winner"
                             class="mt-3 flex min-w-0 items-center gap-3"
                         >
-                            <div class="flex h-20 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-zinc-100 dark:bg-zinc-800">
+                            <GroupCatalogCover :href="poll.winner.catalog_url" :name="poll.winner.name" class="flex h-20 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-zinc-100 dark:bg-zinc-800">
                                 <img
                                     v-if="poll.winner.image_url && !brokenImages.includes(poll.id)"
                                     :src="poll.winner.image_url"
@@ -307,7 +331,7 @@ const answerDetails = (answer: Answer) => {
                                     class="premium-heading size-7"
                                     aria-hidden="true"
                                 />
-                            </div>
+                            </GroupCatalogCover>
 
                             <div class="min-w-0 flex-1">
 

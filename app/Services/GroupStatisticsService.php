@@ -108,6 +108,7 @@ class GroupStatisticsService
             ->map(fn (Play $play) => [
                 'id' => $play->id,
                 'played_at' => $play->played_at->format('Y-m-d'),
+                'game_id' => $play->game_id,
                 'game_name' => $play->game->name,
                 'image_url' => $play->game->image_url,
                 'is_winner' => $player !== null && $play->team_result === null
@@ -115,6 +116,18 @@ class GroupStatisticsService
             ])
             ->values()
             ->all();
+
+        $links = app(GroupCatalogLinks::class)->forGames($ownerId, [
+            ...array_column($topGames, 'id'),
+            ...array_column($recent, 'game_id'),
+        ]);
+
+        $topGames = array_map(fn (array $game) => [
+            ...$game, 'catalog_url' => $links[$game['id']] ?? null,
+        ], $topGames);
+        $recent = array_map(fn (array $play) => [
+            ...$play, 'catalog_url' => $links[$play['game_id']] ?? null,
+        ], $recent);
 
         return [
             'player_name' => $player?->name ?? 'Organizador',

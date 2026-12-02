@@ -45,6 +45,7 @@ const props = defineProps<{
     responseUrl: string;
     calendarUrl: string | null;
     personalLink: string | null;
+    groupReturnUrl?: string | null;
 }>();
 
 const editing = ref(!props.hasResponded);
@@ -501,6 +502,15 @@ const copyPersonalLink = async () => {
                     Ya no se admiten nuevas respuestas.
                 </p>
             </section>
+
+            <a
+                v-if="groupReturnUrl"
+                :href="groupReturnUrl"
+                referrerpolicy="no-referrer"
+                class="vote-premium-outline mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-xl border px-4 py-2 text-sm font-bold"
+            >
+                Volver a Nuestro grupo
+            </a>
 
             <footer class="mt-6 text-center text-xs font-semibold text-zinc-500">
                 Clover · Buenos juegos, mejor compañía.

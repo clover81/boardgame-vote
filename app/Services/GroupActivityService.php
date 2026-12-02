@@ -163,7 +163,12 @@ class GroupActivityService
             )->all()
         );
 
-        return $polls->map(function (Poll $poll) use ($counts) {
+        $links = app(GroupCatalogLinks::class)->forGames(
+            $ownerId,
+            $polls->flatMap(fn (Poll $poll) => $poll->candidates->pluck('game_id'))->all()
+        );
+
+        return $polls->map(function (Poll $poll) use ($counts, $links) {
             $decision = PollDecision::resolve(
                 $poll,
                 $counts,
@@ -187,6 +192,7 @@ class GroupActivityService
                 'winner' => $winner && $winner->game ? [
                     'name' => $winner->game->name,
                     'image_url' => $winner->game->image_url,
+                    'catalog_url' => $links[$winner->game_id] ?? null,
                     'expansion' => $winner->expansion?->name,
                 ] : null,
             ];

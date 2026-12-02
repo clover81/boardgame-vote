@@ -177,3 +177,55 @@ test('un amigo con jugadores propios no conserva el acceso ajeno tras revocar el
         ->where('groupView.players.0.name', 'Jugador propio'));
     $this->get('/group/statistics?preview_player_id='.$this->player->id)->assertNotFound();
 });
+
+test('las fichas publicas se enlazan solo para juegos activos de colecciones publicas del grupo', function () {
+    $this->owner->forceFill(['catalog_share_token' => (string) \Illuminate\Support\Str::uuid()])->save();
+    $collection = \App\Models\GameCollection::forceCreate([
+        'created_by' => $this->owner->id, 'name' => 'Colección del grupo', 'is_public' => true,
+    ]);
+    $game = Game::where('name', 'The White Castle')->firstOrFail();
+    $game->update(['is_active' => true]);
+    $game->collections()->attach($collection->id);
+    $url = route('catalog.games.show', [$this->owner->catalog_share_token, $game->id], false);
+
+    $this->actingAs($this->friend)->get('/group')->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('plays.data.0.game.catalog_url', $url));
+    $this->get('/group/statistics')->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('groupStatistics.top_games.0.catalog_url', $url)
+        ->where('groupStatistics.recent_plays.0.catalog_url', $url));
+    $poll = Poll::query()->where('created_by', $this->owner->id)
+        ->where('name', 'Votación Miki')->firstOrFail();
+    $candidate = $poll->candidates()->create(['game_id' => $game->id]);
+    $poll->participants()->firstOrFail()->votes()->create([
+        'poll_id' => $poll->id, 'poll_candidate_id' => $candidate->id, 'position' => 1,
+    ]);
+    $this->get('/group/activity')->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('polls.0.winner.catalog_url', $url));
+    $this->get($url)->assertOk();
+    $this->actingAs($this->owner)->get('/group')->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('plays.data.0.game.catalog_url', $url));
+
+    $collection->forceFill(['is_public' => false])->save();
+    $this->actingAs($this->friend)->get('/group')->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('plays.data.0.game.catalog_url', null));
+    $this->get($url)->assertNotFound();
+});
+
+test('los enlaces del catalogo respetan propietario estado y token', function () {
+    $game = Game::where('name', 'The White Castle')->firstOrFail();
+    $game->update(['is_active' => true]);
+    $collection = \App\Models\GameCollection::forceCreate([
+        'created_by' => $this->outsider->id, 'name' => 'Colección ajena', 'is_public' => true,
+    ]);
+    $game->collections()->attach($collection->id);
+    $this->owner->forceFill(['catalog_share_token' => (string) \Illuminate\Support\Str::uuid()])->save();
+    $links = app(\App\Services\GroupCatalogLinks::class);
+    expect($links->forGames($this->owner->id, [$game->id]))->toBe([]);
+    $collection->update(['created_by' => $this->owner->id]);
+    expect($links->forGames($this->owner->id, [$game->id]))->toHaveKey($game->id);
+    $game->update(['is_active' => false]);
+    expect($links->forGames($this->owner->id, [$game->id]))->toBe([]);
+    $game->update(['is_active' => true]);
+    $this->owner->forceFill(['catalog_share_token' => null])->save();
+    expect($links->forGames($this->owner->id, [$game->id]))->toBe([]);
+});
