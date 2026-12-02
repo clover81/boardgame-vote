@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import { CalendarPlus, UsersRound, Utensils } from '@lucide/vue';
 import AppLayout from '@/layouts/AppLayout.vue';
@@ -31,6 +31,24 @@ const statuses: Record<string, string> = {
 
 type MeetupFilter = 'all' | 'upcoming' | 'history';
 const filter = ref<MeetupFilter>('all');
+const filterKey = `meetups-filter:${page.props.auth.user?.id}`;
+
+onMounted(() => {
+    try {
+        const saved = sessionStorage.getItem(filterKey);
+        if (saved === 'upcoming' || saved === 'history') filter.value = saved;
+    } catch {
+        // La lista sigue disponible con el filtro inicial.
+    }
+});
+
+watch(filter, value => {
+    try {
+        sessionStorage.setItem(filterKey, value);
+    } catch {
+        // Se puede cambiar el filtro aunque no se pueda guardar.
+    }
+});
 
 // Las canceladas permanecen en el historial, aunque su fecha sea futura.
 const isUpcoming = (meetup: Meetup) =>
@@ -91,7 +109,7 @@ const progress = (meetup: Meetup) =>
                     class="premium-primary inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-5 py-3 font-bold sm:w-auto"
                 >
                     <CalendarPlus class="size-5 shrink-0" aria-hidden="true" />
-                    Nueva partida
+                    Organizar partida
                 </Link>
             </div>
 
@@ -187,7 +205,7 @@ const progress = (meetup: Meetup) =>
         </div>
 
         <ScrollToTopProgress
-            :position-context="`meetups:${page.props.auth.user?.id}`"
+            :position-context="`${filterKey}:${filter}`"
             compact-on-mobile
         />
     </AppLayout>

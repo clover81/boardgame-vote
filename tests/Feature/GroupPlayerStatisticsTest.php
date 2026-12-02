@@ -172,11 +172,8 @@ test('el ranking no incluye participantes ni partidas de otras cuentas', functio
 
 test('un usuario sin autorizacion no recibe el ranking', function () {
     $this->actingAs($this->outsider)
-        ->get('/statistics')
-        ->assertOk()
-        ->assertInertia(fn (Assert $page) => $page
-            ->where('groupStatistics', null)
-        );
+        ->get('/group/statistics')
+        ->assertForbidden();
 });
 
 test('el amigo autorizado recibe los colores y su identidad en el ranking', function () {
@@ -185,7 +182,7 @@ test('el amigo autorizado recibe los colores y su identidad en el ranking', func
     ]);
 
     $this->actingAs($this->friend)
-        ->get('/statistics')
+        ->get('/group/statistics')
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->where('groupStatistics.ranking.0.name', 'Miki')

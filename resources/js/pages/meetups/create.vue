@@ -86,7 +86,7 @@ const title = computed(() =>
         ? 'Editar partida'
         : props.duplicating
             ? 'Duplicar partida'
-            : 'Nueva partida'
+            : 'Organizar partida'
 );
 
 const backUrl = computed(() =>

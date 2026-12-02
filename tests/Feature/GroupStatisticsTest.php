@@ -52,6 +52,13 @@ test('un amigo autorizado puede consultar estadisticas compartidas', function ()
         ->get('/statistics')
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
+            ->where('can_access_group', true)
+            ->missing('groupStatistics')
+        );
+
+    $this->get('/group/statistics')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
             ->where('groupStatistics.player_name', 'Miki')
             ->where('groupStatistics.total_plays', 1)
             ->where('groupStatistics.unique_games', 1)
@@ -68,8 +75,10 @@ test('una cuenta no vinculada no recibe estadisticas ajenas', function () {
         ->get('/statistics')
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->where('groupStatistics', null)
+            ->where('can_access_group', false)
+            ->missing('groupStatistics')
         );
+    $this->get('/group/statistics')->assertForbidden();
 });
 
 test('vincular el meeple no concede acceso automaticamente', function () {
@@ -80,8 +89,10 @@ test('vincular el meeple no concede acceso automaticamente', function () {
     $this->actingAs($this->friend)
         ->get('/statistics')
         ->assertInertia(fn (Assert $page) => $page
-            ->where('groupStatistics', null)
+            ->where('can_access_group', false)
+            ->missing('groupStatistics')
         );
+    $this->get('/group/statistics')->assertForbidden();
 });
 
 test('desvincular el jugador revoca el acceso', function () {
@@ -185,8 +196,10 @@ test('una cuenta no verificada no puede consultar el grupo', function () {
     $this->actingAs($this->friend)
         ->get('/statistics')
         ->assertInertia(fn (Assert $page) => $page
-            ->where('groupStatistics', null)
+            ->where('can_access_group', false)
+            ->missing('groupStatistics')
         );
+    $this->get('/group/statistics')->assertForbidden();
 });
 
 test('los permisos de un jugador distinto no conceden acceso', function () {
@@ -218,7 +231,7 @@ test('una vinculacion ambigua no concede acceso a las estadisticas', function ()
         ->get('/statistics')
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->where('groupStatistics', null)
+            ->missing('groupStatistics')
             ->where('can_access_group', false)
         );
 

@@ -89,7 +89,7 @@ test('el organizador sin vinculo ni verificacion consulta solo su propio grupo',
         ->missing('upcoming.0.comment')
         ->has('polls', 2));
     $this->get('/statistics')->assertOk()->assertInertia(fn (Assert $page) => $page
-        ->component('statistics/index')->where('groupStatistics', null));
+        ->component('statistics/index')->missing('groupStatistics'));
 });
 
 test('las partidas canceladas ya no aparecen en la agenda del grupo', function () {
