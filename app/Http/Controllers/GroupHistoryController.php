@@ -7,6 +7,7 @@ use App\Models\Player;
 use App\Services\GroupAccessService;
 use App\Services\GroupCatalogLinks;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -99,6 +100,11 @@ class GroupHistoryController extends Controller
             });
         }
 
+        $perPage = 20;
+        $total = (clone $query)->count();
+        $lastPage = max(1, (int) ceil($total / $perPage));
+        $currentPage = min(LengthAwarePaginator::resolveCurrentPage(), $lastPage);
+
         $plays = $query
             ->with([
                 'game:id,name,image_url',
@@ -115,13 +121,13 @@ class GroupHistoryController extends Controller
             ])
             ->orderByDesc('played_at')
             ->orderByDesc('id')
-            ->paginate(20, [
+            ->paginate($perPage, [
                 'id',
                 'game_id',
                 'expansion_id',
                 'played_at',
                 'team_result',
-            ])
+            ], page: $currentPage, total: $total)
             ->appends([
                 'scope' => $scope,
                 'q' => $search,

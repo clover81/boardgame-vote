@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, nextTick, ref } from 'vue';
 import { Head, useForm, usePage } from '@inertiajs/vue3';
 import {
     CalendarHeart, Sun, Moon, Utensils,
@@ -47,6 +47,8 @@ const props = defineProps<{
 }>();
 
 const editing = ref(!props.hasResponded);
+const editResponseButton = ref<HTMLButtonElement | null>(null);
+const questionsHeading = ref<HTMLHeadingElement | null>(null);
 const showPersonalLink = ref(false);
 const copyMessage = ref('');
 const networkError = ref('');
@@ -163,12 +165,20 @@ const submit = () => {
     });
 };
 
-const cancelEditing = () => {
+const startEditing = async () => {
+    editing.value = true;
+    await nextTick();
+    questionsHeading.value?.focus();
+};
+
+const cancelEditing = async () => {
     if (form.processing) return;
     form.reset();
     form.clearErrors();
     networkError.value = '';
     editing.value = false;
+    await nextTick();
+    editResponseButton.value?.focus();
 };
 
 const copyPersonalLink = async () => {
@@ -308,9 +318,10 @@ const copyPersonalLink = async () => {
 
                 <button
                     v-if="meetup.accepting_responses"
+                    ref="editResponseButton"
                     type="button"
                     class="vote-premium-primary mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#5200FF] px-4 py-3 font-bold text-white"
-                    @click="editing = true"
+                    @click="startEditing"
                 >
                     <Pencil class="size-4" aria-hidden="true" />
                     Modificar mi respuesta
@@ -331,7 +342,7 @@ const copyPersonalLink = async () => {
                 @submit.prevent="submit"
             >
                 <section aria-labelledby="meetup-questions">
-                    <h2 id="meetup-questions" class="text-xl font-black">{{ hasResponded ? 'Modifica tu asistencia' : '¿Te apuntas?' }}</h2>
+                    <h2 id="meetup-questions" ref="questionsHeading" tabindex="-1" class="text-xl font-black">{{ hasResponded ? 'Modifica tu asistencia' : '¿Te apuntas?' }}</h2>
                     <p class="mt-1 text-sm text-zinc-600">
                         Cuéntanos a qué partes del plan puedes venir.
                     </p>

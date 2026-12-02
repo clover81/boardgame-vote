@@ -103,9 +103,9 @@ const formatDate = (date: string) =>
                     Nuestro grupo · Clover
                 </p>
 
-                <h2 class="mt-2 text-2xl font-black tracking-tight sm:text-3xl">
+                <component :is="groupView ? 'h1' : 'h2'" class="mt-2 text-2xl font-black tracking-tight sm:text-3xl">
                     Estadísticas del grupo
-                </h2>
+                </component>
 
                 <p class="mt-2 text-sm leading-6 text-white">
                     Todas nuestras partidas, en un mismo lugar.

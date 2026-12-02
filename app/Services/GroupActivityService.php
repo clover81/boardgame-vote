@@ -41,6 +41,7 @@ class GroupActivityService
                 'dinner_time',
             ])
             ->where('created_by', $ownerId)
+            ->where('status', '<>', 'cancelled')
             ->when($player !== null, fn ($query) =>
                 $query->whereIn('status', ['open', 'closed'])
             )

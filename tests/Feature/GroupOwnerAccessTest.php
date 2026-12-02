@@ -92,6 +92,21 @@ test('el organizador sin vinculo ni verificacion consulta solo su propio grupo',
         ->component('statistics/index')->where('groupStatistics', null));
 });
 
+test('las partidas canceladas ya no aparecen en la agenda del grupo', function () {
+    $meetup = Meetup::query()->where('name', 'Invitación Miki')->sole();
+    $meetup->update(['status' => 'cancelled']);
+
+    $this->actingAs($this->owner)
+        ->get('/group/activity')->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('upcoming', 2)
+            ->where('upcoming.0.name', 'Invitación Miguel'));
+    $this->get(route('meetups.index'))->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('meetups.2.name', 'Invitación Miki')
+            ->where('meetups.2.status', 'cancelled'));
+});
+
 test('la vista previa conserva la identidad del organizador y muestra solo la actividad del jugador', function () {
     $query = '?preview_player_id='.$this->player->id;
     $this->actingAs($this->owner)->get('/group'.$query.'&scope=mine')->assertOk()

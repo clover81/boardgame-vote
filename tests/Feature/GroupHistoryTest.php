@@ -93,6 +93,38 @@ test('el filtro personal solo muestra partidas propias del grupo', function () {
         );
 });
 
+test('el historial acota la página al último resultado de la búsqueda', function () {
+    foreach (range(1, 21) as $day) {
+        Play::create([
+            'created_by' => $this->owner->id,
+            'game_id' => $this->game->id,
+            'played_at' => sprintf('2026-10-%02d', $day),
+        ]);
+    }
+
+    $this->actingAs($this->friend)
+        ->get('/group?q=Castle&page=999')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('filters.q', 'Castle')
+            ->where('plays.current_page', 2)
+            ->where('plays.last_page', 2)
+            ->where('plays.total', 22)
+            ->where('plays.data.0.played_at', '2026-10-02')
+            ->where('plays.data.1.played_at', '2026-10-01')
+            ->has('plays.data', 2)
+            ->where('plays.next_page_url', null)
+        );
+
+    $this->get('/group?q=Inexistente&page=999')->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('plays.current_page', 1)
+            ->where('plays.last_page', 1)
+            ->where('plays.total', 0)
+            ->where('plays.data', [])
+        );
+});
+
 test('la busqueda solo devuelve juegos del grupo autorizado', function () {
     $this->actingAs($this->friend)
         ->get('/group?q=Castle')
