@@ -189,6 +189,10 @@ interface Poll {
     planned_second_game: boolean;
     can_add_second_game: boolean;
     meetup_id: number | null;
+    meetup_attendance: {
+        confirmed_not_in_poll: string[];
+        poll_not_confirmed: string[];
+    } | null;
     linked_poll: {
         id: number;
         name: string;
@@ -1025,6 +1029,32 @@ const modeLabel = (
                 <div
                     class="min-w-0"
                 >
+                    <details
+                        v-if="poll.meetup_id && poll.meetup_attendance && (poll.meetup_attendance.confirmed_not_in_poll.length || poll.meetup_attendance.poll_not_confirmed.length)"
+                        class="mb-3 rounded-xl border border-amber-200 bg-amber-50 px-3 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200"
+                    >
+                        <summary class="min-h-11 cursor-pointer py-3 font-semibold">
+                            Revisar diferencias de asistencia
+                        </summary>
+                        <div class="space-y-2 pb-3 leading-5">
+                            <p v-if="poll.meetup_attendance.confirmed_not_in_poll.length" class="wrap-anywhere">
+                                <strong>Confirmados fuera de la votación:</strong>
+                                {{ poll.meetup_attendance.confirmed_not_in_poll.join(', ') }}.
+                            </p>
+                            <p v-if="poll.meetup_attendance.poll_not_confirmed.length" class="wrap-anywhere">
+                                <strong>En la votación sin confirmación disponible:</strong>
+                                {{ poll.meetup_attendance.poll_not_confirmed.join(', ') }}.
+                            </p>
+                            <p>La votación conserva los participantes que seleccionaste.</p>
+                            <Link
+                                :href="`/meetups/${poll.meetup_id}#asistencia`"
+                                class="inline-flex min-h-11 items-center font-semibold underline underline-offset-2"
+                            >
+                                Ir a asistencia
+                            </Link>
+                        </div>
+                    </details>
+
                     <!-- BORRADOR -->
 
                     <div

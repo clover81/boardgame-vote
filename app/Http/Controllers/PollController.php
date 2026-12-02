@@ -8,6 +8,8 @@ use App\Models\GameCollection;
 use App\Models\Player;
 use App\Models\Poll;
 use App\Models\Meetup;
+use App\Models\MeetupInvitation;
+use App\Support\MeetupPollAttendance;
 use App\Support\PollReturn;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
@@ -1215,6 +1217,21 @@ class PollController extends Controller
             'plays.players',
         ]);
 
+        $meetupAttendance = null;
+
+        if ($poll->meetup_id !== null && in_array($poll->status, ['draft', 'open'], true)) {
+            $availableInvitations = MeetupInvitation::query()
+                ->where('meetup_id', $poll->meetup_id)
+                ->whereHas('meetup', fn ($query) => $query->where('created_by', $poll->created_by))
+                ->whereHas('player', fn ($query) => $query
+                    ->where('created_by', $poll->created_by)
+                    ->where('is_active', true))
+                ->orderBy('display_name')
+                ->get(['player_id', 'display_name', 'first_game', 'second_game', 'responded_at']);
+
+            $meetupAttendance = MeetupPollAttendance::differences($poll, $availableInvitations);
+        }
+
         /*
     |--------------------------------------------------------------------------
     | Participantes que ya han votado completamente
@@ -1465,6 +1482,7 @@ class PollController extends Controller
                         : null,
 
                     'meetup_id' => $poll->meetup_id,
+                    'meetup_attendance' => $meetupAttendance,
 
                     'can_add_second_game' =>
                         $poll->meetup_id === null

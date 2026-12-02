@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { Sun, Moon, Utensils, Clock, MessageSquare, Copy, Share2, LockKeyholeOpen, Pencil, CopyPlus, Dices, CalendarPlus } from '@lucide/vue';
 import AppLayout from '@/layouts/AppLayout.vue';
@@ -103,6 +103,14 @@ const closeConfirmation = ref(false);
 const cancelConfirmation = ref(false);
 const refreshing = ref(false);
 const refreshError = ref('');
+const attendanceHeading = ref<HTMLHeadingElement | null>(null);
+
+onMounted(() => {
+    if (window.location.hash === '#asistencia') {
+        attendanceHeading.value?.focus({ preventScroll: true });
+    }
+});
+
 
 const refreshAttendance = () => {
     if (refreshing.value) return;
@@ -503,9 +511,11 @@ const confirmedGuests = (activity: Activity) =>
                 </p>
             </section>
 
-            <section class="premium-panel mt-5 rounded-2xl p-4 sm:p-6">
+            <section class="premium-panel mt-5 rounded-2xl p-4 sm:p-6" aria-labelledby="asistencia">
                 <div class="flex flex-wrap items-center justify-between gap-2">
-                    <h2 class="premium-heading text-lg font-black">Asistencia</h2>
+                    <h2 id="asistencia" ref="attendanceHeading" tabindex="-1" class="premium-heading scroll-mt-20 text-lg font-black">
+                        Asistencia
+                    </h2>
 
                     <button
                         type="button"

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Meetup;
 use App\Support\MeetupPersonalLink;
+use App\Support\MeetupPollAttendance;
 use App\Models\Player;
 use App\Models\Poll;
 use App\Notifications\MeetupResponseReceived;
@@ -157,6 +158,10 @@ class MeetupController extends Controller
             ->map(fn ($id) => (int) $id)
             ->all();
 
+        $availableInvitations = $invitations->filter(fn ($guest) =>
+            in_array($guest->player_id, $availablePlayerIds, true)
+        );
+
         $recovery = $request->session()->get('meetup_recovery');
 
         if (
@@ -207,31 +212,11 @@ class MeetupController extends Controller
                 ->orderBy('meetup_slot')
                 ->with('participants:id,poll_id,player_id,display_name')
                 ->get(['id', 'name', 'status', 'meetup_slot'])
-                ->map(function (Poll $poll) use ($invitations, $availablePlayerIds) {
-                    $activity = (int) $poll->meetup_slot === 2
-                        ? 'second_game' : 'first_game';
-
-                    $confirmed = $invitations->filter(fn ($guest) =>
-                        $guest->hasResponded()
-                        && $guest->{$activity} === 'yes'
-                        && in_array($guest->player_id, $availablePlayerIds, true)
-                    );
-                    $confirmedIds = $confirmed->pluck('player_id')->all();
-                    $participantIds = $poll->participants->pluck('player_id')
-                        ->filter()->map(fn ($id) => (int) $id)->all();
-
-                    return [
-                        ...$poll->only(['id', 'name', 'status', 'meetup_slot']),
-                        'participants_count' => $poll->participants->count(),
-                        'confirmed_not_in_poll' => $confirmed
-                            ->reject(fn ($guest) => in_array($guest->player_id, $participantIds, true))
-                            ->pluck('display_name')->values()->all(),
-                        'poll_not_confirmed' => $poll->participants
-                            ->reject(fn ($participant) => $participant->player_id !== null
-                                && in_array((int) $participant->player_id, $confirmedIds, true))
-                            ->pluck('display_name')->values()->all(),
-                    ];
-                }),
+                ->map(fn (Poll $poll) => [
+                    ...$poll->only(['id', 'name', 'status', 'meetup_slot']),
+                    'participants_count' => $poll->participants->count(),
+                    ...MeetupPollAttendance::differences($poll, $availableInvitations),
+                ]),
 
             'invitations' => $invitations->map(
                 fn ($invitation) => [...$invitation->only([

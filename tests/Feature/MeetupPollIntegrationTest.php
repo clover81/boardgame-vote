@@ -329,7 +329,11 @@ test('una votacion normal no necesita pertenecer a una partida', function () {
         ->post(route('polls.store'), $payload)
         ->assertSessionHasNoErrors();
 
-    expect(Poll::sole()->meetup_id)->toBeNull();
+    $poll = Poll::sole();
+    expect($poll->meetup_id)->toBeNull();
+
+    $this->get(route('polls.show', $poll))
+        ->assertInertia(fn (Assert $page) => $page->where('poll.meetup_attendance', null));
 });
 
 test('la ficha muestra diferencias actuales sin modificar una votacion preparada', function () {
@@ -364,6 +368,20 @@ test('la ficha muestra diferencias actuales sin modificar una votacion preparada
     expect($poll->participants()->pluck('player_id')->all())
         ->toEqualCanonicalizing([$this->players[0]->id, $this->players[1]->id]);
     expect($poll->fresh()->status)->toBe('draft');
+
+    foreach (['draft', 'open'] as $status) {
+        $poll->update(['status' => $status]);
+
+        $this->get(route('polls.show', $poll))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('poll.meetup_attendance.confirmed_not_in_poll', ['Dani'])
+                ->where('poll.meetup_attendance.poll_not_confirmed', ['Miki'])
+            );
+    }
+
+    $poll->update(['status' => 'closed']);
+    $this->get(route('polls.show', $poll))
+        ->assertInertia(fn (Assert $page) => $page->where('poll.meetup_attendance', null));
 });
 
 test('las diferencias respetan el turno y la disponibilidad de los jugadores', function () {
@@ -391,5 +409,12 @@ test('las diferencias respetan el turno y la disponibilidad de los jugadores', f
             ->where('meetupPolls.1.confirmed_not_in_poll', [])
             ->where('meetupPolls.1.poll_not_confirmed', ['Dani'])
             ->where('meetupPolls.1.participants_count', 2)
+        );
+
+    $second = Poll::where('meetup_slot', 2)->sole();
+    $this->get(route('polls.show', $second))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('poll.meetup_attendance.confirmed_not_in_poll', [])
+            ->where('poll.meetup_attendance.poll_not_confirmed', ['Dani'])
         );
 });
