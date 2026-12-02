@@ -181,7 +181,10 @@ test('una partida cerrada puede reabrirse si sigue dentro del plazo', function (
     $this->meetup->update(['status' => 'closed']);
 
     $this->actingAs($this->owner)
-        ->patch(route('meetups.open', $this->meetup))
+        ->get(route('meetups.show', $this->meetup))
+        ->assertInertia(fn (Assert $page) => $page->where('meetup.opening_issue', null));
+
+    $this->patch(route('meetups.open', $this->meetup))
         ->assertSessionHasNoErrors();
 
     expect($this->meetup->fresh()->status)->toBe('open');
@@ -218,18 +221,31 @@ test('el organizador y el invitado ven que las confirmaciones dejan de admitirse
         );
 });
 
-test('no se puede reabrir una partida cuyo plazo ha terminado', function () {
-    $this->meetup->update([
-        'status' => 'closed',
-        'response_deadline_at' => now()->subMinute(),
-    ]);
+test('el panel anticipa por qué no se pueden abrir las confirmaciones', function (string $status, string $issue) {
+    $this->meetup->update(['status' => $status]);
+
+    if ($issue === 'past') {
+        $this->meetup->update(['starts_on' => now($this->meetup->timezone)->subDay()->toDateString()]);
+    } elseif ($issue === 'expired') {
+        $this->meetup->update(['response_deadline_at' => now()->subMinute()]);
+    } else {
+        $this->guest->delete();
+    }
 
     $this->actingAs($this->owner)
-        ->patch(route('meetups.open', $this->meetup))
+        ->get(route('meetups.show', $this->meetup))
+        ->assertInertia(fn (Assert $page) => $page->where('meetup.opening_issue', $issue));
+
+    $this->patch(route('meetups.open', $this->meetup))
         ->assertSessionHasErrors('status');
 
-    expect($this->meetup->fresh()->status)->toBe('closed');
-});
+    expect($this->meetup->fresh()->status)->toBe($status);
+})->with([
+    ['closed', 'past'],
+    ['closed', 'expired'],
+    ['draft', 'expired'],
+    ['draft', 'no_guests'],
+]);
 
 test('cancelar conserva la asistencia pero impide nuevas modificaciones', function () {
     $this->actingAs($this->owner)

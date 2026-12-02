@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, Link, useForm } from '@inertiajs/vue3';
-import { computed, ref, watch } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { CalendarHeart, Sun, Moon, Utensils, UsersRound } from '@lucide/vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import MeetupHero from '@/components/MeetupHero.vue';
@@ -41,6 +41,20 @@ const props = defineProps<{
     protectedPlayerIds?: number[];
     hasResponses?: boolean;
 }>();
+
+const guestsHeading = ref<HTMLHeadingElement | null>(null);
+const confirmationsHeading = ref<HTMLHeadingElement | null>(null);
+
+onMounted(() => {
+    if (!props.editingId) return;
+
+    const fragment = window.location.hash;
+    if (fragment === '#invitados') {
+        guestsHeading.value?.focus({ preventScroll: true });
+    } else if (fragment === '#confirmaciones') {
+        confirmationsHeading.value?.focus({ preventScroll: true });
+    }
+});
 
 const form = useForm({
     name: 'Partida de juegos',
@@ -355,8 +369,8 @@ const selectedDateLabel = computed(() =>
                     </p>
                 </section>
 
-                <section class="premium-panel rounded-2xl p-3 sm:p-6">
-                    <h2 class="premium-heading flex items-center gap-2 text-lg font-black">
+                <section class="premium-panel rounded-2xl p-3 sm:p-6" aria-labelledby="invitados">
+                    <h2 id="invitados" ref="guestsHeading" tabindex="-1" class="premium-heading flex scroll-mt-20 items-center gap-2 text-lg font-black">
                         <UsersRound class="size-5" aria-hidden="true" />
                         ¿A quién invitamos?
                     </h2>
@@ -424,8 +438,8 @@ const selectedDateLabel = computed(() =>
                     </Link>
                 </section>
 
-                <section class="premium-panel space-y-3 rounded-2xl p-3 sm:p-6">
-                    <h2 class="premium-heading text-lg font-black">
+                <section class="premium-panel space-y-3 rounded-2xl p-3 sm:p-6" aria-labelledby="confirmaciones">
+                    <h2 id="confirmaciones" ref="confirmationsHeading" tabindex="-1" class="premium-heading scroll-mt-20 text-lg font-black">
                         Confirmaciones
                     </h2>
 

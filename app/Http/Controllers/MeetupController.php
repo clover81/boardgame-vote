@@ -204,6 +204,9 @@ class MeetupController extends Controller
                 'notify_by_email' => $meetup->notify_by_email,
                 'mail_notifications_available' => MeetupResponseReceived::enabled(),
                 'accepting_responses' => $meetup->acceptsResponses(),
+                'opening_issue' => in_array($meetup->status, ['draft', 'closed'], true)
+                    ? $meetup->openingIssue($invitations->isNotEmpty())
+                    : null,
                 'can_edit' => $canEdit,
                 'google_calendar_url' => $canEdit ? MeetupCalendar::googleUrl($meetup) : null,
                 'response_deadline' => $meetup->response_deadline_at

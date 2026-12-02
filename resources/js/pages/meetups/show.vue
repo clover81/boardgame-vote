@@ -44,6 +44,7 @@ const props = defineProps<{
         mail_notifications_available: boolean;
         response_deadline: string | null;
         accepting_responses: boolean;
+        opening_issue: 'past' | 'expired' | 'no_guests' | null;
         can_edit: boolean;
         google_calendar_url: string | null;
     };
@@ -381,10 +382,11 @@ const confirmedGuests = (activity: Activity) =>
                 <h2 class="premium-heading text-lg font-black">Invitaciones personales</h2>
 
                 <template v-if="meetup.status === 'draft'">
-                    <p class="premium-metadata mt-2 text-sm">
+                    <p v-if="!meetup.opening_issue" class="premium-metadata mt-2 text-sm">
                         Abre la partida cuando estés listo para recibir confirmaciones.
                     </p>
                     <button
+                        v-if="!meetup.opening_issue"
                         type="button"
                         :disabled="statusForm.processing"
                         class="premium-primary mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl px-4 py-3 font-bold disabled:opacity-50"
@@ -410,7 +412,7 @@ const confirmedGuests = (activity: Activity) =>
                         Cada enlace permite responder únicamente por su destinatario.
                     </p>
                     <p v-if="displayStatus === 'expired' && meetup.can_edit" class="premium-metadata mt-2 text-sm leading-6">
-                        <Link :href="`/meetups/${meetup.id}/edit`" class="font-bold underline underline-offset-2">
+                        <Link :href="`/meetups/${meetup.id}/edit#confirmaciones`" class="font-bold underline underline-offset-2">
                             Ampliar el plazo
                         </Link>
                         para volver a recibir confirmaciones con los mismos enlaces.
@@ -455,7 +457,7 @@ const confirmedGuests = (activity: Activity) =>
 
 
                 <button
-                    v-if="meetup.status === 'closed'"
+                    v-if="meetup.status === 'closed' && !meetup.opening_issue"
                     type="button"
                     :disabled="statusForm.processing"
                     class="premium-primary mt-3 min-h-11 w-full rounded-xl px-3 font-bold disabled:opacity-50"
@@ -463,6 +465,23 @@ const confirmedGuests = (activity: Activity) =>
                 >
                     Reabrir confirmaciones
                 </button>
+
+                <p v-if="meetup.opening_issue === 'past'" class="premium-metadata mt-3 text-sm">
+                    Ya ha pasado la fecha de esta partida.
+                </p>
+                <p v-else-if="meetup.opening_issue === 'expired' && meetup.can_edit" class="premium-metadata mt-3 text-sm">
+                    El plazo ha vencido.
+                    <Link :href="`/meetups/${meetup.id}/edit#confirmaciones`" class="font-bold underline underline-offset-2">
+                        Ampliar el plazo
+                    </Link>
+                    antes de abrir las confirmaciones.
+                </p>
+                <p v-else-if="meetup.opening_issue === 'no_guests' && meetup.can_edit" class="premium-metadata mt-3 text-sm">
+                    <Link :href="`/meetups/${meetup.id}/edit#invitados`" class="font-bold underline underline-offset-2">
+                        Añadir invitados
+                    </Link>
+                    antes de abrir las confirmaciones.
+                </p>
 
                 <details
                     v-if="meetup.status !== 'cancelled'"

@@ -71,18 +71,13 @@ class MeetupStatusController extends Controller
                 403
             );
 
-            $locked->status = 'open';
-
-            if (
-                !$locked->acceptsResponses()
-                || !$locked->invitations()->exists()
-            ) {
+            if ($locked->openingIssue($locked->invitations()->exists()) !== null) {
                 throw ValidationException::withMessages([
                     'status' => 'Revisa la fecha, el plazo y los invitados.',
                 ]);
             }
 
-            $locked->save();
+            $locked->update(['status' => 'open']);
         });
 
         return back()->with('success', 'Partida abierta para recibir respuestas.');

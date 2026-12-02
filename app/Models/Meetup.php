@@ -78,18 +78,24 @@ class Meetup extends Model
 
     public function acceptsResponses(): bool
     {
-        if ($this->status !== 'open') {
-            return false;
+        return $this->status === 'open' && $this->responseWindowIssue() === null;
+    }
+
+    /** @return 'past'|'expired'|'no_guests'|null */
+    public function openingIssue(bool $hasInvitations): ?string
+    {
+        return $this->responseWindowIssue() ?? ($hasInvitations ? null : 'no_guests');
+    }
+
+    /** @return 'past'|'expired'|null */
+    private function responseWindowIssue(): ?string
+    {
+        if (now($this->timezone)->toDateString() > $this->starts_on->toDateString()) {
+            return 'past';
         }
 
-        if (
-            $this->response_deadline_at !== null &&
-            now()->greaterThanOrEqualTo($this->response_deadline_at)
-        ) {
-            return false;
-        }
-
-        return now($this->timezone)->toDateString()
-            <= $this->starts_on->toDateString();
+        return $this->response_deadline_at !== null && now()->greaterThanOrEqualTo($this->response_deadline_at)
+            ? 'expired'
+            : null;
     }
 }
