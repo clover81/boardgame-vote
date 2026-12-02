@@ -4,6 +4,7 @@ use App\Models\Game;
 use App\Models\Poll;
 use App\Models\User;
 use Illuminate\Support\Facades\Route;
+use Inertia\Testing\AssertableInertia as Assert;
 
 test('opening a poll requires at least two participants and one candidate game', function ($participants, $candidates, $canOpen) {
     $user = User::factory()->create();
@@ -80,3 +81,30 @@ test('a stale open request cannot overwrite a later poll status', function (stri
 
     expect($stalePoll->fresh()->status)->toBe($status);
 })->with(['open', 'closed']);
+
+test('a change to the player range is shown and prevents opening a stale draft', function (int $min, int $max) {
+    $this->withoutVite();
+    $user = User::factory()->create();
+    $poll = Poll::create([
+        'created_by' => $user->id, 'name' => 'Borrador con dos jugadores',
+        'token' => 'RANGECHECK', 'status' => 'draft',
+    ]);
+    $poll->participants()->createMany([['display_name' => 'Ana'], ['display_name' => 'Pablo']]);
+    $game = Game::create(['name' => 'Juego con aforo', 'min_players' => 1, 'max_players' => 4]);
+    $poll->candidates()->create(['game_id' => $game->id]);
+    $showUrl = route('polls.show', $poll);
+
+    $game->update(['min_players' => $min, 'max_players' => $max]);
+    $error = '«Juego con aforo» no admite 2 jugadores.';
+
+    $this->actingAs($user)->get($showUrl)
+        ->assertInertia(fn (Assert $page) => $page->where('poll.opening_candidate_error', $error));
+
+    $this->from($showUrl)->patch(route('polls.open', $poll))
+        ->assertSessionHasErrors(['poll' => $error]);
+    expect($poll->fresh()->status)->toBe('draft');
+
+    $game->update(['min_players' => 1, 'max_players' => 4]);
+    $this->patch(route('polls.open', $poll))->assertSessionHasNoErrors();
+    expect($poll->fresh()->status)->toBe('open');
+})->with([[1, 1], [3, 5]]);

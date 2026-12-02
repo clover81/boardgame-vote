@@ -193,6 +193,7 @@ interface Poll {
     meetup_id: number | null;
     addable_meetup_guests: { id: number; display_name: string }[];
     meetup_guest_addition_error: string | null;
+    opening_candidate_error: string | null;
     meetup_attendance: {
         confirmed_not_in_poll: string[];
         poll_not_confirmed: string[];
@@ -491,18 +492,29 @@ const addCandidateOpen = ref(false);
 const addCandidateButton = ref<HTMLButtonElement | null>(null);
 const candidatesHeading = ref<HTMLHeadingElement | null>(null);
 const candidateQuery = ref('');
-const alternativeSearch = ref(false);
+const candidateSearchContext = ref<'current' | 'expanded' | null>(null);
 const candidateSearchLabel = ref<HTMLLabelElement | null>(null);
 const expandedGroupSize = computed(() => props.poll.participants_count + 1);
 
+const candidateSearchLabelText = computed(() => {
+    const currentSize = props.poll.participants_count;
+    if (candidateSearchContext.value === 'expanded') {
+        return `Juegos para ${currentSize} y ${expandedGroupSize.value} jugadores`;
+    }
+    if (candidateSearchContext.value === 'current') {
+        return `Juegos para ${currentSize} jugadores`;
+    }
+    return 'Buscar un juego de las colecciones de esta votación';
+});
+
 const toggleCandidateSearch = () => {
-    alternativeSearch.value = false;
+    candidateSearchContext.value = null;
     addCandidateOpen.value = !addCandidateOpen.value;
 };
 
-const findAlternative = async () => {
+const findAlternative = async (group: 'current' | 'expanded') => {
     candidateQuery.value = '';
-    alternativeSearch.value = true;
+    candidateSearchContext.value = group;
     addCandidateOpen.value = true;
     await nextTick();
     candidateSearchLabel.value?.focus();
@@ -513,7 +525,7 @@ const normalizeCandidateSearch = (value: string) =>
 
 const normalizedCandidateQuery = computed(() => normalizeCandidateSearch(candidateQuery.value));
 const canSearchCandidates = computed(() => normalizedCandidateQuery.value.length >= 2
-    || (alternativeSearch.value && normalizedCandidateQuery.value === ''));
+    || (candidateSearchContext.value !== null && normalizedCandidateQuery.value === ''));
 
 const matchingCandidateGames = computed(() => {
     if (!canSearchCandidates.value) return [];
@@ -522,7 +534,7 @@ const matchingCandidateGames = computed(() => {
 
     return props.availableGames
         .filter((game) => {
-            if (alternativeSearch.value && (game.min_players > props.poll.participants_count
+            if (candidateSearchContext.value === 'expanded' && (game.min_players > props.poll.participants_count
                 || game.max_players < expandedGroupSize.value)) return false;
 
             const name = normalizeCandidateSearch(game.name);
@@ -545,7 +557,7 @@ const addCandidate = (gameId: number) => {
         onStart: () => { addingCandidateId.value = gameId; },
         onSuccess: async () => {
             candidateQuery.value = '';
-            alternativeSearch.value = false;
+            candidateSearchContext.value = null;
             addCandidateOpen.value = false;
 
             await nextTick();
@@ -612,7 +624,9 @@ const votePercentage = computed(() => {
 
 const missingPlayers = computed(() => Math.max(0, 2 - props.poll.participants.length));
 const missingCandidate = computed(() => props.poll.candidates.length === 0);
-const canOpenPoll = computed(() => missingPlayers.value === 0 && !missingCandidate.value);
+const canOpenPoll = computed(() =>
+    missingPlayers.value === 0 && !missingCandidate.value && !props.poll.opening_candidate_error
+);
 
 /*
 |--------------------------------------------------------------------------
@@ -1151,7 +1165,7 @@ const modeLabel = (
                                         v-if="canAddCandidates"
                                         type="button"
                                         class="min-h-11 font-semibold underline underline-offset-2"
-                                        @click="findAlternative"
+                                        @click="findAlternative('expanded')"
                                     >
                                         Buscar otro juego
                                     </button>
@@ -1216,6 +1230,22 @@ const modeLabel = (
                                 {{ missingPlayers === 1 ? 'Falta 1 jugador.' : 'Faltan 2 jugadores.' }}
                             </li>
                             <li v-if="missingCandidate">Falta añadir un juego.</li>
+                            <li v-if="poll.opening_candidate_error" class="wrap-anywhere">
+                                <p>{{ poll.opening_candidate_error }}</p>
+                                <div class="flex flex-wrap gap-x-4">
+                                    <button
+                                        v-if="canAddCandidates"
+                                        type="button"
+                                        class="min-h-11 text-left underline underline-offset-2"
+                                        @click="findAlternative('current')"
+                                    >
+                                        Buscar juego para {{ poll.participants_count }} jugadores
+                                    </button>
+                                    <a href="#candidatos" class="inline-flex min-h-11 items-center underline underline-offset-2">
+                                        Revisar juegos candidatos
+                                    </a>
+                                </div>
+                            </li>
                         </ul>
                     </div>
 
@@ -1515,7 +1545,7 @@ const modeLabel = (
                     </button>
                 </div>
 
-                <p v-if="canAddCandidates && poll.meetup_guest_addition_error && poll.candidates.length === 1" class="premium-metadata mt-2 text-sm">
+                <p v-if="canAddCandidates && (poll.meetup_guest_addition_error || poll.opening_candidate_error) && poll.candidates.length === 1" class="premium-metadata mt-2 text-sm">
                     Añade otro juego antes de quitar el último candidato.
                 </p>
                 <p v-if="candidateError" ref="candidateErrorAlert" tabindex="-1" class="mt-2 text-sm font-semibold text-red-600 dark:text-red-300" role="alert">
@@ -1527,13 +1557,13 @@ const modeLabel = (
                     class="mt-4 rounded-2xl border border-violet-300 bg-violet-50/60 p-4 dark:border-violet-900 dark:bg-violet-950/20"
                 >
                     <label ref="candidateSearchLabel" for="candidate-search" tabindex="-1" class="block scroll-mt-20 text-sm font-bold">
-                        {{ alternativeSearch ? `Juegos para ${poll.participants_count} y ${expandedGroupSize} jugadores` : 'Buscar un juego de las colecciones de esta votación' }}
+                        {{ candidateSearchLabelText }}
                     </label>
                     <button
-                        v-if="alternativeSearch"
+                        v-if="candidateSearchContext === 'expanded'"
                         type="button"
                         class="min-h-11 text-sm font-semibold text-[#5200FF] underline underline-offset-2 dark:text-[#CCFF00]"
-                        @click="alternativeSearch = false"
+                        @click="candidateSearchContext = null"
                     >
                         Quitar filtro de jugadores
                     </button>
@@ -1566,7 +1596,10 @@ const modeLabel = (
                             </button>
                         </div>
                         <p v-if="canSearchCandidates && !matchingCandidateGames.length" class="text-sm text-zinc-500 dark:text-zinc-400">
-                            {{ alternativeSearch && !normalizedCandidateQuery ? 'No tienes otros juegos para ambos tamaños de grupo en estas colecciones.' : 'No hay juegos disponibles con esa búsqueda.' }}
+                            <template v-if="candidateSearchContext && !normalizedCandidateQuery">
+                                No hay más juegos compatibles en las colecciones de esta votación.
+                            </template>
+                            <template v-else>No hay juegos disponibles con esa búsqueda.</template>
                         </p>
                     </div>
                     <p class="mt-3 text-xs text-zinc-600 dark:text-zinc-400">

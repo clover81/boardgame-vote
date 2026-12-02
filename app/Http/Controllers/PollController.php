@@ -1494,7 +1494,10 @@ class PollController extends Controller
                     'meetup_attendance' => $meetupAttendance,
                     'addable_meetup_guests' => $addableGuests,
                     'meetup_guest_addition_error' => $addableGuests !== []
-                        ? $this->meetupGuestAdditionError($poll, $poll->participants->count() + 1)
+                        ? $this->candidatePlayerCountError($poll, $poll->participants->count() + 1)
+                        : null,
+                    'opening_candidate_error' => $poll->status === 'draft' && $poll->participants->count() >= 2
+                        ? $this->candidatePlayerCountError($poll, $poll->participants->count())
                         : null,
 
                     'can_add_second_game' =>
@@ -2099,7 +2102,7 @@ class PollController extends Controller
                 return $destination;
             }
 
-            $additionError = $this->meetupGuestAdditionError($current, $current->participants()->count() + 1);
+            $additionError = $this->candidatePlayerCountError($current, $current->participants()->count() + 1);
             if ($additionError !== null) {
                 return back()->withErrors(['poll' => $additionError]);
             }
@@ -2113,15 +2116,15 @@ class PollController extends Controller
         }, 3);
     }
 
-    private function meetupGuestAdditionError(Poll $poll, int $newCount): ?string
+    private function candidatePlayerCountError(Poll $poll, int $playerCount): ?string
     {
         $poll->loadMissing('candidates.game:id,name,min_players,max_players');
         $incompatibleGame = $poll->candidates->map(fn ($candidate) => $candidate->game)
             ->first(fn ($game) => $game !== null
-                && ($newCount < (int) $game->min_players || $newCount > (int) $game->max_players));
+                && ($playerCount < (int) $game->min_players || $playerCount > (int) $game->max_players));
 
         return $incompatibleGame !== null
-            ? "«{$incompatibleGame->name}» no admite {$newCount} jugadores."
+            ? "«{$incompatibleGame->name}» no admite {$playerCount} jugadores."
             : null;
     }
 
@@ -2131,67 +2134,37 @@ class PollController extends Controller
     |--------------------------------------------------------------------------
     */
 
-    public function open(
-        Poll $poll
-    ): RedirectResponse {
-        /*
-         * Solo el propietario.
-         */
-        abort_unless(
-            $poll->created_by ===
-                request()->user()->id,
-            403
-        );
+    public function open(Request $request, Poll $poll): RedirectResponse
+    {
+        $userId = (int) $request->user()->id;
+        abort_unless($poll->created_by === $userId, 403);
 
-        /*
-         * Solo podemos abrir un borrador.
-         */
-        if (
-            $poll->status !== 'draft'
-        ) {
-            return back();
-        }
+        return DB::transaction(function () use ($poll, $userId) {
+            $current = Poll::query()->whereKey($poll->id)
+                ->where('created_by', $userId)->lockForUpdate()->firstOrFail();
 
-        /*
-         * Necesitamos un mínimo de
-         * 2 participantes y 1 juego.
-         */
-        if (
-            $poll
-            ->participants()
-            ->count() < 2
-            ||
-            $poll
-            ->candidates()
-            ->count() < 1
-        ) {
-            return back()
-                ->withErrors([
-                    'poll' =>
-                    'La votación necesita al menos 2 participantes y 1 juego.',
+            if ($current->status !== 'draft') {
+                return back();
+            }
+
+            $playerCount = $current->participants()->count();
+            if ($playerCount < 2 || !$current->candidates()->exists()) {
+                return back()->withErrors([
+                    'poll' => 'La votación necesita al menos 2 participantes y 1 juego.',
                 ]);
-        }
+            }
 
-        $opened = Poll::query()
-            ->whereKey($poll->id)
-            ->where('status', 'draft')
-            ->update(['status' => 'open']);
+            $candidateError = $this->candidatePlayerCountError($current, $playerCount);
+            if ($candidateError !== null) {
+                return back()->withErrors(['poll' => $candidateError]);
+            }
 
-        if ($opened === 0) {
-            return back();
-        }
+            $current->update(['status' => 'open']);
 
-        return redirect()
-            ->route(
-                'polls.show',
-                $this->pollReturnParameters($poll)
-            )
-            ->with(
-                'success',
-                'Votación abierta correctamente.'
-            );
+            return redirect()->route('polls.show', $this->pollReturnParameters($current))
+                ->with('success', 'Votación abierta correctamente.');
+        }, 3);
     }
-
 
     public function recommendations(
         Request $request
