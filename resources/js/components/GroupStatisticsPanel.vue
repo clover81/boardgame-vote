@@ -9,12 +9,16 @@ import {
 
 import MeepleIcon from '@/components/icons/MeepleIcon.vue';
 import { playerNameColor, playerMeepleColor } from '@/lib/player-colors';
-import type { GroupStatistics } from '@/types/group-statistics';
+import type { GroupStatistics, GroupView } from '@/types/group-statistics';
+import { groupHref } from '@/lib/group-view';
 
 const props = defineProps<{
     statistics: GroupStatistics;
+    groupView?: GroupView;
 }>();
 
+const ownerOverview = computed(() => !!props.groupView?.is_owner && props.groupView.preview_player_id === null);
+const isPreview = computed(() => !!props.groupView?.is_owner && props.groupView.preview_player_id !== null);
 const counters = computed(() => [
     {
         label: 'Partidas del grupo',
@@ -27,16 +31,16 @@ const counters = computed(() => [
         icon: LibraryBig,
     },
     {
-        label: 'Mis partidas con el grupo',
+        label: isPreview.value ? `Partidas de ${props.statistics.player_name}` : 'Mis partidas con el grupo',
         value: props.statistics.personal_plays,
         icon: UsersRound,
     },
     {
-        label: 'Mis victorias registradas',
+        label: isPreview.value ? `Victorias de ${props.statistics.player_name}` : 'Mis victorias registradas',
         value: props.statistics.personal_wins,
         icon: Trophy,
     },
-]);
+].slice(0, ownerOverview.value ? 2 : 4));
 
 const maximum = computed(() =>
     Math.max(
@@ -65,7 +69,6 @@ const formatDate = (date: string) =>
 <template>
     <section class="mt-5 min-w-0 space-y-4 sm:space-y-6">
 
-        <GroupNavigation active="statistics" />
         <header
             class="relative isolate overflow-hidden rounded-2xl p-4 text-white shadow-sm sm:p-6"
             style="background:var(--premium-start)"
@@ -100,7 +103,9 @@ const formatDate = (date: string) =>
             </div>
         </header>
 
-        <div class="premium-panel flex items-center gap-3 rounded-2xl p-4">
+        <GroupNavigation active="statistics" :group-view="groupView" />
+
+        <div v-if="!ownerOverview" class="premium-panel flex items-center gap-3 rounded-2xl p-4">
             <div class="premium-pill flex size-12 shrink-0 items-center justify-center rounded-xl">
                 <MeepleIcon
                     :class="['size-8', playerMeepleColor(
@@ -113,7 +118,7 @@ const formatDate = (date: string) =>
 
             <div class="min-w-0">
                 <p class="premium-metadata text-xs font-semibold">
-                    Tu jugador en el grupo
+                    {{ isPreview ? 'Jugador de la vista previa' : 'Tu jugador en el grupo' }}
                 </p>
 
                 <p :class="['wrap-anywhere text-lg font-black',
@@ -126,7 +131,7 @@ const formatDate = (date: string) =>
             </div>
         </div>
 
-        <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div class="grid grid-cols-2 gap-3" :class="{ 'lg:grid-cols-4': !ownerOverview }">
             <article
                 v-for="counter in counters"
                 :key="counter.label"
@@ -220,11 +225,11 @@ const formatDate = (date: string) =>
             <section class="premium-panel min-w-0 rounded-2xl p-4 sm:p-6">
                 <h2 class="premium-heading flex items-center gap-2 text-xl font-black">
                     <History class="size-5 shrink-0" aria-hidden="true" />
-                    Mis últimas partidas
+                    {{ ownerOverview ? 'Últimas partidas del grupo' : isPreview ? `Últimas partidas de ${statistics.player_name}` : 'Mis últimas partidas' }}
                 </h2>
 
                 <p class="premium-metadata mt-2 text-sm">
-                    Tus últimas diez partidas con el grupo.
+                    {{ ownerOverview ? 'Las últimas diez partidas registradas por el organizador.' : 'Las últimas diez partidas del jugador con el grupo.' }}
                 </p>
 
                 <ul v-if="statistics.recent_plays.length" class="mt-4 space-y-2">
@@ -266,13 +271,13 @@ const formatDate = (date: string) =>
                 </ul>
 
                 <p v-else class="premium-metadata mt-4 text-sm">
-                    Todavía no tienes partidas registradas con el grupo.
+                    Todavía no hay partidas registradas en esta vista.
                 </p>
             </section>
         </div>
 
         <Link
-            href="/group"
+            :href="groupHref('/group', groupView)"
             class="premium-primary inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold sm:w-auto"
         >
             <History class="size-5" aria-hidden="true" />
@@ -282,6 +287,8 @@ const formatDate = (date: string) =>
         <GroupPlayerRanking
             :ranking="statistics.ranking"
             :companions="statistics.companions"
+            :show-companions="!ownerOverview"
+            :preview="isPreview"
         />
 
         <p class="premium-metadata text-xs leading-5">

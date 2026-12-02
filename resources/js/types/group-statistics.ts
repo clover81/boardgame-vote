@@ -44,3 +44,10 @@ export interface GroupCompanion {
     color: string | null;
     plays_together: number;
 }
+
+export interface GroupView {
+    is_owner: boolean;
+    preview_player_id: number | null;
+    player_name: string | null;
+    players: { id: number; name: string }[];
+}

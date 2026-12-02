@@ -19,6 +19,8 @@ import type {
 const props = defineProps<{
     ranking: GroupRankingPlayer[];
     companions: GroupCompanion[];
+    showCompanions?: boolean;
+    preview?: boolean;
 }>();
 
 type RankingMode = 'total_plays' | 'wins';
@@ -65,7 +67,7 @@ const maximum = computed(() =>
 </script>
 
 <template>
-    <div class="grid min-w-0 items-start gap-4 lg:grid-cols-2">
+    <div class="grid min-w-0 items-start gap-4" :class="{ 'lg:grid-cols-2': showCompanions !== false }">
 
         <section class="premium-panel min-w-0 rounded-2xl p-4 sm:p-6">
 
@@ -137,7 +139,7 @@ const maximum = computed(() =>
                                     v-if="player.is_me"
                                     class="premium-metadata text-xs"
                                 >
-                                    (Tú)
+                                    {{ preview ? '(Vista previa)' : '(Tú)' }}
                                 </span>
                             </p>
 
@@ -206,15 +208,15 @@ const maximum = computed(() =>
             </p>
         </section>
 
-        <section class="premium-panel min-w-0 rounded-2xl p-4 sm:p-6">
+        <section v-if="showCompanions !== false" class="premium-panel min-w-0 rounded-2xl p-4 sm:p-6">
 
             <h2 class="premium-heading flex items-center gap-2 text-xl font-black">
                 <UsersRound class="size-5 shrink-0" aria-hidden="true" />
-                Mis compañeros habituales
+                {{ preview ? 'Compañeros habituales del jugador' : 'Mis compañeros habituales' }}
             </h2>
 
             <p class="premium-metadata mt-2 text-sm leading-6">
-                Los amigos con quienes más partidas has compartido.
+                {{ preview ? 'Los jugadores con quienes más partidas ha compartido.' : 'Los amigos con quienes más partidas has compartido.' }}
             </p>
 
             <ul v-if="companions.length" class="mt-4 space-y-2">
@@ -262,8 +264,7 @@ const maximum = computed(() =>
                 class="premium-metadata mt-5 rounded-xl p-4 text-center text-sm"
             >
                 <Dices class="mx-auto mb-2 size-8" />
-                Todavía no tienes partidas compartidas con otros
-                jugadores del grupo.
+                Todavía no hay partidas compartidas con otros jugadores del grupo.
             </div>
         </section>
     </div>

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue';
+import { ref, watch, computed } from 'vue';
+import type { GroupView } from '@/types/group-statistics';
 import { Head, Link, router } from '@inertiajs/vue3';
 import {
     UsersRound, Dices, Trophy, Search,
@@ -41,6 +42,7 @@ interface SharedPlay {
 
 const props = defineProps<{
     playerName: string;
+    groupView: GroupView;
     plays: {
         data: SharedPlay[];
         current_page: number;
@@ -55,6 +57,7 @@ const props = defineProps<{
     };
 }>();
 
+const ownerOverview = computed(() => props.groupView.is_owner && props.groupView.preview_player_id === null);
 const search = ref(props.filters.q);
 const busy = ref(false);
 const brokenImages = ref<number[]>([]);
@@ -82,6 +85,7 @@ const applyFilters = (
     router.get('/group', {
         scope,
         q: q.trim(),
+        ...(props.groupView.preview_player_id !== null ? { preview_player_id: props.groupView.preview_player_id } : {}),
     }, {
         preserveState: true,
         replace: true,
@@ -145,10 +149,10 @@ const markBroken = (id: number) => {
         </header>
 
         <div class="mt-4">
-            <GroupNavigation active="history" />
+            <GroupNavigation active="history" :group-view="groupView" />
         </div>
 
-        <p class="premium-metadata mt-3 text-sm">
+        <p v-if="!groupView.is_owner" class="premium-metadata mt-3 text-sm">
             Tu jugador: <strong>{{ playerName }}</strong>
         </p>
 
@@ -157,6 +161,7 @@ const markBroken = (id: number) => {
             aria-label="Filtros del historial"
         >
             <div
+                v-if="!ownerOverview"
                 role="group"
                 aria-label="Partidas que quieres consultar"
                 class="grid grid-cols-2 gap-2"
@@ -182,7 +187,7 @@ const markBroken = (id: number) => {
                     class="min-h-11 rounded-xl px-3 text-sm font-bold"
                     @click="applyFilters('mine')"
                 >
-                    Mis partidas
+                    {{ groupView.is_owner ? `Partidas de ${playerName}` : 'Mis partidas' }}
                 </button>
             </div>
 
@@ -311,7 +316,7 @@ const markBroken = (id: number) => {
 
                         <span :class="['wrap-anywhere', playerNameColor(participant.name, participant.color)]">
                             {{ participant.name }}
-                            {{ participant.is_me ? '(Tú)' : '' }}
+                            {{ participant.is_me ? (groupView.is_owner ? '(Vista previa)' : '(Tú)') : '' }}
                         </span>
 
                         <Trophy

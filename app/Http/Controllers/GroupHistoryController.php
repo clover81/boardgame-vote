@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Play;
 use App\Models\Player;
-use App\Services\GroupStatisticsService;
+use App\Services\GroupAccessService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -13,22 +13,22 @@ class GroupHistoryController extends Controller
 {
     public function index(
         Request $request,
-        GroupStatisticsService $service
+        GroupAccessService $service
     ): Response {
-        $player = $service->authorizedPlayer($request->user());
-
-        abort_unless($player, 403);
+        $context = $service->resolve($request);
+        $player = $context['player'];
+        $ownerId = $context['owner_id'];
 
         $validated = $request->validate([
             'scope' => ['nullable', 'in:all,mine'],
             'q' => ['nullable', 'string', 'max:150'],
         ]);
 
-        $scope = $validated['scope'] ?? 'all';
+        $scope = $player === null ? 'all' : ($validated['scope'] ?? 'all');
         $search = trim($validated['q'] ?? '');
 
         $query = Play::query()
-            ->where('plays.created_by', $player->created_by);
+            ->where('plays.created_by', $ownerId);
 
         if ($scope === 'mine') {
             $query->whereHas('players', fn ($query) =>
@@ -53,7 +53,7 @@ class GroupHistoryController extends Controller
                 'players' => fn ($query) =>
                     $query->where(
                         'players.created_by',
-                        $player->created_by
+                        $ownerId
                     )->select([
                         'players.id',
                         'players.name',
@@ -72,6 +72,7 @@ class GroupHistoryController extends Controller
             ->appends([
                 'scope' => $scope,
                 'q' => $search,
+                'preview_player_id' => $context['view']['preview_player_id'],
             ])
             ->through(fn (Play $play) => [
                 'id' => $play->id,
@@ -90,7 +91,7 @@ class GroupHistoryController extends Controller
                         'id' => $participant->id,
                         'name' => $participant->name,
                         'color' => $participant->color,
-                        'is_me' => $participant->id === $player->id,
+                        'is_me' => $player !== null && $participant->id === $player->id,
                         'is_winner' =>
                             (bool) $participant->pivot->is_winner,
                     ])
@@ -99,7 +100,8 @@ class GroupHistoryController extends Controller
             ]);
 
         return Inertia::render('group/index', [
-            'playerName' => $player->name,
+            'playerName' => $player?->name ?? 'Organizador',
+            'groupView' => $context['view'],
             'plays' => $plays,
             'filters' => [
                 'scope' => $scope,

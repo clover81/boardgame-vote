@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\GroupActivityService;
-use App\Services\GroupStatisticsService;
+use App\Services\GroupAccessService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -12,18 +12,16 @@ class GroupActivityController extends Controller
 {
     public function index(
         Request $request,
-        GroupStatisticsService $access,
+        GroupAccessService $access,
         GroupActivityService $activity
     ): Response {
-        $player = $access->authorizedPlayer(
-            $request->user()
-        );
-
-        abort_unless($player, 403);
+        $context = $access->resolve($request);
+        $player = $context['player'];
 
         return Inertia::render('group/activity', [
-            'playerName' => $player->name,
-            ...$activity->forPlayer($player),
+            'playerName' => $player?->name ?? 'Organizador',
+            'groupView' => $context['view'],
+            ...$activity->forGroup($context['owner_id'], $player),
         ]);
     }
 }

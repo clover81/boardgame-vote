@@ -214,6 +214,10 @@ Route::middleware(Authenticate::class)->group(function () {
         ->middleware(\App\Http\Middleware\ProtectPublicVote::class)
         ->name('group.activity');
 
+    Route::get('/group/statistics', [\App\Http\Controllers\GroupStatisticsController::class, 'index'])
+        ->middleware(\App\Http\Middleware\ProtectPublicVote::class)
+        ->name('group.statistics');
+
     // Vista sencilla de estadisticas de la coleccion y partidas.
     Route::get('/statistics', [\App\Http\Controllers\SimpleStatisticsController::class, 'index'])
         ->middleware(\App\Http\Middleware\ProtectPublicVote::class)

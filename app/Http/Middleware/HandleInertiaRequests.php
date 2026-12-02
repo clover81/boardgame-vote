@@ -3,7 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\Player;
-use App\Services\GroupStatisticsService;
+use App\Services\GroupAccessService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Inertia\Middleware;
@@ -60,8 +60,8 @@ class HandleInertiaRequests extends Middleware
             'ui_palette' => $palette,
             'can_access_group' => fn () =>
                 $user !== null
-                && app(GroupStatisticsService::class)
-                    ->authorizedPlayer($user) !== null,
+                && app(GroupAccessService::class)
+                    ->canAccess($user),
             'auth' => [
                 // Compartir solo los datos de cuenta necesarios en Vue.
                 'user' => $user ? Arr::only($user->toArray(), [

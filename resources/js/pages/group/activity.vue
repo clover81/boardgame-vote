@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { ref } from 'vue';
-import { Head } from '@inertiajs/vue3';
+import { ref, computed } from 'vue';
+import { Head, Link } from '@inertiajs/vue3';
+import type { GroupView } from '@/types/group-statistics';
 import {
     CalendarHeart, CalendarDays, Clock,
     Trophy, Vote, Dices, CircleCheck,
@@ -18,6 +19,9 @@ interface UpcomingMeetup {
     starts_on: string;
     accepts_responses: boolean;
     has_responded: boolean;
+    status?: string;
+    invitations_count?: number;
+    responded_count?: number;
     activities: {
         label: string;
         time: string | null;
@@ -37,12 +41,15 @@ interface ClosedPoll {
     } | null;
 }
 
-defineProps<{
+const props = defineProps<{
     playerName: string;
+    groupView: GroupView;
     upcoming: UpcomingMeetup[];
     polls: ClosedPoll[];
 }>();
 
+const ownerOverview = computed(() => props.groupView.is_owner && props.groupView.preview_player_id === null);
+const statuses: Record<string, string> = { draft: 'Borrador', open: 'Abierta', closed: 'Cerrada', cancelled: 'Cancelada' };
 const brokenImages = ref<number[]>([]);
 
 const markBroken = (id: number) => {
@@ -129,12 +136,12 @@ const answerDetails = (answer: Answer) => {
             </h1>
 
             <p class="mt-2 text-sm leading-6">
-                Tus invitaciones y los juegos que hemos elegido.
+                {{ ownerOverview ? 'Tus partidas organizadas y los juegos que hemos elegido.' : 'Las invitaciones y los juegos que hemos elegido.' }}
             </p>
         </header>
 
         <div class="mt-4">
-            <GroupNavigation active="activity" />
+            <GroupNavigation active="activity" :group-view="groupView" />
         </div>
 
         <div class="mt-5 grid min-w-0 items-start gap-4 lg:grid-cols-2">
@@ -143,11 +150,11 @@ const answerDetails = (answer: Answer) => {
 
                 <h2 class="premium-heading flex items-center gap-2 text-xl font-black">
                     <CalendarHeart class="size-5 shrink-0" />
-                    Mis próximas partidas
+                    {{ ownerOverview ? 'Próximas partidas organizadas' : groupView.is_owner ? `Próximas partidas de ${playerName}` : 'Mis próximas partidas' }}
                 </h2>
 
                 <p class="premium-metadata mt-2 text-sm leading-5">
-                    Las próximas diez partidas a las que estás invitado.
+                    {{ ownerOverview ? 'Todas las partidas organizadas desde hoy.' : 'Las próximas diez partidas con invitación.' }}
                 </p>
 
                 <div
@@ -179,7 +186,7 @@ const answerDetails = (answer: Answer) => {
                                 </p>
 
                                 <p class="premium-metadata mt-2 text-xs font-semibold">
-                                    {{ meetup.accepts_responses
+                                    {{ ownerOverview ? (statuses[meetup.status ?? ''] ?? '') : meetup.accepts_responses
                                         ? 'Confirmación abierta'
                                         : 'Confirmación cerrada' }}
                                 </p>
@@ -206,6 +213,7 @@ const answerDetails = (answer: Answer) => {
                                 </div>
 
                                 <span
+                                    v-if="!ownerOverview"
                                     :class="answerDetails(activity.answer).color"
                                     class="inline-flex items-center gap-1 text-xs font-bold"
                                 >
@@ -220,8 +228,16 @@ const answerDetails = (answer: Answer) => {
                             </div>
                         </div>
 
+                        <div v-if="ownerOverview" class="mt-4 flex flex-wrap items-center justify-between gap-2">
+                            <span class="premium-metadata text-xs font-semibold">
+                                {{ meetup.responded_count }} de {{ meetup.invitations_count }} respuestas
+                            </span>
+                            <Link :href="`/meetups/${meetup.id}`" class="premium-outline inline-flex min-h-10 items-center rounded-xl px-3 text-xs font-bold">
+                                Ver organización
+                            </Link>
+                        </div>
                         <p
-                            v-if="meetup.accepts_responses"
+                            v-else-if="meetup.accepts_responses && !groupView.is_owner"
                             class="premium-metadata mt-4 text-xs leading-5"
                         >
                             Para confirmar o modificar tu asistencia,
@@ -237,7 +253,7 @@ const answerDetails = (answer: Answer) => {
                 >
                     <CalendarHeart class="mx-auto mb-3 size-10" />
 
-                    No tienes próximas partidas pendientes.
+                    {{ ownerOverview ? 'No tienes próximas partidas organizadas.' : 'No hay próximas partidas pendientes.' }}
                 </div>
             </section>
 
@@ -249,8 +265,7 @@ const answerDetails = (answer: Answer) => {
                 </h2>
 
                 <p class="premium-metadata mt-2 text-sm leading-5">
-                    Los resultados de las últimas diez votaciones
-                    cerradas en las que estabas incluido.
+                    {{ ownerOverview ? 'Resultados de tus últimas diez votaciones cerradas.' : 'Resultados de las últimas diez votaciones cerradas con participación.' }}
                 </p>
 
                 <div
@@ -331,14 +346,13 @@ const answerDetails = (answer: Answer) => {
                 >
                     <Vote class="mx-auto mb-3 size-10" />
 
-                    Todavía no tienes votaciones cerradas en el grupo.
+                    Todavía no hay votaciones cerradas en esta vista.
                 </div>
             </section>
         </div>
 
         <p class="premium-metadata mt-6 text-center text-xs leading-5">
-            Actividad compartida · {{ playerName }}.
-            Solo se muestran tus invitaciones y votaciones.
+            {{ ownerOverview ? 'Actividad de tu propio grupo.' : `Actividad compartida · ${playerName}. Solo se muestran sus invitaciones y votaciones.` }}
         </p>
     </div>
 

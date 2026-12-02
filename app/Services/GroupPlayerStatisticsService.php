@@ -9,13 +9,20 @@ class GroupPlayerStatisticsService
 {
     public function summarize(Player $player): array
     {
+        return $this->summarizeForGroup((int) $player->created_by, $player);
+    }
+
+    public function summarizeForGroup(int $ownerId, ?Player $player = null): array
+    {
+        abort_if($player !== null && $player->created_by !== $ownerId, 403);
+
         // Solo las partidas con algun ganador individual
         // registrado tienen un resultado competitivo conocido.
         $knownResults = DB::table('play_player as winner')
             ->join('plays as decided_play', 'decided_play.id', '=', 'winner.play_id')
             ->join('players as winning_player', 'winning_player.id', '=', 'winner.player_id')
-            ->where('decided_play.created_by', $player->created_by)
-            ->where('winning_player.created_by', $player->created_by)
+            ->where('decided_play.created_by', $ownerId)
+            ->where('winning_player.created_by', $ownerId)
             ->whereNull('decided_play.team_result')
             ->where('winner.is_winner', true)
             ->select('winner.play_id')
@@ -24,8 +31,8 @@ class GroupPlayerStatisticsService
         $participants = DB::table('play_player as pp')
             ->join('plays', 'plays.id', '=', 'pp.play_id')
             ->join('players', 'players.id', '=', 'pp.player_id')
-            ->where('plays.created_by', $player->created_by)
-            ->where('players.created_by', $player->created_by);
+            ->where('plays.created_by', $ownerId)
+            ->where('players.created_by', $ownerId);
 
         $ranking = (clone $participants)
             ->leftJoinSub(
@@ -82,7 +89,7 @@ class GroupPlayerStatisticsService
                     'id' => (int) $row->id,
                     'name' => $row->name,
                     'color' => $row->color,
-                    'is_me' => (int) $row->id === $player->id,
+                    'is_me' => $player !== null && (int) $row->id === $player->id,
                     'total_plays' => (int) $row->total_plays,
                     'wins' => $wins,
                     'known_results' => $known,
@@ -96,7 +103,7 @@ class GroupPlayerStatisticsService
             })
             ->all();
 
-        $companions = (clone $participants)
+        $companions = $player === null ? [] : (clone $participants)
             ->where('players.id', '<>', $player->id)
             ->whereExists(function ($query) use ($player) {
                 $query->selectRaw('1')

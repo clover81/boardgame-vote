@@ -11,42 +11,23 @@ class GroupActivityService
 {
     public function forPlayer(Player $player): array
     {
+        return $this->forGroup((int) $player->created_by, $player);
+    }
+
+    public function forGroup(int $ownerId, ?Player $player = null): array
+    {
+        abort_if($player !== null && $player->created_by !== $ownerId, 403);
+
         return [
-            'upcoming' => $this->upcomingMeetups($player),
-            'polls' => $this->closedPolls($player),
+            'upcoming' => $this->upcomingMeetups($ownerId, $player),
+            'polls' => $this->closedPolls($ownerId, $player),
         ];
     }
 
-    private function upcomingMeetups(Player $player): array
+    private function upcomingMeetups(int $ownerId, ?Player $player): array
     {
         $meetups = Meetup::query()
-            ->where('created_by', $player->created_by)
-            ->whereIn('status', ['open', 'closed'])
-            ->where(
-                'starts_on',
-                '>=',
-                now('Europe/Madrid')->toDateString()
-            )
-            ->whereHas('invitations', fn ($query) =>
-                $query->where('player_id', $player->id)
-            )
-            ->with([
-                'invitations' => fn ($query) =>
-                    $query->where('player_id', $player->id)
-                        ->select([
-                            'id',
-                            'meetup_id',
-                            'player_id',
-                            'first_game',
-                            'second_game',
-                            'dinner',
-                            'responded_at',
-                        ]),
-            ])
-            ->orderBy('starts_on')
-            ->orderBy('id')
-            ->limit(10)
-            ->get([
+            ->select([
                 'id',
                 'name',
                 'starts_on',
@@ -58,22 +39,58 @@ class GroupActivityService
                 'second_game_time',
                 'has_dinner',
                 'dinner_time',
-            ]);
+            ])
+            ->where('created_by', $ownerId)
+            ->when($player !== null, fn ($query) =>
+                $query->whereIn('status', ['open', 'closed'])
+            )
+            ->where(
+                'starts_on',
+                '>=',
+                now('Europe/Madrid')->toDateString()
+            )
+            ->when($player !== null, fn ($query) => $query
+                ->whereHas('invitations', fn ($query) =>
+                    $query->where('player_id', $player->id)
+                )
+                ->with([
+                    'invitations' => fn ($query) =>
+                        $query->where('player_id', $player->id)
+                            ->select([
+                                'id',
+                                'meetup_id',
+                                'player_id',
+                                'first_game',
+                                'second_game',
+                                'dinner',
+                                'responded_at',
+                            ]),
+                ])
+            )
+            ->when($player === null, fn ($query) => $query->withCount([
+                'invitations',
+                'invitations as responded_count' => fn ($query) =>
+                    $query->whereNotNull('responded_at'),
+            ]))
+            ->orderBy('starts_on')
+            ->orderBy('id')
+            ->when($player !== null, fn ($query) => $query->limit(10))
+            ->get();
 
-        return $meetups->map(function (Meetup $meetup) {
-            $invitation = $meetup->invitations->first();
+        return $meetups->map(function (Meetup $meetup) use ($player) {
+            $invitation = $player === null ? null : $meetup->invitations->first();
 
             $activities = [[
                 'label' => 'Primera partida',
                 'time' => $this->shortTime($meetup->first_game_time),
-                'answer' => $invitation->first_game,
+                'answer' => $invitation?->first_game,
             ]];
 
             if ($meetup->has_second_game) {
                 $activities[] = [
                     'label' => 'Segunda partida',
                     'time' => $this->shortTime($meetup->second_game_time),
-                    'answer' => $invitation->second_game,
+                    'answer' => $invitation?->second_game,
                 ];
             }
 
@@ -81,7 +98,7 @@ class GroupActivityService
                 $activities[] = [
                     'label' => 'Cena',
                     'time' => $this->shortTime($meetup->dinner_time),
-                    'answer' => $invitation->dinner,
+                    'answer' => $invitation?->dinner,
                 ];
             }
 
@@ -90,7 +107,12 @@ class GroupActivityService
                 'name' => $meetup->name,
                 'starts_on' => $meetup->starts_on->format('Y-m-d'),
                 'accepts_responses' => $meetup->acceptsResponses(),
-                'has_responded' => $invitation->hasResponded(),
+                'has_responded' => $invitation?->hasResponded() ?? false,
+                ...($player === null ? [
+                    'status' => $meetup->status,
+                    'invitations_count' => (int) $meetup->invitations_count,
+                    'responded_count' => (int) $meetup->responded_count,
+                ] : []),
                 'activities' => $activities,
             ];
         })->all();
@@ -101,21 +123,23 @@ class GroupActivityService
         return $time ? substr($time, 0, 5) : null;
     }
 
-    private function closedPolls(Player $player): array
+    private function closedPolls(int $ownerId, ?Player $player): array
     {
         $polls = Poll::query()
-            ->where('created_by', $player->created_by)
+            ->where('created_by', $ownerId)
             ->where('status', 'closed')
             ->whereNull('tie_break_for_poll_id')
-            ->whereHas('participants', fn ($query) =>
-                $query->where('player_id', $player->id)
+            ->when($player !== null, fn ($query) => $query
+                ->whereHas('participants', fn ($query) =>
+                    $query->where('player_id', $player->id)
+                )
             )
             ->with([
                 'candidates:id,poll_id,game_id,expansion_id',
                 'candidates.game:id,name,image_url',
                 'candidates.expansion:id,name',
                 'tieBreakPoll' => fn ($query) =>
-                    $query->where('created_by', $player->created_by),
+                    $query->where('created_by', $ownerId),
                 'tieBreakPoll.candidates:id,poll_id,game_id',
                 'tieBreakPoll.candidates.game:id,name',
                 'tieBreakPoll.candidates.votes:id,poll_candidate_id,position',

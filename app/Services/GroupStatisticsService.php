@@ -53,15 +53,22 @@ class GroupStatisticsService
             return null;
         }
 
-        $groupPlays = Play::query()
-            ->where('plays.created_by', $player->created_by);
+        return $this->forGroup((int) $player->created_by, $player);
+    }
 
-        $personalPlays = (clone $groupPlays)
+    public function forGroup(int $ownerId, ?Player $player = null): array
+    {
+        abort_if($player !== null && $player->created_by !== $ownerId, 403);
+
+        $groupPlays = Play::query()
+            ->where('plays.created_by', $ownerId);
+
+        $personalPlays = $player === null ? null : (clone $groupPlays)
             ->whereHas('players', fn ($query) =>
                 $query->where('players.id', $player->id)
             );
 
-        $wins = (clone $personalPlays)
+        $wins = $personalPlays === null ? 0 : (clone $personalPlays)
             ->whereNull('plays.team_result')
             ->whereHas('players', fn ($query) =>
                 $query->where('players.id', $player->id)
@@ -87,13 +94,13 @@ class GroupStatisticsService
             ->values()
             ->all();
 
-        $recent = (clone $personalPlays)
-            ->with([
-                'game:id,name,image_url',
+        $recent = (clone ($personalPlays ?? $groupPlays))
+            ->with('game:id,name,image_url')
+            ->when($player !== null, fn ($query) => $query->with([
                 'players' => fn ($query) =>
                     $query->where('players.id', $player->id)
                         ->select('players.id', 'players.name'),
-            ])
+            ]))
             ->orderByDesc('played_at')
             ->orderByDesc('id')
             ->limit(10)
@@ -103,25 +110,25 @@ class GroupStatisticsService
                 'played_at' => $play->played_at->format('Y-m-d'),
                 'game_name' => $play->game->name,
                 'image_url' => $play->game->image_url,
-                'is_winner' => $play->team_result === null
+                'is_winner' => $player !== null && $play->team_result === null
                     && (bool) $play->players->first()?->pivot?->is_winner,
             ])
             ->values()
             ->all();
 
         return [
-            'player_name' => $player->name,
-            'player_color' => $player->color,
+            'player_name' => $player?->name ?? 'Organizador',
+            'player_color' => $player?->color,
             'total_plays' => (clone $groupPlays)->count(),
             'unique_games' => (clone $groupPlays)
                 ->distinct()
                 ->count('game_id'),
-            'personal_plays' => (clone $personalPlays)->count(),
+            'personal_plays' => $personalPlays === null ? 0 : (clone $personalPlays)->count(),
             'personal_wins' => $wins,
             'top_games' => $topGames,
             'recent_plays' => $recent,
             ...app(GroupPlayerStatisticsService::class)
-                ->summarize($player),
+                ->summarizeForGroup($ownerId, $player),
         ];
     }
 }
