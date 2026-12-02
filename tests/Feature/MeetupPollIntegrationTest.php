@@ -184,6 +184,11 @@ test('un enlace de preparación antiguo abre la votación que ya existe para esa
 
     $this->get($preparationUrl)
         ->assertRedirect(route('polls.show', $poll));
+
+    $this->meetup->update(['status' => 'cancelled']);
+    $this->get($preparationUrl)
+        ->assertRedirect(route('polls.show', $poll));
+
     $this->assertDatabaseCount('polls', 1);
 
     $this->actingAs(User::factory()->create())
@@ -283,27 +288,36 @@ test('otra cuenta no puede preparar una votacion de una partida ajena', function
         ->assertNotFound();
 });
 
-test('una partida cancelada no permite preparar votaciones', function () {
-    $this->meetup->update(['status' => 'cancelled']);
+test('la preparación obsoleta vuelve a la partida y explica el motivo', function (string $change, int $slot, string $reason) {
+    $this->meetup->update(match ($change) {
+        'cancelled' => ['status' => 'cancelled'],
+        'past' => ['starts_on' => now('Europe/Madrid')->subDay()->toDateString()],
+        'single_game' => ['has_second_game' => false],
+    });
+
+    $preparationUrl = route('polls.create', [
+        'meetup_id' => $this->meetup->id,
+        'meetup_slot' => $slot,
+    ]);
+    $meetupUrl = route('meetups.show', $this->meetup);
 
     $this->actingAs($this->owner)
-        ->post(route('polls.store'), $this->payload)
-        ->assertSessionHasErrors('meetup_id');
+        ->get($preparationUrl)
+        ->assertRedirect($meetupUrl)
+        ->assertSessionHas('error', $reason);
+
+    $this->from($preparationUrl)
+        ->post(route('polls.store'), [...$this->payload, 'meetup_slot' => $slot])
+        ->assertRedirect($meetupUrl)
+        ->assertSessionHas('error', $reason)
+        ->assertSessionHasNoErrors();
 
     $this->assertDatabaseCount('polls', 0);
-});
-
-test('no se puede preparar una segunda partida inexistente', function () {
-    $this->meetup->update(['has_second_game' => false]);
-
-    $this->actingAs($this->owner)
-        ->post(route('polls.store'), [
-            ...$this->payload,
-            'meetup_slot' => 2,
-        ])->assertSessionHasErrors('meetup_id');
-
-    $this->assertDatabaseCount('polls', 0);
-});
+})->with([
+    ['cancelled', 1, 'La partida está cancelada.'],
+    ['past', 1, 'Ya ha pasado la fecha de la partida.'],
+    ['single_game', 2, 'La segunda partida ya no está programada.'],
+]);
 
 test('cambiar la asistencia no modifica una votacion creada', function () {
     $this->actingAs($this->owner)

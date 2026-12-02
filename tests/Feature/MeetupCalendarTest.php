@@ -3,8 +3,10 @@
 use App\Models\Meetup;
 use App\Models\User;
 use App\Support\MeetupPersonalLink;
+use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
+    $this->withoutVite();
     $this->owner = User::factory()->create();
 
     $this->meetup = Meetup::create([
@@ -50,6 +52,53 @@ test('la invitacion publica permite descargar el calendario sin cuenta', functio
         ->toContain('Segunda partida: 21:30 h')
         ->toContain('Cena: 20:30 h')
         ->toContain('END:VCALENDAR');
+});
+
+test('la invitación abre Google Calendar con los datos del evento y sin el enlace personal', function () {
+    $this->meetup->invitations()->sole()->update(['comment' => 'Comentario secreto']);
+    $this->meetup->update(['starts_on' => '2027-07-10']);
+
+    $invitationUrl = str($this->publicUrl)->beforeLast('/calendar')->toString();
+    $this->get($invitationUrl)->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('calendarUrl', $this->publicUrl)
+            ->where('googleCalendarUrl', function (string $url) use ($invitationUrl) {
+                expect($url)->toStartWith('https://calendar.google.com/calendar/r/eventedit?');
+                parse_str(parse_url($url, PHP_URL_QUERY), $params);
+
+                expect($params['action'])->toBe('TEMPLATE')
+                    ->and($params['text'])->toBe('Sábado de juegos')
+                    ->and($params['dates'])->toBe('20270710T150000Z/20270710T203000Z')
+                    ->and($params['stz'])->toBe('Europe/Madrid')
+                    ->and($params['etz'])->toBe('Europe/Madrid')
+                    ->and($params['details'])->toContain('Segunda partida: 21:30 h', 'Cena: 20:30 h', 'Nos vemos en casa.')
+                    ->not->toContain('Comentario secreto', 'Invitado calendario', $invitationUrl, $this->meetup->public_token, basename($invitationUrl));
+
+                return true;
+            })
+        );
+});
+
+test('Google Calendar conserva el día completo y se oculta al cancelar la partida', function () {
+    $this->meetup->update(['first_game_time' => null, 'status' => 'closed']);
+    $invitationUrl = str($this->publicUrl)->beforeLast('/calendar')->toString();
+
+    $this->get($invitationUrl)->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('googleCalendarUrl', function (string $url) {
+                parse_str(parse_url($url, PHP_URL_QUERY), $params);
+
+                return $params['dates'] === '20261205/20261206';
+            })
+        );
+
+    $this->meetup->update(['status' => 'cancelled']);
+
+    $this->get($invitationUrl)->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('calendarUrl', null)
+            ->where('googleCalendarUrl', null)
+        );
 });
 
 test('el horario de verano tambien se convierte correctamente a UTC', function () {

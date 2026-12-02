@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Meetup;
 use App\Services\GroupStatisticsService;
 use App\Services\MeetupResponseService;
+use App\Support\MeetupCalendar;
 use App\Support\MeetupPersonalLink;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -68,6 +69,8 @@ class PublicMeetupController extends Controller
             'responseUrl' => route('meetups.public.guest.respond', $params),
             'calendarUrl' => $meetup->status !== 'cancelled'
                 ? route('meetups.public.guest.calendar', $params) : null,
+            'googleCalendarUrl' => $meetup->status !== 'cancelled'
+                ? MeetupCalendar::googleUrl($meetup) : null,
             'personalLink' => MeetupPersonalLink::url($meetup, $guest),
             'groupReturnUrl' => $canReturnToGroup ? route('group.activity', [], false) : null,
         ]);

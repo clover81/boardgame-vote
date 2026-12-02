@@ -42,6 +42,7 @@ const props = defineProps<{
     hasResponded: boolean;
     responseUrl: string;
     calendarUrl: string | null;
+    googleCalendarUrl: string | null;
     personalLink: string | null;
     groupReturnUrl?: string | null;
 }>();
@@ -459,14 +460,23 @@ const copyPersonalLink = async () => {
                 </p>
             </section>
 
-            <a
-                v-if="calendarUrl"
-                :href="calendarUrl"
-                class="vote-premium-outline mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-violet-200 bg-white px-4 py-2.5 text-sm font-bold text-[#5200FF]"
-            >
-                <CalendarPlus class="size-5 shrink-0" aria-hidden="true" />
-                Añadir al calendario
-            </a>
+            <div v-if="googleCalendarUrl && calendarUrl" class="mt-3 grid gap-2 sm:grid-cols-2">
+                <a
+                    :href="googleCalendarUrl"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="vote-premium-outline flex min-h-11 items-center justify-center gap-2 rounded-xl border border-violet-200 bg-white px-4 py-2.5 text-center text-sm font-bold text-[#5200FF]"
+                >
+                    <CalendarPlus class="size-5 shrink-0" aria-hidden="true" />
+                    Añadir a Google Calendar
+                </a>
+                <a
+                    :href="calendarUrl"
+                    class="vote-premium-outline flex min-h-11 items-center justify-center rounded-xl border border-violet-200 bg-white px-4 py-2.5 text-center text-sm font-bold text-[#5200FF]"
+                >
+                    Descargar .ics
+                </a>
+            </div>
 
             <details v-if="personalLink && showSavedResponse" class="vote-premium-panel mt-3 rounded-xl border bg-white p-3">
                 <summary class="min-h-11 cursor-pointer py-3 text-sm font-bold text-[#5200FF]">Guardar o recuperar mi enlace personal</summary>

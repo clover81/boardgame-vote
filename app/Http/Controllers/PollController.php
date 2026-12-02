@@ -235,15 +235,15 @@ class PollController extends Controller
 
             $slot = (int) $sourceInput['meetup_slot'];
 
-            abort_unless(
-                $this->canPrepareMeetupPoll($meetup, $slot),
-                403
-            );
-
             $existingPoll = $this->meetupPoll($meetup, $slot)->first(['id']);
 
             if ($existingPoll !== null) {
                 return redirect()->route('polls.show', $existingPoll);
+            }
+
+            $preparationError = $this->meetupPollPreparationError($meetup, $slot);
+            if ($preparationError !== null) {
+                return redirect()->route('meetups.show', $meetup)->with('error', $preparationError);
             }
 
             $parentPollId = $this->meetupPollParent(
@@ -924,10 +924,9 @@ class PollController extends Controller
                         return redirect()->route('polls.show', $existing);
                     }
 
-                    if (!$this->canPrepareMeetupPoll($meetup, $meetupSlot)) {
-                        throw ValidationException::withMessages([
-                            'meetup_id' => 'Ya no se puede preparar una votación para esta sesión.',
-                        ]);
+                    $preparationError = $this->meetupPollPreparationError($meetup, $meetupSlot);
+                    if ($preparationError !== null) {
+                        return redirect()->route('meetups.show', $meetup)->with('error', $preparationError);
                     }
 
                     if (!empty($validated['create_second_game'])) {
@@ -2476,17 +2475,14 @@ class PollController extends Controller
     }
 
 
-    private function canPrepareMeetupPoll(
-        Meetup $meetup,
-        int $slot
-    ): bool {
-        return $meetup->status !== 'cancelled'
-            && $meetup->starts_on->toDateString()
-                >= now($meetup->timezone)->toDateString()
-            && (
-                $slot === 1
-                || ($slot === 2 && $meetup->has_second_game)
-            );
+    private function meetupPollPreparationError(Meetup $meetup, int $slot): ?string
+    {
+        return match (true) {
+            $meetup->status === 'cancelled' => 'La partida está cancelada.',
+            $meetup->starts_on->toDateString() < now($meetup->timezone)->toDateString() => 'Ya ha pasado la fecha de la partida.',
+            $slot === 2 && !$meetup->has_second_game => 'La segunda partida ya no está programada.',
+            default => null,
+        };
     }
 
     private function meetupPoll(Meetup $meetup, int $slot)

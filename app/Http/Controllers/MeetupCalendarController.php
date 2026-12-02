@@ -3,8 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Meetup;
+use App\Support\MeetupCalendar;
 use App\Support\MeetupPersonalLink;
-use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
@@ -39,7 +39,7 @@ class MeetupCalendarController extends Controller
 
     private function calendar(Meetup $meetup): Response
     {
-        $date = $meetup->starts_on->toDateString();
+        $start = MeetupCalendar::startsAt($meetup);
 
         $lines = [
             'BEGIN:VCALENDAR',
@@ -54,13 +54,7 @@ class MeetupCalendarController extends Controller
             'SUMMARY:'.$this->escape($meetup->name),
         ];
 
-        if ($meetup->first_game_time) {
-            $start = CarbonImmutable::createFromFormat(
-                '!Y-m-d H:i',
-                $date.' '.substr($meetup->first_game_time, 0, 5),
-                $meetup->timezone
-            );
-
+        if ($start !== null) {
             $lines[] = 'DTSTART:'.$start
                 ->utc()
                 ->format('Ymd\THis\Z');
@@ -73,35 +67,7 @@ class MeetupCalendarController extends Controller
                 .$meetup->starts_on->addDay()->format('Ymd');
         }
 
-        $description = [
-            'Primera partida: '.$this->timeLabel(
-                $meetup->first_game_time
-            ),
-        ];
-
-        if ($meetup->has_second_game) {
-            $description[] = 'Segunda partida: '.$this->timeLabel(
-                $meetup->second_game_time
-            );
-        }
-
-        if ($meetup->has_dinner) {
-            $description[] = 'Cena: '.$this->timeLabel(
-                $meetup->dinner_time
-            );
-        }
-
-        if ($meetup->description) {
-            $description[] = '';
-            $description[] = $meetup->description;
-        }
-
-        $description[] = '';
-        $description[] = 'Organizado con Partidas Clover.';
-
-        $lines[] = 'DESCRIPTION:'.$this->escape(
-            implode("\n", $description)
-        );
+        $lines[] = 'DESCRIPTION:'.$this->escape(MeetupCalendar::description($meetup));
 
         $lines[] = 'END:VEVENT';
         $lines[] = 'END:VCALENDAR';
@@ -122,13 +88,6 @@ class MeetupCalendarController extends Controller
             'Referrer-Policy' => 'no-referrer',
             'X-Robots-Tag' => 'noindex, nofollow',
         ]);
-    }
-
-    private function timeLabel(?string $time): string
-    {
-        return $time
-            ? substr($time, 0, 5).' h'
-            : 'Por concretar';
     }
 
     private function escape(string $value): string
