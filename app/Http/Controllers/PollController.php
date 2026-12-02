@@ -203,7 +203,7 @@ class PollController extends Controller
     |--------------------------------------------------------------------------
     */
 
-    public function create(): Response
+    public function create(): Response|RedirectResponse
     {
         $userId =
             request()->user()->id;
@@ -238,11 +238,11 @@ class PollController extends Controller
                 403
             );
 
-            abort_if(
-                $this->meetupPoll($meetup, $slot)->exists(),
-                403,
-                'Esta partida ya tiene una votación.'
-            );
+            $existingPoll = $this->meetupPoll($meetup, $slot)->first(['id']);
+
+            if ($existingPoll !== null) {
+                return redirect()->route('polls.show', $existingPoll);
+            }
 
             $parentPollId = $this->meetupPollParent(
                 $meetup,
@@ -914,9 +914,12 @@ class PollController extends Controller
                             return $existing;
                         }
 
-                        throw ValidationException::withMessages([
-                            'meetup_id' => 'Esta partida ya tiene una votación.',
+                        Inertia::flash('toast', [
+                            'type' => 'info',
+                            'message' => 'Esta partida ya tenía una votación. Se ha conservado la que estaba guardada.',
                         ]);
+
+                        return redirect()->route('polls.show', $existing);
                     }
 
                     if (!$this->canPrepareMeetupPoll($meetup, $meetupSlot)) {
@@ -1122,6 +1125,10 @@ class PollController extends Controller
             }
 
             $poll = $existing;
+        }
+
+        if ($poll instanceof RedirectResponse) {
+            return $poll;
         }
 
         return $this->redirectCreatedPoll(

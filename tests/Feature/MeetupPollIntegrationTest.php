@@ -144,18 +144,52 @@ test('crear una votacion la vincula con su partida', function () {
         );
 });
 
-test('la misma partida no admite votaciones duplicadas', function () {
+test('guardar desde otra pestaña abre la votación existente sin sobrescribirla', function (int $slot) {
+    $payload = [...$this->payload, 'meetup_slot' => $slot];
+
     $this->actingAs($this->owner)
-        ->post(route('polls.store'), $this->payload)
+        ->post(route('polls.store'), $payload)
         ->assertSessionHasNoErrors();
 
+    $poll = Poll::sole();
+
     $this->post(route('polls.store'), [
-        ...$this->payload,
+        ...$payload,
+        'name' => 'Otro nombre desde una pestaña antigua',
         'submission_key' => (string) Str::uuid(),
-    ])->assertSessionHasErrors('meetup_id');
+    ])->assertRedirect(route('polls.show', $poll))
+        ->assertSessionHasNoErrors()
+        ->assertInertiaFlash('toast', [
+            'type' => 'info',
+            'message' => 'Esta partida ya tenía una votación. Se ha conservado la que estaba guardada.',
+        ]);
 
     $this->assertDatabaseCount('polls', 1);
-});
+    expect($poll->fresh()->name)->toBe($payload['name']);
+})->with([1, 2]);
+
+test('un enlace de preparación antiguo abre la votación que ya existe para esa partida', function (int $slot) {
+    $this->actingAs($this->owner)
+        ->post(route('polls.store'), [
+            ...$this->payload,
+            'meetup_slot' => $slot,
+        ])
+        ->assertSessionHasNoErrors();
+
+    $poll = Poll::sole();
+    $preparationUrl = route('polls.create', [
+        'meetup_id' => $this->meetup->id,
+        'meetup_slot' => $slot,
+    ]);
+
+    $this->get($preparationUrl)
+        ->assertRedirect(route('polls.show', $poll));
+    $this->assertDatabaseCount('polls', 1);
+
+    $this->actingAs(User::factory()->create())
+        ->get($preparationUrl)
+        ->assertNotFound();
+})->with([1, 2]);
 
 test('reintentar el mismo formulario no duplica la votacion', function () {
     $this->actingAs($this->owner)
