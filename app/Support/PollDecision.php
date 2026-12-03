@@ -21,11 +21,24 @@ final class PollDecision
             ->keyBy('poll_candidate_id');
     }
 
+    /** @param Collection<int, Poll> $polls */
+    public static function voteCountsWithTieBreaks(Collection $polls): Collection
+    {
+        return self::voteCounts($polls->flatMap(function (Poll $poll) {
+            $round = $poll->tieBreakPoll;
+
+            return [
+                ...$poll->candidates->modelKeys(),
+                ...($round?->status === 'closed' ? $round->candidates->modelKeys() : []),
+            ];
+        })->all());
+    }
+
     /** @return array{winner_id: int|null, is_tied: bool} */
     public static function resolve(
         Poll $poll,
         Collection $voteCounts,
-        bool $usePreloadedTieBreak = false
+        ?Collection $tieBreakVoteCounts = null
     ): array {
         $scores = $poll->candidates->map(function ($candidate) use ($poll, $voteCounts) {
             $counts = $voteCounts->get($candidate->id);
@@ -46,7 +59,7 @@ final class PollDecision
             : null;
 
         if ($hasVotes && $winnerId === null && $poll->tie_break_for_poll_id === null) {
-            $gameId = PollTieBreakOutcome::forOriginal($poll, $usePreloadedTieBreak)['winner']['game_id'] ?? null;
+            $gameId = PollTieBreakOutcome::forOriginal($poll, $tieBreakVoteCounts)['winner']['game_id'] ?? null;
             if ($gameId !== null) {
                 $winnerId = $poll->candidates->firstWhere('game_id', $gameId)?->id;
             }

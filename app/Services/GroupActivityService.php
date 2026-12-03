@@ -143,7 +143,6 @@ class GroupActivityService
                     $query->where('created_by', $ownerId),
                 'tieBreakPoll.candidates:id,poll_id,game_id',
                 'tieBreakPoll.candidates.game:id,name',
-                'tieBreakPoll.candidates.votes:id,poll_candidate_id,position',
             ])
             ->orderByDesc('id')
             ->limit(10)
@@ -158,11 +157,7 @@ class GroupActivityService
                 'tie_break_draw_winner_game_id',
             ]);
 
-        $counts = PollDecision::voteCounts(
-            $polls->flatMap(fn (Poll $poll) =>
-                $poll->candidates->modelKeys()
-            )->all()
-        );
+        $counts = PollDecision::voteCountsWithTieBreaks($polls);
 
         $links = app(GroupCatalogLinks::class)->forGames(
             $ownerId,
@@ -173,7 +168,7 @@ class GroupActivityService
             $decision = PollDecision::resolve(
                 $poll,
                 $counts,
-                usePreloadedTieBreak: true
+                tieBreakVoteCounts: $counts
             );
 
             $winner = $decision['winner_id'] !== null

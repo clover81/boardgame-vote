@@ -8,6 +8,7 @@ use App\Models\Meetup;
 use App\Models\Play;
 use App\Models\Player;
 use App\Models\Poll;
+use App\Support\PollDecision;
 use App\Support\PollReturn;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -306,74 +307,13 @@ class PlayController extends Controller
         $poll->load([
             'participants:id,poll_id,player_id,display_name',
             'candidates.expansion:id,is_active',
-            'candidates.votes:id,poll_candidate_id,position',
             'candidates.game:id,name',
         ]);
 
-        $ranking = $poll->candidates
-            ->map(function ($candidate) use ($poll) {
-                $firstVotes = $candidate->votes->where('position', 1)->count();
-                $secondVotes = $candidate->votes->where('position', 2)->count();
-                $thirdVotes = $candidate->votes->where('position', 3)->count();
-
-                return [
-                    'candidate' => $candidate,
-                    'first_votes' => $firstVotes,
-                    'second_votes' => $secondVotes,
-                    'points' => $poll->votePoints(
-                        $firstVotes,
-                        $secondVotes,
-                        $thirdVotes
-                    ),
-                ];
-            })
-            ->sort(function (array $a, array $b) {
-                if ($a['points'] !== $b['points']) {
-                    return $b['points'] <=> $a['points'];
-                }
-
-                if ($a['first_votes'] !== $b['first_votes']) {
-                    return $b['first_votes'] <=> $a['first_votes'];
-                }
-
-                return $b['second_votes'] <=> $a['second_votes'];
-            })
-            ->values();
-
-        $winnerCandidate = null;
-        $hasClearWinner = false;
-
-        $hasRecordedVotes = $ranking->isNotEmpty() && $ranking->first()['points'] > 0;
-
-        if ($hasRecordedVotes) {
-            $first = $ranking->get(0);
-            $second = $ranking->get(1);
-
-            $hasClearWinner = $second === null
-                || $first['points'] !== $second['points']
-                || $first['first_votes'] !== $second['first_votes']
-                || $first['second_votes'] !== $second['second_votes'];
-
-            if ($hasClearWinner) {
-                $winnerCandidate = $first['candidate'];
-            }
-        }
-
-        // Si la primera votación terminó empatada, utilizar
-        // únicamente un ganador confirmado de la ronda adicional.
-        if (!$hasClearWinner && $poll->tie_break_for_poll_id === null) {
-            $outcome = \App\Support\PollTieBreakOutcome::forOriginal($poll);
-            $finalGameId = $outcome['winner']['game_id'] ?? null;
-
-            if ($finalGameId !== null) {
-                $winnerCandidate = $poll->candidates->first(
-                    fn ($candidate) =>
-                        (int) $candidate->game_id === (int) $finalGameId
-                );
-
-                $hasClearWinner = $winnerCandidate !== null;
-            }
-        }
+        $decision = PollDecision::resolve($poll, PollDecision::voteCounts($poll->candidates->modelKeys()));
+        $winnerCandidate = $poll->candidates->find($decision['winner_id']);
+        $hasClearWinner = $winnerCandidate !== null;
+        $hasRecordedVotes = $hasClearWinner || $decision['is_tied'];
 
         $initialGameId = $winnerCandidate?->game_id;
         $initialExpansionId = $winnerCandidate?->expansion?->is_active

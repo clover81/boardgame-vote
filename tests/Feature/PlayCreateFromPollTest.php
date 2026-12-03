@@ -6,6 +6,8 @@ use App\Models\Play;
 use App\Models\Player;
 use App\Models\Poll;
 use App\Models\User;
+use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
@@ -48,6 +50,13 @@ test('an unregistered closed poll opens the special form with its ID and existin
     $participant = $this->poll->participants()->create(['player_id' => $player->id, 'display_name' => 'Ana']);
     ($this->castFirstVote)($this->poll->candidates()->create(['game_id' => $this->game->id, 'expansion_id' => $expansion->id]), $participant);
 
+    $voteQueries = [];
+    DB::listen(function (QueryExecuted $query) use (&$voteQueries) {
+        if (preg_match('/\bfrom\s+[`"]?votes\b/i', $query->sql)) {
+            $voteQueries[] = $query->sql;
+        }
+    });
+
     $this->actingAs($this->user)->get(route('plays.create-from-poll', $this->poll))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
@@ -67,6 +76,9 @@ test('an unregistered closed poll opens the special form with its ID and existin
                 'played_at' => now()->toDateString(),
             ])
         );
+
+    expect($voteQueries)->toHaveCount(1)
+        ->and(strtolower($voteQueries[0]))->toContain('group by');
 });
 
 test('the form includes other active games from owned collections without duplicating candidates or shared games', function () {
@@ -183,6 +195,7 @@ test('only an unambiguously winning candidate is preselected', function ($votes,
         ->assertInertia(fn (Assert $page) => $page
             ->component('plays/create')
             ->where('poll.has_clear_winner', $hasWinner)
+            ->where('poll.has_recorded_votes', $votes !== [])
             ->where('defaults.game_ids', $hasWinner ? [$otherGame->id] : [])
             ->where('defaults.expansion_ids', $hasWinner ? [$otherGame->id => $expansion->id] : [])
             ->where('games.0.planned_expansion_id', $expansion->id)

@@ -90,19 +90,16 @@ class SimpleStatisticsController extends Controller
                 'tieBreakPoll:id,tie_break_for_poll_id,status',
                 'tieBreakPoll.candidates:id,poll_id,game_id',
                 'tieBreakPoll.candidates.game:id,name',
-                'tieBreakPoll.candidates.votes:id,poll_candidate_id,position',
             ])
             ->latest('id')
             ->get(['id', 'status', 'single_choice', 'ranking_slots', 'tie_break_for_poll_id', 'tie_break_draw_winner_game_id']);
 
-        $counts = PollDecision::voteCounts($polls->flatMap(
-            fn (Poll $poll) => $poll->candidates->modelKeys()
-        )->all());
+        $counts = PollDecision::voteCountsWithTieBreaks($polls);
         $winners = [];
         $suggestions = [];
 
         foreach ($polls as $poll) {
-            $winnerId = PollDecision::resolve($poll, $counts, usePreloadedTieBreak: true)['winner_id'];
+            $winnerId = PollDecision::resolve($poll, $counts, tieBreakVoteCounts: $counts)['winner_id'];
             if ($winnerId === null) {
                 continue;
             }

@@ -224,7 +224,15 @@ test('las consultas de desempate en estadisticas no crecen con cada votacion', f
                     ->where('unpickedGames.0.poll_count', $expectedCount)
                 );
 
-            return collect($db->getQueryLog())
+            $queries = collect($db->getQueryLog());
+            $voteQueries = $queries->filter(fn ($query) =>
+                preg_match('/\bfrom\s+[`"]?votes\b/i', $query['query'])
+            );
+
+            expect($voteQueries)->toHaveCount(1)
+                ->and(strtolower($voteQueries->first()['query']))->toContain('group by');
+
+            return $queries
                 ->filter(fn ($query) => preg_match(
                     '/\bfrom\s+[`"]?(polls|poll_candidates|votes)\b/i',
                     $query['query']
