@@ -253,9 +253,15 @@ class PollController extends Controller
 
             $slot = (int) $sourceInput['meetup_slot'];
 
-            $existingPoll = $this->meetupPoll($meetup, $slot)->first(['id']);
+            $existingPoll = $this->meetupPoll($meetup, $slot)->first(['id', 'status']);
 
             if ($existingPoll !== null) {
+                if ($existingPoll->status === 'draft' && request()->query('propuestas') === '1') {
+                    return redirect()->route('polls.show', [
+                        'poll' => $existingPoll, 'from' => 'meetup', 'propuestas' => '1',
+                    ])->withFragment('candidatos');
+                }
+
                 return redirect()->route('polls.show', $existingPoll);
             }
 

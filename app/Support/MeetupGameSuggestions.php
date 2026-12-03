@@ -6,6 +6,7 @@ use App\Models\Game;
 use App\Models\Meetup;
 use App\Models\MeetupInvitation;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\DB;
 
 final class MeetupGameSuggestions
@@ -50,18 +51,49 @@ final class MeetupGameSuggestions
 
     public static function forOrganizer(Meetup $meetup, int $slot): array
     {
-        $answerColumn = $slot === 2 ? 'guest.second_game' : 'guest.first_game';
-
-        return DB::table('meetup_game_suggestions as suggestion')
-            ->join('meetup_invitations as guest', 'guest.id', '=', 'suggestion.meetup_invitation_id')
-            ->where('guest.meetup_id', $meetup->id)
+        return self::organizerProposals($meetup)
             ->where('suggestion.meetup_slot', $slot)
-            ->whereNotNull('guest.responded_at')
-            ->whereIn($answerColumn, ['yes', 'maybe'])
             ->orderBy('guest.display_name')
             ->get(['suggestion.game_id', 'guest.display_name'])
             ->groupBy('game_id')
             ->map(fn ($guests) => $guests->pluck('display_name')->unique()->values()->all())
             ->all();
+    }
+
+    public static function overview(Meetup $meetup): array
+    {
+        return self::organizerProposals($meetup)
+            ->join('games', 'games.id', '=', 'suggestion.game_id')
+            ->orderBy('games.name')
+            ->orderBy('games.id')
+            ->orderBy('guest.display_name')
+            ->get(['suggestion.meetup_slot', 'suggestion.game_id', 'games.name', 'guest.display_name'])
+            ->groupBy('meetup_slot')
+            ->map(fn ($turn) => $turn->groupBy('game_id')->map(fn ($proposals) => [
+                'id' => (int) $proposals->first()->game_id,
+                'name' => $proposals->first()->name,
+                'proposers' => $proposals->pluck('display_name')->unique()->values()->all(),
+            ])->values()->all())
+            ->all();
+    }
+
+    private static function organizerProposals(Meetup $meetup): QueryBuilder
+    {
+        return DB::table('meetup_game_suggestions as suggestion')
+            ->join('meetup_invitations as guest', 'guest.id', '=', 'suggestion.meetup_invitation_id')
+            ->where('guest.meetup_id', $meetup->id)
+            ->whereIn('suggestion.game_id', self::games($meetup)->select('games.id'))
+            ->whereNotNull('guest.responded_at')
+            ->where(function (QueryBuilder $query) use ($meetup) {
+                $query->where(fn (QueryBuilder $turn) => $turn
+                    ->where('suggestion.meetup_slot', 1)
+                    ->whereIn('guest.first_game', ['yes', 'maybe']));
+
+                if ($meetup->has_second_game) {
+                    $query->orWhere(fn (QueryBuilder $turn) => $turn
+                        ->where('suggestion.meetup_slot', 2)
+                        ->whereIn('guest.second_game', ['yes', 'maybe']));
+                }
+            });
     }
 }

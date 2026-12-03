@@ -240,7 +240,7 @@ const formatPlayedDate = (date: string): string => {
 };
 
 const page = usePage();
-const pollQuery = computed(() => new URLSearchParams(page.url.split('?')[1]));
+const pollQuery = computed(() => new URLSearchParams(page.url.split('?')[1]?.split('#')[0]));
 const fromHistory = computed(() => pollQuery.value.get('from') === 'history');
 const fromMeetup = computed(() => props.poll.meetup_id !== null && pollQuery.value.get('from') === 'meetup');
 const meetupPreparationUrl = computed(() => `/meetups/${props.poll.meetup_id}?focus=preparar-juegos#preparar-juegos`);
@@ -491,7 +491,13 @@ const shareResults = async () => {
     }
 };
 
-const addCandidateOpen = ref(false);
+const hasCandidateSuggestions = computed(() =>
+    props.availableGames.some(game => props.poll.game_suggestions[game.id]?.length)
+);
+const openSuggestedCandidates = props.canAddCandidates && fromMeetup.value
+    && props.poll.status === 'draft' && hasCandidateSuggestions.value
+    && pollQuery.value.get('propuestas') === '1';
+const addCandidateOpen = ref(openSuggestedCandidates);
 const addCandidateButton = ref<HTMLButtonElement | null>(null);
 const candidatesHeading = ref<HTMLHeadingElement | null>(null);
 const candidateReview = ref<'opening' | 'addition' | null>(null);
@@ -520,7 +526,7 @@ const reviewCandidates = async (review: 'opening' | 'addition' | null) => {
 };
 const candidateQuery = ref('');
 const candidateSearchContext = ref<'current' | 'expanded' | null>(null);
-const suggestedCandidatesOnly = ref(false);
+const suggestedCandidatesOnly = ref(openSuggestedCandidates);
 const candidateSearchLabel = ref<HTMLLabelElement | null>(null);
 const expandedGroupSize = computed(() => props.poll.participants_count + 1);
 
@@ -552,9 +558,6 @@ const normalizeCandidateSearch = (value: string) =>
     value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es').trim();
 
 const normalizedCandidateQuery = computed(() => normalizeCandidateSearch(candidateQuery.value));
-const hasCandidateSuggestions = computed(() =>
-    props.availableGames.some(game => props.poll.game_suggestions[game.id]?.length)
-);
 const showSuggestedCandidates = computed(() => suggestedCandidatesOnly.value && hasCandidateSuggestions.value);
 const canSearchCandidates = computed(() => normalizedCandidateQuery.value.length >= 2
     || (showSuggestedCandidates.value && !normalizedCandidateQuery.value)

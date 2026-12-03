@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Meetup;
 use App\Support\MeetupCalendar;
+use App\Support\MeetupGameSuggestions;
 use App\Support\MeetupPersonalLink;
 use App\Support\MeetupPollAttendance;
 use App\Models\Player;
@@ -215,6 +216,8 @@ class MeetupController extends Controller
                     ?->setTimezone($meetup->timezone)
                     ->format('d/m/Y H:i'),
             ],
+            'gameProposals' => fn () => in_array($meetup->status, ['open', 'closed'], true)
+                ? MeetupGameSuggestions::overview($meetup) : [],
             'meetupPolls' => Poll::query()
                 ->where('created_by', $request->user()->id)
                 ->where('meetup_id', $meetup->id)

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
-import { Sun, Moon, Utensils, Clock, MessageSquare, Copy, Share2, LockKeyholeOpen, Pencil, CopyPlus, Dices, CalendarPlus, UserPlus } from '@lucide/vue';
+import { Sun, Moon, Utensils, Clock, MessageSquare, Copy, Share2, LockKeyholeOpen, Pencil, CopyPlus, Dices, CalendarPlus, UserPlus, RefreshCw } from '@lucide/vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import MeetupHero from '@/components/MeetupHero.vue';
 import MeetupGuestEditor from '@/components/MeetupGuestEditor.vue';
@@ -50,6 +50,7 @@ const props = defineProps<{
         google_calendar_url: string | null;
     };
     invitations: Invitation[];
+    gameProposals: Record<number, { id: number; name: string; proposers: string[] }[]>;
     meetupPolls: {
         id: number;
         name: string;
@@ -125,14 +126,18 @@ onMounted(() => {
 });
 
 
+const refreshedAttendance = ref(false);
+
 const refreshAttendance = () => {
     if (refreshing.value) return;
 
     refreshing.value = true;
     refreshError.value = '';
+    refreshedAttendance.value = false;
 
     router.reload({
-        only: ['meetup', 'invitations', 'meetupPolls', 'recoveryLink'],
+        only: ['meetup', 'invitations', 'meetupPolls', 'recoveryLink', 'gameProposals'],
+        onSuccess: () => { refreshedAttendance.value = true; },
         onNetworkError: () => {
             refreshError.value = 'No se ha podido actualizar la asistencia. Revisa tu conexión y vuelve a intentarlo.';
             return false;
@@ -244,11 +249,20 @@ const pollActivities = computed(() => [
 const pollCards = computed(() => pollActivities.value.map(activity => {
     const poll = props.meetupPolls.find(item => item.meetup_slot === activity.slot);
     const confirmed = confirmedGuests(activity.key);
+    const proposals = props.gameProposals[activity.slot] ?? [];
+    const available = confirmed.filter(guest => guest.available_for_poll).length;
+    const reviewProposalsUrl = poll
+        ? (poll.status === 'draft' ? `/polls/${poll.id}?from=meetup&propuestas=1#candidatos` : null)
+        : (props.meetup.can_edit
+            ? `/polls/create?meetup_id=${props.meetup.id}&meetup_slot=${activity.slot}&propuestas=1${available >= 2 ? '#poll-candidates' : '#poll-players'}`
+            : null);
     return {
         ...activity,
         poll,
+        proposals,
+        reviewProposalsUrl,
         confirmed,
-        available: confirmed.filter(guest => guest.available_for_poll).length,
+        available,
         hasDifferences: !!poll && (poll.confirmed_not_in_poll.length > 0 || poll.poll_not_confirmed.length > 0),
     };
 }));
@@ -686,10 +700,20 @@ const confirmedGuests = (activity: Activity) =>
 
 
             <section class="premium-panel mt-4 rounded-2xl p-3 sm:p-6" aria-labelledby="preparar-juegos">
-                <h2 id="preparar-juegos" ref="preparationHeading" tabindex="-1" class="premium-heading flex scroll-mt-20 items-center gap-2 text-lg font-black">
-                    <Dices class="size-5 shrink-0" aria-hidden="true" />
-                    Preparar los juegos
-                </h2>
+                <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                    <h2 id="preparar-juegos" ref="preparationHeading" tabindex="-1" class="premium-heading flex scroll-mt-20 items-center gap-2 text-lg font-black">
+                        <Dices class="size-5 shrink-0" aria-hidden="true" />
+                        Preparar los juegos
+                    </h2>
+                    <button v-if="meetup.status === 'open' || meetup.status === 'closed'" type="button"
+                        class="premium-outline inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2.5 text-xs font-bold disabled:opacity-60"
+                        :disabled="refreshing" @click="refreshAttendance">
+                        <RefreshCw class="size-4 shrink-0" aria-hidden="true" />
+                        {{ refreshing ? 'Actualizando…' : 'Actualizar propuestas' }}
+                    </button>
+                </div>
+                <p v-if="refreshedAttendance" role="status" class="premium-metadata mt-1 text-xs">Asistencia y propuestas actualizadas.</p>
+                <p v-if="refreshError" class="mt-1 text-xs text-red-700 dark:text-red-300">{{ refreshError }}</p>
                 <p class="premium-metadata mt-1 text-xs leading-5 sm:text-sm">
                     Prepara cada votación con los asistentes confirmados.
                 </p>
@@ -726,6 +750,25 @@ const confirmedGuests = (activity: Activity) =>
 
                         <p v-if="activity.confirmed.length !== activity.available" class="premium-metadata text-xs leading-5">
                             {{ activity.available }} disponibles para votar. No se preseleccionan jugadores inactivos o eliminados.
+                        </p>
+
+                        <details v-if="activity.proposals.length" class="premium-panel min-w-0 rounded-lg px-2.5">
+                            <summary class="premium-heading min-h-11 cursor-pointer py-3 text-xs font-bold sm:text-sm">
+                                {{ activity.proposals.length }} {{ activity.proposals.length === 1 ? 'juego propuesto' : 'juegos propuestos' }}
+                            </summary>
+                            <ul class="space-y-2 pb-3">
+                                <li v-for="game in activity.proposals" :key="game.id" class="premium-divider border-t pt-2">
+                                    <p class="premium-heading wrap-anywhere text-sm font-bold">{{ game.name }}</p>
+                                    <p class="premium-metadata wrap-anywhere text-xs">Propuesto por {{ game.proposers.join(', ') }}</p>
+                                </li>
+                            </ul>
+                            <Link v-if="activity.reviewProposalsUrl" :href="activity.reviewProposalsUrl"
+                                class="premium-outline mb-2 flex min-h-11 items-center justify-center rounded-lg px-2 text-center text-xs font-bold">
+                                Revisar propuestas en la votación
+                            </Link>
+                        </details>
+                        <p v-else-if="meetup.status === 'open' || meetup.status === 'closed'" class="premium-metadata text-xs">
+                            Sin juegos propuestos.
                         </p>
 
                         <template v-if="activity.poll">
@@ -783,7 +826,7 @@ const confirmedGuests = (activity: Activity) =>
                     </article>
                 </div>
                 <p class="premium-metadata mt-2 text-xs leading-5">
-                    Las votaciones conservan sus propios participantes. Actualiza la asistencia para comprobar las confirmaciones recientes.
+                    Las votaciones conservan sus propios participantes.
                 </p>
             </section>
 

@@ -148,11 +148,48 @@ test('las propuestas se guardan por turno y aparecen con su autor al preparar la
         'status' => 'draft', 'meetup_slot' => 2,
     ]);
     $this->meetup->update(['status' => 'closed']);
+    $this->get(route('polls.create', ['meetup_id' => $this->meetup->id, 'meetup_slot' => 2, 'propuestas' => '1']))
+        ->assertRedirect(route('polls.show', ['poll' => $poll, 'from' => 'meetup', 'propuestas' => '1']).'#candidatos');
     $this->get(route('polls.show', $poll))
         ->assertInertia(fn (Assert $page) => $page->where('poll.game_suggestions', [
             $this->game->id => ['Ana'],
             $this->otherGame->id => ['Ana'],
         ]));
+});
+
+test('el organizador actualiza las propuestas por turno y ve cada juego una vez con sus autores', function () {
+    ($this->confirmAna)();
+    $this->post(($this->suggestUrl)(1), ['game_ids' => [$this->game->id, $this->otherGame->id]])
+        ->assertSessionHasNoErrors();
+    $this->post(($this->suggestUrl)(2), ['game_ids' => [$this->otherGame->id]])
+        ->assertSessionHasNoErrors();
+    $this->miki->suggestedGames()->withPivotValue('meetup_slot', 1)->attach($this->game->id);
+
+    $url = route('meetups.show', $this->meetup);
+    $this->actingAs(User::factory()->create())->get($url)->assertForbidden();
+    $this->actingAs($this->owner)->get($url)->assertInertia(fn (Assert $page) => $page
+        ->where('gameProposals.1', [
+            ['id' => $this->game->id, 'name' => 'Alta tensión', 'proposers' => ['Ana', 'Nombre privado']],
+            ['id' => $this->otherGame->id, 'name' => 'Eternal Decks', 'proposers' => ['Ana']],
+        ])
+        ->where('gameProposals.2', [
+            ['id' => $this->otherGame->id, 'name' => 'Eternal Decks', 'proposers' => ['Ana']],
+        ]));
+
+    $this->miki->update(['first_game' => 'no']);
+    $this->otherGame->update(['is_active' => false]);
+    $this->get($url, [
+        'X-Inertia-Partial-Component' => 'meetups/show',
+        'X-Inertia-Partial-Data' => 'gameProposals',
+    ])->assertInertia(fn (Assert $page) => $page
+        ->where('gameProposals.1', [
+            ['id' => $this->game->id, 'name' => 'Alta tensión', 'proposers' => ['Ana']],
+        ])
+        ->missing('gameProposals.2'));
+
+    $this->get(route('polls.create', ['meetup_id' => $this->meetup->id, 'meetup_slot' => 1]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('meetupSource.game_suggestions', [$this->game->id => ['Ana']]));
 });
 
 test('cerrar las confirmaciones o vencer el plazo conserva las propuestas y bloquea los cambios', function (bool $expired) {

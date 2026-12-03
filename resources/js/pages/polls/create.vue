@@ -850,8 +850,9 @@ const sortedOtherGames =
 const gameSearch = ref('');
 
 const searchTerms = computed(() => gameSearchTerms(gameSearch.value));
-const suggestedOnly = ref(false);
 const gameSuggestions = computed(() => props.meetupSource?.game_suggestions ?? {});
+const suggestedOnly = ref(Object.keys(gameSuggestions.value).length > 0
+    && new URLSearchParams(page.url.split('?')[1]?.split('#')[0]).get('propuestas') === '1');
 
 /*
 |--------------------------------------------------------------------------
