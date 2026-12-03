@@ -362,7 +362,7 @@ const confirmedGuests = (activity: Activity) =>
                 <div
                     v-for="activity in activities"
                     :key="activity.key"
-                    class="premium-card rounded-2xl p-3 sm:p-4"
+                    class="premium-card min-w-0 rounded-2xl p-3 sm:p-4"
                 >
                     <div class="flex items-center justify-between gap-2">
                         <span class="premium-heading text-3xl font-black tabular-nums">
@@ -373,9 +373,11 @@ const confirmedGuests = (activity: Activity) =>
                     <p class="premium-heading mt-1 text-sm font-bold">
                         {{ activity.label }}
                     </p>
-                    <p class="premium-metadata mt-1 text-xs">
-                        Confirmados · {{ count(activity.key, 'maybe') }} quizás · {{ count(activity.key, 'no') }} no
-                    </p>
+                    <p class="premium-metadata mt-1 text-xs">Confirmados</p>
+                    <div class="premium-metadata mt-1 flex flex-wrap gap-x-2 gap-y-1 text-xs tabular-nums">
+                        <span class="whitespace-nowrap">{{ count(activity.key, 'maybe') }} quizás</span>
+                        <span class="whitespace-nowrap">{{ count(activity.key, 'no') }} no</span>
+                    </div>
                 </div>
 
                 <div class="premium-card rounded-2xl p-3 sm:p-4">
@@ -387,6 +389,11 @@ const confirmedGuests = (activity: Activity) =>
                     <p class="premium-metadata mt-1 text-xs">{{ invitations.length - pending }} de {{ invitations.length }} han respondido</p>
                 </div>
             </section>
+
+            <a href="#preparar-juegos" class="premium-outline mt-3 flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-bold sm:w-fit">
+                <Dices class="size-4 shrink-0" aria-hidden="true" />
+                Preparar los juegos
+            </a>
 
             <section class="premium-panel mt-4 rounded-2xl p-4 sm:p-6">
                 <h2 class="premium-heading text-lg font-black">Invitaciones personales</h2>

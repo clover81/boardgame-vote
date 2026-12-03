@@ -3,6 +3,7 @@
 use App\Models\User;
 
 return [
+    'catalog_admin_user_id' => env('CATALOG_ADMIN_USER_ID'),
 
     /*
     |--------------------------------------------------------------------------

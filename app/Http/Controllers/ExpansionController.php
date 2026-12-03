@@ -189,6 +189,10 @@ class ExpansionController extends Controller
         Game $game,
         ?Expansion $expansion = null
     ): void {
+        if ($request->user()->canEditSharedCatalog()) {
+            return;
+        }
+
         $userId = (int) $request->user()->id;
 
         $sharedGame = $this->hasForeignGameReferences($game, $userId);

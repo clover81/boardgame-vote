@@ -291,18 +291,38 @@ test('las dos votaciones se vinculan si la primera sigue en borrador', function 
 });
 
 test('la segunda partida puede prepararse independientemente cuando la primera ya esta abierta', function () {
+    $this->meetup->update(['status' => 'closed']);
     $this->actingAs($this->owner)
-        ->post(route('polls.store'), $this->payload)
-        ->assertSessionHasNoErrors();
+        ->post(route('polls.store', ['from' => 'meetup']), $this->payload)
+        ->assertSessionHasNoErrors()
+        ->assertRedirect(route('polls.show', ['poll' => Poll::sole(), 'from' => 'meetup']));
 
     $first = Poll::sole();
+    $secondPreparationUrl = route('polls.create', [
+        'meetup_id' => $this->meetup->id,
+        'meetup_slot' => 2,
+    ], false);
 
     $this->get(route('polls.index', ['search' => $first->name]))
         ->assertInertia(fn (Assert $page) => $page
             ->where('polls.0.id', $first->id)
             ->where('polls.0.session_position', 1)
             ->where('polls.0.can_prepare_second_game', false)
+            ->where('polls.0.prepare_second_meetup_game_url', $secondPreparationUrl)
         );
+
+    foreach (['draft', 'open', 'closed'] as $status) {
+        $first->update(['status' => $status]);
+        $this->get(route('polls.show', $first))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('poll.prepare_second_meetup_game_url', $secondPreparationUrl)
+            );
+    }
+
+    $this->meetup->update(['status' => 'cancelled']);
+    $this->get(route('polls.show', $first))
+        ->assertInertia(fn (Assert $page) => $page->where('poll.prepare_second_meetup_game_url', null));
+    $this->meetup->update(['status' => 'closed']);
 
     $first->update(['status' => 'open']);
 
@@ -353,6 +373,7 @@ test('la segunda partida puede prepararse independientemente cuando la primera y
                 ->where('poll.session_position', $position)
                 ->where('poll.linked_poll.id', $other->id)
                 ->where('poll.linked_poll.status', 'open')
+                ->where('poll.prepare_second_meetup_game_url', null)
             );
 
         $participant = $poll->participants()->where('player_id', $this->players[0]->id)->firstOrFail();

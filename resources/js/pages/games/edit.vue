@@ -76,6 +76,7 @@ const props = defineProps<{
     collections: Collection[];
     game_collection_ids: number[];
     globalFieldsReadOnly: boolean;
+    sharedGame: boolean;
 }>();
 
 const form = useForm({
@@ -1010,7 +1011,7 @@ const confirmDeleteGame = () => {
                                     </button>
 
                                     <button
-                                        v-if="!globalFieldsReadOnly"
+                                        v-if="!sharedGame"
                                         :disabled="expansionForm.processing"
                                         type="button"
                                         class="rounded-lg border border-red-500 px-3 py-2 text-sm font-bold text-red-500"

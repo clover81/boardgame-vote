@@ -73,7 +73,7 @@ class PollController extends Controller
                 'tieBreakPoll as tie_break_round_count',
             ])
             ->with([
-                'meetup:id,created_by,has_second_game',
+                'meetup:id,created_by,has_second_game,starts_on,timezone,status',
                 'meetup.polls' => fn ($query) => $query
                     ->where('created_by', $userId)
                     ->select(['id', 'meetup_id', 'meetup_slot', 'status']),
@@ -182,6 +182,7 @@ class PollController extends Controller
                 default => null,
             },
             'can_prepare_second_game' => $canPrepareSecondGame,
+            'prepare_second_meetup_game_url' => $this->prepareSecondMeetupGameUrl($poll, $meetupPosition, $linkedPoll),
             'linked_poll_id' => $linkedPoll?->id,
             'linked_poll_status' => $linkedPoll?->status,
             'participants_count' => $poll->participants_count,
@@ -1509,6 +1510,7 @@ class PollController extends Controller
                         : null,
 
                     'meetup_id' => $poll->meetup_id,
+                    'prepare_second_meetup_game_url' => $this->prepareSecondMeetupGameUrl($poll, $meetupPosition, $linkedPoll),
                     'meetup_attendance' => $meetupAttendance,
                     'addable_meetup_guests' => $addableGuests,
                     'meetup_guest_addition_error' => $additionCapacity['message'] ?? null,
@@ -2596,6 +2598,16 @@ class PollController extends Controller
             $slot === 2 && !$meetup->has_second_game => 'La segunda partida ya no está programada.',
             default => null,
         };
+    }
+
+    private function prepareSecondMeetupGameUrl(Poll $poll, ?int $position, ?Poll $linkedPoll): ?string
+    {
+        if ($position !== 1 || $linkedPoll !== null || $poll->meetup === null
+            || $this->meetupPollPreparationError($poll->meetup, 2) !== null) {
+            return null;
+        }
+
+        return route('polls.create', ['meetup_id' => $poll->meetup_id, 'meetup_slot' => 2], false);
     }
 
     private function meetupPoll(Meetup $meetup, int $slot)

@@ -191,6 +191,7 @@ interface Poll {
     planned_second_game: boolean;
     can_add_second_game: boolean;
     meetup_id: number | null;
+    prepare_second_meetup_game_url: string | null;
     addable_meetup_guests: { id: number; display_name: string }[];
     meetup_guest_addition_error: string | null;
     opening_candidate_error: string | null;
@@ -988,7 +989,7 @@ const modeLabel = (
                             </span>
 
                             <span
-                                v-else-if="poll.planned_second_game && poll.can_add_second_game"
+                                v-else-if="poll.prepare_second_meetup_game_url || (poll.planned_second_game && poll.can_add_second_game)"
                                 class="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-900 dark:bg-amber-950 dark:text-amber-200"
                             >
                                 Juego 2 pendiente
@@ -1013,6 +1014,14 @@ const modeLabel = (
                                 {{ poll.session_position === 2 ? 'Ver juego 1' : 'Ver juego 2' }}
                             </Link>
                         </template>
+
+                        <Link
+                            v-else-if="poll.prepare_second_meetup_game_url"
+                            :href="poll.prepare_second_meetup_game_url"
+                            class="premium-primary mt-3 inline-flex min-h-11 items-center justify-center rounded-xl px-4 py-2.5 text-center text-sm font-bold"
+                        >
+                            Preparar segunda votación
+                        </Link>
 
                         <template v-else-if="poll.can_add_second_game">
                             <p class="mt-2 text-sm leading-6 text-zinc-700 dark:text-zinc-300">

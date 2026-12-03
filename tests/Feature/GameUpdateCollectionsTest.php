@@ -328,6 +328,41 @@ test('editing a shared game marks global fields as read only', function () {
         );
 });
 
+test('the configured catalogue administrator can edit shared records in their collection', function () {
+    $this->withoutVite();
+    config(['auth.catalog_admin_user_id' => (string) $this->user->id]);
+    $expansion = $this->game->expansions()->create(['name' => 'Matcha']);
+    $editUrl = route('games.edit', $this->game);
+    $this->actingAs($this->user)->get($editUrl)->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('globalFieldsReadOnly', false)
+            ->where('sharedGame', true)
+        );
+
+    $this->put(route('games.update', $this->game), [
+        ...$this->payload,
+        'collection_ids' => [$this->ownedCollections[0]->id],
+    ])->assertSessionHasNoErrors();
+
+    $this->from($editUrl)->patch(route('games.expansions.update', [$this->game, $expansion]), [
+        'name' => 'Matcha actualizada',
+    ])->assertRedirect($editUrl)->assertSessionHasNoErrors();
+
+    $this->from($editUrl)->delete(route('games.expansions.destroy', [$this->game, $expansion]))
+        ->assertRedirect($editUrl)
+        ->assertSessionHas('error');
+
+    expect($this->game->fresh()->name)->toBe($this->payload['name'])
+        ->and($expansion->fresh()->name)->toBe('Matcha actualizada')
+        ->and($this->game->collections()->pluck('game_collections.id')->all())
+        ->toEqualCanonicalizing([$this->ownedCollections[0]->id, $this->foreignCollection->id]);
+
+    $unowned = Game::create(['name' => 'Juego ajeno', 'min_players' => 1, 'max_players' => 4]);
+    $this->foreignCollection->games()->attach($unowned);
+    $this->get(route('games.edit', $unowned))->assertForbidden();
+    $this->put(route('games.update', $unowned), $this->payload)->assertForbidden();
+});
+
 test('foreign expansion or history also protects the game editor', function ($reference) {
     $this->withoutVite();
     $this->game->collections()->detach($this->foreignCollection);

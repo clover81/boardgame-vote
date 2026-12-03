@@ -277,7 +277,8 @@ class GameController extends Controller
         $this->authorizeGame($request, $game);
 
         $userId = (int) $request->user()->id;
-        $globalFieldsReadOnly = $this->hasForeignGameReferences($game, $userId);
+        $sharedGame = $this->hasForeignGameReferences($game, $userId);
+        $globalFieldsReadOnly = $sharedGame && !$request->user()->canEditSharedCatalog();
 
         $game->load([
             'idealPlayerCounts',
@@ -401,6 +402,7 @@ class GameController extends Controller
                 $gameCollectionIds,
 
                 'globalFieldsReadOnly' => $globalFieldsReadOnly,
+                'sharedGame' => $sharedGame,
             ]
         );
     }
@@ -411,9 +413,10 @@ class GameController extends Controller
 
         $userId = (int) $request->user()->id;
 
-        $usedByAnotherUser = $this->hasForeignGameReferences($game, $userId);
+        $globalFieldsReadOnly = !$request->user()->canEditSharedCatalog()
+            && $this->hasForeignGameReferences($game, $userId);
 
-        $validated = $request->validate($usedByAnotherUser
+        $validated = $request->validate($globalFieldsReadOnly
             ? [
                 'collection_ids' => ['nullable', 'array'],
                 'collection_ids.*' => [
@@ -499,7 +502,7 @@ class GameController extends Controller
         // Si la anterior sigue seleccionada, la conservamos.
         $idealPlayerCounts = $validated['ideal_player_counts'] ?? [];
 
-        if (! $usedByAnotherUser) {
+        if (! $globalFieldsReadOnly) {
             $modes = $validated['game_modes'];
 
             $validated['game_mode'] = in_array(
@@ -533,9 +536,9 @@ class GameController extends Controller
             $idealPlayerCounts,
             $userId,
             $ownedCollectionIds,
-            $usedByAnotherUser
+            $globalFieldsReadOnly
         ) {
-            if (! $usedByAnotherUser) {
+            if (! $globalFieldsReadOnly) {
                 $game->update($validated);
             }
 
@@ -563,7 +566,7 @@ class GameController extends Controller
                 DB::table('game_collection_game')->insertOrIgnore($rows);
             }
 
-            if (! $usedByAnotherUser) {
+            if (! $globalFieldsReadOnly) {
                 $game->idealPlayerCounts()->delete();
 
                 foreach ($idealPlayerCounts as $playerCount) {
@@ -586,7 +589,7 @@ class GameController extends Controller
         if ($returnUrl !== null) {
             return redirect()->to($returnUrl)->with(
                 'success',
-                $usedByAnotherUser
+                $globalFieldsReadOnly
                     ? 'Se han actualizado tus colecciones. La ficha compartida no se ha modificado.'
                     : 'Juego actualizado correctamente.'
             );
@@ -601,7 +604,7 @@ class GameController extends Controller
         if ($returnRoute !== null) {
             return redirect()->route($returnRoute)->with(
                 'success',
-                $usedByAnotherUser
+                $globalFieldsReadOnly
                     ? 'Se han actualizado tus colecciones. La ficha compartida no se ha modificado.'
                     : 'Juego actualizado correctamente.'
             );
@@ -609,7 +612,7 @@ class GameController extends Controller
 
         $filters = $this->gameListReturnFilters($request);
 
-        if ($usedByAnotherUser) {
+        if ($globalFieldsReadOnly) {
             return redirect()->route('games.index', $filters)->with(
                 'success',
                 'Se han actualizado tus colecciones. La ficha compartida no se ha modificado.'

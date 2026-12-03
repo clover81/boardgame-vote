@@ -1235,7 +1235,7 @@ const submit = () => {
         create_second_game: props.parentPoll || props.meetupSource
             ? false
             : data.create_second_game,
-    })).post(`/polls${statisticsReturnQuery.value}`, {
+    })).post(props.meetupSource ? '/polls?from=meetup' : `/polls${statisticsReturnQuery.value}`, {
         preserveState: 'errors',
         preserveScroll: 'errors',
         onError: async () => {

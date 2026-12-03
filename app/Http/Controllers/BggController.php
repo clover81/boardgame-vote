@@ -484,6 +484,10 @@ class BggController extends Controller
     Request $request,
     Game $game
   ): void {
+    if ($request->user()->canEditSharedCatalog()) {
+      return;
+    }
+
     $userId = (int) $request->user()->id;
 
     $sharedGame = DB::table('game_collection_game as gcg')
