@@ -112,10 +112,15 @@ const attendanceHeading = ref<HTMLHeadingElement | null>(null);
 const preparationHeading = ref<HTMLHeadingElement | null>(null);
 
 onMounted(() => {
+    const focus = new URLSearchParams(window.location.search).get('focus');
+
     if (window.location.hash === '#asistencia') {
         attendanceHeading.value?.focus({ preventScroll: true });
-    } else if (window.location.hash === '#preparar-juegos') {
+    } else if (window.location.hash === '#preparar-juegos' || focus === 'preparar-juegos') {
         preparationHeading.value?.focus({ preventScroll: true });
+        if (focus === 'preparar-juegos' && !window.location.hash) {
+            requestAnimationFrame(() => preparationHeading.value?.scrollIntoView());
+        }
     }
 });
 
@@ -746,12 +751,12 @@ const confirmedGuests = (activity: Activity) =>
                                 </div>
                             </details>
                             <div class="flex flex-wrap gap-2">
-                                <Link :href="`/polls/${activity.poll.id}`" class="premium-outline flex min-h-11 flex-1 basis-32 items-center justify-center rounded-xl px-3 py-2 text-center text-sm font-bold">
+                                <Link :href="`/polls/${activity.poll.id}?from=meetup`" class="premium-outline flex min-h-11 flex-1 basis-32 items-center justify-center rounded-xl px-3 py-2 text-center text-sm font-bold">
                                     {{ activity.poll.status === 'closed' ? 'Ver resultados' : 'Ver votación' }}
                                 </Link>
                                 <Link
                                     v-if="activity.poll.status === 'closed' && !activity.poll.has_registered_play"
-                                    :href="`/polls/${activity.poll.id}/register-play`"
+                                    :href="`/polls/${activity.poll.id}/register-play?from=meetup`"
                                     class="premium-primary flex min-h-11 flex-1 basis-32 items-center justify-center rounded-xl px-3 py-2 text-center text-sm font-bold"
                                 >
                                     Registrar partida

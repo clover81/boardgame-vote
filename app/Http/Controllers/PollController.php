@@ -2662,6 +2662,10 @@ class PollController extends Controller
 
     private function pollReturnParameters(Poll $poll): array
     {
-        return ['poll' => $poll, ...PollReturn::query(request()->query('back'))];
+        return [
+            'poll' => $poll,
+            ...PollReturn::query(request()->query('back')),
+            ...($poll->meetup_id !== null && request()->query('from') === 'meetup' ? ['from' => 'meetup'] : []),
+        ];
     }
 }

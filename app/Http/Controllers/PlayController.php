@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Expansion;
 use App\Models\Game;
+use App\Models\Meetup;
 use App\Models\Play;
 use App\Models\Player;
 use App\Models\Poll;
@@ -476,6 +477,7 @@ class PlayController extends Controller
             'players' => $players,
             'games' => $games,
             'initial_played_at' => $initialPlayedAt,
+            'meetup_return_url' => $this->meetupRegistrationReturnUrl($request, $poll->id),
             'defaults' => [
                 'game_ids' => $initialGameId !== null
                     ? [$initialGameId]
@@ -515,6 +517,22 @@ class PlayController extends Controller
     private function pollReturnQuery(Request $request): array
     {
         return PollReturn::query($request->query('back'));
+    }
+
+    private function meetupRegistrationReturnUrl(Request $request, int $pollId): ?string
+    {
+        if ($request->query('from') !== 'meetup') {
+            return null;
+        }
+
+        $meetupId = Meetup::query()
+            ->where('created_by', $request->user()->id)
+            ->whereHas('polls', fn ($query) => $query->whereKey($pollId))
+            ->value('id');
+
+        return $meetupId !== null
+            ? route('meetups.show', ['meetup' => $meetupId, 'focus' => 'preparar-juegos'], false).'#preparar-juegos'
+            : null;
     }
 
     public function store(
@@ -828,14 +846,17 @@ class PlayController extends Controller
         }
 
         if ($pollId) {
-            return redirect()
-                ->route('polls.show', [$pollId, ...$this->pollReturnQuery($request)])
-                ->with(
-                    'success',
-                    $gameIds->count() > 1
-                        ? 'Partidas registradas correctamente.'
-                        : 'Partida registrada correctamente.'
-                );
+            $meetupReturnUrl = $this->meetupRegistrationReturnUrl($request, $pollId);
+            $redirect = $meetupReturnUrl !== null
+                ? redirect()->to($meetupReturnUrl)
+                : redirect()->route('polls.show', [$pollId, ...$this->pollReturnQuery($request)]);
+
+            return $redirect->with(
+                'success',
+                $gameIds->count() > 1
+                    ? 'Partidas registradas correctamente.'
+                    : 'Partida registrada correctamente.'
+            );
         }
 
         // Si la partida se registra desde la ficha del juego,

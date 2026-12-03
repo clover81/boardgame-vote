@@ -240,6 +240,8 @@ const formatPlayedDate = (date: string): string => {
 const page = usePage();
 const pollQuery = computed(() => new URLSearchParams(page.url.split('?')[1]));
 const fromHistory = computed(() => pollQuery.value.get('from') === 'history');
+const fromMeetup = computed(() => props.poll.meetup_id !== null && pollQuery.value.get('from') === 'meetup');
+const meetupPreparationUrl = computed(() => `/meetups/${props.poll.meetup_id}?focus=preparar-juegos#preparar-juegos`);
 
 const backToPolls = computed(() => {
     const back = pollQuery.value.get('back');
@@ -247,20 +249,18 @@ const backToPolls = computed(() => {
     return getPollBackPath(back) ?? '/polls';
 });
 
-const withPollReturn = (path: string) => backToPolls.value === '/polls'
-    ? path
-    : `${path}${path.includes('?') ? '&' : '?'}back=${encodeURIComponent(backToPolls.value)}`;
-
-const pollNavigationUrl = (id: number): string => {
+const withPollReturn = (path: string) => {
     const params = new URLSearchParams();
 
-    if (fromHistory.value) params.set('from', 'history');
-    if (backToPolls.value !== '/polls') {
-        params.set('back', backToPolls.value);
-    }
+    if (fromMeetup.value) params.set('from', 'meetup');
+    if (backToPolls.value !== '/polls') params.set('back', backToPolls.value);
 
-    return `/polls/${id}${params.size ? `?${params}` : ''}`;
+    return params.size ? `${path}${path.includes('?') ? '&' : '?'}${params}` : path;
 };
+
+const pollNavigationUrl = (id: number): string => withPollReturn(
+    `/polls/${id}${fromHistory.value ? '?from=history' : ''}`
+);
 
 const changingVotingMode = ref(false);
 
@@ -901,18 +901,19 @@ const modeLabel = (
             <!-- VOLVER -->
 
             <Link
-                :href="fromHistory ? '/plays' : backToPolls"
+                :href="fromMeetup ? meetupPreparationUrl : fromHistory ? '/plays' : backToPolls"
                 class="text-sm font-semibold text-[#5200FF] hover:underline dark:text-[#CCFF00]"
             >
-                {{ fromHistory ? '← Volver a mis partidas' : backToPolls === '/statistics' ? '← Volver a estadísticas' : '← Volver a votaciones' }}
+                {{ fromMeetup ? '← Volver a preparar los juegos' : fromHistory ? '← Volver a mis partidas' : backToPolls === '/statistics' ? '← Volver a estadísticas' : '← Volver a votaciones' }}
             </Link>
 
             <!-- ================================================== -->
 
-            <div v-if="poll.meetup_id" class="mt-3">
+            <div v-if="poll.meetup_id && (!fromMeetup || poll.status === 'draft')" class="mt-3">
                 <div class="flex flex-wrap gap-2">
                     <Link
-                        :href="`/meetups/${poll.meetup_id}#preparar-juegos`"
+                        v-if="!fromMeetup"
+                        :href="meetupPreparationUrl"
                         class="premium-secondary inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-bold"
                     >
                         ← Volver a la partida
@@ -2423,9 +2424,7 @@ const modeLabel = (
                     class="mt-8"
                 >
                     <Link
-                        :href="backToPolls === '/polls'
-                            ? `/polls/${poll.id}/register-play`
-                            : `/polls/${poll.id}/register-play?back=${encodeURIComponent(backToPolls)}`"
+                        :href="withPollReturn(`/polls/${poll.id}/register-play`)"
                         class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#5200FF] px-5 py-2.5 font-bold text-white transition hover:bg-[#4100cc] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF]"
                     >
                         <PlayingCardsFanIcon class="size-5 shrink-0 text-[#CCFF00]" aria-hidden="true" />

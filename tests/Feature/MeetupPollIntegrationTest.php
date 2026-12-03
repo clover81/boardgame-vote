@@ -153,17 +153,27 @@ test('el panel de la sesión distingue qué turno tiene una partida registrada',
         'meetup_slot' => $slot,
     ]));
     [$first, $second] = $polls->all();
+    $meetupPath = route('meetups.show', [
+        'meetup' => $this->meetup,
+        'focus' => 'preparar-juegos',
+    ], false).'#preparar-juegos';
 
     $this->actingAs($this->owner)
         ->get(route('plays.create-from-poll', $first))
-        ->assertOk();
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('meetup_return_url', null));
 
-    $this->post(route('plays.store'), [
+    $this->get(route('plays.create-from-poll', ['poll' => $first, 'from' => 'meetup']))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('meetup_return_url', $meetupPath));
+
+    $this->post(route('plays.store', ['from' => 'meetup']), [
         'poll_id' => $first->id,
         'game_ids' => [$this->game->id],
         'player_ids' => [$this->players[0]->id, $this->players[1]->id],
         'played_at' => now()->toDateString(),
-    ])->assertSessionHasNoErrors();
+    ])->assertSessionHasNoErrors()
+        ->assertRedirect($meetupPath);
 
     $this->get(route('meetups.show', $this->meetup))
         ->assertInertia(fn (Assert $page) => $page
@@ -533,9 +543,10 @@ test('el organizador puede añadir a un confirmado al borrador conservando los e
             ->where('poll.meetup_guest_addition_error', null)
         );
 
-    foreach ([1, 2] as $attempt) {
-        $this->post($url)->assertRedirect(route('polls.show', $poll))->assertSessionHasNoErrors();
-    }
+    $this->post($url)->assertRedirect(route('polls.show', $poll))->assertSessionHasNoErrors();
+    $this->post($url.'?from=meetup')
+        ->assertRedirect(route('polls.show', ['poll' => $poll, 'from' => 'meetup']))
+        ->assertSessionHasNoErrors();
 
     expect($poll->participants()->count())->toBe(3)
         ->and($poll->participants()->whereIn('id', array_keys($existingTokens))->pluck('vote_token', 'id')->all())->toBe($existingTokens)

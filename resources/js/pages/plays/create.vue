@@ -92,6 +92,7 @@ const props = defineProps<{
     initial_game_id?: number | null;
     initial_expansion_id?: number | null;
     initial_played_at?: string | null;
+    meetup_return_url: string | null;
     initial_player_ids?: number[] | null;
 }>();
 
@@ -281,7 +282,7 @@ const submit = () => {
             selectedGames.value.filter(game => game.uses_team_result)
                 .map(game => [game.id, data.team_results[game.id] ?? null])
         ),
-    })).post(`/plays${pollReturnQuery.value}`, {
+    })).post(props.meetup_return_url ? '/plays?from=meetup' : `/plays${pollReturnQuery.value}`, {
         preserveScroll: 'errors',
         onError: async () => {
             await nextTick();
@@ -303,10 +304,10 @@ const submit = () => {
             <!-- VOLVER -->
 
             <Link
-                :href="`/polls/${poll.id}${pollReturnQuery}`"
+                :href="meetup_return_url ?? `/polls/${poll.id}${pollReturnQuery}`"
                 class="text-sm font-semibold text-[#5200FF] hover:underline dark:text-[#CCFF00]"
             >
-                ← Volver a la votación
+                {{ meetup_return_url ? '← Volver a preparar los juegos' : '← Volver a la votación' }}
             </Link>
 
             <!-- CABECERA -->
