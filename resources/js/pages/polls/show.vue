@@ -494,6 +494,30 @@ const shareResults = async () => {
 const addCandidateOpen = ref(false);
 const addCandidateButton = ref<HTMLButtonElement | null>(null);
 const candidatesHeading = ref<HTMLHeadingElement | null>(null);
+const candidateReview = ref<'opening' | 'addition' | null>(null);
+
+const candidateReviewIds = computed(() => {
+    if (candidateReview.value === 'opening') return props.poll.opening_incompatible_candidate_ids;
+    if (candidateReview.value === 'addition') return props.poll.addition_incompatible_candidate_ids;
+
+    return [];
+});
+const visibleCandidates = computed(() => candidateReviewIds.value.length
+    ? props.poll.candidates.filter(candidate => candidateReviewIds.value.includes(candidate.id))
+    : props.poll.candidates);
+
+watch(candidateReviewIds, (ids) => {
+    if (ids.length === 0) candidateReview.value = null;
+});
+
+const reviewCandidates = async (review: 'opening' | 'addition' | null) => {
+    if (review !== null) addCandidateOpen.value = false;
+
+    candidateReview.value = review;
+    await nextTick();
+    candidatesHeading.value?.scrollIntoView({ block: 'start' });
+    candidatesHeading.value?.focus({ preventScroll: true });
+};
 const candidateQuery = ref('');
 const candidateSearchContext = ref<'current' | 'expanded' | null>(null);
 const candidateSearchLabel = ref<HTMLLabelElement | null>(null);
@@ -1216,9 +1240,14 @@ const modeLabel = (
                                     >
                                         Buscar otro juego
                                     </button>
-                                    <a v-if="canRemoveCandidates" href="#candidatos" class="inline-flex min-h-11 items-center font-semibold underline underline-offset-2">
+                                    <button
+                                        v-if="canRemoveCandidates"
+                                        type="button"
+                                        class="min-h-11 text-left font-semibold underline underline-offset-2"
+                                        @click="reviewCandidates('addition')"
+                                    >
                                         Revisar juegos candidatos
-                                    </a>
+                                    </button>
                                 </div>
                             </template>
                             <div v-if="poll.meetup_attendance.poll_not_confirmed.length">
@@ -1306,9 +1335,13 @@ const modeLabel = (
                                     >
                                         Buscar juego para {{ poll.participants_count }} jugadores
                                     </button>
-                                    <a href="#candidatos" class="inline-flex min-h-11 items-center underline underline-offset-2">
+                                    <button
+                                        type="button"
+                                        class="min-h-11 text-left underline underline-offset-2"
+                                        @click="reviewCandidates('opening')"
+                                    >
                                         Revisar juegos candidatos
-                                    </a>
+                                    </button>
                                 </div>
                             </li>
                         </ul>
@@ -1624,18 +1657,28 @@ const modeLabel = (
             <section class="mt-10">
                 <div class="flex flex-wrap items-center justify-between gap-3">
                     <h2 id="candidatos" ref="candidatesHeading" tabindex="-1" class="premium-heading scroll-mt-20 text-xl font-bold">
-                        Juegos candidatos
+                        {{ candidateReview ? 'Juegos incompatibles' : 'Juegos candidatos' }}
                     </h2>
-                    <button
-                        v-if="canAddCandidates"
-                        ref="addCandidateButton"
-                        type="button"
-                        class="rounded-xl border border-[#5200FF] px-4 py-2 text-sm font-bold text-[#5200FF] transition hover:bg-violet-50 dark:border-[#CCFF00] dark:text-[#CCFF00] dark:hover:bg-zinc-900"
-                        :aria-expanded="addCandidateOpen"
-                        @click="toggleCandidateSearch"
-                    >
-                        {{ addCandidateOpen ? 'Cerrar' : '+ Añadir juego' }}
-                    </button>
+                    <div class="flex flex-wrap gap-2">
+                        <button
+                            v-if="candidateReview"
+                            type="button"
+                            class="premium-outline min-h-11 rounded-xl px-3 text-sm font-bold"
+                            @click="reviewCandidates(null)"
+                        >
+                            Ver todos los juegos
+                        </button>
+                        <button
+                            v-if="canAddCandidates"
+                            ref="addCandidateButton"
+                            type="button"
+                            class="rounded-xl border border-[#5200FF] px-4 py-2 text-sm font-bold text-[#5200FF] transition hover:bg-violet-50 dark:border-[#CCFF00] dark:text-[#CCFF00] dark:hover:bg-zinc-900"
+                            :aria-expanded="addCandidateOpen"
+                            @click="toggleCandidateSearch"
+                        >
+                            {{ addCandidateOpen ? 'Cerrar' : '+ Añadir juego' }}
+                        </button>
+                    </div>
                 </div>
 
                 <p v-if="canAddCandidates && (poll.meetup_guest_addition_error || poll.opening_candidate_error) && poll.candidates.length === 1" class="premium-metadata mt-2 text-sm">
@@ -1714,7 +1757,7 @@ const modeLabel = (
                     class="mt-5 grid gap-5 @min-[32rem]/poll:grid-cols-2 @min-[50rem]/poll:grid-cols-3"
                 >
                     <article
-                        v-for="candidate in poll.candidates"
+                        v-for="candidate in visibleCandidates"
                         :key="candidate.id"
                         class="poll-premium-card group relative cursor-pointer overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm transition-all duration-200 motion-safe:hover:-translate-y-0.5 hover:border-violet-400 hover:shadow-lg hover:shadow-violet-500/10 focus-within:ring-2 focus-within:ring-violet-500/30 dark:border-zinc-800 dark:bg-zinc-950 dark:hover:border-violet-500"
                     >
