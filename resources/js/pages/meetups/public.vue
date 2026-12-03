@@ -64,7 +64,7 @@ const refreshProgress = () => {
     refreshingProgress.value = true;
     progressMessage.value = '';
     router.reload({
-        only: ['attendanceProgress', 'suggestionSlots'],
+        only: ['meetup', 'attendanceProgress', 'suggestionSlots', 'calendarUrl', 'googleCalendarUrl'],
         onSuccess: () => { progressMessage.value = 'Asistencia actualizada.'; },
         onNetworkError: () => { progressMessage.value = 'No se ha podido actualizar la asistencia.'; },
         onFinish: () => { refreshingProgress.value = false; },
@@ -477,6 +477,24 @@ const copyPersonalLink = async () => {
                 </p>
             </section>
 
+            <div v-if="googleCalendarUrl && calendarUrl" class="mt-3 grid gap-2 sm:grid-cols-2">
+                <a
+                    :href="googleCalendarUrl"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="vote-premium-outline flex min-h-11 items-center justify-center gap-2 rounded-xl border border-violet-200 bg-white px-4 py-2.5 text-center text-sm font-bold text-[#5200FF]"
+                >
+                    <CalendarPlus class="size-5 shrink-0" aria-hidden="true" />
+                    Añadir a Google Calendar
+                </a>
+                <a
+                    :href="calendarUrl"
+                    class="vote-premium-outline flex min-h-11 items-center justify-center rounded-xl border border-violet-200 bg-white px-4 py-2.5 text-center text-sm font-bold text-[#5200FF]"
+                >
+                    Descargar para otros calendarios
+                </a>
+            </div>
+
             <section v-if="attendanceProgress" class="vote-premium-panel mt-4 rounded-2xl border bg-white p-4 sm:p-6"
                 aria-labelledby="meetup-attendance-progress">
                 <div class="flex flex-wrap items-center justify-between gap-x-3">
@@ -505,25 +523,8 @@ const copyPersonalLink = async () => {
                 <p v-if="progressMessage" class="mt-2 text-xs text-zinc-600" role="status">{{ progressMessage }}</p>
             </section>
 
-            <MeetupGameSuggestions v-if="suggestionSlots.length" :slots="suggestionSlots" />
-
-            <div v-if="googleCalendarUrl && calendarUrl" class="mt-3 grid gap-2 sm:grid-cols-2">
-                <a
-                    :href="googleCalendarUrl"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="vote-premium-outline flex min-h-11 items-center justify-center gap-2 rounded-xl border border-violet-200 bg-white px-4 py-2.5 text-center text-sm font-bold text-[#5200FF]"
-                >
-                    <CalendarPlus class="size-5 shrink-0" aria-hidden="true" />
-                    Añadir a Google Calendar
-                </a>
-                <a
-                    :href="calendarUrl"
-                    class="vote-premium-outline flex min-h-11 items-center justify-center rounded-xl border border-violet-200 bg-white px-4 py-2.5 text-center text-sm font-bold text-[#5200FF]"
-                >
-                    Descargar para otros calendarios
-                </a>
-            </div>
+            <MeetupGameSuggestions v-if="attendanceProgress && suggestionSlots.length"
+                :slots="suggestionSlots" :turns="attendanceProgress.turns" :guest-count="attendanceProgress.total" />
 
             <details v-if="personalLink && showSavedResponse" class="vote-premium-panel mt-3 rounded-xl border bg-white p-3">
                 <summary class="min-h-11 cursor-pointer py-3 text-sm font-bold text-[#5200FF]">Guardar o recuperar mi enlace personal</summary>

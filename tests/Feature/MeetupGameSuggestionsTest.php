@@ -84,6 +84,39 @@ test('el progreso muestra cantidades por turno tras responder y el catálogo sol
         ->assertDontSee('Juego privado');
 });
 
+test('la ficha se carga desde la invitación y respeta la visibilidad del catálogo', function () {
+    $this->game->update([
+        'short_description' => 'Descripción breve.',
+        'full_description' => 'Descripción completa.',
+        'bgg_id' => 2651,
+        'youtube_url' => 'https://www.youtube.com/watch?v=example',
+    ]);
+    $detailUrl = fn (Game $game) => $this->guestUrl.'/suggestions/games/'.$game->id;
+
+    $this->getJson($detailUrl($this->game))->assertNotFound();
+    ($this->confirmAna)();
+
+    $this->get($this->guestUrl, [
+        'X-Inertia-Partial-Component' => 'meetups/public',
+        'X-Inertia-Partial-Data' => 'suggestionGames',
+    ])->assertInertia(fn (Assert $page) => $page
+        ->where('suggestionGames.0.detail_url', parse_url($detailUrl($this->game), PHP_URL_PATH))
+        ->missing('suggestionGames.0.full_description'));
+
+    $this->getJson($detailUrl($this->game))->assertOk()
+        ->assertHeader('Referrer-Policy', 'no-referrer')
+        ->assertExactJson([
+            'description' => 'Descripción completa.',
+            'bgg_url' => 'https://boardgamegeek.com/boardgame/2651',
+            'youtube_url' => 'https://www.youtube.com/watch?v=example',
+        ]);
+    $this->getJson($detailUrl($this->privateGame))->assertNotFound();
+    $this->getJson(str_replace('/guest/'.$this->ana->id.'/', '/guest/'.$this->miki->id.'/', $detailUrl($this->game)))
+        ->assertNotFound();
+    $this->game->update(['is_active' => false]);
+    $this->getJson($detailUrl($this->game))->assertNotFound();
+});
+
 test('las propuestas se guardan por turno y aparecen con su autor al preparar la votación', function () {
     ($this->confirmAna)();
     $this->meetup->update(['status' => 'closed']);

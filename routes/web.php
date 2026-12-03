@@ -48,6 +48,10 @@ Route::prefix('invitation/{token}')
             ->middleware('throttle:public-meetup-write')
             ->name('meetups.public.guest.suggestions');
 
+        Route::get('/guest/{invitation}/{credential}/suggestions/games/{game}', [\App\Http\Controllers\PublicMeetupController::class, 'suggestionGame'])
+            ->whereNumber(['invitation', 'game'])->where('credential', '[a-f0-9]{64}')
+            ->name('meetups.public.guest.suggestion-game');
+
         Route::get('/guest/{invitation}/{credential}/calendar', [\App\Http\Controllers\MeetupCalendarController::class, 'personalDownload'])
             ->whereNumber('invitation')->where('credential', '[a-f0-9]{64}')
             ->name('meetups.public.guest.calendar');

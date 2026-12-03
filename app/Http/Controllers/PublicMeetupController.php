@@ -9,6 +9,7 @@ use App\Services\MeetupResponseService;
 use App\Support\MeetupCalendar;
 use App\Support\MeetupGameSuggestions;
 use App\Support\MeetupPersonalLink;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -102,6 +103,7 @@ class PublicMeetupController extends Controller
                     ...$game->only(['id', 'name', 'image_url', 'min_playtime', 'max_playtime', 'game_mode', 'game_modes']),
                     ...$game->catalogPlayerRange(),
                     'complexity' => $game->ratedComplexity(),
+                    'detail_url' => route('meetups.public.guest.suggestion-game', [...$params, 'game' => $game->id], false),
                 ])),
             'responseUrl' => route('meetups.public.guest.respond', $params),
             'calendarUrl' => $meetup->status !== 'cancelled'
@@ -110,6 +112,21 @@ class PublicMeetupController extends Controller
                 ? MeetupCalendar::googleUrl($meetup) : null,
             'personalLink' => MeetupPersonalLink::url($meetup, $guest),
             'groupReturnUrl' => $canReturnToGroup ? route('group.activity', [], false) : null,
+        ]);
+    }
+
+    public function suggestionGame(string $token, int $invitation, string $credential, int $game): JsonResponse
+    {
+        [$meetup, $guest] = MeetupPersonalLink::find($token, $invitation, $credential);
+        abort_if(MeetupGameSuggestions::eligibleSlots($meetup, $guest) === [], 404);
+
+        $game = MeetupGameSuggestions::games($meetup)->whereKey($game)
+            ->firstOrFail(['short_description', 'full_description', 'bgg_id', 'bgg_url', 'youtube_url']);
+
+        return response()->json([
+            'description' => $game->full_description ?: $game->short_description,
+            'bgg_url' => $game->bgg_url ?: ($game->bgg_id ? "https://boardgamegeek.com/boardgame/{$game->bgg_id}" : null),
+            'youtube_url' => $game->youtube_url,
         ]);
     }
 
