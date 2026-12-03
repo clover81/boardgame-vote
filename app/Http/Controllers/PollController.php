@@ -56,6 +56,9 @@ class PollController extends Controller
                 'name',
                 'token',
                 'status',
+                'created_by',
+                'meetup_id',
+                'meetup_slot',
                 'parent_poll_id',
                 'planned_second_game',
                 'tie_break_for_poll_id',
@@ -69,6 +72,7 @@ class PollController extends Controller
                 'tieBreakPoll as tie_break_round_count',
             ])
             ->with([
+                'meetup:id,created_by,has_second_game',
                 'gameCollections' => fn ($query) => $query
                     ->where('game_collections.created_by', $userId)
                     ->select([
@@ -149,19 +153,23 @@ class PollController extends Controller
                 default => null,
             };
 
+            $canPrepareSecondGame = $poll->meetup_id === null
+                && $poll->parent_poll_id === null
+                && $poll->secondGamePoll === null
+                && $poll->planned_second_game
+                && $poll->status === 'draft';
+
             return [
             'id' => $poll->id,
             'name' => $poll->name,
             'token' => $poll->token,
             'status' => $poll->status,
-            'session_position' => $poll->parent_poll_id !== null
-                ? 2
-                : (
-                    $poll->secondGamePoll !== null ||
-                    ($poll->planned_second_game && $poll->status === 'draft')
-                        ? 1
-                        : null
-                ),
+            'session_position' => $poll->meetupSessionPosition() ?? match (true) {
+                $poll->parent_poll_id !== null => 2,
+                $poll->secondGamePoll !== null, $canPrepareSecondGame => 1,
+                default => null,
+            },
+            'can_prepare_second_game' => $canPrepareSecondGame,
             'linked_poll_id' => $poll->parent_poll_id !== null
                 ? (int) $poll->parent_poll_id
                 : $poll->secondGamePoll?->id,
@@ -1480,6 +1488,8 @@ class PollController extends Controller
                     $poll->status,
 
                     'is_second_game' => $poll->parent_poll_id !== null,
+                    'session_position' => $poll->meetupSessionPosition()
+                        ?? ($poll->parent_poll_id !== null ? 2 : ($linkedPoll !== null ? 1 : null)),
                     'planned_second_game' => (bool) $poll->planned_second_game,
 
                     'can_create_tie_break' => $canCreateTieBreak,

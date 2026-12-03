@@ -90,6 +90,34 @@ class Poll extends Model
             : ($firstVotes * 2) + $secondVotes;
     }
 
+    /** @return 1|2|null */
+    public function meetupSessionPosition(): ?int
+    {
+        if ($this->meetup_id === null) {
+            return null;
+        }
+
+        if ($this->meetup_slot === 2) {
+            return 2;
+        }
+
+        if ($this->meetup_slot !== 1) {
+            return null;
+        }
+
+        $meetup = $this->meetup;
+
+        return $meetup?->has_second_game
+            && (int) $meetup->created_by === (int) $this->created_by
+            ? 1
+            : null;
+    }
+
+    public function meetup(): BelongsTo
+    {
+        return $this->belongsTo(Meetup::class);
+    }
+
     public function firstGamePoll(): BelongsTo
     {
         return $this->belongsTo(self::class, 'parent_poll_id');

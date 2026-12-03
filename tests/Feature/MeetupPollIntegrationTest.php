@@ -256,6 +256,14 @@ test('la segunda partida puede prepararse independientemente cuando la primera y
         ->assertSessionHasNoErrors();
 
     $first = Poll::sole();
+
+    $this->get(route('polls.index', ['search' => $first->name]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('polls.0.id', $first->id)
+            ->where('polls.0.session_position', 1)
+            ->where('polls.0.can_prepare_second_game', false)
+        );
+
     $first->update(['status' => 'open']);
 
     $this->get(route('polls.create', [
@@ -277,6 +285,44 @@ test('la segunda partida puede prepararse independientemente cuando la primera y
 
     expect($second->parent_poll_id)->toBeNull()
         ->and($second->meetup_id)->toBe($this->meetup->id);
+
+    $second->update(['status' => 'open']);
+
+    $this->get(route('polls.index'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('polls', 2)
+            ->where('polls', fn ($polls) => $polls->pluck('session_position', 'id')->all() == [
+                $first->id => 1,
+                $second->id => 2,
+            ])
+        );
+
+    foreach ([1 => $first, 2 => $second] as $position => $poll) {
+        $this->get(route('polls.show', $poll))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('poll.session_position', $position)
+                ->where('poll.linked_poll', null)
+            );
+
+        $participant = $poll->participants()->firstOrFail();
+        $this->get(route('vote.participant.show', [$poll->token, $participant->vote_token]))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('poll.session_position', $position)
+                ->where('linkedSession', null)
+            );
+    }
+});
+
+test('una partida con un solo juego no muestra numeración de sesión', function () {
+    $this->meetup->update(['has_second_game' => false]);
+    $this->actingAs($this->owner)->post(route('polls.store'), $this->payload)
+        ->assertSessionHasNoErrors();
+
+    $poll = Poll::sole();
+    $this->get(route('polls.index'))
+        ->assertInertia(fn (Assert $page) => $page->where('polls.0.session_position', null));
+    $this->get(route('polls.show', $poll))
+        ->assertInertia(fn (Assert $page) => $page->where('poll.session_position', null));
 });
 
 test('otra cuenta no puede preparar una votacion de una partida ajena', function () {

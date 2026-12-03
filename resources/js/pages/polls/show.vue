@@ -188,6 +188,7 @@ interface Poll {
     ranking_slots: number | null;
 
     is_second_game: boolean;
+    session_position: 1 | 2 | null;
     planned_second_game: boolean;
     can_add_second_game: boolean;
     meetup_id: number | null;
@@ -398,11 +399,9 @@ const resultText = computed(() => {
 
     if (!results.length) return 'La votación terminó sin votos.';
 
-    const sessionLabel = props.poll.is_second_game
-        ? 'Juego 2/2'
-        : props.poll.linked_poll
-            ? 'Juego 1/2'
-            : null;
+    const sessionLabel = props.poll.session_position
+        ? `Juego ${props.poll.session_position}/2`
+        : null;
 
     const cleanName = sessionLabel
         ? props.poll.name.replace(/\s*[·–—-]\s*Juego\s*[12]\s*$/i, '').trim()
@@ -960,18 +959,16 @@ const modeLabel = (
                     </h1>
 
                     <section
-                        v-if="poll.linked_poll || poll.can_add_second_game || poll.planned_second_game"
+                        v-if="poll.session_position || poll.can_add_second_game || poll.planned_second_game"
                         aria-label="Información de la sesión"
                         class="mt-4 rounded-2xl border border-violet-200 bg-violet-50 p-4 dark:border-violet-900 dark:bg-violet-950/20"
                     >
                         <div class="flex flex-wrap items-start justify-between gap-2">
                             <p class="text-sm font-black text-[#5200FF] dark:text-[#CCFF00]">
                                 {{
-                                    poll.is_second_game
-                                        ? 'Juego 2 de 2'
-                                        : poll.linked_poll || poll.planned_second_game
-                                            ? 'Juego 1 de 2'
-                                            : 'Votación individual'
+                                    poll.session_position || poll.planned_second_game
+                                        ? `Juego ${poll.session_position ?? 1} de 2`
+                                        : 'Votación individual'
                                 }}
                             </p>
 
