@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -51,6 +52,21 @@ class PollParticipant extends Model
         return $this->hasMany(
             Vote::class,
             'poll_participant_id'
+        );
+    }
+
+    public function scopeWithCompletedVote(Builder $query, int $requiredPositions): Builder
+    {
+        if ($requiredPositions < 1) {
+            return $query->whereRaw('1 = 0');
+        }
+
+        // Cada posición es única por participante.
+        return $query->whereHas(
+            'votes',
+            fn (Builder $votes) => $votes->whereBetween('position', [1, $requiredPositions]),
+            '=',
+            $requiredPositions,
         );
     }
 }

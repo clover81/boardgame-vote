@@ -6,6 +6,8 @@ use App\Models\Play;
 use App\Models\Player;
 use App\Models\Poll;
 use App\Models\User;
+use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 
 test('public and owner results agree and only a clear winner is preselected', function (
@@ -81,6 +83,13 @@ test('public and owner results agree and only a clear winner is preselected', fu
         ->and(array_column($results, 'is_winner'))->toBe($expectedWinners)
         ->and(array_column($results, 'is_top_tie'))->toBe($expectedTies);
 
+    $candidateVoteQueries = [];
+    DB::listen(function (QueryExecuted $query) use (&$candidateVoteQueries) {
+        if (preg_match('/\bfrom\s+[`"]?votes\b/i', $query->sql) && str_contains($query->sql, 'poll_candidate_id')) {
+            $candidateVoteQueries[] = $query->sql;
+        }
+    });
+
     $this->actingAs($owner)->get(route('polls.show', $poll))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
@@ -88,6 +97,9 @@ test('public and owner results agree and only a clear winner is preselected', fu
             ->where('poll.has_clear_winner', $winningGame !== null)
             ->where('results', $results)
         );
+
+    expect($candidateVoteQueries)->toHaveCount(1)
+        ->and(strtolower($candidateVoteQueries[0]))->toContain('group by');
 
     $this->get(route('plays.create-from-poll', $poll))
         ->assertOk()

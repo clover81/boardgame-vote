@@ -5,7 +5,7 @@ use App\Models\Poll;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
 
-test('poll completion requires the expected vote positions', function ($candidateCount, $positions, $completed) {
+test('poll completion requires the expected vote positions', function ($candidateCount, $positions, $completed, $rankingSlots = null) {
     $this->withoutVite();
     $user = User::factory()->create();
     $poll = Poll::create([
@@ -13,6 +13,7 @@ test('poll completion requires the expected vote positions', function ($candidat
         'name' => 'Votación',
         'token' => 'COMPLETION',
         'status' => 'draft',
+        'ranking_slots' => $rankingSlots,
     ]);
     $participant = $poll->participants()->create([
         'display_name' => 'Ana',
@@ -38,14 +39,15 @@ test('poll completion requires the expected vote positions', function ($candidat
         ]);
     }
     $pendingParticipant = $poll->participants()->create(['display_name' => 'Pendiente']);
+    $requiredPositions = min($rankingSlots ?? 2, $candidateCount);
 
     $this->actingAs($user)->get(route('polls.show', $poll))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('polls/show')
             ->where('poll.candidate_count', $candidateCount)
-            ->where('poll.required_vote_count', min(2, $candidateCount))
-            ->where('poll.required_votes', min(2, $candidateCount))
+            ->where('poll.required_vote_count', $requiredPositions)
+            ->where('poll.required_votes', $requiredPositions)
             ->where('poll.voted_participants_count', $completed ? 1 : 0)
             ->where('poll.participants.0.has_voted', $completed)
             ->where('poll.participants.0.vote_token', $participant->vote_token)
@@ -64,4 +66,7 @@ test('poll completion requires the expected vote positions', function ($candidat
     'two votes but missing first choice' => [3, [2, 3], false],
     'three candidates with extra position' => [3, [1, 2, 3], true],
     'four candidates with both choices' => [4, [1, 2], true],
+    'three required positions with a complete ballot' => [3, [1, 2, 3], true, 3],
+    'three required positions but only two choices' => [3, [1, 2], false, 3],
+    'three votes but missing a required position' => [4, [1, 3, 4], false, 3],
 ]);

@@ -10,6 +10,7 @@ use App\Models\Poll;
 use App\Models\Meetup;
 use App\Models\MeetupInvitation;
 use App\Support\MeetupPollAttendance;
+use App\Support\PollDecision;
 use App\Support\PollReturn;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
@@ -1214,7 +1215,6 @@ class PollController extends Controller
     */
 
         $poll->load([
-            'participants.votes:id,poll_participant_id,position',
             'participants.player:id,color',
 
             'gameCollections',
@@ -1268,28 +1268,11 @@ class PollController extends Controller
         $candidateCount = $poll->candidates->count();
         $requiredVoteCount = $poll->requiredVoteCount($candidateCount);
 
-        $hasCompletedVote = function ($participant) use ($requiredVoteCount): bool {
-            if ($requiredVoteCount === 0) {
-                return false;
-            }
-
-            $positions = $participant->votes
-                ->pluck('position')
-                ->map(fn ($position) => (int) $position)
-                ->unique();
-
-            for ($position = 1; $position <= $requiredVoteCount; $position++) {
-                if (!$positions->contains($position)) {
-                    return false;
-                }
-            }
-
-            return true;
-        };
-
-        $votedParticipants = $poll->participants
-            ->filter($hasCompletedVote)
-            ->count();
+        $completedParticipants = $poll->participants()
+            ->withCompletedVote($requiredVoteCount)
+            ->pluck('id')
+            ->flip();
+        $votedParticipants = $completedParticipants->count();
 
         /*
     |--------------------------------------------------------------------------
@@ -1300,16 +1283,17 @@ class PollController extends Controller
         $results = collect();
         $hasClearWinner = false;
 
-        if ($poll->status === 'closed') {
-            $poll->load('candidates.votes:id,poll_candidate_id,position');
-        }
+        $voteCounts = $poll->status === 'closed'
+            ? PollDecision::voteCounts($poll->candidates->modelKeys())
+            : collect();
 
-        if ($poll->status === 'closed' && $poll->candidates->contains(fn ($candidate) => $candidate->votes->isNotEmpty())) {
+        if ($voteCounts->isNotEmpty()) {
             $results = $poll->candidates
-                ->map(function ($candidate) use ($poll) {
-                    $firstVotes = $candidate->votes->where('position', 1)->count();
-                    $secondVotes = $candidate->votes->where('position', 2)->count();
-                    $thirdVotes = $candidate->votes->where('position', 3)->count();
+                ->map(function ($candidate) use ($poll, $voteCounts) {
+                    $counts = $voteCounts->get($candidate->id);
+                    $firstVotes = (int) ($counts?->first_votes ?? 0);
+                    $secondVotes = (int) ($counts?->second_votes ?? 0);
+                    $thirdVotes = (int) ($counts?->third_votes ?? 0);
 
                     return [
                         'candidate_id' => $candidate->id,
@@ -1642,7 +1626,7 @@ class PollController extends Controller
                             function (
                                 $participant
                             ) use (
-                                $hasCompletedVote
+                                $completedParticipants
                             ) {
                                 return [
                                     'id' =>
@@ -1660,7 +1644,7 @@ class PollController extends Controller
                                         ->vote_token,
 
                                     'has_voted' =>
-                                    $hasCompletedVote($participant),
+                                    $completedParticipants->has($participant->id),
                                 ];
                             }
                         )
@@ -2572,13 +2556,8 @@ class PollController extends Controller
                 return back();
             }
 
-            $current->load([
-                'participants.votes',
-                'candidates',
-            ]);
-
             $required = $current->requiredVoteCount(
-                $current->candidates->count()
+                $current->candidates()->count()
             );
 
             if ($required === 0) {
@@ -2587,24 +2566,7 @@ class PollController extends Controller
                 ]);
             }
 
-            $completed = $current->participants
-                ->filter(function ($participant) use ($required): bool {
-                    $positions = $participant->votes
-                        ->pluck('position')
-                        ->map(fn ($position) => (int) $position)
-                        ->unique();
-
-                    for ($position = 1; $position <= $required; $position++) {
-                        if (! $positions->contains($position)) {
-                            return false;
-                        }
-                    }
-
-                    return true;
-                })
-                ->count();
-
-            if ($completed === 0) {
+            if (!$current->participants()->withCompletedVote($required)->exists()) {
                 return back()->withErrors([
                     'poll' =>
                         'Todavía no ha completado su voto ningún participante.',

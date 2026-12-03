@@ -783,12 +783,7 @@ class PublicPollController extends Controller
             }
 
             if ($notifyOrganizer) {
-                $completed = $poll->participants()->whereHas(
-                    'votes',
-                    fn ($query) => $query->whereBetween('position', [1, $requiredCount]),
-                    '=',
-                    $requiredCount,
-                )->count();
+                $completed = $poll->participants()->withCompletedVote($requiredCount)->count();
                 $notification = new PollVoteReceived(
                     $poll->id,
                     $poll->name,
