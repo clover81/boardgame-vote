@@ -33,6 +33,8 @@ test('WhatsApp distingue los dos enlaces personales de una sesion', function () 
         'vote_token' => str_repeat('b', 40),
     ]);
 
+    $coverTag = 'property="og:image" content="'.asset('images/catalog-shelf-comic.webp').'"';
+
     $this->get(route('vote.participant.show', [
         $first->token, $firstParticipant->vote_token,
     ]))
@@ -42,28 +44,37 @@ test('WhatsApp distingue los dos enlaces personales de una sesion', function () 
             false
         )
         ->assertSee('Juego 1 de 2: vota y consulta', false)
+        ->assertSee($coverTag, false)
         ->assertSee('name="robots" content="noindex, nofollow"', false);
 
-    $this->get(route('vote.participant.show', [
+    $secondUrl = route('vote.participant.show', [
         $second->token, $secondParticipant->vote_token,
-    ]))
+    ]);
+
+    $this->get(route('vote.participant.short', $secondParticipant->vote_token))
+        ->assertRedirect($secondUrl);
+
+    $this->get($secondUrl)
         ->assertOk()
         ->assertSee(
             'property="og:title" content="🎲 Mari partida · Juego 2 de 2"',
             false
         )
-        ->assertSee('Juego 2 de 2: vota y consulta', false);
+        ->assertSee(
+            'property="og:description" content="Juego 2 de 2: vota y consulta los juegos y sus tutoriales."',
+            false
+        )
+        ->assertSee($coverTag, false);
 
     $second->update(['status' => 'closed']);
 
-    $this->get(route('vote.participant.show', [
-        $second->token, $secondParticipant->vote_token,
-    ]))
+    $this->get($secondUrl)
         ->assertOk()
         ->assertSee(
             'Juego 2 de 2: consulta los resultados y los tutoriales.',
             false
-        );
+        )
+        ->assertSee($coverTag, false);
 });
 
 test('una votacion individual conserva su titulo propio', function () {

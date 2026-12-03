@@ -122,7 +122,7 @@
                 $previewDescription = 'Explora los juegos de mesa de Clover, consulta sus fichas, filtra por jugadores y encuentra tutoriales.';
             }
 
-            if (request()->routeIs('catalog.public', 'catalog.games.show')) {
+            if (is_array($publicPoll) || request()->routeIs('catalog.public', 'catalog.games.show')) {
                 $previewImage ??= asset('images/catalog-shelf-comic.webp');
             }
         @endphp
