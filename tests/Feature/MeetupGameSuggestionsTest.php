@@ -119,7 +119,6 @@ test('la ficha se carga desde la invitación y respeta la visibilidad del catál
 
 test('las propuestas se guardan por turno y aparecen con su autor al preparar la votación', function () {
     ($this->confirmAna)();
-    $this->meetup->update(['status' => 'closed']);
     $this->from($this->guestUrl)->post(($this->suggestUrl)(1), ['game_ids' => [$this->game->id]])
         ->assertRedirect($this->guestUrl)->assertSessionHasNoErrors();
     $this->post(($this->suggestUrl)(2), ['game_ids' => [$this->game->id, $this->otherGame->id]])
@@ -148,12 +147,46 @@ test('las propuestas se guardan por turno y aparecen con su autor al preparar la
         'created_by' => $this->owner->id, 'name' => 'Segundo turno', 'token' => 'SUGGESTDRAFT',
         'status' => 'draft', 'meetup_slot' => 2,
     ]);
+    $this->meetup->update(['status' => 'closed']);
     $this->get(route('polls.show', $poll))
         ->assertInertia(fn (Assert $page) => $page->where('poll.game_suggestions', [
             $this->game->id => ['Ana'],
             $this->otherGame->id => ['Ana'],
         ]));
 });
+
+test('cerrar las confirmaciones o vencer el plazo conserva las propuestas y bloquea los cambios', function (bool $expired) {
+    ($this->confirmAna)();
+    $this->post(($this->suggestUrl)(1), ['game_ids' => [$this->game->id]])
+        ->assertRedirect($this->guestUrl)->assertSessionHasNoErrors();
+
+    $this->meetup->update($expired ? ['response_deadline_at' => now()->subMinute()] : ['status' => 'closed']);
+
+    $this->get($this->guestUrl, [
+        'X-Inertia-Partial-Component' => 'meetups/public',
+        'X-Inertia-Partial-Data' => 'meetup,attendanceProgress,suggestionSlots',
+    ])->assertInertia(fn (Assert $page) => $page
+        ->where('meetup.accepting_responses', false)
+        ->where('attendanceProgress.turns.0.confirmed', 2)
+        ->where('suggestionSlots.0.save_url', null)
+        ->where('suggestionSlots.1.save_url', null)
+        ->where('suggestionSlots.0.game_ids', [$this->game->id]));
+
+    $this->withSession(['_previous.url' => url('/another-tab')])
+        ->post(($this->suggestUrl)(1), ['game_ids' => [$this->otherGame->id]])
+        ->assertRedirect($this->guestUrl)->assertSessionHasErrors('game_ids');
+    $this->post(($this->suggestUrl)(1), ['game_ids' => []])
+        ->assertRedirect($this->guestUrl)->assertSessionHasErrors('game_ids');
+    expect($this->ana->suggestedGames()->pluck('games.id')->all())->toBe([$this->game->id]);
+
+    $this->meetup->update(['status' => 'open', 'response_deadline_at' => null]);
+    $this->post(($this->suggestUrl)(1), ['game_ids' => [$this->otherGame->id]])
+        ->assertRedirect($this->guestUrl)->assertSessionHasNoErrors();
+    expect($this->ana->suggestedGames()->pluck('games.id')->all())->toBe([$this->otherGame->id]);
+})->with([
+    'cierre manual' => [false],
+    'plazo vencido' => [true],
+]);
 
 test('el guardado valida la invitación, la visibilidad y si el turno sigue abierto a propuestas', function () {
     $this->from($this->guestUrl)->post(($this->suggestUrl)(1), ['game_ids' => [$this->game->id]])

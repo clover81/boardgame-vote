@@ -153,33 +153,37 @@ class PublicMeetupController extends Controller
         [$meetup, $guest] = MeetupPersonalLink::find($token, $invitation, $credential);
         $url = MeetupPersonalLink::url($meetup, $guest);
 
-        $validated = $request->validate([
-            'invitation_id' => ['prohibited'],
-            'game_ids' => ['present', 'array', 'list'],
-            'game_ids.*' => ['integer', 'distinct', 'min:1'],
-        ]);
-        $ids = array_map('intval', $validated['game_ids']);
+        try {
+            $validated = $request->validate([
+                'invitation_id' => ['prohibited'],
+                'game_ids' => ['present', 'array', 'list'],
+                'game_ids.*' => ['integer', 'distinct', 'min:1'],
+            ]);
+            $ids = array_map('intval', $validated['game_ids']);
 
-        DB::transaction(function () use ($meetup, $guest, $credential, $slot, $ids) {
-            $current = Meetup::query()->lockForUpdate()->findOrFail($meetup->id);
-            $guest = $current->invitations()->lockForUpdate()->findOrFail($guest->id);
-            abort_unless(MeetupPersonalLink::matches($current, $guest, $credential), 404);
+            DB::transaction(function () use ($meetup, $guest, $credential, $slot, $ids) {
+                $current = Meetup::query()->lockForUpdate()->findOrFail($meetup->id);
+                $guest = $current->invitations()->lockForUpdate()->findOrFail($guest->id);
+                abort_unless(MeetupPersonalLink::matches($current, $guest, $credential), 404);
 
-            $eligible = MeetupGameSuggestions::eligibleSlots($current, $guest);
-            if (!in_array($slot, MeetupGameSuggestions::openSlots($current, $eligible, lockPolls: true), true)) {
-                throw ValidationException::withMessages([
-                    'game_ids' => 'Este turno ya no admite propuestas desde tu invitación.',
-                ]);
-            }
+                $eligible = MeetupGameSuggestions::eligibleSlots($current, $guest);
+                if (!in_array($slot, MeetupGameSuggestions::openSlots($current, $eligible, lockPolls: true), true)) {
+                    throw ValidationException::withMessages([
+                        'game_ids' => 'Este turno ya no admite propuestas desde tu invitación.',
+                    ]);
+                }
 
-            if ($ids !== [] && MeetupGameSuggestions::games($current)->whereIntegerInRaw('id', $ids)->count() !== count($ids)) {
-                throw ValidationException::withMessages([
-                    'game_ids' => 'Algún juego ya no está disponible. Actualiza el catálogo y vuelve a intentarlo.',
-                ]);
-            }
+                if ($ids !== [] && MeetupGameSuggestions::games($current)->whereIntegerInRaw('id', $ids)->count() !== count($ids)) {
+                    throw ValidationException::withMessages([
+                        'game_ids' => 'Algún juego ya no está disponible. Actualiza el catálogo y vuelve a intentarlo.',
+                    ]);
+                }
 
-            $guest->suggestedGames()->withPivotValue('meetup_slot', $slot)->sync($ids);
-        }, 3);
+                $guest->suggestedGames()->withPivotValue('meetup_slot', $slot)->sync($ids);
+            }, 3);
+        } catch (ValidationException $exception) {
+            throw $exception->redirectTo($url);
+        }
 
         return redirect()->to($url)->with('success', 'Tus propuestas se han guardado.');
     }

@@ -38,7 +38,8 @@ interface GameDetail {
     youtube_url: string | null;
 }
 
-const props = defineProps<{ slots: Slot[]; turns: Turn[]; guestCount: number }>();
+const props = defineProps<{ slots: Slot[]; turns: Turn[]; guestCount: number; refreshing: boolean }>();
+const saving = defineModel<boolean>('saving', { required: true });
 const activeSlot = ref(props.slots[0].slot);
 const slot = computed(() => props.slots.find(item => item.slot === activeSlot.value) ?? props.slots[0]);
 const games = ref<Game[] | null>(null);
@@ -70,8 +71,11 @@ const mode = ref('all');
 const visibleLimit = ref(12);
 
 const gamesById = computed(() => new Map(games.value?.map(game => [game.id, game])));
-const selected = computed(() => (drafts.value[slot.value.slot] ?? slot.value.game_ids)
-    .filter(id => games.value === null || gamesById.value.has(id)));
+const selected = computed(() => {
+    const current = slot.value;
+    const draft = current.save_url ? drafts.value[current.slot] : undefined;
+    return (draft ?? current.game_ids).filter(id => games.value === null || gamesById.value.has(id));
+});
 const selectedGames = computed(() => selected.value.map(id => gamesById.value.get(id)).filter(game => game !== undefined));
 const hasChanges = computed(() => selected.value.length !== slot.value.game_ids.length
     || selected.value.some(id => !slot.value.game_ids.includes(id)));
@@ -151,13 +155,15 @@ const toggleGame = (id: number) => {
 
 const save = () => {
     const current = slot.value;
-    if (!current.save_url || form.processing || !hasChanges.value) return;
+    if (!current.save_url || form.processing || props.refreshing || !hasChanges.value) return;
 
     form.game_ids = selected.value;
     saveMessage.value = '';
     form.post(current.save_url, {
         preserveState: true,
         preserveScroll: true,
+        onStart: () => { saving.value = true; },
+        onFinish: () => { saving.value = false; },
         onSuccess: () => {
             delete drafts.value[current.slot];
             saveMessage.value = 'Propuestas guardadas.';
@@ -175,7 +181,7 @@ const control = 'mt-1 min-h-11 w-full min-w-0 rounded-lg border border-zinc-300 
             <Dices class="size-5 shrink-0 text-[#5200FF]" aria-hidden="true" />
             Proponer juegos
         </h2>
-        <p class="mt-1 text-sm text-zinc-600">El organizador verá tus propuestas al preparar la votación de cada turno.</p>
+        <p class="mt-1 text-sm text-zinc-600">Puedes cambiar tus propuestas hasta que se cierren las confirmaciones o empiece la votación de ese turno.</p>
         <button type="button" class="mt-2 min-h-11 rounded-lg px-2 text-sm font-bold text-[#5200FF] hover:underline"
             :aria-expanded="expanded" aria-controls="meetup-suggestions-picker" @click="toggleCatalog">
             {{ expanded ? 'Ocultar catálogo' : 'Ver catálogo y mis propuestas' }}
@@ -190,6 +196,13 @@ const control = 'mt-1 min-h-11 w-full min-w-0 rounded-lg border border-zinc-300 
                     @click="selectSlot(item.slot)">
                     {{ item.slot === 1 ? 'Primera partida' : 'Segunda partida' }}
                 </button>
+            </div>
+            <div v-if="attendance" class="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-violet-50 p-2.5">
+                <p class="text-sm font-semibold tabular-nums text-violet-950">
+                    {{ attendance.confirmed }} {{ attendance.confirmed === 1 ? 'confirmado' : 'confirmados' }}
+                    <span v-if="attendance.maybe"> · {{ attendance.maybe }} quizás</span>
+                </p>
+                <slot name="refresh" />
             </div>
             <p v-if="loading" class="mt-3 text-sm text-zinc-600" role="status">Cargando juegos…</p>
             <div v-else-if="loadError" class="mt-3 text-sm">
@@ -248,9 +261,6 @@ const control = 'mt-1 min-h-11 w-full min-w-0 rounded-lg border border-zinc-300 
                                 <input v-model="idealOnly" type="checkbox" class="size-4 accent-[#5200FF]" /> Solo ideales a {{ playerCount }}
                             </label>
                         </details>
-                        <p v-if="playerFilter === 'auto' && expectedPlayers" class="mt-2 text-xs text-zinc-600">
-                            {{ expectedPlayers }} {{ attendance?.confirmed ? (expectedPlayers === 1 ? 'confirmado' : 'confirmados') : 'en «Quizás»' }} en este turno.
-                        </p>
                         <p v-if="!filteredGames.length" class="mt-3 text-sm text-zinc-600">No hay juegos con estos filtros.</p>
                         <ul v-else class="mt-3 grid gap-2 sm:grid-cols-2">
                             <li v-for="game in filteredGames.slice(0, visibleLimit)" :key="game.id"
@@ -302,14 +312,14 @@ const control = 'mt-1 min-h-11 w-full min-w-0 rounded-lg border border-zinc-300 
                         <button v-if="filteredGames.length > visibleLimit" type="button" class="mt-2 min-h-11 text-sm font-bold text-[#5200FF]"
                             @click="visibleLimit += 12">Mostrar más juegos</button>
                     </template>
-                    <InputError :message="Object.values(form.errors)[0]" class="mt-2" />
-                    <button type="button" :disabled="form.processing || !hasChanges"
+                    <button type="button" :disabled="form.processing || refreshing || !hasChanges"
                         class="vote-premium-primary mt-3 min-h-11 w-full rounded-xl bg-[#5200FF] px-4 py-2 text-sm font-bold text-white disabled:opacity-60"
                         @click="save">
                         {{ form.processing ? 'Guardando…' : `Guardar propuestas (${selected.length})` }}
                     </button>
                     <p v-if="saveMessage" role="status" class="mt-2 text-sm font-semibold text-zinc-700">{{ saveMessage }}</p>
                 </template>
+                <InputError :message="Object.values(form.errors)[0]" class="mt-2" />
             </template>
         </div>
     </section>

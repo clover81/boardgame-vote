@@ -3,7 +3,7 @@ import { computed, nextTick, ref } from 'vue';
 import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import {
     CalendarHeart, Sun, Moon, Utensils,
-    CheckCircle2, MessageSquare, Copy, Pencil, CalendarPlus,
+    CheckCircle2, MessageSquare, Copy, Pencil, CalendarPlus, RefreshCw,
 } from '@lucide/vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 import AlertError from '@/components/AlertError.vue';
@@ -57,10 +57,11 @@ const showPersonalLink = ref(false);
 const copyMessage = ref('');
 const networkError = ref('');
 const refreshingProgress = ref(false);
+const savingProposals = ref(false);
 const progressMessage = ref('');
 
 const refreshProgress = () => {
-    if (refreshingProgress.value) return;
+    if (refreshingProgress.value || savingProposals.value) return;
     refreshingProgress.value = true;
     progressMessage.value = '';
     router.reload({
@@ -500,7 +501,7 @@ const copyPersonalLink = async () => {
                 <div class="flex flex-wrap items-center justify-between gap-x-3">
                     <h2 id="meetup-attendance-progress" class="text-lg font-black">Asistencia del grupo</h2>
                     <button type="button" class="min-h-11 rounded-lg px-2 text-sm font-bold text-[#5200FF] hover:underline disabled:opacity-60"
-                        :disabled="refreshingProgress" @click="refreshProgress">
+                        :disabled="refreshingProgress || savingProposals" @click="refreshProgress">
                         {{ refreshingProgress ? 'Actualizando…' : 'Actualizar asistencia' }}
                     </button>
                 </div>
@@ -524,7 +525,17 @@ const copyPersonalLink = async () => {
             </section>
 
             <MeetupGameSuggestions v-if="attendanceProgress && suggestionSlots.length"
-                :slots="suggestionSlots" :turns="attendanceProgress.turns" :guest-count="attendanceProgress.total" />
+                v-model:saving="savingProposals" :refreshing="refreshingProgress"
+                :slots="suggestionSlots" :turns="attendanceProgress.turns" :guest-count="attendanceProgress.total">
+                <template #refresh>
+                    <button type="button" class="vote-premium-outline inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-violet-200 px-2.5 text-sm font-bold text-[#5200FF] disabled:opacity-60"
+                        :disabled="refreshingProgress || savingProposals" @click="refreshProgress">
+                        <RefreshCw class="size-4 shrink-0" aria-hidden="true" />
+                        {{ refreshingProgress ? 'Actualizando…' : 'Actualizar asistencia' }}
+                    </button>
+                    <p v-if="progressMessage" class="basis-full text-xs text-zinc-600">{{ progressMessage }}</p>
+                </template>
+            </MeetupGameSuggestions>
 
             <details v-if="personalLink && showSavedResponse" class="vote-premium-panel mt-3 rounded-xl border bg-white p-3">
                 <summary class="min-h-11 cursor-pointer py-3 text-sm font-bold text-[#5200FF]">Guardar o recuperar mi enlace personal</summary>

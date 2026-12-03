@@ -34,8 +34,7 @@ final class MeetupGameSuggestions
 
     public static function openSlots(Meetup $meetup, array $eligibleSlots, bool $lockPolls = false): array
     {
-        if ($eligibleSlots === [] || !in_array($meetup->status, ['open', 'closed'], true)
-            || $meetup->starts_on->toDateString() < now($meetup->timezone)->toDateString()) {
+        if ($eligibleSlots === [] || !$meetup->acceptsResponses()) {
             return [];
         }
 
