@@ -4,6 +4,8 @@ use App\Models\Game;
 use App\Models\GameCollection;
 use App\Models\Poll;
 use App\Models\User;
+use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
@@ -231,16 +233,26 @@ test('el resultado definitivo distingue victoria y nuevo empate', function () {
         )
         ->and($resolved['winner']['votes'])->toBe(3);
 
+    $roundQueries = [];
+    DB::listen(function (QueryExecuted $query) use (&$roundQueries) {
+        if (preg_match('/\bfrom\s+[`"]?polls\b/i', $query->sql) && str_contains($query->sql, 'tie_break_for_poll_id')) {
+            $roundQueries[] = $query->sql;
+        }
+    });
+
     $this->get(route('polls.show', $this->poll))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->where('poll.has_clear_winner', false)
+            ->where('poll.tie_break_poll', ['id' => $round->id, 'status' => 'closed'])
             ->where(
                 'poll.tie_break_outcome.winner.game_id',
                 (int) $candidates[0]->game_id
             )
             ->where('poll.tie_break_outcome.winner.votes', 3)
         );
+
+    expect($roundQueries)->toHaveCount(1);
 
     // Si quedan dos votos para cada uno, no inventamos ganador.
     $participants[2]->votes()->update([
@@ -446,9 +458,19 @@ test('eliminar un desempate en borrador conserva la votacion original', function
 
 
 test('el sorteo registra un ganador una sola vez', function () {
+    $voteQueries = [];
+    DB::listen(function (QueryExecuted $query) use (&$voteQueries) {
+        if (preg_match('/\bfrom\s+[`"]?votes\b/i', $query->sql)) {
+            $voteQueries[] = $query->sql;
+        }
+    });
+
     $this->actingAs($this->owner)
         ->post(route('polls.tie-break.store', $this->poll))
         ->assertSessionHasNoErrors();
+
+    expect($voteQueries)->toHaveCount(1)
+        ->and(strtolower($voteQueries[0]))->toContain('group by');
 
     $round = $this->poll->tieBreakPoll()->firstOrFail();
     $candidates = $round->candidates()->orderBy('id')->get();
@@ -466,10 +488,14 @@ test('el sorteo registra un ganador una sola vez', function () {
     $round->update(['status' => 'closed']);
 
     $url = route('polls.tie-break.draw', $this->poll);
+    $voteQueries = [];
 
     $this->post($url)
         ->assertRedirect(route('polls.show', $this->poll))
         ->assertSessionHasNoErrors();
+
+    expect($voteQueries)->toHaveCount(1)
+        ->and(strtolower($voteQueries[0]))->toContain('group by');
 
     $original = $this->poll->fresh();
 

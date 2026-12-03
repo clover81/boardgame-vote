@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\Poll;
+use App\Support\PollDecision;
 use App\Support\PollReturn;
+use App\Support\PollTieBreakOutcome;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -34,48 +36,23 @@ class PollTieBreakController extends Controller
                 ]);
             }
 
-            $original->load([
-                'candidates.votes',
-                'participants',
-                'gameCollections',
-            ]);
+            $original->load('candidates');
+            $counts = PollDecision::voteCounts($original->candidates->modelKeys());
+            $tied = PollDecision::leadingCandidates($original, $counts);
 
-            $ranking = $original->candidates->map(function ($candidate) use ($original) {
-                $first = $candidate->votes->where('position', 1)->count();
-                $second = $candidate->votes->where('position', 2)->count();
-                $third = $candidate->votes->where('position', 3)->count();
-
-                return [
-                    'candidate' => $candidate,
-                    'first' => $first,
-                    'second' => $second,
-                    'points' => $original->votePoints($first, $second, $third),
-                ];
-            })->sort(fn ($a, $b) =>
-                ($b['points'] <=> $a['points'])
-                ?: ($b['first'] <=> $a['first'])
-                ?: ($b['second'] <=> $a['second'])
-            )->values();
-
-            $leader = $ranking->first();
-
-            if (!$leader || $leader['points'] <= 0) {
+            if ($tied->isEmpty()) {
                 return back()->withErrors([
                     'poll' => 'No hay votos suficientes para desempatar.',
                 ]);
             }
-
-            $tied = $ranking->filter(fn ($item) =>
-                $item['points'] === $leader['points'] &&
-                $item['first'] === $leader['first'] &&
-                $item['second'] === $leader['second']
-            );
 
             if ($tied->count() < 2) {
                 return back()->withErrors([
                     'poll' => 'La votación ya tiene un ganador único.',
                 ]);
             }
+
+            $original->load(['participants', 'gameCollections']);
 
             do {
                 $token = Str::upper(Str::random(10));
@@ -98,9 +75,7 @@ class PollTieBreakController extends Controller
                 ]);
             }
 
-            foreach ($tied as $item) {
-                $candidate = $item['candidate'];
-
+            foreach ($tied as $candidate) {
                 $round->candidates()->create([
                     'game_id' => $candidate->game_id,
                     'expansion_id' => $candidate->expansion_id,
@@ -156,26 +131,8 @@ class PollTieBreakController extends Controller
                     ->with('success', 'El sorteo ya estaba registrado.');
             }
 
-            $round->load('candidates.votes');
-
-            $scores = $round->candidates->map(function ($candidate) {
-                return [
-                    'game_id' => (int) $candidate->game_id,
-                    'votes' => $candidate->votes->where('position', 1)->count(),
-                ];
-            });
-
-            $maximum = $scores->max('votes');
-
-            $finalists = $scores->filter(
-                fn (array $score) => $score['votes'] === $maximum
-            )->values();
-
-            if (
-                $maximum === null
-                || $maximum <= 0
-                || $finalists->count() < 2
-            ) {
+            $finalists = PollTieBreakOutcome::firstChoiceLeaders($round);
+            if ($finalists->count() < 2) {
                 return back()->withErrors([
                     'poll' => 'No existe un empate absoluto que requiera sorteo.',
                 ]);

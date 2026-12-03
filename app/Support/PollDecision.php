@@ -34,12 +34,8 @@ final class PollDecision
         })->all());
     }
 
-    /** @return array{winner_id: int|null, is_tied: bool} */
-    public static function resolve(
-        Poll $poll,
-        Collection $voteCounts,
-        ?Collection $tieBreakVoteCounts = null
-    ): array {
+    public static function leadingCandidates(Poll $poll, Collection $voteCounts): Collection
+    {
         $scores = $poll->candidates->map(function ($candidate) use ($poll, $voteCounts) {
             $counts = $voteCounts->get($candidate->id);
             $first = (int) ($counts?->first_votes ?? 0);
@@ -47,16 +43,28 @@ final class PollDecision
             $third = (int) ($counts?->third_votes ?? 0);
 
             return [
-                'id' => $candidate->id,
+                'candidate' => $candidate,
                 'score' => [$poll->votePoints($first, $second, $third), $first, $second],
             ];
-        })->sortByDesc('score')->values();
+        });
 
-        $leader = $scores->first();
-        $hasVotes = ($leader['score'][0] ?? 0) > 0;
-        $winnerId = $hasVotes && $leader['score'] !== ($scores->get(1)['score'] ?? null)
-            ? (int) $leader['id']
-            : null;
+        $bestScore = $scores->max('score');
+        if (($bestScore[0] ?? 0) <= 0) {
+            return collect();
+        }
+
+        return $scores->whereStrict('score', $bestScore)->pluck('candidate')->values();
+    }
+
+    /** @return array{winner_id: int|null, is_tied: bool} */
+    public static function resolve(
+        Poll $poll,
+        Collection $voteCounts,
+        ?Collection $tieBreakVoteCounts = null
+    ): array {
+        $leaders = self::leadingCandidates($poll, $voteCounts);
+        $hasVotes = $leaders->isNotEmpty();
+        $winnerId = $leaders->count() === 1 ? (int) $leaders->first()->id : null;
 
         if ($hasVotes && $winnerId === null && $poll->tie_break_for_poll_id === null) {
             $gameId = PollTieBreakOutcome::forOriginal($poll, $tieBreakVoteCounts)['winner']['game_id'] ?? null;

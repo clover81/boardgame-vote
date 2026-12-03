@@ -1378,8 +1378,6 @@ class PollController extends Controller
         $winnerGameId = $hasClearWinner
             ? ($results->first()['game']['id'] ?? null)
             : null;
-        $tieBreakPoll = $poll->tieBreakPoll()->first(['id', 'status']);
-
         $tieBreakOutcome = $poll->tie_break_for_poll_id === null
             ? \App\Support\PollTieBreakOutcome::forOriginal($poll)
             : null;
@@ -1403,7 +1401,7 @@ class PollController extends Controller
 
         $canCreateTieBreak = $poll->status === 'closed'
             && $poll->tie_break_for_poll_id === null
-            && $tieBreakPoll === null
+            && $tieBreakOutcome === null
             && !$hasClearWinner
             && $results->where('is_top_tie', true)->count() > 1;
 
@@ -1491,9 +1489,9 @@ class PollController extends Controller
 
                     'can_create_tie_break' => $canCreateTieBreak,
 
-                    'tie_break_poll' => $tieBreakPoll ? [
-                        'id' => $tieBreakPoll->id,
-                        'status' => $tieBreakPoll->status,
+                    'tie_break_poll' => $tieBreakOutcome !== null ? [
+                        'id' => $tieBreakOutcome['poll_id'],
+                        'status' => $tieBreakOutcome['status'],
                     ] : null,
 
                     'original_poll' => $originalPoll ? [
