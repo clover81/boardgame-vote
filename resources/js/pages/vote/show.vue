@@ -725,13 +725,17 @@ const finalTieBreakWinner = computed(
     () => props.poll.tie_break_outcome?.winner ?? null
 );
 
+const winningResult = computed(() => props.results.find(result => result.is_winner));
+const featuredWinnerName = computed(() => winningResult.value?.game.name ?? finalTieBreakWinner.value?.game_name);
+
 const sessionWinnerCandidateId = computed(() => {
     if (props.poll.status !== 'closed') return null;
+    if (winningResult.value) return winningResult.value.candidate_id;
 
     const winningGameId = finalTieBreakWinner.value?.game_id;
     const tieBreakCandidate = props.poll.candidates.find(candidate => candidate.game.id === winningGameId);
 
-    return tieBreakCandidate?.id ?? props.results.find(result => result.is_winner)?.candidate_id ?? null;
+    return tieBreakCandidate?.id ?? null;
 });
 
 // Los juegos siguen accesibles después de votar y al cerrar la sesión.
@@ -763,8 +767,6 @@ const sessionResult = (candidateId: number): Result | undefined =>
 const secondPreferenceTieBreak = computed(() =>
     getSecondPreferenceTieBreak(props.results)
 );
-
-const winningResult = computed(() => props.results.find(result => result.is_winner));
 
 const winningCandidate = computed(() =>
     props.poll.candidates.find(candidate => candidate.id === sessionWinnerCandidateId.value)
@@ -955,14 +957,14 @@ const myChoiceLabel = (candidateId: number): string | null => {
                     Resultado de la votación
                 </h2>
                 <VoteCelebration
-                    v-if="finalTieBreakWinner || (hasRecordedVotes && winningResult)"
+                    v-if="featuredWinnerName"
                     :key="poll.id + ':' + currentParticipantId"
                     :poll-id="poll.id"
                     :participant-id="currentParticipantId"
                 />
 
                 <a
-                    v-if="!poll.has_clear_winner"
+                    v-if="!featuredWinnerName"
                     href="#session-games"
                     class="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl border border-violet-200 bg-white px-4 py-2.5 text-sm font-bold text-[#5200FF] shadow-sm hover:bg-violet-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF]"
                 >
@@ -995,49 +997,60 @@ const myChoiceLabel = (candidateId: number): string | null => {
                 </div>
 
                 <div
-                    v-if="hasRecordedVotes"
+                    v-if="hasRecordedVotes || featuredWinnerName"
                     class="mt-5 mb-5"
                 >
                     <div
-                        v-if="winningResult"
+                        v-if="featuredWinnerName"
                         class="overflow-hidden rounded-2xl border border-lime-200 bg-[#F7FAED] p-4 text-zinc-900 shadow-sm sm:p-5"
                     >
                         <span
                             class="inline-flex items-center gap-1.5 rounded-full bg-[#CCFF00] px-3 py-1.5 text-xs font-black text-zinc-950"
                         >
-                            <Trophy class="size-4 shrink-0 text-[#5200FF]" :stroke-width="2.2" aria-hidden="true" /> Juego ganador
+                            <Trophy class="size-4 shrink-0 text-[#5200FF]" :stroke-width="2.2" aria-hidden="true" />
+                            {{ winningResult ? 'Juego ganador' : 'Ganador definitivo' }}
                         </span>
 
                         <div class="mt-4 flex min-w-0 items-start gap-4 sm:gap-5">
                             <img
-                                v-if="winningGame?.image_url && !brokenCoverIds.includes(winningResult.candidate_id)"
+                                v-if="winningCandidate && winningGame?.image_url && !brokenCoverIds.includes(winningCandidate.id)"
                                 :src="winningGame.image_url"
                                 :alt="`Portada de ${winningGame.name}`"
                                 loading="lazy"
                                 class="h-28 w-20 shrink-0 rounded-lg border border-zinc-200/70 object-contain shadow-sm sm:h-36 sm:w-28"
-                                @error="winningResult && markCoverAsBroken(winningResult.candidate_id)"
+                                @error="winningCandidate && markCoverAsBroken(winningCandidate.id)"
                             />
                             <div
                                 v-else
                                 class="flex h-28 w-20 shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-zinc-100 sm:h-36 sm:w-28"
                                 role="img"
-                                :aria-label="`Sin portada de ${winningResult.game.name}`"
+                                :aria-label="`Sin portada de ${featuredWinnerName}`"
                             >
                                 <PlayingCardsFanIcon class="size-8 text-violet-700" aria-hidden="true" />
                             </div>
 
                             <div class="min-w-0 flex-1">
                                 <h3 class="break-words text-xl font-black leading-snug sm:text-2xl">
-                                    {{ winningResult.game.name }}
+                                    {{ featuredWinnerName }}
                                 </h3>
                                 <p v-if="winningCandidate?.expansion" class="mt-1 wrap-anywhere text-sm font-semibold text-[#5200FF]">
                                     Con expansión · {{ winningCandidate.expansion.name }}
                                 </p>
-                                <p class="mt-2 text-sm font-bold text-zinc-700">
+                                <p v-if="winningResult" class="mt-2 text-sm font-bold text-zinc-700">
                                     {{ winningResult.points }} {{ resultUnit(winningResult.points) }}
                                 </p>
+                                <p v-else-if="finalTieBreakWinner" class="mt-2 text-sm font-bold text-zinc-700">
+                                    <template v-if="finalTieBreakWinner.method === 'draw'">
+                                        Sorteo tras empatar a {{ finalTieBreakWinner.votes }}
+                                        {{ finalTieBreakWinner.votes === 1 ? 'voto' : 'votos' }} en la ronda de desempate.
+                                    </template>
+                                    <template v-else>
+                                        Ganó la ronda de desempate con {{ finalTieBreakWinner.votes }}
+                                        {{ finalTieBreakWinner.votes === 1 ? 'voto' : 'votos' }}.
+                                    </template>
+                                </p>
                                 <p
-                                    v-if="secondPreferenceTieBreak"
+                                    v-if="winningResult && secondPreferenceTieBreak"
                                     class="mt-2 text-sm font-bold text-lime-900"
                                 >
                                     Desempate resuelto por más segundas opciones
@@ -1094,36 +1107,6 @@ const myChoiceLabel = (candidateId: number): string | null => {
                     </div>
 
                     <div
-                        v-else-if="finalTieBreakWinner"
-                        class="rounded-2xl border border-lime-200 bg-[#F7FAED] p-5 text-zinc-900"
-                    >
-                        <p class="font-black text-lime-900">
-                            🏆 Ganador definitivo tras desempate
-                        </p>
-                        <p class="mt-3 break-words text-xl font-black">
-                            {{ finalTieBreakWinner.game_name }}
-                        </p>
-                        <p v-if="winningCandidate?.expansion" class="mt-1 wrap-anywhere text-sm font-semibold text-[#5200FF]">
-                            Con expansión · {{ winningCandidate.expansion.name }}
-                        </p>
-                        <p class="mt-2 text-sm">
-                            <template v-if="finalTieBreakWinner.method === 'draw'">
-                                Ganador elegido por sorteo después de un nuevo empate
-                                ({{ finalTieBreakWinner.votes }} votos).
-                            </template>
-                            <template v-else>
-                                Ganó la ronda de desempate con
-                                {{ finalTieBreakWinner.votes }}
-                                {{ finalTieBreakWinner.votes === 1 ? 'voto' : 'votos' }}.
-                            </template>
-                        </p>
-                        <p class="mt-2 text-sm text-zinc-600">
-                            La clasificación de la votación original
-                            se conserva sin cambios.
-                        </p>
-                    </div>
-
-                    <div
                         v-else
                         class="rounded-2xl bg-orange-100 p-5 text-orange-900"
                     >
@@ -1163,7 +1146,8 @@ const myChoiceLabel = (candidateId: number): string | null => {
                     <summary class="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-white px-4 py-3 font-bold text-[#5200FF] shadow-sm hover:bg-violet-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] [&::-webkit-details-marker]:hidden">
                         <span class="inline-flex min-w-0 items-center gap-2">
                             <Medal class="size-5 shrink-0" :stroke-width="2" aria-hidden="true" />
-                            <span>Clasificación<span class="hidden sm:inline"> completa</span></span>
+                            <span v-if="finalTieBreakWinner && !winningResult">Clasificación original</span>
+                            <span v-else>Clasificación<span class="hidden sm:inline"> completa</span></span>
                             <span class="shrink-0 rounded-md bg-violet-50 px-1.5 text-xs">
                                 {{ results.length }}<span class="sr-only"> {{ results.length === 1 ? 'juego' : 'juegos' }}</span>
                             </span>

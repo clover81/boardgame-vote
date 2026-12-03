@@ -1281,99 +1281,11 @@ class PollController extends Controller
     |--------------------------------------------------------------------------
     */
 
-        $results = collect();
-        $hasClearWinner = false;
-
         $voteCounts = $poll->status === 'closed'
             ? PollDecision::voteCounts($poll->candidates->modelKeys())
             : collect();
-
-        if ($voteCounts->isNotEmpty()) {
-            $results = $poll->candidates
-                ->map(function ($candidate) use ($poll, $voteCounts) {
-                    $counts = $voteCounts->get($candidate->id);
-                    $firstVotes = (int) ($counts?->first_votes ?? 0);
-                    $secondVotes = (int) ($counts?->second_votes ?? 0);
-                    $thirdVotes = (int) ($counts?->third_votes ?? 0);
-
-                    return [
-                        'candidate_id' => $candidate->id,
-                        'game' => [
-                            'id' => $candidate->game->id,
-                            'name' => $candidate->game->name,
-                            'image_url' => $candidate->game->image_url,
-                        ],
-                        'first_votes' => $firstVotes,
-                        'second_votes' => $secondVotes,
-                        'third_votes' => $thirdVotes,
-                        'points' => $poll->votePoints(
-                            $firstVotes, $secondVotes, $thirdVotes
-                        ),
-                    ];
-                })
-                // El nombre estabiliza el orden visual; no decide el ganador.
-                ->sort(function (array $a, array $b) {
-                    if ($a['points'] !== $b['points']) {
-                        return $b['points'] <=> $a['points'];
-                    }
-
-                    if ($a['first_votes'] !== $b['first_votes']) {
-                        return $b['first_votes'] <=> $a['first_votes'];
-                    }
-
-                    if ($a['second_votes'] !== $b['second_votes']) {
-                        return $b['second_votes'] <=> $a['second_votes'];
-                    }
-
-                    return strcasecmp($a['game']['name'], $b['game']['name']);
-                })
-                ->values();
-
-            // Ranking de competición: 1, 1, 3 o 1, 2, 2, 4.
-            $previousPoints = null;
-            $previousFirstVotes = null;
-            $previousSecondVotes = null;
-            $previousRank = null;
-
-            $results = $results->map(function (array $result, int $index) use (
-                &$previousPoints,
-                &$previousFirstVotes,
-                &$previousSecondVotes,
-                &$previousRank
-            ) {
-                $sameAsPrevious = $index > 0
-                    && $result['points'] === $previousPoints
-                    && $result['first_votes'] === $previousFirstVotes
-                    && $result['second_votes'] === $previousSecondVotes;
-
-                if ($sameAsPrevious) {
-                    $rank = $previousRank;
-                } else {
-                    $rank = $index + 1;
-                }
-
-                $previousPoints = $result['points'];
-                $previousFirstVotes = $result['first_votes'];
-                $previousSecondVotes = $result['second_votes'];
-                $previousRank = $rank;
-
-                $result['rank'] = $rank;
-
-                return $result;
-            });
-
-            $topCount = $results->where('rank', 1)->count();
-            $hasClearWinner = $topCount === 1;
-
-            $results = $results
-                ->map(function (array $result) use ($hasClearWinner) {
-                    $result['is_winner'] = $hasClearWinner && $result['rank'] === 1;
-                    $result['is_top_tie'] = !$hasClearWinner && $result['rank'] === 1;
-
-                    return $result;
-                })
-                ->values();
-        }
+        $results = PollDecision::classification($poll, $voteCounts);
+        $hasClearWinner = $results->first()['is_winner'] ?? false;
 
         $winnerGameId = $hasClearWinner
             ? ($results->first()['game']['id'] ?? null)

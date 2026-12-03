@@ -18,7 +18,8 @@ test('public and owner results agree and only a clear winner is preselected', fu
     $expectedWinners,
     $expectedTies,
     $winningGame,
-    $additionalGame = null
+    $additionalGame = null,
+    bool $singleChoice = false
 ) {
     $this->withoutVite();
     $owner = User::factory()->create();
@@ -32,6 +33,7 @@ test('public and owner results agree and only a clear winner is preselected', fu
         'name' => 'Resultados compartidos',
         'token' => 'RESULTSTEST',
         'status' => 'closed',
+        'single_choice' => $singleChoice,
     ]);
     $gameNames = ['castle' => 'White Castle', 'heat' => 'Heat', 'other' => 'Sky Team'];
     if ($additionalGame !== null) {
@@ -106,6 +108,7 @@ test('public and owner results agree and only a clear winner is preselected', fu
         ->assertInertia(fn (Assert $page) => $page
             ->component('plays/create')
             ->where('poll.has_clear_winner', $winningGame !== null)
+            ->where('poll.has_recorded_votes', $expectedNames !== [])
             ->where('defaults.game_ids', $winningGame ? [$games[$winningGame]->id] : [])
             ->where('defaults.expansion_ids', [])
         );
@@ -133,6 +136,10 @@ test('public and owner results agree and only a clear winner is preselected', fu
     'no votes does not select an alphabetical winner' => [
         [],
         [], [], [], [], [], null,
+    ],
+    'legacy one-choice poll with only a second preference has no points' => [
+        [[1 => 'castle']],
+        [], [], [], [], [], null, null, true,
     ],
 ]);
 
