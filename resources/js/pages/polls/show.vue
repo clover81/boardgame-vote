@@ -187,7 +187,6 @@ interface Poll {
     single_choice: boolean;
     ranking_slots: number | null;
 
-    is_second_game: boolean;
     session_position: 1 | 2 | null;
     planned_second_game: boolean;
     can_add_second_game: boolean;
@@ -997,7 +996,7 @@ const modeLabel = (
 
                         <template v-if="poll.linked_poll">
                             <p class="mt-3 break-words text-sm font-semibold text-zinc-800 dark:text-zinc-200">
-                                {{ poll.is_second_game ? 'Juego 1' : 'Juego 2' }}:
+                                {{ poll.session_position === 2 ? 'Juego 1' : 'Juego 2' }}:
                                 {{ poll.linked_poll.name }}
                             </p>
 
@@ -1010,7 +1009,7 @@ const modeLabel = (
                                 :href="pollNavigationUrl(poll.linked_poll.id)"
                                 class="mt-3 inline-flex min-h-11 max-w-full items-center rounded-xl border border-violet-300 bg-white px-4 py-2.5 text-sm font-bold text-[#5200FF] transition hover:bg-violet-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] dark:border-violet-700 dark:bg-zinc-900 dark:text-violet-200 dark:hover:bg-violet-950"
                             >
-                                {{ poll.is_second_game ? 'Ver juego 1' : 'Ver juego 2' }}
+                                {{ poll.session_position === 2 ? 'Ver juego 1' : 'Ver juego 2' }}
                             </Link>
                         </template>
 

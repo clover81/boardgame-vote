@@ -65,13 +65,13 @@ class PublicPollController extends Controller
 
         $poll->setRelation('participants', $allParticipants);
 
-        return $this->renderPoll($poll)->with([
+        return $this->renderPoll($poll, $participant)->with([
             'currentParticipantId' => $participant->id,
             'voteToken' => $participant->vote_token,
         ]);
     }
 
-    private function renderPoll(Poll $poll): Response
+    private function renderPoll(Poll $poll, PollParticipant $participant): Response
     {
         /*
         |--------------------------------------------------------------------------
@@ -296,6 +296,8 @@ class PublicPollController extends Controller
                 ? \App\Support\PollTieBreakOutcome::forOriginal($poll)
                 : null;
 
+        $meetupPosition = $poll->meetupSessionPosition();
+
         return Inertia::render(
             'vote/show',
             [
@@ -312,7 +314,7 @@ class PublicPollController extends Controller
                     'status' =>
                     $poll->status,
 
-                    'session_position' => $poll->meetupSessionPosition()
+                    'session_position' => $meetupPosition
                         ?? ($poll->parent_poll_id !== null ? 2 : ($poll->secondGamePoll()->exists() ? 1 : null)),
 
                     'single_choice' => (bool) $poll->single_choice,
@@ -588,7 +590,7 @@ class PublicPollController extends Controller
                 'results' =>
                 $results,
 
-                'linkedSession' => $this->linkedSession($poll),
+                'linkedSession' => $this->linkedSession($poll, $participant, $meetupPosition),
             ]
         );
     }
@@ -604,8 +606,11 @@ class PublicPollController extends Controller
      * Juegos consultables de la otra votación de la sesión.
      * No incluye enlaces personales ni votos individuales.
      */
-    private function linkedSession(Poll $poll): ?array
-    {
+    private function linkedSession(
+        Poll $poll,
+        PollParticipant $participant,
+        ?int $meetupPosition
+    ): ?array {
         $relation = $poll->parent_poll_id !== null
             ? $poll->firstGamePoll()
             : $poll->secondGamePoll();
@@ -613,6 +618,21 @@ class PublicPollController extends Controller
         $linked = $relation
             ->where('created_by', $poll->created_by)
             ->first();
+
+        $otherPosition = $poll->parent_poll_id !== null ? 1 : 2;
+
+        if (
+            $linked === null
+            && $meetupPosition !== null
+            && $poll->status === 'closed'
+            && $participant->player_id !== null
+        ) {
+            $otherPosition = $meetupPosition === 1 ? 2 : 1;
+            $linked = $poll->otherMeetupPollQuery($meetupPosition)
+                ->where('status', 'closed')
+                ->whereHas('participants', fn ($query) => $query->where('player_id', $participant->player_id))
+                ->first();
+        }
 
         if (!$linked || !in_array($linked->status, ['open', 'closed'], true)) {
             return null;
@@ -632,7 +652,7 @@ class PublicPollController extends Controller
             'name' => $linked->name,
             'status' => $linked->status,
             'is_tied' => $decision['is_tied'],
-            'session_position' => $poll->parent_poll_id !== null ? 1 : 2,
+            'session_position' => $otherPosition,
             'candidates' => $linked->candidates
                 ->filter(fn ($candidate) => $candidate->game !== null)
                 ->sortByDesc(fn ($candidate) => $candidate->id === $winnerId)

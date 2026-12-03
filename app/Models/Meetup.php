@@ -76,6 +76,11 @@ class Meetup extends Model
         return $this->hasMany(MeetupInvitation::class);
     }
 
+    public function polls(): HasMany
+    {
+        return $this->hasMany(Poll::class);
+    }
+
     public function acceptsResponses(): bool
     {
         return $this->status === 'open' && $this->responseWindowIssue() === null;

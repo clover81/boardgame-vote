@@ -73,6 +73,9 @@ class PollController extends Controller
             ])
             ->with([
                 'meetup:id,created_by,has_second_game',
+                'meetup.polls' => fn ($query) => $query
+                    ->where('created_by', $userId)
+                    ->select(['id', 'meetup_id', 'meetup_slot', 'status']),
                 'gameCollections' => fn ($query) => $query
                     ->where('game_collections.created_by', $userId)
                     ->select([
@@ -159,23 +162,27 @@ class PollController extends Controller
                 && $poll->planned_second_game
                 && $poll->status === 'draft';
 
+            $meetupPosition = $poll->meetupSessionPosition();
+            $linkedPoll = $poll->parent_poll_id !== null
+                ? $poll->firstGamePoll
+                : $poll->secondGamePoll;
+            if ($linkedPoll === null && $meetupPosition !== null) {
+                $linkedPoll = $poll->meetup?->polls->firstWhere('meetup_slot', 3 - $meetupPosition);
+            }
+
             return [
             'id' => $poll->id,
             'name' => $poll->name,
             'token' => $poll->token,
             'status' => $poll->status,
-            'session_position' => $poll->meetupSessionPosition() ?? match (true) {
+            'session_position' => $meetupPosition ?? match (true) {
                 $poll->parent_poll_id !== null => 2,
                 $poll->secondGamePoll !== null, $canPrepareSecondGame => 1,
                 default => null,
             },
             'can_prepare_second_game' => $canPrepareSecondGame,
-            'linked_poll_id' => $poll->parent_poll_id !== null
-                ? (int) $poll->parent_poll_id
-                : $poll->secondGamePoll?->id,
-            'linked_poll_status' => $poll->parent_poll_id !== null
-                ? $poll->firstGamePoll?->status
-                : $poll->secondGamePoll?->status,
+            'linked_poll_id' => $linkedPoll?->id,
+            'linked_poll_status' => $linkedPoll?->status,
             'participants_count' => $poll->participants_count,
             'candidates_count' => $poll->candidates_count,
             'tie_break_for_poll_id' => $poll->tie_break_for_poll_id !== null
@@ -1427,6 +1434,11 @@ class PollController extends Controller
                 ->where('parent_poll_id', $poll->id)
                 ->first();
 
+        $meetupPosition = $poll->meetupSessionPosition();
+        if ($linkedPoll === null && $meetupPosition !== null) {
+            $linkedPoll = $poll->otherMeetupPollQuery($meetupPosition)->first(['id', 'name', 'status']);
+        }
+
         /*
     |--------------------------------------------------------------------------
     | Vista
@@ -1488,7 +1500,7 @@ class PollController extends Controller
                     $poll->status,
 
                     'is_second_game' => $poll->parent_poll_id !== null,
-                    'session_position' => $poll->meetupSessionPosition()
+                    'session_position' => $meetupPosition
                         ?? ($poll->parent_poll_id !== null ? 2 : ($linkedPoll !== null ? 1 : null)),
                     'planned_second_game' => (bool) $poll->planned_second_game,
 

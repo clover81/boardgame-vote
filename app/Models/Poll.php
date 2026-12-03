@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -116,6 +117,14 @@ class Poll extends Model
     public function meetup(): BelongsTo
     {
         return $this->belongsTo(Meetup::class);
+    }
+
+    public function otherMeetupPollQuery(int $position): Builder
+    {
+        return self::query()
+            ->where('created_by', $this->created_by)
+            ->where('meetup_id', $this->meetup_id)
+            ->where('meetup_slot', 3 - $position);
     }
 
     public function firstGamePoll(): BelongsTo

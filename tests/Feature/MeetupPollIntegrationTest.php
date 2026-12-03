@@ -277,6 +277,8 @@ test('la segunda partida puede prepararse independientemente cuando la primera y
 
     $this->post(route('polls.store'), [
         ...$this->payload,
+        'name' => 'Sábado de juegos · Juego 2',
+        'player_ids' => [$this->players[0]->id, $this->players[2]->id],
         'meetup_slot' => 2,
         'submission_key' => (string) Str::uuid(),
     ])->assertSessionHasNoErrors();
@@ -298,19 +300,59 @@ test('la segunda partida puede prepararse independientemente cuando la primera y
         );
 
     foreach ([1 => $first, 2 => $second] as $position => $poll) {
+        $other = $position === 1 ? $second : $first;
+        $this->get(route('polls.index', ['search' => $poll->name]))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('polls.0.id', $poll->id)
+                ->where('polls.0.linked_poll_id', $other->id)
+                ->where('polls.0.linked_poll_status', 'open')
+            );
+
         $this->get(route('polls.show', $poll))
             ->assertInertia(fn (Assert $page) => $page
                 ->where('poll.session_position', $position)
-                ->where('poll.linked_poll', null)
+                ->where('poll.linked_poll.id', $other->id)
+                ->where('poll.linked_poll.status', 'open')
             );
 
-        $participant = $poll->participants()->firstOrFail();
-        $this->get(route('vote.participant.show', [$poll->token, $participant->vote_token]))
+        $participant = $poll->participants()->where('player_id', $this->players[0]->id)->firstOrFail();
+        $personalUrls[$position] = route('vote.participant.show', [$poll->token, $participant->vote_token]);
+        $candidate = $poll->candidates()->sole();
+        $participant->votes()->create([
+            'poll_id' => $poll->id,
+            'poll_candidate_id' => $candidate->id,
+            'position' => 1,
+        ]);
+        $voteTokens[$position] = $participant->vote_token;
+
+        $this->get($personalUrls[$position])
             ->assertInertia(fn (Assert $page) => $page
                 ->where('poll.session_position', $position)
                 ->where('linkedSession', null)
             );
     }
+
+    $first->update(['status' => 'closed']);
+    $this->get($personalUrls[1])
+        ->assertInertia(fn (Assert $page) => $page->where('linkedSession', null));
+
+    $second->update(['status' => 'closed']);
+    foreach ([1 => $second, 2 => $first] as $position => $other) {
+        $otherPosition = $other->meetup_slot;
+        $this->get($personalUrls[$position])
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('linkedSession.session_position', $otherPosition)
+                ->where('linkedSession.name', $other->name)
+                ->where('linkedSession.status', 'closed')
+                ->where('linkedSession.candidates.0.is_winner', true)
+            )
+            ->assertDontSee($voteTokens[$otherPosition], false);
+    }
+
+    $firstGameOnly = $first->participants()->where('player_id', $this->players[1]->id)->firstOrFail();
+    $this->get(route('vote.participant.show', [$first->token, $firstGameOnly->vote_token]))
+        ->assertInertia(fn (Assert $page) => $page->where('linkedSession', null));
 });
 
 test('una partida con un solo juego no muestra numeración de sesión', function () {
