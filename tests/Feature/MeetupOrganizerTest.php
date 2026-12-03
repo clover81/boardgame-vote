@@ -236,7 +236,9 @@ test('el panel anticipa por qué no se pueden abrir las confirmaciones', functio
         ->get(route('meetups.show', $this->meetup))
         ->assertInertia(fn (Assert $page) => $page->where('meetup.opening_issue', $issue));
 
-    $this->patch(route('meetups.open', $this->meetup))
+    $this->withSession(['_previous.url' => url('/another-tab')])
+        ->patch(route('meetups.open', $this->meetup))
+        ->assertRedirect(route('meetups.show', $this->meetup))
         ->assertSessionHasErrors('status');
 
     expect($this->meetup->fresh()->status)->toBe($status);

@@ -400,7 +400,7 @@ const confirmedGuests = (activity: Activity) =>
 
                 <template v-if="meetup.status === 'draft'">
                     <p v-if="!meetup.opening_issue" class="premium-metadata mt-2 text-sm">
-                        Abre la partida cuando estés listo para recibir confirmaciones.
+                        Abre las confirmaciones para generar los enlaces personales de asistencia.
                     </p>
                     <button
                         v-if="!meetup.opening_issue"
@@ -410,7 +410,7 @@ const confirmedGuests = (activity: Activity) =>
                         @click="changeStatus('open')"
                     >
                         <LockKeyholeOpen class="size-5" aria-hidden="true" />
-                        Abrir partida
+                        Abrir confirmaciones
                     </button>
                 </template>
 

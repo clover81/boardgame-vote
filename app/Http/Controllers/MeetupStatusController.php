@@ -74,13 +74,14 @@ class MeetupStatusController extends Controller
             if ($locked->openingIssue($locked->invitations()->exists()) !== null) {
                 throw ValidationException::withMessages([
                     'status' => 'Revisa la fecha, el plazo y los invitados.',
-                ]);
+                ])->redirectTo(route('meetups.show', $meetup));
             }
 
             $locked->update(['status' => 'open']);
         });
 
-        return back()->with('success', 'Partida abierta para recibir respuestas.');
+        return redirect()->route('meetups.show', $meetup)
+            ->with('success', 'Partida abierta para recibir respuestas.');
     }
 
     public function close(Request $request, Meetup $meetup): RedirectResponse
@@ -105,7 +106,8 @@ class MeetupStatusController extends Controller
             $locked->update(['status' => 'closed']);
         });
 
-        return back()->with('success', 'Confirmaciones cerradas.');
+        return redirect()->route('meetups.show', $meetup)
+            ->with('success', 'Confirmaciones cerradas.');
     }
 
     public function cancel(

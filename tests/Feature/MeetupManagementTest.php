@@ -2,7 +2,9 @@
 
 use App\Models\Meetup;
 use App\Models\Player;
+use App\Models\Poll;
 use App\Models\User;
+use App\Support\MeetupPersonalLink;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -77,6 +79,40 @@ test('el organizador puede crear una partida con invitados', function () {
             ->missing('meetup.public_token')
             ->missing('invitations.0.response_token_hash')
         );
+});
+
+test('abrir y cerrar una partida nueva vuelve a su panel aunque la última página visitada sea una votación', function () {
+    $this->actingAs($this->owner)->post(route('meetups.store'), $this->payload)
+        ->assertSessionHasNoErrors();
+
+    $meetup = Meetup::query()->sole();
+    $meetupUrl = route('meetups.show', $meetup);
+    $this->get($meetupUrl)->assertInertia(fn (Assert $page) => $page
+        ->component('meetups/show')->where('meetup.status', 'draft'));
+
+    $poll = Poll::create([
+        'created_by' => $this->owner->id,
+        'name' => 'Votación anterior', 'token' => 'OLD-POLL', 'status' => 'open',
+    ]);
+    $participant = $poll->participants()->create([
+        'display_name' => 'Invitado', 'vote_token' => str_repeat('b', 40),
+    ]);
+    $voteUrl = route('vote.participant.show', [$poll->token, $participant->vote_token]);
+    $this->get($voteUrl)->assertInertia(fn (Assert $page) => $page->component('vote/show'));
+
+    $this->patch(route('meetups.open', $meetup))
+        ->assertRedirect($meetupUrl)->assertSessionHasNoErrors();
+    $this->get($meetupUrl)->assertInertia(fn (Assert $page) => $page
+        ->component('meetups/show')
+        ->where('meetup.status', 'open')
+        ->where('meetup.accepting_responses', true)
+        ->where('invitations.0.share_url', MeetupPersonalLink::shortUrl($meetup, $meetup->invitations()->sole()))
+        ->has('meetupPolls', 0));
+
+    $this->get($voteUrl)->assertOk();
+    $this->patch(route('meetups.close', $meetup))
+        ->assertRedirect($meetupUrl)->assertSessionHasNoErrors();
+    expect($meetup->fresh()->status)->toBe('closed');
 });
 
 test('no se pueden invitar jugadores de otra cuenta', function () {
