@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue';
-import { Head, useForm, usePage } from '@inertiajs/vue3';
+import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import {
     CalendarHeart, Sun, Moon, Utensils,
     CheckCircle2, MessageSquare, Copy, Pencil, CalendarPlus,
 } from '@lucide/vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 import AlertError from '@/components/AlertError.vue';
+import MeetupGameSuggestions from '@/components/MeetupGameSuggestions.vue';
 
 type Answer = 'yes' | 'no' | 'maybe' | null;
 type Activity = 'first_game' | 'second_game' | 'dinner';
@@ -40,6 +41,8 @@ const props = defineProps<{
     };
     ownResponse: OwnResponse;
     hasResponded: boolean;
+    attendanceProgress: { responded: number; total: number; turns: { slot: number; confirmed: number; maybe: number }[] } | null;
+    suggestionSlots: { slot: number; game_ids: number[]; save_url: string | null }[];
     responseUrl: string;
     calendarUrl: string | null;
     googleCalendarUrl: string | null;
@@ -53,6 +56,20 @@ const questionsHeading = ref<HTMLHeadingElement | null>(null);
 const showPersonalLink = ref(false);
 const copyMessage = ref('');
 const networkError = ref('');
+const refreshingProgress = ref(false);
+const progressMessage = ref('');
+
+const refreshProgress = () => {
+    if (refreshingProgress.value) return;
+    refreshingProgress.value = true;
+    progressMessage.value = '';
+    router.reload({
+        only: ['attendanceProgress', 'suggestionSlots'],
+        onSuccess: () => { progressMessage.value = 'Asistencia actualizada.'; },
+        onNetworkError: () => { progressMessage.value = 'No se ha podido actualizar la asistencia.'; },
+        onFinish: () => { refreshingProgress.value = false; },
+    });
+};
 
 const form = useForm({
     first_game: props.ownResponse?.first_game ?? (null as Answer),
@@ -459,6 +476,36 @@ const copyPersonalLink = async () => {
                     Ya no se admiten nuevas respuestas.
                 </p>
             </section>
+
+            <section v-if="attendanceProgress" class="vote-premium-panel mt-4 rounded-2xl border bg-white p-4 sm:p-6"
+                aria-labelledby="meetup-attendance-progress">
+                <div class="flex flex-wrap items-center justify-between gap-x-3">
+                    <h2 id="meetup-attendance-progress" class="text-lg font-black">Asistencia del grupo</h2>
+                    <button type="button" class="min-h-11 rounded-lg px-2 text-sm font-bold text-[#5200FF] hover:underline disabled:opacity-60"
+                        :disabled="refreshingProgress" @click="refreshProgress">
+                        {{ refreshingProgress ? 'Actualizando…' : 'Actualizar asistencia' }}
+                    </button>
+                </div>
+                <p class="text-sm font-semibold tabular-nums text-zinc-700">
+                    {{ attendanceProgress.responded === 1 ? 'Ha respondido' : 'Han respondido' }}
+                    {{ attendanceProgress.responded }} de {{ attendanceProgress.total }}
+                </p>
+                <div class="mt-3 grid gap-2 sm:grid-cols-2">
+                    <div v-for="turn in attendanceProgress.turns" :key="turn.slot" class="min-w-0 rounded-xl bg-violet-50 p-3 text-violet-950">
+                        <p class="text-sm font-bold">{{ turn.slot === 1 ? 'Primera partida' : 'Segunda partida' }}</p>
+                        <p v-if="turn.maybe" class="mt-1 text-lg font-black tabular-nums">
+                            {{ turn.confirmed ? `${turn.confirmed}–${turn.confirmed + turn.maybe}` : `Hasta ${turn.maybe}` }} jugadores posibles
+                        </p>
+                        <p class="mt-1 flex flex-wrap gap-x-2 gap-y-1 text-sm tabular-nums">
+                            <span class="whitespace-nowrap">{{ turn.confirmed }} {{ turn.confirmed === 1 ? 'confirmado' : 'confirmados' }}</span>
+                            <span v-if="turn.maybe" class="whitespace-nowrap">{{ turn.maybe }} quizás</span>
+                        </p>
+                    </div>
+                </div>
+                <p v-if="progressMessage" class="mt-2 text-xs text-zinc-600" role="status">{{ progressMessage }}</p>
+            </section>
+
+            <MeetupGameSuggestions v-if="suggestionSlots.length" :slots="suggestionSlots" />
 
             <div v-if="googleCalendarUrl && calendarUrl" class="mt-3 grid gap-2 sm:grid-cols-2">
                 <a

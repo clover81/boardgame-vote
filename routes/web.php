@@ -43,6 +43,11 @@ Route::prefix('invitation/{token}')
             ->middleware('throttle:public-meetup-write')
             ->name('meetups.public.guest.respond');
 
+        Route::post('/guest/{invitation}/{credential}/suggestions/{slot}', [\App\Http\Controllers\PublicMeetupController::class, 'saveSuggestions'])
+            ->whereNumber('invitation')->where('credential', '[a-f0-9]{64}')->where('slot', '[12]')
+            ->middleware('throttle:public-meetup-write')
+            ->name('meetups.public.guest.suggestions');
+
         Route::get('/guest/{invitation}/{credential}/calendar', [\App\Http\Controllers\MeetupCalendarController::class, 'personalDownload'])
             ->whereNumber('invitation')->where('credential', '[a-f0-9]{64}')
             ->name('meetups.public.guest.calendar');

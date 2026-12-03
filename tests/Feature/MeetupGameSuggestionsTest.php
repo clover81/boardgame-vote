@@ -1,0 +1,144 @@
+<?php
+
+use App\Models\Game;
+use App\Models\GameCollection;
+use App\Models\Meetup;
+use App\Models\User;
+use App\Support\MeetupPersonalLink;
+use Inertia\Testing\AssertableInertia as Assert;
+
+beforeEach(function () {
+    $this->withoutVite();
+    $this->owner = User::factory()->create();
+    $this->meetup = Meetup::create([
+        'created_by' => $this->owner->id,
+        'name' => 'Noche de juegos',
+        'starts_on' => now('Europe/Madrid')->addDays(2)->toDateString(),
+        'status' => 'open',
+        'has_second_game' => true,
+    ]);
+    $this->ana = $this->meetup->invitations()->create(['display_name' => 'Ana']);
+    $this->miki = $this->meetup->invitations()->create([
+        'display_name' => 'Nombre privado',
+        'first_game' => 'yes',
+        'second_game' => 'maybe',
+        'comment' => 'Comentario privado',
+        'responded_at' => now(),
+    ]);
+    $public = GameCollection::create(['created_by' => $this->owner->id, 'name' => 'Juegos públicos']);
+    $public->forceFill(['is_public' => true])->save();
+    $private = GameCollection::create(['created_by' => $this->owner->id, 'name' => 'Juegos privados']);
+    $makeGame = fn (string $name) => Game::create([
+        'name' => $name, 'min_players' => 1, 'max_players' => 6, 'min_playtime' => 30, 'is_active' => true,
+    ]);
+    $this->game = $makeGame('Alta tensión');
+    $this->otherGame = $makeGame('Eternal Decks');
+    $this->privateGame = $makeGame('Juego privado');
+    $public->games()->attach([$this->game->id, $this->otherGame->id]);
+    $private->games()->attach($this->privateGame);
+    $this->guestUrl = MeetupPersonalLink::url($this->meetup, $this->ana);
+    $this->suggestUrl = fn (int $slot, $guest = null) => route('meetups.public.guest.suggestions', [
+        'token' => $this->meetup->public_token,
+        'invitation' => ($guest ?? $this->ana)->id,
+        'credential' => MeetupPersonalLink::credential($this->meetup, $this->ana),
+        'slot' => $slot,
+    ]);
+    $this->confirmAna = fn () => $this->post($this->guestUrl.'/respond', [
+        'first_game' => 'yes',
+        'second_game' => 'maybe',
+    ])->assertRedirect($this->guestUrl)->assertSessionHasNoErrors();
+});
+
+test('el progreso muestra cantidades por turno tras responder y el catálogo solo se carga al pedirlo', function () {
+    $this->get($this->guestUrl)->assertInertia(fn (Assert $page) => $page
+        ->where('attendanceProgress', null)
+        ->where('suggestionSlots', [])
+        ->missing('suggestionGames'));
+
+    $headers = ['X-Inertia-Partial-Component' => 'meetups/public', 'X-Inertia-Partial-Data' => 'suggestionGames'];
+    $this->get($this->guestUrl, $headers)
+        ->assertInertia(fn (Assert $page) => $page->where('suggestionGames', []));
+
+    ($this->confirmAna)();
+
+    $this->get($this->guestUrl)
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('attendanceProgress', [
+                'responded' => 2,
+                'total' => 2,
+                'turns' => [
+                    ['slot' => 1, 'confirmed' => 2, 'maybe' => 0],
+                    ['slot' => 2, 'confirmed' => 0, 'maybe' => 2],
+                ],
+            ])
+            ->where('suggestionSlots.0.save_url', ($this->suggestUrl)(1))
+            ->where('suggestionSlots.1.save_url', ($this->suggestUrl)(2))
+            ->missing('suggestionGames'))
+        ->assertDontSee('Nombre privado')
+        ->assertDontSee('Comentario privado');
+
+    $this->get($this->guestUrl, $headers)
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('suggestionGames', 2)
+            ->where('suggestionGames.0.id', $this->game->id))
+        ->assertDontSee('Juego privado');
+});
+
+test('las propuestas se guardan por turno y aparecen con su autor al preparar la votación', function () {
+    ($this->confirmAna)();
+    $this->meetup->update(['status' => 'closed']);
+    $this->from($this->guestUrl)->post(($this->suggestUrl)(1), ['game_ids' => [$this->game->id]])
+        ->assertRedirect($this->guestUrl)->assertSessionHasNoErrors();
+    $this->post(($this->suggestUrl)(2), ['game_ids' => [$this->game->id, $this->otherGame->id]])
+        ->assertRedirect($this->guestUrl)->assertSessionHasNoErrors();
+    $this->post(($this->suggestUrl)(1), ['game_ids' => []])
+        ->assertRedirect($this->guestUrl)->assertSessionHasNoErrors();
+
+    $this->get($this->guestUrl)
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('suggestionSlots.0.game_ids', [])
+            ->where('suggestionSlots.1.game_ids', [$this->game->id, $this->otherGame->id]));
+
+    $this->get(MeetupPersonalLink::url($this->meetup, $this->miki))
+        ->assertInertia(fn (Assert $page) => $page->where('suggestionSlots.1.game_ids', []));
+
+    $prepare = fn (int $slot) => route('polls.create', ['meetup_id' => $this->meetup->id, 'meetup_slot' => $slot]);
+    $this->actingAs($this->owner)->get($prepare(1))
+        ->assertInertia(fn (Assert $page) => $page->where('meetupSource.game_suggestions', []));
+    $this->get($prepare(2))
+        ->assertInertia(fn (Assert $page) => $page->where('meetupSource.game_suggestions', [
+            $this->game->id => ['Ana'],
+            $this->otherGame->id => ['Ana'],
+        ]));
+
+    $poll = $this->meetup->polls()->create([
+        'created_by' => $this->owner->id, 'name' => 'Segundo turno', 'token' => 'SUGGESTDRAFT',
+        'status' => 'draft', 'meetup_slot' => 2,
+    ]);
+    $this->get(route('polls.show', $poll))
+        ->assertInertia(fn (Assert $page) => $page->where('poll.game_suggestions', [
+            $this->game->id => ['Ana'],
+            $this->otherGame->id => ['Ana'],
+        ]));
+});
+
+test('el guardado valida la invitación, la visibilidad y si el turno sigue abierto a propuestas', function () {
+    $this->from($this->guestUrl)->post(($this->suggestUrl)(1), ['game_ids' => [$this->game->id]])
+        ->assertSessionHasErrors('game_ids');
+    ($this->confirmAna)();
+    $this->from($this->guestUrl)->post(($this->suggestUrl)(1, $this->miki), ['game_ids' => [$this->game->id]])
+        ->assertNotFound();
+    $this->from($this->guestUrl)->post(($this->suggestUrl)(1), ['game_ids' => [$this->privateGame->id]])
+        ->assertSessionHasErrors('game_ids');
+    $this->meetup->polls()->create([
+        'created_by' => $this->owner->id, 'name' => 'Primer turno', 'token' => 'SUGGESTOPEN',
+        'status' => 'open', 'meetup_slot' => 1,
+    ]);
+    $this->from($this->guestUrl)->post(($this->suggestUrl)(1), ['game_ids' => [$this->game->id]])
+        ->assertSessionHasErrors('game_ids');
+    $this->get($this->guestUrl)
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('suggestionSlots.0.save_url', null)
+            ->where('suggestionSlots.1.save_url', ($this->suggestUrl)(2)));
+    $this->assertDatabaseCount('meetup_game_suggestions', 0);
+});

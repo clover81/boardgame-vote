@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class MeetupInvitation extends Model
 {
@@ -50,5 +51,11 @@ class MeetupInvitation extends Model
     public function hasResponded(): bool
     {
         return $this->responded_at !== null;
+    }
+
+    public function suggestedGames(): BelongsToMany
+    {
+        return $this->belongsToMany(Game::class, 'meetup_game_suggestions')
+            ->withPivot('meetup_slot');
     }
 }

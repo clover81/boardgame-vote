@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { playerNameColor } from '@/lib/player-colors';
+import { gameSearchTerms, matchesPollGameFilters } from '@/lib/poll-game-filters';
 import MeepleIcon from '@/components/icons/MeepleIcon.vue';
 import { BuildingComplexPlus, CalendarHeart, UsersRound, HourglassCog, BrainCog } from '@lucide/vue';
 import PlayingCardsFanIcon from '@/components/icons/PlayingCardsFanIcon.vue';
@@ -96,6 +97,7 @@ const props = defineProps<{
         slot: number;
         name: string;
         poll_name: string;
+        game_suggestions: Record<number, string[]>;
         player_ids: number[];
     } | null;
 
@@ -847,28 +849,9 @@ const sortedOtherGames =
 
 const gameSearch = ref('');
 
-const normalizeGameName = (text: string): string =>
-    text
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .toLocaleLowerCase('es');
-
-const normalizedGameSearch = computed(() =>
-    normalizeGameName(gameSearch.value.trim())
-);
-
-const matchesGameSearch = (game: Game): boolean => {
-    if (!normalizedGameSearch.value) {
-        return true;
-    }
-
-    const normalizedName = normalizeGameName(game.name);
-
-    return normalizedGameSearch.value
-        .split(/\s+/)
-        .filter(Boolean)
-        .every(term => normalizedName.includes(term));
-};
+const searchTerms = computed(() => gameSearchTerms(gameSearch.value));
+const suggestedOnly = ref(false);
+const gameSuggestions = computed(() => props.meetupSource?.game_suggestions ?? {});
 
 /*
 |--------------------------------------------------------------------------
@@ -892,6 +875,7 @@ const preventSearchSubmit = (event: KeyboardEvent) => {
 
 const clearGameFilters = async () => {
     gameSearch.value = '';
+    suggestedOnly.value = false;
     gameDifficultyFilter.value = 'all';
     gameDurationFilter.value = 'all';
     gameModeFilter.value = 'all';
@@ -959,6 +943,7 @@ const clearCandidates = async () => {
 
 const hasActiveGameFilters = computed(() =>
     gameSearch.value.trim().length > 0 ||
+    suggestedOnly.value ||
     gameDifficultyFilter.value !== 'all' ||
     gameDurationFilter.value !== 'all' ||
     gameModeFilter.value !== 'all'
@@ -971,84 +956,14 @@ const advancedFilterCount = computed(() =>
     Number(gameSort.value !== 'name')
 );
 
-const matchesGameFilters = (game: Game): boolean => {
-    // Buscar por nombre.
-    if (!matchesGameSearch(game)) {
-        return false;
-    }
-
-    // Filtrar por complejidad BGG (escala de 1 a 5).
-    if (gameDifficultyFilter.value !== 'all') {
-        const complexity = game.complexity == null
-            ? NaN
-            : Number(game.complexity);
-
-        if (!Number.isFinite(complexity) || complexity <= 0) {
-            return false;
-        }
-
-        if (
-            gameDifficultyFilter.value === 'easy' &&
-            complexity > 2
-        ) {
-            return false;
-        }
-
-        if (
-            gameDifficultyFilter.value === 'medium' &&
-            (complexity <= 2 || complexity > 3)
-        ) {
-            return false;
-        }
-
-        if (
-            gameDifficultyFilter.value === 'hard' &&
-            complexity <= 3
-        ) {
-            return false;
-        }
-    }
-
-    // Filtrar por duración máxima estimada.
-    if (gameDurationFilter.value !== 'all') {
-        const estimatedDuration = game.max_playtime ?? game.min_playtime;
-        const minutes = estimatedDuration == null
-            ? NaN
-            : Number(estimatedDuration);
-
-        if (
-            !Number.isFinite(minutes) ||
-            minutes <= 0 ||
-            minutes > Number(gameDurationFilter.value)
-        ) {
-            return false;
-        }
-    }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Filtrar por modalidades del juego
-    |--------------------------------------------------------------------------
-    */
-
-    if (gameModeFilter.value !== 'all') {
-        const modes = Array.isArray(game.game_modes)
-            ? game.game_modes
-            : game.game_mode
-                ? [game.game_mode]
-                : [];
-
-        if (gameModeFilter.value === 'unknown') {
-            if (modes.length > 0) {
-                return false;
-            }
-        } else if (!modes.includes(gameModeFilter.value)) {
-            return false;
-        }
-    }
-
-    return true;
-};
+const matchesGameFilters = (game: Game): boolean =>
+    (!suggestedOnly.value || Boolean(gameSuggestions.value[game.id]?.length))
+    && matchesPollGameFilters(game, {
+        terms: searchTerms.value,
+        difficulty: gameDifficultyFilter.value,
+        duration: gameDurationFilter.value,
+        mode: gameModeFilter.value,
+    });
 
 const visibleIdealGames = computed(() =>
     sortedIdealGames.value.filter(matchesGameFilters)
@@ -1090,6 +1005,7 @@ const displayedOtherGames = computed(() =>
 watch(
     [
         gameSearch,
+        suggestedOnly,
         gameDifficultyFilter,
         gameDurationFilter,
         gameModeFilter,
@@ -1782,6 +1698,11 @@ const submit = () => {
                             />
                         </div>
 
+                        <label v-if="Object.keys(gameSuggestions).length" class="mt-2 inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm font-bold">
+                            <input v-model="suggestedOnly" type="checkbox" class="size-4 accent-[#5200FF]" />
+                            Solo juegos sugeridos
+                        </label>
+
                         <p
                             v-if="hasActiveGameFilters"
                             class="mt-2 text-sm text-zinc-500"
@@ -2097,6 +2018,13 @@ const submit = () => {
                                         {{ game.name }}
                                     </span>
                                 </label>
+
+                                <p
+                                    v-if="gameSuggestions[game.id]?.length"
+                                    class="mt-2 wrap-anywhere rounded-lg bg-violet-50 px-2.5 py-1.5 text-xs font-semibold text-violet-900 dark:bg-violet-950/40 dark:text-violet-200"
+                                >
+                                    Propuesto por {{ gameSuggestions[game.id].join(', ') }}
+                                </p>
 
                                 <p
                                     v-if="gameSort === 'group_history' && hasGroupHistory && recommendationByGame.has(game.id)"
@@ -2525,6 +2453,13 @@ const submit = () => {
                                         </div>
                                     </div>
                                 </label>
+
+                                <p
+                                    v-if="gameSuggestions[game.id]?.length"
+                                    class="mt-2 wrap-anywhere rounded-lg bg-violet-50 px-2.5 py-1.5 text-xs font-semibold text-violet-900 dark:bg-violet-950/40 dark:text-violet-200"
+                                >
+                                    Propuesto por {{ gameSuggestions[game.id].join(', ') }}
+                                </p>
 
                                 <p
                                     v-if="gameSort === 'group_history' && hasGroupHistory && recommendationByGame.has(game.id)"

@@ -1,0 +1,220 @@
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue';
+import { router, useForm } from '@inertiajs/vue3';
+import { Dices } from '@lucide/vue';
+import InputError from '@/components/InputError.vue';
+import { gameSearchTerms, matchesPollGameFilters } from '@/lib/poll-game-filters';
+
+interface Game {
+    id: number;
+    name: string;
+    image_url: string | null;
+    min_players: number | null;
+    max_players: number | null;
+    min_playtime: number | null;
+    max_playtime: number | null;
+    complexity: string | number | null;
+    game_modes: string[] | null;
+    game_mode: string | null;
+    ideal_player_counts: number[];
+}
+
+interface Slot {
+    slot: number;
+    game_ids: number[];
+    save_url: string | null;
+}
+
+const props = defineProps<{ slots: Slot[] }>();
+const activeSlot = ref(props.slots[0].slot);
+const slot = computed(() => props.slots.find(item => item.slot === activeSlot.value) ?? props.slots[0]);
+const games = ref<Game[] | null>(null);
+const expanded = ref(false);
+const loading = ref(false);
+const loadError = ref('');
+const saveMessage = ref('');
+const drafts = ref<Record<number, number[]>>({});
+const form = useForm({ game_ids: [] as number[] });
+const query = ref('');
+const playerCount = ref<number | ''>('');
+const idealOnly = ref(false);
+const difficulty = ref('all');
+const duration = ref('all');
+const mode = ref('all');
+const visibleLimit = ref(12);
+
+const gamesById = computed(() => new Map(games.value?.map(game => [game.id, game])));
+const selected = computed(() => (drafts.value[slot.value.slot] ?? slot.value.game_ids)
+    .filter(id => games.value === null || gamesById.value.has(id)));
+const selectedGames = computed(() => selected.value.map(id => gamesById.value.get(id)).filter(game => game !== undefined));
+const hasChanges = computed(() => selected.value.length !== slot.value.game_ids.length
+    || selected.value.some(id => !slot.value.game_ids.includes(id)));
+const terms = computed(() => gameSearchTerms(query.value));
+const filteredGames = computed(() => (games.value ?? []).filter(game =>
+    (!playerCount.value || (game.min_players !== null && game.max_players !== null
+        && game.min_players <= playerCount.value && playerCount.value <= game.max_players
+        && (!idealOnly.value || game.ideal_player_counts.includes(playerCount.value))))
+    && matchesPollGameFilters(game, { terms: terms.value, difficulty: difficulty.value, duration: duration.value, mode: mode.value })
+));
+
+watch([activeSlot, query, playerCount, idealOnly, difficulty, duration, mode], () => {
+    visibleLimit.value = 12;
+});
+
+const loadGames = () => {
+    if (loading.value) return;
+    loading.value = true;
+    loadError.value = '';
+    router.reload({
+        only: ['suggestionGames'],
+        onSuccess: page => { games.value = page.props.suggestionGames as Game[]; },
+        onNetworkError: () => { loadError.value = 'No se ha podido cargar el catálogo. Vuelve a intentarlo.'; },
+        onFinish: () => { loading.value = false; },
+    });
+};
+
+const toggleCatalog = () => {
+    expanded.value = !expanded.value;
+    if (expanded.value && games.value === null) loadGames();
+};
+
+const selectSlot = (number: number) => {
+    activeSlot.value = number;
+    form.clearErrors();
+    saveMessage.value = '';
+};
+
+const toggleGame = (id: number) => {
+    drafts.value[slot.value.slot] = selected.value.includes(id)
+        ? selected.value.filter(selectedId => selectedId !== id)
+        : [...selected.value, id];
+    saveMessage.value = '';
+};
+
+const save = () => {
+    const current = slot.value;
+    if (!current.save_url || form.processing || !hasChanges.value) return;
+
+    form.game_ids = selected.value;
+    saveMessage.value = '';
+    form.post(current.save_url, {
+        preserveState: true,
+        preserveScroll: true,
+        onSuccess: () => {
+            delete drafts.value[current.slot];
+            saveMessage.value = 'Propuestas guardadas.';
+        },
+        onNetworkError: () => { saveMessage.value = 'No se ha podido confirmar el guardado. Vuelve a intentarlo.'; },
+    });
+};
+
+const control = 'mt-1 min-h-11 w-full min-w-0 rounded-lg border border-zinc-300 bg-white px-2.5 text-sm';
+</script>
+
+<template>
+    <section class="vote-premium-panel mt-4 rounded-2xl border bg-white p-4 sm:p-6" aria-labelledby="meetup-game-suggestions">
+        <h2 id="meetup-game-suggestions" class="flex items-center gap-2 text-lg font-black">
+            <Dices class="size-5 shrink-0 text-[#5200FF]" aria-hidden="true" />
+            Proponer juegos
+        </h2>
+        <p class="mt-1 text-sm text-zinc-600">El organizador verá tus propuestas al preparar la votación de cada turno.</p>
+        <button type="button" class="mt-2 min-h-11 rounded-lg px-2 text-sm font-bold text-[#5200FF] hover:underline"
+            :aria-expanded="expanded" aria-controls="meetup-suggestions-picker" @click="toggleCatalog">
+            {{ expanded ? 'Ocultar catálogo' : 'Ver catálogo y mis propuestas' }}
+        </button>
+
+        <div v-if="expanded" id="meetup-suggestions-picker" class="mt-2">
+            <div class="flex flex-wrap gap-2" aria-label="Turnos" role="group">
+                <button v-for="item in slots" :key="item.slot" type="button" :disabled="form.processing"
+                    :aria-pressed="slot.slot === item.slot"
+                    class="min-h-11 rounded-full border border-violet-200 px-3 text-sm font-bold"
+                    :class="slot.slot === item.slot ? 'bg-violet-100 text-violet-900' : 'text-[#5200FF]'"
+                    @click="selectSlot(item.slot)">
+                    {{ item.slot === 1 ? 'Primera partida' : 'Segunda partida' }}
+                </button>
+            </div>
+            <p v-if="loading" class="mt-3 text-sm text-zinc-600" role="status">Cargando juegos…</p>
+            <div v-else-if="loadError" class="mt-3 text-sm">
+                <p role="alert" class="text-red-700">{{ loadError }}</p>
+                <button type="button" class="min-h-11 font-bold text-[#5200FF]" @click="loadGames">Reintentar</button>
+            </div>
+            <template v-else-if="games">
+                <p v-if="!slot.save_url" class="mt-3 text-sm text-zinc-600">Las propuestas de este turno están cerradas.</p>
+                <ul v-if="selectedGames.length" class="mt-3 flex flex-wrap gap-1.5" aria-label="Juegos que propones">
+                    <li v-for="game in selectedGames" :key="game.id" class="max-w-full">
+                        <button v-if="slot.save_url" type="button" :disabled="form.processing" :aria-label="`Quitar ${game.name}`"
+                            class="min-h-11 max-w-full wrap-anywhere rounded-xl bg-violet-50 px-3 text-left text-sm font-semibold text-violet-900"
+                            @click="toggleGame(game.id)">{{ game.name }} <span aria-hidden="true">×</span></button>
+                        <span v-else class="inline-block max-w-full wrap-anywhere rounded-xl bg-violet-50 px-3 py-2 text-sm text-violet-900">{{ game.name }}</span>
+                    </li>
+                </ul>
+
+                <template v-if="slot.save_url">
+                    <p v-if="!games.length" class="mt-3 text-sm text-zinc-600">El organizador aún no tiene juegos disponibles para proponer.</p>
+                    <template v-else>
+                        <label class="mt-3 block text-sm font-bold">
+                            Buscar juego
+                            <input v-model="query" type="search" :class="control" placeholder="Nombre del juego" />
+                        </label>
+                        <details class="mt-2 rounded-xl border border-zinc-200 p-2.5">
+                            <summary class="flex min-h-9 cursor-pointer items-center text-sm font-bold text-[#5200FF]">Filtros</summary>
+                            <div class="grid grid-cols-2 gap-2">
+                                <label class="min-w-0 text-xs font-bold">Jugadores
+                                    <input v-model.number="playerCount" type="number" min="1" inputmode="numeric" :class="control" placeholder="Cualquiera" />
+                                </label>
+                                <label class="min-w-0 text-xs font-bold">Duración máxima
+                                    <select v-model="duration" :class="control">
+                                        <option value="all">Cualquiera</option>
+                                        <option v-for="limit in [30, 60, 90, 120, 180]" :key="limit" :value="String(limit)">{{ limit }} min</option>
+                                    </select>
+                                </label>
+                                <label class="min-w-0 text-xs font-bold">Dificultad
+                                    <select v-model="difficulty" :class="control">
+                                        <option value="all">Cualquiera</option><option value="easy">Ligero</option>
+                                        <option value="medium">Medio</option><option value="hard">Experto</option>
+                                    </select>
+                                </label>
+                                <label class="min-w-0 text-xs font-bold">Modalidad
+                                    <select v-model="mode" :class="control">
+                                        <option value="all">Cualquiera</option><option value="competitive">Competitivo</option>
+                                        <option value="cooperative">Cooperativo</option><option value="semi_cooperative">Semicooperativo</option>
+                                        <option value="unknown">Sin clasificar</option>
+                                    </select>
+                                </label>
+                            </div>
+                            <label v-if="playerCount" class="mt-2 flex min-h-11 items-center gap-2 text-sm">
+                                <input v-model="idealOnly" type="checkbox" class="size-4 accent-[#5200FF]" /> Solo ideales a {{ playerCount }}
+                            </label>
+                        </details>
+                        <p v-if="!filteredGames.length" class="mt-3 text-sm text-zinc-600">No hay juegos con estos filtros.</p>
+                        <ul v-else class="mt-3 grid gap-2 sm:grid-cols-2">
+                            <li v-for="game in filteredGames.slice(0, visibleLimit)" :key="game.id">
+                                <label class="flex min-h-14 cursor-pointer items-center gap-2 rounded-xl border border-zinc-200 px-2.5 py-2"
+                                    :class="{ 'bg-violet-50': selected.includes(game.id) }">
+                                    <img v-if="game.image_url" :src="game.image_url" alt="" loading="lazy" referrerpolicy="no-referrer" class="size-10 shrink-0 rounded object-contain" />
+                                    <span class="min-w-0 flex-1 wrap-anywhere text-sm font-bold">
+                                        {{ game.name }}
+                                        <span v-if="game.min_players" class="mt-0.5 block text-xs font-normal text-zinc-600">
+                                            {{ game.min_players === game.max_players ? game.min_players : `${game.min_players}–${game.max_players}` }} jugadores
+                                        </span>
+                                    </span>
+                                    <input type="checkbox" :checked="selected.includes(game.id)" :disabled="form.processing"
+                                        class="size-5 shrink-0 accent-[#5200FF]" @change="toggleGame(game.id)" />
+                                </label>
+                            </li>
+                        </ul>
+                        <button v-if="filteredGames.length > visibleLimit" type="button" class="mt-2 min-h-11 text-sm font-bold text-[#5200FF]"
+                            @click="visibleLimit += 12">Mostrar más juegos</button>
+                    </template>
+                    <InputError :message="Object.values(form.errors)[0]" class="mt-2" />
+                    <button type="button" :disabled="form.processing || !hasChanges"
+                        class="vote-premium-primary mt-3 min-h-11 w-full rounded-xl bg-[#5200FF] px-4 py-2 text-sm font-bold text-white disabled:opacity-60"
+                        @click="save">
+                        {{ form.processing ? 'Guardando…' : `Guardar propuestas (${selected.length})` }}
+                    </button>
+                    <p v-if="saveMessage" role="status" class="mt-2 text-sm font-semibold text-zinc-700">{{ saveMessage }}</p>
+                </template>
+            </template>
+        </div>
+    </section>
+</template>

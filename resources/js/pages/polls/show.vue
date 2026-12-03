@@ -191,6 +191,7 @@ interface Poll {
     planned_second_game: boolean;
     can_add_second_game: boolean;
     meetup_id: number | null;
+    game_suggestions: Record<number, string[]>;
     prepare_second_meetup_game_url: string | null;
     addable_meetup_guests: { id: number; display_name: string }[];
     meetup_guest_addition_error: string | null;
@@ -519,6 +520,7 @@ const reviewCandidates = async (review: 'opening' | 'addition' | null) => {
 };
 const candidateQuery = ref('');
 const candidateSearchContext = ref<'current' | 'expanded' | null>(null);
+const suggestedCandidatesOnly = ref(false);
 const candidateSearchLabel = ref<HTMLLabelElement | null>(null);
 const expandedGroupSize = computed(() => props.poll.participants_count + 1);
 
@@ -550,7 +552,12 @@ const normalizeCandidateSearch = (value: string) =>
     value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es').trim();
 
 const normalizedCandidateQuery = computed(() => normalizeCandidateSearch(candidateQuery.value));
+const hasCandidateSuggestions = computed(() =>
+    props.availableGames.some(game => props.poll.game_suggestions[game.id]?.length)
+);
+const showSuggestedCandidates = computed(() => suggestedCandidatesOnly.value && hasCandidateSuggestions.value);
 const canSearchCandidates = computed(() => normalizedCandidateQuery.value.length >= 2
+    || (showSuggestedCandidates.value && !normalizedCandidateQuery.value)
     || (candidateSearchContext.value !== null && normalizedCandidateQuery.value === ''));
 
 const matchingCandidateGames = computed(() => {
@@ -560,6 +567,7 @@ const matchingCandidateGames = computed(() => {
 
     return props.availableGames
         .filter((game) => {
+            if (showSuggestedCandidates.value && !props.poll.game_suggestions[game.id]?.length) return false;
             if (candidateSearchContext.value === 'expanded' && (game.min_players > props.poll.participants_count
                 || game.max_players < expandedGroupSize.value)) return false;
 
@@ -1717,6 +1725,10 @@ const modeLabel = (
                         placeholder="Escribe el nombre del juego…"
                         class="mt-2 w-full rounded-xl border border-zinc-300 bg-white px-3 py-3 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
                     />
+                    <label v-if="hasCandidateSuggestions" class="mt-1 inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm font-bold">
+                        <input v-model="suggestedCandidatesOnly" type="checkbox" class="size-4 accent-[#5200FF]" />
+                        Solo juegos sugeridos
+                    </label>
                     <div class="mt-3 max-h-56 space-y-2 overflow-y-auto sm:max-h-80">
                         <p v-if="!canSearchCandidates" class="text-sm text-zinc-500 dark:text-zinc-400">
                             Escribe al menos 2 letras para buscar un juego.
@@ -1726,7 +1738,12 @@ const modeLabel = (
                             :key="game.id"
                             class="flex items-center justify-between gap-3 rounded-xl bg-white p-2 dark:bg-zinc-900"
                         >
-                            <span class="min-w-0 text-sm font-semibold">{{ game.name }}</span>
+                            <div class="min-w-0 text-sm font-semibold">
+                                <span class="wrap-anywhere">{{ game.name }}</span>
+                                <p v-if="poll.game_suggestions[game.id]?.length" class="mt-1 wrap-anywhere text-xs text-violet-800 dark:text-violet-200">
+                                    Propuesto por {{ poll.game_suggestions[game.id].join(', ') }}
+                                </p>
+                            </div>
                             <button
                                 type="button"
                                 :disabled="addingCandidateId !== null"
@@ -1811,6 +1828,9 @@ const modeLabel = (
                             <h3 class="premium-heading text-xl font-bold">
                                 {{ candidate.game.name }}
                             </h3>
+                            <p v-if="poll.game_suggestions[candidate.game.id]?.length" class="mt-1 wrap-anywhere text-xs font-semibold text-violet-800 dark:text-violet-200">
+                                Propuesto por {{ poll.game_suggestions[candidate.game.id].join(', ') }}
+                            </p>
 
                             <p
                                 v-if="poll.opening_incompatible_candidate_ids.includes(candidate.id)"

@@ -3,12 +3,15 @@
 namespace App\Http\Controllers;
 
 use App\Models\Meetup;
+use App\Models\Game;
 use App\Services\GroupStatisticsService;
 use App\Services\MeetupResponseService;
 use App\Support\MeetupCalendar;
+use App\Support\MeetupGameSuggestions;
 use App\Support\MeetupPersonalLink;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -53,6 +56,7 @@ class PublicMeetupController extends Controller
         $canReturnToGroup = $player !== null
             && $player->id === $guest->player_id
             && $player->created_by === $meetup->created_by;
+        $eligibleSlots = MeetupGameSuggestions::eligibleSlots($meetup, $guest);
 
         return Inertia::render('meetups/public', [
             'meetup' => [
@@ -73,6 +77,32 @@ class PublicMeetupController extends Controller
                 'id', 'display_name', 'color', 'first_game', 'second_game', 'dinner', 'comment',
             ]),
             'hasResponded' => $guest->hasResponded(),
+            'attendanceProgress' => fn () => $guest->hasResponded() && $meetup->status !== 'cancelled'
+                ? $this->attendanceProgress($meetup) : null,
+            'suggestionSlots' => function () use ($meetup, $guest, $eligibleSlots, $params) {
+                if ($eligibleSlots === []) {
+                    return [];
+                }
+
+                $openSlots = MeetupGameSuggestions::openSlots($meetup, $eligibleSlots);
+                $saved = $guest->suggestedGames()->get(['games.id'])->groupBy('pivot.meetup_slot');
+
+                return array_map(fn (int $slot) => [
+                    'slot' => $slot,
+                    'game_ids' => $saved->get($slot, collect())->pluck('id')->all(),
+                    'save_url' => in_array($slot, $openSlots, true)
+                        ? route('meetups.public.guest.suggestions', [...$params, 'slot' => $slot]) : null,
+                ], $eligibleSlots);
+            },
+            'suggestionGames' => Inertia::optional(fn () => $eligibleSlots === [] ? [] : MeetupGameSuggestions::games($meetup)
+                ->with('idealPlayerCounts:id,game_id,player_count')
+                ->orderBy('name')
+                ->get(['id', 'name', 'image_url', 'min_players', 'max_players', 'min_playtime', 'max_playtime', 'complexity', 'game_mode', 'game_modes'])
+                ->map(fn (Game $game) => [
+                    ...$game->only(['id', 'name', 'image_url', 'min_playtime', 'max_playtime', 'game_mode', 'game_modes']),
+                    ...$game->catalogPlayerRange(),
+                    'complexity' => $game->ratedComplexity(),
+                ])),
             'responseUrl' => route('meetups.public.guest.respond', $params),
             'calendarUrl' => $meetup->status !== 'cancelled'
                 ? route('meetups.public.guest.calendar', $params) : null,
@@ -81,6 +111,60 @@ class PublicMeetupController extends Controller
             'personalLink' => MeetupPersonalLink::url($meetup, $guest),
             'groupReturnUrl' => $canReturnToGroup ? route('group.activity', [], false) : null,
         ]);
+    }
+
+    private function attendanceProgress(Meetup $meetup): array
+    {
+        $counts = $meetup->invitations()
+            ->selectRaw('COUNT(*) as total, COUNT(responded_at) as responded')
+            ->selectRaw("SUM(CASE WHEN responded_at IS NOT NULL AND first_game = 'yes' THEN 1 ELSE 0 END) as first_yes")
+            ->selectRaw("SUM(CASE WHEN responded_at IS NOT NULL AND first_game = 'maybe' THEN 1 ELSE 0 END) as first_maybe")
+            ->selectRaw("SUM(CASE WHEN responded_at IS NOT NULL AND second_game = 'yes' THEN 1 ELSE 0 END) as second_yes")
+            ->selectRaw("SUM(CASE WHEN responded_at IS NOT NULL AND second_game = 'maybe' THEN 1 ELSE 0 END) as second_maybe")
+            ->first();
+
+        $turns = [['slot' => 1, 'confirmed' => (int) $counts->first_yes, 'maybe' => (int) $counts->first_maybe]];
+        if ($meetup->has_second_game) {
+            $turns[] = ['slot' => 2, 'confirmed' => (int) $counts->second_yes, 'maybe' => (int) $counts->second_maybe];
+        }
+
+        return ['responded' => (int) $counts->responded, 'total' => (int) $counts->total, 'turns' => $turns];
+    }
+
+    public function saveSuggestions(Request $request, string $token, int $invitation, string $credential, int $slot): RedirectResponse
+    {
+        [$meetup, $guest] = MeetupPersonalLink::find($token, $invitation, $credential);
+        $url = MeetupPersonalLink::url($meetup, $guest);
+
+        $validated = $request->validate([
+            'invitation_id' => ['prohibited'],
+            'game_ids' => ['present', 'array', 'list'],
+            'game_ids.*' => ['integer', 'distinct', 'min:1'],
+        ]);
+        $ids = array_map('intval', $validated['game_ids']);
+
+        DB::transaction(function () use ($meetup, $guest, $credential, $slot, $ids) {
+            $current = Meetup::query()->lockForUpdate()->findOrFail($meetup->id);
+            $guest = $current->invitations()->lockForUpdate()->findOrFail($guest->id);
+            abort_unless(MeetupPersonalLink::matches($current, $guest, $credential), 404);
+
+            $eligible = MeetupGameSuggestions::eligibleSlots($current, $guest);
+            if (!in_array($slot, MeetupGameSuggestions::openSlots($current, $eligible, lockPolls: true), true)) {
+                throw ValidationException::withMessages([
+                    'game_ids' => 'Este turno ya no admite propuestas desde tu invitación.',
+                ]);
+            }
+
+            if ($ids !== [] && MeetupGameSuggestions::games($current)->whereIntegerInRaw('id', $ids)->count() !== count($ids)) {
+                throw ValidationException::withMessages([
+                    'game_ids' => 'Algún juego ya no está disponible. Actualiza el catálogo y vuelve a intentarlo.',
+                ]);
+            }
+
+            $guest->suggestedGames()->withPivotValue('meetup_slot', $slot)->sync($ids);
+        }, 3);
+
+        return redirect()->to($url)->with('success', 'Tus propuestas se han guardado.');
     }
 
     public function respondForGuest(Request $request, string $token, int $invitation, string $credential, MeetupResponseService $service): RedirectResponse

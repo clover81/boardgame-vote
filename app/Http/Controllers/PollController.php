@@ -10,6 +10,7 @@ use App\Models\Poll;
 use App\Models\Meetup;
 use App\Models\MeetupInvitation;
 use App\Support\MeetupPollAttendance;
+use App\Support\MeetupGameSuggestions;
 use App\Support\PollDecision;
 use App\Support\PollReturn;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -283,6 +284,7 @@ class PollController extends Controller
                 'id' => $meetup->id,
                 'slot' => $slot,
                 'name' => $meetup->name,
+                'game_suggestions' => MeetupGameSuggestions::forOrganizer($meetup, $slot),
                 'poll_name' => Str::limit($meetup->name, 220, '')
                     .' · Juego '.$slot,
                 'player_ids' => Player::query()
@@ -1344,6 +1346,7 @@ class PollController extends Controller
         $canAddCandidates = in_array($poll->status, ['draft', 'open'], true)
             && $poll->tie_break_for_poll_id === null
             && !$poll->votes()->exists();
+        $meetup = $canAddCandidates && $poll->meetup_slot !== null ? $poll->meetup : null;
 
         $participantCount = $poll->participants->count();
         $openingCapacity = $poll->status === 'draft' && $participantCount >= 2
@@ -1420,6 +1423,8 @@ class PollController extends Controller
                         : null,
 
                     'meetup_id' => $poll->meetup_id,
+                    'game_suggestions' => $meetup !== null && $meetup->created_by === (int) $poll->created_by
+                        ? MeetupGameSuggestions::forOrganizer($meetup, $poll->meetup_slot) : [],
                     'prepare_second_meetup_game_url' => $this->prepareSecondMeetupGameUrl($poll, $meetupPosition, $linkedPoll),
                     'meetup_attendance' => $meetupAttendance,
                     'addable_meetup_guests' => $addableGuests,
