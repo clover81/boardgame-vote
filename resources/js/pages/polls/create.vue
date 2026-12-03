@@ -1258,7 +1258,7 @@ const submit = () => {
         >
             <Link
                 :href="meetupSource
-                    ? `/meetups/${meetupSource.id}`
+                    ? `/meetups/${meetupSource.id}#preparar-juegos`
                     : parentPoll ? `/polls/${parentPoll.id}${statisticsReturnQuery}` : returnUrl"
                 class="text-sm font-semibold text-[#5200FF] hover:underline dark:text-[#CCFF00]"
             >

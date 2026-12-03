@@ -243,7 +243,9 @@ class PollController extends Controller
 
             $preparationError = $this->meetupPollPreparationError($meetup, $slot);
             if ($preparationError !== null) {
-                return redirect()->route('meetups.show', $meetup)->with('error', $preparationError);
+                return redirect()->route('meetups.show', $meetup)
+                    ->withFragment('preparar-juegos')
+                    ->with('error', $preparationError);
             }
 
             $parentPollId = $this->meetupPollParent(
@@ -926,7 +928,9 @@ class PollController extends Controller
 
                     $preparationError = $this->meetupPollPreparationError($meetup, $meetupSlot);
                     if ($preparationError !== null) {
-                        return redirect()->route('meetups.show', $meetup)->with('error', $preparationError);
+                        return redirect()->route('meetups.show', $meetup)
+                            ->withFragment('preparar-juegos')
+                            ->with('error', $preparationError);
                     }
 
                     if (!empty($validated['create_second_game'])) {

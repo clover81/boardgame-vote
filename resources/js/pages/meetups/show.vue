@@ -108,10 +108,13 @@ const cancelConfirmation = ref(false);
 const refreshing = ref(false);
 const refreshError = ref('');
 const attendanceHeading = ref<HTMLHeadingElement | null>(null);
+const preparationHeading = ref<HTMLHeadingElement | null>(null);
 
 onMounted(() => {
     if (window.location.hash === '#asistencia') {
         attendanceHeading.value?.focus({ preventScroll: true });
+    } else if (window.location.hash === '#preparar-juegos') {
+        preparationHeading.value?.focus({ preventScroll: true });
     }
 });
 
@@ -669,8 +672,8 @@ const confirmedGuests = (activity: Activity) =>
             </section>
 
 
-            <section class="premium-panel mt-4 rounded-2xl p-3 sm:p-6">
-                <h2 class="premium-heading flex items-center gap-2 text-lg font-black">
+            <section class="premium-panel mt-4 rounded-2xl p-3 sm:p-6" aria-labelledby="preparar-juegos">
+                <h2 id="preparar-juegos" ref="preparationHeading" tabindex="-1" class="premium-heading flex scroll-mt-20 items-center gap-2 text-lg font-black">
                     <Dices class="size-5 shrink-0" aria-hidden="true" />
                     Preparar los juegos
                 </h2>

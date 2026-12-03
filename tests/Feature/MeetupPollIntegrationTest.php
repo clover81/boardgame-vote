@@ -299,7 +299,7 @@ test('la preparación obsoleta vuelve a la partida y explica el motivo', functio
         'meetup_id' => $this->meetup->id,
         'meetup_slot' => $slot,
     ]);
-    $meetupUrl = route('meetups.show', $this->meetup);
+    $meetupUrl = route('meetups.show', $this->meetup).'#preparar-juegos';
 
     $this->actingAs($this->owner)
         ->get($preparationUrl)

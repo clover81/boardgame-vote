@@ -914,7 +914,7 @@ const modeLabel = (
             <div v-if="poll.meetup_id" class="mt-3">
                 <div class="flex flex-wrap gap-2">
                     <Link
-                        :href="`/meetups/${poll.meetup_id}`"
+                        :href="`/meetups/${poll.meetup_id}#preparar-juegos`"
                         class="premium-secondary inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-bold"
                     >
                         ← Volver a la partida
