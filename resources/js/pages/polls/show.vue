@@ -194,6 +194,8 @@ interface Poll {
     addable_meetup_guests: { id: number; display_name: string }[];
     meetup_guest_addition_error: string | null;
     opening_candidate_error: string | null;
+    opening_incompatible_candidate_ids: number[];
+    addition_incompatible_candidate_ids: number[];
     meetup_attendance: {
         confirmed_not_in_poll: string[];
         poll_not_confirmed: string[];
@@ -1760,6 +1762,19 @@ const modeLabel = (
                             <h3 class="premium-heading text-xl font-bold">
                                 {{ candidate.game.name }}
                             </h3>
+
+                            <p
+                                v-if="poll.opening_incompatible_candidate_ids.includes(candidate.id)"
+                                class="mt-2 text-sm font-semibold text-amber-800 dark:text-amber-200"
+                            >
+                                Aforo incompatible con el grupo actual
+                            </p>
+                            <p
+                                v-else-if="poll.addition_incompatible_candidate_ids.includes(candidate.id)"
+                                class="mt-2 text-sm font-semibold text-amber-800 dark:text-amber-200"
+                            >
+                                Aforo incompatible si añades un jugador
+                            </p>
 
                             <!-- IDEALES -->
 

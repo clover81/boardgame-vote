@@ -521,3 +521,47 @@ test('retirar a un jugador del borrador conserva su invitación y permite incorp
         ->assertSessionHasErrors('poll');
     expect($remaining->fresh())->not->toBeNull();
 });
+
+test('el borrador muestra todos los candidatos incompatibles antes de abrir o añadir un invitado', function () {
+    $this->actingAs($this->owner)->post(route('polls.store'), $this->payload)
+        ->assertSessionHasNoErrors();
+
+    $poll = Poll::sole();
+    $guest = $this->meetup->invitations()->where('player_id', $this->players[2]->id)->sole();
+    $guest->update(['first_game' => 'yes']);
+    $this->game->update(['max_players' => 1]);
+
+    $compatibleGame = Game::create(['name' => 'Juego compatible', 'min_players' => 2, 'max_players' => 3]);
+    $poll->candidates()->create(['game_id' => $compatibleGame->id]);
+    $anotherGame = Game::create(['name' => 'Otro juego', 'min_players' => 4, 'max_players' => 6]);
+    $anotherCandidate = $poll->candidates()->create(['game_id' => $anotherGame->id]);
+    $onlyTwoGame = Game::create(['name' => 'Solo dos', 'min_players' => 1, 'max_players' => 2]);
+    $onlyTwoCandidate = $poll->candidates()->create(['game_id' => $onlyTwoGame->id]);
+
+    $firstCandidate = $poll->candidates()->where('game_id', $this->game->id)->sole();
+    $show = route('polls.show', $poll);
+    $openingError = '«Juego de prueba» y «Otro juego» no admiten 2 jugadores.';
+    $additionError = '«Juego de prueba», «Otro juego» y «Solo dos» no admiten 3 jugadores.';
+
+    $this->get($show)->assertInertia(fn (Assert $page) => $page
+        ->where('poll.opening_candidate_error', $openingError)
+        ->where('poll.meetup_guest_addition_error', $additionError)
+        ->where('poll.opening_incompatible_candidate_ids', [$firstCandidate->id, $anotherCandidate->id])
+        ->where('poll.addition_incompatible_candidate_ids', [$firstCandidate->id, $anotherCandidate->id, $onlyTwoCandidate->id])
+    );
+    $this->from($show)->patch(route('polls.open', $poll))
+        ->assertSessionHasErrors(['poll' => $openingError]);
+    $this->from($show)->post(route('polls.confirmed-guests.store', [$poll, $guest->id]))
+        ->assertSessionHasErrors(['poll' => $additionError]);
+
+    expect($poll->fresh()->status)->toBe('draft')
+        ->and($poll->participants()->count())->toBe(2);
+
+    $this->delete(route('polls.candidates.destroy', [$poll, $firstCandidate->id]))->assertSessionHasNoErrors();
+    $this->get($show)->assertInertia(fn (Assert $page) => $page
+        ->where('poll.opening_candidate_error', '«Otro juego» no admite 2 jugadores.')
+        ->where('poll.meetup_guest_addition_error', '«Otro juego» y «Solo dos» no admiten 3 jugadores.')
+        ->where('poll.opening_incompatible_candidate_ids', [$anotherCandidate->id])
+        ->where('poll.addition_incompatible_candidate_ids', [$anotherCandidate->id, $onlyTwoCandidate->id])
+    );
+});

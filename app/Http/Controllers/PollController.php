@@ -1426,13 +1426,19 @@ class PollController extends Controller
             && $poll->tie_break_for_poll_id === null
             && !$poll->votes()->exists();
 
+        $participantCount = $poll->participants->count();
+        $openingCapacity = $poll->status === 'draft' && $participantCount >= 2
+            ? $this->candidateCapacityIssues($poll, $participantCount)
+            : null;
+        $additionCapacity = $addableGuests !== []
+            ? $this->candidateCapacityIssues($poll, $participantCount + 1)
+            : null;
+
         $availableGames = collect();
         if ($canAddCandidates) {
             $collectionIds = $poll->gameCollections
                 ->where('created_by', request()->user()->id)
                 ->pluck('id');
-
-            $participantCount = $poll->participants->count();
 
             $availableGames = Game::query()
                 ->where('is_active', true)
@@ -1495,12 +1501,10 @@ class PollController extends Controller
                     'meetup_id' => $poll->meetup_id,
                     'meetup_attendance' => $meetupAttendance,
                     'addable_meetup_guests' => $addableGuests,
-                    'meetup_guest_addition_error' => $addableGuests !== []
-                        ? $this->candidatePlayerCountError($poll, $poll->participants->count() + 1)
-                        : null,
-                    'opening_candidate_error' => $poll->status === 'draft' && $poll->participants->count() >= 2
-                        ? $this->candidatePlayerCountError($poll, $poll->participants->count())
-                        : null,
+                    'meetup_guest_addition_error' => $additionCapacity['message'] ?? null,
+                    'opening_candidate_error' => $openingCapacity['message'] ?? null,
+                    'addition_incompatible_candidate_ids' => $additionCapacity['candidate_ids'] ?? [],
+                    'opening_incompatible_candidate_ids' => $openingCapacity['candidate_ids'] ?? [],
 
                     'can_add_second_game' =>
                         $poll->meetup_id === null
@@ -2130,7 +2134,7 @@ class PollController extends Controller
                 return $destination;
             }
 
-            $additionError = $this->candidatePlayerCountError($current, $current->participants()->count() + 1);
+            $additionError = $this->candidateCapacityIssues($current, $current->participants()->count() + 1)['message'];
             if ($additionError !== null) {
                 return back()->withErrors(['poll' => $additionError]);
             }
@@ -2144,16 +2148,28 @@ class PollController extends Controller
         }, 3);
     }
 
-    private function candidatePlayerCountError(Poll $poll, int $playerCount): ?string
+    /** @return array{candidate_ids: list<int>, message: ?string} */
+    private function candidateCapacityIssues(Poll $poll, int $playerCount): array
     {
         $poll->loadMissing('candidates.game:id,name,min_players,max_players');
-        $incompatibleGame = $poll->candidates->map(fn ($candidate) => $candidate->game)
-            ->first(fn ($game) => $game !== null
-                && ($playerCount < (int) $game->min_players || $playerCount > (int) $game->max_players));
+        $incompatibleCandidates = $poll->candidates->filter(function ($candidate) use ($playerCount) {
+            $game = $candidate->game;
 
-        return $incompatibleGame !== null
-            ? "«{$incompatibleGame->name}» no admite {$playerCount} jugadores."
-            : null;
+            return $game !== null
+                && ($playerCount < (int) $game->min_players || $playerCount > (int) $game->max_players);
+        });
+
+        if ($incompatibleCandidates->isEmpty()) {
+            return ['candidate_ids' => [], 'message' => null];
+        }
+
+        $names = $incompatibleCandidates->map(fn ($candidate) => "«{$candidate->game->name}»")->join(', ', ' y ');
+        $verb = $incompatibleCandidates->count() === 1 ? 'no admite' : 'no admiten';
+
+        return [
+            'candidate_ids' => $incompatibleCandidates->values()->modelKeys(),
+            'message' => "{$names} {$verb} {$playerCount} jugadores.",
+        ];
     }
 
     /*
@@ -2182,7 +2198,7 @@ class PollController extends Controller
                 ]);
             }
 
-            $candidateError = $this->candidatePlayerCountError($current, $playerCount);
+            $candidateError = $this->candidateCapacityIssues($current, $playerCount)['message'];
             if ($candidateError !== null) {
                 return back()->withErrors(['poll' => $candidateError]);
             }
