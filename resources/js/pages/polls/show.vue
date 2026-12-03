@@ -2405,7 +2405,9 @@ const modeLabel = (
                             </p>
 
                             <Link
-                                :href="`/plays/${play.id}/edit?from=poll&back=${encodeURIComponent(fromHistory ? '/plays' : backToPolls)}`"
+                                :href="fromMeetup
+                                    ? `/plays/${play.id}/edit?from=meetup`
+                                    : `/plays/${play.id}/edit?from=poll&back=${encodeURIComponent(fromHistory ? '/plays' : backToPolls)}`"
                                 class="mt-3 inline-block text-sm font-semibold text-[#5200FF] hover:underline dark:text-[#CCFF00]"
                             >
                                 <span class="inline-flex items-center justify-center gap-1.5"><PencilSparklesIcon class="h-4 w-4 shrink-0 text-violet-500 dark:text-[#CCFF00]" />Editar registro</span>

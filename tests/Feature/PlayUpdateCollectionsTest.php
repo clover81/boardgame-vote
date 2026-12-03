@@ -2,6 +2,7 @@
 
 use App\Models\Game;
 use App\Models\GameCollection;
+use App\Models\Meetup;
 use App\Models\Play;
 use App\Models\Player;
 use App\Models\Poll;
@@ -292,6 +293,34 @@ test('editing a linked play returns to its entry point', function (?string $back
     'from the history via the poll' => ['/plays', ['from' => 'history']],
     'directly from the history' => [null, []],
 ]);
+
+test('editing a registered play keeps the session origin for a linked poll', function (bool $linked) {
+    $this->withoutVite();
+
+    if ($linked) {
+        $meetup = Meetup::create([
+            'created_by' => $this->user->id,
+            'name' => 'Noche de juegos',
+            'starts_on' => now()->toDateString(),
+        ]);
+        $this->poll->update(['meetup_id' => $meetup->id, 'meetup_slot' => 1]);
+    }
+
+    $parameters = ['play' => $this->play, 'from' => 'meetup'];
+    $pollUrl = route('polls.show', ['poll' => $this->poll, ...($linked ? ['from' => 'meetup'] : [])]);
+    $this->actingAs($this->user)
+        ->get(route('plays.edit', $parameters))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->where('pollReturn', [
+            'url' => $pollUrl,
+            'back' => null,
+            ...($linked ? ['from' => 'meetup'] : []),
+        ]));
+
+    $this->put(route('plays.update', $parameters), $this->payload)
+        ->assertSessionHasNoErrors()
+        ->assertRedirect($pollUrl);
+})->with([true, false]);
 
 test('editing a play returns only to its original game in the users collection', function (string $origin) {
     $this->withoutVite();

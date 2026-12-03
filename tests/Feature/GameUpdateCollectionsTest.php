@@ -2,6 +2,7 @@
 
 use App\Models\Game;
 use App\Models\GameCollection;
+use App\Models\Meetup;
 use App\Models\Play;
 use App\Models\Player;
 use App\Models\Poll;
@@ -124,6 +125,34 @@ test('editing from a poll preserves its origin and list filters', function (bool
     'shared game' => [true],
     'exclusive game' => [false],
 ]);
+
+test('editing a game preserves the session origin for a linked poll', function (bool $linked) {
+    $meetup = $linked ? Meetup::create([
+        'created_by' => $this->user->id,
+        'name' => 'Noche de juegos',
+        'starts_on' => now()->toDateString(),
+    ]) : null;
+    $poll = Poll::create([
+        'created_by' => $this->user->id,
+        'name' => 'Votación de prueba',
+        'token' => 'MEETUPRETURN',
+        'status' => 'closed',
+        'meetup_id' => $meetup?->id,
+        'meetup_slot' => $linked ? 1 : null,
+    ]);
+    $poll->candidates()->create(['game_id' => $this->game->id]);
+
+    $origin = ['poll' => $poll, 'from' => 'meetup'];
+    $this->actingAs($this->user)
+        ->put(route('games.update', [
+            'game' => $this->game,
+            'poll_return' => route('polls.show', $origin, false),
+        ]), [
+            'collection_ids' => [$this->ownedCollections[0]->id],
+        ])
+        ->assertSessionHasNoErrors()
+        ->assertRedirect(route('polls.show', $linked ? $origin : ['poll' => $poll]));
+})->with([true, false]);
 
 test('a registered game can return to its poll even if it was not a candidate', function () {
     $poll = Poll::create([

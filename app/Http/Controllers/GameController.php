@@ -1505,7 +1505,7 @@ class GameController extends Controller
 
         $pollId = (int) $matches[1];
 
-        $allowed = Poll::query()
+        $poll = Poll::query()
             ->whereKey($pollId)
             ->where('created_by', $request->user()->id)
             ->where(function ($query) use ($game) {
@@ -1514,15 +1514,16 @@ class GameController extends Controller
                     ->orWhereHas('plays',
                         fn ($play) => $play->where('game_id', $game->id));
             })
-            ->exists();
+            ->first(['id', 'meetup_id']);
 
-        if (!$allowed) return null;
+        if ($poll === null) return null;
 
         parse_str($matches[2] ?? '', $input);
-        $params = ['poll' => $pollId];
+        $params = ['poll' => $poll];
 
-        if (($input['from'] ?? null) === 'history') {
-            $params['from'] = 'history';
+        $origin = $input['from'] ?? null;
+        if ($origin === 'history' || ($origin === 'meetup' && $poll->meetup_id !== null)) {
+            $params['from'] = $origin;
         }
 
         $params += PollReturn::query($input['back'] ?? null);

@@ -856,9 +856,24 @@ class PlayController extends Controller
 
     private function editPollReturn(Request $request, Play $play): ?array
     {
-        if ($request->query('from') !== 'poll' ||
-            ! $play->poll()->where('created_by', $request->user()->id)->exists()) {
+        $origin = $request->query('from');
+        if (!in_array($origin, ['poll', 'meetup'], true)) {
             return null;
+        }
+
+        $poll = $play->poll()
+            ->where('created_by', $request->user()->id)
+            ->first(['id', 'meetup_id']);
+        if ($poll === null) {
+            return null;
+        }
+
+        if ($origin === 'meetup' && $poll->meetup_id !== null) {
+            return [
+                'url' => route('polls.show', ['poll' => $poll, 'from' => 'meetup']),
+                'back' => null,
+                'from' => 'meetup',
+            ];
         }
 
         if ($request->query('back') === '/plays') {

@@ -60,7 +60,7 @@ interface Play {
 
 const props = defineProps<{
     play: Play;
-    pollReturn: { url: string; back: string | null } | null;
+    pollReturn: { url: string; back: string | null; from?: 'meetup' } | null;
     gameReturn: string | null;
     games: Game[];
     players: Player[];
@@ -265,7 +265,7 @@ const submit = () => {
     const url = `/plays/${props.play.id}`;
     const query = new URLSearchParams();
     if (props.pollReturn) {
-        query.set('from', 'poll');
+        query.set('from', props.pollReturn.from ?? 'poll');
         if (props.pollReturn.back) query.set('back', props.pollReturn.back);
     } else if (props.gameReturn) {
         query.set('back', props.gameReturn);

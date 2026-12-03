@@ -14,8 +14,9 @@ export const getPollReturnUrl = (pageUrl: string): string | null => {
     const input = new URLSearchParams(match[1] ?? '');
     const clean = new URLSearchParams();
 
-    if (input.get('from') === 'history') {
-        clean.set('from', 'history');
+    const origin = input.get('from');
+    if (origin === 'history' || origin === 'meetup') {
+        clean.set('from', origin);
     }
 
     const back = getPollBackPath(input.get('back'));
