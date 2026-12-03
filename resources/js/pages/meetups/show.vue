@@ -55,6 +55,7 @@ const props = defineProps<{
         name: string;
         status: string;
         meetup_slot: number;
+        has_registered_play: boolean;
         participants_count: number;
         confirmed_not_in_poll: string[];
         poll_not_confirmed: string[];
@@ -722,7 +723,12 @@ const confirmedGuests = (activity: Activity) =>
                                     {{ pollStatusLabel[activity.poll.status] ?? activity.poll.status }}
                                 </span>
                             </div>
-                            <p class="premium-metadata text-xs">{{ activity.poll.participants_count }} participantes en la votación</p>
+                            <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                                <p class="premium-metadata text-xs">{{ activity.poll.participants_count }} participantes en la votación</p>
+                                <span v-if="activity.poll.has_registered_play" class="rounded-full bg-emerald-100 px-2 py-1 text-xs font-bold text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200">
+                                    Partida registrada
+                                </span>
+                            </div>
                             <details v-if="activity.hasDifferences && activity.poll.status !== 'closed'" class="rounded-lg border border-amber-200 bg-amber-50 px-2.5 dark:border-amber-900 dark:bg-amber-950/30">
                                 <summary class="min-h-11 cursor-pointer py-3 text-xs font-bold text-amber-900 dark:text-amber-200">
                                     Revisar diferencias de asistencia
@@ -739,9 +745,18 @@ const confirmedGuests = (activity: Activity) =>
                                     <p>Puede deberse a cambios de asistencia o a una selección manual. No se modifica la votación automáticamente.</p>
                                 </div>
                             </details>
-                            <Link :href="`/polls/${activity.poll.id}`" class="premium-outline flex min-h-11 items-center justify-center rounded-xl px-3 text-sm font-bold">
-                                Ver votación →
-                            </Link>
+                            <div class="flex flex-wrap gap-2">
+                                <Link :href="`/polls/${activity.poll.id}`" class="premium-outline flex min-h-11 flex-1 basis-32 items-center justify-center rounded-xl px-3 py-2 text-center text-sm font-bold">
+                                    {{ activity.poll.status === 'closed' ? 'Ver resultados' : 'Ver votación' }}
+                                </Link>
+                                <Link
+                                    v-if="activity.poll.status === 'closed' && !activity.poll.has_registered_play"
+                                    :href="`/polls/${activity.poll.id}/register-play`"
+                                    class="premium-primary flex min-h-11 flex-1 basis-32 items-center justify-center rounded-xl px-3 py-2 text-center text-sm font-bold"
+                                >
+                                    Registrar partida
+                                </Link>
+                            </div>
                         </template>
                         <template v-else-if="meetup.can_edit">
                             <p v-if="activity.available < 2" class="text-xs leading-5 text-amber-800 dark:text-amber-200">

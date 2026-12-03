@@ -455,6 +455,16 @@ class PlayController extends Controller
             $initialExpansionId = null;
         }
 
+        $meetup = $poll->meetup_id !== null
+            ? $poll->meetup()->where('created_by', $userId)->first(['starts_on', 'timezone', 'status'])
+            : null;
+        $scheduledDate = $meetup?->starts_on?->toDateString();
+        $initialPlayedAt = $scheduledDate !== null
+            && $meetup->status !== 'cancelled'
+            && $scheduledDate <= now($meetup->timezone)->toDateString()
+                ? $scheduledDate
+                : null;
+
         return Inertia::render('plays/create', [
             'poll' => [
                 'id' => $poll->id,
@@ -465,6 +475,7 @@ class PlayController extends Controller
             'candidates' => $candidates,
             'players' => $players,
             'games' => $games,
+            'initial_played_at' => $initialPlayedAt,
             'defaults' => [
                 'game_ids' => $initialGameId !== null
                     ? [$initialGameId]
@@ -473,7 +484,7 @@ class PlayController extends Controller
                     ? [$initialGameId => $initialExpansionId]
                     : [],
                 'player_ids' => $initialPlayerIds,
-                'played_at' => now()->toDateString(),
+                'played_at' => $initialPlayedAt ?? now()->toDateString(),
             ],
         ]);
     }

@@ -219,10 +219,13 @@ class MeetupController extends Controller
                 ->where('created_by', $request->user()->id)
                 ->where('meetup_id', $meetup->id)
                 ->orderBy('meetup_slot')
+                ->select(['id', 'name', 'status', 'meetup_slot'])
+                ->withExists('plays as has_registered_play')
                 ->with('participants:id,poll_id,player_id,display_name')
-                ->get(['id', 'name', 'status', 'meetup_slot'])
+                ->get()
                 ->map(fn (Poll $poll) => [
                     ...$poll->only(['id', 'name', 'status', 'meetup_slot']),
+                    'has_registered_play' => $poll->has_registered_play,
                     'participants_count' => $poll->participants->count(),
                     ...Arr::except(MeetupPollAttendance::differences($poll, $availableInvitations), 'missing_invitations'),
                 ]),

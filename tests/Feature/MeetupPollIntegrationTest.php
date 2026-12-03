@@ -144,6 +144,36 @@ test('crear una votacion la vincula con su partida', function () {
         );
 });
 
+test('el panel de la sesión distingue qué turno tiene una partida registrada', function () {
+    $polls = collect([1, 2])->map(fn (int $slot) => $this->meetup->polls()->create([
+        'created_by' => $this->owner->id,
+        'name' => 'Sábado de juegos · Juego '.$slot,
+        'token' => (string) Str::uuid(),
+        'status' => 'closed',
+        'meetup_slot' => $slot,
+    ]));
+    [$first, $second] = $polls->all();
+
+    $this->actingAs($this->owner)
+        ->get(route('plays.create-from-poll', $first))
+        ->assertOk();
+
+    $this->post(route('plays.store'), [
+        'poll_id' => $first->id,
+        'game_ids' => [$this->game->id],
+        'player_ids' => [$this->players[0]->id, $this->players[1]->id],
+        'played_at' => now()->toDateString(),
+    ])->assertSessionHasNoErrors();
+
+    $this->get(route('meetups.show', $this->meetup))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('meetupPolls.0.id', $first->id)
+            ->where('meetupPolls.0.has_registered_play', true)
+            ->where('meetupPolls.1.id', $second->id)
+            ->where('meetupPolls.1.has_registered_play', false)
+        );
+});
+
 test('guardar desde otra pestaña abre la votación existente sin sobrescribirla', function (int $slot) {
     $payload = [...$this->payload, 'meetup_slot' => $slot];
 

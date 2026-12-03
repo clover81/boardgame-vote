@@ -543,12 +543,17 @@ const submit = () => {
                         Fecha de la partida
                     </label>
 
+                    <p v-if="initial_played_at" id="play-date-hint" class="premium-metadata mt-1 text-sm">
+                        Hemos puesto la fecha prevista. Puedes cambiarla si jugasteis otro día.
+                    </p>
+
                     <input
                         v-model="
                             form.played_at
                         "
                         id="play-date"
                         type="date"
+                        :aria-describedby="initial_played_at ? 'play-date-hint' : undefined"
                         class="mt-3 premium-control w-full min-w-0 rounded-xl px-3 py-3 min-h-11 [color-scheme:light] dark:[color-scheme:dark]"
                     />
 
