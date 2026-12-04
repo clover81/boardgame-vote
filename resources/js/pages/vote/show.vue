@@ -957,7 +957,7 @@ const myChoiceLabel = (candidateId: number): string | null => {
                     Resultado de la votación
                 </h2>
                 <VoteCelebration
-                    v-if="featuredWinnerName && currentParticipantId !== null"
+                    v-if="featuredWinnerName"
                     :key="poll.id + ':' + currentParticipantId"
                     :poll-id="poll.id"
                     :participant-id="currentParticipantId"

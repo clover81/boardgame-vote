@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 
-const props = defineProps<{ pollId: number; participantId: number }>();
+const props = defineProps<{ pollId: number; participantId: number | null }>();
 const canvas = ref<HTMLCanvasElement | null>(null);
 const active = ref(false);
 const colors = ['#5200FF', '#CCFF00', '#38CFEA', '#FF4AA2', '#FFBE3D', '#A78BFA'];
@@ -28,7 +28,7 @@ const celebrate = () => {
     if (motion?.matches || !canvas.value) return;
 
     const surface = canvas.value;
-    const key = `boardgame-vote:confetti:${props.pollId}:${props.participantId}`;
+    const key = `boardgame-vote:confetti:${props.pollId}:\${props.participantId ?? 'shared'}`;
     let context: CanvasRenderingContext2D | null;
     try {
         if (localStorage.getItem(key)) return;
