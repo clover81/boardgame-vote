@@ -459,9 +459,40 @@ const resultText = computed(() => {
 });
 
 const sharingResults = ref(false);
+const loadingResultCover = ref(false);
+const resultCover = ref<File | null>(null);
+
+watch(
+    () => props.poll.status === 'closed' && props.results.length > 0,
+    async (shareable, _, onCleanup) => {
+        if (!shareable || typeof navigator === 'undefined' || !navigator.share || !navigator.canShare) return;
+
+        // Prepare the file ahead of the click so the native share keeps user activation.
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 5000);
+        onCleanup(() => controller.abort());
+
+        loadingResultCover.value = true;
+        try {
+            const response = await fetch('/images/catalog-shelf-comic.webp', { signal: controller.signal });
+            if (!response.ok) return;
+
+            const image = await response.blob();
+            if (image.type === 'image/webp' && image.size) {
+                resultCover.value = new File([image], 'Clover.webp', { type: image.type });
+            }
+        } catch {
+            // Text sharing is still available if the image cannot be loaded.
+        } finally {
+            clearTimeout(timeout);
+            loadingResultCover.value = false;
+        }
+    },
+    { immediate: true },
+);
 
 const shareResults = async () => {
-    if (sharingResults.value) return;
+    if (sharingResults.value || loadingResultCover.value) return;
 
     sharingResults.value = true;
     try {
@@ -470,7 +501,9 @@ const shareResults = async () => {
 
         if (navigator.share) {
             try {
-                await navigator.share({ text: resultText.value });
+                const text = resultText.value;
+                const files = resultCover.value ? [resultCover.value] : [];
+                await navigator.share(files.length && navigator.canShare?.({ files, text }) ? { files, text } : { text });
                 return;
             } catch (error) {
                 if (error instanceof DOMException && error.name === 'AbortError') return;
@@ -2058,7 +2091,7 @@ const modeLabel = (
                     <button
                         type="button"
                         class="premium-primary inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold disabled:opacity-60 sm:w-auto"
-                        :disabled="sharingResults"
+                        :disabled="sharingResults || loadingResultCover"
                         @click="shareResults"
                     >
                         <Share2
@@ -2066,7 +2099,7 @@ const modeLabel = (
                             :stroke-width="2.2"
                             aria-hidden="true"
                         />
-                        <span>{{ sharingResults ? 'Compartiendo…' : 'Compartir resultado' }}</span>
+                        <span>{{ loadingResultCover ? 'Preparando imagen…' : sharingResults ? 'Compartiendo…' : 'Compartir resultado' }}</span>
                     </button>
                     <p class="mt-2 text-xs text-zinc-500 dark:text-zinc-400">
                         El mensaje también recordará dónde encontrar los tutoriales.
