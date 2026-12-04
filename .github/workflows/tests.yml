@@ -37,6 +37,9 @@ jobs:
       - name: Check Vue and TypeScript
         run: npm run types:check
 
+      - name: Run frontend tests
+        run: npm run test:frontend
+
       - name: Run Laravel tests
         env:
           BGG_API_TOKEN: ci-test-token
