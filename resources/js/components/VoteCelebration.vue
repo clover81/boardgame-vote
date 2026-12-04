@@ -28,7 +28,7 @@ const celebrate = () => {
     if (motion?.matches || !canvas.value) return;
 
     const surface = canvas.value;
-    const key = `boardgame-vote:confetti:${props.pollId}:\${props.participantId ?? 'shared'}`;
+    const key = `boardgame-vote:confetti:${props.pollId}:${props.participantId ?? 'shared'}`;
     let context: CanvasRenderingContext2D | null;
     try {
         if (localStorage.getItem(key)) return;
