@@ -114,11 +114,13 @@ class Poll extends Model
             : null;
     }
 
+    /** @return BelongsTo<Meetup, $this> */
     public function meetup(): BelongsTo
     {
         return $this->belongsTo(Meetup::class);
     }
 
+    /** @return Builder<Poll> */
     public function otherMeetupPollQuery(int $position): Builder
     {
         return self::query()
@@ -127,26 +129,31 @@ class Poll extends Model
             ->where('meetup_slot', 3 - $position);
     }
 
+    /** @return BelongsTo<Poll, $this> */
     public function firstGamePoll(): BelongsTo
     {
         return $this->belongsTo(self::class, 'parent_poll_id');
     }
 
+    /** @return HasOne<Poll, $this> */
     public function secondGamePoll(): HasOne
     {
         return $this->hasOne(self::class, 'parent_poll_id');
     }
 
+    /** @return HasOne<Poll, $this> */
     public function tieBreakPoll(): HasOne
     {
         return $this->hasOne(self::class, 'tie_break_for_poll_id');
     }
 
+    /** @return BelongsTo<Poll, $this> */
     public function originalPoll(): BelongsTo
     {
         return $this->belongsTo(self::class, 'tie_break_for_poll_id');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function creator(): BelongsTo
     {
         return $this->belongsTo(
@@ -163,6 +170,7 @@ class Poll extends Model
         );
     }
 
+    /** @return HasMany<PollCandidate, $this> */
     public function candidates(): HasMany
     {
         return $this->hasMany(
@@ -170,6 +178,7 @@ class Poll extends Model
         );
     }
 
+    /** @return HasMany<Vote, $this> */
     public function votes(): HasMany
     {
         return $this->hasMany(Vote::class);
@@ -181,11 +190,13 @@ class Poll extends Model
         return $this->hasOne(Play::class);
     }
 
+    /** @return HasMany<Play, $this> */
     public function plays(): HasMany
     {
         return $this->hasMany(Play::class);
     }
 
+    /** @return BelongsToMany<GameCollection, $this> */
     public function gameCollections(): BelongsToMany
     {
         return $this
