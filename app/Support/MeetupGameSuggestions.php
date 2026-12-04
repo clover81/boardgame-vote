@@ -7,10 +7,12 @@ use App\Models\Meetup;
 use App\Models\MeetupInvitation;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 final class MeetupGameSuggestions
 {
+    /** @return Builder<Game> */
     public static function games(Meetup $meetup): Builder
     {
         return Game::query()->where('is_active', true)
@@ -19,9 +21,10 @@ final class MeetupGameSuggestions
                 ->where('game_collections.is_public', true));
     }
 
+    /** @return list<1|2> */
     public static function eligibleSlots(Meetup $meetup, MeetupInvitation $guest): array
     {
-        if (!$guest->hasResponded() || $meetup->status === 'cancelled') {
+        if (! $guest->hasResponded() || $meetup->status === 'cancelled') {
             return [];
         }
 
@@ -33,9 +36,13 @@ final class MeetupGameSuggestions
         return array_keys(array_filter($answers, fn ($answer) => in_array($answer, ['yes', 'maybe'], true)));
     }
 
+    /**
+     * @param  list<1|2>  $eligibleSlots
+     * @return list<1|2>
+     */
     public static function openSlots(Meetup $meetup, array $eligibleSlots, bool $lockPolls = false): array
     {
-        if ($eligibleSlots === [] || !$meetup->acceptsResponses()) {
+        if ($eligibleSlots === [] || ! $meetup->acceptsResponses()) {
             return [];
         }
 
@@ -49,31 +56,37 @@ final class MeetupGameSuggestions
         return array_values(array_diff($eligibleSlots, $started));
     }
 
+    /** @return array<int, list<string>> */
     public static function forOrganizer(Meetup $meetup, int $slot): array
     {
-        return self::organizerProposals($meetup)
+        /** @var Collection<int, object{game_id: int, display_name: string}> $rows */
+        $rows = self::organizerProposals($meetup)
             ->where('suggestion.meetup_slot', $slot)
             ->orderBy('guest.display_name')
-            ->get(['suggestion.game_id', 'guest.display_name'])
-            ->groupBy('game_id')
-            ->map(fn ($guests) => $guests->pluck('display_name')->unique()->values()->all())
+            ->get(['suggestion.game_id', 'guest.display_name']);
+
+        return $rows->groupBy(fn ($row) => $row->game_id)
+            ->map(fn ($guests) => array_values($guests->map(fn ($guest) => $guest->display_name)->unique()->all()))
             ->all();
     }
 
+    /** @return array<1|2, list<array{id: int, name: string, proposers: list<string>}>> */
     public static function overview(Meetup $meetup): array
     {
-        return self::organizerProposals($meetup)
+        /** @var Collection<int, object{meetup_slot: 1|2, game_id: int, name: string, display_name: string}> $rows */
+        $rows = self::organizerProposals($meetup)
             ->join('games', 'games.id', '=', 'suggestion.game_id')
             ->orderBy('games.name')
             ->orderBy('games.id')
             ->orderBy('guest.display_name')
-            ->get(['suggestion.meetup_slot', 'suggestion.game_id', 'games.name', 'guest.display_name'])
-            ->groupBy('meetup_slot')
-            ->map(fn ($turn) => $turn->groupBy('game_id')->map(fn ($proposals) => [
+            ->get(['suggestion.meetup_slot', 'suggestion.game_id', 'games.name', 'guest.display_name']);
+
+        return $rows->groupBy(fn ($row) => $row->meetup_slot)
+            ->map(fn ($turn) => array_values($turn->groupBy(fn ($row) => $row->game_id)->map(fn ($proposals) => [
                 'id' => (int) $proposals->first()->game_id,
                 'name' => $proposals->first()->name,
-                'proposers' => $proposals->pluck('display_name')->unique()->values()->all(),
-            ])->values()->all())
+                'proposers' => array_values($proposals->map(fn ($proposal) => $proposal->display_name)->unique()->all()),
+            ])->all()))
             ->all();
     }
 
