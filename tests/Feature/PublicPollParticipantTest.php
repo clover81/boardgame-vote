@@ -64,6 +64,7 @@ test('el resultado compartido abre la clasificación y los tutoriales sin datos 
     $this->get($url)->assertOk()
         ->assertHeader('Referrer-Policy', 'no-referrer')
         ->assertHeader('X-Robots-Tag', 'noindex, nofollow')
+        ->assertSee('property="og:url" content="'.url($url).'"', false)
         ->assertSee('property="og:image" content="'.asset('images/catalog-shelf-comic.webp').'"', false)
         ->assertDontSee($this->participant->vote_token)
         ->assertDontSee($this->participant->display_name)
