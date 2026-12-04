@@ -382,6 +382,9 @@ const finalTieBreakWinner = computed(
     () => props.poll.tie_break_outcome?.winner ?? null
 );
 
+const resultGameName = (gameName: string, expansion: Expansion | null) =>
+    expansion ? `${gameName} + ${expansion.name}` : gameName;
+
 const resultShareMessage = ref('');
 const manualResultText = ref<string | null>(null);
 const resultTextArea = ref<HTMLTextAreaElement | null>(null);
@@ -395,6 +398,7 @@ const resultText = computed(() => {
     const winner = results.find(result => result.is_winner);
     const finalWinner = finalTieBreakWinner.value;
     const tied = results.filter(result => result.is_top_tie);
+    const candidateName = (result: Result) => resultGameName(result.game.name, resultExpansion(result.candidate_id));
 
     const score = (points: number, compact = false) => {
         const unit = props.poll.single_choice || props.poll.ranking_slots === 1
@@ -419,7 +423,7 @@ const resultText = computed(() => {
     lines.push('');
 
     if (winner) {
-        lines.push(`🏆 *${winner.game.name}* · ${score(winner.points)}`);
+        lines.push(`🏆 *${candidateName(winner)}* · ${score(winner.points)}`);
         if (secondPreferenceTieBreak.value) {
             const tie = secondPreferenceTieBreak.value;
             lines.push(
@@ -427,22 +431,24 @@ const resultText = computed(() => {
             );
         }
     } else if (finalWinner) {
+        const expansion = props.poll.candidates.find(candidate => candidate.game.id === finalWinner.game_id)?.expansion ?? null;
+        const winnerName = resultGameName(finalWinner.game_name, expansion);
         const unit = finalWinner.votes === 1 ? 'voto' : 'votos';
         if (finalWinner.method === 'draw') {
             lines.push(
-                `🎲 *${finalWinner.game_name}* es el ganador definitivo por sorteo, tras un nuevo empate en el desempate (${finalWinner.votes} ${unit}).`
+                `🎲 *${winnerName}* es el ganador definitivo por sorteo, tras un nuevo empate en el desempate (${finalWinner.votes} ${unit}).`
             );
         } else {
             lines.push(
-                `🏆 *${finalWinner.game_name}* gana el desempate con *${finalWinner.votes} ${unit}*.`
+                `🏆 *${winnerName}* gana el desempate con *${finalWinner.votes} ${unit}*.`
             );
         }
         if (tied.length > 1) {
-            const names = tied.map(result => result.game.name).join(' y ');
+            const names = tied.map(candidateName).join(' y ');
             lines.push(`🤝 Empate en la votación original: ${names}.`);
         }
     } else if (tied.length > 1) {
-        const names = tied.map(result => result.game.name).join(' y ');
+        const names = tied.map(candidateName).join(' y ');
         lines.push(`🤝 *Empate con ${score(tied[0].points)}:* ${names}`);
         if (props.poll.tie_break_outcome) {
             lines.push(pendingTieBreakMessage(props.poll.tie_break_outcome));
@@ -451,7 +457,7 @@ const resultText = computed(() => {
 
     for (const result of results) {
         if (result === winner || result.is_top_tie) continue;
-        lines.push(`${result.rank}.º\u00A0·\u00A0${score(result.points, true)} — ${result.game.name}`);
+        lines.push(`${result.rank}.º\u00A0·\u00A0${score(result.points, true)} — ${candidateName(result)}`);
     }
 
     if (resultLink.value) {
