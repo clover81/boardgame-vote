@@ -4,7 +4,7 @@ import PencilSparklesIcon from '@/components/icons/PencilSparklesIcon.vue';
 import { playerNameColor, playerMeepleColor } from '@/lib/player-colors';
 import { getSecondPreferenceTieBreak, pendingTieBreakMessage } from '@/lib/poll-tiebreak';
 import MeepleIcon from '@/components/icons/MeepleIcon.vue';
-import { BuildingComplexPlus, LibraryBig, Link as ChainIcon, CalendarHeart, UsersRound, HourglassCog, Swords, BrainCog, NotebookPen, Share2, Trophy } from '@lucide/vue';
+import { BuildingComplexPlus, LibraryBig, Link as ChainIcon, CalendarHeart, UsersRound, HourglassCog, Swords, BrainCog, NotebookPen, Share2, Trophy, Copy } from '@lucide/vue';
 
 import PlayingCardsFanIcon from '@/components/icons/PlayingCardsFanIcon.vue';
 
@@ -383,8 +383,13 @@ const finalTieBreakWinner = computed(
 );
 
 const resultShareMessage = ref('');
-const showResultText = ref(false);
+const manualResultText = ref<string | null>(null);
 const resultTextArea = ref<HTMLTextAreaElement | null>(null);
+const resultLink = computed(() =>
+    props.sharedResultsUrl && typeof window !== 'undefined'
+        ? new URL(props.sharedResultsUrl, window.location.origin).href
+        : null
+);
 const resultText = computed(() => {
     const results = props.results.filter(result => result.points > 0);
     const winner = results.find(result => result.is_winner);
@@ -449,11 +454,11 @@ const resultText = computed(() => {
         lines.push(`${result.rank}.º\u00A0·\u00A0${score(result.points, true)} — ${result.game.name}`);
     }
 
-    if (props.sharedResultsUrl && typeof window !== 'undefined') {
+    if (resultLink.value) {
         lines.push(
             '',
             '🎬 Resultados y tutoriales en este enlace:',
-            new URL(props.sharedResultsUrl, window.location.origin).href,
+            resultLink.value,
             '¡Échales un vistazo antes de la partida!',
         );
     }
@@ -494,13 +499,34 @@ watch(
     { immediate: true },
 );
 
+const copyResult = async (text: string, label: 'Resultado' | 'Enlace de resultados') => {
+    manualResultText.value = null;
+    resultShareMessage.value = '';
+
+    try {
+        await navigator.clipboard.writeText(text);
+        resultShareMessage.value = `${label} copiado.`;
+    } catch {
+        manualResultText.value = text;
+        resultShareMessage.value = `Puedes copiar el ${label.toLocaleLowerCase('es')} manualmente.`;
+        await nextTick();
+        resultTextArea.value?.focus();
+    }
+};
+
+const copyResultLink = () => {
+    if (resultLink.value && !sharingResults.value) {
+        void copyResult(resultLink.value, 'Enlace de resultados');
+    }
+};
+
 const shareResults = async () => {
     if (sharingResults.value || loadingResultCover.value) return;
 
     sharingResults.value = true;
     try {
         resultShareMessage.value = '';
-        showResultText.value = false;
+        manualResultText.value = null;
 
         if (navigator.share) {
             try {
@@ -513,15 +539,7 @@ const shareResults = async () => {
             }
         }
 
-        try {
-            await navigator.clipboard.writeText(resultText.value);
-            resultShareMessage.value = 'Resultado copiado.';
-        } catch {
-            showResultText.value = true;
-            resultShareMessage.value = 'Puedes copiar el resultado manualmente.';
-            await nextTick();
-            resultTextArea.value?.focus();
-        }
+        await copyResult(resultText.value, 'Resultado');
     } finally {
         sharingResults.value = false;
     }
@@ -2091,30 +2109,42 @@ const modeLabel = (
                 </div>
 
                 <div v-if="results.length" class="mb-5">
-                    <button
-                        type="button"
-                        class="premium-primary inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold disabled:opacity-60 sm:w-auto"
-                        :disabled="sharingResults || loadingResultCover"
-                        @click="shareResults"
-                    >
-                        <Share2
-                            class="size-4 shrink-0"
-                            :stroke-width="2.2"
-                            aria-hidden="true"
-                        />
-                        <span>{{ loadingResultCover ? 'Preparando imagen…' : sharingResults ? 'Compartiendo…' : 'Compartir resultado' }}</span>
-                    </button>
+                    <div class="grid gap-2 sm:flex sm:flex-wrap">
+                        <button
+                            type="button"
+                            class="premium-primary inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold disabled:opacity-60 sm:w-auto"
+                            :disabled="sharingResults || loadingResultCover"
+                            @click="shareResults"
+                        >
+                            <Share2
+                                class="size-4 shrink-0"
+                                :stroke-width="2.2"
+                                aria-hidden="true"
+                            />
+                            <span>{{ loadingResultCover ? 'Preparando imagen…' : sharingResults ? 'Compartiendo…' : 'Compartir resultado' }}</span>
+                        </button>
+                        <button
+                            v-if="resultLink"
+                            type="button"
+                            class="premium-outline inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold disabled:opacity-60"
+                            :disabled="sharingResults"
+                            @click="copyResultLink"
+                        >
+                            <Copy class="size-4 shrink-0" aria-hidden="true" />
+                            Copiar enlace de resultados
+                        </button>
+                    </div>
                     <p class="mt-2 text-xs text-zinc-500 dark:text-zinc-400">
-                        El mensaje también recordará dónde encontrar los tutoriales.
+                        El mensaje incluye la clasificación y un enlace a los tutoriales.
                     </p>
                     <p role="status" class="text-sm text-zinc-600 dark:text-zinc-300">
                         {{ resultShareMessage }}
                     </p>
                     <textarea
-                        v-if="showResultText"
+                        v-if="manualResultText !== null"
                         ref="resultTextArea"
-                        :value="resultText"
-                        aria-label="Resultado para copiar"
+                        :value="manualResultText"
+                        aria-label="Texto para copiar"
                         class="mt-2 w-full rounded-xl border border-zinc-300 p-3 text-sm dark:border-zinc-700"
                         rows="5"
                         readonly

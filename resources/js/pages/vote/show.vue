@@ -868,7 +868,7 @@ const myChoiceLabel = (candidateId: number): string | null => {
                                 Juego {{ poll.session_position }} de 2
                             </span>
 
-                            <span class="text-xs font-medium text-zinc-100 sm:text-sm">
+                            <span v-if="poll.status !== 'closed'" class="text-xs font-medium text-zinc-100 sm:text-sm">
                                 Cada juego se vota por separado
                             </span>
                         </div>
