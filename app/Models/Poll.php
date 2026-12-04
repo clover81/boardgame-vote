@@ -155,6 +155,7 @@ class Poll extends Model
         );
     }
 
+    /** @return HasMany<PollParticipant, $this> */
     public function participants(): HasMany
     {
         return $this->hasMany(
