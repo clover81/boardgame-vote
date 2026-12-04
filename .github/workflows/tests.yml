@@ -48,13 +48,40 @@ jobs:
       # Deuda técnica existente: se comprueba sin bloquear
       # las pruebas funcionales hasta corregirla.
       - name: Frontend quality (legacy)
+        id: frontend-quality
         continue-on-error: true
         run: npm run check
 
       - name: PHP formatting (legacy)
+        id: php-formatting
         continue-on-error: true
         run: composer lint:check
 
       - name: PHP static analysis (legacy)
+        id: php-analysis
         continue-on-error: true
         run: composer types:check
+
+      - name: Resumen de las comprobaciones de calidad
+        if: ${{ !cancelled() }}
+        env:
+          FRONTEND_QUALITY: ${{ steps.frontend-quality.outcome }}
+          PHP_FORMATTING: ${{ steps.php-formatting.outcome }}
+          PHP_ANALYSIS: ${{ steps.php-analysis.outcome }}
+        run: |
+          label() {
+            case "$1" in
+              success) printf 'Correcto' ;;
+              failure) printf 'Requiere revisión' ;;
+              cancelled) printf 'Cancelado' ;;
+              *) printf 'Sin ejecutar' ;;
+            esac
+          }
+
+          {
+            printf '### Comprobaciones informativas de calidad\n\n'
+            printf '| Comprobación | Resultado |\n| --- | --- |\n'
+            printf '| Calidad del frontend | %s |\n' "$(label "$FRONTEND_QUALITY")"
+            printf '| Formato PHP | %s |\n' "$(label "$PHP_FORMATTING")"
+            printf '| Análisis estático PHP | %s |\n' "$(label "$PHP_ANALYSIS")"
+          } >> "$GITHUB_STEP_SUMMARY"
