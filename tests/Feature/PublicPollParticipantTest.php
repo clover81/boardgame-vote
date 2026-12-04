@@ -3,6 +3,7 @@
 use App\Models\Game;
 use App\Models\Poll;
 use App\Models\User;
+use Illuminate\Support\Facades\URL;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
@@ -53,6 +54,42 @@ test('the short voting link opens the same personal ballot', function () {
         ->assertHeader('Referrer-Policy', 'no-referrer')
         ->assertHeader('X-Robots-Tag', 'noindex, nofollow');
     $this->get(route('vote.participant.short', str_repeat('b', 40)))->assertNotFound();
+});
+
+test('el resultado compartido abre la clasificación y los tutoriales sin datos personales', function () {
+    $this->poll->update(['status' => 'closed']);
+    $this->candidate->game->update(['youtube_url' => 'https://www.youtube.com/watch?v=example']);
+    $url = URL::signedRoute('vote.results.show', ['token' => $this->poll->token], absolute: false);
+
+    $this->get($url)->assertOk()
+        ->assertHeader('Referrer-Policy', 'no-referrer')
+        ->assertHeader('X-Robots-Tag', 'noindex, nofollow')
+        ->assertSee('property="og:image" content="'.asset('images/catalog-shelf-comic.webp').'"', false)
+        ->assertDontSee($this->participant->vote_token)
+        ->assertDontSee($this->participant->display_name)
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('vote/show')
+            ->where('poll.status', 'closed')
+            ->where('poll.participants', [])
+            ->where('poll.candidates.0.note', null)
+            ->where('poll.candidates.0.game.youtube_url', 'https://www.youtube.com/watch?v=example')
+            ->where('currentParticipantId', null)
+            ->where('voteToken', null)
+            ->where('results.0.game.name', 'Sky Team'));
+
+    $other = User::factory()->create();
+    $this->actingAs($other)->get(route('polls.show', $this->poll))->assertForbidden();
+    $this->actingAs(User::query()->findOrFail($this->poll->created_by))->get(route('polls.show', $this->poll))
+        ->assertInertia(fn (Assert $page) => $page->where('sharedResultsUrl', $url));
+
+    $this->get(route('vote.results.show', ['token' => $this->poll->token]))->assertForbidden();
+    $this->get($url.'0')->assertForbidden();
+    $this->post($url)->assertMethodNotAllowed();
+
+    $this->poll->update(['status' => 'open']);
+    $this->get($url)->assertNotFound();
+    $this->get(route('polls.show', $this->poll))
+        ->assertInertia(fn (Assert $page) => $page->where('sharedResultsUrl', null));
 });
 
 test('a draft vote link shows a waiting message in its link preview', function () {

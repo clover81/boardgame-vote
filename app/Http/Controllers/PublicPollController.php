@@ -71,7 +71,18 @@ class PublicPollController extends Controller
         ]);
     }
 
-    private function renderPoll(Poll $poll, PollParticipant $participant): Response
+    public function showSharedResults(string $token): Response
+    {
+        $poll = Poll::query()->where('token', $token)->where('status', 'closed')->firstOrFail();
+        $poll->setRelation('participants', collect());
+
+        return $this->renderPoll($poll)->with([
+            'currentParticipantId' => null,
+            'voteToken' => null,
+        ]);
+    }
+
+    private function renderPoll(Poll $poll, ?PollParticipant $participant = null): Response
     {
         /*
         |--------------------------------------------------------------------------
@@ -88,24 +99,28 @@ class PublicPollController extends Controller
             'candidates.expansion',
         ]);
 
-        $history = Play::query()
-            ->where('plays.created_by', $poll->created_by)
-            ->whereIn('plays.game_id', $poll->candidates->pluck('game_id')->unique());
+        $historyByGame = collect();
+        $historyByPlayer = collect();
+        if ($participant !== null) {
+            $history = Play::query()
+                ->where('plays.created_by', $poll->created_by)
+                ->whereIn('plays.game_id', $poll->candidates->pluck('game_id')->unique());
 
-        $historyByGame = (clone $history)
-            ->selectRaw('plays.game_id, COUNT(*) AS total_plays, MAX(plays.played_at) AS played_at')
-            ->groupBy('plays.game_id')
-            ->get()
-            ->keyBy('game_id');
+            $historyByGame = (clone $history)
+                ->selectRaw('plays.game_id, COUNT(*) AS total_plays, MAX(plays.played_at) AS played_at')
+                ->groupBy('plays.game_id')
+                ->get()
+                ->keyBy('game_id');
 
-        $historyByPlayer = $history
-            ->join('play_player', 'play_player.play_id', '=', 'plays.id')
-            ->whereIn('play_player.player_id', $poll->participants->pluck('player_id')->filter()->unique())
-            ->selectRaw('plays.game_id, play_player.player_id, COUNT(DISTINCT plays.id) AS play_count')
-            ->groupBy('plays.game_id', 'play_player.player_id')
-            ->get()
-            ->groupBy('game_id')
-            ->map(fn ($counts) => $counts->keyBy('player_id'));
+            $historyByPlayer = $history
+                ->join('play_player', 'play_player.play_id', '=', 'plays.id')
+                ->whereIn('play_player.player_id', $poll->participants->pluck('player_id')->filter()->unique())
+                ->selectRaw('plays.game_id, play_player.player_id, COUNT(DISTINCT plays.id) AS play_count')
+                ->groupBy('plays.game_id', 'play_player.player_id')
+                ->get()
+                ->groupBy('game_id')
+                ->map(fn ($counts) => $counts->keyBy('player_id'));
+        }
 
         $voteCounts = $poll->status === 'closed' ? PollDecision::voteCounts($poll->candidates->modelKeys()) : collect();
 
@@ -226,7 +241,8 @@ class PublicPollController extends Controller
                             ) use (
                                 $poll,
                                 $historyByGame,
-                                $historyByPlayer
+                                $historyByPlayer,
+                                $participant
                             ) {
                                 $gameHistory = $historyByGame->get($candidate->game_id);
                                 $playerCounts = $historyByPlayer->get($candidate->game_id);
@@ -299,9 +315,7 @@ class PublicPollController extends Controller
                                     $candidate
                                         ->id,
 
-                                    'note' =>
-                                    $candidate
-                                        ->note,
+                                    'note' => $participant !== null ? $candidate->note : null,
 
                                     /*
                                          * Aquí está la nueva
@@ -423,7 +437,7 @@ class PublicPollController extends Controller
                 'results' =>
                 $results,
 
-                'linkedSession' => $this->linkedSession($poll, $participant, $meetupPosition),
+                'linkedSession' => $participant !== null ? $this->linkedSession($poll, $participant, $meetupPosition) : null,
             ]
         );
     }

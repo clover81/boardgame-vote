@@ -110,6 +110,10 @@ Route::get(
     ->middleware(\App\Http\Middleware\ProtectPublicVote::class)
     ->name('vote.participant.show');
 
+Route::get('/resultados/{token}', [PublicPollController::class, 'showSharedResults'])
+    ->middleware([\App\Http\Middleware\ProtectPublicVote::class, 'signed:relative'])
+    ->name('vote.results.show');
+
 Route::get('/vote/{token}', fn () => abort(404))
     ->name('vote.participant.incomplete');
 

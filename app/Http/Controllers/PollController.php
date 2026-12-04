@@ -17,6 +17,7 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -1390,6 +1391,9 @@ class PollController extends Controller
                     && $poll->meetup_id !== null && $poll->participants->count() > 1,
                 'canChangeVotingMode' => $canAddCandidates,
                 'availableGames' => $availableGames,
+                'sharedResultsUrl' => $poll->status === 'closed'
+                    ? URL::signedRoute('vote.results.show', ['token' => $poll->token], absolute: false)
+                    : null,
                 'poll' => [
                     'id' =>
                     $poll->id,

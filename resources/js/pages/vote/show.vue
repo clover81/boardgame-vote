@@ -173,8 +173,8 @@ const props = defineProps<{
     poll: Poll;
     results: Result[];
     linkedSession: LinkedSession | null;
-    currentParticipantId: number;
-    voteToken: string;
+    currentParticipantId: number | null;
+    voteToken: string | null;
 }>();
 
 // La votación pública usa siempre fondo claro, aunque la aplicación esté en modo oscuro.
@@ -201,7 +201,7 @@ const resultExpansion = (candidateId: number): Expansion | null => {
 */
 
 const selectedParticipantId =
-    ref<number>(props.currentParticipantId);
+    ref(props.currentParticipantId);
 
 const selectedParticipant =
     computed(() =>
@@ -606,7 +606,7 @@ const refreshVoteStatus = () => {
 };
 
 const submit = () => {
-    if (form.processing || !canSubmit.value) {
+    if (!props.voteToken || form.processing || !canSubmit.value) {
         return;
     }
 
@@ -957,7 +957,7 @@ const myChoiceLabel = (candidateId: number): string | null => {
                     Resultado de la votación
                 </h2>
                 <VoteCelebration
-                    v-if="featuredWinnerName"
+                    v-if="featuredWinnerName && currentParticipantId !== null"
                     :key="poll.id + ':' + currentParticipantId"
                     :poll-id="poll.id"
                     :participant-id="currentParticipantId"

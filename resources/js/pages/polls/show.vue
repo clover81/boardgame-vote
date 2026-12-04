@@ -229,6 +229,7 @@ const props = defineProps<{
     canRemoveCandidates: boolean;
     canRemoveParticipants: boolean;
     canChangeVotingMode: boolean;
+    sharedResultsUrl: string | null;
 }>();
 
 const formatPlayedDate = (date: string): string => {
@@ -448,12 +449,14 @@ const resultText = computed(() => {
         lines.push(`${result.rank}.º\u00A0·\u00A0${score(result.points, true)} — ${result.game.name}`);
     }
 
-    // Cada jugador consulta los tutoriales desde su propio enlace.
-    lines.push(
-        '',
-        '🎬 Tutoriales en vuestro enlace personal de votación.',
-        '¡Échales un vistazo antes de la partida!',
-    );
+    if (props.sharedResultsUrl && typeof window !== 'undefined') {
+        lines.push(
+            '',
+            '🎬 Resultados y tutoriales en este enlace:',
+            new URL(props.sharedResultsUrl, window.location.origin).href,
+            '¡Échales un vistazo antes de la partida!',
+        );
+    }
 
     return lines.join('\n');
 });
