@@ -1,25 +1,20 @@
 <?php
 
-use Laravel\Fortify\Features;
-
-beforeEach(function () {
-    $this->skipUnlessFortifyHas(Features::registration());
+test('el formulario de registro público no está disponible', function () {
+    $this->get('/register')->assertNotFound();
 });
 
-test('registration screen can be rendered', function () {
-    $response = $this->get(route('register'));
+test('una solicitud de registro público no puede crear una cuenta', function () {
+    $payload = [
+        'name' => 'Alejandro',
+        'email' => 'registro@example.test',
+        'password' => 'Password-12345!',
+        'password_confirmation' => 'Password-12345!',
+        'ui_palette' => 'original',
+    ];
 
-    $response->assertOk();
-});
+    $this->post('/register', $payload)->assertNotFound();
 
-test('new users can register', function () {
-    $response = $this->post(route('register.store'), [
-        'name' => 'Test User',
-        'email' => 'test@example.com',
-        'password' => 'password',
-        'password_confirmation' => 'password',
-    ]);
-
-    $this->assertAuthenticated();
-    $response->assertRedirect('/games');
+    $this->assertGuest();
+    $this->assertDatabaseMissing('users', ['email' => $payload['email']]);
 });
