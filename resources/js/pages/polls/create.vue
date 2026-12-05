@@ -15,7 +15,7 @@ import {
 import PlayingCardsFanIcon from '@/components/icons/PlayingCardsFanIcon.vue';
 
 import { computed, nextTick, onUnmounted, ref, watch } from 'vue';
-import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import AppLayout from '@/layouts/AppLayout.vue';
 import AlertError from '@/components/AlertError.vue';
 import InputError from '@/components/InputError.vue';
@@ -140,9 +140,12 @@ const initialCandidate = computed(() =>
 const gameSuggestions = computed(
     () => props.meetupSource?.game_suggestions ?? {},
 );
+const proposedGames = computed(() =>
+    props.games.filter((game) => gameSuggestions.value[game.id]?.length),
+);
 const reviewingSuggestions = computed(
     () =>
-        Object.keys(gameSuggestions.value).length > 0 &&
+        proposedGames.value.length > 0 &&
         new URLSearchParams(page.url.split('?')[1]?.split('#')[0]).get(
             'propuestas',
         ) === '1',
@@ -159,13 +162,19 @@ const defaultCollectionIds = computed(() => {
               .map((collection) => collection.id);
 
     const gamesToInclude = reviewingSuggestions.value
-        ? props.games.filter((game) => gameSuggestions.value[game.id]?.length)
+        ? [...proposedGames.value]
         : [];
     if (!props.parentPoll && initialCandidate.value) {
         gamesToInclude.unshift(initialCandidate.value);
     }
 
-    for (const game of gamesToInclude) {
+    return collectionIdsIncludingGames(ids, gamesToInclude);
+});
+
+const collectionIdsIncludingGames = (currentIds: number[], games: Game[]) => {
+    const ids = [...currentIds];
+
+    for (const game of games) {
         if (game.collection_ids.some((id) => ids.includes(id))) continue;
 
         const collection = props.collections.find((item) =>
@@ -175,7 +184,7 @@ const defaultCollectionIds = computed(() => {
     }
 
     return ids;
-});
+};
 
 const defaultPlayerIds = computed(() => {
     const ids =
@@ -768,6 +777,44 @@ const sortedOtherGames = computed(() => sortGames(otherGames.value));
 */
 
 const gameSearch = ref('');
+const gameSearchInput = ref<HTMLInputElement | null>(null);
+const refreshingProposals = ref(false);
+const proposalsRefreshMessage = ref('');
+const proposalCollectionIds = computed(() =>
+    collectionIdsIncludingGames(form.collection_ids, proposedGames.value),
+);
+
+const refreshProposals = () => {
+    if (refreshingProposals.value || form.processing) return;
+
+    refreshingProposals.value = true;
+    proposalsRefreshMessage.value = '';
+    router.reload({
+        only: ['meetupSource', 'collections', 'games'],
+        onSuccess: () => {
+            if (!proposedGames.value.length) suggestedOnly.value = false;
+
+            proposalsRefreshMessage.value = proposedGames.value.length
+                ? 'Propuestas actualizadas.'
+                : 'No hay juegos propuestos para este turno.';
+        },
+        onNetworkError: () => {
+            proposalsRefreshMessage.value =
+                'No se han podido actualizar las propuestas. Vuelve a intentarlo.';
+            return false;
+        },
+        onFinish: () => {
+            refreshingProposals.value = false;
+        },
+    });
+};
+
+const includeProposalCollections = async () => {
+    form.collection_ids = proposalCollectionIds.value;
+    suggestedOnly.value = true;
+    await nextTick();
+    gameSearchInput.value?.focus();
+};
 
 const searchTerms = computed(() => gameSearchTerms(gameSearch.value));
 /*
@@ -1024,7 +1071,7 @@ const handleSaveConnectionError = () => {
 };
 
 const submit = () => {
-    if (form.processing || !canCreatePoll.value) {
+    if (form.processing || refreshingProposals.value || !canCreatePoll.value) {
         return;
     }
 
@@ -1732,6 +1779,7 @@ const submit = () => {
                         <div class="relative mt-2">
                             <input
                                 id="game-search"
+                                ref="gameSearchInput"
                                 v-model="gameSearch"
                                 @keydown.enter="preventSearchSubmit"
                                 type="search"
@@ -1740,17 +1788,54 @@ const submit = () => {
                             />
                         </div>
 
-                        <label
-                            v-if="Object.keys(gameSuggestions).length"
-                            class="mt-2 inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm font-bold"
+                        <div
+                            v-if="meetupSource"
+                            class="mt-2 flex flex-wrap items-center gap-x-4"
                         >
-                            <input
-                                v-model="suggestedOnly"
-                                type="checkbox"
-                                class="size-4 accent-[#5200FF]"
-                            />
-                            Solo juegos sugeridos
-                        </label>
+                            <label
+                                v-if="proposedGames.length"
+                                class="inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm font-bold"
+                            >
+                                <input
+                                    v-model="suggestedOnly"
+                                    type="checkbox"
+                                    class="size-4 accent-[#5200FF]"
+                                />
+                                Solo juegos sugeridos
+                            </label>
+                            <button
+                                type="button"
+                                :disabled="
+                                    refreshingProposals || form.processing
+                                "
+                                class="premium-outline min-h-11 rounded-xl px-3 text-sm font-bold disabled:opacity-50"
+                                @click="refreshProposals"
+                            >
+                                {{
+                                    refreshingProposals
+                                        ? 'Actualizando…'
+                                        : 'Actualizar propuestas'
+                                }}
+                            </button>
+                        </div>
+                        <p
+                            v-if="proposalsRefreshMessage"
+                            role="status"
+                            class="premium-metadata mt-2 text-sm"
+                        >
+                            {{ proposalsRefreshMessage }}
+                        </p>
+                        <button
+                            v-if="
+                                proposalCollectionIds.length >
+                                form.collection_ids.length
+                            "
+                            type="button"
+                            class="premium-outline mt-2 min-h-11 rounded-xl px-3 text-sm font-bold"
+                            @click="includeProposalCollections"
+                        >
+                            Incluir colecciones de los juegos sugeridos
+                        </button>
 
                         <p
                             v-if="hasActiveGameFilters"
@@ -3011,7 +3096,9 @@ const submit = () => {
 
                 <button
                     type="submit"
-                    :disabled="form.processing || !canCreatePoll"
+                    :disabled="
+                        form.processing || refreshingProposals || !canCreatePoll
+                    "
                     class="premium-primary min-h-12 w-full rounded-2xl px-6 py-4 text-lg font-black disabled:cursor-not-allowed disabled:opacity-40"
                 >
                     {{
