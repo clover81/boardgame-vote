@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { router, useForm } from '@inertiajs/vue3';
-import { Dices, ExternalLink } from '@lucide/vue';
+import { Dices, ExternalLink, RefreshCw } from '@lucide/vue';
 import InputError from '@/components/InputError.vue';
 import {
     gameSearchTerms,
@@ -58,6 +58,7 @@ const games = ref<Game[] | null>(null);
 const expanded = ref(false);
 const loading = ref(false);
 const loadError = ref('');
+const catalogMessage = ref('');
 const saveMessage = ref('');
 const drafts = ref<Record<number, number[]>>({});
 const form = useForm({ game_ids: [] as number[] });
@@ -140,17 +141,30 @@ watch(
 );
 
 const loadGames = () => {
-    if (loading.value) return;
+    if (loading.value || form.processing) return;
+
+    const updating = games.value !== null;
     loading.value = true;
     loadError.value = '';
+    catalogMessage.value = '';
     router.reload({
         only: ['suggestionGames'],
         onSuccess: (page) => {
+            const previousCount = selected.value.length;
             games.value = page.props.suggestionGames as Game[];
+
+            if (updating) {
+                catalogMessage.value =
+                    selected.value.length < previousCount
+                        ? 'Algunos juegos de tu selección ya no están disponibles.'
+                        : 'Catálogo actualizado.';
+            }
         },
         onNetworkError: () => {
-            loadError.value =
-                'No se ha podido cargar el catálogo. Vuelve a intentarlo.';
+            loadError.value = updating
+                ? 'No se ha podido actualizar el catálogo. Vuelve a intentarlo.'
+                : 'No se ha podido cargar el catálogo. Vuelve a intentarlo.';
+            return false;
         },
         onFinish: () => {
             loading.value = false;
@@ -219,6 +233,7 @@ const save = () => {
     if (
         !current.save_url ||
         form.processing ||
+        loading.value ||
         props.refreshing ||
         !hasChanges.value
     )
@@ -266,17 +281,31 @@ const control =
             Puedes cambiar tus propuestas hasta que se cierren las
             confirmaciones o empiece la votación de ese turno.
         </p>
-        <button
-            type="button"
-            class="mt-2 min-h-11 rounded-lg px-2 text-sm font-bold text-[#5200FF] hover:underline"
-            :aria-expanded="expanded"
-            aria-controls="meetup-suggestions-picker"
-            @click="toggleCatalog"
-        >
-            {{
-                expanded ? 'Ocultar catálogo' : 'Ver catálogo y mis propuestas'
-            }}
-        </button>
+        <div class="mt-2 flex flex-wrap items-center gap-x-2">
+            <button
+                type="button"
+                class="min-h-11 rounded-lg px-2 text-sm font-bold text-[#5200FF] hover:underline"
+                :aria-expanded="expanded"
+                aria-controls="meetup-suggestions-picker"
+                @click="toggleCatalog"
+            >
+                {{
+                    expanded
+                        ? 'Ocultar catálogo'
+                        : 'Ver catálogo y mis propuestas'
+                }}
+            </button>
+            <button
+                v-if="expanded && games !== null && slot.save_url"
+                type="button"
+                class="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-bold text-[#5200FF] hover:underline disabled:opacity-60"
+                :disabled="loading || form.processing"
+                @click="loadGames"
+            >
+                <RefreshCw class="size-4 shrink-0" aria-hidden="true" />
+                {{ loading ? 'Actualizando catálogo…' : 'Actualizar catálogo' }}
+            </button>
+        </div>
 
         <div v-if="expanded" id="meetup-suggestions-picker" class="mt-2">
             <div class="flex flex-wrap gap-2" aria-label="Turnos" role="group">
@@ -316,12 +345,17 @@ const control =
                 </p>
                 <slot name="refresh" />
             </div>
-            <p v-if="loading" class="mt-3 text-sm text-zinc-600" role="status">
+            <p
+                v-if="loading && games === null"
+                class="mt-3 text-sm text-zinc-600"
+                role="status"
+            >
                 Cargando juegos…
             </p>
-            <div v-else-if="loadError" class="mt-3 text-sm">
+            <div v-if="loadError" class="mt-3 text-sm">
                 <p role="alert" class="text-red-700">{{ loadError }}</p>
                 <button
+                    v-if="games === null"
                     type="button"
                     class="min-h-11 font-bold text-[#5200FF]"
                     @click="loadGames"
@@ -329,7 +363,14 @@ const control =
                     Reintentar
                 </button>
             </div>
-            <template v-else-if="games">
+            <p
+                v-if="catalogMessage"
+                class="mt-3 text-sm text-zinc-600"
+                role="status"
+            >
+                {{ catalogMessage }}
+            </p>
+            <template v-if="games">
                 <p v-if="!slot.save_url" class="mt-3 text-sm text-zinc-600">
                     Las propuestas de este turno están cerradas.
                 </p>
@@ -647,7 +688,12 @@ const control =
                     </template>
                     <button
                         type="button"
-                        :disabled="form.processing || refreshing || !hasChanges"
+                        :disabled="
+                            form.processing ||
+                            loading ||
+                            refreshing ||
+                            !hasChanges
+                        "
                         class="vote-premium-primary mt-3 min-h-11 w-full rounded-xl bg-[#5200FF] px-4 py-2 text-sm font-bold text-white disabled:opacity-60"
                         @click="save"
                     >
