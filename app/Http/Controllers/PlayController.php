@@ -437,6 +437,11 @@ class PlayController extends Controller
     |--------------------------------------------------------------------------
     */
 
+    /**
+     * @param  array<int, int|string>  $playerIds
+     * @param  array<int, int|string>  $winnerIds
+     * @return array<int, array{is_winner: bool}>
+     */
     private function playerWinnerSync(
         array $playerIds,
         array $winnerIds
@@ -454,6 +459,7 @@ class PlayController extends Controller
         return $result;
     }
 
+    /** @return array{back?: string} */
     private function pollReturnQuery(Request $request): array
     {
         return PollReturn::query($request->query('back'));
@@ -564,7 +570,7 @@ class PlayController extends Controller
             }
         }
 
-        $gameIds = collect($validated['game_ids'])
+        $gameIds = collect((array) $validated['game_ids'])
             ->map(fn ($id) => (int) $id)
             ->unique()
             ->values();
@@ -602,7 +608,7 @@ class PlayController extends Controller
          */
         $playerIds =
             collect(
-                $validated['player_ids']
+                (array) $validated['player_ids']
             )
                 ->map(
                     fn ($id) =>
@@ -838,6 +844,7 @@ class PlayController extends Controller
     |--------------------------------------------------------------------------
     */
 
+    /** @phpstan-impure */
     private function manualSubmissionExists(int $userId, string $key): bool
     {
         return Play::query()
@@ -854,6 +861,7 @@ class PlayController extends Controller
             ->with('success', 'Esta partida ya estaba registrada. No se ha duplicado.');
     }
 
+    /** @return array{url: string, back: string|null, from?: string}|null */
     private function editPollReturn(Request $request, Play $play): ?array
     {
         $origin = $request->query('from');
@@ -1131,7 +1139,7 @@ class PlayController extends Controller
         }
 
         $game = $this->editableGames($play, $userId)
-            ->findOrFail($validated['game_id']);
+            ->findOrFail((int) $validated['game_id']);
 
         $expansionId = $validated['expansion_id'] ?? null;
 

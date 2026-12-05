@@ -155,7 +155,7 @@ class GroupHistoryController extends Controller
                     ? $play->expansion->only(['id', 'name'])
                     : null,
                 'players' => $play->players
-                    ->map(fn (Player $participant) => [
+                    ->map(fn ($participant) => [
                         'id' => $participant->id,
                         'name' => $participant->name,
                         'color' => $participant->color,
@@ -168,7 +168,7 @@ class GroupHistoryController extends Controller
             ]);
 
         return Inertia::render('group/index', [
-            'playerName' => $player?->name ?? 'Organizador',
+            'playerName' => $player === null ? 'Organizador' : $player->name,
             'groupView' => $context['view'],
             'plays' => $plays,
             'filters' => [

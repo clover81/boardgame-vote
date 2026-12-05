@@ -6,6 +6,21 @@ use App\Models\Play;
 use App\Models\Player;
 use App\Models\User;
 
+/**
+ * @phpstan-import-type RankingRow from GroupPlayerStatisticsService
+ * @phpstan-import-type Companion from GroupPlayerStatisticsService
+ *
+ * @phpstan-type GroupStatistics array{
+ *     player_name: string, player_color: string|null, total_plays: int, unique_games: int,
+ *     personal_plays: int, personal_wins: int,
+ *     top_games: array<int, array{id: int, name: string, image_url: string|null, times_played: int, catalog_url: string|null}>,
+ *     recent_plays: array<int, array{
+ *         id: int, played_at: string, game_id: int, game_name: string, image_url: string|null,
+ *         is_winner: bool, catalog_url: string|null
+ *     }>,
+ *     ranking: array<int, RankingRow>, companions: array<int, Companion>
+ * }
+ */
 class GroupStatisticsService
 {
     public function authorizedPlayer(User $user): ?Player
@@ -45,6 +60,7 @@ class GroupStatisticsService
         return $player;
     }
 
+    /** @return GroupStatistics|null */
     public function forUser(User $user): ?array
     {
         $player = $this->authorizedPlayer($user);
@@ -56,6 +72,7 @@ class GroupStatisticsService
         return $this->forGroup((int) $player->created_by, $player);
     }
 
+    /** @return GroupStatistics */
     public function forGroup(int $ownerId, ?Player $player = null): array
     {
         abort_if($player !== null && $player->created_by !== $ownerId, 403);
@@ -89,7 +106,7 @@ class GroupStatisticsService
                 'id' => $play->game->id,
                 'name' => $play->game->name,
                 'image_url' => $play->game->image_url,
-                'times_played' => (int) $play->times_played,
+                'times_played' => (int) $play->getAttribute('times_played'),
             ])
             ->values()
             ->all();
@@ -112,7 +129,7 @@ class GroupStatisticsService
                 'game_name' => $play->game->name,
                 'image_url' => $play->game->image_url,
                 'is_winner' => $player !== null && $play->team_result === null
-                    && (bool) $play->players->first()?->pivot?->is_winner,
+                    && (bool) $play->players->first()?->pivot->is_winner,
             ])
             ->values()
             ->all();
@@ -130,7 +147,7 @@ class GroupStatisticsService
         ], $recent);
 
         return [
-            'player_name' => $player?->name ?? 'Organizador',
+            'player_name' => $player === null ? 'Organizador' : $player->name,
             'player_color' => $player?->color,
             'total_plays' => (clone $groupPlays)->count(),
             'unique_games' => (clone $groupPlays)

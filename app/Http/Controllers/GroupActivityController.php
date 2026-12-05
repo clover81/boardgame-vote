@@ -22,7 +22,7 @@ class GroupActivityController extends Controller
         // Unlike the read-only preview, this action requires the actual
         // authenticated account to hold the verified player grant.
         $player = $access->authorizedPlayer($request->user());
-        abort_unless($player, 403);
+        abort_unless($player !== null, 403);
 
         $session = Meetup::query()
             ->whereKey($meetup)
@@ -46,7 +46,7 @@ class GroupActivityController extends Controller
         $player = $context['player'];
 
         return Inertia::render('group/activity', [
-            'playerName' => $player?->name ?? 'Organizador',
+            'playerName' => $player === null ? 'Organizador' : $player->name,
             'groupView' => $context['view'],
             ...$activity->forGroup($context['owner_id'], $player),
         ]);

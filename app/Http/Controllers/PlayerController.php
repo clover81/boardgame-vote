@@ -65,9 +65,9 @@ class PlayerController extends Controller
                 'id' => $summary->game->id,
                 'name' => $summary->game->name,
                 'image_url' => $summary->game->image_url,
-                'can_view' => (bool) $summary->game->can_view,
-                'plays_count' => (int) $summary->plays_count,
-                'last_played_at' => $summary->last_played_at->format('Y-m-d'),
+                'can_view' => (bool) $summary->game->getAttribute('can_view'),
+                'plays_count' => (int) $summary->getAttribute('plays_count'),
+                'last_played_at' => $summary->getAttribute('last_played_at')->format('Y-m-d'),
             ])
             ->sort(fn (array $a, array $b) =>
                 ($b['plays_count'] <=> $a['plays_count']) ?: strcmp($a['name'], $b['name']))
@@ -112,7 +112,7 @@ class PlayerController extends Controller
                         'id' => $play->game->id,
                         'name' => $play->game->name,
                         'image_url' => $play->game->image_url,
-                        'can_view' => (bool) $play->game->can_view,
+                        'can_view' => (bool) $play->game->getAttribute('can_view'),
                     ],
                     'expansion' => $play->expansion
                         ? [

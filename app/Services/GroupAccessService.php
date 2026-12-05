@@ -6,6 +6,18 @@ use App\Models\Player;
 use App\Models\User;
 use Illuminate\Http\Request;
 
+/**
+ * @phpstan-type GroupContext array{
+ *     owner_id: int,
+ *     player: Player|null,
+ *     view: array{
+ *         is_owner: bool,
+ *         preview_player_id: int|null,
+ *         player_name: string|null,
+ *         players: array<int, array{id: int, name: string}>
+ *     }
+ * }
+ */
 class GroupAccessService
 {
     public function __construct(private GroupStatisticsService $statistics) {}
@@ -19,6 +31,8 @@ class GroupAccessService
     /**
      * Resolve the group from server-side ownership or the existing grant.
      * Preview never changes the authenticated account or the grant.
+     *
+     * @return GroupContext
      */
     public function resolve(Request $request): array
     {
@@ -49,11 +63,14 @@ class GroupAccessService
         $context['view']['players'] = $ownPlayers
             ->where('is_active', true)
             ->orderBy('name')->orderBy('id')
-            ->get(['id', 'name'])->toArray();
+            ->get(['id', 'name'])
+            ->map(fn (Player $player) => ['id' => $player->id, 'name' => $player->name])
+            ->all();
 
         return $context;
     }
 
+    /** @return GroupContext */
     private function context(int $ownerId, ?Player $player, bool $isOwner): array
     {
         return [

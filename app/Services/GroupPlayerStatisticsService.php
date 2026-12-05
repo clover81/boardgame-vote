@@ -5,13 +5,23 @@ namespace App\Services;
 use App\Models\Player;
 use Illuminate\Support\Facades\DB;
 
+/**
+ * @phpstan-type RankingRow array{
+ *     id: int, name: string, color: string|null, is_me: bool, total_plays: int, wins: int,
+ *     known_results: int, win_rate: int|null, team_wins: int, known_team_results: int
+ * }
+ * @phpstan-type Companion array{id: int, name: string, color: string|null, plays_together: int}
+ * @phpstan-type PlayerSummary array{ranking: array<int, RankingRow>, companions: array<int, Companion>}
+ */
 class GroupPlayerStatisticsService
 {
+    /** @return PlayerSummary */
     public function summarize(Player $player): array
     {
         return $this->summarizeForGroup((int) $player->created_by, $player);
     }
 
+    /** @return PlayerSummary */
     public function summarizeForGroup(int $ownerId, ?Player $player = null): array
     {
         abort_if($player !== null && $player->created_by !== $ownerId, 403);
