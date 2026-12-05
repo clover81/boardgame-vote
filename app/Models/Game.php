@@ -117,16 +117,17 @@ class Game extends Model
             return ['min_players' => null, 'max_players' => null, 'ideal_player_counts' => []];
         }
 
+        $idealPlayerCounts = $this->idealPlayerCounts
+            ->pluck('player_count')
+            ->map(fn ($count) => (int) $count)
+            ->filter(fn (int $count) => $count >= $min && $count <= $max)
+            ->sort()
+            ->all();
+
         return [
             'min_players' => $min,
             'max_players' => $max,
-            'ideal_player_counts' => $this->idealPlayerCounts
-                ->pluck('player_count')
-                ->map(fn ($count) => (int) $count)
-                ->filter(fn (int $count) => $count >= $min && $count <= $max)
-                ->sort()
-                ->values()
-                ->all(),
+            'ideal_player_counts' => array_values($idealPlayerCounts),
         ];
     }
 
