@@ -2,10 +2,16 @@
 
 namespace App\Models;
 
+use Carbon\CarbonImmutable;
+use DateTimeInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * @property-read CarbonImmutable $starts_on
+ * @property-write DateTimeInterface|string $starts_on
+ */
 class Meetup extends Model
 {
     public const STATUSES = [
