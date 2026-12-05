@@ -52,9 +52,8 @@ jobs:
         continue-on-error: true
         run: npm run check
 
-      - name: PHP formatting (legacy)
+      - name: PHP formatting
         id: php-formatting
-        continue-on-error: true
         run: composer lint:check
 
       - name: PHP static analysis
