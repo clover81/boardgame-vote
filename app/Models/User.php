@@ -72,6 +72,6 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 
     public function canEditSharedCatalog(): bool
     {
-        return $this->id !== null && $this->id === (int) config('auth.catalog_admin_user_id');
+        return $this->id === (int) config('auth.catalog_admin_user_id');
     }
 }
