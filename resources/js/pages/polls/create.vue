@@ -1,9 +1,7 @@
 <script setup lang="ts">
 import { playerNameColor } from '@/lib/player-colors';
-import {
-    gameSearchTerms,
-    matchesPollGameFilters,
-} from '@/lib/poll-game-filters';
+import { gameSearchTerms } from '@/lib/game-search';
+import { matchesPollGameFilters } from '@/lib/poll-game-filters';
 import MeepleIcon from '@/components/icons/MeepleIcon.vue';
 import {
     BuildingComplexPlus,

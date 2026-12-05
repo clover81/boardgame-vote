@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { today } from '@/lib/local-date';
+import { gameSearchTerms, matchesGameName } from '@/lib/game-search';
 import { playerNameColor } from '@/lib/player-colors';
 import MeepleIcon from '@/components/icons/MeepleIcon.vue';
 import PlayingCardsFanIcon from '@/components/icons/PlayingCardsFanIcon.vue';
@@ -116,26 +117,13 @@ const playStoreUrl = computed(() => {
 |--------------------------------------------------------------------------
 */
 
-// Buscar juegos sin distinguir tildes, mayúsculas ni orden de palabras.
 const gameSearch = ref('');
-
-const normalizeGameText = (value: string): string =>
-    value
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .toLocaleLowerCase('es')
-        .trim();
-
-const gameSearchTerms = computed(() =>
-    normalizeGameText(gameSearch.value).split(/\s+/).filter(Boolean),
-);
+const searchTerms = computed(() => gameSearchTerms(gameSearch.value));
 
 const matchingGamesCount = computed(
     () =>
         props.games.filter((game) =>
-            gameSearchTerms.value.every((term) =>
-                normalizeGameText(game.name).includes(term),
-            ),
+            matchesGameName(game.name, searchTerms.value),
         ).length,
 );
 
@@ -143,9 +131,7 @@ const searchableGames = computed(() =>
     props.games.filter(
         (game) =>
             game.id === Number(form.game_id) ||
-            gameSearchTerms.value.every((term) =>
-                normalizeGameText(game.name).includes(term),
-            ),
+            matchesGameName(game.name, searchTerms.value),
     ),
 );
 

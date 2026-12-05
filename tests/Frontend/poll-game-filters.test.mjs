@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
     gameSearchTerms,
     matchesGameName,
-} from '../../resources/js/lib/poll-game-filters.ts';
+} from '../../resources/js/lib/game-search.ts';
 
 await test('La búsqueda de juegos admite tildes, apóstrofos y signos opcionales', () => {
     assert.equal(

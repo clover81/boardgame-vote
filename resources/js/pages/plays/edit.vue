@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { playerNameColor } from '@/lib/player-colors';
+import { gameSearchTerms, matchesGameName } from '@/lib/game-search';
 import MeepleIcon from '@/components/icons/MeepleIcon.vue';
 import { BuildingComplexPlus } from '@lucide/vue';
 import PlayingCardsFanIcon from '@/components/icons/PlayingCardsFanIcon.vue';
@@ -120,22 +121,12 @@ const toggleGamePicker = async (event: MouseEvent) => {
 const visibleGameLimit = ref(12);
 const failedGameImages = ref<Record<number, boolean>>({});
 
-const normalizeGameSearch = (value: string) =>
-    value
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .toLocaleLowerCase('es')
-        .trim();
-
 const matchingGames = computed(() => {
-    const terms = normalizeGameSearch(gameSearch.value)
-        .split(/\s+/)
-        .filter(Boolean);
+    const terms = gameSearchTerms(gameSearch.value);
+    const matches = props.games.filter((game) =>
+        matchesGameName(game.name, terms),
+    );
 
-    const matches = props.games.filter((game) => {
-        const name = normalizeGameSearch(game.name);
-        return terms.every((term) => name.includes(term));
-    });
     // El juego de la partida permanece visible al abrir el selector.
     return matches.sort(
         (a, b) => Number(b.id === form.game_id) - Number(a.id === form.game_id),
