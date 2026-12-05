@@ -21,11 +21,13 @@ class Vote extends Model
         ];
     }
 
+    /** @return BelongsTo<Poll, $this> */
     public function poll(): BelongsTo
     {
         return $this->belongsTo(Poll::class);
     }
 
+    /** @return BelongsTo<PollParticipant, $this> */
     public function participant(): BelongsTo
     {
         return $this->belongsTo(
@@ -34,6 +36,7 @@ class Vote extends Model
         );
     }
 
+    /** @return BelongsTo<PollCandidate, $this> */
     public function candidate(): BelongsTo
     {
         return $this->belongsTo(

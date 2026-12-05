@@ -3,9 +3,9 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
 
 class PollParticipant extends Model
@@ -20,7 +20,7 @@ class PollParticipant extends Model
     protected static function booted(): void
     {
         static::creating(function (PollParticipant $participant) {
-            if (!empty($participant->vote_token)) {
+            if (! empty($participant->vote_token)) {
                 return;
             }
 
@@ -37,16 +37,19 @@ class PollParticipant extends Model
         });
     }
 
+    /** @return BelongsTo<Poll, $this> */
     public function poll(): BelongsTo
     {
         return $this->belongsTo(Poll::class);
     }
 
+    /** @return BelongsTo<Player, $this> */
     public function player(): BelongsTo
     {
         return $this->belongsTo(Player::class);
     }
 
+    /** @return HasMany<Vote, $this> */
     public function votes(): HasMany
     {
         return $this->hasMany(
@@ -55,6 +58,10 @@ class PollParticipant extends Model
         );
     }
 
+    /**
+     * @param  Builder<PollParticipant>  $query
+     * @return Builder<PollParticipant>
+     */
     public function scopeWithCompletedVote(Builder $query, int $requiredPositions): Builder
     {
         if ($requiredPositions < 1) {
