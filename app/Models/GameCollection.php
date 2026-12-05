@@ -25,8 +25,8 @@ class GameCollection extends Model
     // Cache de la última consulta BGG de esta colección (no de las fichas locales).
     public function bggPreviewCacheKey(): string
     {
-        return 'bgg:collection:preview:' . $this->id . ':'
-            . sha1(trim((string) $this->bgg_username));
+        return 'bgg:collection:preview:'.$this->id.':'
+            .sha1(trim((string) $this->bgg_username));
     }
 
     /*
@@ -35,6 +35,7 @@ class GameCollection extends Model
     |--------------------------------------------------------------------------
     */
 
+    /** @return BelongsTo<User, $this> */
     public function creator(): BelongsTo
     {
         return $this->belongsTo(
@@ -49,6 +50,7 @@ class GameCollection extends Model
     |--------------------------------------------------------------------------
     */
 
+    /** @return BelongsToMany<Game, $this> */
     public function games(): BelongsToMany
     {
         return $this
@@ -59,7 +61,8 @@ class GameCollection extends Model
             ->withTimestamps();
     }
 
-    public function expansions(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
+    /** @return BelongsToMany<Expansion, $this> */
+    public function expansions(): BelongsToMany
     {
         return $this->belongsToMany(
             Expansion::class,
@@ -69,6 +72,7 @@ class GameCollection extends Model
         );
     }
 
+    /** @return BelongsToMany<Poll, $this> */
     public function polls(): BelongsToMany
     {
         return $this
