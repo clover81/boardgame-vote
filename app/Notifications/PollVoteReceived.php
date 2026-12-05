@@ -19,6 +19,7 @@ class PollVoteReceived extends Notification implements ShouldQueue
         public readonly int $total,
     ) {}
 
+    /** @return list<'mail'> */
     public function via(object $notifiable): array
     {
         return ['mail'];

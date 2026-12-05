@@ -10,12 +10,13 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-class MeetupResponseReceived extends Notification implements ShouldQueue, ShouldBeEncrypted
+class MeetupResponseReceived extends Notification implements ShouldBeEncrypted, ShouldQueue
 {
     use Queueable;
 
     public int $tries = 3;
 
+    /** @return list<int> */
     public function backoff(): array
     {
         return [60, 300];
@@ -24,7 +25,7 @@ class MeetupResponseReceived extends Notification implements ShouldQueue, Should
     public static function enabled(): bool
     {
         return (bool) config('mail.meetup_notifications')
-            && !in_array(config('mail.default'), [null, 'log', 'array'], true);
+            && ! in_array(config('mail.default'), [null, 'log', 'array'], true);
     }
 
     // La preferencia puede haber cambiado mientras esperaba en la cola.
@@ -41,6 +42,7 @@ class MeetupResponseReceived extends Notification implements ShouldQueue, Should
                 ->exists();
     }
 
+    /** @param list<array{label: string, answer: string|null}> $activities */
     public function __construct(
         public readonly int $meetupId,
         public readonly string $meetupName,
@@ -53,6 +55,7 @@ class MeetupResponseReceived extends Notification implements ShouldQueue, Should
         public readonly int $total,
     ) {}
 
+    /** @return list<'mail'> */
     public function via(object $notifiable): array
     {
         return ['mail'];
