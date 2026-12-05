@@ -128,24 +128,14 @@ class BggImportController extends Controller
     |--------------------------------------------------------------------------
     */
 
-        $existingGame =
-            Game::query()
-                ->where(
-                    'bgg_id',
-                    $game['bgg_id']
-                )
-                ->orWhere(
-                    'bgg_url',
-                    $game['bgg_url']
-                )
-                ->orWhere(
-                    'bgg_url',
-                    'like',
-                    '%/boardgame/'
-                        .$game['bgg_id']
-                        .'/%'
-                )
-                ->first();
+        $lookupBggId = $game['bgg_id'] ?? $bggId;
+        $lookupBggUrl = $game['bgg_url'] ?? "https://boardgamegeek.com/boardgame/{$lookupBggId}";
+
+        $existingGame = Game::query()
+            ->where('bgg_id', $lookupBggId)
+            ->orWhere('bgg_url', $lookupBggUrl)
+            ->orWhere('bgg_url', 'like', "%/boardgame/{$lookupBggId}/%")
+            ->first();
 
         $existingGameData =
             null;

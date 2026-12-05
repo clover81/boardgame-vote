@@ -18,6 +18,15 @@ class BggCollectionImporter
     private BggService $bgg
   ) {}
 
+  /**
+   * @param  array{games: list<array{bgg_id: int, name: string, ...}>, ...}|null  $preview
+   * @return array{
+   *     existing: int,
+   *     imported: list<array{id: int, bgg_id: int, name: string}>,
+   *     errors: list<array{bgg_id: int, name: string, error: string, invalid_player_range?: true}>,
+   *     remaining_before_import: int
+   * }
+   */
   public function importGames(
     GameCollection $collection,
     int $limit = 5,
@@ -87,10 +96,7 @@ class BggCollectionImporter
       try {
         $details = $this->bgg->game($bggId);
 
-        if (
-          !is_array($details) ||
-          (int) ($details['bgg_id'] ?? 0) !== $bggId
-        ) {
+        if ((int) ($details['bgg_id'] ?? 0) !== $bggId) {
           throw new RuntimeException(
             'BGG no ha devuelto los datos esperados.'
           );

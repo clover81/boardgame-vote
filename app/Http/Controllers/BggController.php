@@ -228,7 +228,7 @@ class BggController extends Controller
        */
       $legacyGame = null;
 
-      if (!$existingGame) {
+      if (! $existingGame && isset($game['name'])) {
         $legacyGame = Game::query()
           ->whereNull('bgg_id')
           ->where('name', $game['name'])
@@ -414,7 +414,7 @@ class BggController extends Controller
               }
 
               if (
-                  $game->min_players === null
+                  $game->getAttribute('min_players') === null
                   &&
                   $data['min_players'] !== null
               ) {
@@ -423,7 +423,7 @@ class BggController extends Controller
               }
 
               if (
-                  $game->max_players === null
+                  $game->getAttribute('max_players') === null
                   &&
                   $data['max_players'] !== null
               ) {
@@ -455,7 +455,7 @@ class BggController extends Controller
                   $data['complexity'] !== null
               ) {
                   $game->complexity =
-                      $data['complexity'];
+                      (string) $data['complexity'];
               }
 
               /*

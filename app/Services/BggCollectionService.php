@@ -9,8 +9,21 @@ use Illuminate\Support\Facades\Http;
 use RuntimeException;
 use SimpleXMLElement;
 
+/**
+ * @phpstan-type OwnedItem array{bgg_id: int, name: string}
+ * @phpstan-type PreviewItem array{bgg_id: int, name: string, status: 'existing'|'new'}
+ * @phpstan-type CollectionPreview array{
+ *     summary: array{
+ *         games: int, games_existing: int, games_new: int,
+ *         expansions: int, expansions_existing: int, expansions_new: int
+ *     },
+ *     games: list<PreviewItem>,
+ *     expansions: list<PreviewItem>
+ * }
+ */
 class BggCollectionService
 {
+    /** @return CollectionPreview */
     public function preview(string $username): array
     {
         $games = $this->fetchOwned($username, [
@@ -74,6 +87,10 @@ class BggCollectionService
         ];
     }
 
+    /**
+     * @param  array{games: list<array{bgg_id: int, ...}>, ...}|null  $preview
+     * @return array<int, array{id: int, bgg_id: int, name: string}>
+     */
     public function removalCandidates(
         GameCollection $collection,
         ?array $preview = null
@@ -117,6 +134,10 @@ class BggCollectionService
             ->all();
     }
 
+    /**
+     * @param  array{expansions: list<array{bgg_id: int, ...}>, ...}|null  $preview
+     * @return array<int, array{id: int, bgg_id: int, name: string, game_id: int}>
+     */
     public function expansionRemovalCandidates(
         GameCollection $collection,
         ?array $preview = null
@@ -167,6 +188,10 @@ class BggCollectionService
             ->all();
     }
 
+    /**
+     * @param  array<string, string>  $filters
+     * @return list<OwnedItem>
+     */
     private function fetchOwned(
         string $username,
         array $filters

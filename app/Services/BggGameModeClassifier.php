@@ -7,8 +7,18 @@ use Illuminate\Support\Facades\Http;
 use RuntimeException;
 use SimpleXMLElement;
 
+/**
+ * @phpstan-type ClassifiedGame array{id: int, bgg_id: int, name: string}
+ */
 class BggGameModeClassifier
 {
+    /**
+     * @return array{
+     *     cooperative: list<ClassifiedGame>, semi_cooperative: list<ClassifiedGame>,
+     *     review: list<ClassifiedGame>, unavailable: list<ClassifiedGame>,
+     *     summary: array{total: int, cooperative: int, semi_cooperative: int, review: int, unavailable: int}
+     * }
+     */
     public function preview(GameCollection $collection): array
     {
         if (!$collection->bgg_username) {
@@ -52,8 +62,6 @@ class BggGameModeClassifier
                 ->map(fn ($id) => (int) $id)
                 ->all();
 
-            $response = null;
-
             // BGG puede devolver 202 o limitar las peticiones.
             for ($attempt = 1; $attempt <= 5; $attempt++) {
                 $response = Http::withToken($token)
@@ -77,10 +85,10 @@ class BggGameModeClassifier
                 }
             }
 
-            if (!$response || !$response->successful()) {
+            if (! $response->successful()) {
                 throw new RuntimeException(
                     'Error consultando BGG: HTTP '
-                    . ($response?->status() ?? 'desconocido')
+                    . $response->status()
                 );
             }
 

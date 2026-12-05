@@ -9,12 +9,30 @@ use RuntimeException;
 use SimpleXMLElement;
 use Throwable;
 
+/**
+ * @phpstan-type ExpansionEntry array{bgg_id: int, name: string, game_id: int, base_game: string}
+ */
 class BggExpansionImporter
 {
   public function __construct(
     private BggCollectionService $collections
   ) {}
 
+  /**
+   * @param  array{
+   *     games: list<array{bgg_id: int, ...}>,
+   *     expansions: list<array{bgg_id: int, name: string, ...}>,
+   *     ...
+   * }|null  $preview
+   * @return array{
+   *     total_bgg: int,
+   *     ready: list<ExpansionEntry>,
+   *     imported: list<array{bgg_id: int, name: string, game_id: int, base_game: string, id: int}>,
+   *     existing: list<array{bgg_id: int, name: string}>,
+   *     pending: list<array{bgg_id: int, name: string, reason: string, possible_bases?: list<int>}>,
+   *     errors: list<array{bgg_id: int, name: string, game_id: int, base_game: string, error: string}>
+   * }
+   */
   public function run(
     GameCollection $collection,
     bool $dryRun = true,
@@ -226,6 +244,10 @@ class BggExpansionImporter
     return $result;
   }
 
+  /**
+   * @param  list<int>  $ids
+   * @return array<int, array{name: string, image_url: string|null, parent_bgg_ids: list<int>}>
+   */
   private function fetchDetails(array $ids): array
   {
     $token = (string) config('services.bgg.token');

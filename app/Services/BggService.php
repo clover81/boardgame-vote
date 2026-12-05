@@ -8,6 +8,25 @@ use Illuminate\Support\Facades\Http;
 use RuntimeException;
 use SimpleXMLElement;
 
+/**
+ * @phpstan-type SearchResult array{
+ *     bgg_id: int, name: string, year: int|null, image_url: string|null, thumbnail_url: string|null, bgg_url: string
+ * }
+ * @phpstan-type GameDetails array{
+ *     bgg_id?: int, name?: string, image_url?: string|null, thumbnail_url?: string|null, year_published?: int|null,
+ *     min_players?: int|null, max_players?: int|null, min_playtime?: int|null, max_playtime?: int|null,
+ *     playing_time?: int|null, complexity?: float|null, suggested_ideal_player_counts?: list<int>,
+ *     description?: string, bgg_url?: string
+ * }
+ * @phpstan-type ExpansionDetails array{
+ *     bgg_id: int, name: string, year_published: int|null, image_url: string|null, thumbnail_url: string|null, bgg_url: string
+ * }
+ * @phpstan-type LinkGameDetails array{
+ *     id: int, name: string, year_published: int|null, image_url: string|null,
+ *     min_players: int|null, max_players: int|null, min_playtime: int|null, max_playtime: int|null,
+ *     complexity: float|null, bgg_url: string
+ * }
+ */
 class BggService
 {
   private string $baseUrl;
@@ -34,6 +53,8 @@ class BggService
 
   /**
    * Buscar juegos por nombre.
+   *
+   * @return list<SearchResult>
    */
   public function search(string $query): array
   {
@@ -131,6 +152,8 @@ class BggService
 
   /**
    * Obtener los datos principales de un juego.
+   *
+   * @return GameDetails
    */
   public function game(int $bggId): array
   {
@@ -258,6 +281,7 @@ class BggService
     return $this->normalizePlaytime($game);
   }
 
+  /** @return list<ExpansionDetails> */
   public function expansionsForGame(int $baseBggId): array
   {
     return Cache::remember(
@@ -334,6 +358,7 @@ class BggService
     );
   }
 
+  /** @param array<string, int|string> $query */
   private function request(
     string $path,
     array $query = []
@@ -392,6 +417,10 @@ class BggService
     return $value >= 1 && $value <= 5 ? round($value, 2) : null;
   }
 
+  /**
+   * @param  GameDetails|LinkGameDetails  $game
+   * @return ($game is LinkGameDetails ? LinkGameDetails : GameDetails)
+   */
   private function normalizePlaytime(array $game): array
   {
     foreach (['min_playtime', 'max_playtime', 'playing_time'] as $key) {
@@ -444,6 +473,7 @@ class BggService
       : null;
   }
 
+  /** @return list<int> */
   private function suggestedIdealPlayerCounts(
     SimpleXMLElement $item
   ): array {
@@ -524,6 +554,7 @@ class BggService
     return false;
   }
 
+  /** @return ExpansionDetails */
   private function mapExpansion(
     SimpleXMLElement $item
   ): array {
@@ -550,6 +581,7 @@ class BggService
     ];
   }
 
+  /** @return list<array{id: int, name: string, year_published: int|null}> */
   public function searchForLink(string $value): array
   {
       $value = trim($value);
@@ -634,6 +666,7 @@ class BggService
   }
 
 
+  /** @return LinkGameDetails */
   public function gameForLink(
       int $bggId
   ): array {
@@ -771,6 +804,7 @@ class BggService
   }
 
 
+  /** @param array<string, int|string> $query */
   private function requestXmlForLink(
       string $endpoint,
       array $query = []

@@ -114,7 +114,7 @@ test('previewing an existing BGG game preserves manually edited data and expansi
     $this->assertDatabaseCount('expansions', 1);
 });
 
-test('BGG preview does not modify a legacy game', function () {
+test('BGG preview does not modify a legacy game', function (bool $partial) {
     $legacy = Game::create([
         'name' => 'Nombre editado manualmente',
         'bgg_url' => 'https://boardgamegeek.com/boardgame/371942',
@@ -127,7 +127,7 @@ test('BGG preview does not modify a legacy game', function () {
 
     $service = $this->mock(BggService::class);
     $service->shouldReceive('game')
-        ->once()->with(371942)->andReturn($this->bggGame);
+        ->once()->with(371942)->andReturn($partial ? ['name' => $this->bggGame['name']] : $this->bggGame);
     $service->shouldReceive('expansionsForGame')
         ->once()->with(371942)->andReturn([]);
 
@@ -138,4 +138,4 @@ test('BGG preview does not modify a legacy game', function () {
         ->assertJsonPath('existing_game.bgg_id', null);
 
     expect($legacy->fresh()->getAttributes())->toBe($before);
-});
+})->with(['full BGG data' => false, 'partial cached data' => true]);
