@@ -60,22 +60,25 @@ class Meetup extends Model
     protected static function booted(): void
     {
         static::creating(function (Meetup $meetup) {
-            if (!$meetup->public_token) {
+            if (! $meetup->public_token) {
                 $meetup->public_token = bin2hex(random_bytes(32));
             }
         });
     }
 
+    /** @return BelongsTo<User, $this> */
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
     }
 
+    /** @return HasMany<MeetupInvitation, $this> */
     public function invitations(): HasMany
     {
         return $this->hasMany(MeetupInvitation::class);
     }
 
+    /** @return HasMany<Poll, $this> */
     public function polls(): HasMany
     {
         return $this->hasMany(Poll::class);

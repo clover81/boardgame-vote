@@ -38,11 +38,13 @@ class MeetupInvitation extends Model
         ];
     }
 
+    /** @return BelongsTo<Meetup, $this> */
     public function meetup(): BelongsTo
     {
         return $this->belongsTo(Meetup::class);
     }
 
+    /** @return BelongsTo<Player, $this> */
     public function player(): BelongsTo
     {
         return $this->belongsTo(Player::class);
@@ -53,6 +55,7 @@ class MeetupInvitation extends Model
         return $this->responded_at !== null;
     }
 
+    /** @return BelongsToMany<Game, $this> */
     public function suggestedGames(): BelongsToMany
     {
         return $this->belongsToMany(Game::class, 'meetup_game_suggestions')
