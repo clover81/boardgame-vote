@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import PencilSparklesIcon from '@/components/icons/PencilSparklesIcon.vue';
 import { playerNameColor } from '@/lib/player-colors';
+import { gameSearchTerms, normalizeSearchText } from '@/lib/game-search';
 import MeepleIcon from '@/components/icons/MeepleIcon.vue';
 import { BuildingComplexPlus } from '@lucide/vue';
 import PlayingCardsFanIcon from '@/components/icons/PlayingCardsFanIcon.vue';
@@ -162,16 +163,7 @@ watch([games, players], ([availableGames, availablePlayers]) => {
 |--------------------------------------------------------------------------
 */
 
-const normalizeHistorySearch = (value: string): string =>
-    value
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .toLowerCase()
-        .trim();
-
-const historySearchTerms = computed(() =>
-    normalizeHistorySearch(search.value).split(/\s+/).filter(Boolean),
-);
+const historySearchTerms = computed(() => gameSearchTerms(search.value));
 
 const historyFiltersKey = `play-history-filters:${usePage().props.auth.user?.id}`;
 const historyPositionContext = computed(() =>
@@ -235,7 +227,7 @@ const searchablePlayText = computed(
         new Map(
             props.plays.map((play) => [
                 play.id,
-                normalizeHistorySearch(
+                normalizeSearchText(
                     [
                         play.game.name,
                         play.expansion?.name ?? '',

@@ -1,4 +1,4 @@
-const normalize = (text: string): string =>
+export const normalizeSearchText = (text: string): string =>
     text
         .normalize('NFD')
         .replace(/\p{M}/gu, '')
@@ -7,11 +7,11 @@ const normalize = (text: string): string =>
         .replace(/[^\p{L}\p{N}]+/gu, ' ');
 
 export const gameSearchTerms = (text: string): string[] =>
-    normalize(text).split(/\s+/).filter(Boolean);
+    normalizeSearchText(text).split(/\s+/).filter(Boolean);
 
 export const matchesGameName = (name: string, terms: string[]): boolean => {
     if (!terms.length) return true;
 
-    const normalizedName = normalize(name);
+    const normalizedName = normalizeSearchText(name);
     return terms.every((term) => normalizedName.includes(term));
 };
