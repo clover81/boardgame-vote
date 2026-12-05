@@ -37,7 +37,11 @@ class Expansion extends Model
         'is_active',
     ];
 
-    /** @param list<int> $collectionIds */
+    /**
+     * @param  Builder<Expansion>  $query
+     * @param  list<int>  $collectionIds
+     * @return Builder<Expansion>
+     */
     public function scopeForCatalog(Builder $query, array $collectionIds): Builder
     {
         return $query
