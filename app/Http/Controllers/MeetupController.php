@@ -47,7 +47,7 @@ class MeetupController extends Controller
                 'has_second_game' => $meetup->has_second_game,
                 'has_dinner' => $meetup->has_dinner,
                 'invitations_count' => $meetup->invitations_count,
-                'responded_count' => $meetup->responded_count,
+                'responded_count' => (int) $meetup->getAttribute('responded_count'),
             ]);
 
         return Inertia::render('meetups/index', [
@@ -228,7 +228,7 @@ class MeetupController extends Controller
                 ->get()
                 ->map(fn (Poll $poll) => [
                     ...$poll->only(['id', 'name', 'status', 'meetup_slot']),
-                    'has_registered_play' => $poll->has_registered_play,
+                    'has_registered_play' => (bool) $poll->getAttribute('has_registered_play'),
                     'participants_count' => $poll->participants->count(),
                     ...Arr::except(MeetupPollAttendance::differences($poll, $availableInvitations), 'missing_invitations'),
                 ]),
@@ -258,6 +258,15 @@ class MeetupController extends Controller
         ]);
     }
 
+    /**
+     * @return array{array{
+     *     name: string, starts_on: string, first_game_time?: string|null,
+     *     has_second_game: bool|0|1|'0'|'1', second_game_time?: string|null,
+     *     has_dinner: bool|0|1|'0'|'1', dinner_time?: string|null, description?: string|null,
+     *     response_deadline_at?: string|null, notify_by_email: bool|0|1|'0'|'1',
+     *     submission_key: string, player_ids: array<array-key, int|numeric-string>
+     * }, CarbonImmutable|null}
+     */
     private function validatedForm(
         Request $request,
         ?Meetup $meetup = null
@@ -350,6 +359,14 @@ class MeetupController extends Controller
         return [$validated, $deadline];
     }
 
+    /**
+     * @param  array<int, int>  $playerIds
+     * @return array{
+     *     name: string, starts_on: string, first_game_time: string, has_second_game: bool, second_game_time: string,
+     *     has_dinner: bool, dinner_time: string, description: string, response_deadline_at: string,
+     *     notify_by_email: bool, player_ids: array<int, int>
+     * }
+     */
     private function formDefaults(
         Meetup $meetup,
         array $playerIds,

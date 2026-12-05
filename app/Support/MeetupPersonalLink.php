@@ -50,6 +50,7 @@ final class MeetupPersonalLink
         ]);
     }
 
+    /** @return array{Meetup, MeetupInvitation} */
     public static function findByShortCode(int $invitation, string $code): array
     {
         $guest = MeetupInvitation::query()->with('meetup')->findOrFail($invitation);
@@ -64,10 +65,14 @@ final class MeetupPersonalLink
     private static function shortCode(Meetup $meetup, MeetupInvitation $guest): string
     {
         $credential = hex2bin(self::credential($meetup, $guest));
+        if ($credential === false) {
+            throw new \LogicException('Expected a hexadecimal meetup credential.');
+        }
 
         return rtrim(strtr(base64_encode($credential), '+/', '-_'), '=');
     }
 
+    /** @return array{Meetup, MeetupInvitation} */
     public static function find(string $token, int $invitation, string $credential): array
     {
         $meetup = Meetup::query()->where('public_token', $token)

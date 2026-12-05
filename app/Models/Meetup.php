@@ -9,6 +9,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
+ * @property-read CarbonImmutable|null $response_deadline_at
+ * @property-write DateTimeInterface|string|null $response_deadline_at
  * @property-read CarbonImmutable $starts_on
  * @property-write DateTimeInterface|string $starts_on
  */

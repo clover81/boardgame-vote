@@ -130,15 +130,17 @@ class PublicMeetupController extends Controller
         ]);
     }
 
+    /** @return array{responded: int, total: int, turns: list<array{slot: 1|2, confirmed: int, maybe: int}>} */
     private function attendanceProgress(Meetup $meetup): array
     {
         $counts = $meetup->invitations()
+            ->toBase()
             ->selectRaw('COUNT(*) as total, COUNT(responded_at) as responded')
             ->selectRaw("SUM(CASE WHEN responded_at IS NOT NULL AND first_game = 'yes' THEN 1 ELSE 0 END) as first_yes")
             ->selectRaw("SUM(CASE WHEN responded_at IS NOT NULL AND first_game = 'maybe' THEN 1 ELSE 0 END) as first_maybe")
             ->selectRaw("SUM(CASE WHEN responded_at IS NOT NULL AND second_game = 'yes' THEN 1 ELSE 0 END) as second_yes")
             ->selectRaw("SUM(CASE WHEN responded_at IS NOT NULL AND second_game = 'maybe' THEN 1 ELSE 0 END) as second_maybe")
-            ->first();
+            ->firstOrFail();
 
         $turns = [['slot' => 1, 'confirmed' => (int) $counts->first_yes, 'maybe' => (int) $counts->first_maybe]];
         if ($meetup->has_second_game) {
@@ -162,8 +164,8 @@ class PublicMeetupController extends Controller
             $ids = array_map('intval', $validated['game_ids']);
 
             DB::transaction(function () use ($meetup, $guest, $credential, $slot, $ids) {
-                $current = Meetup::query()->lockForUpdate()->findOrFail($meetup->id);
-                $guest = $current->invitations()->lockForUpdate()->findOrFail($guest->id);
+                $current = Meetup::query()->lockForUpdate()->whereKey($meetup->id)->firstOrFail();
+                $guest = $current->invitations()->lockForUpdate()->whereKey($guest->id)->firstOrFail();
                 abort_unless(MeetupPersonalLink::matches($current, $guest, $credential), 404);
 
                 $eligible = MeetupGameSuggestions::eligibleSlots($current, $guest);
