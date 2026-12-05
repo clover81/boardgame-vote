@@ -319,7 +319,7 @@ const refreshVotes = () => {
 const attendanceRefreshResult = ref<'updated' | 'failed' | null>(null);
 
 const refreshAttendance = () => {
-    if (refreshingVotes.value) return;
+    if (refreshingVotes.value || addingCandidateId.value !== null) return;
 
     attendanceRefreshResult.value = null;
     refreshingVotes.value = true;
@@ -630,7 +630,6 @@ const openSuggestedCandidates =
     props.canAddCandidates &&
     fromMeetup.value &&
     props.poll.status === 'draft' &&
-    hasCandidateSuggestions.value &&
     pollQuery.value.get('propuestas') === '1';
 const addCandidateOpen = ref(openSuggestedCandidates);
 const addCandidateButton = ref<HTMLButtonElement | null>(null);
@@ -705,13 +704,10 @@ const normalizeCandidateSearch = (value: string) =>
 const normalizedCandidateQuery = computed(() =>
     normalizeCandidateSearch(candidateQuery.value),
 );
-const showSuggestedCandidates = computed(
-    () => suggestedCandidatesOnly.value && hasCandidateSuggestions.value,
-);
 const canSearchCandidates = computed(
     () =>
         normalizedCandidateQuery.value.length >= 2 ||
-        (showSuggestedCandidates.value && !normalizedCandidateQuery.value) ||
+        (suggestedCandidatesOnly.value && !normalizedCandidateQuery.value) ||
         (candidateSearchContext.value !== null &&
             normalizedCandidateQuery.value === ''),
 );
@@ -724,7 +720,7 @@ const matchingCandidateGames = computed(() => {
     return props.availableGames
         .filter((game) => {
             if (
-                showSuggestedCandidates.value &&
+                suggestedCandidatesOnly.value &&
                 !props.poll.game_suggestions[game.id]?.length
             )
                 return false;
@@ -748,7 +744,12 @@ const candidateError = computed(() => {
 const candidateErrorAlert = ref<HTMLParagraphElement | null>(null);
 
 const addCandidate = (gameId: number) => {
-    if (!props.canAddCandidates || addingCandidateId.value !== null) return;
+    if (
+        !props.canAddCandidates ||
+        addingCandidateId.value !== null ||
+        refreshingVotes.value
+    )
+        return;
 
     router.post(
         withPollReturn(`/polls/${props.poll.id}/candidates`),
@@ -759,6 +760,12 @@ const addCandidate = (gameId: number) => {
                 addingCandidateId.value = gameId;
             },
             onSuccess: async () => {
+                if (suggestedCandidatesOnly.value && props.canAddCandidates) {
+                    await nextTick();
+                    candidateSearchLabel.value?.focus();
+                    return;
+                }
+
                 candidateQuery.value = '';
                 candidateSearchContext.value = null;
                 addCandidateOpen.value = false;
@@ -1170,14 +1177,16 @@ const modeLabel = (mode: string): string => {
                     <button
                         v-if="poll.status === 'draft'"
                         type="button"
-                        :disabled="refreshingVotes"
+                        :disabled="
+                            refreshingVotes || addingCandidateId !== null
+                        "
                         class="premium-outline min-h-11 rounded-xl px-3 text-sm font-bold disabled:opacity-50"
                         @click="refreshAttendance"
                     >
                         {{
                             refreshingVotes
                                 ? 'Actualizando…'
-                                : 'Actualizar asistencia'
+                                : 'Actualizar asistencia y propuestas'
                         }}
                     </button>
                 </div>
@@ -1186,15 +1195,15 @@ const modeLabel = (mode: string): string => {
                     role="status"
                     class="mt-2 text-sm text-emerald-700 dark:text-emerald-300"
                 >
-                    Asistencia actualizada.
+                    Asistencia y propuestas actualizadas.
                 </p>
                 <p
                     v-else-if="attendanceRefreshResult === 'failed'"
                     role="alert"
                     class="mt-2 text-sm text-red-700 dark:text-red-300"
                 >
-                    No se ha podido actualizar la asistencia. Vuelve a
-                    intentarlo.
+                    No se han podido actualizar la asistencia y las propuestas.
+                    Vuelve a intentarlo.
                 </p>
             </div>
 
@@ -2238,7 +2247,11 @@ const modeLabel = (mode: string): string => {
                         class="mt-2 w-full rounded-xl border border-zinc-300 bg-white px-3 py-3 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
                     />
                     <label
-                        v-if="hasCandidateSuggestions"
+                        v-if="
+                            hasCandidateSuggestions ||
+                            openSuggestedCandidates ||
+                            suggestedCandidatesOnly
+                        "
                         class="mt-1 inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm font-bold"
                     >
                         <input
@@ -2289,7 +2302,10 @@ const modeLabel = (mode: string): string => {
                             </div>
                             <button
                                 type="button"
-                                :disabled="addingCandidateId !== null"
+                                :disabled="
+                                    addingCandidateId !== null ||
+                                    refreshingVotes
+                                "
                                 class="shrink-0 rounded-lg bg-[#5200FF] px-3 py-2 text-xs font-bold text-white disabled:opacity-50"
                                 :aria-label="`Añadir ${game.name}`"
                                 @click="addCandidate(game.id)"
@@ -2310,6 +2326,15 @@ const modeLabel = (mode: string): string => {
                         >
                             <template
                                 v-if="
+                                    suggestedCandidatesOnly &&
+                                    !normalizedCandidateQuery
+                                "
+                            >
+                                No quedan propuestas para añadir con los
+                                jugadores actuales.
+                            </template>
+                            <template
+                                v-else-if="
                                     candidateSearchContext &&
                                     !normalizedCandidateQuery
                                 "
