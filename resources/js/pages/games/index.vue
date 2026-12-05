@@ -9,6 +9,7 @@ import AppLayout from '@/layouts/AppLayout.vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 import RollingDicesIcon from '@/components/icons/RollingDicesIcon.vue';
 import { formatCatalogPlaytime } from '@/lib/catalog-playtime';
+import { rememberGameCard, restoreGameCard } from '@/lib/catalog-card-return';
 
 interface Collection {
     id: number;
@@ -144,6 +145,16 @@ const gamesReturnUrl = computed(() => {
 // Recuperar el desplazamiento solo si corresponde al listado
 // realmente cargado, con los mismos filtros y el mismo usuario.
 const page = usePage();
+const gameCardReturnKey = () =>
+    `private-game-card-return:${page.props.auth.user?.id}`;
+const rememberPrivateGame = (event: MouseEvent, gameId: number) =>
+    rememberGameCard(gameCardReturnKey(), gamesReturnUrl.value, event, gameId);
+const restorePrivateGame = () =>
+    restoreGameCard(
+        gameCardReturnKey(),
+        gamesReturnUrl.value,
+        'private-game-card-link-',
+    );
 
 const gamesPositionContext = computed(() =>
     JSON.stringify([
@@ -804,7 +815,9 @@ const formatDate = (date: string | null): string => {
                     <!-- PORTADA -->
 
                     <Link
+                        :id="`private-game-card-link-${game.id}`"
                         :href="`/games/${game.id}?back=${encodeURIComponent(gamesReturnUrl)}`"
+                        @click="rememberPrivateGame($event, game.id)"
                         @start="cancelSearchTimer"
                         :aria-label="`Ver ficha de ${game.name}`"
                         class="block"
@@ -842,6 +855,7 @@ const formatDate = (date: string | null): string => {
                         >
                             <Link
                                 :href="`/games/${game.id}?back=${encodeURIComponent(gamesReturnUrl)}`"
+                                @click="rememberPrivateGame($event, game.id)"
                                 @start="cancelSearchTimer"
                                 class="min-w-0"
                             >
@@ -1025,6 +1039,7 @@ const formatDate = (date: string | null): string => {
                         >
                             <Link
                                 :href="`/games/${game.id}?back=${encodeURIComponent(gamesReturnUrl)}`"
+                                @click="rememberPrivateGame($event, game.id)"
                                 @start="cancelSearchTimer"
                                 class="premium-primary flex min-h-11 items-center justify-center rounded-xl px-3 py-2.5 text-center text-sm font-bold"
                             >
@@ -1033,6 +1048,7 @@ const formatDate = (date: string | null): string => {
 
                             <Link
                                 :href="`/games/${game.id}/edit?back=${encodeURIComponent(gamesReturnUrl)}`"
+                                @click="rememberPrivateGame($event, game.id)"
                                 @start="cancelSearchTimer"
                                 class="premium-outline flex min-h-11 items-center justify-center rounded-xl px-3 py-2.5 text-center text-sm font-bold"
                             >
@@ -1102,6 +1118,7 @@ const formatDate = (date: string | null): string => {
 
             <ScrollToTopProgress
                 :position-context="gamesPositionContext"
+                @position-restored="restorePrivateGame"
                 compact-on-mobile
             />
         </div>

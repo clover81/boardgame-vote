@@ -23,6 +23,7 @@ import { Head, Link, router } from '@inertiajs/vue3';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 import { catalogPlaytime, formatCatalogPlaytime } from '@/lib/catalog-playtime';
 import { normalizeSearchText } from '@/lib/search-text';
+import { rememberGameCard, restoreGameCard } from '@/lib/catalog-card-return';
 
 interface Collection {
     id: number;
@@ -675,57 +676,20 @@ const beforeOpeningCatalogCard = (gameId: number) => {
 const catalogCardReturnKey = () =>
     `catalog-card-return:${window.location.pathname}`;
 
-const rememberCatalogCard = (event: MouseEvent, gameId: number) => {
-    if (
-        event.button !== 0 ||
-        event.ctrlKey ||
-        event.metaKey ||
-        event.shiftKey ||
-        event.altKey
-    )
-        return;
+const rememberCatalogCard = (event: MouseEvent, gameId: number) =>
+    rememberGameCard(
+        catalogCardReturnKey(),
+        catalogViewQuery.value,
+        event,
+        gameId,
+    );
 
-    try {
-        sessionStorage.setItem(
-            catalogCardReturnKey(),
-            JSON.stringify({
-                gameId,
-                view: catalogViewQuery.value,
-                keyboard: event.detail === 0,
-            }),
-        );
-    } catch {
-        // El enlace funciona también con el almacenamiento deshabilitado.
-    }
-};
-
-const restoreCatalogCard = () => {
-    try {
-        const key = catalogCardReturnKey();
-        const saved = JSON.parse(sessionStorage.getItem(key) ?? 'null');
-        sessionStorage.removeItem(key);
-        if (
-            saved?.view !== catalogViewQuery.value ||
-            typeof saved.gameId !== 'number'
-        )
-            return;
-
-        const link = document.getElementById(
-            `catalog-card-link-${saved.gameId}`,
-        );
-        if (!link) return;
-
-        // Si la cuadrícula cambió, la posición guardada puede caer en otra fila.
-        const { top, bottom } = link.getBoundingClientRect();
-        if (bottom <= 0 || top >= window.innerHeight) {
-            link.scrollIntoView({ block: 'center', behavior: 'instant' });
-        }
-
-        if (saved.keyboard) link.focus({ preventScroll: true });
-    } catch {
-        // El catálogo se puede navegar sin recuperar la tarjeta.
-    }
-};
+const restoreCatalogCard = () =>
+    restoreGameCard(
+        catalogCardReturnKey(),
+        catalogViewQuery.value,
+        'catalog-card-link-',
+    );
 
 // Evitar analizar varias veces las mismas direcciones externas.
 const externalUrlCache = new Map<string, string | undefined>();
