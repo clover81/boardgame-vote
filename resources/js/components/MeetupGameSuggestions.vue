@@ -94,23 +94,32 @@ const visibleLimit = ref(12);
 const gamesById = computed(
     () => new Map(games.value?.map((game) => [game.id, game])),
 );
-const selected = computed(() => {
-    const current = slot.value;
+const selectedFor = (current: Slot) => {
     const draft = current.save_url ? drafts.value[current.slot] : undefined;
     return (draft ?? current.game_ids).filter(
         (id) => games.value === null || gamesById.value.has(id),
     );
-});
+};
+const selected = computed(() => selectedFor(slot.value));
 const selectedGames = computed(() =>
     selected.value
         .map((id) => gamesById.value.get(id))
         .filter((game) => game !== undefined),
 );
-const hasChanges = computed(
-    () =>
-        selected.value.length !== slot.value.game_ids.length ||
-        selected.value.some((id) => !slot.value.game_ids.includes(id)),
+const pendingSlots = computed(() =>
+    props.slots
+        .filter((current) => {
+            if (!current.save_url) return false;
+
+            const ids = selectedFor(current);
+            return (
+                ids.length !== current.game_ids.length ||
+                ids.some((id) => !current.game_ids.includes(id))
+            );
+        })
+        .map((current) => current.slot),
 );
+const hasChanges = computed(() => pendingSlots.value.includes(slot.value.slot));
 const terms = computed(() => gameSearchTerms(query.value));
 const filteredGames = computed(() =>
     (games.value ?? []).filter(
@@ -310,6 +319,13 @@ const control =
                 {{ loading ? 'Actualizando catálogo…' : 'Actualizar catálogo' }}
             </button>
         </div>
+        <p
+            v-if="!expanded && pendingSlots.length"
+            class="mt-1 text-sm font-semibold text-amber-900"
+            role="status"
+        >
+            Tienes propuestas sin guardar.
+        </p>
 
         <div v-if="expanded" id="meetup-suggestions-picker" class="mt-2">
             <div class="flex flex-wrap gap-2" aria-label="Turnos" role="group">
@@ -319,7 +335,7 @@ const control =
                     type="button"
                     :disabled="form.processing"
                     :aria-pressed="slot.slot === item.slot"
-                    class="min-h-11 rounded-full border border-violet-200 px-3 text-sm font-bold"
+                    class="inline-flex min-h-11 flex-wrap items-center justify-center gap-x-2 gap-y-1 rounded-full border border-violet-200 px-3 py-1 text-sm font-bold"
                     :class="
                         slot.slot === item.slot
                             ? 'bg-violet-100 text-violet-900'
@@ -330,6 +346,12 @@ const control =
                     {{
                         item.slot === 1 ? 'Primera partida' : 'Segunda partida'
                     }}
+                    <span
+                        v-if="pendingSlots.includes(item.slot)"
+                        class="rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-900"
+                    >
+                        Sin guardar
+                    </span>
                 </button>
             </div>
             <div
