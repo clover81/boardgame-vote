@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { getPollBackPath } from '@/lib/poll-return';
+import { gameSearchTerms, matchesGameName } from '@/lib/poll-game-filters';
 import PencilSparklesIcon from '@/components/icons/PencilSparklesIcon.vue';
 import { playerNameColor, playerMeepleColor } from '@/lib/player-colors';
 import {
@@ -694,28 +695,26 @@ const findAlternative = async (group: 'current' | 'expanded') => {
     candidateSearchLabel.value?.focus();
 };
 const addingCandidateId = ref<number | null>(null);
-const normalizeCandidateSearch = (value: string) =>
-    value
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .toLocaleLowerCase('es')
-        .trim();
+const candidateSearchTerms = computed(() =>
+    gameSearchTerms(candidateQuery.value),
+);
+const hasCandidateSearch = computed(
+    () => candidateSearchTerms.value.length > 0,
+);
+const canSearchCandidates = computed(() => {
+    const terms = candidateSearchTerms.value;
+    if (!hasCandidateSearch.value) {
+        return (
+            suggestedCandidatesOnly.value ||
+            candidateSearchContext.value !== null
+        );
+    }
 
-const normalizedCandidateQuery = computed(() =>
-    normalizeCandidateSearch(candidateQuery.value),
-);
-const canSearchCandidates = computed(
-    () =>
-        normalizedCandidateQuery.value.length >= 2 ||
-        (suggestedCandidatesOnly.value && !normalizedCandidateQuery.value) ||
-        (candidateSearchContext.value !== null &&
-            normalizedCandidateQuery.value === ''),
-);
+    return terms.join('').length >= 2 || /^\p{N}$/u.test(terms[0]);
+});
 
 const matchingCandidateGames = computed(() => {
     if (!canSearchCandidates.value) return [];
-
-    const terms = normalizedCandidateQuery.value.split(/\s+/);
 
     return props.availableGames.filter((game) => {
         if (
@@ -730,8 +729,7 @@ const matchingCandidateGames = computed(() => {
         )
             return false;
 
-        const name = normalizeCandidateSearch(game.name);
-        return terms.every((term) => name.includes(term));
+        return matchesGameName(game.name, candidateSearchTerms.value);
     });
 });
 const candidatePageSize = 12;
@@ -747,7 +745,7 @@ const remainingCandidates = computed(
 );
 
 watch(
-    [normalizedCandidateQuery, suggestedCandidatesOnly, candidateSearchContext],
+    [candidateSearchTerms, suggestedCandidatesOnly, candidateSearchContext],
     () => {
         candidateLimit.value = candidatePageSize;
     },
@@ -2299,7 +2297,8 @@ const modeLabel = (mode: string): string => {
                             v-if="!canSearchCandidates"
                             class="text-sm text-zinc-500 dark:text-zinc-400"
                         >
-                            Escribe al menos 2 letras para buscar un juego.
+                            Escribe dos caracteres o un número para buscar un
+                            juego.
                         </p>
                         <div
                             v-for="game in visibleCandidateGames"
@@ -2359,7 +2358,7 @@ const modeLabel = (mode: string): string => {
                             <template
                                 v-if="
                                     suggestedCandidatesOnly &&
-                                    !normalizedCandidateQuery
+                                    !hasCandidateSearch
                                 "
                             >
                                 No quedan propuestas para añadir con los
@@ -2368,7 +2367,7 @@ const modeLabel = (mode: string): string => {
                             <template
                                 v-else-if="
                                     candidateSearchContext &&
-                                    !normalizedCandidateQuery
+                                    !hasCandidateSearch
                                 "
                             >
                                 No hay más juegos compatibles en las colecciones

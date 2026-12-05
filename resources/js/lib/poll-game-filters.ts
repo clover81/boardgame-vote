@@ -10,11 +10,20 @@ interface FilterableGame {
 const normalize = (text: string): string =>
     text
         .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .toLocaleLowerCase('es');
+        .replace(/\p{M}/gu, '')
+        .toLocaleLowerCase('es')
+        .replace(/['’]/g, '')
+        .replace(/[^\p{L}\p{N}]+/gu, ' ');
 
 export const gameSearchTerms = (text: string): string[] =>
     normalize(text).split(/\s+/).filter(Boolean);
+
+export const matchesGameName = (name: string, terms: string[]): boolean => {
+    if (!terms.length) return true;
+
+    const normalizedName = normalize(name);
+    return terms.every((term) => normalizedName.includes(term));
+};
 
 export const matchesPollGameFilters = (
     game: FilterableGame,
@@ -25,10 +34,7 @@ export const matchesPollGameFilters = (
         mode,
     }: { terms: string[]; difficulty: string; duration: string; mode: string },
 ): boolean => {
-    if (terms.length) {
-        const name = normalize(game.name);
-        if (!terms.every((term) => name.includes(term))) return false;
-    }
+    if (!matchesGameName(game.name, terms)) return false;
 
     if (difficulty !== 'all') {
         const complexity = Number(game.complexity);
