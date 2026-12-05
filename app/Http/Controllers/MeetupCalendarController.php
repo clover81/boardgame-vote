@@ -39,7 +39,7 @@ class MeetupCalendarController extends Controller
 
     private function calendar(Meetup $meetup): Response
     {
-        $start = MeetupCalendar::startsAt($meetup);
+        $range = MeetupCalendar::timedRange($meetup);
 
         $lines = [
             'BEGIN:VCALENDAR',
@@ -54,11 +54,11 @@ class MeetupCalendarController extends Controller
             'SUMMARY:'.$this->escape($meetup->name),
         ];
 
-        if ($start !== null) {
-            $lines[] = 'DTSTART:'.$start
+        if ($range !== null) {
+            $lines[] = 'DTSTART:'.$range['start']
                 ->utc()
                 ->format('Ymd\THis\Z');
-            $lines[] = 'DTEND:'.MeetupCalendar::endsAt($meetup, $start)
+            $lines[] = 'DTEND:'.$range['end']
                 ->utc()
                 ->format('Ymd\THis\Z');
         } else {

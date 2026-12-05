@@ -7,39 +7,37 @@ use Carbon\CarbonImmutable;
 
 final class MeetupCalendar
 {
-    public static function startsAt(Meetup $meetup): ?CarbonImmutable
+    /** @return array{start: CarbonImmutable, end: CarbonImmutable}|null */
+    public static function timedRange(Meetup $meetup): ?array
     {
-        return $meetup->first_game_time
-            ? self::at($meetup, $meetup->first_game_time)
-            : null;
-    }
-
-    public static function endsAt(Meetup $meetup, CarbonImmutable $start): CarbonImmutable
-    {
-        $otherTimes = array_filter([
+        $times = array_filter([
+            $meetup->first_game_time,
             $meetup->has_second_game ? $meetup->second_game_time : null,
             $meetup->has_dinner ? $meetup->dinner_time : null,
         ]);
 
-        $lastActivity = max([
-            $start,
-            ...array_map(fn (string $time) => self::at($meetup, $time), $otherTimes),
-        ]);
+        if ($times === []) {
+            return null;
+        }
 
-        // Reservar una hora editable a partir del inicio de la última actividad.
-        return $lastActivity->addHour();
+        $activities = array_map(fn (string $time) => self::at($meetup, $time), $times);
+
+        return [
+            'start' => min($activities),
+            // Reservar una hora editable a partir del inicio de la última actividad.
+            'end' => max($activities)->addHour(),
+        ];
     }
 
     public static function googleUrl(Meetup $meetup): string
     {
-        $start = self::startsAt($meetup);
+        $range = self::timedRange($meetup);
         $timeZones = [];
 
-        if ($start === null) {
+        if ($range === null) {
             $dates = $meetup->starts_on->format('Ymd').'/'.$meetup->starts_on->copy()->addDay()->format('Ymd');
         } else {
-            $end = self::endsAt($meetup, $start);
-            $dates = $start->utc()->format('Ymd\THis\Z').'/'.$end->utc()->format('Ymd\THis\Z');
+            $dates = $range['start']->utc()->format('Ymd\THis\Z').'/'.$range['end']->utc()->format('Ymd\THis\Z');
             $timeZones = ['stz' => $meetup->timezone, 'etz' => $meetup->timezone];
         }
 

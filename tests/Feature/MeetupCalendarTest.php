@@ -80,8 +80,46 @@ test('la invitación abre Google Calendar con los datos del evento y sin el enla
         );
 });
 
+test('los calendarios empiezan a la hora de la primera actividad programada', function (
+    ?string $firstGame,
+    ?string $secondGame,
+    ?string $dinner,
+    string $start,
+    string $end,
+) {
+    $this->meetup->update([
+        'first_game_time' => $firstGame,
+        'second_game_time' => $secondGame,
+        'dinner_time' => $dinner,
+    ]);
+
+    $this->get($this->publicUrl)
+        ->assertOk()
+        ->assertSee("DTSTART:{$start}", false)
+        ->assertSee("DTEND:{$end}", false);
+
+    $invitationUrl = str($this->publicUrl)->beforeLast('/calendar')->toString();
+    $this->get($invitationUrl)->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('googleCalendarUrl', function (string $url) use ($start, $end) {
+                parse_str(parse_url($url, PHP_URL_QUERY), $params);
+
+                return $params['dates'] === "{$start}/{$end}";
+            })
+        );
+})->with([
+    'cena antes de jugar' => ['20:30', null, '20:20', '20261205T192000Z', '20261205T203000Z'],
+    'solo hay hora de cena' => [null, null, '20:20', '20261205T192000Z', '20261205T202000Z'],
+    'solo hay hora del segundo turno' => [null, '21:30', null, '20261205T203000Z', '20261205T213000Z'],
+]);
+
 test('Google Calendar conserva el día completo y se oculta al cancelar la partida', function () {
-    $this->meetup->update(['first_game_time' => null, 'status' => 'closed']);
+    $this->meetup->update([
+        'first_game_time' => null,
+        'second_game_time' => null,
+        'dinner_time' => null,
+        'status' => 'closed',
+    ]);
     $invitationUrl = str($this->publicUrl)->beforeLast('/calendar')->toString();
 
     $this->get($invitationUrl)->assertOk()
@@ -114,9 +152,11 @@ test('el horario de verano tambien se convierte correctamente a UTC', function (
         ->toContain('DTEND:20270710T203000Z');
 });
 
-test('sin hora de inicio se crea un evento de dia completo', function () {
+test('sin ninguna hora se crea un evento de día completo', function () {
     $this->meetup->update([
         'first_game_time' => null,
+        'second_game_time' => null,
+        'dinner_time' => null,
     ]);
 
     $response = $this->get($this->publicUrl)->assertOk();
