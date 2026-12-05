@@ -231,8 +231,11 @@ const submit = () => {
     networkError.value = '';
 
     form.post(props.responseUrl, {
-        preserveState: 'errors',
+        preserveState: props.hasResponded ? true : 'errors',
         preserveScroll: 'errors',
+        onSuccess: () => {
+            editing.value = false;
+        },
         onNetworkError: () => {
             networkError.value =
                 'No hemos podido confirmar el guardado. Revisa tu conexión y vuelve a intentarlo.';
