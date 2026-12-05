@@ -57,9 +57,8 @@ jobs:
         continue-on-error: true
         run: composer lint:check
 
-      - name: PHP static analysis (legacy)
+      - name: PHP static analysis
         id: php-analysis
-        continue-on-error: true
         run: composer types:check
 
       - name: Resumen de las comprobaciones de calidad
@@ -79,7 +78,7 @@ jobs:
           }
 
           {
-            printf '### Comprobaciones informativas de calidad\n\n'
+            printf '### Comprobaciones de calidad\n\n'
             printf '| Comprobación | Resultado |\n| --- | --- |\n'
             printf '| Calidad del frontend | %s |\n' "$(label "$FRONTEND_QUALITY")"
             printf '| Formato PHP | %s |\n' "$(label "$PHP_FORMATTING")"
