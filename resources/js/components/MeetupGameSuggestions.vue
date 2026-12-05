@@ -3,7 +3,7 @@ import { computed, ref, watch } from 'vue';
 import { router, useForm } from '@inertiajs/vue3';
 import { Dices, ExternalLink, RefreshCw } from '@lucide/vue';
 import InputError from '@/components/InputError.vue';
-import { gameSearchTerms } from '@/lib/game-search';
+import { gameSearchTerms } from '@/lib/search-text';
 import { matchesPollGameFilters } from '@/lib/poll-game-filters';
 
 interface Game {

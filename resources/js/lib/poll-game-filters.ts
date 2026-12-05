@@ -1,4 +1,4 @@
-import { matchesGameName } from './game-search';
+import { matchesGameName } from './search-text';
 
 interface FilterableGame {
     name: string;

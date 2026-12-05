@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { getPollBackPath } from '@/lib/poll-return';
-import { gameSearchTerms, matchesGameName } from '@/lib/game-search';
+import { gameSearchTerms, matchesGameName } from '@/lib/search-text';
 import PencilSparklesIcon from '@/components/icons/PencilSparklesIcon.vue';
 import { playerNameColor, playerMeepleColor } from '@/lib/player-colors';
 import {

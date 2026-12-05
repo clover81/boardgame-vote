@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { today } from '@/lib/local-date';
-import { gameSearchTerms, matchesGameName } from '@/lib/game-search';
+import { gameSearchTerms, matchesGameName } from '@/lib/search-text';
 import { playerNameColor } from '@/lib/player-colors';
 import MeepleIcon from '@/components/icons/MeepleIcon.vue';
 import PlayingCardsFanIcon from '@/components/icons/PlayingCardsFanIcon.vue';

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { playerNameColor } from '@/lib/player-colors';
-import { gameSearchTerms, matchesGameName } from '@/lib/game-search';
+import { gameSearchTerms, matchesGameName } from '@/lib/search-text';
 import MeepleIcon from '@/components/icons/MeepleIcon.vue';
 import { BuildingComplexPlus } from '@lucide/vue';
 import PlayingCardsFanIcon from '@/components/icons/PlayingCardsFanIcon.vue';

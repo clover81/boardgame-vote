@@ -268,6 +268,8 @@ test('private search accepts punctuation and numeric terms', function (string $n
     'comma in the search' => ['Star Wars: Outer Rim', 'outer rim, star'],
     'colon in the title' => ['Star Wars: Outer Rim', 'Star Wars Outer Rim'],
     'zero as search' => ['Project 0', '0'],
+    'digit before a word without a space' => ['7 Wonders Duel', '7wonders'],
+    'digit after a word without a space' => ['Project 0', 'project0'],
 ]);
 
 test('a single letter prioritizes titles beginning with that letter', function () {

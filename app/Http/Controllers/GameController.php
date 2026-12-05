@@ -695,7 +695,12 @@ class GameController extends Controller
                     '-' => ' ', '‐' => ' ', '‑' => ' ', '‒' => ' ',
                     '–' => ' ', '—' => ' ', '−' => ' ',
                 ];
-                $terms = preg_split('/\s+/u', strtr($search, $replacements), -1, PREG_SPLIT_NO_EMPTY);
+                $terms = preg_split(
+                    '/\s+|(?<=\p{N})(?=\p{L})|(?<=\p{L})(?=\p{N})/u',
+                    strtr($search, $replacements),
+                    -1,
+                    PREG_SPLIT_NO_EMPTY,
+                );
 
                 if ($terms === false || $terms === []) {
                     return;
