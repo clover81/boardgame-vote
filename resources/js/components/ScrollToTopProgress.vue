@@ -1,14 +1,26 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
 
-const props = withDefaults(defineProps<{ rememberPosition?: boolean; positionContext?: string; hideOnMobile?: boolean; compact?: boolean; compactOnMobile?: boolean; hideNearBottom?: boolean; hideNearBottomDistance?: number; showAfter?: number }>(), {
-    rememberPosition: true,
-    hideOnMobile: false,
-    compact: false,
-    compactOnMobile: false,
-    hideNearBottom: false,
-    showAfter: 180,
-});
+const props = withDefaults(
+    defineProps<{
+        rememberPosition?: boolean;
+        positionContext?: string;
+        hideOnMobile?: boolean;
+        compact?: boolean;
+        compactOnMobile?: boolean;
+        hideNearBottom?: boolean;
+        hideNearBottomDistance?: number;
+        showAfter?: number;
+    }>(),
+    {
+        rememberPosition: true,
+        hideOnMobile: false,
+        compact: false,
+        compactOnMobile: false,
+        hideNearBottom: false,
+        showAfter: 180,
+    },
+);
 
 const emit = defineEmits<{ 'position-restored': [] }>();
 
@@ -23,7 +35,9 @@ const progressOffset = computed(
 );
 
 const visible = computed(
-    () => scrollY.value > props.showAfter && !(props.hideNearBottom && nearBottom.value),
+    () =>
+        scrollY.value > props.showAfter &&
+        !(props.hideNearBottom && nearBottom.value),
 );
 
 let storageKey = '';
@@ -40,9 +54,10 @@ const savePosition = (position: number, force = false) => {
     if (!force && now - lastPositionSave < 300) return;
 
     try {
-        const stored = props.positionContext === undefined
-            ? String(position)
-            : JSON.stringify({ context: props.positionContext, position });
+        const stored =
+            props.positionContext === undefined
+                ? String(position)
+                : JSON.stringify({ context: props.positionContext, position });
 
         sessionStorage.setItem(storageKey, stored);
         lastPositionSave = now;
@@ -54,7 +69,9 @@ const savePosition = (position: number, force = false) => {
 // En páginas habituales se desplaza la ventana. Si algún layout usa
 // un <main> con desplazamiento propio, usamos ese contenedor en su lugar.
 const getScrollHost = (): HTMLElement | null => {
-    const content = document.querySelector<HTMLElement>('main[data-slot="sidebar-inset"]');
+    const content = document.querySelector<HTMLElement>(
+        'main[data-slot="sidebar-inset"]',
+    );
     if (content && content.scrollHeight > content.clientHeight + 1) {
         const overflowY = window.getComputedStyle(content).overflowY;
         if (overflowY === 'auto' || overflowY === 'scroll') return content;
@@ -77,16 +94,19 @@ const updateScroll = () => {
 
     const maxScroll = host
         ? Math.max(0, host.scrollHeight - host.clientHeight)
-        : Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+        : Math.max(
+              0,
+              document.documentElement.scrollHeight - window.innerHeight,
+          );
 
     // Ocultar el botón flotante en el tramo final de formularios largos
     // para evitar que se superponga al botón principal de envío.
-    const hideDistance = props.hideNearBottomDistance ?? window.innerHeight * 0.85;
+    const hideDistance =
+        props.hideNearBottomDistance ?? window.innerHeight * 0.85;
     nearBottom.value = maxScroll - scrollY.value <= hideDistance;
 
-    progress.value = maxScroll > 0
-        ? Math.min(100, (scrollY.value / maxScroll) * 100)
-        : 0;
+    progress.value =
+        maxScroll > 0 ? Math.min(100, (scrollY.value / maxScroll) * 100) : 0;
 
     savePosition(scrollY.value);
 };
@@ -103,14 +123,20 @@ const scrollToTop = (event: MouseEvent) => {
         if (content) {
             if (!content.hasAttribute('tabindex')) {
                 content.setAttribute('tabindex', '-1');
-                content.addEventListener('blur', () => content.removeAttribute('tabindex'), { once: true });
+                content.addEventListener(
+                    'blur',
+                    () => content.removeAttribute('tabindex'),
+                    { once: true },
+                );
             }
 
             content.focus({ preventScroll: true });
         }
     }
 
-    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduceMotion = window.matchMedia(
+        '(prefers-reduced-motion: reduce)',
+    ).matches;
     scrollPageTo(0, reduceMotion ? 'instant' : 'smooth');
 };
 
@@ -132,7 +158,10 @@ onMounted(async () => {
                 savedPosition = Number(stored ?? 0);
             } else if (stored !== null) {
                 const saved = JSON.parse(stored);
-                if (saved?.context === props.positionContext && typeof saved.position === 'number') {
+                if (
+                    saved?.context === props.positionContext &&
+                    typeof saved.position === 'number'
+                ) {
                     savedPosition = saved.position;
                 }
             }
@@ -163,7 +192,9 @@ onMounted(async () => {
     // que se produzca un resize de ventana.
     resizeObserver = new ResizeObserver(updateScroll);
     resizeObserver.observe(document.documentElement);
-    const content = document.querySelector<HTMLElement>('main[data-slot="sidebar-inset"]');
+    const content = document.querySelector<HTMLElement>(
+        'main[data-slot="sidebar-inset"]',
+    );
     if (content) resizeObserver.observe(content);
 });
 
@@ -184,80 +215,82 @@ onBeforeUnmount(() => {
 
 <template>
     <Teleport to="body">
-    <Transition
-        enter-active-class="transition duration-300 ease-out motion-reduce:transition-none"
-        enter-from-class="translate-y-4 opacity-0"
-        enter-to-class="translate-y-0 opacity-100"
-        leave-active-class="transition duration-200 motion-reduce:transition-none"
-        leave-from-class="opacity-100"
-        leave-to-class="opacity-0"
-    >
-        <button
-            v-if="visible"
-            type="button"
-            aria-label="Volver al inicio"
-            title="Volver arriba"
-            class="fixed z-40 items-center justify-center rounded-full bg-[#181424] text-white shadow-xl transition motion-safe:hover:scale-110 hover:shadow-2xl motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] dark:focus-visible:outline-[#CCFF00]"
-            :class="[
-                props.hideOnMobile ? 'hidden sm:flex' : 'flex',
-                props.compact
-                    ? 'bottom-3 right-2 h-11 w-11 sm:bottom-4 sm:right-2'
-                    : props.compactOnMobile
-                      ? 'bottom-3 right-2 h-11 w-11 sm:bottom-8 sm:right-2 sm:h-14 sm:w-14'
-                      : 'bottom-6 right-2 h-14 w-14 sm:bottom-8 sm:right-2',
-            ]"
-            @click="scrollToTop"
+        <Transition
+            enter-active-class="transition duration-300 ease-out motion-reduce:transition-none"
+            enter-from-class="translate-y-4 opacity-0"
+            enter-to-class="translate-y-0 opacity-100"
+            leave-active-class="transition duration-200 motion-reduce:transition-none"
+            leave-from-class="opacity-100"
+            leave-to-class="opacity-0"
         >
-            <svg
-                viewBox="0 0 52 52"
-                class="absolute inset-0 h-full w-full"
-                aria-hidden="true"
+            <button
+                v-if="visible"
+                type="button"
+                aria-label="Volver al inicio"
+                title="Volver arriba"
+                class="fixed z-40 items-center justify-center rounded-full bg-[#181424] text-white shadow-xl transition hover:shadow-2xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] motion-safe:hover:scale-110 motion-reduce:transition-none dark:focus-visible:outline-[#CCFF00]"
+                :class="[
+                    props.hideOnMobile ? 'hidden sm:flex' : 'flex',
+                    props.compact
+                        ? 'right-2 bottom-3 h-11 w-11 sm:right-2 sm:bottom-4'
+                        : props.compactOnMobile
+                          ? 'right-2 bottom-3 h-11 w-11 sm:right-2 sm:bottom-8 sm:h-14 sm:w-14'
+                          : 'right-2 bottom-6 h-14 w-14 sm:right-2 sm:bottom-8',
+                ]"
+                @click="scrollToTop"
             >
-                <!-- Círculo de fondo -->
-                <circle
-                    cx="26"
-                    cy="26"
-                    r="20"
-                    fill="none"
-                    stroke="white"
-                    stroke-opacity="0.18"
-                    stroke-width="3"
-                />
+                <svg
+                    viewBox="0 0 52 52"
+                    class="absolute inset-0 h-full w-full"
+                    aria-hidden="true"
+                >
+                    <!-- Círculo de fondo -->
+                    <circle
+                        cx="26"
+                        cy="26"
+                        r="20"
+                        fill="none"
+                        stroke="white"
+                        stroke-opacity="0.18"
+                        stroke-width="3"
+                    />
 
-                <!-- Progreso de lectura -->
-                <circle
-                    cx="26"
-                    cy="26"
-                    r="20"
+                    <!-- Progreso de lectura -->
+                    <circle
+                        cx="26"
+                        cy="26"
+                        r="20"
+                        fill="none"
+                        stroke="#CCFF00"
+                        stroke-width="3"
+                        stroke-linecap="round"
+                        :stroke-dasharray="circumference"
+                        :stroke-dashoffset="progressOffset"
+                        transform="rotate(-90 26 26)"
+                    />
+                </svg>
+
+                <!-- Flecha -->
+                <svg
+                    viewBox="0 0 24 24"
+                    :class="
+                        props.compact
+                            ? 'relative h-5 w-5'
+                            : props.compactOnMobile
+                              ? 'relative h-5 w-5 sm:h-6 sm:w-6'
+                              : 'relative h-6 w-6'
+                    "
                     fill="none"
-                    stroke="#CCFF00"
-                    stroke-width="3"
+                    stroke="currentColor"
+                    stroke-width="2.5"
                     stroke-linecap="round"
-                    :stroke-dasharray="circumference"
-                    :stroke-dashoffset="progressOffset"
-                    transform="rotate(-90 26 26)"
-                />
-            </svg>
-
-            <!-- Flecha -->
-            <svg
-                viewBox="0 0 24 24"
-                :class="props.compact
-                    ? 'relative h-5 w-5'
-                    : props.compactOnMobile
-                      ? 'relative h-5 w-5 sm:h-6 sm:w-6'
-                      : 'relative h-6 w-6'"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2.5"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-            >
-                <path d="M12 19V5" />
-                <path d="m5 12 7-7 7 7" />
-            </svg>
-        </button>
-    </Transition>
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                >
+                    <path d="M12 19V5" />
+                    <path d="m5 12 7-7 7 7" />
+                </svg>
+            </button>
+        </Transition>
     </Teleport>
 </template>

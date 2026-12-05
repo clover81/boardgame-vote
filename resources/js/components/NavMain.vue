@@ -35,7 +35,7 @@ const isSectionActive = (item: NavItem): boolean => {
 <template>
     <SidebarGroup class="clover-premium nav-premium-group px-2 py-0">
         <SidebarGroupLabel
-            class="px-3 text-[10px] font-bold uppercase tracking-[0.18em] text-[#5200FF]/70 dark:text-[#CCFF00]/70"
+            class="px-3 text-[10px] font-bold tracking-[0.18em] text-[#5200FF]/70 uppercase dark:text-[#CCFF00]/70"
         >
             Tu espacio
         </SidebarGroupLabel>

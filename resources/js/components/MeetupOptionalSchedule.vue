@@ -4,13 +4,16 @@ import { X } from '@lucide/vue';
 
 const value = defineModel<string>({ required: true });
 
-const props = withDefaults(defineProps<{
-    label: string;
-    type: 'time' | 'datetime-local';
-    emptyLabel: string;
-    clearLabel: string;
-    enabled?: boolean;
-}>(), { enabled: true });
+const props = withDefaults(
+    defineProps<{
+        label: string;
+        type: 'time' | 'datetime-local';
+        emptyLabel: string;
+        clearLabel: string;
+        enabled?: boolean;
+    }>(),
+    { enabled: true },
+);
 
 // Native time controls may render an empty field on Android.
 // Keep an explicit, visible summary independent of the browser widget.
@@ -27,9 +30,15 @@ const displayValue = computed(() => {
 
 <template>
     <div class="min-w-0 space-y-1">
-        <div class="flex min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
+        <div
+            class="flex min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-0.5"
+        >
             <slot name="heading" />
-            <p v-if="enabled" class="premium-metadata text-xs font-semibold" aria-live="polite">
+            <p
+                v-if="enabled"
+                class="premium-metadata text-xs font-semibold"
+                aria-live="polite"
+            >
                 {{ displayValue }}
             </p>
         </div>

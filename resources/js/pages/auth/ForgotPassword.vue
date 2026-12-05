@@ -12,7 +12,8 @@ import { email } from '@/routes/password';
 defineOptions({
     layout: {
         title: 'Recuperar contraseña',
-        description: 'Introduce tu correo electrónico y te enviaremos un enlace para restablecer la contraseña.',
+        description:
+            'Introduce tu correo electrónico y te enviaremos un enlace para restablecer la contraseña.',
     },
 });
 

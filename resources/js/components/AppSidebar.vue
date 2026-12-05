@@ -52,11 +52,13 @@ const mainNavItems = computed<NavItem[]>(() => [
         icon: BarChart3,
     },
     ...(page.props.can_access_group === true
-        ? [{
-            title: 'Nuestro grupo',
-            href: '/group',
-            icon: Users,
-        }]
+        ? [
+              {
+                  title: 'Nuestro grupo',
+                  href: '/group',
+                  icon: Users,
+              },
+          ]
         : []),
 ]);
 </script>
@@ -67,22 +69,28 @@ const mainNavItems = computed<NavItem[]>(() => [
         variant="inset"
         class="border-r border-[#5200FF]/10 dark:border-[#CCFF00]/10"
     >
-        <SidebarHeader class="clover-premium nav-premium-header gap-4 px-3 pb-4 pt-4">
+        <SidebarHeader
+            class="clover-premium nav-premium-header gap-4 px-3 pt-4 pb-4"
+        >
             <SidebarMenu>
                 <SidebarMenuItem>
                     <SidebarMenuButton size="lg" as-child>
                         <Link href="/games" @click="closeMobileSidebar">
                             <div
-                                class="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#5200FF] clover-brand nav-premium-brand"
+                                class="clover-brand nav-premium-brand flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#5200FF]"
                             >
-                                <Dices class="size-5 text-[#CCFF00] palette-sidebar-primary-icon" />
+                                <Dices
+                                    class="palette-sidebar-primary-icon size-5 text-[#CCFF00]"
+                                />
                             </div>
 
                             <div class="grid min-w-0 flex-1 text-left">
                                 <span class="truncate text-sm font-extrabold">
                                     Juegos de mesa
                                 </span>
-                                <span class="truncate text-xs text-muted-foreground">
+                                <span
+                                    class="truncate text-xs text-muted-foreground"
+                                >
                                     Clover
                                 </span>
                             </div>
@@ -99,7 +107,9 @@ const mainNavItems = computed<NavItem[]>(() => [
                         class="clover-primary nav-premium-primary h-11 rounded-xl bg-[#5200FF] px-3 font-bold text-white hover:bg-[#4200D0] hover:text-white active:bg-[#4200D0] active:text-white"
                     >
                         <Link href="/polls/create" @click="closeMobileSidebar">
-                            <Vote class="size-4 text-[#CCFF00] palette-sidebar-primary-icon" />
+                            <Vote
+                                class="palette-sidebar-primary-icon size-4 text-[#CCFF00]"
+                            />
                             <span>Crear votación</span>
                         </Link>
                     </SidebarMenuButton>

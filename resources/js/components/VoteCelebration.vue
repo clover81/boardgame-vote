@@ -5,7 +5,14 @@ import { voteCelebrationKey } from '@/lib/vote-celebration';
 const props = defineProps<{ pollId: number; participantId: number | null }>();
 const canvas = ref<HTMLCanvasElement | null>(null);
 const active = ref(false);
-const colors = ['#5200FF', '#CCFF00', '#38CFEA', '#FF4AA2', '#FFBE3D', '#A78BFA'];
+const colors = [
+    '#5200FF',
+    '#CCFF00',
+    '#38CFEA',
+    '#FF4AA2',
+    '#FFBE3D',
+    '#A78BFA',
+];
 const duration = 3.65;
 let frame = 0;
 let motion: MediaQueryList | undefined;
@@ -41,7 +48,8 @@ const celebrate = () => {
         return;
     }
 
-    const random = (min: number, max: number) => min + Math.random() * (max - min);
+    const random = (min: number, max: number) =>
+        min + Math.random() * (max - min);
     const count = window.innerWidth < 640 ? 130 : 195;
     const pieces = Array.from({ length: count }, (_, index) => ({
         side: index % 2 === 0 ? 1 : -1,
@@ -88,18 +96,34 @@ const celebrate = () => {
             // Salida rápida desde el borde, seguida de una caída que gana velocidad.
             const spread = 1 - Math.exp(-4.2 * age);
             const originX = piece.side === 1 ? -8 : width + 8;
-            const x = originX + piece.side * piece.reach * width * spread
-                + piece.sway * Math.sin(age * 5) * spread;
-            const y = (piece.originY + piece.lift * (1 - Math.exp(-2.2 * age)) / 2.2
-                + 0.12 * age ** 2) * height;
+            const x =
+                originX +
+                piece.side * piece.reach * width * spread +
+                piece.sway * Math.sin(age * 5) * spread;
+            const y =
+                (piece.originY +
+                    (piece.lift * (1 - Math.exp(-2.2 * age))) / 2.2 +
+                    0.12 * age ** 2) *
+                height;
             if (y < -12 || y > height + 12) continue;
 
             context.save();
             context.translate(x, y);
             context.rotate(piece.angle + piece.spin * time);
-            context.scale(1, Math.max(0.22, Math.abs(Math.cos(piece.angle + piece.flip * time))));
+            context.scale(
+                1,
+                Math.max(
+                    0.22,
+                    Math.abs(Math.cos(piece.angle + piece.flip * time)),
+                ),
+            );
             context.fillStyle = piece.color;
-            context.fillRect(-piece.width / 2, -piece.height / 2, piece.width, piece.height);
+            context.fillRect(
+                -piece.width / 2,
+                -piece.height / 2,
+                piece.width,
+                piece.height,
+            );
             context.restore();
         }
 

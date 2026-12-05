@@ -66,29 +66,27 @@ const closeEditor = () => {
 
 const save = () => {
     if (
-        form.processing
-        || recoveryForm.processing
-        || !form.first_game
-        || (props.hasSecondGame && !form.second_game)
-        || (props.hasDinner && !form.dinner)
-    ) return;
+        form.processing ||
+        recoveryForm.processing ||
+        !form.first_game ||
+        (props.hasSecondGame && !form.second_game) ||
+        (props.hasDinner && !form.dinner)
+    )
+        return;
 
     connectionError.value = '';
 
-    form.patch(
-        `/meetups/${props.meetupId}/guests/${props.guest.id}`,
-        {
-            preserveScroll: true,
-            onSuccess: () => {
-                closeEditor();
-            },
-            onNetworkError: () => {
-                connectionError.value =
-                    'No se ha podido confirmar el guardado. Revisa tu conexión.';
-                return false;
-            },
-        }
-    );
+    form.patch(`/meetups/${props.meetupId}/guests/${props.guest.id}`, {
+        preserveScroll: true,
+        onSuccess: () => {
+            closeEditor();
+        },
+        onNetworkError: () => {
+            connectionError.value =
+                'No se ha podido confirmar el guardado. Revisa tu conexión.';
+            return false;
+        },
+    });
 };
 
 const generateRecovery = () => {
@@ -104,14 +102,16 @@ const generateRecovery = () => {
             preserveScroll: true,
             onSuccess: () => {
                 confirmRecovery.value = false;
-                recoveryMessage.value = 'Nuevo enlace generado. Copia o reenvía el enlace actualizado.';
+                recoveryMessage.value =
+                    'Nuevo enlace generado. Copia o reenvía el enlace actualizado.';
             },
             onNetworkError: () => {
-                recoveryError.value = 'No se ha podido confirmar la regeneración. Actualiza la asistencia antes de copiar o reenviar el enlace.';
+                recoveryError.value =
+                    'No se ha podido confirmar la regeneración. Actualiza la asistencia antes de copiar o reenviar el enlace.';
                 confirmRecovery.value = false;
                 return false;
             },
-        }
+        },
     );
 };
 
@@ -136,15 +136,27 @@ const copyRecovery = async () => {
                 ref="editButton"
                 :disabled="editing || recoveryForm.processing"
                 :aria-label="`${guest.responded_at ? 'Editar' : 'Registrar'} asistencia de ${guest.display_name}`"
-                :title="guest.responded_at ? 'Editar asistencia' : 'Registrar asistencia'"
+                :title="
+                    guest.responded_at
+                        ? 'Editar asistencia'
+                        : 'Registrar asistencia'
+                "
                 :aria-expanded="editing"
                 :aria-controls="`guest-editor-${guest.id}`"
-                :class="hasPersonalLink ? 'size-11 shrink-0' : 'min-h-11 flex-1 px-3'"
+                :class="
+                    hasPersonalLink
+                        ? 'size-11 shrink-0'
+                        : 'min-h-11 flex-1 px-3'
+                "
                 class="premium-outline flex items-center justify-center gap-2 rounded-xl text-sm font-bold disabled:opacity-50"
                 @click="beginEditing"
             >
                 <Pencil class="size-4 shrink-0" aria-hidden="true" />
-                <span :class="{ 'sr-only': hasPersonalLink }">{{ guest.responded_at ? 'Editar asistencia' : 'Registrar asistencia' }}</span>
+                <span :class="{ 'sr-only': hasPersonalLink }">{{
+                    guest.responded_at
+                        ? 'Editar asistencia'
+                        : 'Registrar asistencia'
+                }}</span>
             </button>
             <button
                 v-if="status !== 'draft'"
@@ -161,8 +173,20 @@ const copyRecovery = async () => {
             </button>
         </div>
         <slot name="feedback" />
-        <p v-if="recoveryMessage" role="status" class="text-xs font-semibold text-emerald-700 dark:text-emerald-300">{{ recoveryMessage }}</p>
-        <p v-if="recoveryError" role="alert" class="text-xs leading-5 text-red-700 dark:text-red-300">{{ recoveryError }}</p>
+        <p
+            v-if="recoveryMessage"
+            role="status"
+            class="text-xs font-semibold text-emerald-700 dark:text-emerald-300"
+        >
+            {{ recoveryMessage }}
+        </p>
+        <p
+            v-if="recoveryError"
+            role="alert"
+            class="text-xs leading-5 text-red-700 dark:text-red-300"
+        >
+            {{ recoveryError }}
+        </p>
 
         <form
             v-show="editing"
@@ -238,7 +262,10 @@ const copyRecovery = async () => {
             <AlertError
                 v-if="form.hasErrors || connectionError"
                 title="No se ha podido guardar"
-                :errors="[...Object.values(form.errors), ...(connectionError ? [connectionError] : [])]"
+                :errors="[
+                    ...Object.values(form.errors),
+                    ...(connectionError ? [connectionError] : []),
+                ]"
             />
 
             <div class="grid grid-cols-2 gap-2">
@@ -253,7 +280,13 @@ const copyRecovery = async () => {
 
                 <button
                     type="submit"
-                    :disabled="form.processing || recoveryForm.processing || !form.first_game || (hasSecondGame && !form.second_game) || (hasDinner && !form.dinner)"
+                    :disabled="
+                        form.processing ||
+                        recoveryForm.processing ||
+                        !form.first_game ||
+                        (hasSecondGame && !form.second_game) ||
+                        (hasDinner && !form.dinner)
+                    "
                     class="premium-primary min-h-11 rounded-xl px-2 text-sm font-bold disabled:opacity-40"
                 >
                     {{ form.processing ? 'Guardando...' : 'Guardar' }}
@@ -261,7 +294,12 @@ const copyRecovery = async () => {
             </div>
         </form>
 
-        <div v-if="status !== 'draft'" v-show="moreOptions" :id="`guest-options-${guest.id}`" class="premium-panel space-y-2 rounded-xl p-2.5">
+        <div
+            v-if="status !== 'draft'"
+            v-show="moreOptions"
+            :id="`guest-options-${guest.id}`"
+            class="premium-panel space-y-2 rounded-xl p-2.5"
+        >
             <slot name="link" />
             <button
                 v-if="!confirmRecovery"
@@ -279,8 +317,8 @@ const copyRecovery = async () => {
                 class="rounded-xl border border-amber-200 bg-amber-50 p-3 dark:border-amber-900 dark:bg-amber-950/30"
             >
                 <p class="text-sm text-amber-900 dark:text-amber-200">
-                    El acceso personal anterior dejará de funcionar.
-                    Si ya hay una respuesta, seguirá guardada.
+                    El acceso personal anterior dejará de funcionar. Si ya hay
+                    una respuesta, seguirá guardada.
                 </p>
 
                 <div class="mt-3 grid grid-cols-2 gap-2">
@@ -299,7 +337,9 @@ const copyRecovery = async () => {
                         class="premium-primary min-h-11 rounded-lg text-sm font-bold disabled:opacity-50"
                         @click="generateRecovery"
                     >
-                        {{ recoveryForm.processing ? 'Generando...' : 'Generar' }}
+                        {{
+                            recoveryForm.processing ? 'Generando...' : 'Generar'
+                        }}
                     </button>
                 </div>
             </div>

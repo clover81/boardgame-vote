@@ -34,11 +34,11 @@ const props = defineProps<{
 const page = usePage();
 
 const maxPlayedCount = computed(() =>
-    Math.max(1, ...props.mostPlayed.map(game => game.times_played))
+    Math.max(1, ...props.mostPlayed.map((game) => game.times_played)),
 );
 
 const playedBarWidth = (count: number): string =>
-    `${Math.min(100, Math.max(0, count / maxPlayedCount.value * 100))}%`;
+    `${Math.min(100, Math.max(0, (count / maxPlayedCount.value) * 100))}%`;
 
 const brokenCoverIds = ref<number[]>([]);
 const markCoverBroken = (id: number) => {
@@ -48,24 +48,50 @@ const markCoverBroken = (id: number) => {
 const formatDate = (date: string | null): string => {
     if (!date) return 'Sin fecha';
     return new Intl.DateTimeFormat('es-ES', {
-        day: 'numeric', month: 'short', year: 'numeric',
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
     }).format(new Date(`${date.slice(0, 10)}T12:00:00`));
 };
 
 const counters = [
-    { key: 'games_count', label: 'Juegos activos en colección', icon: LibraryBig, href: '/games' },
-    { key: 'total_plays', label: 'Partidas registradas', icon: Dices, href: '/plays' },
-    { key: 'games_with_plays', label: 'Juegos con partidas', icon: CircleCheck, href: '/games?played=yes' },
-    { key: 'games_without_plays', label: 'Juegos sin partidas', icon: Clock, href: '/games?played=no' },
+    {
+        key: 'games_count',
+        label: 'Juegos activos en colección',
+        icon: LibraryBig,
+        href: '/games',
+    },
+    {
+        key: 'total_plays',
+        label: 'Partidas registradas',
+        icon: Dices,
+        href: '/plays',
+    },
+    {
+        key: 'games_with_plays',
+        label: 'Juegos con partidas',
+        icon: CircleCheck,
+        href: '/games?played=yes',
+    },
+    {
+        key: 'games_without_plays',
+        label: 'Juegos sin partidas',
+        icon: Clock,
+        href: '/games?played=no',
+    },
 ] as const;
 </script>
 
 <template>
     <Head title="Estadísticas" />
     <AppLayout>
-        <div class="clover-premium statistics-premium mx-auto w-full max-w-7xl px-4 pt-4 pb-24 sm:px-6 sm:pt-6">
+        <div
+            class="clover-premium statistics-premium mx-auto w-full max-w-7xl px-4 pt-4 pb-24 sm:px-6 sm:pt-6"
+        >
             <header class="flex flex-wrap items-center justify-between gap-3">
-                <h1 class="premium-heading text-2xl font-black tracking-tight sm:text-3xl">
+                <h1
+                    class="premium-heading text-2xl font-black tracking-tight sm:text-3xl"
+                >
                     Estadísticas
                 </h1>
                 <Link
@@ -78,80 +104,200 @@ const counters = [
                 </Link>
             </header>
 
-            <section aria-label="Resumen" class="mt-5 grid grid-cols-2 gap-2.5 sm:mt-7 sm:gap-3 lg:grid-cols-4">
+            <section
+                aria-label="Resumen"
+                class="mt-5 grid grid-cols-2 gap-2.5 sm:mt-7 sm:gap-3 lg:grid-cols-4"
+            >
                 <Link
                     v-for="counter in counters"
                     :key="counter.key"
                     :href="counter.href"
                     class="premium-card statistics-premium-counter min-w-0 rounded-2xl p-3 transition-[border-color,box-shadow] sm:p-5"
-                    :class="{ 'statistics-premium-featured': counter.key === 'total_plays' }"
+                    :class="{
+                        'statistics-premium-featured':
+                            counter.key === 'total_plays',
+                    }"
                 >
                     <div class="flex items-center justify-between gap-2">
-                        <p class="premium-heading statistics-counter-value text-2xl font-black tabular-nums sm:text-3xl">{{ props.summary[counter.key] }}</p>
-                        <component :is="counter.icon" class="statistics-counter-icon size-5 shrink-0 sm:size-6" aria-hidden="true" />
+                        <p
+                            class="premium-heading statistics-counter-value text-2xl font-black tabular-nums sm:text-3xl"
+                        >
+                            {{ props.summary[counter.key] }}
+                        </p>
+                        <component
+                            :is="counter.icon"
+                            class="statistics-counter-icon size-5 shrink-0 sm:size-6"
+                            aria-hidden="true"
+                        />
                     </div>
-                    <p class="statistics-counter-label premium-metadata mt-2 text-sm font-semibold leading-snug">{{ counter.label }}</p>
+                    <p
+                        class="statistics-counter-label premium-metadata mt-2 text-sm leading-snug font-semibold"
+                    >
+                        {{ counter.label }}
+                    </p>
                 </Link>
             </section>
 
             <div class="mt-5 grid gap-4 sm:mt-8 sm:gap-6 lg:grid-cols-2">
                 <section class="premium-panel min-w-0 rounded-2xl p-4 sm:p-6">
-                    <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div
+                        class="flex flex-wrap items-center justify-between gap-3"
+                    >
                         <div>
                             <h2 class="text-xl font-black">Los más jugados</h2>
-                            <p class="mt-1 text-sm text-zinc-500 dark:text-zinc-400">Tus 10 juegos con más partidas registradas.</p>
+                            <p
+                                class="mt-1 text-sm text-zinc-500 dark:text-zinc-400"
+                            >
+                                Tus 10 juegos con más partidas registradas.
+                            </p>
                         </div>
-                        <Link href="/plays" class="premium-outline inline-flex min-h-11 items-center rounded-xl px-3 py-2 text-sm font-bold">Ver historial</Link>
+                        <Link
+                            href="/plays"
+                            class="premium-outline inline-flex min-h-11 items-center rounded-xl px-3 py-2 text-sm font-bold"
+                            >Ver historial</Link
+                        >
                     </div>
                     <ol v-if="mostPlayed.length" class="mt-5 space-y-2">
-                        <li v-for="(game, index) in mostPlayed" :key="game.id" class="statistics-premium-row flex items-center gap-3 rounded-xl p-2.5">
-                            <span class="premium-pill flex size-7 shrink-0 items-center justify-center rounded-lg text-sm font-black tabular-nums">{{ index + 1 }}</span>
-                            <div class="flex h-14 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-zinc-100 dark:bg-zinc-800">
-                                <img v-if="game.image_url && !brokenCoverIds.includes(game.id)" :src="game.image_url" :alt="`Portada de ${game.name}`" loading="lazy" class="h-full w-full object-contain" @error="markCoverBroken(game.id)" />
+                        <li
+                            v-for="(game, index) in mostPlayed"
+                            :key="game.id"
+                            class="statistics-premium-row flex items-center gap-3 rounded-xl p-2.5"
+                        >
+                            <span
+                                class="premium-pill flex size-7 shrink-0 items-center justify-center rounded-lg text-sm font-black tabular-nums"
+                                >{{ index + 1 }}</span
+                            >
+                            <div
+                                class="flex h-14 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-zinc-100 dark:bg-zinc-800"
+                            >
+                                <img
+                                    v-if="
+                                        game.image_url &&
+                                        !brokenCoverIds.includes(game.id)
+                                    "
+                                    :src="game.image_url"
+                                    :alt="`Portada de ${game.name}`"
+                                    loading="lazy"
+                                    class="h-full w-full object-contain"
+                                    @error="markCoverBroken(game.id)"
+                                />
                                 <span v-else aria-hidden="true">🎲</span>
                             </div>
                             <div class="min-w-0 flex-1">
-                                <Link :href="`/games/${game.id}?from=statistics`" class="rounded-sm font-bold wrap-anywhere text-zinc-900 hover:text-[#5200FF] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] dark:text-zinc-100 dark:hover:text-[#CCFF00] dark:focus-visible:outline-[#CCFF00]">{{ game.name }}</Link>
-                                <p class="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">Última: {{ formatDate(game.last_played_at) }}</p>
+                                <Link
+                                    :href="`/games/${game.id}?from=statistics`"
+                                    class="rounded-sm font-bold wrap-anywhere text-zinc-900 hover:text-[#5200FF] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] dark:text-zinc-100 dark:hover:text-[#CCFF00] dark:focus-visible:outline-[#CCFF00]"
+                                    >{{ game.name }}</Link
+                                >
+                                <p
+                                    class="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400"
+                                >
+                                    Última:
+                                    {{ formatDate(game.last_played_at) }}
+                                </p>
                                 <div
                                     class="statistics-premium-track mt-2 h-1.5 overflow-hidden rounded-full"
                                     aria-hidden="true"
                                 >
                                     <div
                                         class="statistics-premium-bar h-full rounded-full"
-                                        :style="{ width: playedBarWidth(game.times_played) }"
+                                        :style="{
+                                            width: playedBarWidth(
+                                                game.times_played,
+                                            ),
+                                        }"
                                     />
                                 </div>
                             </div>
                             <div class="shrink-0 text-right">
-                                <p class="premium-heading text-xl font-black tabular-nums">{{ game.times_played }}</p>
-                                <p class="premium-metadata text-xs">{{ game.times_played === 1 ? 'partida' : 'partidas' }}</p>
+                                <p
+                                    class="premium-heading text-xl font-black tabular-nums"
+                                >
+                                    {{ game.times_played }}
+                                </p>
+                                <p class="premium-metadata text-xs">
+                                    {{
+                                        game.times_played === 1
+                                            ? 'partida'
+                                            : 'partidas'
+                                    }}
+                                </p>
                             </div>
                         </li>
                     </ol>
-                    <p v-else class="mt-5 rounded-xl bg-zinc-50 p-4 text-sm text-zinc-500 dark:bg-zinc-900 dark:text-zinc-400">Todavía no has registrado partidas de los juegos de tu colección.</p>
+                    <p
+                        v-else
+                        class="mt-5 rounded-xl bg-zinc-50 p-4 text-sm text-zinc-500 dark:bg-zinc-900 dark:text-zinc-400"
+                    >
+                        Todavía no has registrado partidas de los juegos de tu
+                        colección.
+                    </p>
                 </section>
 
                 <section class="premium-panel min-w-0 rounded-2xl p-4 sm:p-6">
-                    <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div
+                        class="flex flex-wrap items-center justify-between gap-3"
+                    >
                         <div>
-                            <h2 class="text-xl font-black">Juegos por volver a proponer</h2>
-                            <p class="mt-1 text-sm text-zinc-500 dark:text-zinc-400">Candidatos de votaciones resueltas que nunca han ganado y siguen sin partidas registradas.</p>
+                            <h2 class="text-xl font-black">
+                                Juegos por volver a proponer
+                            </h2>
+                            <p
+                                class="mt-1 text-sm text-zinc-500 dark:text-zinc-400"
+                            >
+                                Candidatos de votaciones resueltas que nunca han
+                                ganado y siguen sin partidas registradas.
+                            </p>
                         </div>
-                        <Link href="/polls/create?back=%2Fstatistics" class="premium-secondary inline-flex min-h-11 items-center rounded-xl px-3 py-2 text-sm font-bold">Nueva votación</Link>
+                        <Link
+                            href="/polls/create?back=%2Fstatistics"
+                            class="premium-secondary inline-flex min-h-11 items-center rounded-xl px-3 py-2 text-sm font-bold"
+                            >Nueva votación</Link
+                        >
                     </div>
                     <ul v-if="unpickedGames.length" class="mt-5 space-y-2">
-                        <li v-for="game in unpickedGames" :key="game.id" class="statistics-premium-row flex items-center gap-3 rounded-xl p-2.5">
-                            <div class="flex h-12 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-zinc-100 dark:bg-zinc-800">
-                                <img v-if="game.image_url && !brokenCoverIds.includes(game.id)" :src="game.image_url" :alt="`Portada de ${game.name}`" loading="lazy" class="h-full w-full object-contain" @error="markCoverBroken(game.id)" />
+                        <li
+                            v-for="game in unpickedGames"
+                            :key="game.id"
+                            class="statistics-premium-row flex items-center gap-3 rounded-xl p-2.5"
+                        >
+                            <div
+                                class="flex h-12 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-zinc-100 dark:bg-zinc-800"
+                            >
+                                <img
+                                    v-if="
+                                        game.image_url &&
+                                        !brokenCoverIds.includes(game.id)
+                                    "
+                                    :src="game.image_url"
+                                    :alt="`Portada de ${game.name}`"
+                                    loading="lazy"
+                                    class="h-full w-full object-contain"
+                                    @error="markCoverBroken(game.id)"
+                                />
                                 <span v-else aria-hidden="true">🎲</span>
                             </div>
                             <div class="min-w-0 flex-1">
-                                <Link :href="`/games/${game.id}?from=statistics`" class="rounded-sm font-bold wrap-anywhere text-zinc-900 hover:text-[#5200FF] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] dark:text-zinc-100 dark:hover:text-[#CCFF00] dark:focus-visible:outline-[#CCFF00]">{{ game.name }}</Link>
-                                <p class="mt-0.5 text-xs text-zinc-600 dark:text-zinc-400">
-                                    {{ game.poll_count }} {{ game.poll_count === 1 ? 'vez' : 'veces' }} como candidato
+                                <Link
+                                    :href="`/games/${game.id}?from=statistics`"
+                                    class="rounded-sm font-bold wrap-anywhere text-zinc-900 hover:text-[#5200FF] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] dark:text-zinc-100 dark:hover:text-[#CCFF00] dark:focus-visible:outline-[#CCFF00]"
+                                    >{{ game.name }}</Link
+                                >
+                                <p
+                                    class="mt-0.5 text-xs text-zinc-600 dark:text-zinc-400"
+                                >
+                                    {{ game.poll_count }}
+                                    {{
+                                        game.poll_count === 1 ? 'vez' : 'veces'
+                                    }}
+                                    como candidato
                                     <span aria-hidden="true"> · </span>
-                                    <Link :href="`/polls/${game.last_poll_id}?back=%2Fstatistics`" class="font-semibold text-[#5200FF] hover:underline dark:text-[#CCFF00]" :aria-label="`Ver última votación de ${game.name}`">Ver votación</Link>
+                                    <Link
+                                        :href="`/polls/${game.last_poll_id}?back=%2Fstatistics`"
+                                        class="font-semibold text-[#5200FF] hover:underline dark:text-[#CCFF00]"
+                                        :aria-label="`Ver última votación de ${game.name}`"
+                                        >Ver votación</Link
+                                    >
                                 </p>
                                 <Link
                                     :href="`/polls/create?game_id=${game.id}&back=%2Fstatistics`"
@@ -163,7 +309,12 @@ const counters = [
                             </div>
                         </li>
                     </ul>
-                    <p v-else class="mt-5 rounded-xl bg-zinc-50 p-4 text-sm text-zinc-500 dark:bg-zinc-900 dark:text-zinc-400">Todavía no hay juegos pendientes de volver a proponer.</p>
+                    <p
+                        v-else
+                        class="mt-5 rounded-xl bg-zinc-50 p-4 text-sm text-zinc-500 dark:bg-zinc-900 dark:text-zinc-400"
+                    >
+                        Todavía no hay juegos pendientes de volver a proponer.
+                    </p>
                 </section>
             </div>
         </div>

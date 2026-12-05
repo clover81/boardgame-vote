@@ -1,10 +1,24 @@
 <script setup lang="ts">
 import YoutubeLogoIcon from '@/components/icons/YoutubeLogoIcon.vue';
-import { ChevronDown, Link as ChainIcon, UsersRound, HourglassCog, Swords, BrainCog } from '@lucide/vue';
+import {
+    ChevronDown,
+    Link as ChainIcon,
+    UsersRound,
+    HourglassCog,
+    Swords,
+    BrainCog,
+} from '@lucide/vue';
 import PlayingCardsFanIcon from '@/components/icons/PlayingCardsFanIcon.vue';
 import { Trophy, Dices, Layers3 } from '@lucide/vue';
 
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import {
+    computed,
+    nextTick,
+    onBeforeUnmount,
+    onMounted,
+    ref,
+    watch,
+} from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 import { catalogPlaytime, formatCatalogPlaytime } from '@/lib/catalog-playtime';
@@ -69,33 +83,41 @@ const catalogGameModes = (game: Game): string[] =>
     game.game_modes.length
         ? game.game_modes
         : game.game_mode
-            ? [game.game_mode]
-            : [game.max_players === 1 ? 'solo' : 'unclassified'];
+          ? [game.game_mode]
+          : [game.max_players === 1 ? 'solo' : 'unclassified'];
 
 const gameModeOptions = computed(() => {
     const availableModes = new Set(props.games.flatMap(catalogGameModes));
 
-    return Object.entries(gameModeLabels).filter(([mode]) => availableModes.has(mode));
+    return Object.entries(gameModeLabels).filter(([mode]) =>
+        availableModes.has(mode),
+    );
 });
 
 const playerOptions = computed(() =>
-    [...new Set(props.games.flatMap(game => game.ideal_player_counts))]
-        .sort((a, b) => a - b),
+    [...new Set(props.games.flatMap((game) => game.ideal_player_counts))].sort(
+        (a, b) => a - b,
+    ),
 );
 
-const searchTerms = computed(() => normalizeSearchText(search.value).split(' ').filter(Boolean));
+const searchTerms = computed(() =>
+    normalizeSearchText(search.value).split(' ').filter(Boolean),
+);
 
 // Normalizar cada juego una sola vez, únicamente cuando se busque.
-const normalizedGameSearch = computed(() =>
-    new Map<number, { name: string; descriptionWords: string[] }>(
-        props.games.map(game => [
-            game.id,
-            {
-                name: normalizeSearchText(game.name),
-                descriptionWords: normalizeSearchText(game.short_description ?? '').split(' '),
-            },
-        ]),
-    ),
+const normalizedGameSearch = computed(
+    () =>
+        new Map<number, { name: string; descriptionWords: string[] }>(
+            props.games.map((game) => [
+                game.id,
+                {
+                    name: normalizeSearchText(game.name),
+                    descriptionWords: normalizeSearchText(
+                        game.short_description ?? '',
+                    ).split(' '),
+                },
+            ]),
+        ),
 );
 
 // La búsqueda reutiliza esta selección mientras no cambien los otros filtros.
@@ -103,47 +125,53 @@ const catalogCandidates = computed(() => {
     const players = Number(playerCount.value);
     const collection = Number(collectionId.value);
 
-    if (!players && !collection && durationLimit.value === '' &&
-        difficulty.value === '' && selectedGameMode.value === '') {
+    if (
+        !players &&
+        !collection &&
+        durationLimit.value === '' &&
+        difficulty.value === '' &&
+        selectedGameMode.value === ''
+    ) {
         return props.games;
     }
 
-    return props.games.filter(game => {
+    return props.games.filter((game) => {
         const matchesPlayers =
             !players || game.ideal_player_counts.includes(players);
 
         const matchesCollection =
-            !collection ||
-            game.collections.some(c => c.id === collection);
+            !collection || game.collections.some((c) => c.id === collection);
 
         const maximumDuration = catalogPlaytime(game).max;
         const matchesDuration =
             durationLimit.value === '' ||
-            (maximumDuration !== null && maximumDuration <= durationLimit.value);
+            (maximumDuration !== null &&
+                maximumDuration <= durationLimit.value);
 
-        const complexity = game.complexity === null
-            ? null
-            : Number(game.complexity);
+        const complexity =
+            game.complexity === null ? null : Number(game.complexity);
 
         const matchesDifficulty =
             difficulty.value === '' ||
             (complexity !== null &&
                 Number.isFinite(complexity) &&
-                (
-                    (difficulty.value === 'light' && complexity <= 2) ||
-                    (difficulty.value === 'medium' && complexity > 2 && complexity <= 3) ||
-                    (difficulty.value === 'heavy' && complexity > 3)
-                ));
+                ((difficulty.value === 'light' && complexity <= 2) ||
+                    (difficulty.value === 'medium' &&
+                        complexity > 2 &&
+                        complexity <= 3) ||
+                    (difficulty.value === 'heavy' && complexity > 3)));
 
         const matchesGameMode =
             !selectedGameMode.value ||
             catalogGameModes(game).includes(selectedGameMode.value);
 
-        return matchesPlayers &&
+        return (
+            matchesPlayers &&
             matchesCollection &&
             matchesDuration &&
             matchesDifficulty &&
-            matchesGameMode;
+            matchesGameMode
+        );
     });
 });
 
@@ -157,15 +185,16 @@ const filteredGames = computed(() => {
     // Buscar simultáneamente por título y descripción.
     // No descartar las coincidencias temáticas cuando exista
     // algún título coincidente.
-    return candidates.filter(game => {
+    return candidates.filter((game) => {
         const data = normalizedData.get(game.id);
         if (!data) return false;
 
         // Cada término puede coincidir con parte del título o con el inicio
         // de una palabra del resumen.
-        return terms.every(term =>
-            data.name.includes(term) ||
-            data.descriptionWords.some(word => word.startsWith(term))
+        return terms.every(
+            (term) =>
+                data.name.includes(term) ||
+                data.descriptionWords.some((word) => word.startsWith(term)),
         );
     });
 });
@@ -179,7 +208,6 @@ type SortBy =
     | 'difficulty_desc';
 
 const sortBy = ref<SortBy>('name');
-
 
 type FilterKey =
     | 'search'
@@ -213,10 +241,9 @@ const activeFilterChips = computed<FilterChip[]>(() => {
         });
     }
 
-
     if (collectionId.value !== '') {
         const collection = props.collections.find(
-            c => c.id === Number(collectionId.value)
+            (c) => c.id === Number(collectionId.value),
         );
 
         chips.push({
@@ -248,16 +275,18 @@ const activeFilterChips = computed<FilterChip[]>(() => {
     if (selectedGameMode.value !== '') {
         chips.push({
             key: 'mode',
-            label: gameModeLabels[selectedGameMode.value]
-                ?? selectedGameMode.value,
+            label:
+                gameModeLabels[selectedGameMode.value] ??
+                selectedGameMode.value,
         });
     }
 
     return chips;
 });
 
-const advancedFilterCount = computed(() =>
-    activeFilterChips.value.filter(chip => chip.key !== 'search').length,
+const advancedFilterCount = computed(
+    () =>
+        activeFilterChips.value.filter((chip) => chip.key !== 'search').length,
 );
 
 const resultsHeading = ref<HTMLHeadingElement | null>(null);
@@ -312,11 +341,15 @@ const manualCatalogLink = ref('');
 const manualCatalogLinkInput = ref<HTMLInputElement | null>(null);
 let catalogCopyRequest = 0;
 
-watch(currentCatalogFilters, () => {
-    catalogCopyRequest++;
-    catalogLinkMessage.value = '';
-    manualCatalogLink.value = '';
-}, { flush: 'sync' });
+watch(
+    currentCatalogFilters,
+    () => {
+        catalogCopyRequest++;
+        catalogLinkMessage.value = '';
+        manualCatalogLink.value = '';
+    },
+    { flush: 'sync' },
+);
 
 const filteredCatalogQuery = computed(() => {
     const query = new URLSearchParams({ view: 'filtered' });
@@ -327,7 +360,11 @@ const filteredCatalogQuery = computed(() => {
 });
 
 const catalogViewQuery = computed(() => {
-    if (!hasFilters.value && sortBy.value === 'name' && !showAdvancedFilters.value) {
+    if (
+        !hasFilters.value &&
+        sortBy.value === 'name' &&
+        !showAdvancedFilters.value
+    ) {
         return '';
     }
 
@@ -354,7 +391,8 @@ const copyFilteredCatalog = async () => {
         manualCatalogLink.value = url.href;
         catalogLinkMessage.value = 'Puedes copiar el enlace manualmente.';
         await nextTick();
-        if (request === catalogCopyRequest) manualCatalogLinkInput.value?.focus();
+        if (request === catalogCopyRequest)
+            manualCatalogLinkInput.value?.focus();
     } finally {
         catalogCopyPending.value = false;
     }
@@ -370,28 +408,48 @@ onMounted(() => {
         const filters = hasSharedFilters
             ? Object.fromEntries(params)
             : props.catalogBasePath
-                ? JSON.parse(sessionStorage.getItem(filtersStorageKey) ?? 'null')
-                : null;
+              ? JSON.parse(sessionStorage.getItem(filtersStorageKey) ?? 'null')
+              : null;
 
         if (!filters) return;
 
         search.value = typeof filters.search === 'string' ? filters.search : '';
         const savedPlayerCount = Number(filters.playerCount);
-        playerCount.value = playerOptions.value.includes(savedPlayerCount) ? savedPlayerCount : '';
+        playerCount.value = playerOptions.value.includes(savedPlayerCount)
+            ? savedPlayerCount
+            : '';
         const savedCollectionId = Number(filters.collectionId);
-        collectionId.value = props.collections.find(collection => collection.id === savedCollectionId)?.id ?? '';
+        collectionId.value =
+            props.collections.find(
+                (collection) => collection.id === savedCollectionId,
+            )?.id ?? '';
         const savedDuration = Number(filters.durationLimit);
-        durationLimit.value = [30, 60, 90, 120, 180].includes(savedDuration) ? savedDuration : '';
-        difficulty.value = ['light', 'medium', 'heavy'].includes(filters.difficulty) ? filters.difficulty : '';
-        selectedGameMode.value = gameModeOptions.value.some(([mode]) => mode === filters.selectedGameMode)
+        durationLimit.value = [30, 60, 90, 120, 180].includes(savedDuration)
+            ? savedDuration
+            : '';
+        difficulty.value = ['light', 'medium', 'heavy'].includes(
+            filters.difficulty,
+        )
+            ? filters.difficulty
+            : '';
+        selectedGameMode.value = gameModeOptions.value.some(
+            ([mode]) => mode === filters.selectedGameMode,
+        )
             ? filters.selectedGameMode
             : '';
-        sortBy.value = ['name_desc', 'duration_asc', 'duration_desc', 'difficulty_asc', 'difficulty_desc'].includes(filters.sortBy)
+        sortBy.value = [
+            'name_desc',
+            'duration_asc',
+            'duration_desc',
+            'difficulty_asc',
+            'difficulty_desc',
+        ].includes(filters.sortBy)
             ? filters.sortBy
             : 'name';
         const panel = hasSharedFilters ? params.get('panel') : null;
         showAdvancedFilters.value = hasSharedFilters
-            ? (panel === 'open' || (panel !== 'closed' && advancedFilterCount.value > 0))
+            ? panel === 'open' ||
+              (panel !== 'closed' && advancedFilterCount.value > 0)
             : filters.showAdvancedFilters === true;
     } catch {
         // Los filtros siguen disponibles aunque no se puedan restaurar.
@@ -483,14 +541,15 @@ const sortedGames = computed(() => {
         const name = normalizedGameSearch.value.get(game.id)?.name ?? '';
 
         if (name.startsWith(searchPrefix)) return 0;
-        if (terms.every(term => name.includes(term))) return 1;
+        if (terms.every((term) => name.includes(term))) return 1;
 
         return 2;
     };
 
     // Usar el mismo límite que «Tiempo disponible». Un mínimo por sí solo
     // no permite comparar cuánto puede durar la partida.
-    const getDuration = (game: Game): number | null => catalogPlaytime(game).max;
+    const getDuration = (game: Game): number | null =>
+        catalogPlaytime(game).max;
 
     const getDifficulty = (game: Game): number | null => {
         if (game.complexity === null) return null;
@@ -514,13 +573,15 @@ const sortedGames = computed(() => {
     };
 
     const games = [...filteredGames.value];
-    const relevanceById = sortBy.value === 'name' && terms.length
-        ? new Map(games.map(game => [game.id, relevance(game)]))
-        : null;
+    const relevanceById =
+        sortBy.value === 'name' && terms.length
+            ? new Map(games.map((game) => [game.id, relevance(game)]))
+            : null;
 
     return games.sort((a, b) => {
         if (relevanceById) {
-            const byRelevance = (relevanceById.get(a.id) ?? 2) - (relevanceById.get(b.id) ?? 2);
+            const byRelevance =
+                (relevanceById.get(a.id) ?? 2) - (relevanceById.get(b.id) ?? 2);
             if (byRelevance !== 0) return byRelevance;
         }
 
@@ -532,26 +593,22 @@ const sortedGames = computed(() => {
                 break;
 
             case 'duration_asc':
-                result = compareNumbers(
-                    getDuration(a), getDuration(b)
-                );
+                result = compareNumbers(getDuration(a), getDuration(b));
                 break;
 
             case 'duration_desc':
-                result = compareNumbers(
-                    getDuration(a), getDuration(b), true
-                );
+                result = compareNumbers(getDuration(a), getDuration(b), true);
                 break;
 
             case 'difficulty_asc':
-                result = compareNumbers(
-                    getDifficulty(a), getDifficulty(b)
-                );
+                result = compareNumbers(getDifficulty(a), getDifficulty(b));
                 break;
 
             case 'difficulty_desc':
                 result = compareNumbers(
-                    getDifficulty(a), getDifficulty(b), true
+                    getDifficulty(a),
+                    getDifficulty(b),
+                    true,
                 );
                 break;
         }
@@ -569,7 +626,7 @@ const showCatalogResults = async () => {
     if (!heading) return;
 
     const reduceMotion = window.matchMedia(
-        '(prefers-reduced-motion: reduce)'
+        '(prefers-reduced-motion: reduce)',
     ).matches;
 
     heading.scrollIntoView({
@@ -592,13 +649,14 @@ const clearFilters = async () => {
     resultsHeading.value?.focus();
 };
 
-const hasFilters = computed(() =>
-    searchTerms.value.length > 0 ||
-    playerCount.value !== '' ||
-    collectionId.value !== '' ||
-    durationLimit.value !== '' ||
-    difficulty.value !== '' ||
-    selectedGameMode.value !== ''
+const hasFilters = computed(
+    () =>
+        searchTerms.value.length > 0 ||
+        playerCount.value !== '' ||
+        collectionId.value !== '' ||
+        durationLimit.value !== '' ||
+        difficulty.value !== '' ||
+        selectedGameMode.value !== '',
 );
 
 const gameDetailsUrl = (gameId: number) => {
@@ -614,17 +672,28 @@ const beforeOpeningCatalogCard = (gameId: number) => {
     return !syncCatalogUrl(() => router.visit(detailsUrl));
 };
 
-const catalogCardReturnKey = () => `catalog-card-return:${window.location.pathname}`;
+const catalogCardReturnKey = () =>
+    `catalog-card-return:${window.location.pathname}`;
 
 const rememberCatalogCard = (event: MouseEvent, gameId: number) => {
-    if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    if (
+        event.button !== 0 ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.shiftKey ||
+        event.altKey
+    )
+        return;
 
     try {
-        sessionStorage.setItem(catalogCardReturnKey(), JSON.stringify({
-            gameId,
-            view: catalogViewQuery.value,
-            keyboard: event.detail === 0,
-        }));
+        sessionStorage.setItem(
+            catalogCardReturnKey(),
+            JSON.stringify({
+                gameId,
+                view: catalogViewQuery.value,
+                keyboard: event.detail === 0,
+            }),
+        );
     } catch {
         // El enlace funciona también con el almacenamiento deshabilitado.
     }
@@ -635,9 +704,15 @@ const restoreCatalogCard = () => {
         const key = catalogCardReturnKey();
         const saved = JSON.parse(sessionStorage.getItem(key) ?? 'null');
         sessionStorage.removeItem(key);
-        if (saved?.view !== catalogViewQuery.value || typeof saved.gameId !== 'number') return;
+        if (
+            saved?.view !== catalogViewQuery.value ||
+            typeof saved.gameId !== 'number'
+        )
+            return;
 
-        const link = document.getElementById(`catalog-card-link-${saved.gameId}`);
+        const link = document.getElementById(
+            `catalog-card-link-${saved.gameId}`,
+        );
         if (!link) return;
 
         // Si la cuadrícula cambió, la posición guardada puede caer en otra fila.
@@ -686,19 +761,27 @@ const complexityFormatter = new Intl.NumberFormat('es-ES', {
 const tutorialUrl = (game: Game): string =>
     externalUrl(game.youtube_url) ??
     `https://www.youtube.com/results?search_query=${encodeURIComponent(
-        `tutorial juego de mesa ${game.name} español`
+        `tutorial juego de mesa ${game.name} español`,
     )}`;
-
 </script>
 
 <template>
-    <Head :title="catalogOwnerName ? `Colección de ${catalogOwnerName}` : 'Catálogo de juegos de mesa'" />
+    <Head
+        :title="
+            catalogOwnerName
+                ? `Colección de ${catalogOwnerName}`
+                : 'Catálogo de juegos de mesa'
+        "
+    />
 
-    <div class="catalog-premium catalog-public-light min-h-screen bg-[#f7f7f5] text-zinc-950">
-
+    <div
+        class="catalog-premium catalog-public-light min-h-screen bg-[#f7f7f5] text-zinc-950"
+    >
         <!-- CABECERA PUBLICA COMPACTA - Clover -->
         <div class="mx-auto max-w-7xl px-4 pt-5 sm:px-8 sm:pt-8">
-            <header class="relative isolate overflow-hidden rounded-[28px] bg-[#190c30] text-white shadow-xl shadow-[#181424]/15 sm:rounded-[32px]">
+            <header
+                class="relative isolate overflow-hidden rounded-[28px] bg-[#190c30] text-white shadow-xl shadow-[#181424]/15 sm:rounded-[32px]"
+            >
                 <!-- Ilustración independiente del contenido, optimizada y decorativa. -->
                 <img
                     src="/images/catalog-shelf-comic.webp"
@@ -711,10 +794,18 @@ const tutorialUrl = (game: Game): string =>
                     class="pointer-events-none absolute inset-0 h-full w-full object-cover object-[center_40%] sm:object-[center_35%]"
                 />
                 <!-- Degradados para garantizar la lectura en móvil y escritorio. -->
-                <div aria-hidden="true" class="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#170927]/90 via-[#250940]/35 to-[#19072b]/10"></div>
-                <div aria-hidden="true" class="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#24083e]/70 via-[#210d3b]/10 to-transparent"></div>
+                <div
+                    aria-hidden="true"
+                    class="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#170927]/90 via-[#250940]/35 to-[#19072b]/10"
+                ></div>
+                <div
+                    aria-hidden="true"
+                    class="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#24083e]/70 via-[#210d3b]/10 to-transparent"
+                ></div>
 
-                <div class="relative z-10 flex min-h-[220px] flex-col justify-between gap-4 px-5 py-4 sm:min-h-[360px] sm:gap-10 sm:px-8 sm:py-8 lg:min-h-[390px] lg:px-10 lg:py-9">
+                <div
+                    class="relative z-10 flex min-h-[220px] flex-col justify-between gap-4 px-5 py-4 sm:min-h-[360px] sm:gap-10 sm:px-8 sm:py-8 lg:min-h-[390px] lg:px-10 lg:py-9"
+                >
                     <div>
                         <Link
                             v-if="catalogBasePath"
@@ -724,35 +815,81 @@ const tutorialUrl = (game: Game): string =>
                             ← Volver a mis colecciones
                         </Link>
                         <div class="flex items-center gap-3 sm:gap-4">
-                            <span class="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-[#CCFF00] text-[#5200FF] shadow-lg shadow-[#18072b]/30 sm:size-14" aria-hidden="true">
-                                <Trophy class="size-6 sm:size-7" :stroke-width="2.2" />
+                            <span
+                                class="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-[#CCFF00] text-[#5200FF] shadow-lg shadow-[#18072b]/30 sm:size-14"
+                                aria-hidden="true"
+                            >
+                                <Trophy
+                                    class="size-6 sm:size-7"
+                                    :stroke-width="2.2"
+                                />
                             </span>
                             <div class="min-w-0 drop-shadow-sm">
-                                <p class="text-base font-black leading-tight tracking-tight sm:text-xl">Juegos de mesa</p>
-                                <p class="mt-1 text-xs font-medium text-zinc-200 sm:text-sm">Clover</p>
+                                <p
+                                    class="text-base leading-tight font-black tracking-tight sm:text-xl"
+                                >
+                                    Juegos de mesa
+                                </p>
+                                <p
+                                    class="mt-1 text-xs font-medium text-zinc-200 sm:text-sm"
+                                >
+                                    Clover
+                                </p>
                             </div>
                         </div>
                     </div>
 
-                    <div class="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between lg:gap-8">
+                    <div
+                        class="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between lg:gap-8"
+                    >
                         <div class="min-w-0 lg:max-w-[70%]">
-                            <div aria-hidden="true" class="mb-4 h-1.5 w-20 rounded-full bg-[#CCFF00] shadow-[0_0_18px_rgba(204,255,0,0.45)] sm:mb-5"></div>
-                            <h1 class="max-w-full break-words text-[1.9rem] font-black leading-[1.08] tracking-tight text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.45)] sm:text-[3rem] lg:text-[3.35rem]">
-                                {{ catalogOwnerName ? `Colección de ${catalogOwnerName}` : 'Catálogo de juegos' }}
+                            <div
+                                aria-hidden="true"
+                                class="mb-4 h-1.5 w-20 rounded-full bg-[#CCFF00] shadow-[0_0_18px_rgba(204,255,0,0.45)] sm:mb-5"
+                            ></div>
+                            <h1
+                                class="max-w-full text-[1.9rem] leading-[1.08] font-black tracking-tight break-words text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.45)] sm:text-[3rem] lg:text-[3.35rem]"
+                            >
+                                {{
+                                    catalogOwnerName
+                                        ? `Colección de ${catalogOwnerName}`
+                                        : 'Catálogo de juegos'
+                                }}
                             </h1>
-                            <p v-if="catalogBasePath" class="mt-3 text-sm font-bold text-[#CCFF00]">
+                            <p
+                                v-if="catalogBasePath"
+                                class="mt-3 text-sm font-bold text-[#CCFF00]"
+                            >
                                 Solo consulta
                             </p>
                         </div>
 
-                        <div class="flex flex-wrap items-center gap-2 text-xs font-bold sm:gap-3 sm:text-sm lg:shrink-0 lg:justify-end">
-                            <span class="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/25 bg-[#321b50]/65 px-4 py-2 text-white shadow-sm backdrop-blur-sm">
-                                <Dices class="size-4 shrink-0 text-[#CCFF00] sm:size-5" aria-hidden="true" />
-                                {{ games.length }} {{ games.length === 1 ? 'juego' : 'juegos' }}
+                        <div
+                            class="flex flex-wrap items-center gap-2 text-xs font-bold sm:gap-3 sm:text-sm lg:shrink-0 lg:justify-end"
+                        >
+                            <span
+                                class="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/25 bg-[#321b50]/65 px-4 py-2 text-white shadow-sm backdrop-blur-sm"
+                            >
+                                <Dices
+                                    class="size-4 shrink-0 text-[#CCFF00] sm:size-5"
+                                    aria-hidden="true"
+                                />
+                                {{ games.length }}
+                                {{ games.length === 1 ? 'juego' : 'juegos' }}
                             </span>
-                            <span class="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/25 bg-[#321b50]/65 px-4 py-2 text-white shadow-sm backdrop-blur-sm">
-                                <Layers3 class="size-4 shrink-0 text-[#CCFF00] sm:size-5" aria-hidden="true" />
-                                {{ collections.length }} {{ collections.length === 1 ? 'colección' : 'colecciones' }}
+                            <span
+                                class="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/25 bg-[#321b50]/65 px-4 py-2 text-white shadow-sm backdrop-blur-sm"
+                            >
+                                <Layers3
+                                    class="size-4 shrink-0 text-[#CCFF00] sm:size-5"
+                                    aria-hidden="true"
+                                />
+                                {{ collections.length }}
+                                {{
+                                    collections.length === 1
+                                        ? 'colección'
+                                        : 'colecciones'
+                                }}
                             </span>
                         </div>
                     </div>
@@ -763,10 +900,10 @@ const tutorialUrl = (game: Game): string =>
         <main class="mx-auto max-w-7xl px-4 py-5 sm:px-8 sm:py-7">
             <!-- FILTROS -->
             <section class="catalog-premium-panel rounded-3xl p-3.5 sm:p-6">
-                <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-                    <h2 class="text-xl font-black">
-                        Encuentra tu juego
-                    </h2>
+                <div
+                    class="mb-4 flex flex-wrap items-center justify-between gap-3"
+                >
+                    <h2 class="text-xl font-black">Encuentra tu juego</h2>
 
                     <button
                         type="button"
@@ -775,11 +912,25 @@ const tutorialUrl = (game: Game): string =>
                         aria-controls="catalog-filter-fields"
                         @click="showAdvancedFilters = !showAdvancedFilters"
                     >
-                        {{ showAdvancedFilters ? 'Ocultar filtros' : 'Más filtros' }}
-                        <span v-if="!showAdvancedFilters && advancedFilterCount" class="rounded-full bg-white px-2 py-0.5 text-xs">
-                            {{ advancedFilterCount }} <span class="sr-only">{{ advancedFilterCount === 1 ? 'activo' : 'activos' }}</span>
+                        {{
+                            showAdvancedFilters
+                                ? 'Ocultar filtros'
+                                : 'Más filtros'
+                        }}
+                        <span
+                            v-if="!showAdvancedFilters && advancedFilterCount"
+                            class="rounded-full bg-white px-2 py-0.5 text-xs"
+                        >
+                            {{ advancedFilterCount }}
+                            <span class="sr-only">{{
+                                advancedFilterCount === 1 ? 'activo' : 'activos'
+                            }}</span>
                         </span>
-                        <ChevronDown class="size-4 shrink-0 transition-transform motion-reduce:transition-none" :class="{ 'rotate-180': showAdvancedFilters }" aria-hidden="true" />
+                        <ChevronDown
+                            class="size-4 shrink-0 transition-transform motion-reduce:transition-none"
+                            :class="{ 'rotate-180': showAdvancedFilters }"
+                            aria-hidden="true"
+                        />
                     </button>
 
                     <button
@@ -792,17 +943,36 @@ const tutorialUrl = (game: Game): string =>
                     </button>
                 </div>
 
-                <div v-if="!catalogBasePath && (hasFilters || sortBy !== 'name' || catalogLinkMessage || catalogCopyPending)" class="mb-4">
+                <div
+                    v-if="
+                        !catalogBasePath &&
+                        (hasFilters ||
+                            sortBy !== 'name' ||
+                            catalogLinkMessage ||
+                            catalogCopyPending)
+                    "
+                    class="mb-4"
+                >
                     <button
-                        v-if="hasFilters || sortBy !== 'name' || catalogCopyPending"
+                        v-if="
+                            hasFilters ||
+                            sortBy !== 'name' ||
+                            catalogCopyPending
+                        "
                         type="button"
                         :aria-disabled="catalogCopyPending"
                         class="min-h-11 text-sm font-bold text-[#5200FF] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 aria-disabled:cursor-wait aria-disabled:opacity-60"
                         @click="copyFilteredCatalog"
                     >
-                        {{ catalogCopyPending ? 'Copiando…' : 'Copiar enlace con filtros' }}
+                        {{
+                            catalogCopyPending
+                                ? 'Copiando…'
+                                : 'Copiar enlace con filtros'
+                        }}
                     </button>
-                    <p role="status" class="text-sm text-zinc-600">{{ catalogLinkMessage }}</p>
+                    <p role="status" class="text-sm text-zinc-600">
+                        {{ catalogLinkMessage }}
+                    </p>
                     <input
                         v-if="manualCatalogLink"
                         ref="manualCatalogLinkInput"
@@ -831,10 +1001,17 @@ const tutorialUrl = (game: Game): string =>
 
                     <div
                         id="catalog-filter-fields"
-                        :class="showAdvancedFilters ? 'contents' : 'hidden md:contents'"
+                        :class="
+                            showAdvancedFilters
+                                ? 'contents'
+                                : 'hidden md:contents'
+                        "
                     >
                         <div>
-                            <label for="catalog-players" class="text-sm font-bold">
+                            <label
+                                for="catalog-players"
+                                class="text-sm font-bold"
+                            >
                                 Jugadores ideales
                             </label>
 
@@ -849,14 +1026,21 @@ const tutorialUrl = (game: Game): string =>
                                     :key="number"
                                     :value="number"
                                 >
-                                    {{ number }} {{ number === 1 ? 'jugador' : 'jugadores' }}
+                                    {{ number }}
+                                    {{ number === 1 ? 'jugador' : 'jugadores' }}
                                 </option>
                             </select>
-                            <p class="mt-2 text-xs text-zinc-500">Solo juegos recomendados para ese número de jugadores.</p>
+                            <p class="mt-2 text-xs text-zinc-500">
+                                Solo juegos recomendados para ese número de
+                                jugadores.
+                            </p>
                         </div>
 
                         <div>
-                            <label for="catalog-collection" class="text-sm font-bold">
+                            <label
+                                for="catalog-collection"
+                                class="text-sm font-bold"
+                            >
                                 Colección
                             </label>
 
@@ -912,9 +1096,13 @@ const tutorialUrl = (game: Game): string =>
                                 class="catalog-premium-control mt-2 min-h-11 w-full rounded-xl px-3 py-2.5"
                             >
                                 <option value="">Cualquier dificultad</option>
-                                <option value="light">🟢 Ligero (hasta 2)</option>
+                                <option value="light">
+                                    🟢 Ligero (hasta 2)
+                                </option>
                                 <option value="medium">🟡 Medio (2–3)</option>
-                                <option value="heavy">🔴 Exigente (más de 3)</option>
+                                <option value="heavy">
+                                    🔴 Exigente (más de 3)
+                                </option>
                             </select>
                         </div>
 
@@ -932,7 +1120,11 @@ const tutorialUrl = (game: Game): string =>
                                 class="catalog-premium-control mt-2 min-h-11 w-full rounded-xl px-3 py-2.5"
                             >
                                 <option value="">Todos los tipos</option>
-                                <option v-for="[mode, label] in gameModeOptions" :key="mode" :value="mode">
+                                <option
+                                    v-for="[mode, label] in gameModeOptions"
+                                    :key="mode"
+                                    :value="mode"
+                                >
                                     {{ label }}
                                 </option>
                             </select>
@@ -952,7 +1144,6 @@ const tutorialUrl = (game: Game): string =>
                 </button>
             </section>
 
-
             <!-- FILTROS ACTIVOS -->
             <div
                 v-if="activeFilterChips.length"
@@ -968,10 +1159,10 @@ const tutorialUrl = (game: Game): string =>
                     :key="chip.key"
                     type="button"
                     :aria-label="`Quitar filtro ${chip.label}`"
-                    class="inline-flex min-h-11 min-w-0 max-w-full items-center gap-2 rounded-full bg-violet-100 px-3 py-2 text-xs font-bold text-violet-800 transition hover:bg-violet-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600"
+                    class="inline-flex min-h-11 max-w-full min-w-0 items-center gap-2 rounded-full bg-violet-100 px-3 py-2 text-xs font-bold text-violet-800 transition hover:bg-violet-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600"
                     @click="removeFilter(chip.key, $event)"
                 >
-                    <span class="min-w-0 max-w-xs wrap-break-word text-left">
+                    <span class="max-w-xs min-w-0 text-left wrap-break-word">
                         {{ chip.label }}
                     </span>
                     <span aria-hidden="true" class="shrink-0">×</span>
@@ -979,19 +1170,37 @@ const tutorialUrl = (game: Game): string =>
             </div>
 
             <!-- RESULTADOS -->
-            <div class="mb-6 flex flex-wrap items-end justify-between gap-3" :class="activeFilterChips.length ? 'mt-5' : 'mt-7'">
+            <div
+                class="mb-6 flex flex-wrap items-end justify-between gap-3"
+                :class="activeFilterChips.length ? 'mt-5' : 'mt-7'"
+            >
                 <div>
-                    <p class="text-sm font-bold uppercase tracking-wider text-[#5200FF]">
+                    <p
+                        class="text-sm font-bold tracking-wider text-[#5200FF] uppercase"
+                    >
                         Explorar biblioteca
                     </p>
-                    <h2 ref="resultsHeading" tabindex="-1" class="mt-1 text-2xl font-black">
-                        {{ hasFilters ? 'Resultados filtrados' : 'Todos los juegos' }}
+                    <h2
+                        ref="resultsHeading"
+                        tabindex="-1"
+                        class="mt-1 text-2xl font-black"
+                    >
+                        {{
+                            hasFilters
+                                ? 'Resultados filtrados'
+                                : 'Todos los juegos'
+                        }}
                     </h2>
                 </div>
 
                 <div class="flex flex-wrap items-center gap-3">
-                    <p class="text-sm text-zinc-500" aria-live="polite" aria-atomic="true">
-                        {{ filteredGames.length }} de {{ games.length }} {{ games.length === 1 ? 'juego' : 'juegos' }}
+                    <p
+                        class="text-sm text-zinc-500"
+                        aria-live="polite"
+                        aria-atomic="true"
+                    >
+                        {{ filteredGames.length }} de {{ games.length }}
+                        {{ games.length === 1 ? 'juego' : 'juegos' }}
                     </p>
 
                     <label for="catalog-sort" class="sr-only">
@@ -1003,12 +1212,26 @@ const tutorialUrl = (game: Game): string =>
                         v-model="sortBy"
                         class="catalog-premium-control min-h-11 rounded-xl px-3 py-2.5 text-sm font-semibold"
                     >
-                        <option value="name">{{ search.trim() ? 'Relevancia (A–Z)' : 'Nombre (A–Z)' }}</option>
+                        <option value="name">
+                            {{
+                                search.trim()
+                                    ? 'Relevancia (A–Z)'
+                                    : 'Nombre (A–Z)'
+                            }}
+                        </option>
                         <option value="name_desc">Nombre (Z–A)</option>
-                        <option value="duration_asc">Duración: más cortos</option>
-                        <option value="duration_desc">Duración: más largos</option>
-                        <option value="difficulty_asc">Dificultad: más fáciles</option>
-                        <option value="difficulty_desc">Dificultad: más difíciles</option>
+                        <option value="duration_asc">
+                            Duración: más cortos
+                        </option>
+                        <option value="duration_desc">
+                            Duración: más largos
+                        </option>
+                        <option value="difficulty_asc">
+                            Dificultad: más fáciles
+                        </option>
+                        <option value="difficulty_desc">
+                            Dificultad: más difíciles
+                        </option>
                     </select>
                 </div>
             </div>
@@ -1020,7 +1243,7 @@ const tutorialUrl = (game: Game): string =>
                 <article
                     v-for="(game, index) in sortedGames"
                     :key="game.id"
-                    class="catalog-premium-card group relative flex h-full flex-col overflow-hidden rounded-3xl border border-zinc-200 bg-white shadow-sm transition duration-300 motion-safe:hover:-translate-y-1 hover:border-[#5200FF] hover:shadow-xl motion-reduce:transition-none"
+                    class="catalog-premium-card group relative flex h-full flex-col overflow-hidden rounded-3xl border border-zinc-200 bg-white shadow-sm transition duration-300 hover:border-[#5200FF] hover:shadow-xl motion-safe:hover:-translate-y-1 motion-reduce:transition-none"
                 >
                     <!-- Enlace que permite abrir la ficha pulsando
                          sobre cualquier zona libre de la tarjeta -->
@@ -1038,7 +1261,10 @@ const tutorialUrl = (game: Game): string =>
                         class="catalog-premium-cover relative flex h-40 items-center justify-center overflow-hidden p-4 sm:aspect-square sm:h-auto sm:p-6"
                     >
                         <img
-                            v-if="game.image_url && brokenCoverUrls.get(game.id) !== game.image_url"
+                            v-if="
+                                game.image_url &&
+                                brokenCoverUrls.get(game.id) !== game.image_url
+                            "
                             :src="game.image_url"
                             @error="markCoverAsBroken(game)"
                             :alt="`Portada de ${game.name}`"
@@ -1052,28 +1278,46 @@ const tutorialUrl = (game: Game): string =>
                             v-else
                             class="flex flex-col items-center gap-2 text-zinc-600"
                         >
-                            <span class="text-5xl"><PlayingCardsFanIcon class="mr-1 inline-block size-12 shrink-0 align-[-0.14em] text-violet-700" aria-hidden="true" /></span>
+                            <span class="text-5xl"
+                                ><PlayingCardsFanIcon
+                                    class="mr-1 inline-block size-12 shrink-0 align-[-0.14em] text-violet-700"
+                                    aria-hidden="true"
+                            /></span>
                             <span class="text-sm font-medium">
                                 Sin portada disponible
                             </span>
                         </div>
-
-
                     </div>
 
                     <div class="flex flex-1 flex-col p-4 sm:p-5">
                         <div class="sm:min-h-14">
-                            <h3 class="line-clamp-3 break-words text-lg font-black leading-snug tracking-tight sm:line-clamp-2 sm:text-xl" :title="game.name">
+                            <h3
+                                class="line-clamp-3 text-lg leading-snug font-black tracking-tight break-words sm:line-clamp-2 sm:text-xl"
+                                :title="game.name"
+                            >
                                 {{ game.name }}
                             </h3>
                         </div>
 
                         <!-- Los jugadores ideales no ocultan la portada. -->
-                        <div v-if="game.ideal_player_counts.length" class="mt-2">
-                            <span class="inline-flex max-w-full items-center gap-1.5 rounded-full bg-[#f0ebff] px-3 py-1.5 text-xs font-bold text-[#5200FF]">
-                                <UsersRound class="size-3.5 shrink-0" aria-hidden="true" />
+                        <div
+                            v-if="game.ideal_player_counts.length"
+                            class="mt-2"
+                        >
+                            <span
+                                class="inline-flex max-w-full items-center gap-1.5 rounded-full bg-[#f0ebff] px-3 py-1.5 text-xs font-bold text-[#5200FF]"
+                            >
+                                <UsersRound
+                                    class="size-3.5 shrink-0"
+                                    aria-hidden="true"
+                                />
                                 Ideal: {{ game.ideal_player_counts.join(', ') }}
-                                {{ game.ideal_player_counts.length === 1 && game.ideal_player_counts[0] === 1 ? 'jugador' : 'jugadores' }}
+                                {{
+                                    game.ideal_player_counts.length === 1 &&
+                                    game.ideal_player_counts[0] === 1
+                                        ? 'jugador'
+                                        : 'jugadores'
+                                }}
                             </span>
                         </div>
 
@@ -1090,19 +1334,31 @@ const tutorialUrl = (game: Game): string =>
                                     'bg-purple-100 text-purple-800':
                                         mode === 'semi_cooperative',
                                     'bg-zinc-100 text-zinc-600':
-                                        mode === 'solo' || mode === 'unclassified',
+                                        mode === 'solo' ||
+                                        mode === 'unclassified',
                                 }"
                             >
-                                <Swords v-if="mode === 'competitive'" class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-orange-700" :stroke-width="2.2" aria-hidden="true" />
+                                <Swords
+                                    v-if="mode === 'competitive'"
+                                    class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-orange-700"
+                                    :stroke-width="2.2"
+                                    aria-hidden="true"
+                                />
                                 {{ gameModeLabels[mode] ?? mode }}
                             </span>
 
                             <template v-if="game.collections.length">
                                 <span
-                                    v-for="(collection, index) in game.collections"
+                                    v-for="(
+                                        collection, index
+                                    ) in game.collections"
                                     :key="collection.id"
-                                    class="inline-block min-w-0 max-w-full wrap-anywhere rounded-xl bg-violet-50 px-2.5 py-1 text-xs font-bold text-violet-700"
-                                    :class="index >= 2 ? 'hidden sm:inline-block' : ''"
+                                    class="inline-block max-w-full min-w-0 rounded-xl bg-violet-50 px-2.5 py-1 text-xs font-bold wrap-anywhere text-violet-700"
+                                    :class="
+                                        index >= 2
+                                            ? 'hidden sm:inline-block'
+                                            : ''
+                                    "
                                 >
                                     {{ collection.name }}
                                 </span>
@@ -1118,25 +1374,54 @@ const tutorialUrl = (game: Game): string =>
                             </template>
                         </div>
 
-                        <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-zinc-100 pt-3 text-sm font-semibold text-zinc-800 sm:pt-4">
-                            <span class="inline-flex items-center gap-1.5 whitespace-nowrap">
-                                <UsersRound class="size-4 shrink-0 text-[#6D28D9]" :stroke-width="2.2" aria-hidden="true" />
+                        <div
+                            class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-zinc-100 pt-3 text-sm font-semibold text-zinc-800 sm:pt-4"
+                        >
+                            <span
+                                class="inline-flex items-center gap-1.5 whitespace-nowrap"
+                            >
+                                <UsersRound
+                                    class="size-4 shrink-0 text-[#6D28D9]"
+                                    :stroke-width="2.2"
+                                    aria-hidden="true"
+                                />
                                 <span class="sr-only">Jugadores:</span>
-                                {{ game.min_players === null || game.max_players === null
-                                    ? 'Sin datos'
-                                    : game.min_players === game.max_players
-                                        ? game.min_players
-                                        : `${game.min_players}–${game.max_players}` }}
+                                {{
+                                    game.min_players === null ||
+                                    game.max_players === null
+                                        ? 'Sin datos'
+                                        : game.min_players === game.max_players
+                                          ? game.min_players
+                                          : `${game.min_players}–${game.max_players}`
+                                }}
                             </span>
-                            <span class="inline-flex items-center gap-1.5 whitespace-nowrap">
-                                <HourglassCog class="size-4 shrink-0 text-[#1D4ED8]" :stroke-width="2.2" aria-hidden="true" />
+                            <span
+                                class="inline-flex items-center gap-1.5 whitespace-nowrap"
+                            >
+                                <HourglassCog
+                                    class="size-4 shrink-0 text-[#1D4ED8]"
+                                    :stroke-width="2.2"
+                                    aria-hidden="true"
+                                />
                                 <span class="sr-only">Duración:</span>
                                 {{ formatCatalogPlaytime(game) }}
                             </span>
-                            <span v-if="game.complexity !== null" class="inline-flex items-center gap-1.5 whitespace-nowrap" title="Dificultad sobre 5">
-                                <BrainCog class="size-4 shrink-0 text-pink-600" :stroke-width="2" aria-hidden="true" />
+                            <span
+                                v-if="game.complexity !== null"
+                                class="inline-flex items-center gap-1.5 whitespace-nowrap"
+                                title="Dificultad sobre 5"
+                            >
+                                <BrainCog
+                                    class="size-4 shrink-0 text-pink-600"
+                                    :stroke-width="2"
+                                    aria-hidden="true"
+                                />
                                 <span class="sr-only">Dificultad:</span>
-                                {{ complexityFormatter.format(Number(game.complexity)) }}/5
+                                {{
+                                    complexityFormatter.format(
+                                        Number(game.complexity),
+                                    )
+                                }}/5
                             </span>
                         </div>
 
@@ -1151,7 +1436,6 @@ const tutorialUrl = (game: Game): string =>
                         <div class="mt-auto pt-4 sm:pt-5">
                             <!-- Enlaces externos independientes de la ficha de nuestra aplicación. -->
                             <div
-
                                 class="pointer-events-none relative z-20 mb-2 flex flex-wrap items-center justify-center gap-x-5 gap-y-1"
                             >
                                 <a
@@ -1162,26 +1446,42 @@ const tutorialUrl = (game: Game): string =>
                                     :aria-label="`Consultar ${game.name} en BoardGameGeek (nueva pestaña)`"
                                     class="pointer-events-auto inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-[#5200FF] underline-offset-4 transition-colors hover:text-[#4000cc] hover:underline focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF]"
                                 >
-                                    BGG <ChainIcon class="size-4 shrink-0" aria-hidden="true" />
+                                    BGG
+                                    <ChainIcon
+                                        class="size-4 shrink-0"
+                                        aria-hidden="true"
+                                    />
                                 </a>
 
                                 <a
-
                                     :href="tutorialUrl(game)"
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     :aria-label="`${externalUrl(game.youtube_url) ? 'Ver tutorial' : 'Buscar tutorial'} de ${game.name} (nueva pestaña)`"
                                     class="pointer-events-auto inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-[#5200FF] underline-offset-4 transition-colors hover:text-[#4000cc] hover:underline focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF]"
                                 >
-                                    <YoutubeLogoIcon class="size-4 shrink-0" aria-hidden="true" /> {{ externalUrl(game.youtube_url) ? 'Ver tutorial' : 'Buscar tutorial' }} <ChainIcon class="size-3.5 shrink-0" aria-hidden="true" />
+                                    <YoutubeLogoIcon
+                                        class="size-4 shrink-0"
+                                        aria-hidden="true"
+                                    />
+                                    {{
+                                        externalUrl(game.youtube_url)
+                                            ? 'Ver tutorial'
+                                            : 'Buscar tutorial'
+                                    }}
+                                    <ChainIcon
+                                        class="size-3.5 shrink-0"
+                                        aria-hidden="true"
+                                    />
                                 </a>
                             </div>
 
                             <div
                                 aria-hidden="true"
-                                class="catalog-premium-action pointer-events-none flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#5200FF] px-3 py-2.5 text-center text-sm font-extrabold text-white shadow-sm transition-all duration-200 group-hover:bg-[#4000cc] group-hover:shadow-lg group-focus-within:ring-2 group-focus-within:ring-[#5200FF] group-focus-within:ring-offset-2 motion-reduce:transition-none"
+                                class="catalog-premium-action pointer-events-none flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#5200FF] px-3 py-2.5 text-center text-sm font-extrabold text-white shadow-sm transition-all duration-200 group-focus-within:ring-2 group-focus-within:ring-[#5200FF] group-focus-within:ring-offset-2 group-hover:bg-[#4000cc] group-hover:shadow-lg motion-reduce:transition-none"
                             >
-                                Ver ficha del juego <span aria-hidden="true">→</span>
+                                Ver ficha del juego
+                                <span aria-hidden="true">→</span>
                             </div>
                         </div>
                     </div>
@@ -1192,12 +1492,22 @@ const tutorialUrl = (game: Game): string =>
                 v-else
                 class="rounded-3xl border border-dashed border-zinc-300 bg-white px-6 py-16 text-center"
             >
-                <p class="text-4xl"><PlayingCardsFanIcon class="mr-1 inline-block size-10 shrink-0 align-[-0.14em] text-violet-700" aria-hidden="true" /></p>
+                <p class="text-4xl">
+                    <PlayingCardsFanIcon
+                        class="mr-1 inline-block size-10 shrink-0 align-[-0.14em] text-violet-700"
+                        aria-hidden="true"
+                    />
+                </p>
                 <h3 class="mt-4 text-xl font-black">
-                    {{ games.length ? 'No hay juegos que coincidan' : 'Todavía no hay juegos en este catálogo' }}
+                    {{
+                        games.length
+                            ? 'No hay juegos que coincidan'
+                            : 'Todavía no hay juegos en este catálogo'
+                    }}
                 </h3>
                 <p v-if="games.length" class="mt-2 text-sm text-zinc-500">
-                    Prueba con otras palabras o elimina alguno de los filtros aplicados.
+                    Prueba con otras palabras o elimina alguno de los filtros
+                    aplicados.
                 </p>
                 <button
                     v-if="games.length && hasFilters"
@@ -1210,11 +1520,19 @@ const tutorialUrl = (game: Game): string =>
             </div>
         </main>
 
-        <footer class="relative mt-12 border-t border-zinc-200 bg-[#f7f7f5] py-8 text-center text-sm text-zinc-500">
-            <span class="block sm:inline">Juegos de mesa · Catálogo de juegos compartidos</span>
+        <footer
+            class="relative mt-12 border-t border-zinc-200 bg-[#f7f7f5] py-8 text-center text-sm text-zinc-500"
+        >
+            <span class="block sm:inline"
+                >Juegos de mesa · Catálogo de juegos compartidos</span
+            >
 
             <!-- CRÉDITOS DE ICONOS - CLOVER -->
-            <a href="/creditos-iconos.html" class="ml-2 inline-block font-semibold text-[#5200FF] underline-offset-4 hover:underline focus-visible:underline">Créditos de iconos</a>
+            <a
+                href="/creditos-iconos.html"
+                class="ml-2 inline-block font-semibold text-[#5200FF] underline-offset-4 hover:underline focus-visible:underline"
+                >Créditos de iconos</a
+            >
         </footer>
 
         <ScrollToTopProgress

@@ -10,9 +10,7 @@ interface Flash {
 
 const page = usePage();
 
-const flash = computed(
-    () => (page.props.flash as Flash | undefined) ?? {},
-);
+const flash = computed(() => (page.props.flash as Flash | undefined) ?? {});
 
 // Convertir los mensajes de Laravel en notificaciones Sonner.
 watch(

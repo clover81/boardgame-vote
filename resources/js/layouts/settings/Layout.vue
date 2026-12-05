@@ -30,7 +30,9 @@ const { isCurrentOrParentUrl } = useCurrentUrl();
 
 <template>
     <div class="mx-auto w-full max-w-7xl px-4 pt-6 pb-24 sm:px-6">
-        <h1 class="mb-8 text-2xl font-bold text-zinc-900 dark:text-zinc-100 sm:text-3xl">
+        <h1
+            class="mb-8 text-2xl font-bold text-zinc-900 sm:text-3xl dark:text-zinc-100"
+        >
             Ajustes
         </h1>
 

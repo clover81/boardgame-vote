@@ -5,10 +5,7 @@ import PencilSparklesIcon from '@/components/icons/PencilSparklesIcon.vue';
 import MeepleIcon from '@/components/icons/MeepleIcon.vue';
 import { playerNameColor } from '@/lib/player-colors';
 import { CalendarHeart, NotebookPen } from '@lucide/vue';
-import {
-    Head,
-    Link,
-} from '@inertiajs/vue3';
+import { Head, Link } from '@inertiajs/vue3';
 
 import AppLayout from '@/layouts/AppLayout.vue';
 import PlayerAccountPanel from '@/components/PlayerAccountPanel.vue';
@@ -28,8 +25,7 @@ interface Stats {
     total_plays: number;
     unique_games: number;
 
-    last_played_at:
-        string | null;
+    last_played_at: string | null;
 }
 
 interface TopGame {
@@ -37,13 +33,11 @@ interface TopGame {
     id: number;
     name: string;
 
-    image_url:
-        string | null;
+    image_url: string | null;
 
     plays_count: number;
 
-    last_played_at:
-        string;
+    last_played_at: string;
 }
 
 interface FrequentPlayer {
@@ -51,8 +45,7 @@ interface FrequentPlayer {
     id: number;
     name: string;
 
-    plays_together:
-        number;
+    plays_together: number;
 }
 
 interface PlayPlayer {
@@ -66,16 +59,14 @@ interface RecentPlay {
     played_at: string;
     team_result: TeamResult | null;
 
-    notes:
-        string | null;
+    notes: string | null;
 
     game: {
         can_view: boolean;
         id: number;
         name: string;
 
-        image_url:
-            string | null;
+        image_url: string | null;
     };
 
     expansion: {
@@ -83,8 +74,7 @@ interface RecentPlay {
         name: string;
     } | null;
 
-    players:
-        PlayPlayer[];
+    players: PlayPlayer[];
 }
 
 defineProps<{
@@ -93,35 +83,23 @@ defineProps<{
 
     stats: Stats;
 
-    top_games:
-        TopGame[];
+    top_games: TopGame[];
 
-    frequent_players:
-        FrequentPlayer[];
+    frequent_players: FrequentPlayer[];
 
-    recent_plays:
-        RecentPlay[];
+    recent_plays: RecentPlay[];
 }>();
 
-const formatDate = (
-    date: string | null
-): string => {
+const formatDate = (date: string | null): string => {
     if (!date) {
         return 'Sin partidas';
     }
 
-    return new Intl.DateTimeFormat(
-        'es-ES',
-        {
-            day: 'numeric',
-            month: 'short',
-            year: 'numeric',
-        }
-    ).format(
-        new Date(
-            `${date}T12:00:00`
-        )
-    );
+    return new Intl.DateTimeFormat('es-ES', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+    }).format(new Date(`${date}T12:00:00`));
 };
 </script>
 
@@ -142,36 +120,70 @@ const formatDate = (
             </Link>
 
             <!-- CABECERA PERSONALIZADA -->
-            <header class="premium-panel player-premium-hero mt-5 rounded-2xl p-4 sm:p-6">
-                <div class="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+            <header
+                class="premium-panel player-premium-hero mt-5 rounded-2xl p-4 sm:p-6"
+            >
+                <div
+                    class="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between"
+                >
                     <div class="flex min-w-0 items-center gap-4">
-                        <div class="player-premium-avatar flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl shadow-sm sm:h-20 sm:w-20" aria-hidden="true">
-                            <MeepleIcon class="h-11 w-11 sm:h-14 sm:w-14" :class="playerNameColor(player.name, player.color)" />
+                        <div
+                            class="player-premium-avatar flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl shadow-sm sm:h-20 sm:w-20"
+                            aria-hidden="true"
+                        >
+                            <MeepleIcon
+                                class="h-11 w-11 sm:h-14 sm:w-14"
+                                :class="
+                                    playerNameColor(player.name, player.color)
+                                "
+                            />
                         </div>
                         <div class="min-w-0">
-                            <h1 class="break-words text-2xl font-bold sm:text-3xl" :class="playerNameColor(player.name, player.color)">{{ player.name }}</h1>
+                            <h1
+                                class="text-2xl font-bold break-words sm:text-3xl"
+                                :class="
+                                    playerNameColor(player.name, player.color)
+                                "
+                            >
+                                {{ player.name }}
+                            </h1>
                             <span
                                 class="mt-2 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold"
-                                :class="player.is_active ? 'bg-lime-200 text-lime-950 dark:bg-[#CCFF00] dark:text-black' : 'bg-zinc-200 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300'"
+                                :class="
+                                    player.is_active
+                                        ? 'bg-lime-200 text-lime-950 dark:bg-[#CCFF00] dark:text-black'
+                                        : 'bg-zinc-200 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300'
+                                "
                             >
-                                <span class="h-1.5 w-1.5 rounded-full bg-current" aria-hidden="true" />
+                                <span
+                                    class="h-1.5 w-1.5 rounded-full bg-current"
+                                    aria-hidden="true"
+                                />
                                 {{ player.is_active ? 'Activo' : 'Inactivo' }}
                             </span>
                         </div>
                     </div>
-                    <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
+                    <div
+                        class="flex flex-col gap-2 sm:flex-row sm:items-center"
+                    >
                         <Link
                             :href="`/players/${player.id}/edit`"
                             class="premium-outline inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold"
                         >
-                            <PencilSparklesIcon class="h-4 w-4 shrink-0" aria-hidden="true" />
+                            <PencilSparklesIcon
+                                class="h-4 w-4 shrink-0"
+                                aria-hidden="true"
+                            />
                             Editar jugador
                         </Link>
                         <Link
                             :href="`/plays/create?player_id=${player.id}&back=%2Fplayers%2F${player.id}`"
                             class="premium-primary inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold"
                         >
-                            <PlayingCardsFanIcon class="h-4 w-4 shrink-0 text-white" aria-hidden="true" />
+                            <PlayingCardsFanIcon
+                                class="h-4 w-4 shrink-0 text-white"
+                                aria-hidden="true"
+                            />
                             Registrar partida
                         </Link>
                     </div>
@@ -186,121 +198,85 @@ const formatDate = (
 
             <!-- ESTADÍSTICAS -->
 
-            <section
-                class="mt-5 grid gap-3 sm:grid-cols-3"
-            >
-                <div
-                    class="premium-panel rounded-2xl p-4 sm:p-6"
-                >
+            <section class="mt-5 grid gap-3 sm:grid-cols-3">
+                <div class="premium-panel rounded-2xl p-4 sm:p-6">
                     <p
-                        class="text-sm font-bold uppercase tracking-wide text-zinc-500 dark:text-zinc-400"
+                        class="text-sm font-bold tracking-wide text-zinc-500 uppercase dark:text-zinc-400"
                     >
                         Partidas
                     </p>
 
-                    <p
-                        class="premium-heading mt-2 text-4xl font-black"
-                    >
-                        {{
-                            stats.total_plays
-                        }}
+                    <p class="premium-heading mt-2 text-4xl font-black">
+                        {{ stats.total_plays }}
                     </p>
                 </div>
 
-                <div
-                    class="premium-panel rounded-2xl p-4 sm:p-6"
-                >
+                <div class="premium-panel rounded-2xl p-4 sm:p-6">
                     <p
-                        class="text-sm font-bold uppercase tracking-wide text-zinc-500 dark:text-zinc-400"
+                        class="text-sm font-bold tracking-wide text-zinc-500 uppercase dark:text-zinc-400"
                     >
                         Juegos distintos
                     </p>
 
-                    <p
-                        class="premium-heading mt-2 text-4xl font-black"
-                    >
-                        {{
-                            stats.unique_games
-                        }}
+                    <p class="premium-heading mt-2 text-4xl font-black">
+                        {{ stats.unique_games }}
                     </p>
                 </div>
 
-                <div
-                    class="premium-panel rounded-2xl p-4 sm:p-6"
-                >
+                <div class="premium-panel rounded-2xl p-4 sm:p-6">
                     <p
-                        class="text-sm font-bold uppercase tracking-wide text-zinc-500 dark:text-zinc-400"
+                        class="text-sm font-bold tracking-wide text-zinc-500 uppercase dark:text-zinc-400"
                     >
                         Última partida
                     </p>
 
-                    <p
-                        class="premium-heading mt-3 text-xl font-black"
-                    >
-                        {{
-                            formatDate(
-                                stats.last_played_at
-                            )
-                        }}
+                    <p class="premium-heading mt-3 text-xl font-black">
+                        {{ formatDate(stats.last_played_at) }}
                     </p>
                 </div>
             </section>
 
             <!-- DOS COLUMNAS -->
 
-            <div
-                class="mt-6 grid gap-5 lg:grid-cols-2"
-            >
+            <div class="mt-6 grid gap-5 lg:grid-cols-2">
                 <!-- JUEGOS MÁS JUGADOS -->
 
-                <section
-                    class="premium-panel rounded-2xl p-4 sm:p-6"
-                >
-                    <p
-                        class="font-semibold text-[#5200FF]"
-                    >
-                        PREFERENCIAS
-                    </p>
+                <section class="premium-panel rounded-2xl p-4 sm:p-6">
+                    <p class="font-semibold text-[#5200FF]">PREFERENCIAS</p>
 
-                    <h2
-                        class="premium-heading mt-1 text-xl font-bold"
-                    >
+                    <h2 class="premium-heading mt-1 text-xl font-bold">
                         Juegos más jugados
                     </h2>
 
-                    <div
-                        v-if="top_games.length"
-                        class="mt-5 space-y-3"
-                    >
+                    <div v-if="top_games.length" class="mt-5 space-y-3">
                         <component
                             :is="game.can_view ? Link : 'div'"
                             v-for="(game, index) in top_games"
                             :key="game.id"
-                            :href="game.can_view ? `/games/${game.id}?player_return=${player.id}` : undefined"
+                            :href="
+                                game.can_view
+                                    ? `/games/${game.id}?player_return=${player.id}`
+                                    : undefined
+                            "
                             class="group flex min-w-0 items-center gap-3 rounded-xl border border-zinc-200 bg-zinc-50 p-3 dark:border-zinc-800 dark:bg-zinc-900"
-                            :class="game.can_view && 'transition-all duration-200 motion-safe:hover:-translate-y-0.5 hover:border-violet-400 hover:shadow-md hover:shadow-violet-500/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] dark:hover:border-violet-500'"
+                            :class="
+                                game.can_view &&
+                                'transition-all duration-200 hover:border-violet-400 hover:shadow-md hover:shadow-violet-500/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] motion-safe:hover:-translate-y-0.5 dark:hover:border-violet-500'
+                            "
                         >
                             <div
                                 class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#5200FF] font-black text-white"
                             >
-                                {{
-                                    index + 1
-                                }}
+                                {{ index + 1 }}
                             </div>
 
                             <div
                                 class="h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-zinc-100 dark:bg-zinc-800"
                             >
                                 <img
-                                    v-if="
-                                        game.image_url
-                                    "
-                                    :src="
-                                        game.image_url
-                                    "
-                                    :alt="
-                                        game.name
-                                    "
+                                    v-if="game.image_url"
+                                    :src="game.image_url"
+                                    :alt="game.name"
                                     class="h-full w-full object-contain"
                                 />
 
@@ -308,49 +284,34 @@ const formatDate = (
                                     v-else
                                     class="flex h-full items-center justify-center"
                                 >
-                                    <PlayingCardsFanIcon class="h-6 w-6 text-violet-600 dark:text-violet-300" aria-hidden="true" />
+                                    <PlayingCardsFanIcon
+                                        class="h-6 w-6 text-violet-600 dark:text-violet-300"
+                                        aria-hidden="true"
+                                    />
                                 </div>
                             </div>
 
-                            <div
-                                class="min-w-0 flex-1"
-                            >
+                            <div class="min-w-0 flex-1">
                                 <p
                                     class="truncate font-bold text-zinc-900 dark:text-zinc-100"
                                 >
-                                    {{
-                                        game.name
-                                    }}
+                                    {{ game.name }}
                                 </p>
 
                                 <p
                                     class="mt-1 text-sm text-zinc-500 dark:text-zinc-400"
                                 >
                                     Última:
-                                    {{
-                                        formatDate(
-                                            game.last_played_at
-                                        )
-                                    }}
+                                    {{ formatDate(game.last_played_at) }}
                                 </p>
                             </div>
 
-                            <div
-                                class="text-right"
-                            >
-                                <p
-                                    class="premium-heading text-xl font-black"
-                                >
-                                    {{
-                                        game.plays_count
-                                    }}
+                            <div class="text-right">
+                                <p class="premium-heading text-xl font-black">
+                                    {{ game.plays_count }}
                                 </p>
 
-                                <p
-                                    class="text-xs text-zinc-400"
-                                >
-                                    partidas
-                                </p>
+                                <p class="text-xs text-zinc-400">partidas</p>
                             </div>
                         </component>
                     </div>
@@ -359,53 +320,102 @@ const formatDate = (
                         v-else
                         class="mt-5 text-sm text-zinc-500 dark:text-zinc-400"
                     >
-                        Todavía no hay partidas
-                        registradas para este jugador.
+                        Todavía no hay partidas registradas para este jugador.
                     </p>
                 </section>
 
                 <!-- COMPAÑEROS -->
                 <section class="premium-panel rounded-2xl p-4 sm:p-6">
-                    <p class="text-xs font-extrabold uppercase tracking-wide text-[#FF6B00]">GRUPO</p>
-                    <h2 class="premium-heading mt-1 text-xl font-bold">Suele jugar con</h2>
+                    <p
+                        class="text-xs font-extrabold tracking-wide text-[#FF6B00] uppercase"
+                    >
+                        GRUPO
+                    </p>
+                    <h2 class="premium-heading mt-1 text-xl font-bold">
+                        Suele jugar con
+                    </h2>
                     <div v-if="frequent_players.length" class="mt-5 space-y-3">
                         <component
                             :is="otherPlayer.can_view ? Link : 'div'"
                             v-for="otherPlayer in frequent_players"
                             :key="otherPlayer.id"
-                            :href="otherPlayer.can_view ? `/players/${otherPlayer.id}` : undefined"
+                            :href="
+                                otherPlayer.can_view
+                                    ? `/players/${otherPlayer.id}`
+                                    : undefined
+                            "
                             class="group flex min-w-0 items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-zinc-50 p-3.5 dark:border-zinc-800 dark:bg-zinc-900"
-                            :class="otherPlayer.can_view && 'transition-all duration-200 motion-safe:hover:-translate-y-0.5 hover:border-violet-400 hover:shadow-md hover:shadow-violet-500/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] dark:hover:border-violet-500'"
+                            :class="
+                                otherPlayer.can_view &&
+                                'transition-all duration-200 hover:border-violet-400 hover:shadow-md hover:shadow-violet-500/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] motion-safe:hover:-translate-y-0.5 dark:hover:border-violet-500'
+                            "
                         >
                             <div class="flex min-w-0 items-center gap-3">
-                                <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-950" aria-hidden="true">
-                                    <MeepleIcon class="h-7 w-7" :class="playerNameColor(otherPlayer.name)" />
+                                <span
+                                    class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-950"
+                                    aria-hidden="true"
+                                >
+                                    <MeepleIcon
+                                        class="h-7 w-7"
+                                        :class="
+                                            playerNameColor(otherPlayer.name)
+                                        "
+                                    />
                                 </span>
-                                <p class="min-w-0 truncate font-bold" :class="playerNameColor(otherPlayer.name)">{{ otherPlayer.name }}</p>
+                                <p
+                                    class="min-w-0 truncate font-bold"
+                                    :class="playerNameColor(otherPlayer.name)"
+                                >
+                                    {{ otherPlayer.name }}
+                                </p>
                             </div>
                             <div class="shrink-0 text-right">
-                                <p class="text-lg font-black text-zinc-900 dark:text-zinc-100">{{ otherPlayer.plays_together }}</p>
-                                <p class="text-xs text-zinc-500 dark:text-zinc-400">juntos</p>
+                                <p
+                                    class="text-lg font-black text-zinc-900 dark:text-zinc-100"
+                                >
+                                    {{ otherPlayer.plays_together }}
+                                </p>
+                                <p
+                                    class="text-xs text-zinc-500 dark:text-zinc-400"
+                                >
+                                    juntos
+                                </p>
                             </div>
                         </component>
                     </div>
-                    <p v-else class="mt-5 text-sm text-zinc-500 dark:text-zinc-400">Todavía no hay suficientes partidas registradas.</p>
+                    <p
+                        v-else
+                        class="mt-5 text-sm text-zinc-500 dark:text-zinc-400"
+                    >
+                        Todavía no hay suficientes partidas registradas.
+                    </p>
                 </section>
             </div>
 
             <!-- HISTORIAL -->
             <section class="premium-panel mt-6 rounded-2xl p-4 sm:p-6">
-                <p class="text-xs font-extrabold uppercase tracking-wide text-[#5200FF] dark:text-violet-400">HISTORIAL</p>
-                <h2 class="premium-heading mt-1 text-xl font-bold">Últimas partidas</h2>
+                <p
+                    class="text-xs font-extrabold tracking-wide text-[#5200FF] uppercase dark:text-violet-400"
+                >
+                    HISTORIAL
+                </p>
+                <h2 class="premium-heading mt-1 text-xl font-bold">
+                    Últimas partidas
+                </h2>
 
-                <div v-if="recent_plays.length" class="mt-5 grid gap-3 lg:grid-cols-2">
+                <div
+                    v-if="recent_plays.length"
+                    class="mt-5 grid gap-3 lg:grid-cols-2"
+                >
                     <article
                         v-for="play in recent_plays"
                         :key="play.id"
                         class="min-w-0 rounded-xl border border-zinc-200 bg-zinc-50 p-3.5 transition-colors hover:border-violet-400 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-violet-500"
                     >
                         <div class="flex min-w-0 items-start gap-3">
-                            <div class="flex h-20 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-zinc-100 dark:bg-zinc-800">
+                            <div
+                                class="flex h-20 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-zinc-100 dark:bg-zinc-800"
+                            >
                                 <img
                                     v-if="play.game.image_url"
                                     :src="play.game.image_url"
@@ -413,49 +423,101 @@ const formatDate = (
                                     loading="lazy"
                                     class="h-full w-full object-contain"
                                 />
-                                <PlayingCardsFanIcon v-else class="h-7 w-7 text-violet-600 dark:text-violet-300" aria-hidden="true" />
+                                <PlayingCardsFanIcon
+                                    v-else
+                                    class="h-7 w-7 text-violet-600 dark:text-violet-300"
+                                    aria-hidden="true"
+                                />
                             </div>
                             <div class="min-w-0 flex-1">
                                 <Link
                                     v-if="play.game.can_view"
                                     :href="`/games/${play.game.id}?player_return=${player.id}`"
-                                    class="block break-words text-base font-bold text-zinc-900 hover:text-[#5200FF] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] dark:text-zinc-100 dark:hover:text-violet-300"
-                                >{{ play.game.name }}</Link>
-                                <p v-else class="break-words text-base font-bold text-zinc-900 dark:text-zinc-100">{{ play.game.name }}</p>
-                                <p v-if="play.expansion" class="mt-1 flex items-start gap-1.5 text-xs font-semibold text-[#5200FF] dark:text-violet-300">
-                                    <BuildingComplexPlus class="mt-0.5 h-4 w-4 shrink-0 text-[#6D28D9] dark:text-[#CCFF00]" :stroke-width="2" aria-hidden="true" />
-                                    <span class="min-w-0 break-words">{{ play.expansion.name }}</span>
+                                    class="block text-base font-bold break-words text-zinc-900 hover:text-[#5200FF] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] dark:text-zinc-100 dark:hover:text-violet-300"
+                                    >{{ play.game.name }}</Link
+                                >
+                                <p
+                                    v-else
+                                    class="text-base font-bold break-words text-zinc-900 dark:text-zinc-100"
+                                >
+                                    {{ play.game.name }}
                                 </p>
-                                <p class="mt-1.5 flex items-center gap-1.5 text-xs text-zinc-600 dark:text-zinc-400">
-                                    <CalendarHeart class="h-4 w-4 shrink-0 text-lime-700 dark:text-[#CCFF00]" :stroke-width="2.2" aria-hidden="true" />
+                                <p
+                                    v-if="play.expansion"
+                                    class="mt-1 flex items-start gap-1.5 text-xs font-semibold text-[#5200FF] dark:text-violet-300"
+                                >
+                                    <BuildingComplexPlus
+                                        class="mt-0.5 h-4 w-4 shrink-0 text-[#6D28D9] dark:text-[#CCFF00]"
+                                        :stroke-width="2"
+                                        aria-hidden="true"
+                                    />
+                                    <span class="min-w-0 break-words">{{
+                                        play.expansion.name
+                                    }}</span>
+                                </p>
+                                <p
+                                    class="mt-1.5 flex items-center gap-1.5 text-xs text-zinc-600 dark:text-zinc-400"
+                                >
+                                    <CalendarHeart
+                                        class="h-4 w-4 shrink-0 text-lime-700 dark:text-[#CCFF00]"
+                                        :stroke-width="2.2"
+                                        aria-hidden="true"
+                                    />
                                     {{ formatDate(play.played_at) }}
                                 </p>
-                                <PlayTeamResultBadge v-if="play.team_result" :result="play.team_result" class="mt-2" />
+                                <PlayTeamResultBadge
+                                    v-if="play.team_result"
+                                    :result="play.team_result"
+                                    class="mt-2"
+                                />
                                 <div class="mt-3 flex flex-wrap gap-1.5">
                                     <span
                                         v-for="playPlayer in play.players"
                                         :key="playPlayer.id"
                                         class="inline-flex min-w-0 items-center gap-1 rounded-full bg-zinc-100 px-2 py-1 text-xs font-semibold dark:bg-zinc-800"
-                                        :class="playerNameColor(playPlayer.name)"
+                                        :class="
+                                            playerNameColor(playPlayer.name)
+                                        "
                                     >
-                                        <MeepleIcon class="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                                        <span class="break-words">{{ playPlayer.name }}</span>
+                                        <MeepleIcon
+                                            class="h-3.5 w-3.5 shrink-0"
+                                            aria-hidden="true"
+                                        />
+                                        <span class="break-words">{{
+                                            playPlayer.name
+                                        }}</span>
                                     </span>
                                 </div>
                             </div>
                         </div>
-                        <details v-if="play.notes?.trim()" class="mt-3 border-t border-zinc-200 dark:border-zinc-800">
-                            <summary class="min-h-11 cursor-pointer rounded-sm py-3 text-sm font-semibold text-zinc-600 hover:text-[#5200FF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] dark:text-zinc-300 dark:hover:text-[#CCFF00] dark:focus-visible:outline-[#CCFF00]">
-                                <NotebookPen class="mr-1 inline-block size-4 align-[-0.14em] text-[#5200FF] dark:text-[#CCFF00]" aria-hidden="true" /> Ver notas de la partida
+                        <details
+                            v-if="play.notes?.trim()"
+                            class="mt-3 border-t border-zinc-200 dark:border-zinc-800"
+                        >
+                            <summary
+                                class="min-h-11 cursor-pointer rounded-sm py-3 text-sm font-semibold text-zinc-600 hover:text-[#5200FF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] dark:text-zinc-300 dark:hover:text-[#CCFF00] dark:focus-visible:outline-[#CCFF00]"
+                            >
+                                <NotebookPen
+                                    class="mr-1 inline-block size-4 align-[-0.14em] text-[#5200FF] dark:text-[#CCFF00]"
+                                    aria-hidden="true"
+                                />
+                                Ver notas de la partida
                             </summary>
-                            <p class="wrap-anywhere whitespace-pre-line pb-1 text-sm leading-relaxed text-zinc-700 dark:text-zinc-300">
+                            <p
+                                class="pb-1 text-sm leading-relaxed wrap-anywhere whitespace-pre-line text-zinc-700 dark:text-zinc-300"
+                            >
                                 {{ play.notes }}
                             </p>
                         </details>
                     </article>
                 </div>
-                <div v-else class="mt-5 rounded-xl border border-dashed border-zinc-300 p-8 text-center dark:border-zinc-700">
-                    <p class="font-semibold text-zinc-700 dark:text-zinc-300">No hay partidas registradas con {{ player.name }}.</p>
+                <div
+                    v-else
+                    class="mt-5 rounded-xl border border-dashed border-zinc-300 p-8 text-center dark:border-zinc-700"
+                >
+                    <p class="font-semibold text-zinc-700 dark:text-zinc-300">
+                        No hay partidas registradas con {{ player.name }}.
+                    </p>
                 </div>
             </section>
         </div>

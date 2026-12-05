@@ -95,7 +95,9 @@ const backToGames = computed(() => {
 });
 
 const gameListReturnQuery = computed(() =>
-    backToGames.value === '/games' ? '' : `?back=${encodeURIComponent(backToGames.value)}`,
+    backToGames.value === '/games'
+        ? ''
+        : `?back=${encodeURIComponent(backToGames.value)}`,
 );
 
 const bggUrl = ref('');
@@ -126,7 +128,7 @@ const availableCollectionsForExisting = computed(() => {
     }
 
     return props.collections.filter(
-        (collection) => !existingGame.collection_ids.includes(collection.id)
+        (collection) => !existingGame.collection_ids.includes(collection.id),
     );
 });
 
@@ -160,20 +162,44 @@ const form = useForm({
     bgg_expansion_ids: [] as number[],
 });
 
-const fillBggPlayerRange = ({ min_players, max_players }: Pick<BggGameDetail, 'min_players' | 'max_players'>) => {
-    const min = typeof min_players === 'number' && Number.isInteger(min_players) && min_players > 0
-        ? min_players : null;
-    const max = typeof max_players === 'number' && Number.isInteger(max_players) && max_players > 0
-        ? max_players : null;
+const fillBggPlayerRange = ({
+    min_players,
+    max_players,
+}: Pick<BggGameDetail, 'min_players' | 'max_players'>) => {
+    const min =
+        typeof min_players === 'number' &&
+        Number.isInteger(min_players) &&
+        min_players > 0
+            ? min_players
+            : null;
+    const max =
+        typeof max_players === 'number' &&
+        Number.isInteger(max_players) &&
+        max_players > 0
+            ? max_players
+            : null;
     const reversed = min !== null && max !== null && min > max;
 
     form.min_players = reversed ? null : min;
     form.max_players = reversed ? null : max;
 };
 
-const fillBggPlaytime = ({ min_playtime, max_playtime }: Pick<BggGameDetail, 'min_playtime' | 'max_playtime'>) => {
-    const min = min_playtime !== null && Number.isInteger(min_playtime) && min_playtime > 0 ? min_playtime : null;
-    const max = max_playtime !== null && Number.isInteger(max_playtime) && max_playtime > 0 ? max_playtime : null;
+const fillBggPlaytime = ({
+    min_playtime,
+    max_playtime,
+}: Pick<BggGameDetail, 'min_playtime' | 'max_playtime'>) => {
+    const min =
+        min_playtime !== null &&
+        Number.isInteger(min_playtime) &&
+        min_playtime > 0
+            ? min_playtime
+            : null;
+    const max =
+        max_playtime !== null &&
+        Number.isInteger(max_playtime) &&
+        max_playtime > 0
+            ? max_playtime
+            : null;
     const reversed = min !== null && max !== null && min > max;
 
     form.min_playtime = reversed ? null : min;
@@ -181,9 +207,12 @@ const fillBggPlaytime = ({ min_playtime, max_playtime }: Pick<BggGameDetail, 'mi
 };
 
 const imagePreviewFailed = ref(false);
-watch(() => form.image_url, () => {
-    imagePreviewFailed.value = false;
-});
+watch(
+    () => form.image_url,
+    () => {
+        imagePreviewFailed.value = false;
+    },
+);
 
 const bggQuery = ref('');
 const bggResults = ref<BggSearchResult[]>([]);
@@ -192,24 +221,37 @@ const bggSearching = ref(false);
 const bggHasSearched = ref(false);
 const bggLoading = ref(false);
 const bggBusy = computed(
-    () => bggSearching.value || bggLoading.value || importingBgg.value
-        || form.processing || existingGameForm.processing,
+    () =>
+        bggSearching.value ||
+        bggLoading.value ||
+        importingBgg.value ||
+        form.processing ||
+        existingGameForm.processing,
 );
 const bggError = ref('');
 const selectedBggId = ref<number | null>(null);
 const selectedBggGame = ref<BggGameDetail | null>(null);
-const existingBggGame = ref<(ExistingGame & { collection_ids: number[] }) | null>(null);
+const existingBggGame = ref<
+    (ExistingGame & { collection_ids: number[] }) | null
+>(null);
 const legacyBggGame = ref<ExistingGame | null>(null);
 
 const collectionsForGame = computed(() => {
     const linked = existingBggGame.value?.collection_ids ?? [];
-    return props.collections.filter(collection => !linked.includes(collection.id));
+    return props.collections.filter(
+        (collection) => !linked.includes(collection.id),
+    );
 });
 const collectionsToAttach = computed(() =>
-    form.collection_ids.filter(id => collectionsForGame.value.some(collection => collection.id === id)),
+    form.collection_ids.filter((id) =>
+        collectionsForGame.value.some((collection) => collection.id === id),
+    ),
 );
-const alreadyInAllCollections = computed(() =>
-    !!existingBggGame.value && props.collections.length > 0 && collectionsForGame.value.length === 0,
+const alreadyInAllCollections = computed(
+    () =>
+        !!existingBggGame.value &&
+        props.collections.length > 0 &&
+        collectionsForGame.value.length === 0,
 );
 
 const bggPlaytime = (game: BggGameDetail): string => {
@@ -249,8 +291,11 @@ const loadSelectedBggExpansions = async () => {
         );
         const data = await response.json();
 
-        if (requestId !== bggExpansionsRequest ||
-            selectedBggGame.value?.bgg_id !== selected.bgg_id) return;
+        if (
+            requestId !== bggExpansionsRequest ||
+            selectedBggGame.value?.bgg_id !== selected.bgg_id
+        )
+            return;
 
         if (!response.ok) {
             bggExpansionsError.value =
@@ -304,43 +349,39 @@ const searchBgg = async () => {
                 headers: {
                     Accept: 'application/json',
                 },
-            }
+            },
         );
 
         const data = await response.json();
 
         if (!response.ok) {
-            bggError.value =
-                data?.message ?? 'No se ha podido buscar en BGG.';
+            bggError.value = data?.message ?? 'No se ha podido buscar en BGG.';
             return;
         }
 
         bggResults.value = data.results ?? [];
         bggHasSearched.value = true;
     } catch {
-        bggError.value =
-            'No se ha podido conectar con BoardGameGeek.';
+        bggError.value = 'No se ha podido conectar con BoardGameGeek.';
     } finally {
         bggSearching.value = false;
     }
 };
 
 const loadBggGame = async (result: BggSearchResult) => {
-    if (bggBusy.value || selectedBggGame.value?.bgg_id === result.bgg_id) return;
+    if (bggBusy.value || selectedBggGame.value?.bgg_id === result.bgg_id)
+        return;
 
     selectedBggId.value = result.bgg_id;
     bggLoading.value = true;
     bggError.value = '';
 
     try {
-        const response = await fetch(
-            `/games/bgg/${result.bgg_id}`,
-            {
-                headers: {
-                    Accept: 'application/json',
-                },
-            }
-        );
+        const response = await fetch(`/games/bgg/${result.bgg_id}`, {
+            headers: {
+                Accept: 'application/json',
+            },
+        });
 
         const data = await response.json();
 
@@ -420,15 +461,14 @@ const importFromBgg = async () => {
                 headers: {
                     Accept: 'application/json',
                 },
-            }
+            },
         );
 
         const data = await response.json();
 
         if (!response.ok) {
             bggImportError.value =
-                data?.errors?.url?.[0]
-                ?? 'No se ha podido importar el juego.';
+                data?.errors?.url?.[0] ?? 'No se ha podido importar el juego.';
             return;
         }
 
@@ -450,9 +490,10 @@ const importFromBgg = async () => {
             existingImportedBggGame.value = existingGame;
 
             existingGameForm.clearErrors();
-            existingGameForm.collection_ids = props.default_collection_ids.filter(
-                (id) => !existingGame.collection_ids.includes(id),
-            );
+            existingGameForm.collection_ids =
+                props.default_collection_ids.filter(
+                    (id) => !existingGame.collection_ids.includes(id),
+                );
 
             /*
              * Limpiamos los datos de una importación anterior.
@@ -502,7 +543,12 @@ const importFromBgg = async () => {
 const existingGameError = ref<HTMLDivElement | null>(null);
 
 const addExistingToCollections = () => {
-    if (!existingImportedBggGame.value || bggBusy.value || existingGameForm.processing || !existingGameForm.collection_ids.length) {
+    if (
+        !existingImportedBggGame.value ||
+        bggBusy.value ||
+        existingGameForm.processing ||
+        !existingGameForm.collection_ids.length
+    ) {
         return;
     }
 
@@ -519,11 +565,10 @@ const addExistingToCollections = () => {
 };
 
 const playerNumbers = computed(() => {
-    const limit = Math.min(20, Math.max(
-        8,
-        Number(form.max_players) || 0,
-        ...form.ideal_player_counts,
-    ));
+    const limit = Math.min(
+        20,
+        Math.max(8, Number(form.max_players) || 0, ...form.ideal_player_counts),
+    );
 
     return Array.from({ length: limit }, (_, index) => index + 1);
 });
@@ -532,13 +577,17 @@ const invalidIdealPlayers = computed(() => {
     const min = Number(form.min_players);
     const max = Number(form.max_players);
 
-    if (!Number.isInteger(min) || !Number.isInteger(max) ||
-        min < 1 || max < min) {
+    if (
+        !Number.isInteger(min) ||
+        !Number.isInteger(max) ||
+        min < 1 ||
+        max < min
+    ) {
         return [];
     }
 
     return form.ideal_player_counts.filter(
-        number => number < min || number > max
+        (number) => number < min || number > max,
     );
 });
 
@@ -559,7 +608,7 @@ const goToGameForm = () => {
     if (!target) return;
 
     const reduceMotion = window.matchMedia(
-        '(prefers-reduced-motion: reduce)'
+        '(prefers-reduced-motion: reduce)',
     ).matches;
 
     target.scrollIntoView({
@@ -583,7 +632,11 @@ const submit = () => {
         ? `/games/${existingGame.id}/collections/attach${gameListReturnQuery.value}`
         : `/games?back=${encodeURIComponent(backToGames.value)}`;
 
-    form.transform(data => existingGame ? { ...data, collection_ids: collectionsToAttach.value } : data).post(url, {
+    form.transform((data) =>
+        existingGame
+            ? { ...data, collection_ids: collectionsToAttach.value }
+            : data,
+    ).post(url, {
         preserveScroll: 'errors',
         onError: async () => {
             await nextTick();
@@ -598,8 +651,9 @@ const submit = () => {
     <Head title="Añadir juego" />
 
     <AppLayout>
-        <div class="clover-premium game-form-premium mx-auto w-full max-w-5xl px-4 py-4 sm:px-6 sm:py-6 2xl:max-w-7xl">
-
+        <div
+            class="clover-premium game-form-premium mx-auto w-full max-w-5xl px-4 py-4 sm:px-6 sm:py-6 2xl:max-w-7xl"
+        >
             <div class="mb-6">
                 <Link
                     :href="backToGames"
@@ -608,26 +662,26 @@ const submit = () => {
                     ← Volver a la colección
                 </Link>
 
-                <h1 class="premium-heading mt-4 text-2xl font-black tracking-tight sm:text-3xl">
+                <h1
+                    class="premium-heading mt-4 text-2xl font-black tracking-tight sm:text-3xl"
+                >
                     Añadir juego
                 </h1>
             </div>
 
-            <section
-                class="premium-panel rounded-3xl p-4 sm:p-6"
-            >
+            <section class="premium-panel rounded-3xl p-4 sm:p-6">
                 <div>
-                    <p class="font-black uppercase tracking-wide text-[#5200FF] dark:text-[#CCFF00]">
+                    <p
+                        class="font-black tracking-wide text-[#5200FF] uppercase dark:text-[#CCFF00]"
+                    >
                         BOARDGAMEGEEK
                     </p>
 
-                    <h2 class="mt-1 text-2xl font-black">
-                        Buscar juego
-                    </h2>
+                    <h2 class="mt-1 text-2xl font-black">Buscar juego</h2>
 
                     <p class="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
-                        Busca el juego y rellenaremos
-                        automáticamente sus datos principales.
+                        Busca el juego y rellenaremos automáticamente sus datos
+                        principales.
                     </p>
                 </div>
 
@@ -667,32 +721,53 @@ const submit = () => {
                         v-for="result in bggResults"
                         :key="result.bgg_id"
                         class="flex min-w-0 gap-3 rounded-2xl border border-zinc-200 p-3 transition-colors sm:gap-4 sm:p-4 dark:border-zinc-800"
-                        :class="selectedBggId === result.bgg_id
-                            ? 'border-[#5200FF] bg-violet-50 dark:bg-violet-950/20'
-                            : 'hover:border-[#5200FF]'"
+                        :class="
+                            selectedBggId === result.bgg_id
+                                ? 'border-[#5200FF] bg-violet-50 dark:bg-violet-950/20'
+                                : 'hover:border-[#5200FF]'
+                        "
                     >
-                        <div class="h-28 w-20 shrink-0 overflow-hidden rounded-xl bg-zinc-100 sm:h-32 sm:w-24 dark:bg-zinc-900">
+                        <div
+                            class="h-28 w-20 shrink-0 overflow-hidden rounded-xl bg-zinc-100 sm:h-32 sm:w-24 dark:bg-zinc-900"
+                        >
                             <img
-                                v-if="(result.thumbnail_url || result.image_url) && !brokenBggImages.includes(result.bgg_id)"
-                                :src="result.thumbnail_url || result.image_url || ''"
+                                v-if="
+                                    (result.thumbnail_url ||
+                                        result.image_url) &&
+                                    !brokenBggImages.includes(result.bgg_id)
+                                "
+                                :src="
+                                    result.thumbnail_url ||
+                                    result.image_url ||
+                                    ''
+                                "
                                 :alt="`Portada de ${result.name}`"
                                 loading="lazy"
                                 decoding="async"
                                 class="h-full w-full object-contain p-1"
                                 @error="markBggImageBroken(result.bgg_id)"
                             />
-                            <div v-else class="flex h-full items-center justify-center" aria-label="Sin portada">
-                                <PlayingCardsFanIcon class="size-9 text-violet-600 dark:text-violet-300" aria-hidden="true" />
+                            <div
+                                v-else
+                                class="flex h-full items-center justify-center"
+                                aria-label="Sin portada"
+                            >
+                                <PlayingCardsFanIcon
+                                    class="size-9 text-violet-600 dark:text-violet-300"
+                                    aria-hidden="true"
+                                />
                             </div>
                         </div>
 
                         <div class="min-w-0 flex-1">
-                            <h3 class="break-words font-black leading-tight">
+                            <h3 class="leading-tight font-black break-words">
                                 {{ result.name }}
                             </h3>
                             <p class="mt-1 text-xs text-zinc-500">
                                 BGG #{{ result.bgg_id }}
-                                <template v-if="result.year"> · {{ result.year }}</template>
+                                <template v-if="result.year">
+                                    · {{ result.year }}</template
+                                >
                             </p>
                             <a
                                 :href="result.bgg_url"
@@ -700,20 +775,32 @@ const submit = () => {
                                 rel="noopener noreferrer"
                                 class="mt-2 inline-block text-xs font-bold text-[#5200FF] hover:underline dark:text-[#CCFF00]"
                             >
-                                Ver en BGG <ChainIcon class="ml-1 inline-block size-4 align-[-0.15em]" aria-hidden="true" />
+                                Ver en BGG
+                                <ChainIcon
+                                    class="ml-1 inline-block size-4 align-[-0.15em]"
+                                    aria-hidden="true"
+                                />
                             </a>
                             <div class="mt-4">
                                 <button
                                     type="button"
-                                    :disabled="bggBusy || selectedBggGame?.bgg_id === result.bgg_id"
+                                    :disabled="
+                                        bggBusy ||
+                                        selectedBggGame?.bgg_id ===
+                                            result.bgg_id
+                                    "
                                     class="rounded-lg bg-[#CCFF00] px-3 py-2 text-sm font-black text-black transition enabled:hover:opacity-80 disabled:opacity-60 sm:px-4"
                                     @click="loadBggGame(result)"
                                 >
-                                    {{ bggLoading && selectedBggId === result.bgg_id
-                                        ? 'Cargando…'
-                                        : selectedBggId === result.bgg_id && selectedBggGame
-                                          ? '✓ Seleccionado'
-                                          : 'Usar este juego' }}
+                                    {{
+                                        bggLoading &&
+                                        selectedBggId === result.bgg_id
+                                            ? 'Cargando…'
+                                            : selectedBggId === result.bgg_id &&
+                                                selectedBggGame
+                                              ? '✓ Seleccionado'
+                                              : 'Usar este juego'
+                                    }}
                                 </button>
                             </div>
                         </div>
@@ -738,7 +825,10 @@ const submit = () => {
                             />
 
                             <span v-else class="text-4xl">
-                                <PlayingCardsFanIcon class="mr-1 inline-block size-10 shrink-0 align-[-0.14em] text-violet-600 dark:text-violet-300" aria-hidden="true" />
+                                <PlayingCardsFanIcon
+                                    class="mr-1 inline-block size-10 shrink-0 align-[-0.14em] text-violet-600 dark:text-violet-300"
+                                    aria-hidden="true"
+                                />
                             </span>
                         </div>
 
@@ -750,7 +840,7 @@ const submit = () => {
                             >
                                 <div>
                                     <p
-                                        class="text-xs font-black uppercase tracking-wide text-[#5200FF] dark:text-[#CCFF00]"
+                                        class="text-xs font-black tracking-wide text-[#5200FF] uppercase dark:text-[#CCFF00]"
                                     >
                                         Juego seleccionado
                                     </p>
@@ -762,8 +852,13 @@ const submit = () => {
                                     <p class="mt-1 text-sm text-zinc-500">
                                         BGG #{{ selectedBggGame.bgg_id }}
 
-                                        <template v-if="selectedBggGame.year_published">
-                                            · {{ selectedBggGame.year_published }}
+                                        <template
+                                            v-if="
+                                                selectedBggGame.year_published
+                                            "
+                                        >
+                                            ·
+                                            {{ selectedBggGame.year_published }}
                                         </template>
                                     </p>
                                 </div>
@@ -777,8 +872,12 @@ const submit = () => {
 
                             <!-- DATOS PRINCIPALES -->
 
-                            <div class="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
-                                <div class="rounded-xl bg-white p-3 dark:bg-zinc-950">
+                            <div
+                                class="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4"
+                            >
+                                <div
+                                    class="rounded-xl bg-white p-3 dark:bg-zinc-950"
+                                >
                                     <p class="text-xs text-zinc-500">
                                         Jugadores
                                     </p>
@@ -790,7 +889,9 @@ const submit = () => {
                                     </p>
                                 </div>
 
-                                <div class="rounded-xl bg-white p-3 dark:bg-zinc-950">
+                                <div
+                                    class="rounded-xl bg-white p-3 dark:bg-zinc-950"
+                                >
                                     <p class="text-xs text-zinc-500">
                                         Duración
                                     </p>
@@ -800,7 +901,9 @@ const submit = () => {
                                     </p>
                                 </div>
 
-                                <div class="rounded-xl bg-white p-3 dark:bg-zinc-950">
+                                <div
+                                    class="rounded-xl bg-white p-3 dark:bg-zinc-950"
+                                >
                                     <p class="text-xs text-zinc-500">
                                         Complejidad
                                     </p>
@@ -808,7 +911,10 @@ const submit = () => {
                                     <p class="mt-1 font-black">
                                         {{ selectedBggGame.complexity ?? '?' }}
                                         <span
-                                            v-if="selectedBggGame.complexity !== null"
+                                            v-if="
+                                                selectedBggGame.complexity !==
+                                                null
+                                            "
                                             class="font-normal text-zinc-400"
                                         >
                                             / 5
@@ -816,13 +922,19 @@ const submit = () => {
                                     </p>
                                 </div>
 
-                                <div class="rounded-xl bg-white p-3 dark:bg-zinc-950">
+                                <div
+                                    class="rounded-xl bg-white p-3 dark:bg-zinc-950"
+                                >
                                     <p class="text-xs text-zinc-500">
                                         Ideal BGG
                                     </p>
 
                                     <div
-                                        v-if="selectedBggGame.suggested_ideal_player_counts.length"
+                                        v-if="
+                                            selectedBggGame
+                                                .suggested_ideal_player_counts
+                                                .length
+                                        "
                                         class="mt-1 flex flex-wrap gap-1"
                                     >
                                         <span
@@ -834,53 +946,74 @@ const submit = () => {
                                         </span>
                                     </div>
 
-                                    <p v-else class="mt-1 font-black">
-                                        —
-                                    </p>
+                                    <p v-else class="mt-1 font-black">—</p>
                                 </div>
                             </div>
 
-                            <p class="mt-5 text-sm text-zinc-500 dark:text-zinc-400">
-                                Estos datos se han copiado al
-                                formulario. Puedes modificarlos antes
-                                de guardar el juego.
+                            <p
+                                class="mt-5 text-sm text-zinc-500 dark:text-zinc-400"
+                            >
+                                Estos datos se han copiado al formulario. Puedes
+                                modificarlos antes de guardar el juego.
                             </p>
-                <button
-                    v-if="!existingBggGame && !legacyBggGame && availableBggExpansions === null"
-                    type="button"
-                    :disabled="bggExpansionsLoading || bggBusy"
-                    class="mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-[#5200FF] px-4 py-2.5 text-sm font-bold text-[#5200FF] transition hover:bg-violet-100 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] dark:border-[#CCFF00]/70 dark:bg-zinc-900 dark:text-[#CCFF00] dark:hover:bg-violet-950 dark:focus-visible:outline-[#CCFF00] sm:mr-3 sm:w-auto"
-                    @click="loadSelectedBggExpansions"
-                >
-                    {{ bggExpansionsLoading ? 'Consultando expansiones...' : 'Consultar expansiones (opcional)' }}
-                </button>
+                            <button
+                                v-if="
+                                    !existingBggGame &&
+                                    !legacyBggGame &&
+                                    availableBggExpansions === null
+                                "
+                                type="button"
+                                :disabled="bggExpansionsLoading || bggBusy"
+                                class="mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-[#5200FF] px-4 py-2.5 text-sm font-bold text-[#5200FF] transition hover:bg-violet-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] disabled:opacity-50 sm:mr-3 sm:w-auto dark:border-[#CCFF00]/70 dark:bg-zinc-900 dark:text-[#CCFF00] dark:hover:bg-violet-950 dark:focus-visible:outline-[#CCFF00]"
+                                @click="loadSelectedBggExpansions"
+                            >
+                                {{
+                                    bggExpansionsLoading
+                                        ? 'Consultando expansiones...'
+                                        : 'Consultar expansiones (opcional)'
+                                }}
+                            </button>
 
-                <p v-if="bggExpansionsError" role="alert"
-                    class="mt-2 text-sm font-semibold text-red-600 dark:text-red-300">
-                    {{ bggExpansionsError }}
-                </p>
+                            <p
+                                v-if="bggExpansionsError"
+                                role="alert"
+                                class="mt-2 text-sm font-semibold text-red-600 dark:text-red-300"
+                            >
+                                {{ bggExpansionsError }}
+                            </p>
 
-                <p v-if="availableBggExpansions !== null"
-                    class="mt-2 text-sm text-zinc-600 dark:text-zinc-300">
-                    {{ availableBggExpansions.length }}
-                    {{ availableBggExpansions.length === 1 ? 'expansión encontrada' : 'expansiones encontradas' }}.
-                    Puedes revisarlas más abajo.
-                </p>
+                            <p
+                                v-if="availableBggExpansions !== null"
+                                class="mt-2 text-sm text-zinc-600 dark:text-zinc-300"
+                            >
+                                {{ availableBggExpansions.length }}
+                                {{
+                                    availableBggExpansions.length === 1
+                                        ? 'expansión encontrada'
+                                        : 'expansiones encontradas'
+                                }}. Puedes revisarlas más abajo.
+                            </p>
 
-                <button
-                    v-if="!existingBggGame && !legacyBggGame"
-                    type="button"
-                    class="mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-[#5200FF] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#4000cc] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] sm:w-auto"
-                    @click="goToGameForm"
-                >
-                    Continuar: revisar y guardar ↓
-                </button>
+                            <button
+                                v-if="!existingBggGame && !legacyBggGame"
+                                type="button"
+                                class="mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-[#5200FF] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#4000cc] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] sm:w-auto"
+                                @click="goToGameForm"
+                            >
+                                Continuar: revisar y guardar ↓
+                            </button>
                         </div>
                     </div>
                 </section>
 
                 <div
-                    v-if="bggHasSearched && !bggSearching && bggQuery.trim().length >= 2 && !bggResults.length && !bggError"
+                    v-if="
+                        bggHasSearched &&
+                        !bggSearching &&
+                        bggQuery.trim().length >= 2 &&
+                        !bggResults.length &&
+                        !bggError
+                    "
                     class="mt-5 rounded-xl bg-zinc-100 p-5 text-center text-sm text-zinc-500 dark:bg-zinc-900"
                 >
                     No se han encontrado resultados.
@@ -888,7 +1021,12 @@ const submit = () => {
             </section>
 
             <div
-                v-if="form.bgg_id && !existingBggGame && !legacyBggGame && !bggLoading"
+                v-if="
+                    form.bgg_id &&
+                    !existingBggGame &&
+                    !legacyBggGame &&
+                    !bggLoading
+                "
                 class="mt-5 rounded-2xl border border-green-200 bg-green-50 p-4 dark:border-green-900 dark:bg-green-950/20"
             >
                 <p class="font-black text-green-700 dark:text-green-300">
@@ -896,8 +1034,8 @@ const submit = () => {
                 </p>
 
                 <p class="mt-1 text-sm text-zinc-600 dark:text-zinc-300">
-                    Revisa ahora los datos y completa
-                    los campos propios de tu colección.
+                    Revisa ahora los datos y completa los campos propios de tu
+                    colección.
                 </p>
 
                 <button
@@ -919,9 +1057,9 @@ const submit = () => {
                 </p>
 
                 <p class="mt-1 text-sm text-zinc-600 dark:text-zinc-300">
-                    {{ existingBggGame.name }} ya existe.
-                    Puedes añadirlo a otras colecciones conservando
-                    sus datos, su historial y las asociaciones que ya tiene.
+                    {{ existingBggGame.name }} ya existe. Puedes añadirlo a
+                    otras colecciones conservando sus datos, su historial y las
+                    asociaciones que ya tiene.
                 </p>
             </div>
 
@@ -935,59 +1073,47 @@ const submit = () => {
                 </p>
 
                 <p class="mt-1 text-sm text-zinc-600 dark:text-zinc-300">
-                    Al guardar no se creará otro juego.
-                    Se vinculará tu juego actual con BoardGameGeek,
-                    conservando tus datos manuales y tu historial.
+                    Al guardar no se creará otro juego. Se vinculará tu juego
+                    actual con BoardGameGeek, conservando tus datos manuales y
+                    tu historial.
                 </p>
             </div>
 
-            <section
-                class="premium-panel mt-5 rounded-3xl p-4 sm:p-6"
-            >
+            <section class="premium-panel mt-5 rounded-3xl p-4 sm:p-6">
                 <!-- ================================================== -->
                 <!-- O PEGAR URL                                        -->
                 <!-- ================================================== -->
 
                 <div>
-                    <p
-                        class="font-bold text-zinc-900 dark:text-zinc-100"
-                    >
-                        <ChainIcon class="inline-block h-4 w-4 mr-1 shrink-0 align-[-0.15em]" aria-hidden="true" /> O pegar URL / ID
+                    <p class="font-bold text-zinc-900 dark:text-zinc-100">
+                        <ChainIcon
+                            class="mr-1 inline-block h-4 w-4 shrink-0 align-[-0.15em]"
+                            aria-hidden="true"
+                        />
+                        O pegar URL / ID
                     </p>
 
-                    <div
-                        class="mt-3 flex flex-col gap-3 sm:flex-row"
-                    >
+                    <div class="mt-3 flex flex-col gap-3 sm:flex-row">
                         <input
                             v-model="bggUrl"
                             type="text"
                             class="premium-control min-h-11 min-w-0 flex-1 rounded-xl px-4 py-3"
                             placeholder="URL de BGG o ID 371942"
-                            @keyup.enter.prevent="
-                                importFromBgg
-                            "
+                            @keyup.enter.prevent="importFromBgg"
                         />
 
                         <button
                             type="button"
                             :disabled="bggBusy"
                             class="premium-outline min-h-11 rounded-xl px-5 py-3 font-bold disabled:opacity-50"
-                            @click="
-                                importFromBgg
-                            "
+                            @click="importFromBgg"
                         >
-                            {{
-                                importingBgg
-                                    ? 'Importando...'
-                                    : 'Importar'
-                            }}
+                            {{ importingBgg ? 'Importando...' : 'Importar' }}
                         </button>
                     </div>
 
                     <p
-                        v-if="
-                            bggImportError
-                        "
+                        v-if="bggImportError"
                         class="mt-3 text-sm font-semibold text-red-500"
                     >
                         {{ bggImportError }}
@@ -998,24 +1124,16 @@ const submit = () => {
                     v-if="existingImportedBggGame"
                     class="mt-6 rounded-2xl border-2 border-[#FF6B00] bg-orange-50 p-6 dark:bg-orange-950/20"
                 >
-                    <div
-                        class="flex flex-col gap-5 sm:flex-row"
-                    >
+                    <div class="flex flex-col gap-5 sm:flex-row">
                         <!-- PORTADA -->
 
                         <div
                             class="h-32 w-28 shrink-0 overflow-hidden rounded-xl bg-zinc-100 dark:bg-zinc-900"
                         >
                             <img
-                                v-if="
-                                    existingImportedBggGame.image_url
-                                "
-                                :src="
-                                    existingImportedBggGame.image_url
-                                "
-                                :alt="
-                                    existingImportedBggGame.name
-                                "
+                                v-if="existingImportedBggGame.image_url"
+                                :src="existingImportedBggGame.image_url"
+                                :alt="existingImportedBggGame.name"
                                 class="h-full w-full object-cover"
                             />
 
@@ -1023,63 +1141,55 @@ const submit = () => {
                                 v-else
                                 class="flex h-full items-center justify-center text-3xl"
                             >
-                                <PlayingCardsFanIcon class="mr-1 inline-block size-8 shrink-0 align-[-0.14em] text-violet-600 dark:text-violet-300" aria-hidden="true" />
+                                <PlayingCardsFanIcon
+                                    class="mr-1 inline-block size-8 shrink-0 align-[-0.14em] text-violet-600 dark:text-violet-300"
+                                    aria-hidden="true"
+                                />
                             </div>
                         </div>
 
                         <div class="flex-1">
-                            <p
-                                class="font-black text-[#FF6B00]"
-                            >
+                            <p class="font-black text-[#FF6B00]">
                                 ✓ YA ESTÁ EN EL CATÁLOGO
                             </p>
 
                             <h3
                                 class="mt-1 text-2xl font-black text-zinc-900 dark:text-zinc-100"
                             >
-                                {{
-                                    existingImportedBggGame.name
-                                }}
+                                {{ existingImportedBggGame.name }}
                             </h3>
 
                             <p
                                 class="mt-2 text-sm text-zinc-600 dark:text-zinc-300"
                             >
-                                {{ existingImportedBggGame.collection_ids.length
-                                    ? 'Puedes añadir el juego a otras colecciones.'
-                                    : 'Añádelo a una de tus colecciones para abrir su ficha.' }}
+                                {{
+                                    existingImportedBggGame.collection_ids
+                                        .length
+                                        ? 'Puedes añadir el juego a otras colecciones.'
+                                        : 'Añádelo a una de tus colecciones para abrir su ficha.'
+                                }}
                             </p>
 
                             <!-- YA ESTÁ -->
 
                             <div
                                 v-if="
-                                    existingImportedBggGame
-                                        .collections
-                                        .length
+                                    existingImportedBggGame.collections.length
                                 "
                                 class="mt-4"
                             >
-                                <p
-                                    class="text-sm font-bold text-zinc-500"
-                                >
+                                <p class="text-sm font-bold text-zinc-500">
                                     Actualmente está en:
                                 </p>
 
-                                <div
-                                    class="mt-2 flex flex-wrap gap-2"
-                                >
+                                <div class="mt-2 flex flex-wrap gap-2">
                                     <span
                                         v-for="collection in existingImportedBggGame.collections"
-                                        :key="
-                                            collection.id
-                                        "
+                                        :key="collection.id"
                                         class="rounded-full bg-[#CCFF00] px-3 py-1 text-sm font-bold text-black"
                                     >
                                         ✓
-                                        {{
-                                            collection.name
-                                        }}
+                                        {{ collection.name }}
                                     </span>
                                 </div>
                             </div>
@@ -1089,49 +1199,40 @@ const submit = () => {
                     <!-- AÑADIR A OTRAS -->
 
                     <div
-                        v-if="
-                            availableCollectionsForExisting.length
-                        "
+                        v-if="availableCollectionsForExisting.length"
                         class="mt-6 border-t border-orange-200 pt-5 dark:border-orange-900"
                     >
-                        <p
-                            class="font-bold text-zinc-900 dark:text-zinc-100"
-                        >
+                        <p class="font-bold text-zinc-900 dark:text-zinc-100">
                             Añadir a otras colecciones
                         </p>
 
-                        <div
-                            class="mt-4 grid gap-3 sm:grid-cols-2"
-                        >
+                        <div class="mt-4 grid gap-3 sm:grid-cols-2">
                             <label
                                 v-for="collection in availableCollectionsForExisting"
-                                :key="
-                                    collection.id
-                                "
+                                :key="collection.id"
                                 class="cursor-pointer"
                             >
                                 <input
-                                    v-model="
-                                        existingGameForm.collection_ids
-                                    "
+                                    v-model="existingGameForm.collection_ids"
                                     type="checkbox"
-                                    :value="
-                                        collection.id
-                                    "
+                                    :value="collection.id"
                                     class="peer sr-only"
                                 />
 
                                 <div
                                     class="rounded-xl border border-zinc-200 bg-white p-4 font-semibold transition peer-checked:border-[#5200FF] peer-checked:bg-violet-50 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#5200FF] dark:border-zinc-800 dark:bg-zinc-900 dark:peer-checked:bg-violet-950/30"
                                 >
-                                    {{
-                                        collection.name
-                                    }}
+                                    {{ collection.name }}
                                 </div>
                             </label>
                         </div>
 
-                        <div v-if="existingGameForm.hasErrors" ref="existingGameError" tabindex="-1" class="mt-3">
+                        <div
+                            v-if="existingGameForm.hasErrors"
+                            ref="existingGameError"
+                            tabindex="-1"
+                            class="mt-3"
+                        >
                             <AlertError
                                 title="No se ha podido añadir el juego a las colecciones"
                                 :errors="Object.values(existingGameForm.errors)"
@@ -1143,14 +1244,10 @@ const submit = () => {
                             :disabled="
                                 bggBusy ||
                                 existingGameForm.processing ||
-                                existingGameForm
-                                    .collection_ids
-                                    .length === 0
+                                existingGameForm.collection_ids.length === 0
                             "
                             class="mt-5 rounded-xl bg-[#5200FF] px-5 py-3 font-bold text-white transition hover:opacity-90 disabled:opacity-40"
-                            @click="
-                                addExistingToCollections
-                            "
+                            @click="addExistingToCollections"
                         >
                             {{
                                 existingGameForm.processing
@@ -1166,15 +1263,12 @@ const submit = () => {
                         v-else
                         class="mt-6 rounded-xl bg-green-100 p-4 text-sm font-semibold text-green-800 dark:bg-green-950/30 dark:text-green-300"
                     >
-                        ✓ Este juego ya está incluido en
-                        todas tus colecciones.
+                        ✓ Este juego ya está incluido en todas tus colecciones.
                     </div>
 
                     <Link
                         v-if="existingImportedBggGame.collection_ids.length > 0"
-                        :href="
-                            `/games/${existingImportedBggGame.id}${gameListReturnQuery}`
-                        "
+                        :href="`/games/${existingImportedBggGame.id}${gameListReturnQuery}`"
                         class="mt-5 inline-block font-bold text-[#5200FF] hover:underline dark:text-[#CCFF00]"
                     >
                         Ver ficha del juego →
@@ -1185,24 +1279,20 @@ const submit = () => {
                     v-if="bggDescription"
                     class="mt-5 rounded-xl bg-zinc-100 p-4 dark:bg-zinc-900"
                 >
-                    <p
-                        class="font-bold text-zinc-900 dark:text-zinc-100"
-                    >
+                    <p class="font-bold text-zinc-900 dark:text-zinc-100">
                         Descripción recibida de BGG
                     </p>
 
                     <p
-                        class="mt-2 max-h-48 overflow-y-auto whitespace-pre-line text-sm leading-6 text-zinc-600 dark:text-zinc-300"
+                        class="mt-2 max-h-48 overflow-y-auto text-sm leading-6 whitespace-pre-line text-zinc-600 dark:text-zinc-300"
                     >
                         {{ bggDescription }}
                     </p>
 
-                    <p
-                        class="mt-3 text-xs text-zinc-500"
-                    >
-                        La descripción de BGG puede estar en
-                        inglés. Tu descripción corta en español
-                        sigue siendo editable manualmente.
+                    <p class="mt-3 text-xs text-zinc-500">
+                        La descripción de BGG puede estar en inglés. Tu
+                        descripción corta en español sigue siendo editable
+                        manualmente.
                     </p>
                 </div>
 
@@ -1210,29 +1300,27 @@ const submit = () => {
                 <!-- EXPANSIONES BGG                                    -->
                 <!-- ================================================== -->
 
-                <div
-                    v-if="availableBggExpansions?.length"
-                    class="mt-6"
-                >
+                <div v-if="availableBggExpansions?.length" class="mt-6">
                     <div
                         class="border-t border-zinc-200 pt-5 dark:border-zinc-800"
                     >
-                        <p
-                            class="font-bold text-zinc-900 dark:text-zinc-100"
-                        >
-                            <BuildingComplexPlus class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-[#6D28D9] dark:text-[#CCFF00]" :stroke-width="2" aria-hidden="true" /> Expansiones encontradas
+                        <p class="font-bold text-zinc-900 dark:text-zinc-100">
+                            <BuildingComplexPlus
+                                class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-[#6D28D9] dark:text-[#CCFF00]"
+                                :stroke-width="2"
+                                aria-hidden="true"
+                            />
+                            Expansiones encontradas
                         </p>
 
                         <p
                             class="mt-1 text-sm text-zinc-500 dark:text-zinc-400"
                         >
-                            Marca únicamente las expansiones
-                            que quieras añadir a tu colección.
+                            Marca únicamente las expansiones que quieras añadir
+                            a tu colección.
                         </p>
 
-                        <div
-                            class="mt-4 grid gap-3 sm:grid-cols-2"
-                        >
+                        <div class="mt-4 grid gap-3 sm:grid-cols-2">
                             <label
                                 v-for="expansion in availableBggExpansions"
                                 :key="expansion.bgg_id"
@@ -1250,7 +1338,11 @@ const submit = () => {
                                 >
                                     <div class="flex gap-3">
                                         <div class="text-xl">
-                                            <BuildingComplexPlus class="inline-block size-5 shrink-0 align-[-0.15em] text-[#6D28D9] dark:text-[#CCFF00]" :stroke-width="2" aria-hidden="true" />
+                                            <BuildingComplexPlus
+                                                class="inline-block size-5 shrink-0 align-[-0.15em] text-[#6D28D9] dark:text-[#CCFF00]"
+                                                :stroke-width="2"
+                                                aria-hidden="true"
+                                            />
                                         </div>
 
                                         <div>
@@ -1273,7 +1365,7 @@ const submit = () => {
                                         class="mt-3 text-sm font-semibold"
                                         :class="
                                             form.bgg_expansion_ids.includes(
-                                                expansion.bgg_id
+                                                expansion.bgg_id,
                                             )
                                                 ? 'text-[#5200FF] dark:text-[#CCFF00]'
                                                 : 'text-zinc-400'
@@ -1281,7 +1373,7 @@ const submit = () => {
                                     >
                                         {{
                                             form.bgg_expansion_ids.includes(
-                                                expansion.bgg_id
+                                                expansion.bgg_id,
                                             )
                                                 ? '✓ Se añadirá'
                                                 : 'No añadir'
@@ -1309,8 +1401,7 @@ const submit = () => {
                     v-else-if="availableBggExpansions !== null"
                     class="mt-5 rounded-xl bg-zinc-100 p-4 text-sm text-zinc-500 dark:bg-zinc-900 dark:text-zinc-400"
                 >
-                    BGG no ha devuelto expansiones
-                    relacionadas con este juego.
+                    BGG no ha devuelto expansiones relacionadas con este juego.
                 </div>
             </section>
 
@@ -1320,12 +1411,14 @@ const submit = () => {
                 class="premium-panel mt-6 scroll-mt-4 space-y-6 rounded-2xl p-4 sm:p-6"
                 @submit.prevent="submit"
             >
-
                 <template v-if="!existingBggGame">
                     <!-- Nombre -->
 
                     <div>
-                        <label for="create-game-name" class="mb-2 block font-semibold">
+                        <label
+                            for="create-game-name"
+                            class="mb-2 block font-semibold"
+                        >
                             Nombre
                         </label>
 
@@ -1340,18 +1433,17 @@ const submit = () => {
                         <InputError :message="form.errors.name" />
                     </div>
 
-
                     <!-- Jugadores admitidos -->
 
                     <div>
-                        <h2 class="mb-3 font-semibold">
-                            Jugadores admitidos
-                        </h2>
+                        <h2 class="mb-3 font-semibold">Jugadores admitidos</h2>
 
                         <div class="grid grid-cols-2 gap-4">
-
                             <div>
-                                <label for="create-game-min-players" class="mb-1 block text-sm">
+                                <label
+                                    for="create-game-min-players"
+                                    class="mb-1 block text-sm"
+                                >
                                     Mínimo
                                 </label>
 
@@ -1363,11 +1455,16 @@ const submit = () => {
                                     required
                                     class="premium-control min-h-11 w-full rounded-xl px-3 py-3 sm:px-4"
                                 />
-                                <InputError :message="form.errors.min_players" />
+                                <InputError
+                                    :message="form.errors.min_players"
+                                />
                             </div>
 
                             <div>
-                                <label for="create-game-max-players" class="mb-1 block text-sm">
+                                <label
+                                    for="create-game-max-players"
+                                    class="mb-1 block text-sm"
+                                >
                                     Máximo
                                 </label>
 
@@ -1379,26 +1476,29 @@ const submit = () => {
                                     required
                                     class="premium-control min-h-11 w-full rounded-xl px-3 py-3 sm:px-4"
                                 />
-                                <InputError :message="form.errors.max_players" />
+                                <InputError
+                                    :message="form.errors.max_players"
+                                />
                             </div>
-
                         </div>
                     </div>
 
-
                     <p
-                        v-if="form.bgg_id && (form.min_players === null || form.max_players === null)"
+                        v-if="
+                            form.bgg_id &&
+                            (form.min_players === null ||
+                                form.max_players === null)
+                        "
                         class="text-sm text-amber-700 dark:text-amber-300"
                     >
-                        BGG no ha indicado un intervalo válido. Completa el número de jugadores antes de guardar.
+                        BGG no ha indicado un intervalo válido. Completa el
+                        número de jugadores antes de guardar.
                     </p>
 
                     <!-- Jugadores ideales -->
 
                     <div>
-                        <h2 class="font-semibold">
-                            Número ideal de jugadores
-                        </h2>
+                        <h2 class="font-semibold">Número ideal de jugadores</h2>
 
                         <p class="mt-1 text-sm text-zinc-500">
                             Puedes seleccionar varios.
@@ -1410,13 +1510,12 @@ const submit = () => {
                             class="mt-2 text-sm font-semibold text-amber-700 dark:text-amber-300"
                         >
                             Revisa los números ideales
-                            {{ invalidIdealPlayers.join(', ') }}.
-                            Deben estar entre
-                            {{ form.min_players }} y {{ form.max_players }}.
+                            {{ invalidIdealPlayers.join(', ') }}. Deben estar
+                            entre {{ form.min_players }} y
+                            {{ form.max_players }}.
                         </p>
 
                         <div class="mt-3 flex flex-wrap gap-2">
-
                             <label
                                 v-for="number in playerNumbers"
                                 :key="number"
@@ -1430,45 +1529,39 @@ const submit = () => {
                                 />
 
                                 <span
-                                    class="
-                                        flex h-11 w-11
-                                        items-center justify-center
-                                        rounded-full border
-                                        font-semibold
-                                        peer-checked:border-[#CCFF00]
-                                        peer-checked:bg-[#CCFF00]
-                                        peer-checked:text-black
-                                    "
+                                    class="flex h-11 w-11 items-center justify-center rounded-full border font-semibold peer-checked:border-[#CCFF00] peer-checked:bg-[#CCFF00] peer-checked:text-black"
                                 >
                                     {{ number }}
                                 </span>
                             </label>
-
                         </div>
 
                         <p
-                            v-if="form.bgg_id && form.ideal_player_counts.length"
+                            v-if="
+                                form.bgg_id && form.ideal_player_counts.length
+                            "
                             class="mt-2 text-xs text-zinc-500 dark:text-zinc-400"
                         >
-                            Sugerido según las votaciones de jugadores
-                            de BoardGameGeek. Puedes modificarlo.
+                            Sugerido según las votaciones de jugadores de
+                            BoardGameGeek. Puedes modificarlo.
                         </p>
 
-                        <InputError :message="form.errors.ideal_player_counts" />
+                        <InputError
+                            :message="form.errors.ideal_player_counts"
+                        />
                     </div>
-
 
                     <!-- Duración -->
 
                     <div>
-                        <h2 class="mb-3 font-semibold">
-                            Duración aproximada
-                        </h2>
+                        <h2 class="mb-3 font-semibold">Duración aproximada</h2>
 
                         <div class="grid grid-cols-2 gap-4">
-
                             <div class="min-w-0">
-                                <label for="create-game-min-playtime" class="mb-1 block text-sm">
+                                <label
+                                    for="create-game-min-playtime"
+                                    class="mb-1 block text-sm"
+                                >
                                     Mínimo (min)
                                 </label>
                                 <input
@@ -1478,11 +1571,16 @@ const submit = () => {
                                     min="1"
                                     class="premium-control min-h-11 w-full rounded-xl px-3 py-3 sm:px-4"
                                 />
-                                <InputError :message="form.errors.min_playtime" />
+                                <InputError
+                                    :message="form.errors.min_playtime"
+                                />
                             </div>
 
                             <div class="min-w-0">
-                                <label for="create-game-max-playtime" class="mb-1 block text-sm">
+                                <label
+                                    for="create-game-max-playtime"
+                                    class="mb-1 block text-sm"
+                                >
                                     Máximo (min)
                                 </label>
                                 <input
@@ -1492,17 +1590,20 @@ const submit = () => {
                                     min="1"
                                     class="premium-control min-h-11 w-full rounded-xl px-3 py-3 sm:px-4"
                                 />
-                                <InputError :message="form.errors.max_playtime" />
+                                <InputError
+                                    :message="form.errors.max_playtime"
+                                />
                             </div>
-
                         </div>
                     </div>
-
 
                     <!-- Dificultad -->
 
                     <div>
-                        <label for="create-game-complexity" class="mb-2 block font-semibold">
+                        <label
+                            for="create-game-complexity"
+                            class="mb-2 block font-semibold"
+                        >
                             Dificultad
                         </label>
 
@@ -1519,7 +1620,6 @@ const submit = () => {
                         <InputError :message="form.errors.complexity" />
                     </div>
 
-
                     <!-- Modalidades de juego -->
 
                     <div>
@@ -1529,17 +1629,26 @@ const submit = () => {
                             </legend>
 
                             <div class="space-y-3">
-                                <label class="flex cursor-pointer items-center gap-3">
+                                <label
+                                    class="flex cursor-pointer items-center gap-3"
+                                >
                                     <input
                                         v-model="form.game_modes"
                                         type="checkbox"
                                         value="competitive"
                                         class="h-5 w-5 accent-[#5200FF]"
                                     />
-                                    <span><Swords class="mr-1 inline h-3.5 w-3.5 shrink-0 text-orange-400" /> Competitivo</span>
+                                    <span
+                                        ><Swords
+                                            class="mr-1 inline h-3.5 w-3.5 shrink-0 text-orange-400"
+                                        />
+                                        Competitivo</span
+                                    >
                                 </label>
 
-                                <label class="flex cursor-pointer items-center gap-3">
+                                <label
+                                    class="flex cursor-pointer items-center gap-3"
+                                >
                                     <input
                                         v-model="form.game_modes"
                                         type="checkbox"
@@ -1549,7 +1658,9 @@ const submit = () => {
                                     <span>Cooperativo</span>
                                 </label>
 
-                                <label class="flex cursor-pointer items-center gap-3">
+                                <label
+                                    class="flex cursor-pointer items-center gap-3"
+                                >
                                     <input
                                         v-model="form.game_modes"
                                         type="checkbox"
@@ -1560,15 +1671,16 @@ const submit = () => {
                                 </label>
                             </div>
 
-                            <p class="mt-3 text-sm text-zinc-500 dark:text-zinc-400">
-                                Puedes seleccionar varias modalidades.
-                                Si no las conoces, puedes dejarlas sin marcar.
+                            <p
+                                class="mt-3 text-sm text-zinc-500 dark:text-zinc-400"
+                            >
+                                Puedes seleccionar varias modalidades. Si no las
+                                conoces, puedes dejarlas sin marcar.
                             </p>
 
                             <InputError :message="form.errors.game_modes" />
                         </fieldset>
                     </div>
-
 
                     <!-- Descripción -->
 
@@ -1585,7 +1697,6 @@ const submit = () => {
                         />
                     </div>
 
-
                     <!-- Información adicional -->
 
                     <div>
@@ -1601,16 +1712,21 @@ const submit = () => {
                         />
                     </div>
 
-
                     <!-- URLs -->
 
                     <div class="space-y-4">
-
-                        <div class="game-form-premium-cover-section rounded-2xl p-4">
-                            <label for="create-game-image-url" class="block text-sm font-bold text-zinc-900 dark:text-zinc-100">
+                        <div
+                            class="game-form-premium-cover-section rounded-2xl p-4"
+                        >
+                            <label
+                                for="create-game-image-url"
+                                class="block text-sm font-bold text-zinc-900 dark:text-zinc-100"
+                            >
                                 Portada del juego
                             </label>
-                            <p class="mt-1 text-xs text-zinc-600 dark:text-zinc-300">
+                            <p
+                                class="mt-1 text-xs text-zinc-600 dark:text-zinc-300"
+                            >
                                 Pega la dirección web de la imagen.
                             </p>
 
@@ -1625,8 +1741,12 @@ const submit = () => {
                             />
                             <InputError :message="form.errors.image_url" />
 
-                            <div class="premium-cover game-form-premium-preview mt-3 rounded-xl p-3">
-                                <p class="mb-2 text-xs font-bold text-zinc-600 dark:text-zinc-300">
+                            <div
+                                class="premium-cover game-form-premium-preview mt-3 rounded-xl p-3"
+                            >
+                                <p
+                                    class="mb-2 text-xs font-bold text-zinc-600 dark:text-zinc-300"
+                                >
                                     Vista previa de la portada
                                 </p>
                                 <img
@@ -1637,8 +1757,15 @@ const submit = () => {
                                     class="mx-auto h-36 max-w-full object-contain"
                                     @error="imagePreviewFailed = true"
                                 />
-                                <p v-else class="py-3 text-center text-sm text-zinc-500 dark:text-zinc-400">
-                                    {{ form.image_url ? 'No se puede mostrar esta imagen.' : 'Introduce una URL para ver la imagen.' }}
+                                <p
+                                    v-else
+                                    class="py-3 text-center text-sm text-zinc-500 dark:text-zinc-400"
+                                >
+                                    {{
+                                        form.image_url
+                                            ? 'No se puede mostrar esta imagen.'
+                                            : 'Introduce una URL para ver la imagen.'
+                                    }}
                                 </p>
                             </div>
                         </div>
@@ -1656,11 +1783,13 @@ const submit = () => {
                             placeholder="Tutorial de YouTube"
                             class="premium-control min-h-11 w-full rounded-xl px-3 py-3 sm:px-4"
                         />
-
                     </div>
                 </template>
 
-                <div v-if="alreadyInAllCollections && existingBggGame" class="rounded-xl bg-emerald-50 p-4 text-sm dark:bg-emerald-950/30">
+                <div
+                    v-if="alreadyInAllCollections && existingBggGame"
+                    class="rounded-xl bg-emerald-50 p-4 text-sm dark:bg-emerald-950/30"
+                >
                     <p>Este juego ya está en todas tus colecciones.</p>
                     <Link
                         :href="`/games/${existingBggGame.id}${gameListReturnQuery}`"
@@ -1676,10 +1805,23 @@ const submit = () => {
                     :error="form.errors.collection_ids"
                 />
 
-                <div v-if="form.hasErrors || saveConnectionError" ref="saveError" tabindex="-1">
+                <div
+                    v-if="form.hasErrors || saveConnectionError"
+                    ref="saveError"
+                    tabindex="-1"
+                >
                     <AlertError
-                        :title="saveConnectionError ? 'No se ha podido confirmar el guardado' : 'No se ha podido añadir el juego'"
-                        :errors="[...Object.values(form.errors), ...(saveConnectionError ? [saveConnectionError] : [])]"
+                        :title="
+                            saveConnectionError
+                                ? 'No se ha podido confirmar el guardado'
+                                : 'No se ha podido añadir el juego'
+                        "
+                        :errors="[
+                            ...Object.values(form.errors),
+                            ...(saveConnectionError
+                                ? [saveConnectionError]
+                                : []),
+                        ]"
                     />
                 </div>
 
@@ -1690,7 +1832,11 @@ const submit = () => {
                 <button
                     v-if="!alreadyInAllCollections"
                     type="submit"
-                    :disabled="bggBusy || (existingBggGame !== null && !collectionsToAttach.length)"
+                    :disabled="
+                        bggBusy ||
+                        (existingBggGame !== null &&
+                            !collectionsToAttach.length)
+                    "
                     class="premium-primary min-h-12 w-full rounded-xl px-6 py-3 font-bold disabled:cursor-not-allowed disabled:opacity-50"
                 >
                     {{
@@ -1701,7 +1847,6 @@ const submit = () => {
                               : 'Guardar juego'
                     }}
                 </button>
-
             </form>
         </div>
         <ScrollToTopProgress

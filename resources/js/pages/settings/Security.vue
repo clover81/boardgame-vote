@@ -36,7 +36,11 @@ defineOptions({
     <Head title="Seguridad" />
 
     <div class="space-y-6">
-        <Heading variant="small" title="Cambiar contraseña" description="Usa una contraseña larga y aleatoria." />
+        <Heading
+            variant="small"
+            title="Cambiar contraseña"
+            description="Usa una contraseña larga y aleatoria."
+        />
 
         <Form
             v-bind="SecurityController.update.form()"

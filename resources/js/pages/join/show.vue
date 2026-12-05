@@ -1,8 +1,13 @@
 <script setup lang="ts">
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import {
-    UserPlus, ShieldCheck, Mail, AlertCircle,
-    CheckCircle2, LogIn, UsersRound,
+    UserPlus,
+    ShieldCheck,
+    Mail,
+    AlertCircle,
+    CheckCircle2,
+    LogIn,
+    UsersRound,
 } from '@lucide/vue';
 
 import RollingDicesIcon from '@/components/icons/RollingDicesIcon.vue';
@@ -12,10 +17,7 @@ import PasswordInput from '@/components/PasswordInput.vue';
 import InputError from '@/components/InputError.vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 
-import {
-    playerNameColor,
-    playerMeepleColor,
-} from '@/lib/player-colors';
+import { playerNameColor, playerMeepleColor } from '@/lib/player-colors';
 
 type Palette = 'original' | 'calm-blue';
 
@@ -83,10 +85,12 @@ const accept = () => {
     <Head title="Tu invitación a Clover" />
 
     <main class="clover-premium min-h-svh bg-background text-foreground">
-        <div class="mx-auto box-border w-full min-w-0 max-w-2xl px-3 pt-3 pb-20 sm:px-6 sm:pt-8">
-
-            <header class="relative isolate overflow-hidden rounded-3xl bg-[#190c30] text-white shadow-lg">
-
+        <div
+            class="mx-auto box-border w-full max-w-2xl min-w-0 px-3 pt-3 pb-20 sm:px-6 sm:pt-8"
+        >
+            <header
+                class="relative isolate overflow-hidden rounded-3xl bg-[#190c30] text-white shadow-lg"
+            >
                 <img
                     src="/images/catalog-shelf-comic.webp"
                     alt=""
@@ -104,15 +108,20 @@ const accept = () => {
                     class="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#170927]/95 via-[#210d3b]/35 to-transparent"
                 />
 
-                <div class="relative z-10 flex min-h-52 flex-col justify-between p-5 sm:min-h-64 sm:p-8">
-
+                <div
+                    class="relative z-10 flex min-h-52 flex-col justify-between p-5 sm:min-h-64 sm:p-8"
+                >
                     <div class="flex items-center gap-3">
-                        <span class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#CCFF00] text-[#5200FF]">
+                        <span
+                            class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#CCFF00] text-[#5200FF]"
+                        >
                             <RollingDicesIcon class="size-8" />
                         </span>
                         <div>
                             <p class="font-black">Juegos de mesa</p>
-                            <p class="text-xs font-bold tracking-widest text-[#CCFF00]">
+                            <p
+                                class="text-xs font-bold tracking-widest text-[#CCFF00]"
+                            >
                                 CLOVER
                             </p>
                         </div>
@@ -123,7 +132,9 @@ const accept = () => {
                             Tu invitación personal
                         </p>
 
-                        <h1 class="mt-2 text-3xl font-black tracking-tight sm:text-4xl">
+                        <h1
+                            class="mt-2 text-3xl font-black tracking-tight sm:text-4xl"
+                        >
                             ¡Únete a nuestro grupo!
                         </h1>
 
@@ -134,12 +145,20 @@ const accept = () => {
                 </div>
             </header>
 
-            <section class="premium-panel mt-4 flex min-w-0 items-center gap-4 rounded-2xl p-4 sm:p-5">
+            <section
+                class="premium-panel mt-4 flex min-w-0 items-center gap-4 rounded-2xl p-4 sm:p-5"
+            >
                 <div
                     class="premium-pill flex size-14 shrink-0 items-center justify-center rounded-xl"
                 >
                     <MeepleIcon
-                        :class="['size-9', playerMeepleColor(invitation.player_name, invitation.player_color)]"
+                        :class="[
+                            'size-9',
+                            playerMeepleColor(
+                                invitation.player_name,
+                                invitation.player_color,
+                            ),
+                        ]"
                         aria-hidden="true"
                     />
                 </div>
@@ -150,11 +169,13 @@ const accept = () => {
                     </p>
 
                     <h2
-                        class="mt-1 wrap-anywhere text-xl font-black"
-                        :class="playerNameColor(
-                            invitation.player_name,
-                            invitation.player_color
-                        )"
+                        class="mt-1 text-xl font-black wrap-anywhere"
+                        :class="
+                            playerNameColor(
+                                invitation.player_name,
+                                invitation.player_color,
+                            )
+                        "
                     >
                         {{ invitation.player_name }}
                     </h2>
@@ -181,39 +202,33 @@ const accept = () => {
             </section>
 
             <section class="premium-panel mt-4 rounded-2xl p-4 sm:p-6">
-
-                <div
-                    v-if="!available"
-                    class="space-y-3"
-                    role="alert"
-                >
+                <div v-if="!available" class="space-y-3" role="alert">
                     <AlertCircle class="size-8 text-amber-600" />
 
-                    <h2 class="text-xl font-black">
-                        Invitación no disponible
-                    </h2>
+                    <h2 class="text-xl font-black">Invitación no disponible</h2>
 
                     <p class="premium-metadata text-sm">
-                        Este jugador ya tiene una cuenta vinculada.
-                        Contacta con quien te ha enviado la invitación.
+                        Este jugador ya tiene una cuenta vinculada. Contacta con
+                        quien te ha enviado la invitación.
                     </p>
                 </div>
 
                 <template v-else-if="!account">
                     <div class="mb-5">
-                        <h2 class="premium-heading flex items-center gap-2 text-xl font-black">
+                        <h2
+                            class="premium-heading flex items-center gap-2 text-xl font-black"
+                        >
                             <UserPlus class="size-6" />
                             Crea tu cuenta
                         </h2>
 
                         <p class="premium-metadata mt-2 text-sm">
-                            Utiliza el correo electrónico que has facilitado
-                            a quien te ha invitado.
+                            Utiliza el correo electrónico que has facilitado a
+                            quien te ha invitado.
                         </p>
                     </div>
 
                     <form class="space-y-4" @submit.prevent="register">
-
                         <div class="space-y-2">
                             <label for="name" class="block text-sm font-bold">
                                 Tu nombre
@@ -251,7 +266,10 @@ const accept = () => {
                         </div>
 
                         <div class="space-y-2">
-                            <label for="password" class="block text-sm font-bold">
+                            <label
+                                for="password"
+                                class="block text-sm font-bold"
+                            >
                                 Contraseña
                             </label>
 
@@ -269,7 +287,10 @@ const accept = () => {
                         </div>
 
                         <div class="space-y-2">
-                            <label for="password_confirmation" class="block text-sm font-bold">
+                            <label
+                                for="password_confirmation"
+                                class="block text-sm font-bold"
+                            >
                                 Confirmar contraseña
                             </label>
 
@@ -283,7 +304,9 @@ const accept = () => {
                                 class="premium-control min-h-12 rounded-xl"
                             />
 
-                            <InputError :message="form.errors.password_confirmation" />
+                            <InputError
+                                :message="form.errors.password_confirmation"
+                            />
                         </div>
 
                         <div class="premium-divider border-t pt-5">
@@ -295,8 +318,8 @@ const accept = () => {
                             <InputError :message="form.errors.ui_palette" />
 
                             <p class="premium-metadata mt-3 text-xs leading-5">
-                                Puedes cambiar de interfaz cuando quieras
-                                desde Ajustes, sin perder tus datos.
+                                Puedes cambiar de interfaz cuando quieras desde
+                                Ajustes, sin perder tus datos.
                             </p>
                         </div>
 
@@ -305,9 +328,11 @@ const accept = () => {
                             :disabled="form.processing"
                             class="premium-primary min-h-12 w-full rounded-xl px-4 py-3 font-bold disabled:opacity-50"
                         >
-                            {{ form.processing
-                                ? 'Creando cuenta...'
-                                : 'Crear mi cuenta' }}
+                            {{
+                                form.processing
+                                    ? 'Creando cuenta...'
+                                    : 'Crear mi cuenta'
+                            }}
                         </button>
                     </form>
 
@@ -328,10 +353,10 @@ const accept = () => {
 
                 <template v-else>
                     <div class="space-y-4">
-
                         <p class="premium-metadata text-sm">
                             Has iniciado sesión como
-                            <strong>{{ account.name }}</strong>.
+                            <strong>{{ account.name }}</strong
+                            >.
                         </p>
 
                         <template v-if="!account.matches_email">
@@ -342,8 +367,8 @@ const accept = () => {
                             </h2>
 
                             <p class="premium-metadata text-sm leading-6">
-                                Cierra sesión y vuelve a abrir tu enlace
-                                con el correo correcto.
+                                Cierra sesión y vuelve a abrir tu enlace con el
+                                correo correcto.
                             </p>
                         </template>
 
@@ -355,8 +380,8 @@ const accept = () => {
                             </h2>
 
                             <p class="premium-metadata text-sm leading-6">
-                                Contacta con el organizador para revisar
-                                tu vinculación actual.
+                                Contacta con el organizador para revisar tu
+                                vinculación actual.
                             </p>
                         </template>
 
@@ -369,8 +394,7 @@ const accept = () => {
 
                             <p class="premium-metadata text-sm leading-6">
                                 Abre el mensaje de verificación que has
-                                recibido. Después podrás aceptar
-                                tu invitación.
+                                recibido. Después podrás aceptar tu invitación.
                             </p>
 
                             <a
@@ -382,14 +406,16 @@ const accept = () => {
                             </a>
 
                             <p class="premium-metadata text-xs leading-5">
-                                Si abres el correo en otro navegador,
-                                vuelve a pulsar tu invitación original
-                                después de verificarte.
+                                Si abres el correo en otro navegador, vuelve a
+                                pulsar tu invitación original después de
+                                verificarte.
                             </p>
                         </template>
 
                         <template v-else>
-                            <CheckCircle2 class="size-9 text-emerald-600 dark:text-emerald-400" />
+                            <CheckCircle2
+                                class="size-9 text-emerald-600 dark:text-emerald-400"
+                            />
 
                             <h2 class="premium-heading text-xl font-black">
                                 ¡Todo preparado!
@@ -401,7 +427,9 @@ const accept = () => {
                                 para conservar tu identidad en el grupo.
                             </p>
 
-                            <InputError :message="acceptForm.errors.invitation" />
+                            <InputError
+                                :message="acceptForm.errors.invitation"
+                            />
 
                             <button
                                 type="button"
@@ -409,9 +437,11 @@ const accept = () => {
                                 class="premium-primary min-h-12 w-full rounded-xl px-4 py-3 font-bold disabled:opacity-50"
                                 @click="accept"
                             >
-                                {{ acceptForm.processing
-                                    ? 'Vinculando...'
-                                    : 'Aceptar invitación' }}
+                                {{
+                                    acceptForm.processing
+                                        ? 'Vinculando...'
+                                        : 'Aceptar invitación'
+                                }}
                             </button>
                         </template>
 
@@ -443,9 +473,6 @@ const accept = () => {
             </footer>
         </div>
 
-        <ScrollToTopProgress
-            :remember-position="false"
-            compact-on-mobile
-        />
+        <ScrollToTopProgress :remember-position="false" compact-on-mobile />
     </main>
 </template>

@@ -78,21 +78,32 @@ const form = useForm({
 const scheduleChanged = computed(() => {
     const initial = props.initial;
 
-    return !!props.editingId && !!initial && (
-        form.starts_on !== initial.starts_on
-        || form.first_game_time !== initial.first_game_time
-        || form.second_game_time !== initial.second_game_time
-        || form.dinner_time !== initial.dinner_time
+    return (
+        !!props.editingId &&
+        !!initial &&
+        (form.starts_on !== initial.starts_on ||
+            form.first_game_time !== initial.first_game_time ||
+            form.second_game_time !== initial.second_game_time ||
+            form.dinner_time !== initial.dinner_time)
     );
 });
 
-const requiresScheduleConfirmation = computed(() =>
-    scheduleChanged.value && (props.hasResponses || !!form.errors.confirm_schedule_change)
+const requiresScheduleConfirmation = computed(
+    () =>
+        scheduleChanged.value &&
+        (props.hasResponses || !!form.errors.confirm_schedule_change),
 );
 
 watch(
-    () => [form.starts_on, form.first_game_time, form.second_game_time, form.dinner_time],
-    () => { form.confirm_schedule_change = false; }
+    () => [
+        form.starts_on,
+        form.first_game_time,
+        form.second_game_time,
+        form.dinner_time,
+    ],
+    () => {
+        form.confirm_schedule_change = false;
+    },
 );
 
 const protectedIds = computed(() => props.protectedPlayerIds ?? []);
@@ -101,8 +112,8 @@ const title = computed(() =>
     props.editingId
         ? 'Editar partida'
         : props.duplicating
-            ? 'Duplicar partida'
-            : 'Organizar partida'
+          ? 'Duplicar partida'
+          : 'Organizar partida',
 );
 
 const backUrl = computed(() => {
@@ -114,21 +125,26 @@ const backUrl = computed(() => {
 const connectionError = ref('');
 
 const toggleAll = () => {
-    form.player_ids = form.player_ids.length === props.players.length
-        ? [...protectedIds.value]
-        : props.players.map(player => player.id);
+    form.player_ids =
+        form.player_ids.length === props.players.length
+            ? [...protectedIds.value]
+            : props.players.map((player) => player.id);
 };
 
 const togglePlayer = (id: number) => {
     if (protectedIds.value.includes(id)) return;
 
     form.player_ids = form.player_ids.includes(id)
-        ? form.player_ids.filter(value => value !== id)
+        ? form.player_ids.filter((value) => value !== id)
         : [...form.player_ids, id];
 };
 
 const submit = () => {
-    if (form.processing || (requiresScheduleConfirmation.value && !form.confirm_schedule_change)) return;
+    if (
+        form.processing ||
+        (requiresScheduleConfirmation.value && !form.confirm_schedule_change)
+    )
+        return;
 
     connectionError.value = '';
 
@@ -142,7 +158,9 @@ const submit = () => {
     };
 
     if (props.editingId) {
-        const destination = returnToAttendance.value ? '?volver=asistencia' : '';
+        const destination = returnToAttendance.value
+            ? '?volver=asistencia'
+            : '';
         form.patch(`/meetups/${props.editingId}${destination}`, options);
     } else {
         form.post('/meetups', options);
@@ -160,14 +178,20 @@ const upcomingDate = (weekday: number): string => {
     return date.toISOString().slice(0, 10);
 };
 
-const quickDates = computed(() => [
-    { label: 'Hoy', value: props.today },
-    { label: 'Viernes', value: upcomingDate(5) },
-    { label: 'Sábado', value: upcomingDate(6) },
-    { label: 'Domingo', value: upcomingDate(0) },
-].filter((option, index, options) =>
-    options.findIndex(item => item.value === option.value) === index
-).sort((a, b) => a.value.localeCompare(b.value)));
+const quickDates = computed(() =>
+    [
+        { label: 'Hoy', value: props.today },
+        { label: 'Viernes', value: upcomingDate(5) },
+        { label: 'Sábado', value: upcomingDate(6) },
+        { label: 'Domingo', value: upcomingDate(0) },
+    ]
+        .filter(
+            (option, index, options) =>
+                options.findIndex((item) => item.value === option.value) ===
+                index,
+        )
+        .sort((a, b) => a.value.localeCompare(b.value)),
+);
 
 const shortDate = (value: string): string =>
     new Intl.DateTimeFormat('es-ES', {
@@ -179,20 +203,24 @@ const shortDate = (value: string): string =>
 const selectedDateLabel = computed(() =>
     form.starts_on
         ? new Intl.DateTimeFormat('es-ES', {
-            dateStyle: 'full',
-            timeZone: 'UTC',
-        }).format(new Date(form.starts_on + 'T00:00:00Z'))
-        : ''
+              dateStyle: 'full',
+              timeZone: 'UTC',
+          }).format(new Date(form.starts_on + 'T00:00:00Z'))
+        : '',
 );
-
 </script>
 
 <template>
     <Head :title="title" />
 
     <AppLayout>
-        <div class="clover-premium meetup-premium mx-auto box-border w-full min-w-0 max-w-5xl px-4 py-4 sm:px-6 sm:py-6">
-            <Link :href="backUrl" class="premium-metadata text-sm font-bold hover:underline">
+        <div
+            class="clover-premium meetup-premium mx-auto box-border w-full max-w-5xl min-w-0 px-4 py-4 sm:px-6 sm:py-6"
+        >
+            <Link
+                :href="backUrl"
+                class="premium-metadata text-sm font-bold hover:underline"
+            >
                 ← Volver a partidas organizadas
             </Link>
 
@@ -200,16 +228,22 @@ const selectedDateLabel = computed(() =>
                 class="mt-3"
                 compact
                 :title="title"
-                :subtitle="editingId
-                    ? 'Conserva las confirmaciones al editar.'
-                    : duplicating
-                        ? 'Nueva fecha, sin copiar las respuestas.'
-                        : 'Elige el día, el plan y los invitados.'"
+                :subtitle="
+                    editingId
+                        ? 'Conserva las confirmaciones al editar.'
+                        : duplicating
+                          ? 'Nueva fecha, sin copiar las respuestas.'
+                          : 'Elige el día, el plan y los invitados.'
+                "
             />
 
             <form class="mt-4 space-y-3 sm:space-y-5" @submit.prevent="submit">
-                <section class="premium-panel space-y-3 rounded-2xl p-3 sm:space-y-4 sm:p-6">
-                    <h2 class="premium-heading flex items-center gap-2 text-lg font-black">
+                <section
+                    class="premium-panel space-y-3 rounded-2xl p-3 sm:space-y-4 sm:p-6"
+                >
+                    <h2
+                        class="premium-heading flex items-center gap-2 text-lg font-black"
+                    >
                         <CalendarHeart class="size-5" aria-hidden="true" />
                         ¿Cuándo jugamos?
                     </h2>
@@ -238,12 +272,14 @@ const selectedDateLabel = computed(() =>
                                 class="meetup-choice flex min-h-14 min-w-0 flex-col items-start justify-center gap-0.5 rounded-xl px-3 py-2 text-left"
                                 @click="form.starts_on = option.value"
                             >
-                                <span class="premium-heading flex w-full items-center justify-between gap-1 text-sm font-black">
+                                <span
+                                    class="premium-heading flex w-full items-center justify-between gap-1 text-sm font-black"
+                                >
                                     {{ option.label }}
 
                                     <span
                                         v-if="form.starts_on === option.value"
-                                        class="flex size-5 shrink-0 items-center justify-center rounded-full meetup-choice-check text-xs font-black"
+                                        class="meetup-choice-check flex size-5 shrink-0 items-center justify-center rounded-full text-xs font-black"
                                         aria-hidden="true"
                                     >
                                         ✓
@@ -269,7 +305,12 @@ const selectedDateLabel = computed(() =>
                         </label>
 
                         <div
-                            v-if="selectedDateLabel && !quickDates.some(option => option.value === form.starts_on)"
+                            v-if="
+                                selectedDateLabel &&
+                                !quickDates.some(
+                                    (option) => option.value === form.starts_on,
+                                )
+                            "
                             class="premium-metadata flex items-center gap-1.5 text-xs"
                             aria-live="polite"
                         >
@@ -279,7 +320,10 @@ const selectedDateLabel = computed(() =>
                             />
 
                             <span class="font-semibold">
-                                {{ selectedDateLabel.charAt(0).toUpperCase() + selectedDateLabel.slice(1) }}
+                                {{
+                                    selectedDateLabel.charAt(0).toUpperCase() +
+                                    selectedDateLabel.slice(1)
+                                }}
                             </span>
                         </div>
                     </div>
@@ -296,7 +340,9 @@ const selectedDateLabel = computed(() =>
                     </label>
                 </section>
 
-                <section class="premium-panel space-y-2 rounded-2xl p-3 sm:space-y-3 sm:p-6">
+                <section
+                    class="premium-panel space-y-2 rounded-2xl p-3 sm:space-y-3 sm:p-6"
+                >
                     <h2 class="premium-heading text-lg font-black">El plan</h2>
 
                     <MeetupOptionalSchedule
@@ -308,8 +354,13 @@ const selectedDateLabel = computed(() =>
                         class="premium-pill rounded-xl p-2.5 sm:p-3"
                     >
                         <template #heading>
-                            <p class="flex min-h-6 items-center gap-2 text-sm font-bold">
-                                <Sun class="size-5 shrink-0" aria-hidden="true" />
+                            <p
+                                class="flex min-h-6 items-center gap-2 text-sm font-bold"
+                            >
+                                <Sun
+                                    class="size-5 shrink-0"
+                                    aria-hidden="true"
+                                />
                                 Primera partida
                             </p>
                         </template>
@@ -325,14 +376,19 @@ const selectedDateLabel = computed(() =>
                         class="premium-pill rounded-xl p-2.5 sm:p-3"
                     >
                         <template #heading>
-                            <label class="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-bold">
+                            <label
+                                class="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-bold"
+                            >
                                 <input
                                     v-model="form.has_second_game"
                                     :disabled="lockedActivities"
                                     type="checkbox"
-                                    class="size-5 shrink-0 meetup-accent"
+                                    class="meetup-accent size-5 shrink-0"
                                 />
-                                <Moon class="size-5 shrink-0" aria-hidden="true" />
+                                <Moon
+                                    class="size-5 shrink-0"
+                                    aria-hidden="true"
+                                />
                                 Segunda partida
                             </label>
                         </template>
@@ -348,14 +404,19 @@ const selectedDateLabel = computed(() =>
                         class="premium-pill rounded-xl p-2.5 sm:p-3"
                     >
                         <template #heading>
-                            <label class="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-bold">
+                            <label
+                                class="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-bold"
+                            >
                                 <input
                                     v-model="form.has_dinner"
                                     :disabled="lockedActivities"
                                     type="checkbox"
-                                    class="size-5 shrink-0 meetup-accent"
+                                    class="meetup-accent size-5 shrink-0"
                                 />
-                                <Utensils class="size-5 shrink-0" aria-hidden="true" />
+                                <Utensils
+                                    class="size-5 shrink-0"
+                                    aria-hidden="true"
+                                />
                                 Cena incluida
                             </label>
                         </template>
@@ -369,19 +430,28 @@ const selectedDateLabel = computed(() =>
                         v-if="lockedActivities"
                         class="rounded-xl bg-amber-50 p-3 text-xs leading-5 text-amber-900 dark:bg-amber-950/30 dark:text-amber-200"
                     >
-                        Las actividades están protegidas para conservar las confirmaciones.
-                        Puedes modificar sus horarios.
+                        Las actividades están protegidas para conservar las
+                        confirmaciones. Puedes modificar sus horarios.
                     </p>
                 </section>
 
-                <section class="premium-panel rounded-2xl p-3 sm:p-6" aria-labelledby="invitados">
-                    <h2 id="invitados" ref="guestsHeading" tabindex="-1" class="premium-heading flex scroll-mt-20 items-center gap-2 text-lg font-black">
+                <section
+                    class="premium-panel rounded-2xl p-3 sm:p-6"
+                    aria-labelledby="invitados"
+                >
+                    <h2
+                        id="invitados"
+                        ref="guestsHeading"
+                        tabindex="-1"
+                        class="premium-heading flex scroll-mt-20 items-center gap-2 text-lg font-black"
+                    >
                         <UsersRound class="size-5" aria-hidden="true" />
                         ¿A quién invitamos?
                     </h2>
 
                     <p class="premium-metadata mt-1 text-sm">
-                        Inclúyete también si quieres registrar tu propia asistencia.
+                        Inclúyete también si quieres registrar tu propia
+                        asistencia.
                     </p>
 
                     <p
@@ -391,8 +461,12 @@ const selectedDateLabel = computed(() =>
                         Los invitados que ya han respondido no pueden retirarse.
                     </p>
 
-                    <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
-                        <span class="premium-ideal rounded-full px-3 py-1.5 text-xs font-bold">
+                    <div
+                        class="mt-3 flex flex-wrap items-center justify-between gap-2"
+                    >
+                        <span
+                            class="premium-ideal rounded-full px-3 py-1.5 text-xs font-bold"
+                        >
                             {{ form.player_ids.length }} seleccionados
                         </span>
                         <button
@@ -400,34 +474,59 @@ const selectedDateLabel = computed(() =>
                             class="premium-outline min-h-11 rounded-xl px-3 text-sm font-bold"
                             @click="toggleAll"
                         >
-                            {{ form.player_ids.length === players.length ? (protectedIds.length ? 'Quitar no confirmados' : 'Quitar todos') : 'Seleccionar todos' }}
+                            {{
+                                form.player_ids.length === players.length
+                                    ? protectedIds.length
+                                        ? 'Quitar no confirmados'
+                                        : 'Quitar todos'
+                                    : 'Seleccionar todos'
+                            }}
                         </button>
                     </div>
 
-                    <div class="mt-2 grid grid-cols-2 gap-1.5 sm:grid-cols-3 sm:gap-2">
+                    <div
+                        class="mt-2 grid grid-cols-2 gap-1.5 sm:grid-cols-3 sm:gap-2"
+                    >
                         <button
                             v-for="player in players"
                             :key="player.id"
                             type="button"
                             :aria-pressed="form.player_ids.includes(player.id)"
                             :disabled="protectedIds.includes(player.id)"
-                            :title="protectedIds.includes(player.id) ? 'Ya ha respondido: invitado protegido' : undefined"
+                            :title="
+                                protectedIds.includes(player.id)
+                                    ? 'Ya ha respondido: invitado protegido'
+                                    : undefined
+                            "
                             class="meetup-choice flex min-h-11 min-w-0 items-center gap-1.5 rounded-xl p-2 text-left"
                             @click="togglePlayer(player.id)"
                         >
                             <MeepleIcon
-                                :class="['size-5 shrink-0', playerMeepleColor(player.name, player.color)]"
+                                :class="[
+                                    'size-5 shrink-0',
+                                    playerMeepleColor(
+                                        player.name,
+                                        player.color,
+                                    ),
+                                ]"
                                 aria-hidden="true"
                             />
                             <span
-                                :class="['min-w-0 flex-1 wrap-anywhere text-sm font-bold', playerNameColor(player.name, player.color)]"
+                                :class="[
+                                    'min-w-0 flex-1 text-sm font-bold wrap-anywhere',
+                                    playerNameColor(player.name, player.color),
+                                ]"
                             >
                                 {{ player.name }}
                             </span>
                             <span
                                 aria-hidden="true"
-                                class="flex size-4 shrink-0 items-center justify-center rounded-full meetup-choice-check text-[10px] font-black"
-                                :class="form.player_ids.includes(player.id) ? 'opacity-100' : 'opacity-0'"
+                                class="meetup-choice-check flex size-4 shrink-0 items-center justify-center rounded-full text-[10px] font-black"
+                                :class="
+                                    form.player_ids.includes(player.id)
+                                        ? 'opacity-100'
+                                        : 'opacity-0'
+                                "
                             >
                                 ✓
                             </span>
@@ -443,8 +542,16 @@ const selectedDateLabel = computed(() =>
                     </Link>
                 </section>
 
-                <section class="premium-panel space-y-3 rounded-2xl p-3 sm:p-6" aria-labelledby="confirmaciones">
-                    <h2 id="confirmaciones" ref="confirmationsHeading" tabindex="-1" class="premium-heading scroll-mt-20 text-lg font-black">
+                <section
+                    class="premium-panel space-y-3 rounded-2xl p-3 sm:p-6"
+                    aria-labelledby="confirmaciones"
+                >
+                    <h2
+                        id="confirmaciones"
+                        ref="confirmationsHeading"
+                        tabindex="-1"
+                        class="premium-heading scroll-mt-20 text-lg font-black"
+                    >
                         Confirmaciones
                     </h2>
 
@@ -456,15 +563,19 @@ const selectedDateLabel = computed(() =>
                         clear-label="Quitar fecha límite de respuesta"
                     >
                         <template #heading>
-                            <p class="text-sm font-semibold">Fecha límite de respuesta (opcional)</p>
+                            <p class="text-sm font-semibold">
+                                Fecha límite de respuesta (opcional)
+                            </p>
                         </template>
                     </MeetupOptionalSchedule>
 
-                    <label class="flex cursor-pointer items-start gap-3 text-sm font-medium">
+                    <label
+                        class="flex cursor-pointer items-start gap-3 text-sm font-medium"
+                    >
                         <input
                             v-model="form.notify_by_email"
                             type="checkbox"
-                            class="mt-0.5 size-5 shrink-0 meetup-accent"
+                            class="meetup-accent mt-0.5 size-5 shrink-0"
                         />
                         Recibir avisos por correo cuando respondan
                     </label>
@@ -478,16 +589,21 @@ const selectedDateLabel = computed(() =>
                     v-if="requiresScheduleConfirmation"
                     class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200"
                 >
-                    <p class="font-bold">Has cambiado la fecha o los horarios</p>
-                    <p class="mt-2 text-sm leading-6">
-                        Ya hay respuestas registradas. Se conservarán, pero deberás avisar
-                        a tus amigos para que revisen su asistencia. No se enviará un aviso automático.
+                    <p class="font-bold">
+                        Has cambiado la fecha o los horarios
                     </p>
-                    <label class="mt-3 flex cursor-pointer items-start gap-3 text-sm font-semibold">
+                    <p class="mt-2 text-sm leading-6">
+                        Ya hay respuestas registradas. Se conservarán, pero
+                        deberás avisar a tus amigos para que revisen su
+                        asistencia. No se enviará un aviso automático.
+                    </p>
+                    <label
+                        class="mt-3 flex cursor-pointer items-start gap-3 text-sm font-semibold"
+                    >
                         <input
                             v-model="form.confirm_schedule_change"
                             type="checkbox"
-                            class="mt-0.5 size-5 shrink-0 meetup-accent"
+                            class="meetup-accent mt-0.5 size-5 shrink-0"
                         />
                         Avisaré a los invitados del cambio.
                     </label>
@@ -496,21 +612,39 @@ const selectedDateLabel = computed(() =>
                 <AlertError
                     v-if="form.hasErrors || connectionError"
                     title="Revisa los datos de la partida"
-                    :errors="[...Object.values(form.errors), ...(connectionError ? [connectionError] : [])]"
+                    :errors="[
+                        ...Object.values(form.errors),
+                        ...(connectionError ? [connectionError] : []),
+                    ]"
                 />
 
                 <button
                     type="submit"
-                    :disabled="form.processing || !form.name.trim() || !form.starts_on || !form.player_ids.length || (requiresScheduleConfirmation && !form.confirm_schedule_change)"
+                    :disabled="
+                        form.processing ||
+                        !form.name.trim() ||
+                        !form.starts_on ||
+                        !form.player_ids.length ||
+                        (requiresScheduleConfirmation &&
+                            !form.confirm_schedule_change)
+                    "
                     class="premium-primary min-h-12 w-full rounded-xl px-5 py-3 font-black disabled:cursor-not-allowed disabled:opacity-40"
                 >
-                    {{ form.processing ? 'Guardando...' : editingId ? 'Guardar cambios' : 'Crear partida' }}
+                    {{
+                        form.processing
+                            ? 'Guardando...'
+                            : editingId
+                              ? 'Guardar cambios'
+                              : 'Crear partida'
+                    }}
                 </button>
 
                 <p class="premium-metadata text-center text-sm">
-                    {{ editingId
-                        ? 'Se conservarán los enlaces y las respuestas existentes.'
-                        : 'La partida se guardará como borrador.' }}
+                    {{
+                        editingId
+                            ? 'Se conservarán los enlaces y las respuestas existentes.'
+                            : 'La partida se guardará como borrador.'
+                    }}
                 </p>
             </form>
         </div>

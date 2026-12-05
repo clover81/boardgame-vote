@@ -9,9 +9,11 @@ export function rankGroupItems<T extends { id: number; name: string }>(
         if (av === null && bv !== null) return 1;
         if (bv === null && av !== null) return -1;
 
-        return (bv ?? 0) - (av ?? 0)
-            || a.name.localeCompare(b.name, 'es')
-            || a.id - b.id;
+        return (
+            (bv ?? 0) - (av ?? 0) ||
+            a.name.localeCompare(b.name, 'es') ||
+            a.id - b.id
+        );
     });
 
     let position = 1;

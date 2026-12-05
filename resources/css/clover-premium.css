@@ -17,7 +17,7 @@
     --premium-ideal-start: #e6f99a;
     --premium-ideal-end: #d8f86a;
     --premium-ideal-ink: #25310e;
-    --premium-shadow: rgba(54, 29, 89, .09);
+    --premium-shadow: rgba(54, 29, 89, 0.09);
 }
 
 html.dark .clover-premium {
@@ -33,11 +33,11 @@ html.dark .clover-premium {
     --premium-cover-start: #38264d;
     --premium-cover-mid: #241b33;
     --premium-cover-end: #1b1525;
-    --premium-shadow: rgba(0, 0, 0, .20);
+    --premium-shadow: rgba(0, 0, 0, 0.2);
 }
 
 /* Paleta petróleo y albaricoque de las demás cuentas. */
-html[data-ui-palette="calm-blue"] .clover-premium {
+html[data-ui-palette='calm-blue'] .clover-premium {
     --premium-heading: #12373d;
     --premium-border: #d6e7e3;
     --premium-muted: #4b6264;
@@ -54,10 +54,10 @@ html[data-ui-palette="calm-blue"] .clover-premium {
     --premium-ideal-start: #ffe0ad;
     --premium-ideal-end: #f6be78;
     --premium-ideal-ink: #492d12;
-    --premium-shadow: rgba(16, 70, 77, .09);
+    --premium-shadow: rgba(16, 70, 77, 0.09);
 }
 
-html.dark[data-ui-palette="calm-blue"] .clover-premium {
+html.dark[data-ui-palette='calm-blue'] .clover-premium {
     --premium-heading: #e3f7f2;
     --premium-surface: #192b2e;
     --premium-border: #345357;
@@ -70,7 +70,7 @@ html.dark[data-ui-palette="calm-blue"] .clover-premium {
     --premium-cover-start: #294d50;
     --premium-cover-mid: #203639;
     --premium-cover-end: #172729;
-    --premium-shadow: rgba(0, 0, 0, .20);
+    --premium-shadow: rgba(0, 0, 0, 0.2);
 }
 
 .clover-premium .premium-heading,
@@ -104,7 +104,9 @@ html.dark[data-ui-palette="calm-blue"] .clover-premium {
 .clover-premium .premium-primary,
 .clover-premium .premium-secondary,
 .clover-premium .premium-outline {
-    transition: background-color .18s, border-color .18s;
+    transition:
+        background-color 0.18s,
+        border-color 0.18s;
 }
 
 .clover-premium .premium-panel,
@@ -155,37 +157,37 @@ html.dark[data-ui-palette="calm-blue"] .clover-premium {
     border: 1px solid var(--premium-border);
 }
 
-.clover-premium .premium-mode[data-mode="competitive"] {
+.clover-premium .premium-mode[data-mode='competitive'] {
     color: #934d16;
     background: #fff0db;
     border-color: #f3d9b7;
 }
 
-.clover-premium .premium-mode[data-mode="cooperative"] {
+.clover-premium .premium-mode[data-mode='cooperative'] {
     color: #2857a1;
     background: #eaf2ff;
     border-color: #cdddf6;
 }
 
-.clover-premium .premium-mode[data-mode="semi_cooperative"] {
+.clover-premium .premium-mode[data-mode='semi_cooperative'] {
     color: #70418d;
     background: #f4eafa;
     border-color: #e6d3ef;
 }
 
-html.dark .clover-premium .premium-mode[data-mode="competitive"] {
+html.dark .clover-premium .premium-mode[data-mode='competitive'] {
     color: #ffd39b;
     background: #49301e;
     border-color: #684728;
 }
 
-html.dark .clover-premium .premium-mode[data-mode="cooperative"] {
+html.dark .clover-premium .premium-mode[data-mode='cooperative'] {
     color: #b8d5ff;
     background: #20364e;
     border-color: #385676;
 }
 
-html.dark .clover-premium .premium-mode[data-mode="semi_cooperative"] {
+html.dark .clover-premium .premium-mode[data-mode='semi_cooperative'] {
     color: #e9c7ff;
     background: #3e284b;
     border-color: #5b3e6c;
@@ -201,13 +203,14 @@ html.dark .clover-premium .premium-mode[data-mode="semi_cooperative"] {
     border: 1px solid transparent;
 }
 
-.clover-premium :is(
-    .premium-primary,
-    .premium-secondary,
-    .premium-outline,
-    .premium-control,
-    .premium-card a
-):focus-visible {
+.clover-premium
+    :is(
+        .premium-primary,
+        .premium-secondary,
+        .premium-outline,
+        .premium-control,
+        .premium-card a
+    ):focus-visible {
     outline: 2px solid var(--premium-focus);
     outline-offset: 2px;
 }
@@ -240,7 +243,6 @@ html.dark .clover-premium .premium-mode[data-mode="semi_cooperative"] {
     }
 }
 
-
 /* Votaciones publicas: conservar su identidad y estados originales.
    Solo se modifican el fondo y los paneles informativos.
    La votacion conserva su tema claro independientemente de la cuenta. */
@@ -251,9 +253,8 @@ html.dark .clover-premium .premium-mode[data-mode="semi_cooperative"] {
 
 .clover-vote-premium .vote-premium-panel {
     border-color: #e3dcec;
-    box-shadow: 0 3px 12px rgba(54, 29, 89, .07);
+    box-shadow: 0 3px 12px rgba(54, 29, 89, 0.07);
 }
-
 
 /* Colecciones: profundidad y estados interactivos. */
 .collections-premium .collection-premium-share {
@@ -281,7 +282,6 @@ html.dark .clover-premium .premium-mode[data-mode="semi_cooperative"] {
         transition: none;
     }
 }
-
 
 /* Jugadores: mantener intactos sus colores personales. */
 .players-premium .player-premium-avatar {
@@ -332,7 +332,6 @@ html.dark .clover-premium .premium-mode[data-mode="semi_cooperative"] {
     }
 }
 
-
 /* Historial y estadísticas: destacar el número de partidas. */
 .history-premium .history-premium-counter:first-child,
 .statistics-premium .statistics-premium-featured {
@@ -345,7 +344,8 @@ html.dark .clover-premium .premium-mode[data-mode="semi_cooperative"] {
 }
 
 .history-premium .history-premium-counter:first-child p,
-.statistics-premium .statistics-premium-featured
+.statistics-premium
+    .statistics-premium-featured
     :is(.statistics-counter-value, .statistics-counter-label) {
     color: #fff;
 }
@@ -385,7 +385,6 @@ html.dark .clover-premium .premium-mode[data-mode="semi_cooperative"] {
     }
 }
 
-
 /* Votaciones privadas: conservar sombras, movimiento y estados. */
 .polls-premium .poll-premium-card {
     background-color: var(--premium-surface);
@@ -397,7 +396,10 @@ html.dark .clover-premium .premium-mode[data-mode="semi_cooperative"] {
 }
 
 .polls-premium .poll-premium-new {
-    transition: border-color .2s, box-shadow .2s, transform .2s;
+    transition:
+        border-color 0.2s,
+        box-shadow 0.2s,
+        transform 0.2s;
 }
 
 @media (hover: hover) {
@@ -417,7 +419,6 @@ html.dark .clover-premium .premium-mode[data-mode="semi_cooperative"] {
     }
 }
 
-
 /* Formularios de juegos: contraste y comodidad de uso. */
 .game-form-premium {
     --premium-field-border: #8f819d;
@@ -427,11 +428,11 @@ html.dark .game-form-premium {
     --premium-field-border: #8b789d;
 }
 
-html[data-ui-palette="calm-blue"] .game-form-premium {
+html[data-ui-palette='calm-blue'] .game-form-premium {
     --premium-field-border: #708d8a;
 }
 
-html.dark[data-ui-palette="calm-blue"] .game-form-premium {
+html.dark[data-ui-palette='calm-blue'] .game-form-premium {
     --premium-field-border: #74938f;
 }
 
@@ -469,7 +470,6 @@ html.dark[data-ui-palette="calm-blue"] .game-form-premium {
     cursor: not-allowed;
 }
 
-
 /* Clover Premium: formularios de partidas. */
 .play-form-premium .premium-control {
     border-color: color-mix(
@@ -506,7 +506,6 @@ html.dark[data-ui-palette="calm-blue"] .game-form-premium {
     }
 }
 
-
 /* Clover Premium: crear votaciones. */
 .poll-form-premium .premium-control {
     border-color: color-mix(
@@ -519,7 +518,6 @@ html.dark[data-ui-palette="calm-blue"] .game-form-premium {
 .poll-form-premium .premium-control:focus-visible {
     border-color: var(--premium-focus);
 }
-
 
 /* Clover Premium: navegacion privada. */
 .clover-premium .clover-brand.nav-premium-brand,
@@ -547,8 +545,9 @@ html .clover-premium.nav-premium-topbar.clover-topbar {
     border: 1px solid var(--premium-border);
 }
 
-html[data-ui-palette="original"]
-.clover-premium .nav-premium-item[data-active="true"] {
+html[data-ui-palette='original']
+    .clover-premium
+    .nav-premium-item[data-active='true'] {
     background: linear-gradient(
         100deg,
         var(--premium-soft),
@@ -558,9 +557,10 @@ html[data-ui-palette="original"]
     box-shadow: inset 3px 0 var(--premium-focus);
 }
 
-html.dark[data-ui-palette="original"]
-.clover-premium .nav-premium-item[data-active="true"] {
-    box-shadow: inset 3px 0 #CCFF00;
+html.dark[data-ui-palette='original']
+    .clover-premium
+    .nav-premium-item[data-active='true'] {
+    box-shadow: inset 3px 0 #ccff00;
 }
 
 .clover-premium .nav-premium-item:focus-visible,
@@ -570,8 +570,7 @@ html.dark[data-ui-palette="original"]
 }
 
 @media (hover: hover) {
-    html .clover-premium
-    .clover-primary.nav-premium-primary:hover {
+    html .clover-premium .clover-primary.nav-premium-primary:hover {
         background: var(--premium-start);
         color: #fff;
     }
@@ -583,7 +582,6 @@ html.dark[data-ui-palette="original"]
         transition: none;
     }
 }
-
 
 /* Clover Premium: inicio de sesion. */
 .login-premium {
@@ -616,7 +614,6 @@ html.dark[data-ui-palette="original"]
     cursor: not-allowed;
 }
 
-
 /* Clover Premium: catalogo compartido. */
 .catalog-premium {
     background: #f9f7fc;
@@ -625,7 +622,7 @@ html.dark[data-ui-palette="original"]
 .catalog-premium .catalog-premium-panel {
     background: #fff;
     border: 1px solid #e3dcec;
-    box-shadow: 0 4px 18px rgba(54, 29, 89, .07);
+    box-shadow: 0 4px 18px rgba(54, 29, 89, 0.07);
 }
 
 .catalog-premium .catalog-premium-control {
@@ -642,72 +639,52 @@ html.dark[data-ui-palette="original"]
 
 .catalog-premium .catalog-premium-card {
     border-color: #e3dcec;
-    box-shadow: 0 4px 15px rgba(54, 29, 89, .08);
+    box-shadow: 0 4px 15px rgba(54, 29, 89, 0.08);
 }
 
 .catalog-premium .catalog-premium-cover {
-    background: linear-gradient(
-        140deg,
-        #e7ddf8,
-        #fdfbff 55%,
-        #edeaf5
-    );
+    background: linear-gradient(140deg, #e7ddf8, #fdfbff 55%, #edeaf5);
     border-bottom: 1px solid #e3dcec;
 }
 
 .catalog-premium .catalog-premium-action {
     color: #fff;
-    background: linear-gradient(
-        120deg,
-        #38216b,
-        #7040d0
-    );
+    background: linear-gradient(120deg, #38216b, #7040d0);
 }
 
 @media (hover: hover) {
     .catalog-premium .catalog-premium-card:hover {
         border-color: #7040d0;
-        box-shadow: 0 12px 28px rgba(54, 29, 89, .15);
+        box-shadow: 0 12px 28px rgba(54, 29, 89, 0.15);
     }
 
-    .catalog-premium .catalog-premium-card:hover
-    .catalog-premium-action {
+    .catalog-premium .catalog-premium-card:hover .catalog-premium-action {
         background: #38216b;
     }
 }
 
-
 /* Clover Premium: fichas publicas. */
 .catalog-detail-premium .catalog-premium-header {
-    background: linear-gradient(
-        110deg,
-        #190c30,
-        #38216b 65%,
-        #4b287f
-    );
-    box-shadow: 0 3px 15px rgba(54, 29, 89, .14);
+    background: linear-gradient(110deg, #190c30, #38216b 65%, #4b287f);
+    box-shadow: 0 3px 15px rgba(54, 29, 89, 0.14);
 }
 
-.catalog-detail-premium .catalog-stats
-.catalog-premium-panel {
-    box-shadow: 0 3px 10px rgba(54, 29, 89, .06);
+.catalog-detail-premium .catalog-stats .catalog-premium-panel {
+    box-shadow: 0 3px 10px rgba(54, 29, 89, 0.06);
 }
 
 @media (hover: hover) {
-    .catalog-detail-premium
-    .catalog-premium-action:hover {
+    .catalog-detail-premium .catalog-premium-action:hover {
         background: #38216b;
     }
 }
 
 @media (max-width: 639px) {
-    .catalog-detail-premium
-    .catalog-premium-card .catalog-premium-cover {
+    .catalog-detail-premium .catalog-premium-card .catalog-premium-cover {
         border-bottom: 0;
         border-right: 1px solid #e3dcec;
     }
 }
-
 
 /* Revision final: contraste de controles. */
 .clover-premium {
@@ -718,11 +695,11 @@ html.dark .clover-premium {
     --premium-field-border: #8b789d;
 }
 
-html[data-ui-palette="calm-blue"] .clover-premium {
+html[data-ui-palette='calm-blue'] .clover-premium {
     --premium-field-border: #708d8a;
 }
 
-html.dark[data-ui-palette="calm-blue"] .clover-premium {
+html.dark[data-ui-palette='calm-blue'] .clover-premium {
     --premium-field-border: #74938f;
 }
 
@@ -734,11 +711,8 @@ html.dark[data-ui-palette="calm-blue"] .clover-premium {
     border-color: var(--premium-focus);
 }
 
-.clover-premium button:disabled:is(
-    .premium-primary,
-    .premium-secondary,
-    .premium-outline
-) {
+.clover-premium
+    button:disabled:is(.premium-primary, .premium-secondary, .premium-outline) {
     cursor: not-allowed;
 }
 
@@ -750,74 +724,64 @@ html.dark[data-ui-palette="calm-blue"] .clover-premium {
     );
 }
 
-
 /* Revision final: catalogo petroleo. */
-html[data-ui-palette="calm-blue"] .catalog-premium {
+html[data-ui-palette='calm-blue'] .catalog-premium {
     background: #f6faf9;
 }
 
-html[data-ui-palette="calm-blue"]
-.catalog-premium .catalog-premium-panel,
-html[data-ui-palette="calm-blue"]
-.catalog-premium .catalog-premium-card {
+html[data-ui-palette='calm-blue'] .catalog-premium .catalog-premium-panel,
+html[data-ui-palette='calm-blue'] .catalog-premium .catalog-premium-card {
     border-color: #d6e7e3;
-    box-shadow: 0 4px 15px rgba(16, 70, 77, .08);
+    box-shadow: 0 4px 15px rgba(16, 70, 77, 0.08);
 }
 
-html[data-ui-palette="calm-blue"]
-.catalog-premium .catalog-premium-cover {
-    background: linear-gradient(
-        140deg,
-        #d8eee8,
-        #fbfdfc 55%,
-        #e9f1ef
-    );
+html[data-ui-palette='calm-blue'] .catalog-premium .catalog-premium-cover {
+    background: linear-gradient(140deg, #d8eee8, #fbfdfc 55%, #e9f1ef);
     border-color: #d6e7e3;
 }
 
-html[data-ui-palette="calm-blue"]
-.catalog-premium .catalog-premium-control {
+html[data-ui-palette='calm-blue'] .catalog-premium .catalog-premium-control {
     color: #12373d;
     background: #f6faf9;
     border-color: #708d8a;
 }
 
-html[data-ui-palette="calm-blue"]
-.catalog-premium .catalog-premium-control:focus-visible {
+html[data-ui-palette='calm-blue']
+    .catalog-premium
+    .catalog-premium-control:focus-visible {
     outline-color: #14656b;
     border-color: #14656b;
 }
 
-html[data-ui-palette="calm-blue"]
-.catalog-premium .catalog-premium-action {
-    background: linear-gradient(
-        120deg,
-        #10464d,
-        #18756f
-    );
+html[data-ui-palette='calm-blue'] .catalog-premium .catalog-premium-action {
+    background: linear-gradient(120deg, #10464d, #18756f);
 }
 
-html[data-ui-palette="calm-blue"]
-.catalog-premium header [class~="text-[#CCFF00]"] {
+html[data-ui-palette='calm-blue']
+    .catalog-premium
+    header
+    [class~='text-[#CCFF00]'] {
     color: #f6be78;
 }
 
 @media (hover: hover) {
-    html[data-ui-palette="calm-blue"]
-    .catalog-premium .catalog-premium-card:hover {
+    html[data-ui-palette='calm-blue']
+        .catalog-premium
+        .catalog-premium-card:hover {
         border-color: #14656b;
-        box-shadow: 0 12px 28px rgba(16, 70, 77, .15);
+        box-shadow: 0 12px 28px rgba(16, 70, 77, 0.15);
     }
 
-    html[data-ui-palette="calm-blue"]
-    .catalog-premium .catalog-premium-card:hover
-    .catalog-premium-action,
-    html[data-ui-palette="calm-blue"]
-    .catalog-premium .catalog-premium-action:hover {
+    html[data-ui-palette='calm-blue']
+        .catalog-premium
+        .catalog-premium-card:hover
+        .catalog-premium-action,
+    html[data-ui-palette='calm-blue']
+        .catalog-premium
+        .catalog-premium-action:hover {
         background: #10464d;
     }
 }
-
 
 /* Clover Premium: listado de votaciones compacto. */
 .poll-list-premium .poll-list-dice {
@@ -829,13 +793,13 @@ html[data-ui-palette="calm-blue"]
     border: 1px solid var(--premium-border);
 }
 
-.poll-list-premium .poll-list-status[aria-pressed="false"] {
+.poll-list-premium .poll-list-status[aria-pressed='false'] {
     background: var(--premium-control);
     color: var(--premium-heading);
 }
 
 .poll-list-premium
-.poll-list-status[aria-pressed="true"]:not([class~="bg-[#CCFF00]"]) {
+    .poll-list-status[aria-pressed='true']:not([class~='bg-[#CCFF00]']) {
     color: #fff;
     background: linear-gradient(
         120deg,
@@ -850,58 +814,46 @@ html[data-ui-palette="calm-blue"]
 
 .poll-list-premium .poll-list-count {
     min-width: 1.4rem;
-    padding: .1rem .35rem;
-    border-radius: .4rem;
+    padding: 0.1rem 0.35rem;
+    border-radius: 0.4rem;
     background: var(--premium-soft);
     color: var(--premium-soft-ink);
-    font-size: .75rem;
+    font-size: 0.75rem;
     text-align: center;
     font-variant-numeric: tabular-nums;
 }
 
 @media (max-width: 639px) {
-    .poll-list-premium
-    .poll-list-linked:nth-last-child(2) {
+    .poll-list-premium .poll-list-linked:nth-last-child(2) {
         grid-column: span 2;
     }
 }
-
 
 /* Clover Premium: iconos de estadisticas. */
 .statistics-premium .statistics-counter-icon {
     color: var(--premium-accent);
 }
 
-.statistics-premium .statistics-premium-featured
-.statistics-counter-icon {
+.statistics-premium .statistics-premium-featured .statistics-counter-icon {
     color: var(--premium-ideal-start);
 }
 
-
 /* Clover Premium: botones de votacion publica. */
 .clover-vote-premium .vote-premium-primary:not(:disabled) {
-    background-image: linear-gradient(
-        120deg,
-        #4500ce,
-        #6724e8
-    );
-    box-shadow: 0 3px 8px rgba(82, 0, 255, .16);
+    background-image: linear-gradient(120deg, #4500ce, #6724e8);
+    box-shadow: 0 3px 8px rgba(82, 0, 255, 0.16);
 }
 
 .clover-vote-premium .vote-premium-outline {
     background-color: #fff;
     border-color: #d9c9f5;
-    box-shadow: 0 2px 5px rgba(54, 29, 89, .04);
+    box-shadow: 0 2px 5px rgba(54, 29, 89, 0.04);
 }
 
 @media (hover: hover) {
     .clover-vote-premium .vote-premium-primary:not(:disabled):hover {
-        background-image: linear-gradient(
-            120deg,
-            #3800b5,
-            #5200d9
-        );
-        box-shadow: 0 5px 12px rgba(82, 0, 255, .23);
+        background-image: linear-gradient(120deg, #3800b5, #5200d9);
+        box-shadow: 0 5px 12px rgba(82, 0, 255, 0.23);
     }
 
     .clover-vote-premium .vote-premium-outline:not(:disabled):hover {
@@ -909,7 +861,6 @@ html[data-ui-palette="calm-blue"]
         border-color: #8252d6;
     }
 }
-
 
 /* Organizar partidas: respetar las dos paletas y el tema de los controles nativos. */
 .meetup-premium {
@@ -926,7 +877,7 @@ html.dark .meetup-premium {
     color: var(--premium-heading);
 }
 
-.meetup-premium .meetup-choice[aria-pressed="true"] {
+.meetup-premium .meetup-choice[aria-pressed='true'] {
     background: var(--premium-soft);
     border-color: var(--premium-focus);
 }
@@ -941,7 +892,11 @@ html.dark .meetup-premium {
 }
 
 .meetup-premium .meetup-progress {
-    background: linear-gradient(120deg, var(--premium-start), var(--premium-end));
+    background: linear-gradient(
+        120deg,
+        var(--premium-start),
+        var(--premium-end)
+    );
 }
 
 .meetup-premium .meetup-status {
@@ -950,25 +905,25 @@ html.dark .meetup-premium {
     border: 1px solid var(--premium-border);
 }
 
-.meetup-premium .meetup-status[data-status="open"] {
+.meetup-premium .meetup-status[data-status='open'] {
     color: #065f46;
     background: #d1fae5;
     border-color: #a7f3d0;
 }
 
-.meetup-premium .meetup-status[data-status="cancelled"] {
+.meetup-premium .meetup-status[data-status='cancelled'] {
     color: #991b1b;
     background: #fef2f2;
     border-color: #fecaca;
 }
 
-html.dark .meetup-premium .meetup-status[data-status="open"] {
+html.dark .meetup-premium .meetup-status[data-status='open'] {
     color: #a7f3d0;
     background: #064e3b;
     border-color: #047857;
 }
 
-html.dark .meetup-premium .meetup-status[data-status="cancelled"] {
+html.dark .meetup-premium .meetup-status[data-status='cancelled'] {
     color: #fecaca;
     background: #450a0a;
     border-color: #991b1b;

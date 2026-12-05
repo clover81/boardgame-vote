@@ -39,7 +39,10 @@ const welcomeFirstName = computed(() => {
 const welcomeMeepleColor = computed(() => {
     // La vinculación explícita prevalece sobre buscar un jugador por nombre.
     // Conservamos la tonalidad original del meeple, incluso en modo claro.
-    const linkedColor = page.props.profile_player_color as string | null | undefined;
+    const linkedColor = page.props.profile_player_color as
+        | string
+        | null
+        | undefined;
     if (linkedColor) {
         return playerMeepleColor(null, linkedColor);
     }
@@ -48,14 +51,17 @@ const welcomeMeepleColor = computed(() => {
         .trim()
         .toLocaleLowerCase('es');
     const firstName = fullName.split(/\s+/)[0];
-    const assigned = page.props.player_colors as Record<string, string> | undefined;
+    const assigned = page.props.player_colors as
+        | Record<string, string>
+        | undefined;
     const colorId = assigned?.[fullName] ?? assigned?.[firstName];
 
     // Reutilizamos la paleta validada de Jugadores; sin color asignado, neutro.
-    return playerColorOptions.find((option) => option.id === colorId)?.text
-        ?? 'text-zinc-600 dark:text-white';
+    return (
+        playerColorOptions.find((option) => option.id === colorId)?.text ??
+        'text-zinc-600 dark:text-white'
+    );
 });
-
 
 const currentSection = computed(() => {
     const path = page.url.split('?')[0];
@@ -122,7 +128,9 @@ const currentSection = computed(() => {
                 <MeepleIcon class="size-6" :class="welcomeMeepleColor" />
             </span>
             <div class="hidden min-w-0 text-right lg:block">
-                <span class="block truncate text-sm font-bold leading-tight text-foreground">
+                <span
+                    class="block truncate text-sm leading-tight font-bold text-foreground"
+                >
                     ¡Bienvenido, {{ welcomeFirstName }}!
                 </span>
                 <span class="block text-xs text-muted-foreground">

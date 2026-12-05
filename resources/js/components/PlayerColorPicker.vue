@@ -3,7 +3,9 @@ import MeepleIcon from '@/components/icons/MeepleIcon.vue';
 import { playerColorOptions } from '@/lib/player-colors';
 
 const props = defineProps<{ modelValue: string }>();
-const emit = defineEmits<{ (event: 'update:modelValue', color: string): void }>();
+const emit = defineEmits<{
+    (event: 'update:modelValue', color: string): void;
+}>();
 </script>
 
 <template>
@@ -16,10 +18,12 @@ const emit = defineEmits<{ (event: 'update:modelValue', color: string): void }>(
             <label
                 v-for="option in playerColorOptions"
                 :key="option.id"
-                class="relative flex min-h-16 min-w-0 cursor-pointer items-center gap-1.5 rounded-xl border bg-white px-2 py-3 sm:gap-2 sm:px-3 transition hover:border-violet-400 focus-within:ring-2 focus-within:ring-violet-400 dark:bg-zinc-900"
-                :class="props.modelValue === option.id
-                    ? 'border-violet-500 bg-violet-50 ring-2 ring-violet-500/30 dark:bg-violet-950/30'
-                    : 'border-zinc-300 dark:border-zinc-700'"
+                class="relative flex min-h-16 min-w-0 cursor-pointer items-center gap-1.5 rounded-xl border bg-white px-2 py-3 transition focus-within:ring-2 focus-within:ring-violet-400 hover:border-violet-400 sm:gap-2 sm:px-3 dark:bg-zinc-900"
+                :class="
+                    props.modelValue === option.id
+                        ? 'border-violet-500 bg-violet-50 ring-2 ring-violet-500/30 dark:bg-violet-950/30'
+                        : 'border-zinc-300 dark:border-zinc-700'
+                "
             >
                 <input
                     type="radio"
@@ -29,13 +33,21 @@ const emit = defineEmits<{ (event: 'update:modelValue', color: string): void }>(
                     :checked="props.modelValue === option.id"
                     @change="emit('update:modelValue', option.id)"
                 />
-                <MeepleIcon class="size-5 shrink-0 sm:size-6" :class="option.text" aria-hidden="true" />
-                <span class="min-w-0 wrap-anywhere text-xs font-semibold sm:text-sm">{{ option.label }}</span>
+                <MeepleIcon
+                    class="size-5 shrink-0 sm:size-6"
+                    :class="option.text"
+                    aria-hidden="true"
+                />
+                <span
+                    class="min-w-0 text-xs font-semibold wrap-anywhere sm:text-sm"
+                    >{{ option.label }}</span
+                >
                 <span
                     v-if="props.modelValue === option.id"
                     class="ml-auto shrink-0 text-xs font-bold text-violet-700 sm:text-sm dark:text-lime-300"
                     aria-hidden="true"
-                >✓</span>
+                    >✓</span
+                >
             </label>
         </div>
     </fieldset>

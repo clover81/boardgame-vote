@@ -79,7 +79,8 @@ const descriptionIsClipped = ref(false);
 useResizeObserver(descriptionParagraph, () => {
     const paragraph = descriptionParagraph.value;
     if (paragraph && !showFullDescription.value) {
-        descriptionIsClipped.value = paragraph.scrollHeight > paragraph.clientHeight;
+        descriptionIsClipped.value =
+            paragraph.scrollHeight > paragraph.clientHeight;
     }
 });
 
@@ -119,8 +120,11 @@ const closeImageFromBackdrop = (event: MouseEvent) => {
     if (!dialog || event.detail === 0) return;
 
     const { left, top, right, bottom } = dialog.getBoundingClientRect();
-    const outside = event.clientX < left || event.clientX >= right ||
-        event.clientY < top || event.clientY >= bottom;
+    const outside =
+        event.clientX < left ||
+        event.clientX >= right ||
+        event.clientY < top ||
+        event.clientY >= bottom;
 
     if (outside) closeImage();
 };
@@ -194,18 +198,14 @@ const gameMode = (): string => {
     const modes = props.game.game_modes.length
         ? props.game.game_modes
         : props.game.game_mode
-            ? [props.game.game_mode]
-            : [];
+          ? [props.game.game_mode]
+          : [];
 
     if (!modes.length) {
-        return props.game.max_players === 1
-            ? 'Solitario'
-            : 'Sin clasificar';
+        return props.game.max_players === 1 ? 'Solitario' : 'Sin clasificar';
     }
 
-    return modes
-        .map(mode => labels[mode] ?? mode)
-        .join(' · ');
+    return modes.map((mode) => labels[mode] ?? mode).join(' · ');
 };
 
 // Admitimos únicamente enlaces web externos.
@@ -226,18 +226,21 @@ const externalUrl = (url: string | null): string | undefined => {
 const tutorialUrl = (game: Game): string =>
     externalUrl(game.youtube_url) ??
     `https://www.youtube.com/results?search_query=${encodeURIComponent(
-        `tutorial juego de mesa ${game.name} español`
+        `tutorial juego de mesa ${game.name} español`,
     )}`;
-
 </script>
 
 <template>
     <Head :title="game.name" />
 
-    <div class="catalog-premium catalog-detail-premium catalog-public-light min-h-screen bg-[#f7f7f5] text-zinc-950">
+    <div
+        class="catalog-premium catalog-detail-premium catalog-public-light min-h-screen bg-[#f7f7f5] text-zinc-950"
+    >
         <!-- CABECERA -->
         <header class="catalog-premium-header bg-[#181424] text-white">
-            <div class="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-8 sm:py-4">
+            <div
+                class="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-8 sm:py-4"
+            >
                 <Link
                     :href="catalogUrl"
                     class="inline-flex min-h-11 items-center gap-2 rounded-lg text-sm font-semibold text-zinc-300 transition hover:text-[#CCFF00] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CCFF00]"
@@ -246,12 +249,25 @@ const tutorialUrl = (game: Game): string =>
                 </Link>
 
                 <div class="flex shrink-0 items-center gap-2 sm:gap-3">
-                    <span class="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#CCFF00] text-[#5200FF] shadow-sm sm:size-11 sm:rounded-2xl" aria-hidden="true">
-                        <PlayingCardsFanIcon class="!m-0 !size-5 shrink-0 sm:!size-6" />
+                    <span
+                        class="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#CCFF00] text-[#5200FF] shadow-sm sm:size-11 sm:rounded-2xl"
+                        aria-hidden="true"
+                    >
+                        <PlayingCardsFanIcon
+                            class="!m-0 !size-5 shrink-0 sm:!size-6"
+                        />
                     </span>
                     <div class="min-w-0">
-                        <p class="text-xs font-black leading-tight tracking-tight sm:text-lg">Juegos de mesa</p>
-                        <p class="mt-0.5 text-[11px] font-medium text-zinc-300 sm:mt-1 sm:text-xs">Clover</p>
+                        <p
+                            class="text-xs leading-tight font-black tracking-tight sm:text-lg"
+                        >
+                            Juegos de mesa
+                        </p>
+                        <p
+                            class="mt-0.5 text-[11px] font-medium text-zinc-300 sm:mt-1 sm:text-xs"
+                        >
+                            Clover
+                        </p>
                     </div>
                 </div>
             </div>
@@ -259,7 +275,9 @@ const tutorialUrl = (game: Game): string =>
 
         <main class="mx-auto max-w-7xl px-4 py-4 sm:px-8 sm:py-10">
             <!-- PRESENTACIÓN -->
-            <section class="grid gap-4 sm:gap-9 lg:grid-cols-[minmax(0,380px)_1fr]">
+            <section
+                class="grid gap-4 sm:gap-9 lg:grid-cols-[minmax(0,380px)_1fr]"
+            >
                 <!-- PORTADA AMPLIABLE -->
                 <div
                     class="catalog-premium-panel catalog-premium-cover flex min-h-0 items-center justify-center overflow-hidden rounded-3xl p-3 sm:min-h-80 sm:p-7"
@@ -280,7 +298,12 @@ const tutorialUrl = (game: Game): string =>
                         />
                     </button>
 
-                    <span v-else ref="coverFallback" tabindex="-1" class="text-zinc-600">
+                    <span
+                        v-else
+                        ref="coverFallback"
+                        tabindex="-1"
+                        class="text-zinc-600"
+                    >
                         Sin portada disponible
                     </span>
                 </div>
@@ -289,18 +312,22 @@ const tutorialUrl = (game: Game): string =>
                 <dialog
                     ref="imageDialog"
                     :aria-label="`Portada ampliada de ${game.name}`"
-                    class="fixed inset-0 m-auto max-h-[95dvh] overflow-y-auto w-[94vw] max-w-[900px] rounded-3xl border-0 bg-white p-5 shadow-2xl backdrop:bg-black/85"
+                    class="fixed inset-0 m-auto max-h-[95dvh] w-[94vw] max-w-[900px] overflow-y-auto rounded-3xl border-0 bg-white p-5 shadow-2xl backdrop:bg-black/85"
                     @click.self="closeImageFromBackdrop"
                 >
-                    <div class="flex flex-col gap-4 max-h-[calc(95dvh-2.5rem)]">
-                        <div class="flex items-center justify-between gap-4 shrink-0">
-                            <h2 class="min-w-0 break-words text-lg font-black text-zinc-900">
+                    <div class="flex max-h-[calc(95dvh-2.5rem)] flex-col gap-4">
+                        <div
+                            class="flex shrink-0 items-center justify-between gap-4"
+                        >
+                            <h2
+                                class="min-w-0 text-lg font-black break-words text-zinc-900"
+                            >
                                 {{ game.name }}
                             </h2>
 
                             <button
                                 type="button"
-                                class="min-h-11 shrink-0 whitespace-nowrap rounded-xl bg-zinc-100 px-4 py-2 text-sm font-bold text-zinc-800 hover:bg-zinc-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF]"
+                                class="min-h-11 shrink-0 rounded-xl bg-zinc-100 px-4 py-2 text-sm font-bold whitespace-nowrap text-zinc-800 hover:bg-zinc-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF]"
                                 @click="closeImage"
                             >
                                 ✕ Cerrar
@@ -308,13 +335,21 @@ const tutorialUrl = (game: Game): string =>
                         </div>
 
                         <img
-                            v-if="hasOpenedImage && game.image_url && !enlargedCoverHasError"
+                            v-if="
+                                hasOpenedImage &&
+                                game.image_url &&
+                                !enlargedCoverHasError
+                            "
                             :src="game.image_url"
                             :alt="`Portada ampliada de ${game.name}`"
                             @error="enlargedCoverHasError = true"
                             class="min-h-0 w-full object-contain"
                         />
-                        <p v-else-if="hasOpenedImage" role="status" class="py-8 text-center text-sm text-zinc-600">
+                        <p
+                            v-else-if="hasOpenedImage"
+                            role="status"
+                            class="py-8 text-center text-sm text-zinc-600"
+                        >
                             No se ha podido cargar la portada ampliada.
                         </p>
                     </div>
@@ -322,7 +357,9 @@ const tutorialUrl = (game: Game): string =>
 
                 <!-- INFORMACIÓN -->
                 <div class="flex min-w-0 flex-col justify-center">
-                    <h1 class="wrap-anywhere text-2xl font-black leading-tight tracking-tight sm:text-3xl">
+                    <h1
+                        class="text-2xl leading-tight font-black tracking-tight wrap-anywhere sm:text-3xl"
+                    >
                         {{ game.name }}
                     </h1>
 
@@ -330,38 +367,70 @@ const tutorialUrl = (game: Game): string =>
                         <span
                             v-for="collection in game.collections"
                             :key="collection.id"
-                            class="min-w-0 max-w-full wrap-anywhere rounded-xl bg-violet-100 px-3 py-1.5 text-xs font-bold text-violet-700"
+                            class="max-w-full min-w-0 rounded-xl bg-violet-100 px-3 py-1.5 text-xs font-bold wrap-anywhere text-violet-700"
                         >
                             {{ collection.name }}
                         </span>
                     </div>
 
                     <!-- DATOS PRINCIPALES -->
-                    <div class="catalog-stats mt-4 grid grid-cols-2 gap-2 min-[360px]:grid-cols-3 sm:mt-8 sm:gap-3">
-                        <div class="catalog-premium-panel min-w-0 rounded-2xl p-2.5 sm:p-4">
-                            <p class="text-[11px] text-zinc-500 sm:text-xs">Jugadores</p>
-                            <p class="mt-1 text-base font-black sm:mt-2 sm:text-xl">
-                                {{ game.min_players === null || game.max_players === null
-                                    ? 'Sin datos'
-                                    : game.min_players === game.max_players
-                                        ? game.min_players
-                                        : `${game.min_players}–${game.max_players}` }}
+                    <div
+                        class="catalog-stats mt-4 grid grid-cols-2 gap-2 min-[360px]:grid-cols-3 sm:mt-8 sm:gap-3"
+                    >
+                        <div
+                            class="catalog-premium-panel min-w-0 rounded-2xl p-2.5 sm:p-4"
+                        >
+                            <p class="text-[11px] text-zinc-500 sm:text-xs">
+                                Jugadores
+                            </p>
+                            <p
+                                class="mt-1 text-base font-black sm:mt-2 sm:text-xl"
+                            >
+                                {{
+                                    game.min_players === null ||
+                                    game.max_players === null
+                                        ? 'Sin datos'
+                                        : game.min_players === game.max_players
+                                          ? game.min_players
+                                          : `${game.min_players}–${game.max_players}`
+                                }}
                             </p>
                         </div>
 
-                        <div class="catalog-premium-panel min-w-0 rounded-2xl p-2.5 sm:p-4">
-                            <p class="text-[11px] text-zinc-500 sm:text-xs">Duración</p>
-                            <p class="mt-1 break-words text-sm font-black leading-snug sm:mt-2 sm:text-lg">
+                        <div
+                            class="catalog-premium-panel min-w-0 rounded-2xl p-2.5 sm:p-4"
+                        >
+                            <p class="text-[11px] text-zinc-500 sm:text-xs">
+                                Duración
+                            </p>
+                            <p
+                                class="mt-1 text-sm leading-snug font-black break-words sm:mt-2 sm:text-lg"
+                            >
                                 {{ formatCatalogPlaytime(game) }}
                             </p>
                         </div>
 
-                        <div class="catalog-premium-panel min-w-0 rounded-2xl p-2.5 sm:p-4">
-                            <p class="text-[11px] text-zinc-500 sm:text-xs">Dificultad</p>
-                            <p class="mt-1 inline-flex items-center gap-1 text-sm font-black sm:mt-2 sm:gap-2 sm:text-xl">
-                                <BrainCog class="size-4 shrink-0 text-pink-600 sm:size-5" :stroke-width="2" aria-hidden="true" />{{
+                        <div
+                            class="catalog-premium-panel min-w-0 rounded-2xl p-2.5 sm:p-4"
+                        >
+                            <p class="text-[11px] text-zinc-500 sm:text-xs">
+                                Dificultad
+                            </p>
+                            <p
+                                class="mt-1 inline-flex items-center gap-1 text-sm font-black sm:mt-2 sm:gap-2 sm:text-xl"
+                            >
+                                <BrainCog
+                                    class="size-4 shrink-0 text-pink-600 sm:size-5"
+                                    :stroke-width="2"
+                                    aria-hidden="true"
+                                />{{
                                     game.complexity !== null
-                                        ? Number(game.complexity).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' / 5'
+                                        ? Number(
+                                              game.complexity,
+                                          ).toLocaleString('es-ES', {
+                                              minimumFractionDigits: 2,
+                                              maximumFractionDigits: 2,
+                                          }) + ' / 5'
                                         : 'Sin datos'
                                 }}
                             </p>
@@ -389,7 +458,18 @@ const tutorialUrl = (game: Game): string =>
                     </div>
 
                     <p class="mt-3 text-sm font-medium text-zinc-500 sm:mt-5">
-                        Modalidad: <Swords v-if="game.game_modes.includes('competitive') || (game.game_modes.length === 0 && game.game_mode === 'competitive')" class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-orange-700" :stroke-width="2.2" aria-hidden="true" /> {{ gameMode() }}
+                        Modalidad:
+                        <Swords
+                            v-if="
+                                game.game_modes.includes('competitive') ||
+                                (game.game_modes.length === 0 &&
+                                    game.game_mode === 'competitive')
+                            "
+                            class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-orange-700"
+                            :stroke-width="2.2"
+                            aria-hidden="true"
+                        />
+                        {{ gameMode() }}
                     </p>
 
                     <!-- ENLACES EXTERNOS -->
@@ -401,13 +481,21 @@ const tutorialUrl = (game: Game): string =>
                             :aria-disabled="sharePending"
                             @click="shareGame"
                         >
-                            <span aria-hidden="true"><ChainIcon class="inline-block h-4 w-4 shrink-0 align-[-0.15em]" aria-hidden="true" /></span>
+                            <span aria-hidden="true"
+                                ><ChainIcon
+                                    class="inline-block h-4 w-4 shrink-0 align-[-0.15em]"
+                                    aria-hidden="true"
+                            /></span>
                             Compartir juego
                         </button>
 
                         <span
                             role="status"
-                            :class="shareMessage ? 'self-center text-sm font-semibold text-[#5200FF]' : 'sr-only'"
+                            :class="
+                                shareMessage
+                                    ? 'self-center text-sm font-semibold text-[#5200FF]'
+                                    : 'sr-only'
+                            "
                         >
                             {{ shareMessage }}
                         </span>
@@ -419,21 +507,39 @@ const tutorialUrl = (game: Game): string =>
                             rel="noopener noreferrer"
                             class="inline-flex min-h-11 min-w-0 flex-1 items-center justify-center rounded-xl border border-violet-200 bg-violet-50 px-3 py-2.5 text-center text-sm font-bold text-[#5200FF] transition hover:bg-violet-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] sm:flex-none sm:px-5"
                         >
-                            Ver en BGG <ChainIcon class="ml-1 inline-block h-4 w-4 shrink-0 align-[-0.15em]" aria-hidden="true" />
+                            Ver en BGG
+                            <ChainIcon
+                                class="ml-1 inline-block h-4 w-4 shrink-0 align-[-0.15em]"
+                                aria-hidden="true"
+                            />
                         </a>
 
                         <a
-
                             :href="tutorialUrl(game)"
                             target="_blank"
                             rel="noopener noreferrer"
                             class="inline-flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl border border-violet-200 bg-white px-3 py-2.5 text-center text-sm font-bold text-[#5200FF] transition-all duration-200 hover:bg-[#f1ebff] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] motion-reduce:transform-none sm:flex-none sm:px-5"
                         >
-                            <YoutubeLogoIcon class="size-4 shrink-0" aria-hidden="true" /> {{ externalUrl(game.youtube_url) ? 'Ver tutorial' : 'Buscar tutorial' }} <ChainIcon class="ml-1 inline-block h-4 w-4 shrink-0 align-[-0.15em]" aria-hidden="true" />
+                            <YoutubeLogoIcon
+                                class="size-4 shrink-0"
+                                aria-hidden="true"
+                            />
+                            {{
+                                externalUrl(game.youtube_url)
+                                    ? 'Ver tutorial'
+                                    : 'Buscar tutorial'
+                            }}
+                            <ChainIcon
+                                class="ml-1 inline-block h-4 w-4 shrink-0 align-[-0.15em]"
+                                aria-hidden="true"
+                            />
                         </a>
                     </div>
 
-                    <label v-if="manualShareUrl" class="mt-3 block text-sm font-semibold text-zinc-700">
+                    <label
+                        v-if="manualShareUrl"
+                        class="mt-3 block text-sm font-semibold text-zinc-700"
+                    >
                         Enlace del juego
                         <input
                             ref="manualShareInput"
@@ -447,12 +553,14 @@ const tutorialUrl = (game: Game): string =>
 
             <!-- DESCRIPCIÓN -->
             <section
-                v-if="game.full_description || game.short_description || game.additional_information"
+                v-if="
+                    game.full_description ||
+                    game.short_description ||
+                    game.additional_information
+                "
                 class="catalog-premium-panel mt-6 rounded-3xl p-4 sm:mt-10 sm:p-8"
             >
-                <h2 class="text-xl font-black sm:text-2xl">
-                    Sobre el juego
-                </h2>
+                <h2 class="text-xl font-black sm:text-2xl">Sobre el juego</h2>
 
                 <div
                     v-if="game.full_description || game.short_description"
@@ -462,7 +570,7 @@ const tutorialUrl = (game: Game): string =>
                         id="catalog-game-description"
                         ref="descriptionParagraph"
                         tabindex="-1"
-                        class="scroll-mt-4 wrap-anywhere whitespace-pre-line text-base leading-7 text-zinc-700 sm:leading-8"
+                        class="scroll-mt-4 text-base leading-7 wrap-anywhere whitespace-pre-line text-zinc-700 sm:leading-8"
                         :class="{ 'line-clamp-6': !showFullDescription }"
                     >
                         {{ game.full_description || game.short_description }}
@@ -488,11 +596,11 @@ const tutorialUrl = (game: Game): string =>
                     v-if="game.additional_information"
                     class="mt-7 border-t border-zinc-100 pt-6"
                 >
-                    <h3 class="font-bold">
-                        Información adicional
-                    </h3>
+                    <h3 class="font-bold">Información adicional</h3>
 
-                    <p class="mt-3 wrap-anywhere whitespace-pre-line leading-7 text-zinc-600">
+                    <p
+                        class="mt-3 leading-7 wrap-anywhere whitespace-pre-line text-zinc-600"
+                    >
                         {{ game.additional_information }}
                     </p>
                 </div>
@@ -500,10 +608,19 @@ const tutorialUrl = (game: Game): string =>
 
             <!-- EXPANSIONES -->
             <section v-if="game.expansions.length > 0" class="mt-7 sm:mt-12">
-                <div class="mb-4 flex flex-wrap items-center justify-between gap-3 sm:mb-6">
+                <div
+                    class="mb-4 flex flex-wrap items-center justify-between gap-3 sm:mb-6"
+                >
                     <h2 class="text-xl font-black sm:text-2xl">Expansiones</h2>
-                    <span class="rounded-full bg-white px-4 py-2 text-sm font-bold text-zinc-600">
-                        {{ game.expansions.length }} {{ game.expansions.length === 1 ? 'expansión' : 'expansiones' }}
+                    <span
+                        class="rounded-full bg-white px-4 py-2 text-sm font-bold text-zinc-600"
+                    >
+                        {{ game.expansions.length }}
+                        {{
+                            game.expansions.length === 1
+                                ? 'expansión'
+                                : 'expansiones'
+                        }}
                     </span>
                 </div>
 
@@ -511,40 +628,52 @@ const tutorialUrl = (game: Game): string =>
                     <article
                         v-for="expansion in game.expansions"
                         :key="expansion.id"
-                        class="catalog-premium-card group flex h-full flex-row overflow-hidden rounded-3xl border border-zinc-200 bg-white shadow-sm transition-all duration-300 motion-safe:hover:-translate-y-1 hover:border-[#5200FF] hover:shadow-xl focus-within:border-[#5200FF] motion-reduce:transform-none motion-reduce:transition-none sm:flex-col"
+                        class="catalog-premium-card group flex h-full flex-row overflow-hidden rounded-3xl border border-zinc-200 bg-white shadow-sm transition-all duration-300 focus-within:border-[#5200FF] hover:border-[#5200FF] hover:shadow-xl motion-safe:hover:-translate-y-1 motion-reduce:transform-none motion-reduce:transition-none sm:flex-col"
                     >
                         <!-- PORTADA -->
                         <div
                             class="catalog-premium-cover relative flex w-28 shrink-0 items-center justify-center overflow-hidden p-2 sm:aspect-square sm:h-auto sm:w-auto sm:p-6"
                         >
                             <img
-                                v-if="expansion.image_url && !brokenExpansionIds.includes(expansion.id)"
+                                v-if="
+                                    expansion.image_url &&
+                                    !brokenExpansionIds.includes(expansion.id)
+                                "
                                 :src="expansion.image_url"
                                 @error="markExpansionAsBroken(expansion.id)"
                                 :alt="`Portada de ${expansion.name}`"
                                 loading="lazy"
                                 decoding="async"
-                                class="max-h-44 w-full object-contain drop-shadow-xl transition-transform duration-500 motion-safe:group-hover:scale-105 motion-reduce:transition-none motion-reduce:transform-none sm:h-full sm:max-h-none"
+                                class="max-h-44 w-full object-contain drop-shadow-xl transition-transform duration-500 motion-safe:group-hover:scale-105 motion-reduce:transform-none motion-reduce:transition-none sm:h-full sm:max-h-none"
                             />
 
                             <div
                                 v-else
                                 class="flex min-h-24 flex-col items-center justify-center gap-1 text-center text-zinc-500"
                             >
-                                <span class="text-5xl"><PlayingCardsFanIcon class="mr-1 inline-block size-12 shrink-0 align-[-0.14em] text-violet-700" aria-hidden="true" /></span>
+                                <span class="text-5xl"
+                                    ><PlayingCardsFanIcon
+                                        class="mr-1 inline-block size-12 shrink-0 align-[-0.14em] text-violet-700"
+                                        aria-hidden="true"
+                                /></span>
                                 <span class="text-xs">Sin portada</span>
                             </div>
                         </div>
 
                         <!-- INFORMACIÓN -->
                         <div class="flex min-w-0 flex-1 flex-col p-3 sm:p-5">
-                            <h3 class="break-words text-base font-black leading-snug sm:text-lg">
+                            <h3
+                                class="text-base leading-snug font-black break-words sm:text-lg"
+                            >
                                 {{ expansion.name }}
                             </h3>
 
                             <!-- ENLACES -->
                             <div
-                                v-if="externalUrl(expansion.bgg_url) || externalUrl(expansion.youtube_url)"
+                                v-if="
+                                    externalUrl(expansion.bgg_url) ||
+                                    externalUrl(expansion.youtube_url)
+                                "
                                 class="mt-auto flex flex-wrap gap-2 pt-3 sm:pt-6"
                             >
                                 <a
@@ -553,9 +682,13 @@ const tutorialUrl = (game: Game): string =>
                                     :aria-label="`Ver en BGG: ${expansion.name}`"
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    class="inline-flex min-h-11 min-w-0 flex-1 basis-28 items-center justify-center rounded-xl bg-[#5200FF] px-2 py-2.5 text-center text-xs font-bold text-white transition-all duration-200 motion-safe:hover:-translate-y-0.5 hover:bg-[#4000cc] hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] motion-reduce:transform-none sm:min-w-[125px] sm:px-3 sm:text-sm"
+                                    class="inline-flex min-h-11 min-w-0 flex-1 basis-28 items-center justify-center rounded-xl bg-[#5200FF] px-2 py-2.5 text-center text-xs font-bold text-white transition-all duration-200 hover:bg-[#4000cc] hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] motion-safe:hover:-translate-y-0.5 motion-reduce:transform-none sm:min-w-[125px] sm:px-3 sm:text-sm"
                                 >
-                                    Ver en BGG <ChainIcon class="ml-1 inline-block h-4 w-4 shrink-0 align-[-0.15em]" aria-hidden="true" />
+                                    Ver en BGG
+                                    <ChainIcon
+                                        class="ml-1 inline-block h-4 w-4 shrink-0 align-[-0.15em]"
+                                        aria-hidden="true"
+                                    />
                                 </a>
 
                                 <a
@@ -564,9 +697,17 @@ const tutorialUrl = (game: Game): string =>
                                     :aria-label="`Ver tutorial: ${expansion.name}`"
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    class="inline-flex min-h-11 min-w-0 flex-1 basis-28 items-center justify-center gap-1 rounded-xl border-2 border-[#5200FF] bg-white px-2 py-2 text-center text-xs font-bold text-[#5200FF] transition-all duration-200 motion-safe:hover:-translate-y-0.5 hover:bg-[#f1ebff] hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] motion-reduce:transform-none sm:min-w-[125px] sm:gap-1.5 sm:px-3 sm:text-sm"
+                                    class="inline-flex min-h-11 min-w-0 flex-1 basis-28 items-center justify-center gap-1 rounded-xl border-2 border-[#5200FF] bg-white px-2 py-2 text-center text-xs font-bold text-[#5200FF] transition-all duration-200 hover:bg-[#f1ebff] hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] motion-safe:hover:-translate-y-0.5 motion-reduce:transform-none sm:min-w-[125px] sm:gap-1.5 sm:px-3 sm:text-sm"
                                 >
-                                    <YoutubeLogoIcon class="size-4 shrink-0" aria-hidden="true" /> Ver tutorial <ChainIcon class="ml-1 inline-block h-4 w-4 shrink-0 align-[-0.15em]" aria-hidden="true" />
+                                    <YoutubeLogoIcon
+                                        class="size-4 shrink-0"
+                                        aria-hidden="true"
+                                    />
+                                    Ver tutorial
+                                    <ChainIcon
+                                        class="ml-1 inline-block h-4 w-4 shrink-0 align-[-0.15em]"
+                                        aria-hidden="true"
+                                    />
                                 </a>
                             </div>
                         </div>
@@ -585,11 +726,19 @@ const tutorialUrl = (game: Game): string =>
             </div>
         </main>
 
-        <footer class="relative mt-12 border-t border-zinc-200 bg-[#f7f7f5] py-8 text-center text-sm text-zinc-500">
-            <span class="block sm:inline">Juegos de mesa · Biblioteca compartida</span>
+        <footer
+            class="relative mt-12 border-t border-zinc-200 bg-[#f7f7f5] py-8 text-center text-sm text-zinc-500"
+        >
+            <span class="block sm:inline"
+                >Juegos de mesa · Biblioteca compartida</span
+            >
 
             <!-- CRÉDITOS DE ICONOS - CLOVER -->
-            <a href="/creditos-iconos.html" class="ml-2 inline-block font-semibold text-[#5200FF] underline-offset-4 hover:underline focus-visible:underline">Créditos de iconos</a>
+            <a
+                href="/creditos-iconos.html"
+                class="ml-2 inline-block font-semibold text-[#5200FF] underline-offset-4 hover:underline focus-visible:underline"
+                >Créditos de iconos</a
+            >
         </footer>
 
         <ScrollToTopProgress :remember-position="false" compact-on-mobile />
@@ -597,7 +746,6 @@ const tutorialUrl = (game: Game): string =>
 </template>
 
 <style scoped>
-
 /* En móviles muy estrechos mantenemos dos columnas para que los datos no se aprieten. */
 @media (max-width: 359px) {
     .catalog-stats > :last-child:nth-child(odd) {

@@ -64,8 +64,8 @@ onUnmounted(() => clearTwoFactorAuthData());
 
         <div v-else class="flex flex-col items-start justify-start space-y-4">
             <p class="text-sm text-muted-foreground">
-                Al iniciar sesión, tendrás que introducir un código
-                temporal generado por tu aplicación de autenticación.
+                Al iniciar sesión, tendrás que introducir un código temporal
+                generado por tu aplicación de autenticación.
             </p>
 
             <div class="relative inline">

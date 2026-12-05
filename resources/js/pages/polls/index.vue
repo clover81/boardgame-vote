@@ -2,26 +2,20 @@
 import PlayingCardsFanIcon from '@/components/icons/PlayingCardsFanIcon.vue';
 import { CalendarHeart } from '@lucide/vue';
 import { UsersRound } from '@lucide/vue';
-import {
-    computed,
-    nextTick,
-    ref,
-    onBeforeUnmount,
-} from 'vue';
+import { computed, nextTick, ref, onBeforeUnmount } from 'vue';
 
-import {
-    Head,
-    Link,
-    router,
-    usePage,
-} from '@inertiajs/vue3';
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
 
 import AppLayout from '@/layouts/AppLayout.vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 import RollingDicesIcon from '@/components/icons/RollingDicesIcon.vue';
 import {
-    Dialog, DialogContent, DialogDescription,
-    DialogFooter, DialogHeader, DialogTitle,
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
 } from '@/components/ui/dialog';
 
 /*
@@ -64,24 +58,26 @@ interface Poll {
 }
 
 interface Filters {
-    collection_id:
-        number | null;
+    collection_id: number | null;
 
     status: PollStatus | '';
 
     search: string;
 }
 
-const props = withDefaults(defineProps<{
-    polls: Poll[];
+const props = withDefaults(
+    defineProps<{
+        polls: Poll[];
 
-    collections?: Collection[];
+        collections?: Collection[];
 
-    filters?: Filters;
-}>(), {
-    collections: () => [],
-    filters: () => ({ collection_id: null, status: '', search: '' }),
-});
+        filters?: Filters;
+    }>(),
+    {
+        collections: () => [],
+        filters: () => ({ collection_id: null, status: '', search: '' }),
+    },
+);
 
 const page = usePage();
 
@@ -103,15 +99,18 @@ const filteredPolls = computed(() => {
         return props.polls;
     }
 
-    return props.polls.filter(poll => poll.status === statusFilter.value);
+    return props.polls.filter((poll) => poll.status === statusFilter.value);
 });
 
-const hasNoPolls = computed(() =>
-    props.polls.length === 0 && !props.filters.collection_id && !props.filters.search.trim(),
+const hasNoPolls = computed(
+    () =>
+        props.polls.length === 0 &&
+        !props.filters.collection_id &&
+        !props.filters.search.trim(),
 );
 
 const countByStatus = (status: PollStatus): number => {
-    return props.polls.filter(poll => poll.status === status).length;
+    return props.polls.filter((poll) => poll.status === status).length;
 };
 
 /*
@@ -120,16 +119,9 @@ const countByStatus = (status: PollStatus): number => {
 |--------------------------------------------------------------------------
 */
 
-const search =
-    ref(
-        props.filters.search ?? ''
-    );
+const search = ref(props.filters.search ?? '');
 
-const collectionId =
-    ref<number | null>(
-        props.filters
-            .collection_id
-    );
+const collectionId = ref<number | null>(props.filters.collection_id);
 
 /*
 |--------------------------------------------------------------------------
@@ -138,7 +130,11 @@ const collectionId =
 */
 
 const hasActiveFilters = computed(() =>
-    Boolean(search.value.trim() || collectionId.value || statusFilter.value !== 'all'),
+    Boolean(
+        search.value.trim() ||
+        collectionId.value ||
+        statusFilter.value !== 'all',
+    ),
 );
 
 const currentFilters = computed(() => ({
@@ -210,9 +206,7 @@ const clearFilters = async () => {
 |--------------------------------------------------------------------------
 */
 
-const statusLabel = (
-    status: PollStatus
-): string => {
+const statusLabel = (status: PollStatus): string => {
     if (status === 'draft') {
         return 'Borrador';
     }
@@ -233,45 +227,36 @@ const linkedPollStatusLabel = (poll: Poll): string | null =>
 |--------------------------------------------------------------------------
 */
 
-const formatDate = (
-    date: string | null
-): string => {
+const formatDate = (date: string | null): string => {
     if (!date) {
         return 'Sin fecha';
     }
 
-    return new Intl.DateTimeFormat(
-        'es-ES',
-        {
-            day: 'numeric',
-            month: 'short',
-            year: 'numeric',
-        }
-    ).format(
-        new Date(date)
-    );
+    return new Intl.DateTimeFormat('es-ES', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+    }).format(new Date(date));
 };
 const pollToDelete = ref<Poll | null>(null);
 const deleteDialogOpen = ref(false);
 const deletingPollId = ref<number | null>(null);
 const deletionConfirmation = ref('');
 
-const requiresDeletionWord = computed(() =>
-    pollToDelete.value !== null &&
-    (
-        pollToDelete.value.status !== 'draft' ||
-        pollToDelete.value.votes_count > 0
-    )
+const requiresDeletionWord = computed(
+    () =>
+        pollToDelete.value !== null &&
+        (pollToDelete.value.status !== 'draft' ||
+            pollToDelete.value.votes_count > 0),
 );
 
-const canConfirmDeletion = computed(() =>
-    pollToDelete.value !== null &&
-    pollToDelete.value.delete_block_reason === null &&
-    deletingPollId.value === null &&
-    (
-        !requiresDeletionWord.value ||
-        deletionConfirmation.value === 'ELIMINAR'
-    )
+const canConfirmDeletion = computed(
+    () =>
+        pollToDelete.value !== null &&
+        pollToDelete.value.delete_block_reason === null &&
+        deletingPollId.value === null &&
+        (!requiresDeletionWord.value ||
+            deletionConfirmation.value === 'ELIMINAR'),
 );
 
 const requestPollDeletion = (poll: Poll) => {
@@ -312,7 +297,7 @@ const confirmPollDeletion = () => {
 
             if (
                 Array.isArray(remaining) &&
-                !remaining.some(item => item.id === poll.id)
+                !remaining.some((item) => item.id === poll.id)
             ) {
                 deleteDialogOpen.value = false;
                 pollToDelete.value = null;
@@ -337,8 +322,14 @@ const confirmPollDeletion = () => {
             <!-- CABECERA                                           -->
             <!-- ================================================== -->
 
-            <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <h1 ref="pollListHeading" tabindex="-1" class="premium-heading text-2xl font-black tracking-tight sm:text-3xl">
+            <div
+                class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+            >
+                <h1
+                    ref="pollListHeading"
+                    tabindex="-1"
+                    class="premium-heading text-2xl font-black tracking-tight sm:text-3xl"
+                >
                     Mis votaciones
                 </h1>
 
@@ -346,7 +337,10 @@ const confirmPollDeletion = () => {
                     :href="withPollListReturn('/polls/create')"
                     class="premium-primary poll-premium-new inline-flex min-h-11 w-full items-center justify-center gap-2.5 rounded-xl px-4 py-2 font-bold motion-safe:hover:-translate-y-0.5 sm:min-h-12 sm:w-auto"
                 >
-                    <RollingDicesIcon class="poll-list-dice size-7 shrink-0" aria-hidden="true" />
+                    <RollingDicesIcon
+                        class="poll-list-dice size-7 shrink-0"
+                        aria-hidden="true"
+                    />
                     <span>Nueva votación</span>
                 </Link>
             </div>
@@ -357,7 +351,7 @@ const confirmPollDeletion = () => {
                 <button
                     type="button"
                     :aria-pressed="statusFilter === 'all'"
-                    class="poll-list-status flex min-h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-2 py-2 text-sm font-bold sm:px-4 transition-colors duration-200 hover:ring-2 hover:ring-violet-300/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] dark:hover:ring-violet-500/60"
+                    class="poll-list-status flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-sm font-bold whitespace-nowrap transition-colors duration-200 hover:ring-2 hover:ring-violet-300/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] sm:px-4 dark:hover:ring-violet-500/60"
                     :class="
                         statusFilter === 'all'
                             ? 'bg-[#5200FF] text-white'
@@ -365,13 +359,14 @@ const confirmPollDeletion = () => {
                     "
                     @click="selectStatus('all')"
                 >
-                    Todas <span class="poll-list-count">{{ polls.length }}</span>
+                    Todas
+                    <span class="poll-list-count">{{ polls.length }}</span>
                 </button>
 
                 <button
                     type="button"
                     :aria-pressed="statusFilter === 'draft'"
-                    class="poll-list-status flex min-h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-2 py-2 text-sm font-bold sm:px-4 transition-colors duration-200 hover:ring-2 hover:ring-violet-300/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] dark:hover:ring-violet-500/60"
+                    class="poll-list-status flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-sm font-bold whitespace-nowrap transition-colors duration-200 hover:ring-2 hover:ring-violet-300/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] sm:px-4 dark:hover:ring-violet-500/60"
                     :class="
                         statusFilter === 'draft'
                             ? 'bg-[#5200FF] text-white'
@@ -379,13 +374,16 @@ const confirmPollDeletion = () => {
                     "
                     @click="selectStatus('draft')"
                 >
-                    Borradores <span class="poll-list-count">{{ countByStatus('draft') }}</span>
+                    Borradores
+                    <span class="poll-list-count">{{
+                        countByStatus('draft')
+                    }}</span>
                 </button>
 
                 <button
                     type="button"
                     :aria-pressed="statusFilter === 'open'"
-                    class="poll-list-status flex min-h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-2 py-2 text-sm font-bold sm:px-4 transition-colors duration-200 hover:ring-2 hover:ring-violet-300/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] dark:hover:ring-violet-500/60"
+                    class="poll-list-status flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-sm font-bold whitespace-nowrap transition-colors duration-200 hover:ring-2 hover:ring-violet-300/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] sm:px-4 dark:hover:ring-violet-500/60"
                     :class="
                         statusFilter === 'open'
                             ? 'bg-[#CCFF00] text-black'
@@ -393,13 +391,16 @@ const confirmPollDeletion = () => {
                     "
                     @click="selectStatus('open')"
                 >
-                    Abiertas <span class="poll-list-count">{{ countByStatus('open') }}</span>
+                    Abiertas
+                    <span class="poll-list-count">{{
+                        countByStatus('open')
+                    }}</span>
                 </button>
 
                 <button
                     type="button"
                     :aria-pressed="statusFilter === 'closed'"
-                    class="poll-list-status flex min-h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-2 py-2 text-sm font-bold sm:px-4 transition-colors duration-200 hover:ring-2 hover:ring-violet-300/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] dark:hover:ring-violet-500/60"
+                    class="poll-list-status flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-sm font-bold whitespace-nowrap transition-colors duration-200 hover:ring-2 hover:ring-violet-300/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] sm:px-4 dark:hover:ring-violet-500/60"
                     :class="
                         statusFilter === 'closed'
                             ? 'bg-[#5200FF] text-white'
@@ -407,7 +408,10 @@ const confirmPollDeletion = () => {
                     "
                     @click="selectStatus('closed')"
                 >
-                    Cerradas <span class="poll-list-count">{{ countByStatus('closed') }}</span>
+                    Cerradas
+                    <span class="poll-list-count">{{
+                        countByStatus('closed')
+                    }}</span>
                 </button>
             </div>
 
@@ -415,12 +419,8 @@ const confirmPollDeletion = () => {
             <!-- FILTROS                                            -->
             <!-- ================================================== -->
 
-            <section
-                class="premium-panel mt-3 rounded-2xl p-3 sm:mt-4 sm:p-5"
-            >
-                <div
-                    class="grid gap-3 md:grid-cols-2"
-                >
+            <section class="premium-panel mt-3 rounded-2xl p-3 sm:mt-4 sm:p-5">
+                <div class="grid gap-3 md:grid-cols-2">
                     <!-- BUSCAR -->
 
                     <div>
@@ -454,29 +454,17 @@ const confirmPollDeletion = () => {
                         <select
                             id="poll-collection"
                             @change="applyFilters"
-                            v-model="
-                                collectionId
-                            "
+                            v-model="collectionId"
                             class="premium-control mt-1 min-h-11 w-full rounded-xl px-3 py-2.5"
                         >
-                            <option
-                                :value="null"
-                            >
-                                Todas las colecciones
-                            </option>
+                            <option :value="null">Todas las colecciones</option>
 
                             <option
                                 v-for="collection in collections"
-                                :key="
-                                    collection.id
-                                "
-                                :value="
-                                    collection.id
-                                "
+                                :key="collection.id"
+                                :value="collection.id"
                             >
-                                {{
-                                    collection.name
-                                }}
+                                {{ collection.name }}
                             </option>
                         </select>
                     </div>
@@ -489,13 +477,10 @@ const confirmPollDeletion = () => {
                         role="status"
                         class="text-sm text-zinc-500 dark:text-zinc-400"
                     >
-                        {{
-                            filteredPolls.length
-                        }}
+                        {{ filteredPolls.length }}
 
                         {{
-                            filteredPolls.length ===
-                            1
+                            filteredPolls.length === 1
                                 ? 'votación'
                                 : 'votaciones'
                         }}
@@ -505,9 +490,7 @@ const confirmPollDeletion = () => {
                         v-if="hasActiveFilters"
                         type="button"
                         class="text-sm font-bold text-[#5200FF] hover:underline dark:text-[#CCFF00]"
-                        @click="
-                            clearFilters
-                        "
+                        @click="clearFilters"
                     >
                         Limpiar filtros
                     </button>
@@ -525,19 +508,23 @@ const confirmPollDeletion = () => {
                 <article
                     v-for="poll in filteredPolls"
                     :key="poll.id"
-                    class="poll-premium-card group rounded-2xl border border-zinc-200 bg-white p-4 sm:p-5 shadow-sm transition-all duration-200 motion-safe:hover:-translate-y-0.5 hover:border-violet-400 hover:shadow-lg hover:shadow-violet-500/10 focus-within:ring-2 focus-within:ring-violet-500/30 dark:border-zinc-800 dark:bg-zinc-950 dark:hover:border-violet-500"
+                    class="poll-premium-card group rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm transition-all duration-200 focus-within:ring-2 focus-within:ring-violet-500/30 hover:border-violet-400 hover:shadow-lg hover:shadow-violet-500/10 motion-safe:hover:-translate-y-0.5 sm:p-5 dark:border-zinc-800 dark:bg-zinc-950 dark:hover:border-violet-500"
                 >
                     <div
                         class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-5"
                     >
                         <div>
-                            <div
-                                class="flex flex-wrap items-center gap-2"
-                            >
-                                <h2 class="premium-heading min-w-0 basis-full text-lg font-black tracking-tight sm:text-xl">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <h2
+                                    class="premium-heading min-w-0 basis-full text-lg font-black tracking-tight sm:text-xl"
+                                >
                                     <Link
-                                        :href="withPollListReturn(`/polls/${poll.id}`)"
-                                        class="inline-block max-w-full break-words rounded text-zinc-900 transition-colors duration-200 hover:text-[#5200FF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] dark:text-zinc-100 dark:hover:text-violet-300"
+                                        :href="
+                                            withPollListReturn(
+                                                `/polls/${poll.id}`,
+                                            )
+                                        "
+                                        class="inline-block max-w-full rounded break-words text-zinc-900 transition-colors duration-200 hover:text-[#5200FF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] dark:text-zinc-100 dark:hover:text-violet-300"
                                     >
                                         {{ poll.name }}
                                     </Link>
@@ -558,7 +545,10 @@ const confirmPollDeletion = () => {
                                 </span>
 
                                 <span
-                                    v-if="poll.can_prepare_second_game || poll.prepare_second_meetup_game_url"
+                                    v-if="
+                                        poll.can_prepare_second_game ||
+                                        poll.prepare_second_meetup_game_url
+                                    "
                                     class="rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-xs font-bold text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200"
                                 >
                                     Juego 2 pendiente
@@ -568,29 +558,20 @@ const confirmPollDeletion = () => {
                                     class="rounded-full px-3 py-1 text-xs font-black"
                                     :class="{
                                         'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300':
-                                            poll.status ===
-                                            'draft',
+                                            poll.status === 'draft',
 
                                         'bg-[#CCFF00] text-black':
-                                            poll.status ===
-                                            'open',
+                                            poll.status === 'open',
 
                                         'bg-purple-100 text-purple-700 dark:bg-purple-950/40 dark:text-purple-300':
-                                            poll.status ===
-                                            'closed',
+                                            poll.status === 'closed',
                                     }"
                                 >
-                                    {{
-                                        statusLabel(
-                                            poll.status
-                                        )
-                                    }}
+                                    {{ statusLabel(poll.status) }}
                                 </span>
 
                                 <span
-                                    v-if="
-                                        poll.has_registered_play
-                                    "
+                                    v-if="poll.has_registered_play"
                                     class="rounded-full bg-green-100 px-3 py-1 text-xs font-bold text-green-700 dark:bg-green-950/40 dark:text-green-300"
                                 >
                                     ✓ Partida registrada
@@ -601,36 +582,38 @@ const confirmPollDeletion = () => {
                                 class="premium-metadata mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs sm:text-sm"
                             >
                                 <span>
-                                    <UsersRound class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-[#6D28D9] dark:text-[#C4B5FD]" :stroke-width="2.2" role="img" aria-label="Jugadores" />
-                                    {{
-                                        poll.participants_count
-                                    }}
+                                    <UsersRound
+                                        class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-[#6D28D9] dark:text-[#C4B5FD]"
+                                        :stroke-width="2.2"
+                                        role="img"
+                                        aria-label="Jugadores"
+                                    />
+                                    {{ poll.participants_count }}
                                     jugadores
                                 </span>
 
                                 <span class="inline-flex items-center gap-1.5">
-                                    <PlayingCardsFanIcon class="size-4 shrink-0 text-violet-600 dark:text-[#BBA6FF]" aria-hidden="true" />
+                                    <PlayingCardsFanIcon
+                                        class="size-4 shrink-0 text-violet-600 dark:text-[#BBA6FF]"
+                                        aria-hidden="true"
+                                    />
+                                    {{ poll.candidates_count }}
                                     {{
-                                        poll.candidates_count
-                                    }}
-                                    {{
-                                        poll.candidates_count ===
-                                        1
+                                        poll.candidates_count === 1
                                             ? 'juego'
                                             : 'juegos'
                                     }}
                                 </span>
 
                                 <span class="inline-flex items-center gap-1.5">
-                                    <CalendarHeart class="size-4 shrink-0 text-lime-700 dark:text-[#CCFF00]" :stroke-width="2.2" aria-hidden="true" />
-                                    {{
-                                        formatDate(
-                                            poll.created_at
-                                        )
-                                    }}
+                                    <CalendarHeart
+                                        class="size-4 shrink-0 text-lime-700 dark:text-[#CCFF00]"
+                                        :stroke-width="2.2"
+                                        aria-hidden="true"
+                                    />
+                                    {{ formatDate(poll.created_at) }}
                                 </span>
                             </div>
-
                         </div>
 
                         <!-- ACCIONES -->
@@ -640,61 +623,85 @@ const confirmPollDeletion = () => {
                         >
                             <Link
                                 :href="withPollListReturn(`/polls/${poll.id}`)"
-                                class="premium-primary inline-flex min-h-11 items-center justify-center rounded-xl max-sm:col-span-2 px-4 py-2.5 text-center text-sm font-bold"
+                                class="premium-primary inline-flex min-h-11 items-center justify-center rounded-xl px-4 py-2.5 text-center text-sm font-bold max-sm:col-span-2"
                             >
                                 {{
                                     poll.status === 'closed'
                                         ? 'Ver resultados'
                                         : poll.status === 'open'
-                                            ? 'Gestionar votos'
-                                            : 'Ver votación'
+                                          ? 'Gestionar votos'
+                                          : 'Ver votación'
                                 }}
                             </Link>
 
                             <Link
-                                v-if="poll.can_prepare_second_game || poll.prepare_second_meetup_game_url"
-                                :href="poll.prepare_second_meetup_game_url ?? `/polls/create?parent_poll_id=${poll.id}`"
-                                class="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#CCFF00] px-2 sm:px-4 py-2.5 text-center text-sm font-black text-black transition hover:bg-lime-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF]"
+                                v-if="
+                                    poll.can_prepare_second_game ||
+                                    poll.prepare_second_meetup_game_url
+                                "
+                                :href="
+                                    poll.prepare_second_meetup_game_url ??
+                                    `/polls/create?parent_poll_id=${poll.id}`
+                                "
+                                class="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#CCFF00] px-2 py-2.5 text-center text-sm font-black text-black transition hover:bg-lime-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] sm:px-4"
                             >
                                 Preparar segunda votación
                             </Link>
 
                             <Link
                                 v-if="poll.tie_break_for_poll_id !== null"
-                                :href="withPollListReturn(`/polls/${poll.tie_break_for_poll_id}`)"
-                                class="inline-flex min-h-11 items-center justify-center rounded-xl border border-violet-300 px-2 sm:px-4 py-2.5 text-center text-sm font-bold text-[#5200FF] hover:bg-violet-50 dark:border-violet-700 dark:text-violet-300"
+                                :href="
+                                    withPollListReturn(
+                                        `/polls/${poll.tie_break_for_poll_id}`,
+                                    )
+                                "
+                                class="inline-flex min-h-11 items-center justify-center rounded-xl border border-violet-300 px-2 py-2.5 text-center text-sm font-bold text-[#5200FF] hover:bg-violet-50 sm:px-4 dark:border-violet-700 dark:text-violet-300"
                             >
                                 Ver votación original
                             </Link>
 
                             <Link
                                 v-if="poll.linked_poll_id"
-                                :href="withPollListReturn(`/polls/${poll.linked_poll_id}`)"
-                                class="premium-outline poll-list-linked inline-flex min-h-11 flex-row flex-wrap items-center justify-center gap-1 rounded-xl border border-violet-300 px-2 sm:px-4 py-2.5 text-center text-sm font-bold text-[#5200FF] transition hover:bg-violet-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] dark:border-violet-700 dark:text-violet-300 dark:hover:bg-violet-950"
+                                :href="
+                                    withPollListReturn(
+                                        `/polls/${poll.linked_poll_id}`,
+                                    )
+                                "
+                                class="premium-outline poll-list-linked inline-flex min-h-11 flex-row flex-wrap items-center justify-center gap-1 rounded-xl border border-violet-300 px-2 py-2.5 text-center text-sm font-bold text-[#5200FF] transition hover:bg-violet-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] sm:px-4 dark:border-violet-700 dark:text-violet-300 dark:hover:bg-violet-950"
                             >
-                                <span>{{ poll.session_position === 1 ? 'Ver juego 2' : 'Ver juego 1' }}</span>
+                                <span>{{
+                                    poll.session_position === 1
+                                        ? 'Ver juego 2'
+                                        : 'Ver juego 1'
+                                }}</span>
                                 <span
                                     v-if="linkedPollStatusLabel(poll)"
-                                    class="text-xs font-medium leading-tight"
+                                    class="text-xs leading-tight font-medium"
                                 >
-                                    <span aria-hidden="true">· </span>{{ linkedPollStatusLabel(poll) }}
+                                    <span aria-hidden="true">· </span
+                                    >{{ linkedPollStatusLabel(poll) }}
                                 </span>
                             </Link>
 
                             <Link
                                 v-if="
-                                    poll.status ===
-                                        'closed' &&
+                                    poll.status === 'closed' &&
                                     !poll.has_registered_play &&
                                     poll.tie_break_for_poll_id === null
                                 "
-                                :href="withPollListReturn(`/polls/${poll.id}/register-play`)"
-                                class="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#CCFF00] px-2 sm:px-4 py-2.5 text-center text-sm font-black text-black transition-all duration-200 hover:bg-lime-300 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF]"
+                                :href="
+                                    withPollListReturn(
+                                        `/polls/${poll.id}/register-play`,
+                                    )
+                                "
+                                class="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#CCFF00] px-2 py-2.5 text-center text-sm font-black text-black transition-all duration-200 hover:bg-lime-300 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] sm:px-4"
                             >
                                 <span>Registrar partida</span>
                             </Link>
 
-                            <div class="col-span-2 flex flex-col items-start gap-1 border-t border-zinc-200 pt-1 dark:border-zinc-800 sm:max-w-sm sm:border-0 sm:pt-0">
+                            <div
+                                class="col-span-2 flex flex-col items-start gap-1 border-t border-zinc-200 pt-1 sm:max-w-sm sm:border-0 sm:pt-0 dark:border-zinc-800"
+                            >
                                 <button
                                     v-if="poll.delete_block_reason === null"
                                     type="button"
@@ -722,33 +729,38 @@ const confirmPollDeletion = () => {
                 v-if="filteredPolls.length === 0"
                 class="mt-8 rounded-2xl border border-dashed border-zinc-300 p-10 text-center dark:border-zinc-700"
             >
-                <p
-                    class="text-lg font-black"
-                >
-                    {{ hasNoPolls
-                        ? 'Todavía no hay votaciones'
-                        : 'No hay votaciones que coincidan' }}
+                <p class="text-lg font-black">
+                    {{
+                        hasNoPolls
+                            ? 'Todavía no hay votaciones'
+                            : 'No hay votaciones que coincidan'
+                    }}
                 </p>
 
-                <p
-                    class="mt-2 text-sm text-zinc-500"
-                >
-                    {{ hasNoPolls
-                        ? 'Crea tu primera votación para elegir a qué jugar.'
-                        : 'Prueba con otras palabras o elimina alguno de los filtros aplicados.' }}
+                <p class="mt-2 text-sm text-zinc-500">
+                    {{
+                        hasNoPolls
+                            ? 'Crea tu primera votación para elegir a qué jugar.'
+                            : 'Prueba con otras palabras o elimina alguno de los filtros aplicados.'
+                    }}
                 </p>
             </div>
             <Dialog v-model:open="deleteDialogOpen">
                 <DialogContent class="sm:max-w-md">
                     <DialogHeader>
-                        <DialogTitle>¿Eliminar esta votación definitivamente?</DialogTitle>
+                        <DialogTitle
+                            >¿Eliminar esta votación
+                            definitivamente?</DialogTitle
+                        >
                         <DialogDescription class="pt-2">
-                            Vas a eliminar «{{ pollToDelete?.name }}».
-                            Esta acción no se puede deshacer.
+                            Vas a eliminar «{{ pollToDelete?.name }}». Esta
+                            acción no se puede deshacer.
                         </DialogDescription>
                     </DialogHeader>
 
-                    <div class="space-y-3 text-sm leading-6 text-zinc-700 dark:text-zinc-300">
+                    <div
+                        class="space-y-3 text-sm leading-6 text-zinc-700 dark:text-zinc-300"
+                    >
                         <p>
                             Se eliminarán los votos, candidatos y participantes
                             asociados a esta votación.
@@ -763,16 +775,16 @@ const confirmPollDeletion = () => {
                         </p>
 
                         <p>
-                            Los juegos del catálogo, tus jugadores
-                            y las partidas registradas se conservarán.
+                            Los juegos del catálogo, tus jugadores y las
+                            partidas registradas se conservarán.
                         </p>
 
                         <p
                             v-if="pollToDelete?.session_position === 2"
                             class="font-semibold"
                         >
-                            La votación del primer juego de la sesión
-                            no se eliminará.
+                            La votación del primer juego de la sesión no se
+                            eliminará.
                         </p>
                     </div>
 
@@ -809,13 +821,20 @@ const confirmPollDeletion = () => {
                             class="rounded-xl bg-red-600 px-5 py-3 font-bold text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
                             @click="confirmPollDeletion"
                         >
-                            {{ deletingPollId !== null ? 'Eliminando...' : 'Eliminar definitivamente' }}
+                            {{
+                                deletingPollId !== null
+                                    ? 'Eliminando...'
+                                    : 'Eliminar definitivamente'
+                            }}
                         </button>
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
 
-            <ScrollToTopProgress :position-context="pollPositionContext" compact-on-mobile />
+            <ScrollToTopProgress
+                :position-context="pollPositionContext"
+                compact-on-mobile
+            />
         </div>
     </AppLayout>
 </template>

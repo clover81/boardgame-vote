@@ -2,16 +2,11 @@
 import { computed, ref } from 'vue';
 import { Link } from '@inertiajs/vue3';
 import { rankGroupItems } from '@/lib/group-ranking';
-import {
-    Trophy, UsersRound, Dices,
-} from '@lucide/vue';
+import { Trophy, UsersRound, Dices } from '@lucide/vue';
 
 import MeepleIcon from '@/components/icons/MeepleIcon.vue';
 
-import {
-    playerNameColor,
-    playerMeepleColor,
-} from '@/lib/player-colors';
+import { playerNameColor, playerMeepleColor } from '@/lib/player-colors';
 
 import type {
     GroupRankingPlayer,
@@ -29,7 +24,8 @@ const props = defineProps<{
 type RankingMode = 'total_plays' | 'wins' | 'win_rate';
 
 const mode = ref<RankingMode>('total_plays');
-const canPreview = (id: number) => props.previewPlayers?.some(player => player.id === id) ?? false;
+const canPreview = (id: number) =>
+    props.previewPlayers?.some((player) => player.id === id) ?? false;
 
 const modes = [
     { id: 'total_plays', label: 'Participación' },
@@ -38,26 +34,36 @@ const modes = [
 ] as const;
 
 const positions = computed(() =>
-    rankGroupItems(props.ranking, player => player[mode.value])
+    rankGroupItems(props.ranking, (player) => player[mode.value]),
 );
 
-const maximum = computed(() => mode.value === 'win_rate'
-    ? 100
-    : Math.max(1, ...props.ranking.map(player => player[mode.value] ?? 0))
+const maximum = computed(() =>
+    mode.value === 'win_rate'
+        ? 100
+        : Math.max(
+              1,
+              ...props.ranking.map((player) => player[mode.value] ?? 0),
+          ),
 );
 
-const metricLabel = computed(() => mode.value === 'win_rate'
-    ? 'de victorias'
-    : mode.value === 'wins' ? 'Victorias' : 'Partidas'
+const metricLabel = computed(() =>
+    mode.value === 'win_rate'
+        ? 'de victorias'
+        : mode.value === 'wins'
+          ? 'Victorias'
+          : 'Partidas',
 );
 </script>
 
 <template>
-    <div class="grid min-w-0 items-start gap-4" :class="{ 'lg:grid-cols-2': showCompanions !== false }">
-
+    <div
+        class="grid min-w-0 items-start gap-4"
+        :class="{ 'lg:grid-cols-2': showCompanions !== false }"
+    >
         <section class="premium-panel min-w-0 rounded-2xl p-3 sm:p-6">
-
-            <h2 class="premium-heading flex items-center gap-2 text-xl font-black">
+            <h2
+                class="premium-heading flex items-center gap-2 text-xl font-black"
+            >
                 <Trophy class="size-5 shrink-0" aria-hidden="true" />
                 Nuestros jugadores
             </h2>
@@ -76,9 +82,12 @@ const metricLabel = computed(() => mode.value === 'win_rate'
                     :key="option.id"
                     type="button"
                     :aria-pressed="mode === option.id"
-                    class="min-h-11 min-w-0 rounded-xl px-1 text-xs font-bold leading-tight sm:px-2 sm:text-sm"
-                    :class="mode === option.id
-                        ? 'premium-primary' : 'premium-outline'"
+                    class="min-h-11 min-w-0 rounded-xl px-1 text-xs leading-tight font-bold sm:px-2 sm:text-sm"
+                    :class="
+                        mode === option.id
+                            ? 'premium-primary'
+                            : 'premium-outline'
+                    "
                     @click="mode = option.id"
                 >
                     {{ option.label }}
@@ -86,41 +95,38 @@ const metricLabel = computed(() => mode.value === 'win_rate'
             </div>
 
             <ol v-if="positions.length" class="mt-4 space-y-2">
-
                 <li
                     v-for="player in positions"
                     :key="player.id"
                     class="statistics-premium-row min-w-0 rounded-xl p-2.5 sm:p-3"
                 >
                     <div class="flex min-w-0 items-center gap-2 sm:gap-3">
-
-                        <span class="premium-pill flex size-7 shrink-0 items-center justify-center rounded-lg text-xs font-black tabular-nums">
-                            {{ player.position ?? "–" }}
+                        <span
+                            class="premium-pill flex size-7 shrink-0 items-center justify-center rounded-lg text-xs font-black tabular-nums"
+                        >
+                            {{ player.position ?? '–' }}
                         </span>
 
                         <span
                             class="shrink-0"
-                            :class="playerMeepleColor(
-                                player.name,
-                                player.color
-                            )"
+                            :class="
+                                playerMeepleColor(player.name, player.color)
+                            "
                         >
-                            <MeepleIcon
-                                class="size-7"
-                                aria-hidden="true"
-                            />
+                            <MeepleIcon class="size-7" aria-hidden="true" />
                         </span>
 
                         <div class="min-w-0 flex-1">
                             <p
-                                class="wrap-anywhere text-sm font-bold"
-                                :class="playerNameColor(
-                                    player.name,
-                                    player.color
-                                )"
+                                class="text-sm font-bold wrap-anywhere"
+                                :class="
+                                    playerNameColor(player.name, player.color)
+                                "
                             >
                                 <Link
-                                    v-if="canPreview(player.id) && !player.is_me"
+                                    v-if="
+                                        canPreview(player.id) && !player.is_me
+                                    "
                                     :href="`/group/statistics?preview_player_id=${player.id}`"
                                     :aria-label="`Consultar estadísticas de ${player.name}`"
                                     class="inline-flex min-h-9 items-center underline decoration-1 underline-offset-4 hover:decoration-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
@@ -144,15 +150,21 @@ const metricLabel = computed(() => mode.value === 'win_rate'
                                 <div
                                     class="statistics-premium-bar h-full rounded-full"
                                     :style="{
-                                        width: `${(player[mode] ?? 0) / maximum * 100}%`
+                                        width: `${((player[mode] ?? 0) / maximum) * 100}%`,
                                     }"
                                 />
                             </div>
                         </div>
 
                         <div class="shrink-0 text-right">
-                            <p class="premium-heading text-xl font-black tabular-nums">
-                                {{ player[mode] === null ? "—" : `${player[mode]}${mode === "win_rate" ? "%" : ""}` }}
+                            <p
+                                class="premium-heading text-xl font-black tabular-nums"
+                            >
+                                {{
+                                    player[mode] === null
+                                        ? '—'
+                                        : `${player[mode]}${mode === 'win_rate' ? '%' : ''}`
+                                }}
                             </p>
 
                             <p class="premium-metadata text-xs">
@@ -166,9 +178,18 @@ const metricLabel = computed(() => mode.value === 'win_rate'
                         class="premium-metadata mt-2 pl-1 text-xs leading-5"
                     >
                         <template v-if="player.win_rate !== null">
-                            {{ mode === 'wins' ? `${player.win_rate} % · ` : '' }}
-                            {{ player.wins }} {{ player.wins === 1 ? 'victoria' : 'victorias' }}
-                            en {{ player.known_results }} {{ player.known_results === 1 ? 'partida' : 'partidas' }} con ganador registrado
+                            {{
+                                mode === 'wins' ? `${player.win_rate} % · ` : ''
+                            }}
+                            {{ player.wins }}
+                            {{ player.wins === 1 ? 'victoria' : 'victorias' }}
+                            en {{ player.known_results }}
+                            {{
+                                player.known_results === 1
+                                    ? 'partida'
+                                    : 'partidas'
+                            }}
+                            con ganador registrado
                         </template>
 
                         <template v-else>
@@ -185,7 +206,11 @@ const metricLabel = computed(() => mode.value === 'win_rate'
                         Cooperativas: {{ player.team_wins }}
                         {{ player.team_wins === 1 ? 'victoria' : 'victorias' }}
                         en {{ player.known_team_results }}
-                        {{ player.known_team_results === 1 ? 'partida' : 'partidas' }}
+                        {{
+                            player.known_team_results === 1
+                                ? 'partida'
+                                : 'partidas'
+                        }}
                     </p>
                 </li>
             </ol>
@@ -195,27 +220,38 @@ const metricLabel = computed(() => mode.value === 'win_rate'
             </p>
 
             <p class="premium-metadata mt-4 text-xs leading-5">
-                Las partidas sin ganador registrado no se
-                consideran derrotas. Los resultados cooperativos
-                se contabilizan por separado. El porcentaje utiliza
-                solo partidas individuales con ganador registrado;
-                junto a él se muestra el número de partidas de referencia.
+                Las partidas sin ganador registrado no se consideran derrotas.
+                Los resultados cooperativos se contabilizan por separado. El
+                porcentaje utiliza solo partidas individuales con ganador
+                registrado; junto a él se muestra el número de partidas de
+                referencia.
             </p>
         </section>
 
-        <section v-if="showCompanions !== false" class="premium-panel min-w-0 rounded-2xl p-3 sm:p-6">
-
-            <h2 class="premium-heading flex items-center gap-2 text-xl font-black">
+        <section
+            v-if="showCompanions !== false"
+            class="premium-panel min-w-0 rounded-2xl p-3 sm:p-6"
+        >
+            <h2
+                class="premium-heading flex items-center gap-2 text-xl font-black"
+            >
                 <UsersRound class="size-5 shrink-0" aria-hidden="true" />
-                {{ preview ? 'Compañeros habituales del jugador' : 'Mis compañeros habituales' }}
+                {{
+                    preview
+                        ? 'Compañeros habituales del jugador'
+                        : 'Mis compañeros habituales'
+                }}
             </h2>
 
             <p class="premium-metadata mt-2 text-sm leading-6">
-                {{ preview ? 'Los jugadores con quienes más partidas ha compartido.' : 'Los amigos con quienes más partidas has compartido.' }}
+                {{
+                    preview
+                        ? 'Los jugadores con quienes más partidas ha compartido.'
+                        : 'Los amigos con quienes más partidas has compartido.'
+                }}
             </p>
 
             <ul v-if="companions.length" class="mt-4 space-y-2">
-
                 <li
                     v-for="companion in companions"
                     :key="companion.id"
@@ -225,30 +261,39 @@ const metricLabel = computed(() => mode.value === 'win_rate'
                         class="premium-pill flex size-11 shrink-0 items-center justify-center rounded-xl"
                     >
                         <MeepleIcon
-                            :class="['size-7', playerMeepleColor(companion.name, companion.color)]"
+                            :class="[
+                                'size-7',
+                                playerMeepleColor(
+                                    companion.name,
+                                    companion.color,
+                                ),
+                            ]"
                             aria-hidden="true"
                         />
                     </span>
 
                     <p
-                        class="min-w-0 flex-1 wrap-anywhere text-sm font-bold"
-                        :class="playerNameColor(
-                            companion.name,
-                            companion.color
-                        )"
+                        class="min-w-0 flex-1 text-sm font-bold wrap-anywhere"
+                        :class="
+                            playerNameColor(companion.name, companion.color)
+                        "
                     >
                         {{ companion.name }}
                     </p>
 
                     <div class="shrink-0 text-right">
-                        <p class="premium-heading text-lg font-black tabular-nums">
+                        <p
+                            class="premium-heading text-lg font-black tabular-nums"
+                        >
                             {{ companion.plays_together }}
                         </p>
 
                         <p class="premium-metadata text-xs">
-                            {{ companion.plays_together === 1
-                                ? 'Partida juntos'
-                                : 'Partidas juntos' }}
+                            {{
+                                companion.plays_together === 1
+                                    ? 'Partida juntos'
+                                    : 'Partidas juntos'
+                            }}
                         </p>
                     </div>
                 </li>
@@ -259,7 +304,8 @@ const metricLabel = computed(() => mode.value === 'win_rate'
                 class="premium-metadata mt-5 rounded-xl p-4 text-center text-sm"
             >
                 <Dices class="mx-auto mb-2 size-8" />
-                Todavía no hay partidas compartidas con otros jugadores del grupo.
+                Todavía no hay partidas compartidas con otros jugadores del
+                grupo.
             </div>
         </section>
     </div>

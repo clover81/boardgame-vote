@@ -2,20 +2,30 @@
 import { getPollBackPath } from '@/lib/poll-return';
 import PencilSparklesIcon from '@/components/icons/PencilSparklesIcon.vue';
 import { playerNameColor, playerMeepleColor } from '@/lib/player-colors';
-import { getSecondPreferenceTieBreak, pendingTieBreakMessage } from '@/lib/poll-tiebreak';
+import {
+    getSecondPreferenceTieBreak,
+    pendingTieBreakMessage,
+} from '@/lib/poll-tiebreak';
 import MeepleIcon from '@/components/icons/MeepleIcon.vue';
-import { BuildingComplexPlus, LibraryBig, Link as ChainIcon, CalendarHeart, UsersRound, HourglassCog, Swords, BrainCog, NotebookPen, Share2, Trophy, Copy } from '@lucide/vue';
+import {
+    BuildingComplexPlus,
+    LibraryBig,
+    Link as ChainIcon,
+    CalendarHeart,
+    UsersRound,
+    HourglassCog,
+    Swords,
+    BrainCog,
+    NotebookPen,
+    Share2,
+    Trophy,
+    Copy,
+} from '@lucide/vue';
 
 import PlayingCardsFanIcon from '@/components/icons/PlayingCardsFanIcon.vue';
 
-
 import { computed, nextTick, ref, watch } from 'vue';
-import {
-    Head,
-    Link,
-    router,
-    usePage,
-} from '@inertiajs/vue3';
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
 
 import AppLayout from '@/layouts/AppLayout.vue';
 import PlayTeamResultBadge from '@/components/PlayTeamResultBadge.vue';
@@ -157,10 +167,7 @@ interface Poll {
     name: string;
     token: string;
 
-    status:
-        | 'draft'
-        | 'open'
-        | 'closed';
+    status: 'draft' | 'open' | 'closed';
 
     has_clear_winner: boolean;
     can_create_tie_break: boolean;
@@ -241,10 +248,19 @@ const formatPlayedDate = (date: string): string => {
 };
 
 const page = usePage();
-const pollQuery = computed(() => new URLSearchParams(page.url.split('?')[1]?.split('#')[0]));
+const pollQuery = computed(
+    () => new URLSearchParams(page.url.split('?')[1]?.split('#')[0]),
+);
 const fromHistory = computed(() => pollQuery.value.get('from') === 'history');
-const fromMeetup = computed(() => props.poll.meetup_id !== null && pollQuery.value.get('from') === 'meetup');
-const meetupPreparationUrl = computed(() => `/meetups/${props.poll.meetup_id}?focus=preparar-juegos#preparar-juegos`);
+const fromMeetup = computed(
+    () =>
+        props.poll.meetup_id !== null &&
+        pollQuery.value.get('from') === 'meetup',
+);
+const meetupPreparationUrl = computed(
+    () =>
+        `/meetups/${props.poll.meetup_id}?focus=preparar-juegos#preparar-juegos`,
+);
 
 const backToPolls = computed(() => {
     const back = pollQuery.value.get('back');
@@ -258,22 +274,21 @@ const withPollReturn = (path: string) => {
     if (fromMeetup.value) params.set('from', 'meetup');
     if (backToPolls.value !== '/polls') params.set('back', backToPolls.value);
 
-    return params.size ? `${path}${path.includes('?') ? '&' : '?'}${params}` : path;
+    return params.size
+        ? `${path}${path.includes('?') ? '&' : '?'}${params}`
+        : path;
 };
 
-const pollNavigationUrl = (id: number): string => withPollReturn(
-    `/polls/${id}${fromHistory.value ? '?from=history' : ''}`
-);
+const pollNavigationUrl = (id: number): string =>
+    withPollReturn(`/polls/${id}${fromHistory.value ? '?from=history' : ''}`);
 
 const changingVotingMode = ref(false);
 
 const maximumRankingSlots = computed(() =>
-    Math.max(1, Math.min(3, props.poll.candidates.length - 1))
+    Math.max(1, Math.min(3, props.poll.candidates.length - 1)),
 );
 
-const selectedRankingSlots = ref<number>(
-    props.poll.required_vote_count || 1
-);
+const selectedRankingSlots = ref<number>(props.poll.required_vote_count || 1);
 
 // Al navegar entre juegos vinculados, actualizar el selector.
 watch(
@@ -284,7 +299,7 @@ watch(
     ],
     () => {
         selectedRankingSlots.value = props.poll.required_vote_count || 1;
-    }
+    },
 );
 
 const refreshingVotes = ref(false);
@@ -294,7 +309,9 @@ const refreshVotes = () => {
     refreshingVotes.value = true;
 
     router.reload({
-        onFinish: () => { refreshingVotes.value = false; },
+        onFinish: () => {
+            refreshingVotes.value = false;
+        },
     });
 };
 
@@ -307,12 +324,16 @@ const refreshAttendance = () => {
     refreshingVotes.value = true;
 
     router.reload({
-        onSuccess: () => { attendanceRefreshResult.value = 'updated'; },
+        onSuccess: () => {
+            attendanceRefreshResult.value = 'updated';
+        },
         onNetworkError: () => {
             attendanceRefreshResult.value = 'failed';
             return false;
         },
-        onFinish: () => { refreshingVotes.value = false; },
+        onFinish: () => {
+            refreshingVotes.value = false;
+        },
     });
 };
 
@@ -324,17 +345,25 @@ const changeVotingMode = () => {
         { ranking_slots: selectedRankingSlots.value },
         {
             preserveScroll: true,
-            onStart: () => { changingVotingMode.value = true; },
-            onFinish: () => { changingVotingMode.value = false; },
+            onStart: () => {
+                changingVotingMode.value = true;
+            },
+            onFinish: () => {
+                changingVotingMode.value = false;
+            },
         },
     );
 };
 
 const copiedParticipantId = ref<number | null>(null);
-const manualParticipantLink = ref<{ participantId: number; url: string } | null>(null);
+const manualParticipantLink = ref<{
+    participantId: number;
+    url: string;
+} | null>(null);
 const participantLinkPending = ref(false);
 
-const participantVotePath = (voteToken: string) => `/vote/${props.poll.token}/${voteToken}`;
+const participantVotePath = (voteToken: string) =>
+    `/vote/${props.poll.token}/${voteToken}`;
 
 const participantVoteUrl = (voteToken: string) =>
     new URL(`/vota/${voteToken}`, window.location.origin).href;
@@ -351,7 +380,11 @@ const useParticipantLink = async (participant: Participant, share = false) => {
                 await navigator.share({ title: props.poll.name, url });
                 return;
             } catch (error) {
-                if (error instanceof DOMException && error.name === 'AbortError') return;
+                if (
+                    error instanceof DOMException &&
+                    error.name === 'AbortError'
+                )
+                    return;
             }
         }
 
@@ -364,7 +397,9 @@ const useParticipantLink = async (participant: Participant, share = false) => {
         manualParticipantLink.value = { participantId: participant.id, url };
         await nextTick();
 
-        const input = document.getElementById(`manual-vote-link-${participant.id}`);
+        const input = document.getElementById(
+            `manual-vote-link-${participant.id}`,
+        );
         if (input instanceof HTMLInputElement) {
             input.focus();
             input.select();
@@ -375,11 +410,11 @@ const useParticipantLink = async (participant: Participant, share = false) => {
 };
 
 const secondPreferenceTieBreak = computed(() =>
-    getSecondPreferenceTieBreak(props.results)
+    getSecondPreferenceTieBreak(props.results),
 );
 
 const finalTieBreakWinner = computed(
-    () => props.poll.tie_break_outcome?.winner ?? null
+    () => props.poll.tie_break_outcome?.winner ?? null,
 );
 
 const resultGameName = (gameName: string, expansion: Expansion | null) =>
@@ -391,19 +426,27 @@ const resultTextArea = ref<HTMLTextAreaElement | null>(null);
 const resultLink = computed(() =>
     props.sharedResultsUrl && typeof window !== 'undefined'
         ? new URL(props.sharedResultsUrl, window.location.origin).href
-        : null
+        : null,
 );
 const resultText = computed(() => {
-    const results = props.results.filter(result => result.points > 0);
-    const winner = results.find(result => result.is_winner);
+    const results = props.results.filter((result) => result.points > 0);
+    const winner = results.find((result) => result.is_winner);
     const finalWinner = finalTieBreakWinner.value;
-    const tied = results.filter(result => result.is_top_tie);
-    const candidateName = (result: Result) => resultGameName(result.game.name, resultExpansion(result.candidate_id));
+    const tied = results.filter((result) => result.is_top_tie);
+    const candidateName = (result: Result) =>
+        resultGameName(result.game.name, resultExpansion(result.candidate_id));
 
     const score = (points: number, compact = false) => {
-        const unit = props.poll.single_choice || props.poll.ranking_slots === 1
-            ? (points === 1 ? 'voto' : 'votos')
-            : (points === 1 ? 'punto' : compact ? 'pts' : 'puntos');
+        const unit =
+            props.poll.single_choice || props.poll.ranking_slots === 1
+                ? points === 1
+                    ? 'voto'
+                    : 'votos'
+                : points === 1
+                  ? 'punto'
+                  : compact
+                    ? 'pts'
+                    : 'puntos';
 
         return `${points}\u00A0${unit}`;
     };
@@ -427,20 +470,23 @@ const resultText = computed(() => {
         if (secondPreferenceTieBreak.value) {
             const tie = secondPreferenceTieBreak.value;
             lines.push(
-                `🥈 Desempate por segundas opciones: ${tie.winnerSecondVotes} frente a ${tie.nextBestSecondVotes}.`
+                `🥈 Desempate por segundas opciones: ${tie.winnerSecondVotes} frente a ${tie.nextBestSecondVotes}.`,
             );
         }
     } else if (finalWinner) {
-        const expansion = props.poll.candidates.find(candidate => candidate.game.id === finalWinner.game_id)?.expansion ?? null;
+        const expansion =
+            props.poll.candidates.find(
+                (candidate) => candidate.game.id === finalWinner.game_id,
+            )?.expansion ?? null;
         const winnerName = resultGameName(finalWinner.game_name, expansion);
         const unit = finalWinner.votes === 1 ? 'voto' : 'votos';
         if (finalWinner.method === 'draw') {
             lines.push(
-                `🎲 *${winnerName}* es el ganador definitivo por sorteo, tras un nuevo empate en el desempate (${finalWinner.votes} ${unit}).`
+                `🎲 *${winnerName}* es el ganador definitivo por sorteo, tras un nuevo empate en el desempate (${finalWinner.votes} ${unit}).`,
             );
         } else {
             lines.push(
-                `🏆 *${winnerName}* gana el desempate con *${finalWinner.votes} ${unit}*.`
+                `🏆 *${winnerName}* gana el desempate con *${finalWinner.votes} ${unit}*.`,
             );
         }
         if (tied.length > 1) {
@@ -457,7 +503,9 @@ const resultText = computed(() => {
 
     for (const result of results) {
         if (result === winner || result.is_top_tie) continue;
-        lines.push(`${result.rank}.º\u00A0·\u00A0${score(result.points, true)} — ${candidateName(result)}`);
+        lines.push(
+            `${result.rank}.º\u00A0·\u00A0${score(result.points, true)} — ${candidateName(result)}`,
+        );
     }
 
     if (resultLink.value) {
@@ -479,7 +527,13 @@ const resultCover = ref<File | null>(null);
 watch(
     () => props.poll.status === 'closed' && props.results.length > 0,
     async (shareable, _, onCleanup) => {
-        if (!shareable || typeof navigator === 'undefined' || !navigator.share || !navigator.canShare) return;
+        if (
+            !shareable ||
+            typeof navigator === 'undefined' ||
+            !navigator.share ||
+            !navigator.canShare
+        )
+            return;
 
         // Prepare the file ahead of the click so the native share keeps user activation.
         const controller = new AbortController();
@@ -488,12 +542,16 @@ watch(
 
         loadingResultCover.value = true;
         try {
-            const response = await fetch('/images/catalog-shelf-comic.webp', { signal: controller.signal });
+            const response = await fetch('/images/catalog-shelf-comic.webp', {
+                signal: controller.signal,
+            });
             if (!response.ok) return;
 
             const image = await response.blob();
             if (image.type === 'image/webp' && image.size) {
-                resultCover.value = new File([image], 'Clover.webp', { type: image.type });
+                resultCover.value = new File([image], 'Clover.webp', {
+                    type: image.type,
+                });
             }
         } catch {
             // Text sharing is still available if the image cannot be loaded.
@@ -505,7 +563,10 @@ watch(
     { immediate: true },
 );
 
-const copyResult = async (text: string, label: 'Resultado' | 'Enlace de resultados') => {
+const copyResult = async (
+    text: string,
+    label: 'Resultado' | 'Enlace de resultados',
+) => {
     manualResultText.value = null;
     resultShareMessage.value = '';
 
@@ -538,10 +599,18 @@ const shareResults = async () => {
             try {
                 const text = resultText.value;
                 const files = resultCover.value ? [resultCover.value] : [];
-                await navigator.share(files.length && navigator.canShare?.({ files, text }) ? { files, text } : { text });
+                await navigator.share(
+                    files.length && navigator.canShare?.({ files, text })
+                        ? { files, text }
+                        : { text },
+                );
                 return;
             } catch (error) {
-                if (error instanceof DOMException && error.name === 'AbortError') return;
+                if (
+                    error instanceof DOMException &&
+                    error.name === 'AbortError'
+                )
+                    return;
             }
         }
 
@@ -552,25 +621,36 @@ const shareResults = async () => {
 };
 
 const hasCandidateSuggestions = computed(() =>
-    props.availableGames.some(game => props.poll.game_suggestions[game.id]?.length)
+    props.availableGames.some(
+        (game) => props.poll.game_suggestions[game.id]?.length,
+    ),
 );
-const openSuggestedCandidates = props.canAddCandidates && fromMeetup.value
-    && props.poll.status === 'draft' && hasCandidateSuggestions.value
-    && pollQuery.value.get('propuestas') === '1';
+const openSuggestedCandidates =
+    props.canAddCandidates &&
+    fromMeetup.value &&
+    props.poll.status === 'draft' &&
+    hasCandidateSuggestions.value &&
+    pollQuery.value.get('propuestas') === '1';
 const addCandidateOpen = ref(openSuggestedCandidates);
 const addCandidateButton = ref<HTMLButtonElement | null>(null);
 const candidatesHeading = ref<HTMLHeadingElement | null>(null);
 const candidateReview = ref<'opening' | 'addition' | null>(null);
 
 const candidateReviewIds = computed(() => {
-    if (candidateReview.value === 'opening') return props.poll.opening_incompatible_candidate_ids;
-    if (candidateReview.value === 'addition') return props.poll.addition_incompatible_candidate_ids;
+    if (candidateReview.value === 'opening')
+        return props.poll.opening_incompatible_candidate_ids;
+    if (candidateReview.value === 'addition')
+        return props.poll.addition_incompatible_candidate_ids;
 
     return [];
 });
-const visibleCandidates = computed(() => candidateReviewIds.value.length
-    ? props.poll.candidates.filter(candidate => candidateReviewIds.value.includes(candidate.id))
-    : props.poll.candidates);
+const visibleCandidates = computed(() =>
+    candidateReviewIds.value.length
+        ? props.poll.candidates.filter((candidate) =>
+              candidateReviewIds.value.includes(candidate.id),
+          )
+        : props.poll.candidates,
+);
 
 watch(candidateReviewIds, (ids) => {
     if (ids.length === 0) candidateReview.value = null;
@@ -615,13 +695,25 @@ const findAlternative = async (group: 'current' | 'expanded') => {
 };
 const addingCandidateId = ref<number | null>(null);
 const normalizeCandidateSearch = (value: string) =>
-    value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es').trim();
+    value
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLocaleLowerCase('es')
+        .trim();
 
-const normalizedCandidateQuery = computed(() => normalizeCandidateSearch(candidateQuery.value));
-const showSuggestedCandidates = computed(() => suggestedCandidatesOnly.value && hasCandidateSuggestions.value);
-const canSearchCandidates = computed(() => normalizedCandidateQuery.value.length >= 2
-    || (showSuggestedCandidates.value && !normalizedCandidateQuery.value)
-    || (candidateSearchContext.value !== null && normalizedCandidateQuery.value === ''));
+const normalizedCandidateQuery = computed(() =>
+    normalizeCandidateSearch(candidateQuery.value),
+);
+const showSuggestedCandidates = computed(
+    () => suggestedCandidatesOnly.value && hasCandidateSuggestions.value,
+);
+const canSearchCandidates = computed(
+    () =>
+        normalizedCandidateQuery.value.length >= 2 ||
+        (showSuggestedCandidates.value && !normalizedCandidateQuery.value) ||
+        (candidateSearchContext.value !== null &&
+            normalizedCandidateQuery.value === ''),
+);
 
 const matchingCandidateGames = computed(() => {
     if (!canSearchCandidates.value) return [];
@@ -630,12 +722,20 @@ const matchingCandidateGames = computed(() => {
 
     return props.availableGames
         .filter((game) => {
-            if (showSuggestedCandidates.value && !props.poll.game_suggestions[game.id]?.length) return false;
-            if (candidateSearchContext.value === 'expanded' && (game.min_players > props.poll.participants_count
-                || game.max_players < expandedGroupSize.value)) return false;
+            if (
+                showSuggestedCandidates.value &&
+                !props.poll.game_suggestions[game.id]?.length
+            )
+                return false;
+            if (
+                candidateSearchContext.value === 'expanded' &&
+                (game.min_players > props.poll.participants_count ||
+                    game.max_players < expandedGroupSize.value)
+            )
+                return false;
 
             const name = normalizeCandidateSearch(game.name);
-            return terms.every(term => name.includes(term));
+            return terms.every((term) => name.includes(term));
         })
         .slice(0, 12);
 });
@@ -649,25 +749,33 @@ const candidateErrorAlert = ref<HTMLParagraphElement | null>(null);
 const addCandidate = (gameId: number) => {
     if (!props.canAddCandidates || addingCandidateId.value !== null) return;
 
-    router.post(withPollReturn(`/polls/${props.poll.id}/candidates`), { game_id: gameId }, {
-        preserveScroll: true,
-        onStart: () => { addingCandidateId.value = gameId; },
-        onSuccess: async () => {
-            candidateQuery.value = '';
-            candidateSearchContext.value = null;
-            addCandidateOpen.value = false;
+    router.post(
+        withPollReturn(`/polls/${props.poll.id}/candidates`),
+        { game_id: gameId },
+        {
+            preserveScroll: true,
+            onStart: () => {
+                addingCandidateId.value = gameId;
+            },
+            onSuccess: async () => {
+                candidateQuery.value = '';
+                candidateSearchContext.value = null;
+                addCandidateOpen.value = false;
 
-            await nextTick();
-            (addCandidateButton.value ?? candidatesHeading.value)?.focus();
-        },
-        onError: async () => {
-            if (!props.canAddCandidates) addCandidateOpen.value = false;
+                await nextTick();
+                (addCandidateButton.value ?? candidatesHeading.value)?.focus();
+            },
+            onError: async () => {
+                if (!props.canAddCandidates) addCandidateOpen.value = false;
 
-            await nextTick();
-            candidateErrorAlert.value?.focus();
+                await nextTick();
+                candidateErrorAlert.value?.focus();
+            },
+            onFinish: () => {
+                addingCandidateId.value = null;
+            },
         },
-        onFinish: () => { addingCandidateId.value = null; },
-    });
+    );
 };
 
 const removingCandidate = ref(false);
@@ -675,12 +783,17 @@ const removeDraftCandidate = (candidateId: number) => {
     if (!props.canRemoveCandidates || removingCandidate.value) return;
 
     removingCandidate.value = true;
-    router.delete(withPollReturn(`/polls/${props.poll.id}/candidates/${candidateId}`), {
-        preserveScroll: true,
-        onSuccess: () => nextTick(() => candidatesHeading.value?.focus()),
-        onError: () => nextTick(() => candidateErrorAlert.value?.focus()),
-        onFinish: () => { removingCandidate.value = false; },
-    });
+    router.delete(
+        withPollReturn(`/polls/${props.poll.id}/candidates/${candidateId}`),
+        {
+            preserveScroll: true,
+            onSuccess: () => nextTick(() => candidatesHeading.value?.focus()),
+            onError: () => nextTick(() => candidateErrorAlert.value?.focus()),
+            onFinish: () => {
+                removingCandidate.value = false;
+            },
+        },
+    );
 };
 
 // Si BGG no sirve una imagen, mostramos la alternativa sin iconos rotos.
@@ -698,14 +811,15 @@ const pollError = computed(() => {
 });
 
 const resultExpansion = (candidateId: number): Expansion | null => {
-    return props.poll.candidates.find(
-        (candidate) => candidate.id === candidateId
-    )?.expansion ?? null;
+    return (
+        props.poll.candidates.find((candidate) => candidate.id === candidateId)
+            ?.expansion ?? null
+    );
 };
 
 const pendingParticipants = computed(() => {
     return props.poll.participants.filter(
-        (participant) => !participant.has_voted
+        (participant) => !participant.has_voted,
     );
 });
 
@@ -715,14 +829,20 @@ const votePercentage = computed(() => {
     }
 
     return Math.round(
-        (props.poll.voted_participants_count / props.poll.participants_count) * 100
+        (props.poll.voted_participants_count / props.poll.participants_count) *
+            100,
     );
 });
 
-const missingPlayers = computed(() => Math.max(0, 2 - props.poll.participants.length));
+const missingPlayers = computed(() =>
+    Math.max(0, 2 - props.poll.participants.length),
+);
 const missingCandidate = computed(() => props.poll.candidates.length === 0);
-const canOpenPoll = computed(() =>
-    missingPlayers.value === 0 && !missingCandidate.value && !props.poll.opening_candidate_error
+const canOpenPoll = computed(
+    () =>
+        missingPlayers.value === 0 &&
+        !missingCandidate.value &&
+        !props.poll.opening_candidate_error,
 );
 
 /*
@@ -758,24 +878,38 @@ const cancelParticipantRemoval = async () => {
     const participantId = participantToRemove.value?.id;
     participantToRemove.value = null;
     await nextTick();
-    document.getElementById(`remove-draft-participant-${participantId}`)?.focus();
+    document
+        .getElementById(`remove-draft-participant-${participantId}`)
+        ?.focus();
 };
 
 const removeDraftParticipant = () => {
     const participant = participantToRemove.value;
-    if (!participant || removingParticipant.value || !props.canRemoveParticipants) return;
+    if (
+        !participant ||
+        removingParticipant.value ||
+        !props.canRemoveParticipants
+    )
+        return;
 
     removingParticipant.value = true;
-    router.delete(withPollReturn(`/polls/${props.poll.id}/participants/${participant.id}`), {
-        preserveScroll: true,
-        onSuccess: async () => {
-            participantToRemove.value = null;
-            await nextTick();
-            participantsHeading.value?.focus();
+    router.delete(
+        withPollReturn(
+            `/polls/${props.poll.id}/participants/${participant.id}`,
+        ),
+        {
+            preserveScroll: true,
+            onSuccess: async () => {
+                participantToRemove.value = null;
+                await nextTick();
+                participantsHeading.value?.focus();
+            },
+            onError: () => nextTick(() => pollErrorAlert.value?.focus()),
+            onFinish: () => {
+                removingParticipant.value = false;
+            },
         },
-        onError: () => nextTick(() => pollErrorAlert.value?.focus()),
-        onFinish: () => { removingParticipant.value = false; },
-    });
+    );
 };
 const addingGuest = ref(false);
 
@@ -783,11 +917,19 @@ const addConfirmedGuest = (invitationId: number) => {
     if (addingGuest.value) return;
 
     addingGuest.value = true;
-    router.post(withPollReturn(`/polls/${props.poll.id}/confirmed-guests/${invitationId}`), {}, {
-        preserveScroll: true,
-        onError: () => nextTick(() => pollErrorAlert.value?.focus()),
-        onFinish: () => { addingGuest.value = false; },
-    });
+    router.post(
+        withPollReturn(
+            `/polls/${props.poll.id}/confirmed-guests/${invitationId}`,
+        ),
+        {},
+        {
+            preserveScroll: true,
+            onError: () => nextTick(() => pollErrorAlert.value?.focus()),
+            onFinish: () => {
+                addingGuest.value = false;
+            },
+        },
+    );
 };
 
 const openPoll = () => {
@@ -800,11 +942,16 @@ const openPoll = () => {
         {},
         {
             preserveScroll: true,
-            onStart: () => { openingPoll.value = true; },
-            onSuccess: () => nextTick(() => participantLinksHeading.value?.focus()),
+            onStart: () => {
+                openingPoll.value = true;
+            },
+            onSuccess: () =>
+                nextTick(() => participantLinksHeading.value?.focus()),
             onError: () => nextTick(() => pollErrorAlert.value?.focus()),
-            onFinish: () => { openingPoll.value = false; },
-        }
+            onFinish: () => {
+                openingPoll.value = false;
+            },
+        },
     );
 };
 
@@ -819,11 +966,19 @@ const creatingTieBreak = ref(false);
 const createTieBreak = () => {
     if (creatingTieBreak.value || !props.poll.can_create_tie_break) return;
 
-    router.post(withPollReturn(`/polls/${props.poll.id}/tie-break`), {}, {
-        preserveScroll: true,
-        onStart: () => { creatingTieBreak.value = true; },
-        onFinish: () => { creatingTieBreak.value = false; },
-    });
+    router.post(
+        withPollReturn(`/polls/${props.poll.id}/tie-break`),
+        {},
+        {
+            preserveScroll: true,
+            onStart: () => {
+                creatingTieBreak.value = true;
+            },
+            onFinish: () => {
+                creatingTieBreak.value = false;
+            },
+        },
+    );
 };
 
 const drawDialogOpen = ref(false);
@@ -833,27 +988,32 @@ const drawTieBreakError = ref('');
 const confirmTieBreakDraw = () => {
     if (drawingTieBreak.value || !props.poll.can_draw_tie_break) return;
 
-    router.post(withPollReturn(`/polls/${props.poll.id}/tie-break/draw`), {}, {
-        preserveScroll: true,
-        onStart: () => {
-            drawingTieBreak.value = true;
-            drawTieBreakError.value = '';
+    router.post(
+        withPollReturn(`/polls/${props.poll.id}/tie-break/draw`),
+        {},
+        {
+            preserveScroll: true,
+            onStart: () => {
+                drawingTieBreak.value = true;
+                drawTieBreakError.value = '';
+            },
+            onError: (errors) => {
+                drawTieBreakError.value =
+                    errors.poll ?? 'No se ha podido realizar el sorteo.';
+            },
+            onSuccess: () => {
+                drawDialogOpen.value = false;
+            },
+            onFinish: () => {
+                drawingTieBreak.value = false;
+            },
         },
-        onError: (errors) => {
-            drawTieBreakError.value =
-                errors.poll ?? 'No se ha podido realizar el sorteo.';
-        },
-        onSuccess: () => {
-            drawDialogOpen.value = false;
-        },
-        onFinish: () => {
-            drawingTieBreak.value = false;
-        },
-    });
+    );
 };
 
-const canClosePoll = computed(() =>
-    props.poll.status === 'open' && props.poll.voted_participants_count > 0
+const canClosePoll = computed(
+    () =>
+        props.poll.status === 'open' && props.poll.voted_participants_count > 0,
 );
 
 const closePollDialogOpen = ref(false);
@@ -862,9 +1022,12 @@ const closePollError = ref('');
 const closePollButton = ref<HTMLButtonElement | null>(null);
 const resultsHeading = ref<HTMLElement | null>(null);
 
-watch(() => props.poll.status, (status) => {
-    if (status !== 'open') closePollDialogOpen.value = false;
-});
+watch(
+    () => props.poll.status,
+    (status) => {
+        if (status !== 'open') closePollDialogOpen.value = false;
+    },
+);
 
 const restoreClosePollFocus = (event: Event) => {
     const target = resultsHeading.value ?? closePollButton.value;
@@ -901,7 +1064,8 @@ const confirmClosePoll = () => {
             },
 
             onError: (errors) => {
-                closePollError.value = errors.poll ?? 'No se ha podido cerrar la votación.';
+                closePollError.value =
+                    errors.poll ?? 'No se ha podido cerrar la votación.';
             },
 
             onSuccess: () => {
@@ -921,9 +1085,7 @@ const confirmClosePoll = () => {
 |--------------------------------------------------------------------------
 */
 
-const statusLabel = (
-    status: Poll['status']
-): string => {
+const statusLabel = (status: Poll['status']): string => {
     if (status === 'draft') {
         return 'Borrador';
     }
@@ -941,9 +1103,7 @@ const statusLabel = (
 |--------------------------------------------------------------------------
 */
 
-const modeLabel = (
-    mode: string
-): string => {
+const modeLabel = (mode: string): string => {
     if (mode === 'competitive') {
         return 'Competitivo';
     }
@@ -952,10 +1112,7 @@ const modeLabel = (
         return 'Cooperativo';
     }
 
-    if (
-        mode ===
-        'semi_cooperative'
-    ) {
+    if (mode === 'semi_cooperative') {
         return 'Semicooperativo';
     }
 
@@ -973,15 +1130,34 @@ const modeLabel = (
             <!-- VOLVER -->
 
             <Link
-                :href="fromMeetup ? meetupPreparationUrl : fromHistory ? '/plays' : backToPolls"
+                :href="
+                    fromMeetup
+                        ? meetupPreparationUrl
+                        : fromHistory
+                          ? '/plays'
+                          : backToPolls
+                "
                 class="text-sm font-semibold text-[#5200FF] hover:underline dark:text-[#CCFF00]"
             >
-                {{ fromMeetup ? '← Volver a preparar los juegos' : fromHistory ? '← Volver a mis partidas' : backToPolls === '/statistics' ? '← Volver a estadísticas' : '← Volver a votaciones' }}
+                {{
+                    fromMeetup
+                        ? '← Volver a preparar los juegos'
+                        : fromHistory
+                          ? '← Volver a mis partidas'
+                          : backToPolls === '/statistics'
+                            ? '← Volver a estadísticas'
+                            : '← Volver a votaciones'
+                }}
             </Link>
 
             <!-- ================================================== -->
 
-            <div v-if="poll.meetup_id && (!fromMeetup || poll.status === 'draft')" class="mt-3">
+            <div
+                v-if="
+                    poll.meetup_id && (!fromMeetup || poll.status === 'draft')
+                "
+                class="mt-3"
+            >
                 <div class="flex flex-wrap gap-2">
                     <Link
                         v-if="!fromMeetup"
@@ -997,14 +1173,27 @@ const modeLabel = (
                         class="premium-outline min-h-11 rounded-xl px-3 text-sm font-bold disabled:opacity-50"
                         @click="refreshAttendance"
                     >
-                        {{ refreshingVotes ? 'Actualizando…' : 'Actualizar asistencia' }}
+                        {{
+                            refreshingVotes
+                                ? 'Actualizando…'
+                                : 'Actualizar asistencia'
+                        }}
                     </button>
                 </div>
-                <p v-if="attendanceRefreshResult === 'updated'" role="status" class="mt-2 text-sm text-emerald-700 dark:text-emerald-300">
+                <p
+                    v-if="attendanceRefreshResult === 'updated'"
+                    role="status"
+                    class="mt-2 text-sm text-emerald-700 dark:text-emerald-300"
+                >
                     Asistencia actualizada.
                 </p>
-                <p v-else-if="attendanceRefreshResult === 'failed'" role="alert" class="mt-2 text-sm text-red-700 dark:text-red-300">
-                    No se ha podido actualizar la asistencia. Vuelve a intentarlo.
+                <p
+                    v-else-if="attendanceRefreshResult === 'failed'"
+                    role="alert"
+                    class="mt-2 text-sm text-red-700 dark:text-red-300"
+                >
+                    No se ha podido actualizar la asistencia. Vuelve a
+                    intentarlo.
                 </p>
             </div>
 
@@ -1013,7 +1202,8 @@ const modeLabel = (
                     :href="pollNavigationUrl(poll.original_poll.id)"
                     class="inline-flex min-h-11 items-center text-sm font-semibold text-[#5200FF] hover:underline dark:text-[#CCFF00]"
                 >
-                    ← Volver a la votación original: {{ poll.original_poll.name }}
+                    ← Volver a la votación original:
+                    {{ poll.original_poll.name }}
                 </Link>
             </div>
 
@@ -1025,20 +1215,29 @@ const modeLabel = (
             >
                 <div class="min-w-0">
                     <h1
-                        class="premium-heading wrap-anywhere text-2xl font-black tracking-tight sm:text-3xl"
+                        class="premium-heading text-2xl font-black tracking-tight wrap-anywhere sm:text-3xl"
                     >
                         {{ poll.name }}
                     </h1>
 
                     <section
-                        v-if="poll.session_position || poll.can_add_second_game || poll.planned_second_game"
+                        v-if="
+                            poll.session_position ||
+                            poll.can_add_second_game ||
+                            poll.planned_second_game
+                        "
                         aria-label="Información de la sesión"
                         class="mt-4 rounded-2xl border border-violet-200 bg-violet-50 p-4 dark:border-violet-900 dark:bg-violet-950/20"
                     >
-                        <div class="flex flex-wrap items-start justify-between gap-2">
-                            <p class="text-sm font-black text-[#5200FF] dark:text-[#CCFF00]">
+                        <div
+                            class="flex flex-wrap items-start justify-between gap-2"
+                        >
+                            <p
+                                class="text-sm font-black text-[#5200FF] dark:text-[#CCFF00]"
+                            >
                                 {{
-                                    poll.session_position || poll.planned_second_game
+                                    poll.session_position ||
+                                    poll.planned_second_game
                                         ? `Juego ${poll.session_position ?? 1} de 2`
                                         : 'Votación individual'
                                 }}
@@ -1056,11 +1255,16 @@ const modeLabel = (
                                         poll.linked_poll.status === 'closed',
                                 }"
                             >
-                                Otro juego: {{ statusLabel(poll.linked_poll.status) }}
+                                Otro juego:
+                                {{ statusLabel(poll.linked_poll.status) }}
                             </span>
 
                             <span
-                                v-else-if="poll.prepare_second_meetup_game_url || (poll.planned_second_game && poll.can_add_second_game)"
+                                v-else-if="
+                                    poll.prepare_second_meetup_game_url ||
+                                    (poll.planned_second_game &&
+                                        poll.can_add_second_game)
+                                "
                                 class="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-900 dark:bg-amber-950 dark:text-amber-200"
                             >
                                 Juego 2 pendiente
@@ -1068,21 +1272,34 @@ const modeLabel = (
                         </div>
 
                         <template v-if="poll.linked_poll">
-                            <p class="mt-3 break-words text-sm font-semibold text-zinc-800 dark:text-zinc-200">
-                                {{ poll.session_position === 2 ? 'Juego 1' : 'Juego 2' }}:
+                            <p
+                                class="mt-3 text-sm font-semibold break-words text-zinc-800 dark:text-zinc-200"
+                            >
+                                {{
+                                    poll.session_position === 2
+                                        ? 'Juego 1'
+                                        : 'Juego 2'
+                                }}:
                                 {{ poll.linked_poll.name }}
                             </p>
 
-                            <p class="mt-2 text-sm leading-6 text-zinc-600 dark:text-zinc-300">
-                                Los participantes, candidatos, votos y resultados
-                                se gestionan por separado en cada juego.
+                            <p
+                                class="mt-2 text-sm leading-6 text-zinc-600 dark:text-zinc-300"
+                            >
+                                Los participantes, candidatos, votos y
+                                resultados se gestionan por separado en cada
+                                juego.
                             </p>
 
                             <Link
                                 :href="pollNavigationUrl(poll.linked_poll.id)"
                                 class="mt-3 inline-flex min-h-11 max-w-full items-center rounded-xl border border-violet-300 bg-white px-4 py-2.5 text-sm font-bold text-[#5200FF] transition hover:bg-violet-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] dark:border-violet-700 dark:bg-zinc-900 dark:text-violet-200 dark:hover:bg-violet-950"
                             >
-                                {{ poll.session_position === 2 ? 'Ver juego 1' : 'Ver juego 2' }}
+                                {{
+                                    poll.session_position === 2
+                                        ? 'Ver juego 1'
+                                        : 'Ver juego 2'
+                                }}
                             </Link>
                         </template>
 
@@ -1095,7 +1312,9 @@ const modeLabel = (
                         </Link>
 
                         <template v-else-if="poll.can_add_second_game">
-                            <p class="mt-2 text-sm leading-6 text-zinc-700 dark:text-zinc-300">
+                            <p
+                                class="mt-2 text-sm leading-6 text-zinc-700 dark:text-zinc-300"
+                            >
                                 {{
                                     poll.planned_second_game
                                         ? 'El primer juego está preparado. Falta configurar la segunda votación.'
@@ -1107,20 +1326,29 @@ const modeLabel = (
                                 v-if="poll.planned_second_game"
                                 class="mt-2 text-sm font-semibold text-amber-800 dark:text-amber-200"
                             >
-                                Prepara el segundo juego antes de abrir el primero.
-                                Después de abrirlo, ya no podrás añadirlo.
+                                Prepara el segundo juego antes de abrir el
+                                primero. Después de abrirlo, ya no podrás
+                                añadirlo.
                             </p>
 
                             <Link
-                                :href="withPollReturn(`/polls/create?parent_poll_id=${poll.id}`)"
+                                :href="
+                                    withPollReturn(
+                                        `/polls/create?parent_poll_id=${poll.id}`,
+                                    )
+                                "
                                 class="mt-3 inline-flex min-h-11 items-center justify-center rounded-xl px-4 py-2.5 text-sm font-black transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF]"
-                                :class="poll.planned_second_game
-                                    ? 'bg-[#CCFF00] text-black hover:bg-lime-300'
-                                    : 'border border-violet-300 bg-white text-[#5200FF] hover:bg-violet-100 dark:border-violet-700 dark:bg-zinc-900 dark:text-violet-200 dark:hover:bg-violet-950'"
+                                :class="
+                                    poll.planned_second_game
+                                        ? 'bg-[#CCFF00] text-black hover:bg-lime-300'
+                                        : 'border border-violet-300 bg-white text-[#5200FF] hover:bg-violet-100 dark:border-violet-700 dark:bg-zinc-900 dark:text-violet-200 dark:hover:bg-violet-950'
+                                "
                             >
-                                {{ poll.planned_second_game
-                                    ? 'Preparar juego 2'
-                                    : 'Añadir un segundo juego' }}
+                                {{
+                                    poll.planned_second_game
+                                        ? 'Preparar juego 2'
+                                        : 'Añadir un segundo juego'
+                                }}
                             </Link>
                         </template>
 
@@ -1134,9 +1362,7 @@ const modeLabel = (
                         </p>
                     </section>
 
-                    <div
-                        class="mt-3 flex flex-wrap gap-3"
-                    >
+                    <div class="mt-3 flex flex-wrap gap-3">
                         <!-- ESTADO -->
 
                         <span
@@ -1152,49 +1378,49 @@ const modeLabel = (
                                     poll.status === 'closed',
                             }"
                         >
-                            {{
-                                statusLabel(
-                                    poll.status
-                                )
-                            }}
+                            {{ statusLabel(poll.status) }}
                         </span>
 
                         <span
                             class="rounded-full bg-[#CCFF00] px-3 py-1 text-sm font-semibold text-black"
                         >
-                            <UsersRound class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-black" :stroke-width="2.2" role="img" aria-label="Jugadores" />
-                            {{
-                                poll.participants
-                                    .length
-                            }}
+                            <UsersRound
+                                class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-black"
+                                :stroke-width="2.2"
+                                role="img"
+                                aria-label="Jugadores"
+                            />
+                            {{ poll.participants.length }}
                             jugadores
                         </span>
 
                         <span
                             class="rounded-full bg-zinc-100 px-3 py-1 text-sm font-semibold text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
                         >
-                            <PlayingCardsFanIcon class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-violet-600 dark:text-violet-300" aria-hidden="true" />
-                            {{
-                                poll.candidates.length
-                            }}
+                            <PlayingCardsFanIcon
+                                class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-violet-600 dark:text-violet-300"
+                                aria-hidden="true"
+                            />
+                            {{ poll.candidates.length }}
                             juegos
                         </span>
                         <span
                             v-if="poll.status !== 'closed'"
                             class="rounded-full bg-violet-100 px-3 py-1 text-sm font-semibold text-violet-800 dark:bg-violet-950 dark:text-violet-200"
                         >
-                            {{ poll.required_vote_count === 3
-                                ? 'Primera, segunda y tercera opción'
-                                : poll.required_vote_count === 1
-                                    ? 'Un voto por persona'
-                                    : 'Primera y segunda opción' }}
+                            {{
+                                poll.required_vote_count === 3
+                                    ? 'Primera, segunda y tercera opción'
+                                    : poll.required_vote_count === 1
+                                      ? 'Un voto por persona'
+                                      : 'Primera y segunda opción'
+                            }}
                         </span>
-
                     </div>
 
                     <div
                         v-if="canChangeVotingMode"
-                        class="mt-4 flex flex-col gap-3 rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-950 sm:flex-row sm:items-end"
+                        class="mt-4 flex flex-col gap-3 rounded-xl border border-zinc-200 bg-white p-4 sm:flex-row sm:items-end dark:border-zinc-800 dark:bg-zinc-950"
                     >
                         <div class="min-w-0 flex-1">
                             <label
@@ -1203,8 +1429,11 @@ const modeLabel = (
                             >
                                 Preferencias por jugador
                             </label>
-                            <p class="mt-1 text-xs text-zinc-600 dark:text-zinc-400">
-                                Puedes cambiar la puntuación mientras nadie haya votado.
+                            <p
+                                class="mt-1 text-xs text-zinc-600 dark:text-zinc-400"
+                            >
+                                Puedes cambiar la puntuación mientras nadie haya
+                                votado.
                             </p>
                             <select
                                 id="poll-ranking-mode"
@@ -1220,8 +1449,8 @@ const modeLabel = (
                                         slots === 1
                                             ? '1 preferencia · 1 punto'
                                             : slots === 2
-                                                ? '2 preferencias · 2 y 1 puntos'
-                                                : '3 preferencias · 3, 2 y 1 puntos'
+                                              ? '2 preferencias · 2 y 1 puntos'
+                                              : '3 preferencias · 3, 2 y 1 puntos'
                                     }}
                                 </option>
                             </select>
@@ -1231,66 +1460,85 @@ const modeLabel = (
                             type="button"
                             :disabled="
                                 changingVotingMode ||
-                                selectedRankingSlots === poll.required_vote_count
+                                selectedRankingSlots ===
+                                    poll.required_vote_count
                             "
                             class="min-h-11 rounded-xl bg-[#5200FF] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-40"
                             @click="changeVotingMode"
                         >
-                            {{ changingVotingMode ? 'Guardando…' : 'Guardar puntuación' }}
+                            {{
+                                changingVotingMode
+                                    ? 'Guardando…'
+                                    : 'Guardar puntuación'
+                            }}
                         </button>
                     </div>
 
-                    <div
-                        class="mt-4 flex flex-wrap items-center gap-2"
-                    >
+                    <div class="mt-4 flex flex-wrap items-center gap-2">
                         <span
                             class="text-sm font-semibold text-zinc-500 dark:text-zinc-400"
                         >
-                            <LibraryBig class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-violet-600 dark:text-violet-300" :stroke-width="2" aria-hidden="true" /> Colecciones:
+                            <LibraryBig
+                                class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-violet-600 dark:text-violet-300"
+                                :stroke-width="2"
+                                aria-hidden="true"
+                            />
+                            Colecciones:
                         </span>
 
-                        <template
-                            v-if="poll.collections.length"
-                        >
+                        <template v-if="poll.collections.length">
                             <span
                                 v-for="collection in poll.collections"
                                 :key="collection.id"
-                                class="premium-pill max-w-full wrap-anywhere rounded-full px-3 py-1 text-sm font-semibold"
+                                class="premium-pill max-w-full rounded-full px-3 py-1 text-sm font-semibold wrap-anywhere"
                             >
                                 {{ collection.name }}
                             </span>
                         </template>
 
-                        <span
-                            v-else
-                            class="text-sm text-zinc-400"
-                        >
+                        <span v-else class="text-sm text-zinc-400">
                             Sin colección registrada
                         </span>
                     </div>
-
                 </div>
 
                 <!-- ================================================== -->
                 <!-- ACCIONES PRINCIPALES                               -->
                 <!-- ================================================== -->
 
-                <div
-                    class="min-w-0"
-                >
+                <div class="min-w-0">
                     <details
-                        v-if="poll.meetup_id && poll.meetup_attendance && (poll.meetup_attendance.confirmed_not_in_poll.length || poll.meetup_attendance.poll_not_confirmed.length)"
+                        v-if="
+                            poll.meetup_id &&
+                            poll.meetup_attendance &&
+                            (poll.meetup_attendance.confirmed_not_in_poll
+                                .length ||
+                                poll.meetup_attendance.poll_not_confirmed
+                                    .length)
+                        "
                         ref="attendanceDifferences"
                         class="mb-3 rounded-xl border border-amber-200 bg-amber-50 px-3 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200"
                     >
-                        <summary class="min-h-11 cursor-pointer py-3 font-semibold">
+                        <summary
+                            class="min-h-11 cursor-pointer py-3 font-semibold"
+                        >
                             Revisar diferencias de asistencia
                         </summary>
                         <div class="space-y-2 pb-3 leading-5">
-                            <div v-if="poll.addable_meetup_guests.length && !poll.meetup_guest_addition_error">
-                                <p class="font-bold">Confirmados fuera de la votación</p>
+                            <div
+                                v-if="
+                                    poll.addable_meetup_guests.length &&
+                                    !poll.meetup_guest_addition_error
+                                "
+                            >
+                                <p class="font-bold">
+                                    Confirmados fuera de la votación
+                                </p>
                                 <ul class="mt-1 space-y-1">
-                                    <li v-for="guest in poll.addable_meetup_guests" :key="guest.id">
+                                    <li
+                                        v-for="guest in poll.addable_meetup_guests"
+                                        :key="guest.id"
+                                    >
                                         <button
                                             type="button"
                                             :disabled="addingGuest"
@@ -1302,12 +1550,26 @@ const modeLabel = (
                                     </li>
                                 </ul>
                             </div>
-                            <p v-else-if="poll.meetup_attendance.confirmed_not_in_poll.length" class="wrap-anywhere">
-                                <strong>Confirmados fuera de la votación:</strong>
-                                {{ poll.meetup_attendance.confirmed_not_in_poll.join(', ') }}.
+                            <p
+                                v-else-if="
+                                    poll.meetup_attendance.confirmed_not_in_poll
+                                        .length
+                                "
+                                class="wrap-anywhere"
+                            >
+                                <strong
+                                    >Confirmados fuera de la votación:</strong
+                                >
+                                {{
+                                    poll.meetup_attendance.confirmed_not_in_poll.join(
+                                        ', ',
+                                    )
+                                }}.
                             </p>
                             <template v-if="poll.meetup_guest_addition_error">
-                                <p class="wrap-anywhere font-semibold">{{ poll.meetup_guest_addition_error }}</p>
+                                <p class="font-semibold wrap-anywhere">
+                                    {{ poll.meetup_guest_addition_error }}
+                                </p>
                                 <div class="flex flex-wrap gap-x-4">
                                     <button
                                         v-if="canAddCandidates"
@@ -1327,21 +1589,38 @@ const modeLabel = (
                                     </button>
                                 </div>
                             </template>
-                            <div v-if="poll.meetup_attendance.poll_not_confirmed.length">
+                            <div
+                                v-if="
+                                    poll.meetup_attendance.poll_not_confirmed
+                                        .length
+                                "
+                            >
                                 <p class="wrap-anywhere">
-                                    <strong>En la votación sin confirmación disponible:</strong>
-                                    {{ poll.meetup_attendance.poll_not_confirmed.join(', ') }}.
+                                    <strong
+                                        >En la votación sin confirmación
+                                        disponible:</strong
+                                    >
+                                    {{
+                                        poll.meetup_attendance.poll_not_confirmed.join(
+                                            ', ',
+                                        )
+                                    }}.
                                 </p>
                                 <button
                                     v-if="canRemoveParticipants"
                                     type="button"
                                     class="min-h-11 text-left font-semibold underline underline-offset-2"
-                                    @click="showDisclosure(participantsManagement)"
+                                    @click="
+                                        showDisclosure(participantsManagement)
+                                    "
                                 >
                                     Gestionar jugadores
                                 </button>
                             </div>
-                            <p>La votación conserva los participantes que seleccionaste.</p>
+                            <p>
+                                La votación conserva los participantes que
+                                seleccionaste.
+                            </p>
                             <Link
                                 :href="`/meetups/${poll.meetup_id}#asistencia`"
                                 class="inline-flex min-h-11 items-center font-semibold underline underline-offset-2"
@@ -1358,7 +1637,7 @@ const modeLabel = (
                         class="premium-panel rounded-2xl p-4 sm:p-5"
                     >
                         <p
-                            class="text-xs font-black uppercase tracking-wide text-zinc-400"
+                            class="text-xs font-black tracking-wide text-zinc-400 uppercase"
                         >
                             Siguiente paso
                         </p>
@@ -1372,8 +1651,8 @@ const modeLabel = (
                         <p
                             class="mt-2 text-sm leading-6 text-zinc-500 dark:text-zinc-400"
                         >
-                            Abre la votación para poder compartir
-                            el enlace personal de cada jugador.
+                            Abre la votación para poder compartir el enlace
+                            personal de cada jugador.
                         </p>
 
                         <button
@@ -1390,18 +1669,31 @@ const modeLabel = (
                             class="mt-3 space-y-1 text-sm font-semibold text-orange-800 dark:text-orange-300"
                         >
                             <li v-if="missingPlayers">
-                                <p>{{ missingPlayers === 1 ? 'Falta 1 jugador.' : 'Faltan 2 jugadores.' }}</p>
+                                <p>
+                                    {{
+                                        missingPlayers === 1
+                                            ? 'Falta 1 jugador.'
+                                            : 'Faltan 2 jugadores.'
+                                    }}
+                                </p>
                                 <button
                                     v-if="poll.addable_meetup_guests.length"
                                     type="button"
                                     class="min-h-11 text-left underline underline-offset-2"
-                                    @click="showDisclosure(attendanceDifferences)"
+                                    @click="
+                                        showDisclosure(attendanceDifferences)
+                                    "
                                 >
                                     Revisar confirmados
                                 </button>
                             </li>
-                            <li v-if="missingCandidate">Falta añadir un juego.</li>
-                            <li v-if="poll.opening_candidate_error" class="wrap-anywhere">
+                            <li v-if="missingCandidate">
+                                Falta añadir un juego.
+                            </li>
+                            <li
+                                v-if="poll.opening_candidate_error"
+                                class="wrap-anywhere"
+                            >
                                 <p>{{ poll.opening_candidate_error }}</p>
                                 <div class="flex flex-wrap gap-x-4">
                                     <button
@@ -1410,7 +1702,8 @@ const modeLabel = (
                                         class="min-h-11 text-left underline underline-offset-2"
                                         @click="findAlternative('current')"
                                     >
-                                        Buscar juego para {{ poll.participants_count }} jugadores
+                                        Buscar juego para
+                                        {{ poll.participants_count }} jugadores
                                     </button>
                                     <button
                                         type="button"
@@ -1430,12 +1723,8 @@ const modeLabel = (
                         v-if="poll.status === 'open'"
                         class="rounded-2xl border-2 border-[#CCFF00] bg-white p-5 dark:bg-zinc-950"
                     >
-                        <div
-                            class="flex items-center justify-between gap-3"
-                        >
+                        <div class="flex items-center justify-between gap-3">
                             <div>
-
-
                                 <h2
                                     class="mt-1 text-lg font-black text-zinc-900 dark:text-zinc-100"
                                 >
@@ -1472,13 +1761,9 @@ const modeLabel = (
                             aria-atomic="true"
                             class="mt-2 text-sm font-semibold text-zinc-600 dark:text-zinc-300"
                         >
-                            {{
-                                poll.voted_participants_count
-                            }}
+                            {{ poll.voted_participants_count }}
                             de
-                            {{
-                                poll.participants_count
-                            }}
+                            {{ poll.participants_count }}
                             han votado
                         </p>
 
@@ -1488,15 +1773,24 @@ const modeLabel = (
                             class="mt-2 min-h-11 rounded-xl border border-violet-300 px-3 text-sm font-semibold text-[#5200FF] hover:bg-violet-50 disabled:opacity-50 dark:border-violet-700 dark:text-violet-200 dark:hover:bg-violet-950"
                             @click="refreshVotes"
                         >
-                            {{ refreshingVotes ? 'Actualizando…' : 'Actualizar votos' }}
+                            {{
+                                refreshingVotes
+                                    ? 'Actualizando…'
+                                    : 'Actualizar votos'
+                            }}
                         </button>
 
                         <div role="status">
                             <p
-                                v-if="poll.participants_count > 0 && poll.voted_participants_count === poll.participants_count"
+                                v-if="
+                                    poll.participants_count > 0 &&
+                                    poll.voted_participants_count ===
+                                        poll.participants_count
+                                "
                                 class="mt-3 text-sm font-semibold text-violet-800 dark:text-violet-200"
                             >
-                                Todos han votado. Ya puedes cerrar la votación para ver los resultados.
+                                Todos han votado. Ya puedes cerrar la votación
+                                para ver los resultados.
                             </p>
                         </div>
 
@@ -1505,7 +1799,11 @@ const modeLabel = (
                         <div
                             class="mt-5 rounded-2xl border border-zinc-200 p-4 dark:border-zinc-800"
                         >
-                            <h3 ref="participantLinksHeading" tabindex="-1" class="scroll-mt-6 font-bold">
+                            <h3
+                                ref="participantLinksHeading"
+                                tabindex="-1"
+                                class="scroll-mt-6 font-bold"
+                            >
                                 Enlaces individuales para votar
                             </h3>
 
@@ -1519,40 +1817,94 @@ const modeLabel = (
                                     :key="participant.id"
                                     class="@container/vote-link rounded-xl bg-zinc-50 p-3 dark:bg-zinc-900"
                                 >
-                                    <div class="flex flex-wrap items-center justify-between gap-2 font-semibold">
-                                        <span :class="['inline-flex min-w-0 items-center gap-1.5 wrap-anywhere', playerNameColor(participant.display_name, participant.color)]"><MeepleIcon :class="['h-3.5 w-3.5 shrink-0', playerMeepleColor(participant.display_name, participant.color)]" />{{ participant.display_name }}</span>
+                                    <div
+                                        class="flex flex-wrap items-center justify-between gap-2 font-semibold"
+                                    >
+                                        <span
+                                            :class="[
+                                                'inline-flex min-w-0 items-center gap-1.5 wrap-anywhere',
+                                                playerNameColor(
+                                                    participant.display_name,
+                                                    participant.color,
+                                                ),
+                                            ]"
+                                            ><MeepleIcon
+                                                :class="[
+                                                    'h-3.5 w-3.5 shrink-0',
+                                                    playerMeepleColor(
+                                                        participant.display_name,
+                                                        participant.color,
+                                                    ),
+                                                ]"
+                                            />{{
+                                                participant.display_name
+                                            }}</span
+                                        >
                                         <span
                                             class="rounded-full px-2 py-1 text-xs font-semibold"
-                                            :class="participant.has_voted
-                                                ? 'bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-300'
-                                                : 'bg-orange-100 text-orange-800 dark:bg-orange-950 dark:text-orange-300'"
+                                            :class="
+                                                participant.has_voted
+                                                    ? 'bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-300'
+                                                    : 'bg-orange-100 text-orange-800 dark:bg-orange-950 dark:text-orange-300'
+                                            "
                                         >
-                                            {{ participant.has_voted ? 'Votado' : 'Pendiente' }}
+                                            {{
+                                                participant.has_voted
+                                                    ? 'Votado'
+                                                    : 'Pendiente'
+                                            }}
                                         </span>
                                     </div>
 
-                                    <div v-if="participant.vote_token" class="mt-2 grid grid-cols-2 gap-2 @min-[28rem]/vote-link:grid-cols-3">
+                                    <div
+                                        v-if="participant.vote_token"
+                                        class="mt-2 grid grid-cols-2 gap-2 @min-[28rem]/vote-link:grid-cols-3"
+                                    >
                                         <button
                                             type="button"
-                                            class="col-span-2 inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-[#5200FF] px-3 text-center text-sm @min-[28rem]/vote-link:col-span-1 font-semibold text-white hover:bg-[#4100cc] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] disabled:opacity-50"
+                                            class="col-span-2 inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-[#5200FF] px-3 text-center text-sm font-semibold text-white hover:bg-[#4100cc] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] disabled:opacity-50 @min-[28rem]/vote-link:col-span-1"
                                             :disabled="participantLinkPending"
                                             :aria-label="`Compartir enlace de ${participant.display_name}`"
-                                            @click="useParticipantLink(participant, true)"
+                                            @click="
+                                                useParticipantLink(
+                                                    participant,
+                                                    true,
+                                                )
+                                            "
                                         >
-                                            <Share2 class="size-4 shrink-0" aria-hidden="true" />
+                                            <Share2
+                                                class="size-4 shrink-0"
+                                                aria-hidden="true"
+                                            />
                                             Compartir enlace
                                         </button>
                                         <button
                                             type="button"
                                             class="min-h-11 rounded-xl bg-violet-100 px-2 text-center text-sm font-semibold text-[#5200FF] hover:bg-violet-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] disabled:opacity-50 dark:bg-violet-950 dark:text-violet-200"
                                             :disabled="participantLinkPending"
-                                            :aria-label="copiedParticipantId === participant.id ? `Copiado: enlace de ${participant.display_name}` : `Copiar enlace de ${participant.display_name}`"
-                                            @click="useParticipantLink(participant)"
+                                            :aria-label="
+                                                copiedParticipantId ===
+                                                participant.id
+                                                    ? `Copiado: enlace de ${participant.display_name}`
+                                                    : `Copiar enlace de ${participant.display_name}`
+                                            "
+                                            @click="
+                                                useParticipantLink(participant)
+                                            "
                                         >
-                                            {{ copiedParticipantId === participant.id ? 'Copiado' : 'Copiar enlace' }}
+                                            {{
+                                                copiedParticipantId ===
+                                                participant.id
+                                                    ? 'Copiado'
+                                                    : 'Copiar enlace'
+                                            }}
                                         </button>
                                         <a
-                                            :href="participantVotePath(participant.vote_token)"
+                                            :href="
+                                                participantVotePath(
+                                                    participant.vote_token,
+                                                )
+                                            "
                                             target="_blank"
                                             rel="noopener noreferrer"
                                             class="inline-flex min-h-11 items-center justify-center rounded-xl px-2 text-center text-sm font-semibold text-[#5200FF] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] dark:text-[#CCFF00]"
@@ -1561,14 +1913,36 @@ const modeLabel = (
                                             Abrir enlace
                                         </a>
                                     </div>
-                                    <p :id="`vote-link-status-${participant.id}`" class="text-sm text-zinc-600 dark:text-zinc-400" role="status">
-                                        <span v-if="copiedParticipantId === participant.id" class="sr-only">Enlace copiado.</span>
-                                        <span v-else-if="manualParticipantLink?.participantId === participant.id" class="mt-2 block">
-                                            No se pudo copiar automáticamente. Puedes copiar el enlace desde este campo.
+                                    <p
+                                        :id="`vote-link-status-${participant.id}`"
+                                        class="text-sm text-zinc-600 dark:text-zinc-400"
+                                        role="status"
+                                    >
+                                        <span
+                                            v-if="
+                                                copiedParticipantId ===
+                                                participant.id
+                                            "
+                                            class="sr-only"
+                                            >Enlace copiado.</span
+                                        >
+                                        <span
+                                            v-else-if="
+                                                manualParticipantLink?.participantId ===
+                                                participant.id
+                                            "
+                                            class="mt-2 block"
+                                        >
+                                            No se pudo copiar automáticamente.
+                                            Puedes copiar el enlace desde este
+                                            campo.
                                         </span>
                                     </p>
                                     <input
-                                        v-if="manualParticipantLink?.participantId === participant.id"
+                                        v-if="
+                                            manualParticipantLink?.participantId ===
+                                            participant.id
+                                        "
                                         :id="`manual-vote-link-${participant.id}`"
                                         :value="manualParticipantLink.url"
                                         :aria-label="`Enlace de votación de ${participant.display_name}`"
@@ -1592,15 +1966,25 @@ const modeLabel = (
                         >
                             Cerrar votación
                         </button>
-                        <div v-if="!canClosePoll" class="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
-                            <p>Podrás cerrarla cuando haya al menos un voto completo.</p>
+                        <div
+                            v-if="!canClosePoll"
+                            class="mt-2 text-sm text-zinc-600 dark:text-zinc-400"
+                        >
+                            <p>
+                                Podrás cerrarla cuando haya al menos un voto
+                                completo.
+                            </p>
                             <button
                                 type="button"
                                 :disabled="refreshingVotes"
                                 class="min-h-11 font-semibold text-[#5200FF] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-[#5200FF] disabled:opacity-50 dark:text-violet-200"
                                 @click="refreshVotes"
                             >
-                                {{ refreshingVotes ? 'Actualizando…' : 'Actualizar votos' }}
+                                {{
+                                    refreshingVotes
+                                        ? 'Actualizando…'
+                                        : 'Actualizar votos'
+                                }}
                             </button>
                         </div>
                     </div>
@@ -1612,7 +1996,7 @@ const modeLabel = (
                         class="premium-panel rounded-2xl p-4 sm:p-5"
                     >
                         <p
-                            class="text-xs font-black uppercase tracking-wide text-[#5200FF]"
+                            class="text-xs font-black tracking-wide text-[#5200FF] uppercase"
                         >
                             VOTACIÓN FINALIZADA
                         </p>
@@ -1626,9 +2010,9 @@ const modeLabel = (
                         <p
                             class="mt-2 text-sm text-zinc-500 dark:text-zinc-400"
                         >
-                            Puedes consultar los resultados más abajo
-                            en esta página. Cada participante también
-                            puede verlos desde su enlace individual.
+                            Puedes consultar los resultados más abajo en esta
+                            página. Cada participante también puede verlos desde
+                            su enlace individual.
                         </p>
                     </div>
                 </div>
@@ -1641,9 +2025,7 @@ const modeLabel = (
                 tabindex="-1"
                 class="mt-5 rounded-2xl border border-red-200 bg-red-50 p-4 text-red-700 dark:border-red-900 dark:bg-red-950/20 dark:text-red-300"
             >
-                <p class="font-bold">
-                    No se ha podido realizar la acción
-                </p>
+                <p class="font-bold">No se ha podido realizar la acción</p>
 
                 <p class="mt-1 text-sm">
                     {{ pollError }}
@@ -1655,14 +2037,16 @@ const modeLabel = (
             <!-- ================================================== -->
 
             <section v-if="poll.status !== 'open'" class="mt-10">
-                <h2 ref="participantsHeading" tabindex="-1" class="premium-heading scroll-mt-20 text-xl font-bold">
+                <h2
+                    ref="participantsHeading"
+                    tabindex="-1"
+                    class="premium-heading scroll-mt-20 text-xl font-bold"
+                >
                     Jugadores
                 </h2>
 
                 <div
-                    v-if="
-                        poll.participants.length
-                    "
+                    v-if="poll.participants.length"
                     class="mt-4 flex flex-wrap gap-2"
                 >
                     <span
@@ -1676,30 +2060,50 @@ const modeLabel = (
                         "
                     >
                         <span
-                            :class="['inline-flex min-w-0 items-center gap-1.5', playerNameColor(participant.display_name, participant.color)]"
+                            :class="[
+                                'inline-flex min-w-0 items-center gap-1.5',
+                                playerNameColor(
+                                    participant.display_name,
+                                    participant.color,
+                                ),
+                            ]"
                         >
                             <MeepleIcon
-                                :class="['size-4 shrink-0', playerMeepleColor(participant.display_name, participant.color)]"
+                                :class="[
+                                    'size-4 shrink-0',
+                                    playerMeepleColor(
+                                        participant.display_name,
+                                        participant.color,
+                                    ),
+                                ]"
                             />
-                            <span class="min-w-0 wrap-anywhere">{{ participant.display_name }}</span>
+                            <span class="min-w-0 wrap-anywhere">{{
+                                participant.display_name
+                            }}</span>
                         </span>
 
                         <span
-                            v-if="
-                                participant.has_voted
-                            "
+                            v-if="participant.has_voted"
                             class="ml-2 font-bold"
                         >
                             ✓ Votado
                         </span>
-
                     </span>
                 </div>
 
-                <details v-if="canRemoveParticipants" ref="participantsManagement" class="premium-panel mt-3 rounded-xl px-3 text-sm">
-                    <summary class="min-h-11 cursor-pointer py-3 font-semibold">Gestionar jugadores del borrador</summary>
+                <details
+                    v-if="canRemoveParticipants"
+                    ref="participantsManagement"
+                    class="premium-panel mt-3 rounded-xl px-3 text-sm"
+                >
+                    <summary class="min-h-11 cursor-pointer py-3 font-semibold">
+                        Gestionar jugadores del borrador
+                    </summary>
                     <ul class="space-y-2 pb-3">
-                        <li v-for="participant in poll.participants" :key="participant.id">
+                        <li
+                            v-for="participant in poll.participants"
+                            :key="participant.id"
+                        >
                             <button
                                 type="button"
                                 :disabled="removingParticipant"
@@ -1711,15 +2115,31 @@ const modeLabel = (
                             </button>
                         </li>
                     </ul>
-                    <div v-if="participantToRemove" ref="removalConfirmation" tabindex="-1" class="space-y-2 border-t border-red-200 py-3 dark:border-red-900">
-                        <p class="wrap-anywhere font-semibold">¿Retirar a {{ participantToRemove.display_name }} de esta votación?</p>
+                    <div
+                        v-if="participantToRemove"
+                        ref="removalConfirmation"
+                        tabindex="-1"
+                        class="space-y-2 border-t border-red-200 py-3 dark:border-red-900"
+                    >
+                        <p class="font-semibold wrap-anywhere">
+                            ¿Retirar a {{ participantToRemove.display_name }} de
+                            esta votación?
+                        </p>
                         <div class="flex flex-wrap gap-2">
-                            <button type="button" class="premium-outline min-h-11 rounded-lg px-3 font-semibold"
-                                :disabled="removingParticipant" @click="cancelParticipantRemoval">
+                            <button
+                                type="button"
+                                class="premium-outline min-h-11 rounded-lg px-3 font-semibold"
+                                :disabled="removingParticipant"
+                                @click="cancelParticipantRemoval"
+                            >
                                 Cancelar
                             </button>
-                            <button type="button" class="min-h-11 rounded-lg bg-red-700 px-3 font-semibold text-white disabled:opacity-50"
-                                :disabled="removingParticipant" @click="removeDraftParticipant">
+                            <button
+                                type="button"
+                                class="min-h-11 rounded-lg bg-red-700 px-3 font-semibold text-white disabled:opacity-50"
+                                :disabled="removingParticipant"
+                                @click="removeDraftParticipant"
+                            >
                                 Confirmar retirada
                             </button>
                         </div>
@@ -1733,8 +2153,17 @@ const modeLabel = (
 
             <section class="mt-10">
                 <div class="flex flex-wrap items-center justify-between gap-3">
-                    <h2 id="candidatos" ref="candidatesHeading" tabindex="-1" class="premium-heading scroll-mt-20 text-xl font-bold">
-                        {{ candidateReview ? 'Juegos incompatibles' : 'Juegos candidatos' }}
+                    <h2
+                        id="candidatos"
+                        ref="candidatesHeading"
+                        tabindex="-1"
+                        class="premium-heading scroll-mt-20 text-xl font-bold"
+                    >
+                        {{
+                            candidateReview
+                                ? 'Juegos incompatibles'
+                                : 'Juegos candidatos'
+                        }}
                     </h2>
                     <div class="flex flex-wrap gap-2">
                         <button
@@ -1758,10 +2187,24 @@ const modeLabel = (
                     </div>
                 </div>
 
-                <p v-if="canAddCandidates && (poll.meetup_guest_addition_error || poll.opening_candidate_error) && poll.candidates.length === 1" class="premium-metadata mt-2 text-sm">
+                <p
+                    v-if="
+                        canAddCandidates &&
+                        (poll.meetup_guest_addition_error ||
+                            poll.opening_candidate_error) &&
+                        poll.candidates.length === 1
+                    "
+                    class="premium-metadata mt-2 text-sm"
+                >
                     Añade otro juego antes de quitar el último candidato.
                 </p>
-                <p v-if="candidateError" ref="candidateErrorAlert" tabindex="-1" class="mt-2 text-sm font-semibold text-red-600 dark:text-red-300" role="alert">
+                <p
+                    v-if="candidateError"
+                    ref="candidateErrorAlert"
+                    tabindex="-1"
+                    class="mt-2 text-sm font-semibold text-red-600 dark:text-red-300"
+                    role="alert"
+                >
                     {{ candidateError }}
                 </p>
 
@@ -1769,7 +2212,12 @@ const modeLabel = (
                     v-if="canAddCandidates && addCandidateOpen"
                     class="mt-4 rounded-2xl border border-violet-300 bg-violet-50/60 p-4 dark:border-violet-900 dark:bg-violet-950/20"
                 >
-                    <label ref="candidateSearchLabel" for="candidate-search" tabindex="-1" class="block scroll-mt-20 text-sm font-bold">
+                    <label
+                        ref="candidateSearchLabel"
+                        for="candidate-search"
+                        tabindex="-1"
+                        class="block scroll-mt-20 text-sm font-bold"
+                    >
                         {{ candidateSearchLabelText }}
                     </label>
                     <button
@@ -1788,12 +2236,24 @@ const modeLabel = (
                         placeholder="Escribe el nombre del juego…"
                         class="mt-2 w-full rounded-xl border border-zinc-300 bg-white px-3 py-3 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
                     />
-                    <label v-if="hasCandidateSuggestions" class="mt-1 inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm font-bold">
-                        <input v-model="suggestedCandidatesOnly" type="checkbox" class="size-4 accent-[#5200FF]" />
+                    <label
+                        v-if="hasCandidateSuggestions"
+                        class="mt-1 inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm font-bold"
+                    >
+                        <input
+                            v-model="suggestedCandidatesOnly"
+                            type="checkbox"
+                            class="size-4 accent-[#5200FF]"
+                        />
                         Solo juegos sugeridos
                     </label>
-                    <div class="mt-3 max-h-56 space-y-2 overflow-y-auto sm:max-h-80">
-                        <p v-if="!canSearchCandidates" class="text-sm text-zinc-500 dark:text-zinc-400">
+                    <div
+                        class="mt-3 max-h-56 space-y-2 overflow-y-auto sm:max-h-80"
+                    >
+                        <p
+                            v-if="!canSearchCandidates"
+                            class="text-sm text-zinc-500 dark:text-zinc-400"
+                        >
                             Escribe al menos 2 letras para buscar un juego.
                         </p>
                         <div
@@ -1802,9 +2262,21 @@ const modeLabel = (
                             class="flex items-center justify-between gap-3 rounded-xl bg-white p-2 dark:bg-zinc-900"
                         >
                             <div class="min-w-0 text-sm font-semibold">
-                                <span class="wrap-anywhere">{{ game.name }}</span>
-                                <p v-if="poll.game_suggestions[game.id]?.length" class="mt-1 wrap-anywhere text-xs text-violet-800 dark:text-violet-200">
-                                    Propuesto por {{ poll.game_suggestions[game.id].join(', ') }}
+                                <span class="wrap-anywhere">{{
+                                    game.name
+                                }}</span>
+                                <p
+                                    v-if="
+                                        poll.game_suggestions[game.id]?.length
+                                    "
+                                    class="mt-1 text-xs wrap-anywhere text-violet-800 dark:text-violet-200"
+                                >
+                                    Propuesto por
+                                    {{
+                                        poll.game_suggestions[game.id].join(
+                                            ', ',
+                                        )
+                                    }}
                                 </p>
                             </div>
                             <button
@@ -1814,38 +2286,65 @@ const modeLabel = (
                                 :aria-label="`Añadir ${game.name}`"
                                 @click="addCandidate(game.id)"
                             >
-                                {{ addingCandidateId === game.id ? 'Añadiendo…' : 'Añadir' }}
+                                {{
+                                    addingCandidateId === game.id
+                                        ? 'Añadiendo…'
+                                        : 'Añadir'
+                                }}
                             </button>
                         </div>
-                        <p v-if="canSearchCandidates && !matchingCandidateGames.length" class="text-sm text-zinc-500 dark:text-zinc-400">
-                            <template v-if="candidateSearchContext && !normalizedCandidateQuery">
-                                No hay más juegos compatibles en las colecciones de esta votación.
+                        <p
+                            v-if="
+                                canSearchCandidates &&
+                                !matchingCandidateGames.length
+                            "
+                            class="text-sm text-zinc-500 dark:text-zinc-400"
+                        >
+                            <template
+                                v-if="
+                                    candidateSearchContext &&
+                                    !normalizedCandidateQuery
+                                "
+                            >
+                                No hay más juegos compatibles en las colecciones
+                                de esta votación.
                             </template>
-                            <template v-else>No hay juegos disponibles con esa búsqueda.</template>
+                            <template v-else
+                                >No hay juegos disponibles con esa
+                                búsqueda.</template
+                            >
                         </p>
                     </div>
                     <p class="mt-3 text-xs text-zinc-600 dark:text-zinc-400">
                         ¿Todavía no tienes el juego en tu colección?
-                        <a href="/games/create" target="_blank" rel="noopener noreferrer" class="font-bold text-[#5200FF] underline dark:text-[#CCFF00]">
+                        <a
+                            href="/games/create"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="font-bold text-[#5200FF] underline dark:text-[#CCFF00]"
+                        >
                             Añadir juego a la colección
                         </a>
-                        Después recarga esta votación para incluirlo, si pertenece a sus colecciones.
+                        Después recarga esta votación para incluirlo, si
+                        pertenece a sus colecciones.
                     </p>
                 </div>
-                <p v-else-if="poll.status === 'open' && !canAddCandidates" class="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
-                    Ya hay votos recibidos. Para respetar las elecciones, no se pueden añadir más candidatos.
+                <p
+                    v-else-if="poll.status === 'open' && !canAddCandidates"
+                    class="mt-2 text-sm text-zinc-500 dark:text-zinc-400"
+                >
+                    Ya hay votos recibidos. Para respetar las elecciones, no se
+                    pueden añadir más candidatos.
                 </p>
 
                 <div
-                    v-if="
-                        poll.candidates.length
-                    "
+                    v-if="poll.candidates.length"
                     class="mt-5 grid gap-5 @min-[32rem]/poll:grid-cols-2 @min-[50rem]/poll:grid-cols-3"
                 >
                     <article
                         v-for="candidate in visibleCandidates"
                         :key="candidate.id"
-                        class="poll-premium-card group relative cursor-pointer overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm transition-all duration-200 motion-safe:hover:-translate-y-0.5 hover:border-violet-400 hover:shadow-lg hover:shadow-violet-500/10 focus-within:ring-2 focus-within:ring-violet-500/30 dark:border-zinc-800 dark:bg-zinc-950 dark:hover:border-violet-500"
+                        class="poll-premium-card group relative cursor-pointer overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm transition-all duration-200 focus-within:ring-2 focus-within:ring-violet-500/30 hover:border-violet-400 hover:shadow-lg hover:shadow-violet-500/10 motion-safe:hover:-translate-y-0.5 dark:border-zinc-800 dark:bg-zinc-950 dark:hover:border-violet-500"
                     >
                         <a
                             :href="`/games/${candidate.game.id}/edit?poll_return=${encodeURIComponent(page.url)}`"
@@ -1858,21 +2357,14 @@ const modeLabel = (
 
                         <div
                             v-if="
-                                candidate.game
-                                    .image_url &&
+                                candidate.game.image_url &&
                                 !failedGameImageIds.includes(candidate.game.id)
                             "
                             class="premium-cover relative flex aspect-[4/3] items-center justify-center p-3"
                         >
                             <img
-                                :src="
-                                    candidate.game
-                                        .image_url
-                                "
-                                :alt="
-                                    candidate.game
-                                        .name
-                                "
+                                :src="candidate.game.image_url"
+                                :alt="candidate.game.name"
                                 class="h-full w-full object-contain transition-transform duration-300 motion-safe:group-hover:scale-[1.03]"
                                 loading="lazy"
                                 @error="markGameImageFailed(candidate.game.id)"
@@ -1883,7 +2375,11 @@ const modeLabel = (
                             v-else
                             class="premium-cover premium-metadata flex aspect-[4/3] flex-col items-center justify-center gap-2"
                         >
-                            <span class="text-3xl" aria-hidden="true"><PlayingCardsFanIcon class="mr-1 inline-block size-8 shrink-0 align-[-0.14em] text-violet-600 dark:text-violet-300" aria-hidden="true" /></span>
+                            <span class="text-3xl" aria-hidden="true"
+                                ><PlayingCardsFanIcon
+                                    class="mr-1 inline-block size-8 shrink-0 align-[-0.14em] text-violet-600 dark:text-violet-300"
+                                    aria-hidden="true"
+                            /></span>
                             <span class="text-sm font-medium">Sin portada</span>
                         </div>
 
@@ -1891,18 +2387,37 @@ const modeLabel = (
                             <h3 class="premium-heading text-xl font-bold">
                                 {{ candidate.game.name }}
                             </h3>
-                            <p v-if="poll.game_suggestions[candidate.game.id]?.length" class="mt-1 wrap-anywhere text-xs font-semibold text-violet-800 dark:text-violet-200">
-                                Propuesto por {{ poll.game_suggestions[candidate.game.id].join(', ') }}
+                            <p
+                                v-if="
+                                    poll.game_suggestions[candidate.game.id]
+                                        ?.length
+                                "
+                                class="mt-1 text-xs font-semibold wrap-anywhere text-violet-800 dark:text-violet-200"
+                            >
+                                Propuesto por
+                                {{
+                                    poll.game_suggestions[
+                                        candidate.game.id
+                                    ].join(', ')
+                                }}
                             </p>
 
                             <p
-                                v-if="poll.opening_incompatible_candidate_ids.includes(candidate.id)"
+                                v-if="
+                                    poll.opening_incompatible_candidate_ids.includes(
+                                        candidate.id,
+                                    )
+                                "
                                 class="mt-2 text-sm font-semibold text-amber-800 dark:text-amber-200"
                             >
                                 Aforo incompatible con el grupo actual
                             </p>
                             <p
-                                v-else-if="poll.addition_incompatible_candidate_ids.includes(candidate.id)"
+                                v-else-if="
+                                    poll.addition_incompatible_candidate_ids.includes(
+                                        candidate.id,
+                                    )
+                                "
                                 class="mt-2 text-sm font-semibold text-amber-800 dark:text-amber-200"
                             >
                                 Aforo incompatible si añades un jugador
@@ -1910,11 +2425,10 @@ const modeLabel = (
 
                             <!-- IDEALES -->
 
-                            <div
-                                class="mt-3 flex flex-wrap gap-2"
-                            >
+                            <div class="mt-3 flex flex-wrap gap-2">
                                 <span
-                                    v-for="number in candidate.game.ideal_player_counts"
+                                    v-for="number in candidate.game
+                                        .ideal_player_counts"
                                     :key="number"
                                     class="rounded-full bg-[#CCFF00] px-3 py-1 text-xs font-bold text-black"
                                 >
@@ -1929,75 +2443,63 @@ const modeLabel = (
                                 class="mt-4 space-y-2 text-sm text-zinc-500 dark:text-zinc-400"
                             >
                                 <p>
-                                    <UsersRound class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-[#6D28D9] dark:text-[#C4B5FD]" :stroke-width="2.2" role="img" aria-label="Jugadores" />
-                                    {{
-                                        candidate.game
-                                            .min_players
-                                    }}–{{
-                                        candidate.game
-                                            .max_players
+                                    <UsersRound
+                                        class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-[#6D28D9] dark:text-[#C4B5FD]"
+                                        :stroke-width="2.2"
+                                        role="img"
+                                        aria-label="Jugadores"
+                                    />
+                                    {{ candidate.game.min_players }}–{{
+                                        candidate.game.max_players
                                     }}
                                     jugadores
                                 </p>
 
-                                <p
-                                    v-if="
-                                        candidate.game
-                                            .min_playtime !==
-                                        null
-                                    "
-                                >
-                                    <HourglassCog class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-[#1D4ED8] dark:text-[#CCFF00]" :stroke-width="2.2" role="img" aria-label="Duración" />
-                                    {{
-                                        candidate.game
-                                            .min_playtime
-                                    }}
+                                <p v-if="candidate.game.min_playtime !== null">
+                                    <HourglassCog
+                                        class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-[#1D4ED8] dark:text-[#CCFF00]"
+                                        :stroke-width="2.2"
+                                        role="img"
+                                        aria-label="Duración"
+                                    />
+                                    {{ candidate.game.min_playtime }}
 
                                     <template
                                         v-if="
-                                            candidate.game
-                                                .max_playtime !==
+                                            candidate.game.max_playtime !==
                                                 null &&
-                                            candidate.game
-                                                .max_playtime !==
-                                                candidate.game
-                                                    .min_playtime
+                                            candidate.game.max_playtime !==
+                                                candidate.game.min_playtime
                                         "
                                     >
-                                        –{{
-                                            candidate
-                                                .game
-                                                .max_playtime
-                                        }}
+                                        –{{ candidate.game.max_playtime }}
                                     </template>
 
                                     min
                                 </p>
 
-                                <p
-                                    v-if="
-                                        candidate.game
-                                            .complexity !==
-                                        null
-                                    "
-                                >
-                                    <BrainCog class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-[#BE185D] dark:text-[#F9A8D4]" :stroke-width="2.2" role="img" aria-label="Complejidad" />
-                                    {{
-                                        candidate.game
-                                            .complexity
-                                    }}
+                                <p v-if="candidate.game.complexity !== null">
+                                    <BrainCog
+                                        class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-[#BE185D] dark:text-[#F9A8D4]"
+                                        :stroke-width="2.2"
+                                        role="img"
+                                        aria-label="Complejidad"
+                                    />
+                                    {{ candidate.game.complexity }}
                                     / 5
                                 </p>
 
                                 <p>
-                                    <Swords v-if="candidate.game.game_mode === 'competitive'" class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-orange-500 dark:text-orange-300" :stroke-width="2.2" aria-hidden="true" />
-                                    {{
-                                        modeLabel(
-                                            candidate
-                                                .game
-                                                .game_mode
-                                        )
-                                    }}
+                                    <Swords
+                                        v-if="
+                                            candidate.game.game_mode ===
+                                            'competitive'
+                                        "
+                                        class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-orange-500 dark:text-orange-300"
+                                        :stroke-width="2.2"
+                                        aria-hidden="true"
+                                    />
+                                    {{ modeLabel(candidate.game.game_mode) }}
                                 </p>
                             </div>
 
@@ -2006,58 +2508,62 @@ const modeLabel = (
                             <!-- ================================== -->
 
                             <div
-                                v-if="
-                                    candidate.expansion
-                                "
+                                v-if="candidate.expansion"
                                 class="mt-5 rounded-xl border border-violet-200 bg-violet-50 p-4 dark:border-violet-900 dark:bg-violet-950/30"
                             >
                                 <p
                                     class="text-sm font-bold text-[#5200FF] dark:text-violet-300"
                                 >
-                                    <BuildingComplexPlus class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-[#6D28D9] dark:text-[#CCFF00]" :stroke-width="2" aria-hidden="true" /> Expansión prevista
+                                    <BuildingComplexPlus
+                                        class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-[#6D28D9] dark:text-[#CCFF00]"
+                                        :stroke-width="2"
+                                        aria-hidden="true"
+                                    />
+                                    Expansión prevista
                                 </p>
 
                                 <p
                                     class="mt-1 font-semibold text-zinc-800 dark:text-zinc-100"
                                 >
-                                    {{
-                                        candidate
-                                            .expansion
-                                            .name
-                                    }}
+                                    {{ candidate.expansion.name }}
                                 </p>
                             </div>
 
                             <!-- NOTA -->
 
                             <div
-                                v-if="
-                                    candidate.note
-                                "
+                                v-if="candidate.note"
                                 class="mt-4 rounded-xl bg-zinc-100 p-4 text-sm dark:bg-zinc-900"
                             >
                                 <p class="flex items-center gap-2 font-bold">
-                                    <NotebookPen class="size-5 shrink-0 text-[#CCFF00]" aria-hidden="true" />
+                                    <NotebookPen
+                                        class="size-5 shrink-0 text-[#CCFF00]"
+                                        aria-hidden="true"
+                                    />
                                     <span>Para esta partida</span>
                                 </p>
 
                                 <p
                                     class="mt-1 text-zinc-600 dark:text-zinc-300"
                                 >
-                                    {{
-                                        candidate.note
-                                    }}
+                                    {{ candidate.note }}
                                 </p>
                             </div>
 
-                            <details v-if="canRemoveCandidates" class="relative z-20 mt-4 cursor-default rounded-lg border border-red-200 px-3 text-sm text-red-700 dark:border-red-900 dark:text-red-300">
+                            <details
+                                v-if="canRemoveCandidates"
+                                class="relative z-20 mt-4 cursor-default rounded-lg border border-red-200 px-3 text-sm text-red-700 dark:border-red-900 dark:text-red-300"
+                            >
                                 <summary
                                     :aria-label="`Quitar ${candidate.game.name} del borrador`"
                                     class="min-h-11 cursor-pointer py-3 font-semibold"
                                 >
                                     Quitar del borrador
                                 </summary>
-                                <p class="pb-2">Se retirará de los candidatos de esta votación.</p>
+                                <p class="pb-2">
+                                    Se retirará de los candidatos de esta
+                                    votación.
+                                </p>
                                 <button
                                     type="button"
                                     :disabled="removingCandidate"
@@ -2076,18 +2582,9 @@ const modeLabel = (
             <!-- RESULTADOS                                         -->
             <!-- ================================================== -->
 
-            <section
-                v-if="
-                    poll.status === 'closed'
-                "
-                class="mt-12"
-            >
+            <section v-if="poll.status === 'closed'" class="mt-12">
                 <div class="mb-6">
-                    <p
-                        class="font-semibold text-[#5200FF]"
-                    >
-                        RESULTADOS
-                    </p>
+                    <p class="font-semibold text-[#5200FF]">RESULTADOS</p>
 
                     <h2
                         class="mt-1 text-2xl font-bold text-zinc-900 dark:text-zinc-100"
@@ -2097,19 +2594,23 @@ const modeLabel = (
                         Clasificación final
                     </h2>
 
-                    <p
-                        class="mt-2 text-sm text-zinc-500 dark:text-zinc-400"
-                    >
+                    <p class="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
                         <template v-if="poll.required_vote_count === 3">
-                            Primera opción: 3 puntos. Segunda: 2. Tercera: 1.
-                            En caso de empate se comparan las primeras y después las segundas opciones.
+                            Primera opción: 3 puntos. Segunda: 2. Tercera: 1. En
+                            caso de empate se comparan las primeras y después
+                            las segundas opciones.
                         </template>
-                        <template v-else-if="poll.single_choice || poll.ranking_slots === 1">
+                        <template
+                            v-else-if="
+                                poll.single_choice || poll.ranking_slots === 1
+                            "
+                        >
                             Un voto por persona.
                         </template>
                         <template v-else>
                             Primera opción: 2 puntos. Segunda opción: 1 punto.
-                            En caso de empate se priorizan las primeras opciones.
+                            En caso de empate se priorizan las primeras
+                            opciones.
                         </template>
                     </p>
                 </div>
@@ -2127,7 +2628,13 @@ const modeLabel = (
                                 :stroke-width="2.2"
                                 aria-hidden="true"
                             />
-                            <span>{{ loadingResultCover ? 'Preparando imagen…' : sharingResults ? 'Compartiendo…' : 'Compartir resultado' }}</span>
+                            <span>{{
+                                loadingResultCover
+                                    ? 'Preparando imagen…'
+                                    : sharingResults
+                                      ? 'Compartiendo…'
+                                      : 'Compartir resultado'
+                            }}</span>
                         </button>
                         <button
                             v-if="resultLink"
@@ -2141,9 +2648,13 @@ const modeLabel = (
                         </button>
                     </div>
                     <p class="mt-2 text-xs text-zinc-500 dark:text-zinc-400">
-                        El mensaje incluye la clasificación y un enlace a los tutoriales.
+                        El mensaje incluye la clasificación y un enlace a los
+                        tutoriales.
                     </p>
-                    <p role="status" class="text-sm text-zinc-600 dark:text-zinc-300">
+                    <p
+                        role="status"
+                        class="text-sm text-zinc-600 dark:text-zinc-300"
+                    >
                         {{ resultShareMessage }}
                     </p>
                     <textarea
@@ -2166,7 +2677,9 @@ const modeLabel = (
                         v-if="poll.has_clear_winner"
                         class="rounded-2xl border border-lime-200 bg-[#F7FAED] p-5 text-zinc-900 shadow-sm dark:border-lime-900 dark:bg-lime-950/30 dark:text-zinc-100"
                     >
-                        <p class="inline-flex items-center gap-2 rounded-full border border-lime-300 bg-lime-100 px-3 py-1.5 text-xs font-black uppercase text-lime-950 dark:border-lime-700 dark:bg-lime-900/60 dark:text-lime-100">
+                        <p
+                            class="inline-flex items-center gap-2 rounded-full border border-lime-300 bg-lime-100 px-3 py-1.5 text-xs font-black text-lime-950 uppercase dark:border-lime-700 dark:bg-lime-900/60 dark:text-lime-100"
+                        >
                             <Trophy
                                 class="size-4 shrink-0"
                                 :stroke-width="2.2"
@@ -2175,16 +2688,18 @@ const modeLabel = (
                             Ganador
                         </p>
 
-                        <p class="mt-3 break-words text-xl font-black">
+                        <p class="mt-3 text-xl font-black break-words">
                             {{ results[0].game.name }}
                         </p>
                         <p
                             v-if="secondPreferenceTieBreak"
                             class="mt-2 text-sm font-semibold text-lime-900 dark:text-lime-200"
                         >
-                            Desempate resuelto por más segundas opciones
-                            ({{ secondPreferenceTieBreak.winnerSecondVotes }}
-                            frente a {{ secondPreferenceTieBreak.nextBestSecondVotes }}).
+                            Desempate resuelto por más segundas opciones ({{
+                                secondPreferenceTieBreak.winnerSecondVotes
+                            }}
+                            frente a
+                            {{ secondPreferenceTieBreak.nextBestSecondVotes }}).
                         </p>
                     </div>
 
@@ -2195,18 +2710,24 @@ const modeLabel = (
                         <p class="font-black">
                             🏆 Ganador definitivo tras desempate
                         </p>
-                        <p class="mt-2 break-words text-xl font-black">
+                        <p class="mt-2 text-xl font-black break-words">
                             {{ finalTieBreakWinner.game_name }}
                         </p>
                         <p class="mt-2 text-sm">
-                            <template v-if="finalTieBreakWinner.method === 'draw'">
-                                Ganador elegido por sorteo tras persistir el empate
-                                ({{ finalTieBreakWinner.votes }} votos).
+                            <template
+                                v-if="finalTieBreakWinner.method === 'draw'"
+                            >
+                                Ganador elegido por sorteo tras persistir el
+                                empate ({{ finalTieBreakWinner.votes }} votos).
                             </template>
                             <template v-else>
                                 Ganó la ronda adicional con
                                 {{ finalTieBreakWinner.votes }}
-                                {{ finalTieBreakWinner.votes === 1 ? 'voto' : 'votos' }}.
+                                {{
+                                    finalTieBreakWinner.votes === 1
+                                        ? 'voto'
+                                        : 'votos'
+                                }}.
                             </template>
                             La clasificación original se conserva.
                         </p>
@@ -2223,26 +2744,29 @@ const modeLabel = (
                         v-else
                         class="rounded-2xl bg-orange-100 p-5 text-orange-900 dark:bg-orange-950/30 dark:text-orange-200"
                     >
-                        <p class="font-black">
-                            🤝 Empate en primera posición
-                        </p>
+                        <p class="font-black">🤝 Empate en primera posición</p>
 
-                        <p class="mt-2 break-words text-sm font-bold">
+                        <p class="mt-2 text-sm font-bold break-words">
                             {{
                                 results
-                                    .filter(result => result.is_top_tie)
-                                    .map(result => result.game.name)
+                                    .filter((result) => result.is_top_tie)
+                                    .map((result) => result.game.name)
                                     .join(' · ')
                             }}
                         </p>
 
                         <p class="mt-1 text-sm">
-                            {{ poll.single_choice || poll.ranking_slots === 1
-                                ? 'Hay varios juegos con el mismo número de votos.'
-                                : 'Hay varios juegos con los mismos puntos y el mismo número de primeras y segundas opciones.' }}
+                            {{
+                                poll.single_choice || poll.ranking_slots === 1
+                                    ? 'Hay varios juegos con el mismo número de votos.'
+                                    : 'Hay varios juegos con los mismos puntos y el mismo número de primeras y segundas opciones.'
+                            }}
                         </p>
 
-                        <p v-if="poll.tie_break_outcome" class="mt-3 text-sm font-semibold">
+                        <p
+                            v-if="poll.tie_break_outcome"
+                            class="mt-3 text-sm font-semibold"
+                        >
                             {{ pendingTieBreakMessage(poll.tie_break_outcome) }}
                         </p>
 
@@ -2253,11 +2777,15 @@ const modeLabel = (
                                 :disabled="creatingTieBreak"
                                 @click="createTieBreak"
                             >
-                                {{ creatingTieBreak ? 'Preparando desempate…' : 'Crear votación de desempate' }}
+                                {{
+                                    creatingTieBreak
+                                        ? 'Preparando desempate…'
+                                        : 'Crear votación de desempate'
+                                }}
                             </button>
                             <p class="mt-2 text-xs">
-                                Solo participarán los juegos empatados.
-                                Los votos originales se conservarán.
+                                Solo participarán los juegos empatados. Los
+                                votos originales se conservarán.
                             </p>
                         </div>
 
@@ -2266,7 +2794,9 @@ const modeLabel = (
                             :href="pollNavigationUrl(poll.tie_break_poll.id)"
                             class="mt-4 inline-flex min-h-11 items-center rounded-xl bg-[#5200FF] px-4 py-3 text-sm font-bold text-white hover:bg-[#4100CC]"
                         >
-                            Ver desempate ({{ statusLabel(poll.tie_break_poll.status) }})
+                            Ver desempate ({{
+                                statusLabel(poll.tie_break_poll.status)
+                            }})
                         </Link>
 
                         <div v-if="poll.can_draw_tie_break" class="mt-4">
@@ -2278,46 +2808,36 @@ const modeLabel = (
                                 Sortear ganador definitivo
                             </button>
                             <p class="mt-2 text-xs">
-                                El sorteo será entre los juegos empatados en primer lugar.
+                                El sorteo será entre los juegos empatados en
+                                primer lugar.
                             </p>
                         </div>
                     </div>
                 </div>
 
-                <div
-                    v-if="results.length"
-                    class="space-y-4"
-                >
+                <div v-if="results.length" class="space-y-4">
                     <article
                         v-for="result in results"
-                        :key="
-                            result.candidate_id
-                        "
-                        class="poll-premium-card group flex flex-col gap-4 rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm transition-all duration-200 motion-safe:hover:-translate-y-0.5 hover:border-violet-400 hover:shadow-lg hover:shadow-violet-500/10 focus-within:ring-2 focus-within:ring-violet-500/30 sm:flex-row sm:items-center max-sm:grid max-sm:grid-cols-[2.5rem_4rem_minmax(0,1fr)] max-sm:items-center max-sm:gap-3 max-sm:p-3 dark:border-zinc-800 dark:bg-zinc-950 dark:hover:border-violet-500"
+                        :key="result.candidate_id"
+                        class="poll-premium-card group flex flex-col gap-4 rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm transition-all duration-200 focus-within:ring-2 focus-within:ring-violet-500/30 hover:border-violet-400 hover:shadow-lg hover:shadow-violet-500/10 motion-safe:hover:-translate-y-0.5 max-sm:grid max-sm:grid-cols-[2.5rem_4rem_minmax(0,1fr)] max-sm:items-center max-sm:gap-3 max-sm:p-3 sm:flex-row sm:items-center dark:border-zinc-800 dark:bg-zinc-950 dark:hover:border-violet-500"
                     >
                         <!-- POSICIÓN -->
 
                         <div
                             class="flex h-14 w-14 shrink-0 items-center justify-center rounded-full text-xl font-black max-sm:h-10 max-sm:w-10 max-sm:text-base"
                             :class="{
-                                'bg-[#CCFF00] text-black':
-                                    result.is_winner,
+                                'bg-[#CCFF00] text-black': result.is_winner,
 
                                 'bg-orange-100 text-orange-800':
                                     result.is_top_tie,
 
                                 'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200':
-                                    !result.is_winner &&
-                                    !result.is_top_tie,
+                                    !result.is_winner && !result.is_top_tie,
                             }"
                         >
-                            <span v-if="result.is_winner">
-                                🥇
-                            </span>
+                            <span v-if="result.is_winner"> 🥇 </span>
 
-                            <span v-else-if="result.is_top_tie">
-                                🤝
-                            </span>
+                            <span v-else-if="result.is_top_tie"> 🤝 </span>
 
                             <span v-else>
                                 {{ result.rank }}
@@ -2334,12 +2854,8 @@ const modeLabel = (
                                     result.game.image_url &&
                                     !failedGameImageIds.includes(result.game.id)
                                 "
-                                :src="
-                                    result.game.image_url
-                                "
-                                :alt="
-                                    result.game.name
-                                "
+                                :src="result.game.image_url"
+                                :alt="result.game.name"
                                 class="h-full w-full object-contain p-1 transition-transform duration-300 motion-safe:group-hover:scale-[1.04]"
                                 loading="lazy"
                                 @error="markGameImageFailed(result.game.id)"
@@ -2349,7 +2865,11 @@ const modeLabel = (
                                 v-else
                                 class="flex h-full flex-col items-center justify-center gap-1 text-xs text-zinc-500 dark:text-zinc-400"
                             >
-                                <span aria-hidden="true"><PlayingCardsFanIcon class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-violet-600 dark:text-violet-300" aria-hidden="true" /></span>
+                                <span aria-hidden="true"
+                                    ><PlayingCardsFanIcon
+                                        class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-violet-600 dark:text-violet-300"
+                                        aria-hidden="true"
+                                /></span>
                                 <span>Sin portada</span>
                             </div>
                         </div>
@@ -2357,7 +2877,9 @@ const modeLabel = (
                         <!-- INFO -->
 
                         <div class="flex-1 max-sm:min-w-0">
-                            <h3 class="text-lg font-bold max-sm:text-base max-sm:leading-snug">
+                            <h3
+                                class="text-lg font-bold max-sm:text-base max-sm:leading-snug"
+                            >
                                 <Link
                                     :href="`/games/${result.game.id}?poll_return=${encodeURIComponent(page.url)}`"
                                     class="rounded text-zinc-900 transition-colors hover:text-[#5200FF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] dark:text-zinc-100 dark:hover:text-violet-300"
@@ -2367,15 +2889,15 @@ const modeLabel = (
                             </h3>
 
                             <p
-                                v-if="
-                                    resultExpansion(result.candidate_id)
-                                "
+                                v-if="resultExpansion(result.candidate_id)"
                                 class="mt-1 text-sm font-semibold text-[#5200FF] dark:text-violet-300"
                             >
-                                <BuildingComplexPlus class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-[#6D28D9] dark:text-[#CCFF00]" :stroke-width="2" aria-hidden="true" />
-                                {{
-                                    resultExpansion(result.candidate_id)?.name
-                                }}
+                                <BuildingComplexPlus
+                                    class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-[#6D28D9] dark:text-[#CCFF00]"
+                                    :stroke-width="2"
+                                    aria-hidden="true"
+                                />
+                                {{ resultExpansion(result.candidate_id)?.name }}
                             </p>
 
                             <p
@@ -2383,15 +2905,9 @@ const modeLabel = (
                                 class="mt-2 text-sm text-zinc-500 max-sm:mt-1 max-sm:text-xs dark:text-zinc-400"
                             >
                                 🥇
-                                {{
-                                    result.first_votes
-                                }}
-                                primeras
-                                ·
-                                🥈
-                                {{
-                                    result.second_votes
-                                }}
+                                {{ result.first_votes }}
+                                primeras · 🥈
+                                {{ result.second_votes }}
                                 segundas
                                 <template v-if="poll.required_vote_count === 3">
                                     · 🥉 {{ result.third_votes }} terceras
@@ -2399,35 +2915,54 @@ const modeLabel = (
                             </p>
 
                             <!-- En móvil, los puntos acompañan al título en vez de ocupar otra fila. -->
-                            <p class="mt-1 flex items-baseline gap-1.5 sm:hidden">
-                                <span class="text-xl font-black text-[#5200FF] dark:text-[#CCFF00]">{{ result.points }}</span>
-                                <span class="text-xs font-semibold text-zinc-500 dark:text-zinc-400">{{ poll.single_choice || poll.ranking_slots === 1 ? (result.points === 1 ? 'voto' : 'votos') : 'puntos' }}</span>
+                            <p
+                                class="mt-1 flex items-baseline gap-1.5 sm:hidden"
+                            >
+                                <span
+                                    class="text-xl font-black text-[#5200FF] dark:text-[#CCFF00]"
+                                    >{{ result.points }}</span
+                                >
+                                <span
+                                    class="text-xs font-semibold text-zinc-500 dark:text-zinc-400"
+                                    >{{
+                                        poll.single_choice ||
+                                        poll.ranking_slots === 1
+                                            ? result.points === 1
+                                                ? 'voto'
+                                                : 'votos'
+                                            : 'puntos'
+                                    }}</span
+                                >
                             </p>
                         </div>
 
                         <!-- PUNTOS -->
 
-                        <div
-                            class="sm:text-right max-sm:hidden"
-                        >
+                        <div class="max-sm:hidden sm:text-right">
                             <p
                                 class="text-3xl font-black text-[#5200FF] dark:text-[#CCFF00]"
                             >
-                                {{
-                                    result.points
-                                }}
+                                {{ result.points }}
                             </p>
 
-                            <p
-                                class="text-xs font-semibold text-zinc-500"
-                            >
-                                {{ poll.single_choice || poll.ranking_slots === 1 ? (result.points === 1 ? 'voto' : 'votos') : 'puntos' }}
+                            <p class="text-xs font-semibold text-zinc-500">
+                                {{
+                                    poll.single_choice ||
+                                    poll.ranking_slots === 1
+                                        ? result.points === 1
+                                            ? 'voto'
+                                            : 'votos'
+                                        : 'puntos'
+                                }}
                             </p>
                         </div>
                     </article>
                 </div>
 
-                <p v-else class="mt-5 rounded-2xl border border-dashed border-zinc-300 p-6 text-center text-zinc-500 dark:border-zinc-700 dark:text-zinc-400">
+                <p
+                    v-else
+                    class="mt-5 rounded-2xl border border-dashed border-zinc-300 p-6 text-center text-zinc-500 dark:border-zinc-700 dark:text-zinc-400"
+                >
                     No hay votos registrados.
                 </p>
 
@@ -2437,8 +2972,13 @@ const modeLabel = (
                     v-if="poll.plays.length"
                     class="premium-panel mt-6 rounded-2xl p-4 sm:p-5"
                 >
-                    <p class="text-sm font-bold uppercase tracking-wide text-[#5200FF]">
-                        <PlayingCardsFanIcon class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-violet-600 dark:text-violet-300" aria-hidden="true" />
+                    <p
+                        class="text-sm font-bold tracking-wide text-[#5200FF] uppercase"
+                    >
+                        <PlayingCardsFanIcon
+                            class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-violet-600 dark:text-violet-300"
+                            aria-hidden="true"
+                        />
                         {{
                             poll.plays.length === 1
                                 ? 'Partida registrada'
@@ -2463,49 +3003,88 @@ const modeLabel = (
                                 v-if="play.expansion"
                                 class="mt-1 text-sm text-zinc-500 dark:text-zinc-400"
                             >
-                                <BuildingComplexPlus class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-[#6D28D9] dark:text-[#CCFF00]" :stroke-width="2" aria-hidden="true" /> {{ play.expansion.name }}
+                                <BuildingComplexPlus
+                                    class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-[#6D28D9] dark:text-[#CCFF00]"
+                                    :stroke-width="2"
+                                    aria-hidden="true"
+                                />
+                                {{ play.expansion.name }}
                             </p>
 
-                            <p class="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-                                <CalendarHeart class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-lime-700 dark:text-[#CCFF00]" :stroke-width="2.2" aria-hidden="true" /> {{ formatPlayedDate(play.played_at) }}
+                            <p
+                                class="mt-1 text-sm text-zinc-500 dark:text-zinc-400"
+                            >
+                                <CalendarHeart
+                                    class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-lime-700 dark:text-[#CCFF00]"
+                                    :stroke-width="2.2"
+                                    aria-hidden="true"
+                                />
+                                {{ formatPlayedDate(play.played_at) }}
                             </p>
 
                             <p
                                 v-if="play.players.length"
                                 class="mt-1 text-sm text-zinc-500 dark:text-zinc-400"
                             >
-                                <UsersRound class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-[#6D28D9] dark:text-[#C4B5FD]" :stroke-width="2.2" role="img" aria-label="Jugadores" />
+                                <UsersRound
+                                    class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-[#6D28D9] dark:text-[#C4B5FD]"
+                                    :stroke-width="2.2"
+                                    role="img"
+                                    aria-label="Jugadores"
+                                />
                                 {{
                                     play.players
-                                        .map(player => player.name)
+                                        .map((player) => player.name)
                                         .join(', ')
                                 }}
                             </p>
 
                             <div v-if="play.team_result" class="mt-2">
-                                <PlayTeamResultBadge :result="play.team_result" />
+                                <PlayTeamResultBadge
+                                    :result="play.team_result"
+                                />
                             </div>
                             <p
-                                v-else-if="play.players.some(player => player.is_winner)"
+                                v-else-if="
+                                    play.players.some(
+                                        (player) => player.is_winner,
+                                    )
+                                "
                                 class="mt-2 inline-flex flex-wrap items-center gap-1.5 text-sm font-semibold text-amber-700 dark:text-amber-300"
                             >
-                                <Trophy class="h-4 w-4 shrink-0" aria-hidden="true" />
-                                {{ play.players.filter(player => player.is_winner).length > 1 ? 'Ganaron:' : 'Ganó:' }}
+                                <Trophy
+                                    class="h-4 w-4 shrink-0"
+                                    aria-hidden="true"
+                                />
+                                {{
+                                    play.players.filter(
+                                        (player) => player.is_winner,
+                                    ).length > 1
+                                        ? 'Ganaron:'
+                                        : 'Ganó:'
+                                }}
                                 {{
                                     play.players
-                                        .filter(player => player.is_winner)
-                                        .map(player => player.name)
+                                        .filter((player) => player.is_winner)
+                                        .map((player) => player.name)
                                         .join(', ')
                                 }}
                             </p>
 
                             <Link
-                                :href="fromMeetup
-                                    ? `/plays/${play.id}/edit?from=meetup`
-                                    : `/plays/${play.id}/edit?from=poll&back=${encodeURIComponent(fromHistory ? '/plays' : backToPolls)}`"
+                                :href="
+                                    fromMeetup
+                                        ? `/plays/${play.id}/edit?from=meetup`
+                                        : `/plays/${play.id}/edit?from=poll&back=${encodeURIComponent(fromHistory ? '/plays' : backToPolls)}`
+                                "
                                 class="mt-3 inline-block text-sm font-semibold text-[#5200FF] hover:underline dark:text-[#CCFF00]"
                             >
-                                <span class="inline-flex items-center justify-center gap-1.5"><PencilSparklesIcon class="h-4 w-4 shrink-0 text-violet-500 dark:text-[#CCFF00]" />Editar registro</span>
+                                <span
+                                    class="inline-flex items-center justify-center gap-1.5"
+                                    ><PencilSparklesIcon
+                                        class="h-4 w-4 shrink-0 text-violet-500 dark:text-[#CCFF00]"
+                                    />Editar registro</span
+                                >
                             </Link>
                         </div>
                     </div>
@@ -2513,10 +3092,7 @@ const modeLabel = (
 
                 <!-- TODAVÍA NO REGISTRADA -->
 
-                <div
-                    v-else-if="poll.original_poll"
-                    class="mt-8"
-                >
+                <div v-else-if="poll.original_poll" class="mt-8">
                     <Link
                         :href="pollNavigationUrl(poll.original_poll.id)"
                         class="inline-flex min-h-11 items-center rounded-xl bg-[#5200FF] px-5 py-2.5 font-bold text-white hover:bg-[#4100CC]"
@@ -2525,23 +3101,32 @@ const modeLabel = (
                     </Link>
                 </div>
 
-                <div
-                    v-else
-                    class="mt-8"
-                >
+                <div v-else class="mt-8">
                     <Link
-                        :href="withPollReturn(`/polls/${poll.id}/register-play`)"
+                        :href="
+                            withPollReturn(`/polls/${poll.id}/register-play`)
+                        "
                         class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#5200FF] px-5 py-2.5 font-bold text-white transition hover:bg-[#4100cc] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF]"
                     >
-                        <PlayingCardsFanIcon class="size-5 shrink-0 text-[#CCFF00]" aria-hidden="true" />
+                        <PlayingCardsFanIcon
+                            class="size-5 shrink-0 text-[#CCFF00]"
+                            aria-hidden="true"
+                        />
                         Registrar partida
                     </Link>
                 </div>
             </section>
-            <ScrollToTopProgress :remember-position="false" :hide-on-mobile="addCandidateOpen" compact-on-mobile />
+            <ScrollToTopProgress
+                :remember-position="false"
+                :hide-on-mobile="addCandidateOpen"
+                compact-on-mobile
+            />
         </div>
         <Dialog v-model:open="closePollDialogOpen">
-            <DialogContent class="sm:max-w-md" @close-auto-focus="restoreClosePollFocus">
+            <DialogContent
+                class="sm:max-w-md"
+                @close-auto-focus="restoreClosePollFocus"
+            >
                 <DialogHeader>
                     <div
                         class="mx-auto mb-1 flex h-14 w-14 items-center justify-center rounded-2xl bg-purple-100 text-2xl sm:mx-0 sm:mb-3 dark:bg-purple-950"
@@ -2555,8 +3140,8 @@ const modeLabel = (
                     </DialogTitle>
 
                     <DialogDescription class="pt-2 text-sm leading-6">
-                        Confirma que quieres finalizar la votación
-                        y mostrar sus resultados.
+                        Confirma que quieres finalizar la votación y mostrar sus
+                        resultados.
                     </DialogDescription>
                 </DialogHeader>
 
@@ -2573,9 +3158,7 @@ const modeLabel = (
                     v-else-if="pendingParticipants.length > 0"
                     class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200"
                 >
-                    <p class="font-bold">
-                        ⚠️ Hay votos pendientes
-                    </p>
+                    <p class="font-bold">⚠️ Hay votos pendientes</p>
 
                     <p class="mt-2">
                         Todavía
@@ -2588,8 +3171,8 @@ const modeLabel = (
                     </p>
 
                     <p class="mt-2">
-                        Si cierras ahora la votación, esas personas
-                        ya no podrán participar.
+                        Si cierras ahora la votación, esas personas ya no podrán
+                        participar.
                     </p>
                 </div>
 
@@ -2598,17 +3181,18 @@ const modeLabel = (
                     v-else
                     class="rounded-xl border border-purple-200 bg-purple-50 p-4 text-sm leading-6 text-purple-900 dark:border-purple-900 dark:bg-purple-950/40 dark:text-purple-200"
                 >
-                    <p class="font-bold">
-                        ✓ ¡Todos han votado!
-                    </p>
+                    <p class="font-bold">✓ ¡Todos han votado!</p>
 
                     <p class="mt-2">
-                        Puedes cerrar la votación para conocer
-                        los resultados.
+                        Puedes cerrar la votación para conocer los resultados.
                     </p>
                 </div>
 
-                <p v-if="closePollError" role="alert" class="text-sm font-semibold text-red-700 dark:text-red-300">
+                <p
+                    v-if="closePollError"
+                    role="alert"
+                    class="text-sm font-semibold text-red-700 dark:text-red-300"
+                >
                     {{ closePollError }}
                 </p>
 
@@ -2616,7 +3200,7 @@ const modeLabel = (
                     <button
                         type="button"
                         :disabled="closingPoll"
-                        class="rounded-xl border border-zinc-300 px-5 py-3 font-semibold transition hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800 disabled:opacity-50"
+                        class="rounded-xl border border-zinc-300 px-5 py-3 font-semibold transition hover:bg-zinc-100 disabled:opacity-50 dark:border-zinc-700 dark:hover:bg-zinc-800"
                         @click="closePollDialogOpen = false"
                     >
                         Cancelar
@@ -2624,7 +3208,9 @@ const modeLabel = (
 
                     <button
                         type="button"
-                        :disabled="!canClosePoll || closingPoll || refreshingVotes"
+                        :disabled="
+                            !canClosePoll || closingPoll || refreshingVotes
+                        "
                         class="rounded-xl bg-[#5200FF] px-5 py-3 font-bold text-white transition hover:bg-[#4000cc] disabled:cursor-not-allowed disabled:opacity-50"
                         @click="confirmClosePoll"
                     >
@@ -2641,10 +3227,10 @@ const modeLabel = (
                         ¿Sortear el ganador definitivo?
                     </DialogTitle>
                     <DialogDescription class="pt-2 text-sm leading-6">
-                        La ronda de desempate sigue empatada.
-                        Se elegirá aleatoriamente uno de los juegos empatados
-                        en primera posición y el resultado quedará registrado.
-                        No podrás repetir el sorteo desde la aplicación.
+                        La ronda de desempate sigue empatada. Se elegirá
+                        aleatoriamente uno de los juegos empatados en primera
+                        posición y el resultado quedará registrado. No podrás
+                        repetir el sorteo desde la aplicación.
                     </DialogDescription>
                 </DialogHeader>
 
@@ -2671,7 +3257,11 @@ const modeLabel = (
                         class="min-h-11 rounded-xl bg-[#5200FF] px-5 py-3 font-bold text-white disabled:opacity-50"
                         @click="confirmTieBreakDraw"
                     >
-                        {{ drawingTieBreak ? 'Realizando sorteo…' : 'Confirmar sorteo' }}
+                        {{
+                            drawingTieBreak
+                                ? 'Realizando sorteo…'
+                                : 'Confirmar sorteo'
+                        }}
                     </button>
                 </DialogFooter>
             </DialogContent>

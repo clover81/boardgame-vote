@@ -58,7 +58,8 @@ onMounted(async () => {
                         :is="isRecoveryCodesVisible ? EyeOff : Eye"
                         class="size-4"
                     />
-                    {{ isRecoveryCodesVisible ? 'Ocultar' : 'Ver' }} códigos de recuperación
+                    {{ isRecoveryCodesVisible ? 'Ocultar' : 'Ver' }} códigos de
+                    recuperación
                 </Button>
 
                 <Form
@@ -110,9 +111,10 @@ onMounted(async () => {
                         </div>
                     </div>
                     <p class="text-xs text-muted-foreground select-none">
-                        Cada código de recuperación solo se puede utilizar una vez.
-                        Si necesitas otros, pulsa
-                        <span class="font-bold">Generar nuevos códigos</span> arriba.
+                        Cada código de recuperación solo se puede utilizar una
+                        vez. Si necesitas otros, pulsa
+                        <span class="font-bold">Generar nuevos códigos</span>
+                        arriba.
                     </p>
                 </div>
             </div>

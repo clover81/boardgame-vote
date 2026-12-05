@@ -13,20 +13,33 @@ defineProps<{
         class="meetup-hero relative isolate grid min-w-0 overflow-hidden rounded-2xl shadow-sm"
         :class="{ 'meetup-hero-compact': compact }"
     >
-        <div class="relative z-10 min-w-0 sm:p-6" :class="compact ? 'p-3' : 'p-4'">
-            <p class="meetup-hero-kicker flex items-center gap-2 text-xs font-bold tracking-wide">
+        <div
+            class="relative z-10 min-w-0 sm:p-6"
+            :class="compact ? 'p-3' : 'p-4'"
+        >
+            <p
+                class="meetup-hero-kicker flex items-center gap-2 text-xs font-bold tracking-wide"
+            >
                 <CalendarHeart class="size-4 shrink-0" aria-hidden="true" />
                 Partidas · Clover
             </p>
-            <h1 class="mt-2 wrap-anywhere text-2xl font-black tracking-tight sm:text-3xl">
+            <h1
+                class="mt-2 text-2xl font-black tracking-tight wrap-anywhere sm:text-3xl"
+            >
                 {{ title }}
             </h1>
-            <p v-if="subtitle" class="mt-2 wrap-anywhere text-sm leading-5 sm:text-base sm:leading-6">
+            <p
+                v-if="subtitle"
+                class="mt-2 text-sm leading-5 wrap-anywhere sm:text-base sm:leading-6"
+            >
                 {{ subtitle }}
             </p>
             <slot />
         </div>
-        <div class="meetup-hero-art relative min-w-0 overflow-hidden" aria-hidden="true">
+        <div
+            class="meetup-hero-art relative min-w-0 overflow-hidden"
+            aria-hidden="true"
+        >
             <img
                 src="/images/catalog-shelf-comic.webp"
                 alt=""

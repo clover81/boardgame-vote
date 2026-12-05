@@ -23,9 +23,7 @@ defineOptions({
 const page = usePage();
 
 const currentPalette = computed<Palette>(() =>
-    page.props.ui_palette === 'calm-blue'
-        ? 'calm-blue'
-        : 'original'
+    page.props.ui_palette === 'calm-blue' ? 'calm-blue' : 'original',
 );
 
 const form = useForm({
@@ -33,10 +31,7 @@ const form = useForm({
 });
 
 const save = () => {
-    if (
-        form.processing
-        || form.ui_palette === currentPalette.value
-    ) return;
+    if (form.processing || form.ui_palette === currentPalette.value) return;
 
     form.patch('/settings/appearance', {
         preserveScroll: true,
@@ -59,13 +54,11 @@ const save = () => {
 
         <section class="premium-panel min-w-0 space-y-4 rounded-2xl p-4 sm:p-6">
             <div>
-                <h2 class="premium-heading text-lg font-black">
-                    Interfaz
-                </h2>
+                <h2 class="premium-heading text-lg font-black">Interfaz</h2>
 
                 <p class="premium-metadata mt-1 text-sm leading-6">
-                    Compara los dos estilos y elige tu favorito.
-                    Tu elección se guardará en tu cuenta.
+                    Compara los dos estilos y elige tu favorito. Tu elección se
+                    guardará en tu cuenta.
                 </p>
             </div>
 
@@ -79,14 +72,18 @@ const save = () => {
 
                 <button
                     type="submit"
-                    :disabled="form.processing || form.ui_palette === currentPalette"
+                    :disabled="
+                        form.processing || form.ui_palette === currentPalette
+                    "
                     class="premium-primary min-h-11 w-full rounded-xl px-4 py-3 text-sm font-bold disabled:opacity-50"
                 >
-                    {{ form.processing
-                        ? 'Guardando...'
-                        : form.ui_palette === currentPalette
-                            ? 'Interfaz actual'
-                            : 'Aplicar interfaz' }}
+                    {{
+                        form.processing
+                            ? 'Guardando...'
+                            : form.ui_palette === currentPalette
+                              ? 'Interfaz actual'
+                              : 'Aplicar interfaz'
+                    }}
                 </button>
 
                 <p
@@ -106,7 +103,8 @@ const save = () => {
                 </h2>
 
                 <p class="premium-metadata mt-1 text-sm leading-6">
-                    Elige entre claro, oscuro o la configuración de tu dispositivo.
+                    Elige entre claro, oscuro o la configuración de tu
+                    dispositivo.
                 </p>
             </div>
 

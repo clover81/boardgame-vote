@@ -2,8 +2,14 @@
 import { computed, ref, watch } from 'vue';
 import { useForm } from '@inertiajs/vue3';
 import {
-    UserCheck, UserPlus, Link2, Copy, Share2,
-    ShieldCheck, Unlink, AlertTriangle,
+    UserCheck,
+    UserPlus,
+    Link2,
+    Copy,
+    Share2,
+    ShieldCheck,
+    Unlink,
+    AlertTriangle,
 } from '@lucide/vue';
 
 import InputError from '@/components/InputError.vue';
@@ -37,8 +43,7 @@ const inviteForm = useForm({
 });
 
 const accessForm = useForm({
-    share_statistics:
-        props.accountLink.account?.share_statistics ?? false,
+    share_statistics: props.accountLink.account?.share_statistics ?? false,
 });
 
 const actionForm = useForm({});
@@ -46,28 +51,25 @@ const actionForm = useForm({});
 const confirmation = ref<'unlink' | 'revoke' | null>(null);
 const copied = ref(false);
 
-const base = computed(() =>
-    `/players/${props.player.id}/account`
-);
+const base = computed(() => `/players/${props.player.id}/account`);
 
-const busy = computed(() =>
-    inviteForm.processing
-    || accessForm.processing
-    || actionForm.processing
+const busy = computed(
+    () =>
+        inviteForm.processing || accessForm.processing || actionForm.processing,
 );
 
 watch(
     () => props.accountLink.account?.share_statistics,
     (value) => {
         accessForm.share_statistics = value ?? false;
-    }
+    },
 );
 
 watch(
     () => props.accountLink.invitation_url,
     () => {
         copied.value = false;
-    }
+    },
 );
 
 const generateInvitation = () => {
@@ -92,9 +94,10 @@ const saveAccess = () => {
 const confirmAction = () => {
     if (!confirmation.value || busy.value) return;
 
-    const url = confirmation.value === 'unlink'
-        ? base.value
-        : `${base.value}/invitation`;
+    const url =
+        confirmation.value === 'unlink'
+            ? base.value
+            : `${base.value}/invitation`;
 
     actionForm.delete(url, {
         preserveScroll: true,
@@ -109,9 +112,7 @@ const copyInvitation = async () => {
     if (!props.accountLink.invitation_url) return;
 
     try {
-        await navigator.clipboard.writeText(
-            props.accountLink.invitation_url
-        );
+        await navigator.clipboard.writeText(props.accountLink.invitation_url);
 
         copied.value = true;
     } catch {
@@ -145,17 +146,15 @@ const whatsappUrl = computed(() => {
         aria-label="Cuenta y permisos del jugador"
     >
         <div class="flex items-start gap-3">
-            <div class="premium-pill flex size-11 shrink-0 items-center justify-center rounded-xl">
+            <div
+                class="premium-pill flex size-11 shrink-0 items-center justify-center rounded-xl"
+            >
                 <UserCheck
                     v-if="accountLink.account"
                     class="size-6"
                     aria-hidden="true"
                 />
-                <UserPlus
-                    v-else
-                    class="size-6"
-                    aria-hidden="true"
-                />
+                <UserPlus v-else class="size-6" aria-hidden="true" />
             </div>
 
             <div class="min-w-0">
@@ -163,8 +162,8 @@ const whatsappUrl = computed(() => {
                     Cuenta y permisos
                 </h2>
                 <p class="premium-metadata mt-1 text-sm leading-5">
-                    Vincula a tus amigos con sus jugadores
-                    y comparte las estadísticas del grupo.
+                    Vincula a tus amigos con sus jugadores y comparte las
+                    estadísticas del grupo.
                 </p>
             </div>
         </div>
@@ -175,8 +174,8 @@ const whatsappUrl = computed(() => {
             role="alert"
         >
             <AlertTriangle class="mr-1 inline size-4" />
-            Existe más de una cuenta vinculada.
-            Hay que revisar la asociación antes de conceder permisos.
+            Existe más de una cuenta vinculada. Hay que revisar la asociación
+            antes de conceder permisos.
         </div>
 
         <template v-else-if="accountLink.account">
@@ -186,33 +185,40 @@ const whatsappUrl = computed(() => {
                         <p class="premium-metadata text-xs font-semibold">
                             Cuenta vinculada
                         </p>
-                        <p class="mt-1 wrap-anywhere font-bold">
+                        <p class="mt-1 font-bold wrap-anywhere">
                             {{ accountLink.account.name }}
                         </p>
                     </div>
 
                     <span
                         class="rounded-full px-3 py-1 text-xs font-bold"
-                        :class="accountLink.account.verified
-                            ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
-                            : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200'"
+                        :class="
+                            accountLink.account.verified
+                                ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+                                : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200'
+                        "
                     >
-                        {{ accountLink.account.verified
-                            ? 'Correo verificado'
-                            : 'Pendiente de verificar' }}
+                        {{
+                            accountLink.account.verified
+                                ? 'Correo verificado'
+                                : 'Pendiente de verificar'
+                        }}
                     </span>
                 </div>
 
                 <form class="mt-4 space-y-3" @submit.prevent="saveAccess">
-                    <label class="premium-card flex cursor-pointer items-start gap-3 rounded-xl p-3">
+                    <label
+                        class="premium-card flex cursor-pointer items-start gap-3 rounded-xl p-3"
+                    >
                         <input
                             v-model="accessForm.share_statistics"
                             type="checkbox"
                             class="mt-1 size-5 shrink-0 accent-current"
-                            :disabled="busy || (
-                                !player.is_active
-                                && !accountLink.account.share_statistics
-                            )"
+                            :disabled="
+                                busy ||
+                                (!player.is_active &&
+                                    !accountLink.account.share_statistics)
+                            "
                         />
 
                         <div class="min-w-0">
@@ -221,8 +227,9 @@ const whatsappUrl = computed(() => {
                             </p>
                             <p class="premium-metadata mt-1 text-xs leading-5">
                                 Permite consultar todo tu historial de partidas,
-                                incluso aquellas en las que este amigo no participó,
-                                y sus estadísticas personales. No concede permisos de edición.
+                                incluso aquellas en las que este amigo no
+                                participó, y sus estadísticas personales. No
+                                concede permisos de edición.
                             </p>
                         </div>
                     </label>
@@ -232,13 +239,18 @@ const whatsappUrl = computed(() => {
                     <button
                         type="submit"
                         class="premium-primary min-h-11 w-full rounded-xl px-4 py-2.5 text-sm font-bold disabled:opacity-50 sm:w-auto"
-                        :disabled="busy
-                            || accessForm.share_statistics === accountLink.account.share_statistics
-                            || (!player.is_active && accessForm.share_statistics)"
+                        :disabled="
+                            busy ||
+                            accessForm.share_statistics ===
+                                accountLink.account.share_statistics ||
+                            (!player.is_active && accessForm.share_statistics)
+                        "
                     >
-                        {{ accessForm.processing
-                            ? 'Guardando...'
-                            : 'Guardar permisos' }}
+                        {{
+                            accessForm.processing
+                                ? 'Guardando...'
+                                : 'Guardar permisos'
+                        }}
                     </button>
 
                     <p
@@ -254,9 +266,9 @@ const whatsappUrl = computed(() => {
                     v-if="!accountLink.account.verified || !player.is_active"
                     class="premium-metadata mt-3 text-xs leading-5"
                 >
-                    El acceso compartido solo estará disponible
-                    cuando el jugador esté activo y el correo
-                    de la cuenta esté verificado.
+                    El acceso compartido solo estará disponible cuando el
+                    jugador esté activo y el correo de la cuenta esté
+                    verificado.
                 </div>
 
                 <button
@@ -281,7 +293,7 @@ const whatsappUrl = computed(() => {
                     <p class="premium-heading text-sm font-bold">
                         Invitación pendiente
                     </p>
-                    <p class="premium-metadata mt-1 wrap-anywhere text-sm">
+                    <p class="premium-metadata mt-1 text-sm wrap-anywhere">
                         {{ accountLink.pending.email }}
                     </p>
                     <p class="premium-metadata mt-1 text-xs">
@@ -319,8 +331,8 @@ const whatsappUrl = computed(() => {
                             :disabled="busy"
                         />
                         <span class="text-sm font-semibold">
-                            Compartir estadísticas del grupo
-                            cuando acepte la invitación.
+                            Compartir estadísticas del grupo cuando acepte la
+                            invitación.
                         </span>
                     </label>
 
@@ -332,11 +344,13 @@ const whatsappUrl = computed(() => {
                         class="premium-primary inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold disabled:opacity-50 sm:w-auto"
                     >
                         <Link2 class="size-4" aria-hidden="true" />
-                        {{ inviteForm.processing
-                            ? 'Generando...'
-                            : accountLink.pending
-                                ? 'Generar nuevo enlace'
-                                : 'Generar invitación personal' }}
+                        {{
+                            inviteForm.processing
+                                ? 'Generando...'
+                                : accountLink.pending
+                                  ? 'Generar nuevo enlace'
+                                  : 'Generar invitación personal'
+                        }}
                     </button>
                 </form>
 
@@ -344,14 +358,16 @@ const whatsappUrl = computed(() => {
                     v-if="accountLink.invitation_url"
                     class="premium-card mt-4 space-y-3 rounded-xl p-3 sm:p-4"
                 >
-                    <p class="premium-heading flex items-center gap-2 text-sm font-bold">
+                    <p
+                        class="premium-heading flex items-center gap-2 text-sm font-bold"
+                    >
                         <ShieldCheck class="size-5 shrink-0" />
                         Invitación preparada
                     </p>
 
                     <p class="premium-metadata text-xs leading-5">
-                        Enlace personal de un solo uso, válido durante
-                        siete días. Compártelo únicamente con tu amigo.
+                        Enlace personal de un solo uso, válido durante siete
+                        días. Compártelo únicamente con tu amigo.
                     </p>
 
                     <input
@@ -402,12 +418,13 @@ const whatsappUrl = computed(() => {
             </p>
             <div v-if="accountLink.pending" class="premium-card rounded-xl p-3">
                 <p class="text-sm font-bold">Invitación pendiente</p>
-                <p class="premium-metadata mt-1 wrap-anywhere text-sm">
+                <p class="premium-metadata mt-1 text-sm wrap-anywhere">
                     {{ accountLink.pending.email }}
                 </p>
                 <p class="premium-metadata mt-1 text-xs">
                     No se puede aceptar mientras el jugador esté inactivo.
-                    Puedes revocarla ahora para impedir que vuelva a ser válida al activarlo.
+                    Puedes revocarla ahora para impedir que vuelva a ser válida
+                    al activarlo.
                 </p>
                 <button
                     v-if="confirmation !== 'revoke'"
@@ -426,15 +443,19 @@ const whatsappUrl = computed(() => {
             class="mt-4 space-y-3 rounded-xl border border-red-200 bg-red-50 p-4 dark:border-red-900 dark:bg-red-950/40"
         >
             <p class="text-sm font-bold text-red-900 dark:text-red-200">
-                {{ confirmation === 'unlink'
-                    ? '¿Desvincular esta cuenta?'
-                    : '¿Revocar la invitación?' }}
+                {{
+                    confirmation === 'unlink'
+                        ? '¿Desvincular esta cuenta?'
+                        : '¿Revocar la invitación?'
+                }}
             </p>
 
             <p class="text-sm text-red-800 dark:text-red-300">
-                {{ confirmation === 'unlink'
-                    ? 'Se retirará el acceso compartido, pero se conservarán la cuenta, el jugador y todas sus partidas.'
-                    : 'El enlace anterior dejará de funcionar.' }}
+                {{
+                    confirmation === 'unlink'
+                        ? 'Se retirará el acceso compartido, pero se conservarán la cuenta, el jugador y todas sus partidas.'
+                        : 'El enlace anterior dejará de funcionar.'
+                }}
             </p>
 
             <div class="flex flex-wrap gap-2">

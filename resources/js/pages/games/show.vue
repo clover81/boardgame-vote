@@ -2,20 +2,24 @@
 import PencilSparklesIcon from '@/components/icons/PencilSparklesIcon.vue';
 import MeepleIcon from '@/components/icons/MeepleIcon.vue';
 import { playerNameColor } from '@/lib/player-colors';
-import { BuildingComplexPlus, LibraryBig, Link as ChainIcon, CalendarHeart, UsersRound, Trophy, HourglassCog, Swords, BrainCog, NotebookPen } from '@lucide/vue';
+import {
+    BuildingComplexPlus,
+    LibraryBig,
+    Link as ChainIcon,
+    CalendarHeart,
+    UsersRound,
+    Trophy,
+    HourglassCog,
+    Swords,
+    BrainCog,
+    NotebookPen,
+} from '@lucide/vue';
 
 import PlayingCardsFanIcon from '@/components/icons/PlayingCardsFanIcon.vue';
 
-
 import { computed, nextTick, ref } from 'vue';
 
-import {
-    Head,
-    Link,
-    router,
-    useForm,
-    usePage,
-} from '@inertiajs/vue3';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 
 import AppLayout from '@/layouts/AppLayout.vue';
 import PlayTeamResultBadge from '@/components/PlayTeamResultBadge.vue';
@@ -106,8 +110,7 @@ interface HistoryPlay {
     team_result: TeamResult | null;
     notes: string | null;
 
-    expansion:
-        HistoryExpansion | null;
+    expansion: HistoryExpansion | null;
 
     players: HistoryPlayer[];
 }
@@ -140,12 +143,14 @@ const pollReturn = computed(() => getPollReturnUrl(page.url));
 const historyHeading = ref<HTMLHeadingElement | null>(null);
 
 // Cada pagina del historial tiene su propio contexto de desplazamiento.
-const gamePositionContext = computed(() => JSON.stringify([
-    page.props.auth.user?.id,
-    props.game.id,
-    props.return_player_id,
-    props.history.current_page,
-]));
+const gamePositionContext = computed(() =>
+    JSON.stringify([
+        page.props.auth.user?.id,
+        props.game.id,
+        props.return_player_id,
+        props.history.current_page,
+    ]),
+);
 
 const gameHistoryPageUrl = (number: number) => {
     const [path, search] = page.url.split('?');
@@ -181,25 +186,39 @@ const backToGames = computed(() => {
 });
 
 const gameBackLink = computed(() => {
-    if (pollReturn.value) return { href: pollReturn.value, label: 'Volver a la votación' };
-    if (props.return_player_id) return { href: `/players/${props.return_player_id}`, label: 'Volver a la ficha del jugador' };
-    if (fromHistory.value) return { href: '/plays', label: 'Volver a mis partidas' };
-    if (gameSource.value === 'statistics') return { href: '/statistics', label: 'Volver a estadísticas' };
+    if (pollReturn.value)
+        return { href: pollReturn.value, label: 'Volver a la votación' };
+    if (props.return_player_id)
+        return {
+            href: `/players/${props.return_player_id}`,
+            label: 'Volver a la ficha del jugador',
+        };
+    if (fromHistory.value)
+        return { href: '/plays', label: 'Volver a mis partidas' };
+    if (gameSource.value === 'statistics')
+        return { href: '/statistics', label: 'Volver a estadísticas' };
 
     return { href: backToGames.value, label: 'Mi colección' };
 });
 
 const gameEditUrl = computed(() => {
     const path = `/games/${props.game.id}/edit`;
-    if (pollReturn.value) return `${path}?poll_return=${encodeURIComponent(pollReturn.value)}`;
-    if (props.return_player_id) return `${path}?player_return=${props.return_player_id}`;
-    if (fromHistory.value || gameSource.value === 'statistics') return `${path}?from=${gameSource.value}`;
+    if (pollReturn.value)
+        return `${path}?poll_return=${encodeURIComponent(pollReturn.value)}`;
+    if (props.return_player_id)
+        return `${path}?player_return=${props.return_player_id}`;
+    if (fromHistory.value || gameSource.value === 'statistics')
+        return `${path}?from=${gameSource.value}`;
     return `${path}?back=${encodeURIComponent(backToGames.value)}`;
 });
 
 const registerPlayUrl = computed(() => {
-    const query = new URLSearchParams({ game_id: String(props.game.id), back: page.url });
-    if (props.return_player_id) query.set('player_id', String(props.return_player_id));
+    const query = new URLSearchParams({
+        game_id: String(props.game.id),
+        back: page.url,
+    });
+    if (props.return_player_id)
+        query.set('player_id', String(props.return_player_id));
 
     return `/plays/create?${query}`;
 });
@@ -239,17 +258,14 @@ const expansionForm = useForm({
 });
 
 const submitExpansion = () => {
-    expansionForm.post(
-        `/games/${props.game.id}/expansions`,
-        {
-            preserveScroll: true,
+    expansionForm.post(`/games/${props.game.id}/expansions`, {
+        preserveScroll: true,
 
-            onSuccess: () => {
-                expansionForm.reset();
-                manualExpansionOpen.value = false;
-            },
-        }
-    );
+        onSuccess: () => {
+            expansionForm.reset();
+            manualExpansionOpen.value = false;
+        },
+    });
 };
 
 /*
@@ -258,8 +274,7 @@ const submitExpansion = () => {
 |--------------------------------------------------------------------------
 */
 
-const editingExpansionId =
-    ref<number | null>(null);
+const editingExpansionId = ref<number | null>(null);
 
 const editExpansionForm = useForm({
     name: '',
@@ -269,39 +284,28 @@ const editExpansionForm = useForm({
     notes: '',
 });
 
-const startEditingExpansion = (
-    expansion: Expansion
-) => {
-    editingExpansionId.value =
-        expansion.id;
+const startEditingExpansion = (expansion: Expansion) => {
+    editingExpansionId.value = expansion.id;
 
-    editExpansionForm.name =
-        expansion.name;
+    editExpansionForm.name = expansion.name;
 
-    editExpansionForm.image_url =
-        expansion.image_url ?? '';
+    editExpansionForm.image_url = expansion.image_url ?? '';
 
-    editExpansionForm.bgg_url =
-        expansion.bgg_url ?? '';
+    editExpansionForm.bgg_url = expansion.bgg_url ?? '';
 
-    editExpansionForm.youtube_url =
-        expansion.youtube_url ?? '';
+    editExpansionForm.youtube_url = expansion.youtube_url ?? '';
 
-    editExpansionForm.notes =
-        expansion.notes ?? '';
+    editExpansionForm.notes = expansion.notes ?? '';
 };
 
 const cancelEditingExpansion = () => {
-    editingExpansionId.value =
-        null;
+    editingExpansionId.value = null;
 
     editExpansionForm.reset();
     editExpansionForm.clearErrors();
 };
 
-const updateExpansion = (
-    expansion: Expansion
-) => {
+const updateExpansion = (expansion: Expansion) => {
     editExpansionForm.patch(
         `/games/${props.game.id}/expansions/${expansion.id}`,
         {
@@ -310,7 +314,7 @@ const updateExpansion = (
             onSuccess: () => {
                 cancelEditingExpansion();
             },
-        }
+        },
     );
 };
 
@@ -363,25 +367,16 @@ const confirmDeleteExpansion = () => {
 |--------------------------------------------------------------------------
 */
 
-const formatDate = (
-    date: string | null
-): string => {
+const formatDate = (date: string | null): string => {
     if (!date) {
         return 'Sin partidas';
     }
 
-    return new Intl.DateTimeFormat(
-        'es-ES',
-        {
-            day: 'numeric',
-            month: 'long',
-            year: 'numeric',
-        }
-    ).format(
-        new Date(
-            `${date}T12:00:00`
-        )
-    );
+    return new Intl.DateTimeFormat('es-ES', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+    }).format(new Date(`${date}T12:00:00`));
 };
 
 /*
@@ -390,10 +385,7 @@ const formatDate = (
 |--------------------------------------------------------------------------
 */
 
-const formatGameMode = (
-    modes: string[],
-    maxPlayers: number
-): string => {
+const formatGameMode = (modes: string[], maxPlayers: number): string => {
     const labels: Record<string, string> = {
         competitive: 'Competitivo',
         cooperative: 'Cooperativo',
@@ -401,14 +393,10 @@ const formatGameMode = (
     };
 
     if (modes.length === 0) {
-        return maxPlayers === 1
-            ? 'Solitario'
-            : 'Sin clasificar';
+        return maxPlayers === 1 ? 'Solitario' : 'Sin clasificar';
     }
 
-    return modes
-        .map(mode => labels[mode] ?? mode)
-        .join(' · ');
+    return modes.map((mode) => labels[mode] ?? mode).join(' · ');
 };
 </script>
 
@@ -435,7 +423,7 @@ const formatGameMode = (
             >
                 <div class="min-w-0">
                     <h1
-                        class="premium-heading wrap-anywhere text-2xl font-black tracking-tight sm:text-3xl"
+                        class="premium-heading text-2xl font-black tracking-tight wrap-anywhere sm:text-3xl"
                     >
                         {{ game.name }}
                     </h1>
@@ -447,7 +435,7 @@ const formatGameMode = (
                         <div
                             v-for="collection in collections"
                             :key="collection.id"
-                            class="premium-pill max-w-full wrap-anywhere rounded-xl px-3 py-2 text-xs"
+                            class="premium-pill max-w-full rounded-xl px-3 py-2 text-xs wrap-anywhere"
                         >
                             <p class="font-bold">{{ collection.name }}</p>
                             <button
@@ -457,27 +445,38 @@ const formatGameMode = (
                                 :disabled="removingCollectionId !== null"
                                 @click="detachCollection(collection)"
                             >
-                                {{ removingCollectionId === collection.id ? 'Quitando…' : 'Quitar de esta colección' }}
+                                {{
+                                    removingCollectionId === collection.id
+                                        ? 'Quitando…'
+                                        : 'Quitar de esta colección'
+                                }}
                             </button>
                         </div>
                     </div>
                 </div>
 
-                <div
-                    class="flex flex-wrap gap-2"
-                >
+                <div class="flex flex-wrap gap-2">
                     <Link
                         :href="registerPlayUrl"
                         class="premium-primary inline-flex min-h-11 items-center justify-center rounded-xl px-3 py-2.5 text-center text-sm font-bold sm:px-5 sm:py-3 sm:text-base"
                     >
-                        <PlayingCardsFanIcon class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-current" aria-hidden="true" /> Registrar partida
+                        <PlayingCardsFanIcon
+                            class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-current"
+                            aria-hidden="true"
+                        />
+                        Registrar partida
                     </Link>
 
                     <Link
                         :href="gameEditUrl"
                         class="premium-outline inline-flex min-h-11 items-center justify-center rounded-xl px-3 py-2.5 text-center text-sm font-bold sm:px-5 sm:py-3 sm:text-base"
                     >
-                        <span class="inline-flex items-center justify-center gap-1.5"><PencilSparklesIcon class="h-4 w-4 shrink-0 text-violet-500 dark:text-[#CCFF00]" />Editar</span>
+                        <span
+                            class="inline-flex items-center justify-center gap-1.5"
+                            ><PencilSparklesIcon
+                                class="h-4 w-4 shrink-0 text-violet-500 dark:text-[#CCFF00]"
+                            />Editar</span
+                        >
                     </Link>
                 </div>
             </div>
@@ -498,74 +497,149 @@ const formatGameMode = (
                         v-if="game.image_url && !coverHasError"
                         :src="game.image_url"
                         :alt="game.name"
-                        class="premium-cover aspect-square w-full object-contain p-3 md:aspect-[3/4] sm:p-4"
+                        class="premium-cover aspect-square w-full object-contain p-3 sm:p-4 md:aspect-[3/4]"
                         @error="coverHasError = true"
                     />
 
                     <div
                         v-else
-                        class="premium-cover flex aspect-square items-center md:aspect-[3/4] justify-center text-5xl"
+                        class="premium-cover flex aspect-square items-center justify-center text-5xl md:aspect-[3/4]"
                     >
-                        <PlayingCardsFanIcon class="mr-1 inline-block size-12 shrink-0 align-[-0.14em] text-violet-600 dark:text-violet-300" aria-hidden="true" />
+                        <PlayingCardsFanIcon
+                            class="mr-1 inline-block size-12 shrink-0 align-[-0.14em] text-violet-600 dark:text-violet-300"
+                            aria-hidden="true"
+                        />
                     </div>
                 </div>
 
                 <!-- CARACTERÍSTICAS -->
 
-                <div
-                    class="premium-panel rounded-2xl p-4 sm:p-6"
-                >
-                    <h2
-                        class="text-xl font-bold"
-                    >
-                        Características
-                    </h2>
+                <div class="premium-panel rounded-2xl p-4 sm:p-6">
+                    <h2 class="text-xl font-bold">Características</h2>
 
                     <div class="mt-4 grid grid-cols-2 gap-2 sm:mt-5 sm:gap-3">
-                        <div class="premium-pill min-w-0 rounded-xl p-2.5 sm:p-4">
-                            <p class="premium-metadata text-xs font-bold uppercase">
+                        <div
+                            class="premium-pill min-w-0 rounded-xl p-2.5 sm:p-4"
+                        >
+                            <p
+                                class="premium-metadata text-xs font-bold uppercase"
+                            >
                                 Jugadores
                             </p>
 
-                            <p class="premium-heading mt-1 wrap-anywhere text-base font-black sm:text-lg">
-                                <UsersRound class="mr-1 inline-block size-5 shrink-0 align-[-0.15em] text-[#6D28D9] dark:text-[#C4B5FD]" :stroke-width="2.2" role="img" aria-label="Jugadores" /> {{ game.min_players === game.max_players ? game.min_players : `${game.min_players}–${game.max_players}` }}
+                            <p
+                                class="premium-heading mt-1 text-base font-black wrap-anywhere sm:text-lg"
+                            >
+                                <UsersRound
+                                    class="mr-1 inline-block size-5 shrink-0 align-[-0.15em] text-[#6D28D9] dark:text-[#C4B5FD]"
+                                    :stroke-width="2.2"
+                                    role="img"
+                                    aria-label="Jugadores"
+                                />
+                                {{
+                                    game.min_players === game.max_players
+                                        ? game.min_players
+                                        : `${game.min_players}–${game.max_players}`
+                                }}
                             </p>
                         </div>
 
-                        <div class="premium-pill min-w-0 rounded-xl p-2.5 sm:p-4">
-                            <p class="premium-metadata text-xs font-bold uppercase">
+                        <div
+                            class="premium-pill min-w-0 rounded-xl p-2.5 sm:p-4"
+                        >
+                            <p
+                                class="premium-metadata text-xs font-bold uppercase"
+                            >
                                 Duración
                             </p>
 
-                            <p class="premium-heading mt-1 wrap-anywhere text-base font-black sm:text-lg">
-                                <HourglassCog class="mr-1 inline-block size-5 shrink-0 align-[-0.15em] text-[#1D4ED8] dark:text-[#CCFF00]" :stroke-width="2.2" role="img" aria-label="Duración" />
-                                <template v-if="game.min_playtime !== null || game.max_playtime !== null">
-                                    {{ game.min_playtime ?? game.max_playtime }}<template
-                                        v-if="game.min_playtime !== null && game.max_playtime !== null && game.max_playtime !== game.min_playtime"
-                                    >–{{ game.max_playtime }}</template>
+                            <p
+                                class="premium-heading mt-1 text-base font-black wrap-anywhere sm:text-lg"
+                            >
+                                <HourglassCog
+                                    class="mr-1 inline-block size-5 shrink-0 align-[-0.15em] text-[#1D4ED8] dark:text-[#CCFF00]"
+                                    :stroke-width="2.2"
+                                    role="img"
+                                    aria-label="Duración"
+                                />
+                                <template
+                                    v-if="
+                                        game.min_playtime !== null ||
+                                        game.max_playtime !== null
+                                    "
+                                >
+                                    {{ game.min_playtime ?? game.max_playtime
+                                    }}<template
+                                        v-if="
+                                            game.min_playtime !== null &&
+                                            game.max_playtime !== null &&
+                                            game.max_playtime !==
+                                                game.min_playtime
+                                        "
+                                        >–{{ game.max_playtime }}</template
+                                    >
                                     min
                                 </template>
                                 <template v-else>—</template>
                             </p>
                         </div>
 
-                        <div class="premium-pill min-w-0 rounded-xl p-2.5 sm:p-4">
-                            <p class="premium-metadata text-xs font-bold uppercase">
+                        <div
+                            class="premium-pill min-w-0 rounded-xl p-2.5 sm:p-4"
+                        >
+                            <p
+                                class="premium-metadata text-xs font-bold uppercase"
+                            >
                                 Complejidad
                             </p>
 
-                            <p class="premium-heading mt-1 inline-flex items-center gap-2 text-base font-black sm:text-lg">
-                                <BrainCog class="size-5 shrink-0 text-pink-400 dark:text-pink-300" :stroke-width="2.2" aria-hidden="true" /> {{ game.complexity === null ? '—' : Number(game.complexity).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' / 5' }}
+                            <p
+                                class="premium-heading mt-1 inline-flex items-center gap-2 text-base font-black sm:text-lg"
+                            >
+                                <BrainCog
+                                    class="size-5 shrink-0 text-pink-400 dark:text-pink-300"
+                                    :stroke-width="2.2"
+                                    aria-hidden="true"
+                                />
+                                {{
+                                    game.complexity === null
+                                        ? '—'
+                                        : Number(
+                                              game.complexity,
+                                          ).toLocaleString('es-ES', {
+                                              minimumFractionDigits: 2,
+                                              maximumFractionDigits: 2,
+                                          }) + ' / 5'
+                                }}
                             </p>
                         </div>
 
-                        <div class="premium-pill min-w-0 rounded-xl p-2.5 sm:p-4">
-                            <p class="premium-metadata text-xs font-bold uppercase">
+                        <div
+                            class="premium-pill min-w-0 rounded-xl p-2.5 sm:p-4"
+                        >
+                            <p
+                                class="premium-metadata text-xs font-bold uppercase"
+                            >
                                 Tipo
                             </p>
 
-                            <p class="premium-heading mt-1 flex min-w-0 items-center gap-1.5 text-sm font-black sm:text-lg">
-                                <Swords v-if="game.game_modes.includes('competitive')" class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-orange-500 dark:text-orange-300" :stroke-width="2.2" aria-hidden="true" /> <span class="min-w-0 wrap-anywhere">{{ formatGameMode(game.game_modes, game.max_players) }}</span>
+                            <p
+                                class="premium-heading mt-1 flex min-w-0 items-center gap-1.5 text-sm font-black sm:text-lg"
+                            >
+                                <Swords
+                                    v-if="
+                                        game.game_modes.includes('competitive')
+                                    "
+                                    class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-orange-500 dark:text-orange-300"
+                                    :stroke-width="2.2"
+                                    aria-hidden="true"
+                                />
+                                <span class="min-w-0 wrap-anywhere">{{
+                                    formatGameMode(
+                                        game.game_modes,
+                                        game.max_players,
+                                    )
+                                }}</span>
                             </p>
                         </div>
                     </div>
@@ -575,16 +649,10 @@ const formatGameMode = (
                     <div
                         class="premium-divider mt-5 border-t pt-4 sm:mt-6 sm:pt-5"
                     >
-                        <h3 class="font-bold">
-                            Número ideal de jugadores
-                        </h3>
+                        <h3 class="font-bold">Número ideal de jugadores</h3>
 
                         <div
-                            v-if="
-                                game
-                                    .ideal_player_counts
-                                    .length
-                            "
+                            v-if="game.ideal_player_counts.length"
                             class="mt-3 flex flex-wrap gap-2"
                         >
                             <span
@@ -596,12 +664,8 @@ const formatGameMode = (
                             </span>
                         </div>
 
-                        <p
-                            v-else
-                            class="mt-3 text-sm text-zinc-500"
-                        >
-                            No se han indicado
-                            jugadores ideales.
+                        <p v-else class="mt-3 text-sm text-zinc-500">
+                            No se han indicado jugadores ideales.
                         </p>
                     </div>
 
@@ -616,7 +680,11 @@ const formatGameMode = (
                             rel="noopener noreferrer"
                             class="text-sm font-bold text-[#5200FF] hover:underline dark:text-[#CCFF00]"
                         >
-                            BoardGameGeek <ChainIcon class="ml-1 inline-block h-4 w-4 shrink-0 align-[-0.15em]" aria-hidden="true" />
+                            BoardGameGeek
+                            <ChainIcon
+                                class="ml-1 inline-block h-4 w-4 shrink-0 align-[-0.15em]"
+                                aria-hidden="true"
+                            />
                         </a>
 
                         <a
@@ -626,7 +694,11 @@ const formatGameMode = (
                             rel="noopener noreferrer"
                             class="text-sm font-bold text-[#5200FF] hover:underline dark:text-[#CCFF00]"
                         >
-                            Tutorial YouTube <ChainIcon class="ml-1 inline-block h-4 w-4 shrink-0 align-[-0.15em]" aria-hidden="true" />
+                            Tutorial YouTube
+                            <ChainIcon
+                                class="ml-1 inline-block h-4 w-4 shrink-0 align-[-0.15em]"
+                                aria-hidden="true"
+                            />
                         </a>
                     </div>
                 </div>
@@ -639,7 +711,12 @@ const formatGameMode = (
                 class="premium-panel mt-6 rounded-3xl p-4 sm:mt-10 sm:p-8"
             >
                 <div class="mb-3 flex items-center gap-3 sm:mb-5">
-                    <span class="text-2xl"><LibraryBig class="inline-block size-6 shrink-0 align-[-0.15em] text-violet-600 dark:text-violet-300" :stroke-width="2" aria-hidden="true" /></span>
+                    <span class="text-2xl"
+                        ><LibraryBig
+                            class="inline-block size-6 shrink-0 align-[-0.15em] text-violet-600 dark:text-violet-300"
+                            :stroke-width="2"
+                            aria-hidden="true"
+                    /></span>
 
                     <h2
                         class="text-xl font-black text-zinc-900 dark:text-zinc-100"
@@ -649,7 +726,7 @@ const formatGameMode = (
                 </div>
 
                 <p
-                    class="max-w-4xl whitespace-pre-line text-base leading-7 sm:leading-8 text-zinc-600 dark:text-zinc-300"
+                    class="max-w-4xl text-base leading-7 whitespace-pre-line text-zinc-600 sm:leading-8 dark:text-zinc-300"
                 >
                     {{ game.full_description || game.short_description }}
                 </p>
@@ -657,27 +734,14 @@ const formatGameMode = (
 
             <!-- INFORMACIÓN ADICIONAL -->
 
-            <section
-                v-if="
-                    game.additional_information
-                "
-                class="mt-10"
-            >
-                <h2
-                    class="text-xl font-bold"
-                >
-                    Información adicional
-                </h2>
+            <section v-if="game.additional_information" class="mt-10">
+                <h2 class="text-xl font-bold">Información adicional</h2>
 
-                <div
-                    class="premium-panel mt-4 rounded-2xl p-4 sm:p-6"
-                >
+                <div class="premium-panel mt-4 rounded-2xl p-4 sm:p-6">
                     <p
-                        class="whitespace-pre-line leading-7 text-zinc-600 dark:text-zinc-300"
+                        class="leading-7 whitespace-pre-line text-zinc-600 dark:text-zinc-300"
                     >
-                        {{
-                            game.additional_information
-                        }}
+                        {{ game.additional_information }}
                     </p>
                 </div>
             </section>
@@ -694,19 +758,18 @@ const formatGameMode = (
                         EXPANSIONES
                     </p>
 
-                    <h2
-                        class="mt-1 text-2xl font-bold"
-                    >
-                        <BuildingComplexPlus class="mr-1 inline-block size-6 shrink-0 align-[-0.15em] text-[#6D28D9] dark:text-[#CCFF00]" :stroke-width="2" aria-hidden="true" /> Expansiones del juego
+                    <h2 class="mt-1 text-2xl font-bold">
+                        <BuildingComplexPlus
+                            class="mr-1 inline-block size-6 shrink-0 align-[-0.15em] text-[#6D28D9] dark:text-[#CCFF00]"
+                            :stroke-width="2"
+                            aria-hidden="true"
+                        />
+                        Expansiones del juego
                     </h2>
 
-                    <p
-                        class="mt-2 text-sm text-zinc-500"
-                    >
-                        Las expansiones pertenecen al
-                        juego base. En las votaciones
-                        seguirá apareciendo solamente
-                        el juego base.
+                    <p class="mt-2 text-sm text-zinc-500">
+                        Las expansiones pertenecen al juego base. En las
+                        votaciones seguirá apareciendo solamente el juego base.
                     </p>
                 </div>
 
@@ -720,9 +783,7 @@ const formatGameMode = (
                 <!-- LISTADO -->
 
                 <div
-                    v-if="
-                        game.expansions.length
-                    "
+                    v-if="game.expansions.length"
                     class="mt-6 grid gap-4 md:grid-cols-2"
                 >
                     <article
@@ -730,15 +791,14 @@ const formatGameMode = (
                         :key="expansion.id"
                         class="premium-card overflow-hidden rounded-2xl"
                     >
-                        <template
-                            v-if="
-                                editingExpansionId !==
-                                expansion.id
-                            "
-                        >
+                        <template v-if="editingExpansionId !== expansion.id">
                             <!-- IMAGEN -->
                             <div
-                                v-if="expansion.image_url && brokenExpansionCovers[expansion.id] !== expansion.image_url"
+                                v-if="
+                                    expansion.image_url &&
+                                    brokenExpansionCovers[expansion.id] !==
+                                        expansion.image_url
+                                "
                                 class="premium-cover flex aspect-[4/3] items-center justify-center p-3"
                             >
                                 <img
@@ -746,7 +806,10 @@ const formatGameMode = (
                                     :src="expansion.image_url"
                                     :alt="expansion.name"
                                     class="h-full w-full object-contain"
-                                    @error="brokenExpansionCovers[expansion.id] = expansion.image_url"
+                                    @error="
+                                        brokenExpansionCovers[expansion.id] =
+                                            expansion.image_url
+                                    "
                                 />
                             </div>
 
@@ -755,31 +818,32 @@ const formatGameMode = (
                                 v-else
                                 class="premium-cover premium-metadata flex aspect-[4/3] flex-col items-center justify-center gap-2"
                             >
-                                <span class="text-4xl"><BuildingComplexPlus class="inline-block size-10 shrink-0 align-[-0.15em] text-[#6D28D9] dark:text-[#CCFF00]" :stroke-width="2" aria-hidden="true" /></span>
+                                <span class="text-4xl"
+                                    ><BuildingComplexPlus
+                                        class="inline-block size-10 shrink-0 align-[-0.15em] text-[#6D28D9] dark:text-[#CCFF00]"
+                                        :stroke-width="2"
+                                        aria-hidden="true"
+                                /></span>
                                 <span class="text-sm font-medium">
                                     Sin portada disponible
                                 </span>
                             </div>
 
                             <div class="p-5">
-                                <h3
-                                    class="text-lg font-bold"
-                                >
-                                    <BuildingComplexPlus class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-[#6D28D9] dark:text-[#CCFF00]" :stroke-width="2" aria-hidden="true" />
-                                    {{
-                                        expansion.name
-                                    }}
+                                <h3 class="text-lg font-bold">
+                                    <BuildingComplexPlus
+                                        class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-[#6D28D9] dark:text-[#CCFF00]"
+                                        :stroke-width="2"
+                                        aria-hidden="true"
+                                    />
+                                    {{ expansion.name }}
                                 </h3>
 
                                 <p
-                                    v-if="
-                                        expansion.notes
-                                    "
-                                    class="mt-3 whitespace-pre-line text-sm leading-6 text-zinc-600 dark:text-zinc-300"
+                                    v-if="expansion.notes"
+                                    class="mt-3 text-sm leading-6 whitespace-pre-line text-zinc-600 dark:text-zinc-300"
                                 >
-                                    {{
-                                        expansion.notes
-                                    }}
+                                    {{ expansion.notes }}
                                 </p>
 
                                 <!-- ENLACES -->
@@ -792,31 +856,31 @@ const formatGameMode = (
                                     class="mt-4 flex flex-wrap gap-4"
                                 >
                                     <a
-                                        v-if="
-                                            expansion.bgg_url
-                                        "
-                                        :href="
-                                            expansion.bgg_url
-                                        "
+                                        v-if="expansion.bgg_url"
+                                        :href="expansion.bgg_url"
                                         target="_blank"
                                         rel="noopener noreferrer"
                                         class="text-sm font-semibold text-[#5200FF] hover:underline dark:text-[#CCFF00]"
                                     >
-                                        BGG <ChainIcon class="ml-1 inline-block h-4 w-4 shrink-0 align-[-0.15em]" aria-hidden="true" />
+                                        BGG
+                                        <ChainIcon
+                                            class="ml-1 inline-block h-4 w-4 shrink-0 align-[-0.15em]"
+                                            aria-hidden="true"
+                                        />
                                     </a>
 
                                     <a
-                                        v-if="
-                                            expansion.youtube_url
-                                        "
-                                        :href="
-                                            expansion.youtube_url
-                                        "
+                                        v-if="expansion.youtube_url"
+                                        :href="expansion.youtube_url"
                                         target="_blank"
                                         rel="noopener noreferrer"
                                         class="text-sm font-semibold text-[#5200FF] hover:underline dark:text-[#CCFF00]"
                                     >
-                                        Tutorial <ChainIcon class="ml-1 inline-block h-4 w-4 shrink-0 align-[-0.15em]" aria-hidden="true" />
+                                        Tutorial
+                                        <ChainIcon
+                                            class="ml-1 inline-block h-4 w-4 shrink-0 align-[-0.15em]"
+                                            aria-hidden="true"
+                                        />
                                     </a>
                                 </div>
 
@@ -829,22 +893,21 @@ const formatGameMode = (
                                         type="button"
                                         class="text-sm font-semibold text-[#5200FF] hover:underline dark:text-[#CCFF00]"
                                         @click="
-                                            startEditingExpansion(
-                                                expansion
-                                            )
+                                            startEditingExpansion(expansion)
                                         "
                                     >
-                                        <span class="inline-flex items-center justify-center gap-1.5"><PencilSparklesIcon class="h-4 w-4 shrink-0 text-violet-500 dark:text-[#CCFF00]" />Editar</span>
+                                        <span
+                                            class="inline-flex items-center justify-center gap-1.5"
+                                            ><PencilSparklesIcon
+                                                class="h-4 w-4 shrink-0 text-violet-500 dark:text-[#CCFF00]"
+                                            />Editar</span
+                                        >
                                     </button>
 
                                     <button
                                         type="button"
                                         class="text-sm font-semibold text-red-600 hover:underline dark:text-red-400"
-                                        @click="
-                                            deleteExpansion(
-                                                expansion
-                                            )
-                                        "
+                                        @click="deleteExpansion(expansion)"
                                     >
                                         🗑️ Eliminar
                                     </button>
@@ -859,75 +922,51 @@ const formatGameMode = (
                         <form
                             v-else
                             class="p-5"
-                            @submit.prevent="
-                                updateExpansion(
-                                    expansion
-                                )
-                            "
+                            @submit.prevent="updateExpansion(expansion)"
                         >
-                            <h3
-                                class="font-bold"
-                            >
-                                Editar expansión
-                            </h3>
+                            <h3 class="font-bold">Editar expansión</h3>
 
-                            <div
-                                class="mt-4 space-y-4"
-                            >
+                            <div class="mt-4 space-y-4">
                                 <input
-                                    v-model="
-                                        editExpansionForm.name
-                                    "
+                                    v-model="editExpansionForm.name"
                                     type="text"
                                     class="w-full rounded-xl border bg-white px-4 py-3 dark:border-zinc-700 dark:bg-zinc-900"
                                     placeholder="Nombre"
                                 />
 
                                 <input
-                                    v-model="
-                                        editExpansionForm.image_url
-                                    "
+                                    v-model="editExpansionForm.image_url"
                                     type="url"
                                     class="w-full rounded-xl border bg-white px-4 py-3 dark:border-zinc-700 dark:bg-zinc-900"
                                     placeholder="URL de imagen"
                                 />
 
                                 <input
-                                    v-model="
-                                        editExpansionForm.bgg_url
-                                    "
+                                    v-model="editExpansionForm.bgg_url"
                                     type="url"
                                     class="w-full rounded-xl border bg-white px-4 py-3 dark:border-zinc-700 dark:bg-zinc-900"
                                     placeholder="URL de BoardGameGeek"
                                 />
 
                                 <input
-                                    v-model="
-                                        editExpansionForm.youtube_url
-                                    "
+                                    v-model="editExpansionForm.youtube_url"
                                     type="url"
                                     class="w-full rounded-xl border bg-white px-4 py-3 dark:border-zinc-700 dark:bg-zinc-900"
                                     placeholder="URL de tutorial"
                                 />
 
                                 <textarea
-                                    v-model="
-                                        editExpansionForm.notes
-                                    "
+                                    v-model="editExpansionForm.notes"
                                     rows="3"
                                     class="w-full rounded-xl border bg-white px-4 py-3 dark:border-zinc-700 dark:bg-zinc-900"
                                     placeholder="Notas..."
                                 />
                             </div>
 
-                            <div
-                                class="mt-5 flex gap-3"
-                            >
+                            <div class="mt-5 flex gap-3">
                                 <button
                                     type="submit"
-                                    :disabled="
-                                        editExpansionForm.processing
-                                    "
+                                    :disabled="editExpansionForm.processing"
                                     class="rounded-xl bg-[#5200FF] px-4 py-2 font-bold text-white disabled:opacity-50"
                                 >
                                     Guardar
@@ -936,9 +975,7 @@ const formatGameMode = (
                                 <button
                                     type="button"
                                     class="rounded-xl border px-4 py-2 font-semibold"
-                                    @click="
-                                        cancelEditingExpansion
-                                    "
+                                    @click="cancelEditingExpansion"
                                 >
                                     Cancelar
                                 </button>
@@ -951,8 +988,7 @@ const formatGameMode = (
                     v-else
                     class="premium-panel premium-metadata mt-4 rounded-2xl border-dashed p-4 text-center text-sm sm:p-6"
                 >
-                    Este juego todavía no tiene
-                    expansiones registradas.
+                    Este juego todavía no tiene expansiones registradas.
                 </div>
 
                 <!-- ============================================== -->
@@ -967,7 +1003,11 @@ const formatGameMode = (
                         class="rounded-xl border border-zinc-300 px-5 py-3 text-sm font-bold text-zinc-800 transition hover:border-[#5200FF] hover:text-[#5200FF] dark:border-zinc-700 dark:text-zinc-200 dark:hover:text-[#CCFF00]"
                         @click="manualExpansionOpen = !manualExpansionOpen"
                     >
-                        {{ manualExpansionOpen ? '− Ocultar formulario manual' : '+ Añadir manualmente' }}
+                        {{
+                            manualExpansionOpen
+                                ? '− Ocultar formulario manual'
+                                : '+ Añadir manualmente'
+                        }}
                     </button>
                 </div>
 
@@ -977,56 +1017,36 @@ const formatGameMode = (
                     class="premium-panel mt-4 rounded-2xl p-4 sm:p-6"
                     @submit.prevent="submitExpansion"
                 >
-                    <h3
-                        class="text-lg font-bold"
-                    >
-                        + Añadir expansión
-                    </h3>
+                    <h3 class="text-lg font-bold">+ Añadir expansión</h3>
 
-                    <div
-                        class="mt-5 grid gap-4 md:grid-cols-2"
-                    >
+                    <div class="mt-5 grid gap-4 md:grid-cols-2">
                         <div>
-                            <label
-                                class="text-sm font-semibold"
-                            >
+                            <label class="text-sm font-semibold">
                                 Nombre *
                             </label>
 
                             <input
-                                v-model="
-                                    expansionForm.name
-                                "
+                                v-model="expansionForm.name"
                                 type="text"
                                 class="mt-2 w-full rounded-xl border bg-white px-4 py-3 dark:border-zinc-700 dark:bg-zinc-900"
                                 placeholder="Ej: Matcha"
                             />
 
                             <p
-                                v-if="
-                                    expansionForm
-                                        .errors.name
-                                "
+                                v-if="expansionForm.errors.name"
                                 class="mt-2 text-sm text-red-500"
                             >
-                                {{
-                                    expansionForm
-                                        .errors.name
-                                }}
+                                {{ expansionForm.errors.name }}
                             </p>
                         </div>
 
                         <div>
-                            <label
-                                class="text-sm font-semibold"
-                            >
+                            <label class="text-sm font-semibold">
                                 Imagen
                             </label>
 
                             <input
-                                v-model="
-                                    expansionForm.image_url
-                                "
+                                v-model="expansionForm.image_url"
                                 type="url"
                                 class="mt-2 w-full rounded-xl border bg-white px-4 py-3 dark:border-zinc-700 dark:bg-zinc-900"
                                 placeholder="https://..."
@@ -1034,16 +1054,12 @@ const formatGameMode = (
                         </div>
 
                         <div>
-                            <label
-                                class="text-sm font-semibold"
-                            >
+                            <label class="text-sm font-semibold">
                                 BoardGameGeek
                             </label>
 
                             <input
-                                v-model="
-                                    expansionForm.bgg_url
-                                "
+                                v-model="expansionForm.bgg_url"
                                 type="url"
                                 class="mt-2 w-full rounded-xl border bg-white px-4 py-3 dark:border-zinc-700 dark:bg-zinc-900"
                                 placeholder="https://boardgamegeek.com/..."
@@ -1051,16 +1067,12 @@ const formatGameMode = (
                         </div>
 
                         <div>
-                            <label
-                                class="text-sm font-semibold"
-                            >
+                            <label class="text-sm font-semibold">
                                 Tutorial YouTube
                             </label>
 
                             <input
-                                v-model="
-                                    expansionForm.youtube_url
-                                "
+                                v-model="expansionForm.youtube_url"
                                 type="url"
                                 class="mt-2 w-full rounded-xl border bg-white px-4 py-3 dark:border-zinc-700 dark:bg-zinc-900"
                                 placeholder="https://youtube.com/..."
@@ -1069,16 +1081,10 @@ const formatGameMode = (
                     </div>
 
                     <div class="mt-4">
-                        <label
-                            class="text-sm font-semibold"
-                        >
-                            Notas
-                        </label>
+                        <label class="text-sm font-semibold"> Notas </label>
 
                         <textarea
-                            v-model="
-                                expansionForm.notes
-                            "
+                            v-model="expansionForm.notes"
                             rows="3"
                             class="mt-2 w-full rounded-xl border bg-white px-4 py-3 dark:border-zinc-700 dark:bg-zinc-900"
                             placeholder="Información sobre la expansión..."
@@ -1087,9 +1093,7 @@ const formatGameMode = (
 
                     <button
                         type="submit"
-                        :disabled="
-                            expansionForm.processing
-                        "
+                        :disabled="expansionForm.processing"
                         class="mt-5 rounded-xl bg-[#5200FF] px-5 py-3 font-bold text-white transition hover:opacity-90 disabled:opacity-50"
                     >
                         {{
@@ -1113,78 +1117,51 @@ const formatGameMode = (
                         MI HISTORIAL
                     </p>
 
-                    <h2
-                        class="mt-1 text-2xl font-bold"
-                    >
-                        <PlayingCardsFanIcon class="mr-1 inline-block size-6 shrink-0 align-[-0.14em] text-violet-600 dark:text-violet-300" aria-hidden="true" /> Partidas jugadas
+                    <h2 class="mt-1 text-2xl font-bold">
+                        <PlayingCardsFanIcon
+                            class="mr-1 inline-block size-6 shrink-0 align-[-0.14em] text-violet-600 dark:text-violet-300"
+                            aria-hidden="true"
+                        />
+                        Partidas jugadas
                     </h2>
 
-                    <p
-                        class="mt-2 text-sm text-zinc-500"
-                    >
-                        Consulta las partidas
-                        registradas de este juego.
+                    <p class="mt-2 text-sm text-zinc-500">
+                        Consulta las partidas registradas de este juego.
                     </p>
                 </div>
 
                 <!-- SIN PARTIDAS -->
 
                 <div
-                    v-if="
-                        history.total_plays ===
-                        0
-                    "
+                    v-if="history.total_plays === 0"
                     class="premium-panel rounded-2xl border-dashed p-5 text-center sm:p-8"
                 >
-                    <p
-                        class="text-lg font-semibold"
-                    >
-                        Todavía no has registrado
-                        ninguna partida.
+                    <p class="text-lg font-semibold">
+                        Todavía no has registrado ninguna partida.
                     </p>
                 </div>
 
                 <template v-else>
                     <!-- RESUMEN -->
 
-                    <div
-                        class="grid gap-4 sm:grid-cols-2"
-                    >
-                        <div
-                            class="premium-panel rounded-2xl p-4 sm:p-6"
-                        >
-                            <p
-                                class="text-sm font-semibold text-zinc-500"
-                            >
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <div class="premium-panel rounded-2xl p-4 sm:p-6">
+                            <p class="text-sm font-semibold text-zinc-500">
                                 Partidas registradas
                             </p>
 
-                            <p
-                                class="premium-heading mt-3 text-4xl font-black"
-                            >
-                                {{
-                                    history.total_plays
-                                }}
+                            <p class="premium-heading mt-3 text-4xl font-black">
+                                {{ history.total_plays }}
                             </p>
                         </div>
 
-                        <div
-                            class="premium-panel rounded-2xl p-4 sm:p-6"
-                        >
-                            <p
-                                class="text-sm font-semibold text-zinc-500"
-                            >
+                        <div class="premium-panel rounded-2xl p-4 sm:p-6">
+                            <p class="text-sm font-semibold text-zinc-500">
                                 Última partida
                             </p>
 
-                            <p
-                                class="mt-3 text-xl font-bold"
-                            >
-                                {{
-                                    formatDate(
-                                        history.last_played_at
-                                    )
-                                }}
+                            <p class="mt-3 text-xl font-bold">
+                                {{ formatDate(history.last_played_at) }}
                             </p>
                         </div>
                     </div>
@@ -1200,9 +1177,7 @@ const formatGameMode = (
                             Historial de partidas
                         </h3>
 
-                        <div
-                            class="mt-4 space-y-4"
-                        >
+                        <div class="mt-4 space-y-4">
                             <article
                                 v-for="play in history.plays"
                                 :key="play.id"
@@ -1213,7 +1188,11 @@ const formatGameMode = (
                                 >
                                     <div>
                                         <h4 class="text-lg font-bold">
-                                            <CalendarHeart class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-lime-700 dark:text-[#CCFF00]" :stroke-width="2.2" aria-hidden="true" />
+                                            <CalendarHeart
+                                                class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-lime-700 dark:text-[#CCFF00]"
+                                                :stroke-width="2.2"
+                                                aria-hidden="true"
+                                            />
                                             {{ formatDate(play.played_at) }}
                                         </h4>
 
@@ -1222,7 +1201,11 @@ const formatGameMode = (
                                                 v-if="play.expansion"
                                                 class="rounded-full bg-[#5200FF]/10 px-3 py-1 text-sm font-bold text-[#5200FF] dark:bg-[#CCFF00]/10 dark:text-[#CCFF00]"
                                             >
-                                                <BuildingComplexPlus class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-[#6D28D9] dark:text-[#CCFF00]" :stroke-width="2" aria-hidden="true" />
+                                                <BuildingComplexPlus
+                                                    class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-[#6D28D9] dark:text-[#CCFF00]"
+                                                    :stroke-width="2"
+                                                    aria-hidden="true"
+                                                />
                                                 {{ play.expansion.name }}
                                             </span>
 
@@ -1251,7 +1234,12 @@ const formatGameMode = (
                                             :href="`/plays/${play.id}/edit?back=${encodeURIComponent(page.url)}`"
                                             class="rounded-lg border border-zinc-300 px-3 py-1.5 text-xs font-bold transition hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-900"
                                         >
-                                            <span class="inline-flex items-center justify-center gap-1.5"><PencilSparklesIcon class="h-4 w-4 shrink-0 text-violet-500 dark:text-[#CCFF00]" />Editar</span>
+                                            <span
+                                                class="inline-flex items-center justify-center gap-1.5"
+                                                ><PencilSparklesIcon
+                                                    class="h-4 w-4 shrink-0 text-violet-500 dark:text-[#CCFF00]"
+                                                />Editar</span
+                                            >
                                         </Link>
                                     </div>
                                 </div>
@@ -1265,16 +1253,18 @@ const formatGameMode = (
                                         Participantes
                                     </p>
 
-                                    <div
-                                        class="mt-3 flex flex-wrap gap-2"
-                                    >
+                                    <div class="mt-3 flex flex-wrap gap-2">
                                         <span
                                             v-for="player in play.players"
                                             :key="player.id"
                                             class="inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-sm font-medium dark:border-zinc-700"
-                                            :class="playerNameColor(player.name)"
+                                            :class="
+                                                playerNameColor(player.name)
+                                            "
                                         >
-                                            <MeepleIcon class="h-4 w-4 shrink-0" />
+                                            <MeepleIcon
+                                                class="h-4 w-4 shrink-0"
+                                            />
                                             {{ player.name }}
                                             <Trophy
                                                 v-if="player.is_winner"
@@ -1286,55 +1276,71 @@ const formatGameMode = (
                                     </div>
                                 </div>
 
-                                <PlayTeamResultBadge v-if="play.team_result" :result="play.team_result" class="mt-3" />
+                                <PlayTeamResultBadge
+                                    v-if="play.team_result"
+                                    :result="play.team_result"
+                                    class="mt-3"
+                                />
 
                                 <!-- NOTAS -->
 
                                 <div
-                                    v-if="
-                                        play.notes
-                                    "
+                                    v-if="play.notes"
                                     class="mt-5 rounded-xl bg-zinc-100 p-4 dark:bg-zinc-900"
                                 >
                                     <p
                                         class="inline-flex items-center gap-2 text-sm font-bold"
                                     >
-                                        <NotebookPen class="h-4 w-4 shrink-0 text-[#5200FF] dark:text-[#CCFF00]" aria-hidden="true" />
+                                        <NotebookPen
+                                            class="h-4 w-4 shrink-0 text-[#5200FF] dark:text-[#CCFF00]"
+                                            aria-hidden="true"
+                                        />
                                         Notas
                                     </p>
 
                                     <p
-                                        class="mt-2 wrap-anywhere whitespace-pre-line text-sm leading-6 text-zinc-600 dark:text-zinc-300"
+                                        class="mt-2 text-sm leading-6 wrap-anywhere whitespace-pre-line text-zinc-600 dark:text-zinc-300"
                                     >
-                                        {{
-                                            play.notes
-                                        }}
+                                        {{ play.notes }}
                                     </p>
                                 </div>
                             </article>
                         </div>
-                        <nav v-if="history.last_page > 1" aria-label="Páginas del historial" class="mt-4 flex flex-wrap items-center gap-3">
+                        <nav
+                            v-if="history.last_page > 1"
+                            aria-label="Páginas del historial"
+                            class="mt-4 flex flex-wrap items-center gap-3"
+                        >
                             <Link
                                 v-if="history.current_page > 1"
-                                :href="gameHistoryPageUrl(history.current_page - 1)"
+                                :href="
+                                    gameHistoryPageUrl(history.current_page - 1)
+                                "
                                 :only="['history']"
                                 preserve-scroll
                                 preserve-state
                                 :on-success="focusGameHistory"
                                 class="inline-flex min-h-11 items-center rounded-xl border px-4 font-semibold text-[#5200FF] hover:underline dark:border-zinc-700 dark:text-[#CCFF00]"
-                            >Anterior</Link>
-                            <span class="text-sm text-zinc-600 dark:text-zinc-300">
-                                Página {{ history.current_page }} de {{ history.last_page }}
+                                >Anterior</Link
+                            >
+                            <span
+                                class="text-sm text-zinc-600 dark:text-zinc-300"
+                            >
+                                Página {{ history.current_page }} de
+                                {{ history.last_page }}
                             </span>
                             <Link
                                 v-if="history.current_page < history.last_page"
-                                :href="gameHistoryPageUrl(history.current_page + 1)"
+                                :href="
+                                    gameHistoryPageUrl(history.current_page + 1)
+                                "
                                 :only="['history']"
                                 preserve-scroll
                                 preserve-state
                                 :on-success="focusGameHistory"
                                 class="inline-flex min-h-11 items-center rounded-xl border px-4 font-semibold text-[#5200FF] hover:underline dark:border-zinc-700 dark:text-[#CCFF00]"
-                            >Siguiente</Link>
+                                >Siguiente</Link
+                            >
                         </nav>
                     </div>
                 </template>
@@ -1351,7 +1357,11 @@ const formatGameMode = (
                         class="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-red-100 text-2xl dark:bg-red-950"
                         aria-hidden="true"
                     >
-                        <BuildingComplexPlus class="inline-block size-6 shrink-0 align-[-0.15em] text-[#6D28D9] dark:text-[#CCFF00]" :stroke-width="2" aria-hidden="true" />
+                        <BuildingComplexPlus
+                            class="inline-block size-6 shrink-0 align-[-0.15em] text-[#6D28D9] dark:text-[#CCFF00]"
+                            :stroke-width="2"
+                            aria-hidden="true"
+                        />
                     </div>
 
                     <DialogTitle class="text-xl font-black">
@@ -1361,8 +1371,8 @@ const formatGameMode = (
                     <DialogDescription class="pt-2 text-sm leading-6">
                         Vas a eliminar
                         <strong class="font-bold text-foreground">
-                            {{ expansionToDelete?.name }}
-                        </strong>.
+                            {{ expansionToDelete?.name }} </strong
+                        >.
                     </DialogDescription>
                 </DialogHeader>
 
@@ -1375,8 +1385,9 @@ const formatGameMode = (
 
                     <p class="mt-2">
                         Se eliminará de las fichas del juego en tus colecciones.
-                        Las partidas y votaciones se conservarán. La expansión dejará de figurar en ambas.
-                        Si otra cuenta la utiliza, el borrado se bloqueará.
+                        Las partidas y votaciones se conservarán. La expansión
+                        dejará de figurar en ambas. Si otra cuenta la utiliza,
+                        el borrado se bloqueará.
                     </p>
                 </div>
 
@@ -1384,7 +1395,7 @@ const formatGameMode = (
                     <button
                         type="button"
                         :disabled="deletingExpansion"
-                        class="rounded-xl border border-zinc-300 px-5 py-3 font-semibold transition hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800 disabled:opacity-50"
+                        class="rounded-xl border border-zinc-300 px-5 py-3 font-semibold transition hover:bg-zinc-100 disabled:opacity-50 dark:border-zinc-700 dark:hover:bg-zinc-800"
                         @click="deleteExpansionDialogOpen = false"
                     >
                         Cancelar
@@ -1396,7 +1407,11 @@ const formatGameMode = (
                         class="rounded-xl bg-red-600 px-5 py-3 font-bold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
                         @click="confirmDeleteExpansion"
                     >
-                        {{ deletingExpansion ? 'Eliminando...' : 'Sí, eliminar expansión' }}
+                        {{
+                            deletingExpansion
+                                ? 'Eliminando...'
+                                : 'Sí, eliminar expansión'
+                        }}
                     </button>
                 </DialogFooter>
             </DialogContent>

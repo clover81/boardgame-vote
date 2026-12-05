@@ -90,36 +90,32 @@ const form = useForm({
     min_playtime: props.game.min_playtime,
     max_playtime: props.game.max_playtime,
 
-    complexity: props.game.complexity
-        ? Number(props.game.complexity)
-        : null,
+    complexity: props.game.complexity ? Number(props.game.complexity) : null,
 
     game_modes: [
         ...(props.game.game_modes ??
-            (props.game.game_mode
-                ? [props.game.game_mode]
-                : [])),
+            (props.game.game_mode ? [props.game.game_mode] : [])),
     ] as string[],
 
     short_description: props.game.short_description ?? '',
-    additional_information:
-        props.game.additional_information ?? '',
+    additional_information: props.game.additional_information ?? '',
 
     bgg_url: props.game.bgg_url ?? '',
     youtube_url: props.game.youtube_url ?? '',
 
-    ideal_player_counts: [
-        ...props.game.ideal_player_counts,
-    ],
+    ideal_player_counts: [...props.game.ideal_player_counts],
 
     collection_ids: [...props.game_collection_ids] as number[],
 });
 
 const brokenExpansionCovers = ref<Record<number, string | null>>({});
 const imagePreviewFailed = ref(false);
-watch(() => form.image_url, () => {
-    imagePreviewFailed.value = false;
-});
+watch(
+    () => form.image_url,
+    () => {
+        imagePreviewFailed.value = false;
+    },
+);
 
 const bggQuery = ref(props.game.name);
 const bggResults = ref<BggSearchResult[]>([]);
@@ -144,7 +140,7 @@ const searchBgg = async () => {
         const params = new URLSearchParams({ q: query });
         const response = await fetch(
             `/games/${props.game.id}/bgg-link/search?${params.toString()}`,
-            { headers: { Accept: 'application/json' } }
+            { headers: { Accept: 'application/json' } },
         );
         const data = await response.json();
 
@@ -164,7 +160,9 @@ const searchBgg = async () => {
 
 const linkWithBgg = (result: BggSearchResult) => {
     if (
-        bggLinkingId.value !== null || form.processing || deleting.value ||
+        bggLinkingId.value !== null ||
+        form.processing ||
+        deleting.value ||
         removingCollectionId.value !== null
     ) {
         return;
@@ -173,26 +171,35 @@ const linkWithBgg = (result: BggSearchResult) => {
     bggLinkingId.value = result.id;
     bggError.value = '';
 
-    router.post(`/games/${props.game.id}/bgg-link/${result.id}`, {}, {
-        preserveScroll: true,
-        onSuccess: () => {
-            bggResults.value = [];
-            bggSearchCompleted.value = false;
-            form.bgg_url = props.game.bgg_url ?? '';
-            if (!form.image_url) {
-                form.image_url = props.game.image_url ?? '';
-            }
-            form.min_playtime ??= props.game.min_playtime;
-            form.max_playtime ??= props.game.max_playtime;
-            form.complexity ??= props.game.complexity !== null ? Number(props.game.complexity) : null;
+    router.post(
+        `/games/${props.game.id}/bgg-link/${result.id}`,
+        {},
+        {
+            preserveScroll: true,
+            onSuccess: () => {
+                bggResults.value = [];
+                bggSearchCompleted.value = false;
+                form.bgg_url = props.game.bgg_url ?? '';
+                if (!form.image_url) {
+                    form.image_url = props.game.image_url ?? '';
+                }
+                form.min_playtime ??= props.game.min_playtime;
+                form.max_playtime ??= props.game.max_playtime;
+                form.complexity ??=
+                    props.game.complexity !== null
+                        ? Number(props.game.complexity)
+                        : null;
+            },
+            onError: (errors) => {
+                bggError.value = String(
+                    errors.bgg_link ?? 'No se ha podido vincular el juego.',
+                );
+            },
+            onFinish: () => {
+                bggLinkingId.value = null;
+            },
         },
-        onError: (errors) => {
-            bggError.value = String(errors.bgg_link ?? 'No se ha podido vincular el juego.');
-        },
-        onFinish: () => {
-            bggLinkingId.value = null;
-        },
-    });
+    );
 };
 
 const editingExpansionId = ref<number | null>(null);
@@ -223,15 +230,12 @@ const cancelExpansionEdit = () => {
 };
 
 const saveExpansion = (expansion: Expansion) => {
-    expansionForm.patch(
-        `/games/${props.game.id}/expansions/${expansion.id}`,
-        {
-            preserveScroll: true,
-            onSuccess: () => {
-                editingExpansionId.value = null;
-            },
-        }
-    );
+    expansionForm.patch(`/games/${props.game.id}/expansions/${expansion.id}`, {
+        preserveScroll: true,
+        onSuccess: () => {
+            editingExpansionId.value = null;
+        },
+    });
 };
 
 const expansionToDelete = ref<Expansion | null>(null);
@@ -269,11 +273,10 @@ const confirmDeleteExpansion = () => {
 };
 
 const playerNumbers = computed(() => {
-    const limit = Math.min(20, Math.max(
-        8,
-        Number(form.max_players) || 0,
-        ...form.ideal_player_counts,
-    ));
+    const limit = Math.min(
+        20,
+        Math.max(8, Number(form.max_players) || 0, ...form.ideal_player_counts),
+    );
 
     return Array.from({ length: limit }, (_, index) => index + 1);
 });
@@ -282,13 +285,17 @@ const invalidIdealPlayers = computed(() => {
     const min = Number(form.min_players);
     const max = Number(form.max_players);
 
-    if (!Number.isInteger(min) || !Number.isInteger(max) ||
-        min < 1 || max < min) {
+    if (
+        !Number.isInteger(min) ||
+        !Number.isInteger(max) ||
+        min < 1 ||
+        max < min
+    ) {
         return [];
     }
 
     return form.ideal_player_counts.filter(
-        number => number < min || number > max
+        (number) => number < min || number > max,
     );
 });
 
@@ -304,7 +311,12 @@ const handleSaveConnectionError = () => {
 };
 
 const submit = () => {
-    if (form.processing || deleting.value || removingCollectionId.value !== null || bggLinkingId.value !== null) {
+    if (
+        form.processing ||
+        deleting.value ||
+        removingCollectionId.value !== null ||
+        bggLinkingId.value !== null
+    ) {
         return;
     }
 
@@ -332,30 +344,47 @@ const backToGames = computed(() => {
 });
 
 const gameBackLink = computed(() => {
-    if (pollReturn.value) return { href: pollReturn.value, label: 'Volver a la votación' };
-    if (props.return_player_id) return { href: `/players/${props.return_player_id}`, label: 'Volver a la ficha del jugador' };
-    if (gameSource.value === 'history') return { href: '/plays', label: 'Volver al historial' };
-    if (gameSource.value === 'statistics') return { href: '/statistics', label: 'Volver a estadísticas' };
+    if (pollReturn.value)
+        return { href: pollReturn.value, label: 'Volver a la votación' };
+    if (props.return_player_id)
+        return {
+            href: `/players/${props.return_player_id}`,
+            label: 'Volver a la ficha del jugador',
+        };
+    if (gameSource.value === 'history')
+        return { href: '/plays', label: 'Volver al historial' };
+    if (gameSource.value === 'statistics')
+        return { href: '/statistics', label: 'Volver a estadísticas' };
 
     return { href: backToGames.value, label: 'Volver a la colección' };
 });
 
 const updateUrl = computed(() => {
     const path = `/games/${props.game.id}`;
-    if (pollReturn.value) return `${path}?poll_return=${encodeURIComponent(pollReturn.value)}`;
-    if (props.return_player_id) return `${path}?player_return=${props.return_player_id}`;
-    if (gameSource.value === 'history' || gameSource.value === 'statistics') return `${path}?from=${gameSource.value}`;
+    if (pollReturn.value)
+        return `${path}?poll_return=${encodeURIComponent(pollReturn.value)}`;
+    if (props.return_player_id)
+        return `${path}?player_return=${props.return_player_id}`;
+    if (gameSource.value === 'history' || gameSource.value === 'statistics')
+        return `${path}?from=${gameSource.value}`;
     return `${path}?back=${encodeURIComponent(backToGames.value)}`;
 });
 
 const deleting = ref(false);
 const removingCollectionId = ref<number | null>(null);
-const currentCollections = computed(() => props.collections.filter(
-    (collection) => props.game_collection_ids.includes(collection.id)
-));
+const currentCollections = computed(() =>
+    props.collections.filter((collection) =>
+        props.game_collection_ids.includes(collection.id),
+    ),
+);
 
 const detachCollection = (collection: Collection) => {
-    if (deleting.value || form.processing || removingCollectionId.value !== null || bggLinkingId.value !== null) {
+    if (
+        deleting.value ||
+        form.processing ||
+        removingCollectionId.value !== null ||
+        bggLinkingId.value !== null
+    ) {
         return;
     }
 
@@ -363,7 +392,9 @@ const detachCollection = (collection: Collection) => {
     router.delete(`/games/${props.game.id}/collections/${collection.id}`, {
         preserveScroll: true,
         onSuccess: () => {
-            form.collection_ids = form.collection_ids.filter((id) => id !== collection.id);
+            form.collection_ids = form.collection_ids.filter(
+                (id) => id !== collection.id,
+            );
             form.defaults('collection_ids', [...props.game_collection_ids]);
         },
         onFinish: () => {
@@ -420,7 +451,9 @@ const confirmDeleteGame = () => {
     <Head :title="`Editar ${game.name}`" />
 
     <AppLayout>
-        <div class="clover-premium game-form-premium mx-auto w-full max-w-5xl px-4 py-4 sm:px-6 sm:py-6 2xl:max-w-7xl">
+        <div
+            class="clover-premium game-form-premium mx-auto w-full max-w-5xl px-4 py-4 sm:px-6 sm:py-6 2xl:max-w-7xl"
+        >
             <div class="mb-6">
                 <Link
                     :href="gameBackLink.href"
@@ -429,7 +462,9 @@ const confirmDeleteGame = () => {
                     ← {{ gameBackLink.label }}
                 </Link>
 
-                <h1 class="premium-heading mt-4 text-2xl font-black tracking-tight sm:text-3xl">
+                <h1
+                    class="premium-heading mt-4 text-2xl font-black tracking-tight sm:text-3xl"
+                >
                     Editar juego
                 </h1>
 
@@ -444,9 +479,10 @@ const confirmDeleteGame = () => {
                 >
                     <p class="font-bold">Ficha compartida: datos protegidos</p>
                     <p class="mt-1">
-                        Este juego también se utiliza en otra cuenta o en su historial.
-                        Puedes cambiar las colecciones de tu cuenta, pero no los datos
-                        generales ni las expansiones compartidas.
+                        Este juego también se utiliza en otra cuenta o en su
+                        historial. Puedes cambiar las colecciones de tu cuenta,
+                        pero no los datos generales ni las expansiones
+                        compartidas.
                     </p>
                 </div>
             </div>
@@ -455,14 +491,25 @@ const confirmDeleteGame = () => {
                 aria-labelledby="bgg-link-title"
                 class="premium-panel mt-5 mb-5 rounded-2xl p-4 sm:mt-6 sm:mb-6 sm:p-6"
             >
-                <p class="text-xs font-black uppercase tracking-wider text-[#5200FF] dark:text-[#CCFF00]">
+                <p
+                    class="text-xs font-black tracking-wider text-[#5200FF] uppercase dark:text-[#CCFF00]"
+                >
                     BOARDGAMEGEEK
                 </p>
-                <h2 id="bgg-link-title" class="mt-1 text-xl font-black">Datos de BoardGameGeek</h2>
+                <h2 id="bgg-link-title" class="mt-1 text-xl font-black">
+                    Datos de BoardGameGeek
+                </h2>
 
-                <div v-if="game.bgg_id" class="mt-5 rounded-xl bg-green-50 p-4 dark:bg-green-950/20">
-                    <p class="font-bold text-green-700 dark:text-green-300">✓ Juego vinculado con BGG</p>
-                    <p class="mt-1 text-sm text-zinc-500">BGG #{{ game.bgg_id }}</p>
+                <div
+                    v-if="game.bgg_id"
+                    class="mt-5 rounded-xl bg-green-50 p-4 dark:bg-green-950/20"
+                >
+                    <p class="font-bold text-green-700 dark:text-green-300">
+                        ✓ Juego vinculado con BGG
+                    </p>
+                    <p class="mt-1 text-sm text-zinc-500">
+                        BGG #{{ game.bgg_id }}
+                    </p>
                     <a
                         v-if="game.bgg_url"
                         :href="game.bgg_url"
@@ -470,18 +517,25 @@ const confirmDeleteGame = () => {
                         rel="noopener noreferrer"
                         class="mt-3 inline-block text-sm font-bold text-[#5200FF] hover:underline dark:text-[#CCFF00]"
                     >
-                        Ver en BoardGameGeek <ChainIcon class="ml-1 inline-block h-4 w-4 shrink-0 align-[-0.15em]" aria-hidden="true" />
+                        Ver en BoardGameGeek
+                        <ChainIcon
+                            class="ml-1 inline-block h-4 w-4 shrink-0 align-[-0.15em]"
+                            aria-hidden="true"
+                        />
                     </a>
                 </div>
 
                 <template v-else-if="!globalFieldsReadOnly">
                     <p class="mt-3 text-sm text-zinc-500">
-                        Este juego fue creado manualmente. Puedes buscarlo por nombre,
-                        pegar una URL de BGG o escribir directamente su ID.
+                        Este juego fue creado manualmente. Puedes buscarlo por
+                        nombre, pegar una URL de BGG o escribir directamente su
+                        ID.
                     </p>
 
                     <form class="mt-5" @submit.prevent="searchBgg">
-                        <label for="bgg-link-query" class="sr-only">Nombre, URL o ID de BGG</label>
+                        <label for="bgg-link-query" class="sr-only"
+                            >Nombre, URL o ID de BGG</label
+                        >
                         <div class="flex flex-col gap-3 sm:flex-row">
                             <input
                                 id="bgg-link-query"
@@ -493,40 +547,76 @@ const confirmDeleteGame = () => {
                             />
                             <button
                                 type="submit"
-                                :disabled="bggSearching || bggLinkingId !== null || !bggQuery.trim()"
+                                :disabled="
+                                    bggSearching ||
+                                    bggLinkingId !== null ||
+                                    !bggQuery.trim()
+                                "
                                 class="premium-primary min-h-11 rounded-xl px-5 py-3 font-bold disabled:cursor-not-allowed disabled:opacity-40"
                             >
-                                {{ bggSearching ? 'Buscando...' : 'Buscar en BGG' }}
+                                {{
+                                    bggSearching
+                                        ? 'Buscando...'
+                                        : 'Buscar en BGG'
+                                }}
                             </button>
                         </div>
                     </form>
 
                     <p class="mt-3 text-xs text-zinc-500">
-                        Al vincularlo se conserva tu juego actual.
-                        Solo se rellenarán los datos que estén vacíos.
+                        Al vincularlo se conserva tu juego actual. Solo se
+                        rellenarán los datos que estén vacíos.
                     </p>
-                    <div v-if="bggError" role="alert" class="mt-4 rounded-xl bg-red-50 p-4 text-sm font-semibold text-red-600 dark:bg-red-950/20 dark:text-red-300">
+                    <div
+                        v-if="bggError"
+                        role="alert"
+                        class="mt-4 rounded-xl bg-red-50 p-4 text-sm font-semibold text-red-600 dark:bg-red-950/20 dark:text-red-300"
+                    >
                         {{ bggError }}
                     </div>
-                    <p v-if="bggSearchCompleted && !bggResults.length && !bggError" role="status" class="mt-4 text-sm text-zinc-600 dark:text-zinc-400">
+                    <p
+                        v-if="
+                            bggSearchCompleted &&
+                            !bggResults.length &&
+                            !bggError
+                        "
+                        role="status"
+                        class="mt-4 text-sm text-zinc-600 dark:text-zinc-400"
+                    >
                         No se han encontrado juegos en BoardGameGeek.
                     </p>
 
                     <div v-if="bggResults.length" class="mt-5 space-y-3">
-                        <article v-for="result in bggResults" :key="result.id" class="flex flex-col gap-4 rounded-xl border border-zinc-200 p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#5200FF] hover:shadow-md focus-within:border-[#5200FF] focus-within:ring-4 focus-within:ring-[#5200FF]/20 motion-reduce:transform-none sm:flex-row sm:items-center sm:justify-between dark:border-zinc-800">
+                        <article
+                            v-for="result in bggResults"
+                            :key="result.id"
+                            class="flex flex-col gap-4 rounded-xl border border-zinc-200 p-4 transition-all duration-200 focus-within:border-[#5200FF] focus-within:ring-4 focus-within:ring-[#5200FF]/20 hover:-translate-y-0.5 hover:border-[#5200FF] hover:shadow-md motion-reduce:transform-none sm:flex-row sm:items-center sm:justify-between dark:border-zinc-800"
+                        >
                             <div class="min-w-0">
                                 <h3 class="font-black">{{ result.name }}</h3>
                                 <p class="mt-1 text-sm text-zinc-500">
-                                    BGG #{{ result.id }}<span v-if="result.year_published"> · {{ result.year_published }}</span>
+                                    BGG #{{ result.id
+                                    }}<span v-if="result.year_published">
+                                        · {{ result.year_published }}</span
+                                    >
                                 </p>
                             </div>
                             <button
                                 type="button"
-                                :disabled="bggLinkingId !== null || form.processing || deleting || removingCollectionId !== null"
+                                :disabled="
+                                    bggLinkingId !== null ||
+                                    form.processing ||
+                                    deleting ||
+                                    removingCollectionId !== null
+                                "
                                 class="shrink-0 rounded-xl bg-[#CCFF00] px-4 py-2.5 font-black text-black disabled:cursor-not-allowed disabled:opacity-40"
                                 @click="linkWithBgg(result)"
                             >
-                                {{ bggLinkingId === result.id ? 'Vinculando...' : 'Vincular y completar' }}
+                                {{
+                                    bggLinkingId === result.id
+                                        ? 'Vinculando...'
+                                        : 'Vincular y completar'
+                                }}
                             </button>
                         </article>
                     </div>
@@ -541,276 +631,326 @@ const confirmDeleteGame = () => {
                     :disabled="globalFieldsReadOnly"
                     class="min-w-0 space-y-6 disabled:opacity-60"
                 >
-                <div>
-                    <label for="edit-game-name" class="mb-2 block font-semibold">
-                        Nombre
-                    </label>
+                    <div>
+                        <label
+                            for="edit-game-name"
+                            class="mb-2 block font-semibold"
+                        >
+                            Nombre
+                        </label>
 
-                    <input
-                        id="edit-game-name"
-                        v-model="form.name"
-                        type="text"
-                        class="premium-control min-h-11 w-full rounded-xl px-3 py-3 sm:px-4"
-                    />
+                        <input
+                            id="edit-game-name"
+                            v-model="form.name"
+                            type="text"
+                            class="premium-control min-h-11 w-full rounded-xl px-3 py-3 sm:px-4"
+                        />
 
-                    <InputError :message="form.errors.name" />
-                </div>
+                        <InputError :message="form.errors.name" />
+                    </div>
 
-                <div>
-                    <h2 class="mb-3 font-semibold">
-                        Jugadores admitidos
-                    </h2>
+                    <div>
+                        <h2 class="mb-3 font-semibold">Jugadores admitidos</h2>
 
-                    <div class="grid grid-cols-2 gap-4">
-                        <div>
-                            <label for="edit-game-min-players" class="mb-1 block text-sm">
-                                Mínimo
-                            </label>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label
+                                    for="edit-game-min-players"
+                                    class="mb-1 block text-sm"
+                                >
+                                    Mínimo
+                                </label>
 
-                            <input
-                                id="edit-game-min-players"
-                                v-model.number="form.min_players"
-                                type="number"
-                                min="1"
-                                class="premium-control min-h-11 w-full rounded-xl px-3 py-3 sm:px-4"
-                            />
-                            <InputError :message="form.errors.min_players" />
-                        </div>
+                                <input
+                                    id="edit-game-min-players"
+                                    v-model.number="form.min_players"
+                                    type="number"
+                                    min="1"
+                                    class="premium-control min-h-11 w-full rounded-xl px-3 py-3 sm:px-4"
+                                />
+                                <InputError
+                                    :message="form.errors.min_players"
+                                />
+                            </div>
 
-                        <div>
-                            <label for="edit-game-max-players" class="mb-1 block text-sm">
-                                Máximo
-                            </label>
+                            <div>
+                                <label
+                                    for="edit-game-max-players"
+                                    class="mb-1 block text-sm"
+                                >
+                                    Máximo
+                                </label>
 
-                            <input
-                                id="edit-game-max-players"
-                                v-model.number="form.max_players"
-                                type="number"
-                                min="1"
-                                class="premium-control min-h-11 w-full rounded-xl px-3 py-3 sm:px-4"
-                            />
-                            <InputError :message="form.errors.max_players" />
+                                <input
+                                    id="edit-game-max-players"
+                                    v-model.number="form.max_players"
+                                    type="number"
+                                    min="1"
+                                    class="premium-control min-h-11 w-full rounded-xl px-3 py-3 sm:px-4"
+                                />
+                                <InputError
+                                    :message="form.errors.max_players"
+                                />
+                            </div>
                         </div>
                     </div>
-                </div>
 
-                <div>
-                    <h2 class="font-semibold">
-                        Número ideal de jugadores
-                    </h2>
+                    <div>
+                        <h2 class="font-semibold">Número ideal de jugadores</h2>
 
-                    <p class="mt-1 text-sm text-zinc-500">
-                        Puedes seleccionar varios.
-                    </p>
+                        <p class="mt-1 text-sm text-zinc-500">
+                            Puedes seleccionar varios.
+                        </p>
 
-                    <p
+                        <p
                             v-if="invalidIdealPlayers.length"
                             role="alert"
                             class="mt-2 text-sm font-semibold text-amber-700 dark:text-amber-300"
                         >
                             Revisa los números ideales
-                            {{ invalidIdealPlayers.join(', ') }}.
-                            Deben estar entre
-                            {{ form.min_players }} y {{ form.max_players }}.
+                            {{ invalidIdealPlayers.join(', ') }}. Deben estar
+                            entre {{ form.min_players }} y
+                            {{ form.max_players }}.
                         </p>
 
                         <div class="mt-3 flex flex-wrap gap-2">
-                        <label
-                            v-for="number in playerNumbers"
-                            :key="number"
-                            class="cursor-pointer"
-                        >
-                            <input
-                                v-model="form.ideal_player_counts"
-                                type="checkbox"
-                                :value="number"
-                                class="peer sr-only"
-                            />
-
-                            <span
-                                class="flex h-11 w-11 items-center justify-center rounded-full border font-semibold peer-checked:border-[#CCFF00] peer-checked:bg-[#CCFF00] peer-checked:text-black"
+                            <label
+                                v-for="number in playerNumbers"
+                                :key="number"
+                                class="cursor-pointer"
                             >
-                                {{ number }}
-                            </span>
-                        </label>
-                    </div>
-                </div>
+                                <input
+                                    v-model="form.ideal_player_counts"
+                                    type="checkbox"
+                                    :value="number"
+                                    class="peer sr-only"
+                                />
 
-                <div>
-                    <h2 class="mb-3 font-semibold">
-                        Duración aproximada
-                    </h2>
-
-                    <div class="grid grid-cols-2 gap-4">
-                        <div class="min-w-0">
-                            <label for="edit-game-min-playtime" class="mb-1 block text-sm">
-                                Mínimo (min)
+                                <span
+                                    class="flex h-11 w-11 items-center justify-center rounded-full border font-semibold peer-checked:border-[#CCFF00] peer-checked:bg-[#CCFF00] peer-checked:text-black"
+                                >
+                                    {{ number }}
+                                </span>
                             </label>
-                            <input
-                                id="edit-game-min-playtime"
-                                v-model.number="form.min_playtime"
-                                type="number"
-                                min="1"
-                                class="premium-control min-h-11 w-full rounded-xl px-3 py-3 sm:px-4"
-                            />
-                            <InputError :message="form.errors.min_playtime" />
-                        </div>
-
-                        <div class="min-w-0">
-                            <label for="edit-game-max-playtime" class="mb-1 block text-sm">
-                                Máximo (min)
-                            </label>
-                            <input
-                                id="edit-game-max-playtime"
-                                v-model.number="form.max_playtime"
-                                type="number"
-                                min="1"
-                                class="premium-control min-h-11 w-full rounded-xl px-3 py-3 sm:px-4"
-                            />
-                            <InputError :message="form.errors.max_playtime" />
                         </div>
                     </div>
-                </div>
 
-                <div>
-                    <label for="edit-game-complexity" class="mb-2 block font-semibold">
-                        Dificultad
-                    </label>
+                    <div>
+                        <h2 class="mb-3 font-semibold">Duración aproximada</h2>
 
-                    <input
-                        id="edit-game-complexity"
-                        v-model.number="form.complexity"
-                        type="number"
-                        min="1"
-                        max="5"
-                        step="0.01"
-                        class="premium-control min-h-11 w-full rounded-xl px-3 py-3 sm:px-4"
-                    />
-                    <InputError :message="form.errors.complexity" />
-                </div>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div class="min-w-0">
+                                <label
+                                    for="edit-game-min-playtime"
+                                    class="mb-1 block text-sm"
+                                >
+                                    Mínimo (min)
+                                </label>
+                                <input
+                                    id="edit-game-min-playtime"
+                                    v-model.number="form.min_playtime"
+                                    type="number"
+                                    min="1"
+                                    class="premium-control min-h-11 w-full rounded-xl px-3 py-3 sm:px-4"
+                                />
+                                <InputError
+                                    :message="form.errors.min_playtime"
+                                />
+                            </div>
 
-                <fieldset>
-                    <legend class="mb-3 font-semibold">
-                        Modalidades de juego
-                    </legend>
-
-                    <div class="space-y-3">
-                        <label class="flex cursor-pointer items-center gap-3">
-                            <input
-                                v-model="form.game_modes"
-                                type="checkbox"
-                                value="competitive"
-                                class="h-5 w-5 accent-[#5200FF]"
-                            />
-                            <span><Swords class="mr-1 inline h-3.5 w-3.5 shrink-0 text-orange-400" /> Competitivo</span>
-                        </label>
-
-                        <label class="flex cursor-pointer items-center gap-3">
-                            <input
-                                v-model="form.game_modes"
-                                type="checkbox"
-                                value="cooperative"
-                                class="h-5 w-5 accent-[#5200FF]"
-                            />
-                            <span>Cooperativo</span>
-                        </label>
-
-                        <label class="flex cursor-pointer items-center gap-3">
-                            <input
-                                v-model="form.game_modes"
-                                type="checkbox"
-                                value="semi_cooperative"
-                                class="h-5 w-5 accent-[#5200FF]"
-                            />
-                            <span>Semicooperativo</span>
-                        </label>
+                            <div class="min-w-0">
+                                <label
+                                    for="edit-game-max-playtime"
+                                    class="mb-1 block text-sm"
+                                >
+                                    Máximo (min)
+                                </label>
+                                <input
+                                    id="edit-game-max-playtime"
+                                    v-model.number="form.max_playtime"
+                                    type="number"
+                                    min="1"
+                                    class="premium-control min-h-11 w-full rounded-xl px-3 py-3 sm:px-4"
+                                />
+                                <InputError
+                                    :message="form.errors.max_playtime"
+                                />
+                            </div>
+                        </div>
                     </div>
 
-                    <p class="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
-                        Puedes seleccionar varias modalidades o dejar
-                        el juego sin clasificar.
-                    </p>
-
-                    <InputError :message="form.errors.game_modes" />
-                </fieldset>
-
-                <div>
-                    <label class="mb-2 block font-semibold">
-                        Descripción corta
-                    </label>
-
-                    <textarea
-                        v-model="form.short_description"
-                        rows="4"
-                        class="premium-control min-h-11 w-full rounded-xl px-3 py-3 sm:px-4"
-                    />
-                </div>
-
-                <div>
-                    <label class="mb-2 block font-semibold">
-                        Información adicional
-                    </label>
-
-                    <textarea
-                        v-model="form.additional_information"
-                        rows="3"
-                        class="premium-control min-h-11 w-full rounded-xl px-3 py-3 sm:px-4"
-                    />
-                </div>
-
-                <div class="space-y-4">
-                    <div class="game-form-premium-cover-section rounded-2xl p-4">
-                        <label for="edit-game-image-url" class="block text-sm font-bold text-zinc-900 dark:text-zinc-100">
-                            Portada del juego
+                    <div>
+                        <label
+                            for="edit-game-complexity"
+                            class="mb-2 block font-semibold"
+                        >
+                            Dificultad
                         </label>
-                        <p class="mt-1 text-xs text-zinc-600 dark:text-zinc-300">
-                            Pega la dirección web de la nueva imagen.
-                        </p>
 
                         <input
-                            id="edit-game-image-url"
-                            v-model.trim="form.image_url"
-                            type="url"
-                            inputmode="url"
-                            autocomplete="off"
-                            placeholder="https://..."
-                            class="premium-control game-form-premium-cover-input mt-3 block min-h-12 w-full min-w-0 rounded-xl px-3 py-3 text-base"
+                            id="edit-game-complexity"
+                            v-model.number="form.complexity"
+                            type="number"
+                            min="1"
+                            max="5"
+                            step="0.01"
+                            class="premium-control min-h-11 w-full rounded-xl px-3 py-3 sm:px-4"
                         />
-                        <InputError :message="form.errors.image_url" />
-
-                        <div class="premium-cover game-form-premium-preview mt-3 rounded-xl p-3">
-                            <p class="mb-2 text-xs font-bold text-zinc-600 dark:text-zinc-300">
-                                Vista previa de la portada
-                            </p>
-                            <img
-                                v-if="form.image_url && !imagePreviewFailed"
-                                :src="form.image_url"
-                                :alt="`Portada de ${form.name}`"
-                                loading="lazy"
-                                class="mx-auto h-36 max-w-full object-contain"
-                                @error="imagePreviewFailed = true"
-                            />
-                            <p v-else class="py-3 text-center text-sm text-zinc-500 dark:text-zinc-400">
-                                {{ form.image_url ? 'No se puede mostrar esta imagen.' : 'Introduce una URL para ver la imagen.' }}
-                            </p>
-                        </div>
+                        <InputError :message="form.errors.complexity" />
                     </div>
 
-                    <input
-                        v-model="form.bgg_url"
-                        type="url"
-                        placeholder="BoardGameGeek"
-                        class="premium-control min-h-11 w-full rounded-xl px-3 py-3 sm:px-4"
-                    />
+                    <fieldset>
+                        <legend class="mb-3 font-semibold">
+                            Modalidades de juego
+                        </legend>
 
-                    <input
-                        v-model="form.youtube_url"
-                        type="url"
-                        placeholder="Tutorial de YouTube"
-                        class="premium-control min-h-11 w-full rounded-xl px-3 py-3 sm:px-4"
-                    />
-                </div>
+                        <div class="space-y-3">
+                            <label
+                                class="flex cursor-pointer items-center gap-3"
+                            >
+                                <input
+                                    v-model="form.game_modes"
+                                    type="checkbox"
+                                    value="competitive"
+                                    class="h-5 w-5 accent-[#5200FF]"
+                                />
+                                <span
+                                    ><Swords
+                                        class="mr-1 inline h-3.5 w-3.5 shrink-0 text-orange-400"
+                                    />
+                                    Competitivo</span
+                                >
+                            </label>
 
+                            <label
+                                class="flex cursor-pointer items-center gap-3"
+                            >
+                                <input
+                                    v-model="form.game_modes"
+                                    type="checkbox"
+                                    value="cooperative"
+                                    class="h-5 w-5 accent-[#5200FF]"
+                                />
+                                <span>Cooperativo</span>
+                            </label>
+
+                            <label
+                                class="flex cursor-pointer items-center gap-3"
+                            >
+                                <input
+                                    v-model="form.game_modes"
+                                    type="checkbox"
+                                    value="semi_cooperative"
+                                    class="h-5 w-5 accent-[#5200FF]"
+                                />
+                                <span>Semicooperativo</span>
+                            </label>
+                        </div>
+
+                        <p
+                            class="mt-2 text-sm text-zinc-500 dark:text-zinc-400"
+                        >
+                            Puedes seleccionar varias modalidades o dejar el
+                            juego sin clasificar.
+                        </p>
+
+                        <InputError :message="form.errors.game_modes" />
+                    </fieldset>
+
+                    <div>
+                        <label class="mb-2 block font-semibold">
+                            Descripción corta
+                        </label>
+
+                        <textarea
+                            v-model="form.short_description"
+                            rows="4"
+                            class="premium-control min-h-11 w-full rounded-xl px-3 py-3 sm:px-4"
+                        />
+                    </div>
+
+                    <div>
+                        <label class="mb-2 block font-semibold">
+                            Información adicional
+                        </label>
+
+                        <textarea
+                            v-model="form.additional_information"
+                            rows="3"
+                            class="premium-control min-h-11 w-full rounded-xl px-3 py-3 sm:px-4"
+                        />
+                    </div>
+
+                    <div class="space-y-4">
+                        <div
+                            class="game-form-premium-cover-section rounded-2xl p-4"
+                        >
+                            <label
+                                for="edit-game-image-url"
+                                class="block text-sm font-bold text-zinc-900 dark:text-zinc-100"
+                            >
+                                Portada del juego
+                            </label>
+                            <p
+                                class="mt-1 text-xs text-zinc-600 dark:text-zinc-300"
+                            >
+                                Pega la dirección web de la nueva imagen.
+                            </p>
+
+                            <input
+                                id="edit-game-image-url"
+                                v-model.trim="form.image_url"
+                                type="url"
+                                inputmode="url"
+                                autocomplete="off"
+                                placeholder="https://..."
+                                class="premium-control game-form-premium-cover-input mt-3 block min-h-12 w-full min-w-0 rounded-xl px-3 py-3 text-base"
+                            />
+                            <InputError :message="form.errors.image_url" />
+
+                            <div
+                                class="premium-cover game-form-premium-preview mt-3 rounded-xl p-3"
+                            >
+                                <p
+                                    class="mb-2 text-xs font-bold text-zinc-600 dark:text-zinc-300"
+                                >
+                                    Vista previa de la portada
+                                </p>
+                                <img
+                                    v-if="form.image_url && !imagePreviewFailed"
+                                    :src="form.image_url"
+                                    :alt="`Portada de ${form.name}`"
+                                    loading="lazy"
+                                    class="mx-auto h-36 max-w-full object-contain"
+                                    @error="imagePreviewFailed = true"
+                                />
+                                <p
+                                    v-else
+                                    class="py-3 text-center text-sm text-zinc-500 dark:text-zinc-400"
+                                >
+                                    {{
+                                        form.image_url
+                                            ? 'No se puede mostrar esta imagen.'
+                                            : 'Introduce una URL para ver la imagen.'
+                                    }}
+                                </p>
+                            </div>
+                        </div>
+
+                        <input
+                            v-model="form.bgg_url"
+                            type="url"
+                            placeholder="BoardGameGeek"
+                            class="premium-control min-h-11 w-full rounded-xl px-3 py-3 sm:px-4"
+                        />
+
+                        <input
+                            v-model="form.youtube_url"
+                            type="url"
+                            placeholder="Tutorial de YouTube"
+                            class="premium-control min-h-11 w-full rounded-xl px-3 py-3 sm:px-4"
+                        />
+                    </div>
                 </fieldset>
 
                 <GameCollectionsField
@@ -819,10 +959,23 @@ const confirmDeleteGame = () => {
                     :error="form.errors.collection_ids"
                 />
 
-                <div v-if="form.hasErrors || saveConnectionError" ref="saveError" tabindex="-1">
+                <div
+                    v-if="form.hasErrors || saveConnectionError"
+                    ref="saveError"
+                    tabindex="-1"
+                >
                     <AlertError
-                        :title="saveConnectionError ? 'No se ha podido confirmar el guardado' : 'No se han podido guardar los cambios'"
-                        :errors="[...Object.values(form.errors), ...(saveConnectionError ? [saveConnectionError] : [])]"
+                        :title="
+                            saveConnectionError
+                                ? 'No se ha podido confirmar el guardado'
+                                : 'No se han podido guardar los cambios'
+                        "
+                        :errors="[
+                            ...Object.values(form.errors),
+                            ...(saveConnectionError
+                                ? [saveConnectionError]
+                                : []),
+                        ]"
                     />
                 </div>
 
@@ -832,13 +985,20 @@ const confirmDeleteGame = () => {
 
                 <button
                     type="submit"
-                    :disabled="form.processing || deleting || removingCollectionId !== null || bggLinkingId !== null"
+                    :disabled="
+                        form.processing ||
+                        deleting ||
+                        removingCollectionId !== null ||
+                        bggLinkingId !== null
+                    "
                     class="premium-primary min-h-12 w-full rounded-xl px-6 py-3 font-bold disabled:cursor-not-allowed disabled:opacity-50"
                 >
                     {{
                         form.processing
                             ? 'Guardando...'
-                            : (globalFieldsReadOnly ? 'Guardar colecciones' : 'Guardar cambios')
+                            : globalFieldsReadOnly
+                              ? 'Guardar colecciones'
+                              : 'Guardar cambios'
                     }}
                 </button>
             </form>
@@ -851,27 +1011,20 @@ const confirmDeleteGame = () => {
                 :disabled="bggLinkingId !== null"
             />
 
-            <section
-                class="premium-panel mt-8 rounded-2xl p-4 sm:p-6"
-            >
+            <section class="premium-panel mt-8 rounded-2xl p-4 sm:p-6">
                 <div>
                     <p
-                        class="text-xs font-black uppercase tracking-wide text-[#5200FF] dark:text-[#CCFF00]"
+                        class="text-xs font-black tracking-wide text-[#5200FF] uppercase dark:text-[#CCFF00]"
                     >
                         MI JUEGO
                     </p>
 
-                    <h2
-                        class="mt-1 text-xl font-black"
-                    >
+                    <h2 class="mt-1 text-xl font-black">
                         Expansiones guardadas
                     </h2>
 
-                    <p
-                        class="mt-2 text-sm text-zinc-500"
-                    >
-                        Expansiones disponibles para
-                        votaciones y partidas.
+                    <p class="mt-2 text-sm text-zinc-500">
+                        Expansiones disponibles para votaciones y partidas.
                     </p>
                 </div>
 
@@ -879,14 +1032,10 @@ const confirmDeleteGame = () => {
                     v-if="!game.expansions.length"
                     class="mt-5 rounded-xl border border-dashed border-zinc-300 p-6 text-center text-sm text-zinc-500 dark:border-zinc-700"
                 >
-                    Este juego todavía no tiene
-                    expansiones guardadas.
+                    Este juego todavía no tiene expansiones guardadas.
                 </div>
 
-                <div
-                    v-else
-                    class="mt-6 space-y-4"
-                >
+                <div v-else class="mt-6 space-y-4">
                     <article
                         v-for="expansion in game.expansions"
                         :key="expansion.id"
@@ -895,59 +1044,55 @@ const confirmDeleteGame = () => {
                         <!-- VISTA -->
 
                         <div
-                            v-if="
-                                editingExpansionId
-                                !== expansion.id
-                            "
+                            v-if="editingExpansionId !== expansion.id"
                             class="flex gap-4"
                         >
                             <div
                                 class="h-28 w-20 shrink-0 overflow-hidden rounded-lg bg-zinc-100 dark:bg-zinc-900"
                             >
                                 <img
-                                    v-if="expansion.image_url && brokenExpansionCovers[expansion.id] !== expansion.image_url"
+                                    v-if="
+                                        expansion.image_url &&
+                                        brokenExpansionCovers[expansion.id] !==
+                                            expansion.image_url
+                                    "
                                     :key="expansion.image_url"
                                     :src="expansion.image_url"
                                     :alt="expansion.name"
                                     class="h-full w-full object-contain p-1"
-                                    @error="brokenExpansionCovers[expansion.id] = expansion.image_url"
+                                    @error="
+                                        brokenExpansionCovers[expansion.id] =
+                                            expansion.image_url
+                                    "
                                 />
 
                                 <div
                                     v-else
                                     class="flex h-full items-center justify-center text-2xl"
                                 >
-                                    <BuildingComplexPlus class="inline-block size-6 shrink-0 align-[-0.15em] text-[#6D28D9] dark:text-[#CCFF00]" :stroke-width="2" aria-hidden="true" />
+                                    <BuildingComplexPlus
+                                        class="inline-block size-6 shrink-0 align-[-0.15em] text-[#6D28D9] dark:text-[#CCFF00]"
+                                        :stroke-width="2"
+                                        aria-hidden="true"
+                                    />
                                 </div>
                             </div>
 
-                            <div
-                                class="min-w-0 flex-1"
-                            >
-                                <div
-                                    class="flex flex-wrap items-center gap-2"
-                                >
-                                    <p
-                                        class="font-black"
-                                    >
-                                        {{
-                                            expansion.name
-                                        }}
+                            <div class="min-w-0 flex-1">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <p class="font-black">
+                                        {{ expansion.name }}
                                     </p>
 
                                     <span
-                                        v-if="
-                                            expansion.bgg_id
-                                        "
+                                        v-if="expansion.bgg_id"
                                         class="rounded-full bg-[#CCFF00] px-2 py-1 text-xs font-black text-black"
                                     >
                                         BGG
                                     </span>
 
                                     <span
-                                        v-if="
-                                            !expansion.is_active
-                                        "
+                                        v-if="!expansion.is_active"
                                         class="rounded-full bg-zinc-200 px-2 py-1 text-xs font-bold text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300"
                                     >
                                         Inactiva
@@ -955,45 +1100,39 @@ const confirmDeleteGame = () => {
                                 </div>
 
                                 <p
-                                    v-if="
-                                        expansion.notes
-                                    "
+                                    v-if="expansion.notes"
                                     class="mt-2 text-sm text-zinc-500"
                                 >
-                                    {{
-                                        expansion.notes
-                                    }}
+                                    {{ expansion.notes }}
                                 </p>
 
-                                <div
-                                    class="mt-4 flex flex-wrap gap-2"
-                                >
+                                <div class="mt-4 flex flex-wrap gap-2">
                                     <a
-                                        v-if="
-                                            expansion.bgg_url
-                                        "
-                                        :href="
-                                            expansion.bgg_url
-                                        "
+                                        v-if="expansion.bgg_url"
+                                        :href="expansion.bgg_url"
                                         target="_blank"
                                         rel="noopener noreferrer"
                                         class="rounded-lg border border-zinc-300 px-3 py-2 text-sm font-bold dark:border-zinc-700"
                                     >
-                                        Ver en BGG <ChainIcon class="ml-1 inline-block h-4 w-4 shrink-0 align-[-0.15em]" aria-hidden="true" />
+                                        Ver en BGG
+                                        <ChainIcon
+                                            class="ml-1 inline-block h-4 w-4 shrink-0 align-[-0.15em]"
+                                            aria-hidden="true"
+                                        />
                                     </a>
 
                                     <a
-                                        v-if="
-                                            expansion.youtube_url
-                                        "
-                                        :href="
-                                            expansion.youtube_url
-                                        "
+                                        v-if="expansion.youtube_url"
+                                        :href="expansion.youtube_url"
                                         target="_blank"
                                         rel="noopener noreferrer"
                                         class="rounded-lg border border-zinc-300 px-3 py-2 text-sm font-bold dark:border-zinc-700"
                                     >
-                                        Tutorial <ChainIcon class="ml-1 inline-block h-4 w-4 shrink-0 align-[-0.15em]" aria-hidden="true" />
+                                        Tutorial
+                                        <ChainIcon
+                                            class="ml-1 inline-block h-4 w-4 shrink-0 align-[-0.15em]"
+                                            aria-hidden="true"
+                                        />
                                     </a>
 
                                     <button
@@ -1001,13 +1140,14 @@ const confirmDeleteGame = () => {
                                         :disabled="expansionForm.processing"
                                         type="button"
                                         class="rounded-lg bg-[#5200FF] px-3 py-2 text-sm font-bold text-white"
-                                        @click="
-                                            editExpansion(
-                                                expansion
-                                            )
-                                        "
+                                        @click="editExpansion(expansion)"
                                     >
-                                        <span class="inline-flex items-center justify-center gap-1.5"><PencilSparklesIcon class="h-4 w-4 shrink-0 text-violet-500 dark:text-[#CCFF00]" />Editar</span>
+                                        <span
+                                            class="inline-flex items-center justify-center gap-1.5"
+                                            ><PencilSparklesIcon
+                                                class="h-4 w-4 shrink-0 text-violet-500 dark:text-[#CCFF00]"
+                                            />Editar</span
+                                        >
                                     </button>
 
                                     <button
@@ -1015,11 +1155,7 @@ const confirmDeleteGame = () => {
                                         :disabled="expansionForm.processing"
                                         type="button"
                                         class="rounded-lg border border-red-500 px-3 py-2 text-sm font-bold text-red-500"
-                                        @click="
-                                            deleteExpansion(
-                                                expansion
-                                            )
-                                        "
+                                        @click="deleteExpansion(expansion)"
                                     >
                                         Eliminar
                                     </button>
@@ -1032,105 +1168,73 @@ const confirmDeleteGame = () => {
                         <form
                             v-else
                             class="space-y-4"
-                            @submit.prevent="
-                                saveExpansion(
-                                    expansion
-                                )
-                            "
+                            @submit.prevent="saveExpansion(expansion)"
                         >
                             <div>
-                                <label
-                                    class="text-sm font-bold"
-                                >
+                                <label class="text-sm font-bold">
                                     Nombre
                                 </label>
 
                                 <input
-                                    v-model="
-                                        expansionForm.name
-                                    "
+                                    v-model="expansionForm.name"
                                     type="text"
                                     class="mt-1 w-full rounded-xl border border-zinc-300 bg-white px-4 py-3 dark:border-zinc-700 dark:bg-zinc-900"
                                 />
                             </div>
 
                             <div>
-                                <label
-                                    class="text-sm font-bold"
-                                >
+                                <label class="text-sm font-bold">
                                     URL imagen
                                 </label>
 
                                 <input
-                                    v-model="
-                                        expansionForm.image_url
-                                    "
+                                    v-model="expansionForm.image_url"
                                     type="url"
                                     class="mt-1 w-full rounded-xl border border-zinc-300 bg-white px-4 py-3 dark:border-zinc-700 dark:bg-zinc-900"
                                 />
                             </div>
 
                             <div>
-                                <label
-                                    class="text-sm font-bold"
-                                >
+                                <label class="text-sm font-bold">
                                     BoardGameGeek
                                 </label>
 
                                 <input
-                                    v-model="
-                                        expansionForm.bgg_url
-                                    "
+                                    v-model="expansionForm.bgg_url"
                                     type="url"
                                     class="mt-1 w-full rounded-xl border border-zinc-300 bg-white px-4 py-3 dark:border-zinc-700 dark:bg-zinc-900"
                                 />
                             </div>
 
                             <div>
-                                <label
-                                    class="text-sm font-bold"
-                                >
+                                <label class="text-sm font-bold">
                                     Tutorial YouTube
                                 </label>
 
                                 <input
-                                    v-model="
-                                        expansionForm.youtube_url
-                                    "
+                                    v-model="expansionForm.youtube_url"
                                     type="url"
                                     class="mt-1 w-full rounded-xl border border-zinc-300 bg-white px-4 py-3 dark:border-zinc-700 dark:bg-zinc-900"
                                 />
                             </div>
 
                             <div>
-                                <label
-                                    class="text-sm font-bold"
-                                >
-                                    Notas
-                                </label>
+                                <label class="text-sm font-bold"> Notas </label>
 
                                 <textarea
-                                    v-model="
-                                        expansionForm.notes
-                                    "
+                                    v-model="expansionForm.notes"
                                     rows="3"
                                     class="mt-1 w-full rounded-xl border border-zinc-300 bg-white px-4 py-3 dark:border-zinc-700 dark:bg-zinc-900"
                                 ></textarea>
                             </div>
 
-                            <label
-                                class="flex items-center gap-3"
-                            >
+                            <label class="flex items-center gap-3">
                                 <input
-                                    v-model="
-                                        expansionForm.is_active
-                                    "
+                                    v-model="expansionForm.is_active"
                                     type="checkbox"
                                 />
 
-                                <span
-                                    class="text-sm font-bold"
-                                >
+                                <span class="text-sm font-bold">
                                     Expansión activa
                                 </span>
                             </label>
@@ -1144,7 +1248,9 @@ const confirmDeleteGame = () => {
                                     No se ha podido guardar la expansión.
                                 </p>
                                 <p
-                                    v-for="(error, field) in expansionForm.errors"
+                                    v-for="(
+                                        error, field
+                                    ) in expansionForm.errors"
                                     :key="field"
                                     class="mt-1"
                                 >
@@ -1152,14 +1258,10 @@ const confirmDeleteGame = () => {
                                 </p>
                             </div>
 
-                            <div
-                                class="flex gap-2"
-                            >
+                            <div class="flex gap-2">
                                 <button
                                     type="submit"
-                                    :disabled="
-                                        expansionForm.processing
-                                    "
+                                    :disabled="expansionForm.processing"
                                     class="rounded-xl bg-[#5200FF] px-5 py-3 font-bold text-white disabled:opacity-50"
                                 >
                                     Guardar expansión
@@ -1169,9 +1271,7 @@ const confirmDeleteGame = () => {
                                     :disabled="expansionForm.processing"
                                     type="button"
                                     class="rounded-xl border border-zinc-300 px-5 py-3 font-bold dark:border-zinc-700"
-                                    @click="
-                                        cancelExpansionEdit
-                                    "
+                                    @click="cancelExpansionEdit"
                                 >
                                     Cancelar
                                 </button>
@@ -1185,7 +1285,10 @@ const confirmDeleteGame = () => {
                 aria-labelledby="current-collections-title"
                 class="premium-panel mt-8 rounded-2xl p-4 sm:mt-10 sm:p-6"
             >
-                <h2 id="current-collections-title" class="font-black text-[#5200FF] dark:text-violet-300">
+                <h2
+                    id="current-collections-title"
+                    class="font-black text-[#5200FF] dark:text-violet-300"
+                >
                     COLECCIONES
                 </h2>
 
@@ -1204,11 +1307,20 @@ const confirmDeleteGame = () => {
                         <button
                             type="button"
                             :aria-label="`Quitar ${game.name} de ${collection.name}`"
-                            :disabled="deleting || form.processing || removingCollectionId !== null || bggLinkingId !== null"
+                            :disabled="
+                                deleting ||
+                                form.processing ||
+                                removingCollectionId !== null ||
+                                bggLinkingId !== null
+                            "
                             class="shrink-0 rounded-xl border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-700 transition hover:border-violet-500 hover:text-violet-700 disabled:cursor-not-allowed disabled:opacity-40 dark:border-zinc-700 dark:text-zinc-200 dark:hover:text-violet-300"
                             @click="detachCollection(collection)"
                         >
-                            {{ removingCollectionId === collection.id ? 'Quitando...' : 'Quitar' }}
+                            {{
+                                removingCollectionId === collection.id
+                                    ? 'Quitando...'
+                                    : 'Quitar'
+                            }}
                         </button>
                     </li>
                 </ul>
@@ -1221,11 +1333,16 @@ const confirmDeleteGame = () => {
                 aria-labelledby="danger-zone-title"
                 class="rounded-2xl border border-red-200 bg-red-50/50 p-5 sm:p-6 dark:border-red-900 dark:bg-red-950/10"
             >
-                <p id="danger-zone-title" class="text-xs font-black tracking-wide text-red-600 dark:text-red-400">
+                <p
+                    id="danger-zone-title"
+                    class="text-xs font-black tracking-wide text-red-600 dark:text-red-400"
+                >
                     ZONA DE PELIGRO
                 </p>
 
-                <h2 class="mt-2 text-xl font-bold text-red-700 dark:text-red-300">
+                <h2
+                    class="mt-2 text-xl font-bold text-red-700 dark:text-red-300"
+                >
                     Eliminar juego definitivamente
                 </h2>
 
@@ -1245,11 +1362,18 @@ const confirmDeleteGame = () => {
 
                 <button
                     type="button"
-                    :disabled="deleting || form.processing || removingCollectionId !== null || bggLinkingId !== null"
+                    :disabled="
+                        deleting ||
+                        form.processing ||
+                        removingCollectionId !== null ||
+                        bggLinkingId !== null
+                    "
                     class="mt-4 rounded-xl bg-red-600 px-5 py-3 font-bold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-40"
                     @click="deleteGame"
                 >
-                    {{ deleting ? 'Eliminando...' : 'Eliminar definitivamente' }}
+                    {{
+                        deleting ? 'Eliminando...' : 'Eliminar definitivamente'
+                    }}
                 </button>
             </section>
         </div>
@@ -1270,8 +1394,8 @@ const confirmDeleteGame = () => {
                     <DialogDescription class="pt-2 text-sm leading-6">
                         Estás a punto de eliminar definitivamente
                         <strong class="font-bold text-foreground">
-                            {{ game.name }}
-                        </strong>.
+                            {{ game.name }} </strong
+                        >.
                     </DialogDescription>
                 </DialogHeader>
 
@@ -1283,9 +1407,9 @@ const confirmDeleteGame = () => {
                     </p>
 
                     <p class="mt-2">
-                        El borrado se bloqueará si el juego tiene partidas
-                        o aparece en una votación. Al eliminar un juego
-                        sin uso también se eliminarán sus expansiones.
+                        El borrado se bloqueará si el juego tiene partidas o
+                        aparece en una votación. Al eliminar un juego sin uso
+                        también se eliminarán sus expansiones.
                     </p>
                 </div>
 
@@ -1316,7 +1440,11 @@ const confirmDeleteGame = () => {
                         class="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-red-100 text-2xl dark:bg-red-950"
                         aria-hidden="true"
                     >
-                        <BuildingComplexPlus class="inline-block size-6 shrink-0 align-[-0.15em] text-[#6D28D9] dark:text-[#CCFF00]" :stroke-width="2" aria-hidden="true" />
+                        <BuildingComplexPlus
+                            class="inline-block size-6 shrink-0 align-[-0.15em] text-[#6D28D9] dark:text-[#CCFF00]"
+                            :stroke-width="2"
+                            aria-hidden="true"
+                        />
                     </div>
 
                     <DialogTitle class="text-xl font-black">
@@ -1340,8 +1468,9 @@ const confirmDeleteGame = () => {
                     </p>
 
                     <p class="mt-2">
-                        Las partidas y votaciones se conservarán. La expansión dejará de figurar en ambas.
-                        Si otra cuenta la utiliza, el borrado se bloqueará.
+                        Las partidas y votaciones se conservarán. La expansión
+                        dejará de figurar en ambas. Si otra cuenta la utiliza,
+                        el borrado se bloqueará.
                     </p>
                 </div>
 
@@ -1349,7 +1478,7 @@ const confirmDeleteGame = () => {
                     <button
                         type="button"
                         :disabled="deletingExpansion"
-                        class="rounded-xl border border-zinc-300 px-5 py-3 font-semibold transition hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800 disabled:opacity-50"
+                        class="rounded-xl border border-zinc-300 px-5 py-3 font-semibold transition hover:bg-zinc-100 disabled:opacity-50 dark:border-zinc-700 dark:hover:bg-zinc-800"
                         @click="expansionDeleteDialogOpen = false"
                     >
                         Cancelar
@@ -1361,7 +1490,11 @@ const confirmDeleteGame = () => {
                         class="rounded-xl bg-red-600 px-5 py-3 font-bold text-white transition hover:bg-red-700 disabled:opacity-50"
                         @click="confirmDeleteExpansion"
                     >
-                        {{ deletingExpansion ? 'Eliminando...' : 'Sí, eliminar expansión' }}
+                        {{
+                            deletingExpansion
+                                ? 'Eliminando...'
+                                : 'Sí, eliminar expansión'
+                        }}
                     </button>
                 </DialogFooter>
             </DialogContent>

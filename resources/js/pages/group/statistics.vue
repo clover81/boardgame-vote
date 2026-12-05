@@ -12,8 +12,13 @@ defineProps<{
 
 <template>
     <Head title="Estadísticas · Nuestro grupo" />
-    <div class="clover-premium statistics-premium mx-auto box-border w-full min-w-0 max-w-7xl px-4 pt-4 pb-24 sm:px-6 sm:pt-6">
-        <GroupStatisticsPanel :statistics="groupStatistics" :group-view="groupView" />
+    <div
+        class="clover-premium statistics-premium mx-auto box-border w-full max-w-7xl min-w-0 px-4 pt-4 pb-24 sm:px-6 sm:pt-6"
+    >
+        <GroupStatisticsPanel
+            :statistics="groupStatistics"
+            :group-view="groupView"
+        />
     </div>
     <ScrollToTopProgress :remember-position="false" compact-on-mobile />
 </template>

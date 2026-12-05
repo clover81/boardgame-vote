@@ -56,7 +56,8 @@ const modalConfig = computed<TwoFactorConfigContent>(() => {
     if (showVerificationStep.value) {
         return {
             title: 'Verificar código de autenticación',
-            description: 'Introduce el código de 6 dígitos de tu aplicación de autenticación',
+            description:
+                'Introduce el código de 6 dígitos de tu aplicación de autenticación',
             buttonText: 'Continuar',
         };
     }

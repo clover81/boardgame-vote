@@ -2,8 +2,16 @@
 import { computed, nextTick, ref } from 'vue';
 import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import {
-    CalendarHeart, Sun, Moon, Utensils,
-    CheckCircle2, MessageSquare, Copy, Pencil, CalendarPlus, RefreshCw,
+    CalendarHeart,
+    Sun,
+    Moon,
+    Utensils,
+    CheckCircle2,
+    MessageSquare,
+    Copy,
+    Pencil,
+    CalendarPlus,
+    RefreshCw,
 } from '@lucide/vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 import AlertError from '@/components/AlertError.vue';
@@ -41,8 +49,16 @@ const props = defineProps<{
     };
     ownResponse: OwnResponse;
     hasResponded: boolean;
-    attendanceProgress: { responded: number; total: number; turns: { slot: number; confirmed: number; maybe: number }[] } | null;
-    suggestionSlots: { slot: number; game_ids: number[]; save_url: string | null }[];
+    attendanceProgress: {
+        responded: number;
+        total: number;
+        turns: { slot: number; confirmed: number; maybe: number }[];
+    } | null;
+    suggestionSlots: {
+        slot: number;
+        game_ids: number[];
+        save_url: string | null;
+    }[];
     responseUrl: string;
     calendarUrl: string | null;
     googleCalendarUrl: string | null;
@@ -65,10 +81,22 @@ const refreshProgress = () => {
     refreshingProgress.value = true;
     progressMessage.value = '';
     router.reload({
-        only: ['meetup', 'attendanceProgress', 'suggestionSlots', 'calendarUrl', 'googleCalendarUrl'],
-        onSuccess: () => { progressMessage.value = 'Asistencia actualizada.'; },
-        onNetworkError: () => { progressMessage.value = 'No se ha podido actualizar la asistencia.'; },
-        onFinish: () => { refreshingProgress.value = false; },
+        only: [
+            'meetup',
+            'attendanceProgress',
+            'suggestionSlots',
+            'calendarUrl',
+            'googleCalendarUrl',
+        ],
+        onSuccess: () => {
+            progressMessage.value = 'Asistencia actualizada.';
+        },
+        onNetworkError: () => {
+            progressMessage.value = 'No se ha podido actualizar la asistencia.';
+        },
+        onFinish: () => {
+            refreshingProgress.value = false;
+        },
     });
 };
 
@@ -80,39 +108,46 @@ const form = useForm({
 });
 
 const page = usePage();
-const flash = computed(() =>
-    (page.props.flash as { success?: string | null; error?: string | null } | undefined) ?? {}
+const flash = computed(
+    () =>
+        (page.props.flash as
+            | { success?: string | null; error?: string | null }
+            | undefined) ?? {},
 );
-const justSaved = computed(() =>
-    flash.value.success === 'Tu respuesta está guardada.'
+const justSaved = computed(
+    () => flash.value.success === 'Tu respuesta está guardada.',
 );
-const showSavedResponse = computed(() =>
-    props.hasResponded && (!editing.value || !props.meetup.accepting_responses)
+const showSavedResponse = computed(
+    () =>
+        props.hasResponded &&
+        (!editing.value || !props.meetup.accepting_responses),
 );
 
-const activities = computed(() => [
-    {
-        key: 'first_game' as Activity,
-        label: 'Primera partida',
-        icon: Sun,
-        time: props.meetup.first_game_time,
-        visible: true,
-    },
-    {
-        key: 'second_game' as Activity,
-        label: 'Segunda partida',
-        icon: Moon,
-        time: props.meetup.second_game_time,
-        visible: props.meetup.has_second_game,
-    },
-    {
-        key: 'dinner' as Activity,
-        label: '¿Te quedas a cenar?',
-        icon: Utensils,
-        time: props.meetup.dinner_time,
-        visible: props.meetup.has_dinner,
-    },
-].filter(activity => activity.visible));
+const activities = computed(() =>
+    [
+        {
+            key: 'first_game' as Activity,
+            label: 'Primera partida',
+            icon: Sun,
+            time: props.meetup.first_game_time,
+            visible: true,
+        },
+        {
+            key: 'second_game' as Activity,
+            label: 'Segunda partida',
+            icon: Moon,
+            time: props.meetup.second_game_time,
+            visible: props.meetup.has_second_game,
+        },
+        {
+            key: 'dinner' as Activity,
+            label: '¿Te quedas a cenar?',
+            icon: Utensils,
+            time: props.meetup.dinner_time,
+            visible: props.meetup.has_dinner,
+        },
+    ].filter((activity) => activity.visible),
+);
 
 const choices = [
     {
@@ -151,21 +186,26 @@ const answerClass = (answer: Answer) => {
 };
 
 const dateLabel = computed(() => {
-    const date = new Intl.DateTimeFormat('es-ES', { dateStyle: 'full', timeZone: 'UTC' })
-        .format(new Date(props.meetup.starts_on + 'T12:00:00Z'));
+    const date = new Intl.DateTimeFormat('es-ES', {
+        dateStyle: 'full',
+        timeZone: 'UTC',
+    }).format(new Date(props.meetup.starts_on + 'T12:00:00Z'));
     return date.charAt(0).toLocaleUpperCase('es-ES') + date.slice(1);
 });
 
 const timeLabel = (time: string | null) =>
     time ? time.slice(0, 5) + ' h' : 'Hora por concretar';
 
-const answeredCount = computed(() =>
-    activities.value.filter(activity => form[activity.key] !== null).length
+const answeredCount = computed(
+    () =>
+        activities.value.filter((activity) => form[activity.key] !== null)
+            .length,
 );
 
-const ready = computed(() =>
-    props.meetup.accepting_responses
-    && activities.value.every(activity => form[activity.key] !== null)
+const ready = computed(
+    () =>
+        props.meetup.accepting_responses &&
+        activities.value.every((activity) => form[activity.key] !== null),
 );
 
 const submit = () => {
@@ -217,8 +257,12 @@ const copyPersonalLink = async () => {
     <Head title="Partidas · Clover" />
 
     <main class="clover-vote-premium meetup-public min-h-screen text-zinc-900">
-        <div class="mx-auto box-border w-full min-w-0 max-w-2xl px-3 pt-3 pb-16 sm:px-6 sm:pt-6">
-            <header class="relative isolate overflow-hidden rounded-3xl bg-[#302047] text-white shadow-lg">
+        <div
+            class="mx-auto box-border w-full max-w-2xl min-w-0 px-3 pt-3 pb-16 sm:px-6 sm:pt-6"
+        >
+            <header
+                class="relative isolate overflow-hidden rounded-3xl bg-[#302047] text-white shadow-lg"
+            >
                 <img
                     src="/images/catalog-shelf-comic.webp"
                     alt=""
@@ -236,38 +280,76 @@ const copyPersonalLink = async () => {
 
                 <div class="p-4 sm:p-7">
                     <div class="flex items-center gap-3">
-                        <span class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#CCFF00] text-[#5200FF] sm:size-11">
+                        <span
+                            class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#CCFF00] text-[#5200FF] sm:size-11"
+                        >
                             <CalendarHeart class="size-6" aria-hidden="true" />
                         </span>
                         <div>
                             <p class="font-bold">Partidas · Clover</p>
-                            <p class="text-xs text-violet-100">Invitación personal</p>
+                            <p class="text-xs text-violet-100">
+                                Invitación personal
+                            </p>
                         </div>
                     </div>
 
-                    <p class="mt-4 wrap-anywhere text-lg font-bold text-[#CCFF00]">¡Hola, {{ ownResponse.display_name }}!</p>
+                    <p
+                        class="mt-4 text-lg font-bold wrap-anywhere text-[#CCFF00]"
+                    >
+                        ¡Hola, {{ ownResponse.display_name }}!
+                    </p>
 
-                    <h1 class="mt-1 wrap-anywhere text-2xl font-black tracking-tight sm:text-4xl">
+                    <h1
+                        class="mt-1 text-2xl font-black tracking-tight wrap-anywhere sm:text-4xl"
+                    >
                         {{ meetup.name }}
                     </h1>
 
-                    <p class="mt-2 text-sm font-semibold text-violet-100 sm:text-base">
+                    <p
+                        class="mt-2 text-sm font-semibold text-violet-100 sm:text-base"
+                    >
                         {{ dateLabel }}
                     </p>
                 </div>
             </header>
 
             <section
-                v-if="meetup.status !== 'cancelled' && !showSavedResponse && !meetup.accepting_responses"
+                v-if="
+                    meetup.status !== 'cancelled' &&
+                    !showSavedResponse &&
+                    !meetup.accepting_responses
+                "
                 aria-label="Horario previsto"
                 class="vote-premium-panel mt-3 grid gap-2 rounded-2xl border bg-white p-3"
-                :class="activities.length === 1 ? 'sm:grid-cols-1' : activities.length === 2 ? 'sm:grid-cols-2' : 'sm:grid-cols-3'"
+                :class="
+                    activities.length === 1
+                        ? 'sm:grid-cols-1'
+                        : activities.length === 2
+                          ? 'sm:grid-cols-2'
+                          : 'sm:grid-cols-3'
+                "
             >
-                <div v-for="activity in activities" :key="activity.key" class="flex min-w-0 items-center gap-2 rounded-xl bg-[#faf8fc] p-2.5">
-                    <component :is="activity.icon" class="size-5 shrink-0 text-[#5200FF]" aria-hidden="true" />
+                <div
+                    v-for="activity in activities"
+                    :key="activity.key"
+                    class="flex min-w-0 items-center gap-2 rounded-xl bg-[#faf8fc] p-2.5"
+                >
+                    <component
+                        :is="activity.icon"
+                        class="size-5 shrink-0 text-[#5200FF]"
+                        aria-hidden="true"
+                    />
                     <div class="min-w-0">
-                        <p class="text-xs font-bold">{{ activity.key === 'dinner' ? 'Cena' : activity.label }}</p>
-                        <p class="text-sm font-semibold text-zinc-700">{{ timeLabel(activity.time) }}</p>
+                        <p class="text-xs font-bold">
+                            {{
+                                activity.key === 'dinner'
+                                    ? 'Cena'
+                                    : activity.label
+                            }}
+                        </p>
+                        <p class="text-sm font-semibold text-zinc-700">
+                            {{ timeLabel(activity.time) }}
+                        </p>
                     </div>
                 </div>
             </section>
@@ -279,8 +361,8 @@ const copyPersonalLink = async () => {
             >
                 <h2 class="text-lg font-black">Partida cancelada</h2>
                 <p class="mt-2 text-sm leading-6">
-                    El organizador ha cancelado esta reunión.
-                    Ya no se admiten nuevas respuestas.
+                    El organizador ha cancelado esta reunión. Ya no se admiten
+                    nuevas respuestas.
                 </p>
             </div>
 
@@ -288,12 +370,19 @@ const copyPersonalLink = async () => {
                 v-if="meetup.description"
                 class="vote-premium-panel mt-3 rounded-2xl border bg-white p-3 sm:p-4"
             >
-                <p v-if="meetup.description" class="whitespace-pre-line wrap-anywhere text-sm leading-6">
+                <p
+                    v-if="meetup.description"
+                    class="text-sm leading-6 wrap-anywhere whitespace-pre-line"
+                >
                     {{ meetup.description }}
                 </p>
             </section>
 
-            <p v-if="flash.error" role="alert" class="mt-3 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-900">
+            <p
+                v-if="flash.error"
+                role="alert"
+                class="mt-3 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-900"
+            >
                 {{ flash.error }}
             </p>
 
@@ -308,7 +397,11 @@ const copyPersonalLink = async () => {
                     >
                         <CheckCircle2 class="size-7" aria-hidden="true" />
                     </span>
-                    <h2 class="mt-2 text-xl font-black" role="status">{{ justSaved ? '¡Respuesta guardada!' : 'Tu respuesta' }}</h2>
+                    <h2 class="mt-2 text-xl font-black" role="status">
+                        {{
+                            justSaved ? '¡Respuesta guardada!' : 'Tu respuesta'
+                        }}
+                    </h2>
                 </div>
 
                 <div class="mt-3 space-y-2">
@@ -317,10 +410,18 @@ const copyPersonalLink = async () => {
                         :key="activity.key"
                         class="flex items-center gap-2 rounded-xl border border-violet-100 bg-[#faf8fc] p-2.5"
                     >
-                        <component :is="activity.icon" class="size-5 shrink-0 text-[#5200FF]" aria-hidden="true" />
+                        <component
+                            :is="activity.icon"
+                            class="size-5 shrink-0 text-[#5200FF]"
+                            aria-hidden="true"
+                        />
                         <div class="min-w-0 flex-1">
-                            <p class="text-sm font-bold">{{ activity.label }}</p>
-                            <p class="text-xs text-zinc-600">{{ timeLabel(activity.time) }}</p>
+                            <p class="text-sm font-bold">
+                                {{ activity.label }}
+                            </p>
+                            <p class="text-xs text-zinc-600">
+                                {{ timeLabel(activity.time) }}
+                            </p>
                         </div>
                         <span
                             class="shrink-0 rounded-full px-3 py-1 text-xs font-bold"
@@ -331,7 +432,10 @@ const copyPersonalLink = async () => {
                     </div>
                 </div>
 
-                <p v-if="ownResponse.comment" class="mt-4 whitespace-pre-line wrap-anywhere rounded-xl bg-violet-50 p-3 text-sm text-violet-900">
+                <p
+                    v-if="ownResponse.comment"
+                    class="mt-4 rounded-xl bg-violet-50 p-3 text-sm wrap-anywhere whitespace-pre-line text-violet-900"
+                >
                     {{ ownResponse.comment }}
                 </p>
 
@@ -346,12 +450,25 @@ const copyPersonalLink = async () => {
                     Modificar mi respuesta
                 </button>
 
-                <p v-else class="mt-3 rounded-xl bg-zinc-100 p-3 text-center text-sm font-medium">
-                    {{ meetup.status === 'cancelled' ? 'La partida está cancelada.' : 'Las confirmaciones están cerradas.' }}
+                <p
+                    v-else
+                    class="mt-3 rounded-xl bg-zinc-100 p-3 text-center text-sm font-medium"
+                >
+                    {{
+                        meetup.status === 'cancelled'
+                            ? 'La partida está cancelada.'
+                            : 'Las confirmaciones están cerradas.'
+                    }}
                 </p>
 
-                <p v-if="meetup.response_deadline && meetup.accepting_responses" class="mt-2 text-center text-xs text-zinc-600">
-                    Puedes modificar tu respuesta hasta el {{ meetup.response_deadline }} h.
+                <p
+                    v-if="
+                        meetup.response_deadline && meetup.accepting_responses
+                    "
+                    class="mt-2 text-center text-xs text-zinc-600"
+                >
+                    Puedes modificar tu respuesta hasta el
+                    {{ meetup.response_deadline }} h.
                 </p>
             </section>
 
@@ -361,36 +478,75 @@ const copyPersonalLink = async () => {
                 @submit.prevent="submit"
             >
                 <section aria-labelledby="meetup-questions">
-                    <h2 id="meetup-questions" ref="questionsHeading" tabindex="-1" class="text-xl font-black">{{ hasResponded ? 'Modifica tu asistencia' : '¿Te apuntas?' }}</h2>
+                    <h2
+                        id="meetup-questions"
+                        ref="questionsHeading"
+                        tabindex="-1"
+                        class="text-xl font-black"
+                    >
+                        {{
+                            hasResponded
+                                ? 'Modifica tu asistencia'
+                                : '¿Te apuntas?'
+                        }}
+                    </h2>
                     <p class="mt-1 text-sm text-zinc-600">
                         Cuéntanos a qué partes del plan puedes venir.
                     </p>
-                    <p v-if="meetup.response_deadline" class="mt-2 text-xs font-medium text-zinc-700">
-                        {{ hasResponded ? 'Puedes modificar tu respuesta hasta el' : 'Confirma antes del' }} {{ meetup.response_deadline }} h.
+                    <p
+                        v-if="meetup.response_deadline"
+                        class="mt-2 text-xs font-medium text-zinc-700"
+                    >
+                        {{
+                            hasResponded
+                                ? 'Puedes modificar tu respuesta hasta el'
+                                : 'Confirma antes del'
+                        }}
+                        {{ meetup.response_deadline }} h.
                     </p>
 
-                    <p class="mt-3 text-xs font-semibold text-zinc-600" role="status">
-                        {{ answeredCount }} de {{ activities.length }} opciones respondidas
+                    <p
+                        class="mt-3 text-xs font-semibold text-zinc-600"
+                        role="status"
+                    >
+                        {{ answeredCount }} de {{ activities.length }} opciones
+                        respondidas
                     </p>
-                    <div class="mt-2 h-2 overflow-hidden rounded-full bg-violet-100" aria-hidden="true">
-                        <div class="h-full rounded-full bg-[#7040d0]" :style="{ width: `${answeredCount / activities.length * 100}%` }" />
+                    <div
+                        class="mt-2 h-2 overflow-hidden rounded-full bg-violet-100"
+                        aria-hidden="true"
+                    >
+                        <div
+                            class="h-full rounded-full bg-[#7040d0]"
+                            :style="{
+                                width: `${(answeredCount / activities.length) * 100}%`,
+                            }"
+                        />
                     </div>
 
                     <fieldset
                         v-for="activity in activities"
                         :key="activity.key"
                         :disabled="form.processing"
-                        class="mt-3 min-w-0 rounded-xl border border-violet-100 bg-[#faf8fc] p-2.5 sm:p-3 disabled:opacity-70"
+                        class="mt-3 min-w-0 rounded-xl border border-violet-100 bg-[#faf8fc] p-2.5 disabled:opacity-70 sm:p-3"
                     >
                         <legend class="sr-only">{{ activity.label }}</legend>
 
                         <div class="flex items-center gap-3">
-                            <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-violet-100 text-[#5200FF] sm:size-10">
-                                <component :is="activity.icon" class="size-5" aria-hidden="true" />
+                            <span
+                                class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-violet-100 text-[#5200FF] sm:size-10"
+                            >
+                                <component
+                                    :is="activity.icon"
+                                    class="size-5"
+                                    aria-hidden="true"
+                                />
                             </span>
                             <div>
                                 <p class="font-bold">{{ activity.label }}</p>
-                                <p class="text-xs text-zinc-600">{{ timeLabel(activity.time) }}</p>
+                                <p class="text-xs text-zinc-600">
+                                    {{ timeLabel(activity.time) }}
+                                </p>
                             </div>
                         </div>
 
@@ -398,10 +554,12 @@ const copyPersonalLink = async () => {
                             <label
                                 v-for="choice in choices"
                                 :key="choice.label"
-                                class="flex min-h-11 min-w-0 cursor-pointer items-center justify-center gap-1 rounded-xl border-2 px-1 py-2 text-sm font-bold motion-safe:transition-colors focus-within:ring-2 focus-within:ring-violet-500"
-                                :class="form[activity.key] === choice.value
-                                    ? choice.selectedClass
-                                    : 'border-zinc-200 bg-white text-zinc-700'"
+                                class="flex min-h-11 min-w-0 cursor-pointer items-center justify-center gap-1 rounded-xl border-2 px-1 py-2 text-sm font-bold focus-within:ring-2 focus-within:ring-violet-500 motion-safe:transition-colors"
+                                :class="
+                                    form[activity.key] === choice.value
+                                        ? choice.selectedClass
+                                        : 'border-zinc-200 bg-white text-zinc-700'
+                                "
                             >
                                 <input
                                     v-model="form[activity.key]"
@@ -410,7 +568,12 @@ const copyPersonalLink = async () => {
                                     :value="choice.value"
                                     class="sr-only"
                                 />
-                                <span v-if="form[activity.key] === choice.value" class="shrink-0" aria-hidden="true">✓</span>
+                                <span
+                                    v-if="form[activity.key] === choice.value"
+                                    class="shrink-0"
+                                    aria-hidden="true"
+                                    >✓</span
+                                >
                                 {{ choice.label }}
                             </label>
                         </div>
@@ -418,8 +581,14 @@ const copyPersonalLink = async () => {
                 </section>
 
                 <section class="border-t border-violet-100 pt-3">
-                    <label class="flex items-center gap-2 text-sm font-bold" for="meetup-comment">
-                        <MessageSquare class="size-5 text-[#5200FF]" aria-hidden="true" />
+                    <label
+                        class="flex items-center gap-2 text-sm font-bold"
+                        for="meetup-comment"
+                    >
+                        <MessageSquare
+                            class="size-5 text-[#5200FF]"
+                            aria-hidden="true"
+                        />
                         ¿Algo que quieras comentar?
                     </label>
 
@@ -441,7 +610,10 @@ const copyPersonalLink = async () => {
                 <AlertError
                     v-if="form.hasErrors || networkError"
                     title="Revisa tu respuesta"
-                    :errors="[...Object.values(form.errors), ...(networkError ? [networkError] : [])]"
+                    :errors="[
+                        ...Object.values(form.errors),
+                        ...(networkError ? [networkError] : []),
+                    ]"
                 />
 
                 <button
@@ -450,7 +622,13 @@ const copyPersonalLink = async () => {
                     class="vote-premium-primary flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-[#5200FF] px-4 py-3 font-black text-white disabled:bg-zinc-300 disabled:text-zinc-700"
                 >
                     <CheckCircle2 class="size-5" aria-hidden="true" />
-                    {{ form.processing ? 'Guardando...' : hasResponded ? 'Guardar cambios' : 'Confirmar mi asistencia' }}
+                    {{
+                        form.processing
+                            ? 'Guardando...'
+                            : hasResponded
+                              ? 'Guardar cambios'
+                              : 'Confirmar mi asistencia'
+                    }}
                 </button>
 
                 <button
@@ -464,21 +642,28 @@ const copyPersonalLink = async () => {
                 </button>
 
                 <p class="text-center text-xs text-zinc-600">
-                    <span v-if="!ready">Responde a todas las opciones para continuar. </span>
-                    Tu enlace es personal. Puedes modificar tus planes mientras las confirmaciones estén abiertas.
+                    <span v-if="!ready"
+                        >Responde a todas las opciones para continuar.
+                    </span>
+                    Tu enlace es personal. Puedes modificar tus planes mientras
+                    las confirmaciones estén abiertas.
                 </p>
             </form>
 
-            <section v-else-if="meetup.status !== 'cancelled'" class="vote-premium-panel mt-4 rounded-2xl border bg-white p-6 text-center">
-                <h2 class="text-xl font-black">
-                    Confirmaciones cerradas
-                </h2>
+            <section
+                v-else-if="meetup.status !== 'cancelled'"
+                class="vote-premium-panel mt-4 rounded-2xl border bg-white p-6 text-center"
+            >
+                <h2 class="text-xl font-black">Confirmaciones cerradas</h2>
                 <p class="mt-2 text-sm text-zinc-600">
                     Ya no se admiten nuevas respuestas.
                 </p>
             </section>
 
-            <div v-if="googleCalendarUrl && calendarUrl" class="mt-3 grid gap-2 sm:grid-cols-2">
+            <div
+                v-if="googleCalendarUrl && calendarUrl"
+                class="mt-3 grid gap-2 sm:grid-cols-2"
+            >
                 <a
                     :href="googleCalendarUrl"
                     target="_blank"
@@ -496,49 +681,132 @@ const copyPersonalLink = async () => {
                 </a>
             </div>
 
-            <section v-if="attendanceProgress" class="vote-premium-panel mt-4 rounded-2xl border bg-white p-4 sm:p-6"
-                aria-labelledby="meetup-attendance-progress">
-                <div class="flex flex-wrap items-center justify-between gap-x-3">
-                    <h2 id="meetup-attendance-progress" class="text-lg font-black">Asistencia del grupo</h2>
-                    <button type="button" class="min-h-11 rounded-lg px-2 text-sm font-bold text-[#5200FF] hover:underline disabled:opacity-60"
-                        :disabled="refreshingProgress || savingProposals" @click="refreshProgress">
-                        {{ refreshingProgress ? 'Actualizando…' : 'Actualizar asistencia' }}
+            <section
+                v-if="attendanceProgress"
+                class="vote-premium-panel mt-4 rounded-2xl border bg-white p-4 sm:p-6"
+                aria-labelledby="meetup-attendance-progress"
+            >
+                <div
+                    class="flex flex-wrap items-center justify-between gap-x-3"
+                >
+                    <h2
+                        id="meetup-attendance-progress"
+                        class="text-lg font-black"
+                    >
+                        Asistencia del grupo
+                    </h2>
+                    <button
+                        type="button"
+                        class="min-h-11 rounded-lg px-2 text-sm font-bold text-[#5200FF] hover:underline disabled:opacity-60"
+                        :disabled="refreshingProgress || savingProposals"
+                        @click="refreshProgress"
+                    >
+                        {{
+                            refreshingProgress
+                                ? 'Actualizando…'
+                                : 'Actualizar asistencia'
+                        }}
                     </button>
                 </div>
-                <p class="text-sm font-semibold tabular-nums text-zinc-700">
-                    {{ attendanceProgress.responded === 1 ? 'Ha respondido' : 'Han respondido' }}
-                    {{ attendanceProgress.responded }} de {{ attendanceProgress.total }}
+                <p class="text-sm font-semibold text-zinc-700 tabular-nums">
+                    {{
+                        attendanceProgress.responded === 1
+                            ? 'Ha respondido'
+                            : 'Han respondido'
+                    }}
+                    {{ attendanceProgress.responded }} de
+                    {{ attendanceProgress.total }}
                 </p>
                 <div class="mt-3 grid gap-2 sm:grid-cols-2">
-                    <div v-for="turn in attendanceProgress.turns" :key="turn.slot" class="min-w-0 rounded-xl bg-violet-50 p-3 text-violet-950">
-                        <p class="text-sm font-bold">{{ turn.slot === 1 ? 'Primera partida' : 'Segunda partida' }}</p>
-                        <p v-if="turn.maybe" class="mt-1 text-lg font-black tabular-nums">
-                            {{ turn.confirmed ? `${turn.confirmed}–${turn.confirmed + turn.maybe}` : `Hasta ${turn.maybe}` }} jugadores posibles
+                    <div
+                        v-for="turn in attendanceProgress.turns"
+                        :key="turn.slot"
+                        class="min-w-0 rounded-xl bg-violet-50 p-3 text-violet-950"
+                    >
+                        <p class="text-sm font-bold">
+                            {{
+                                turn.slot === 1
+                                    ? 'Primera partida'
+                                    : 'Segunda partida'
+                            }}
                         </p>
-                        <p class="mt-1 flex flex-wrap gap-x-2 gap-y-1 text-sm tabular-nums">
-                            <span class="whitespace-nowrap">{{ turn.confirmed }} {{ turn.confirmed === 1 ? 'confirmado' : 'confirmados' }}</span>
-                            <span v-if="turn.maybe" class="whitespace-nowrap">{{ turn.maybe }} quizás</span>
+                        <p
+                            v-if="turn.maybe"
+                            class="mt-1 text-lg font-black tabular-nums"
+                        >
+                            {{
+                                turn.confirmed
+                                    ? `${turn.confirmed}–${turn.confirmed + turn.maybe}`
+                                    : `Hasta ${turn.maybe}`
+                            }}
+                            jugadores posibles
+                        </p>
+                        <p
+                            class="mt-1 flex flex-wrap gap-x-2 gap-y-1 text-sm tabular-nums"
+                        >
+                            <span class="whitespace-nowrap"
+                                >{{ turn.confirmed }}
+                                {{
+                                    turn.confirmed === 1
+                                        ? 'confirmado'
+                                        : 'confirmados'
+                                }}</span
+                            >
+                            <span v-if="turn.maybe" class="whitespace-nowrap"
+                                >{{ turn.maybe }} quizás</span
+                            >
                         </p>
                     </div>
                 </div>
-                <p v-if="progressMessage" class="mt-2 text-xs text-zinc-600" role="status">{{ progressMessage }}</p>
+                <p
+                    v-if="progressMessage"
+                    class="mt-2 text-xs text-zinc-600"
+                    role="status"
+                >
+                    {{ progressMessage }}
+                </p>
             </section>
 
-            <MeetupGameSuggestions v-if="attendanceProgress && suggestionSlots.length"
-                v-model:saving="savingProposals" :refreshing="refreshingProgress"
-                :slots="suggestionSlots" :turns="attendanceProgress.turns" :guest-count="attendanceProgress.total">
+            <MeetupGameSuggestions
+                v-if="attendanceProgress && suggestionSlots.length"
+                v-model:saving="savingProposals"
+                :refreshing="refreshingProgress"
+                :slots="suggestionSlots"
+                :turns="attendanceProgress.turns"
+                :guest-count="attendanceProgress.total"
+            >
                 <template #refresh>
-                    <button type="button" class="vote-premium-outline inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-violet-200 px-2.5 text-sm font-bold text-[#5200FF] disabled:opacity-60"
-                        :disabled="refreshingProgress || savingProposals" @click="refreshProgress">
+                    <button
+                        type="button"
+                        class="vote-premium-outline inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-violet-200 px-2.5 text-sm font-bold text-[#5200FF] disabled:opacity-60"
+                        :disabled="refreshingProgress || savingProposals"
+                        @click="refreshProgress"
+                    >
                         <RefreshCw class="size-4 shrink-0" aria-hidden="true" />
-                        {{ refreshingProgress ? 'Actualizando…' : 'Actualizar asistencia' }}
+                        {{
+                            refreshingProgress
+                                ? 'Actualizando…'
+                                : 'Actualizar asistencia'
+                        }}
                     </button>
-                    <p v-if="progressMessage" class="basis-full text-xs text-zinc-600">{{ progressMessage }}</p>
+                    <p
+                        v-if="progressMessage"
+                        class="basis-full text-xs text-zinc-600"
+                    >
+                        {{ progressMessage }}
+                    </p>
                 </template>
             </MeetupGameSuggestions>
 
-            <details v-if="personalLink && showSavedResponse" class="vote-premium-panel mt-3 rounded-xl border bg-white p-3">
-                <summary class="min-h-11 cursor-pointer py-3 text-sm font-bold text-[#5200FF]">Guardar o recuperar mi enlace personal</summary>
+            <details
+                v-if="personalLink && showSavedResponse"
+                class="vote-premium-panel mt-3 rounded-xl border bg-white p-3"
+            >
+                <summary
+                    class="min-h-11 cursor-pointer py-3 text-sm font-bold text-[#5200FF]"
+                >
+                    Guardar o recuperar mi enlace personal
+                </summary>
                 <p class="mt-1 text-xs leading-5 text-zinc-600">
                     Te permitirá recuperar tu respuesta desde otro dispositivo.
                     No lo compartas con otras personas.
@@ -584,7 +852,9 @@ const copyPersonalLink = async () => {
                 Volver a Nuestro grupo
             </a>
 
-            <footer class="mt-6 text-center text-xs font-semibold text-zinc-500">
+            <footer
+                class="mt-6 text-center text-xs font-semibold text-zinc-500"
+            >
                 Clover · Buenos juegos, mejor compañía.
             </footer>
         </div>
@@ -606,8 +876,17 @@ const copyPersonalLink = async () => {
 }
 
 @keyframes meetup-saved-pop {
-    0% { transform: scale(0.82); opacity: 0.6; }
-    65% { transform: scale(1.08); opacity: 1; }
-    100% { transform: scale(1); opacity: 1; }
+    0% {
+        transform: scale(0.82);
+        opacity: 0.6;
+    }
+    65% {
+        transform: scale(1.08);
+        opacity: 1;
+    }
+    100% {
+        transform: scale(1);
+        opacity: 1;
+    }
 }
 </style>

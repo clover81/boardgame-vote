@@ -32,8 +32,9 @@ const submit = () => {
     <Head title="Añadir jugador" />
 
     <AppLayout>
-        <div class="clover-premium players-premium mx-auto w-full max-w-3xl px-4 py-4 sm:px-6 sm:py-6">
-
+        <div
+            class="clover-premium players-premium mx-auto w-full max-w-3xl px-4 py-4 sm:px-6 sm:py-6"
+        >
             <Link
                 href="/players"
                 class="text-sm font-semibold text-[#5200FF] hover:underline dark:text-[#CCFF00]"
@@ -41,7 +42,9 @@ const submit = () => {
                 ← Volver a jugadores
             </Link>
 
-            <h1 class="premium-heading mt-4 text-2xl font-black tracking-tight sm:text-3xl">
+            <h1
+                class="premium-heading mt-4 text-2xl font-black tracking-tight sm:text-3xl"
+            >
                 Añadir jugador
             </h1>
 
@@ -50,7 +53,10 @@ const submit = () => {
                 @submit.prevent="submit"
             >
                 <div>
-                    <label for="create-player-name" class="mb-2 block font-bold">
+                    <label
+                        for="create-player-name"
+                        class="mb-2 block font-bold"
+                    >
                         Nombre
                     </label>
 
@@ -58,7 +64,11 @@ const submit = () => {
                         id="create-player-name"
                         ref="nameInput"
                         :aria-invalid="Boolean(form.errors.name)"
-                        :aria-describedby="form.errors.name ? 'create-player-name-error' : undefined"
+                        :aria-describedby="
+                            form.errors.name
+                                ? 'create-player-name-error'
+                                : undefined
+                        "
                         autocomplete="off"
                         v-model="form.name"
                         type="text"
@@ -68,7 +78,10 @@ const submit = () => {
                         class="premium-control min-h-11 w-full rounded-xl px-4 py-3"
                     />
 
-                    <InputError id="create-player-name-error" :message="form.errors.name" />
+                    <InputError
+                        id="create-player-name-error"
+                        :message="form.errors.name"
+                    />
                 </div>
 
                 <div>
@@ -81,15 +94,14 @@ const submit = () => {
                     :disabled="form.processing || !form.name.trim()"
                     class="premium-primary min-h-11 w-full rounded-xl px-6 py-3 font-bold disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                    {{
-                        form.processing
-                            ? 'Guardando...'
-                            : 'Guardar jugador'
-                    }}
+                    {{ form.processing ? 'Guardando...' : 'Guardar jugador' }}
                 </button>
             </form>
-
         </div>
-        <ScrollToTopProgress :remember-position="false" compact-on-mobile hide-near-bottom />
+        <ScrollToTopProgress
+            :remember-position="false"
+            compact-on-mobile
+            hide-near-bottom
+        />
     </AppLayout>
 </template>

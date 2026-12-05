@@ -17,7 +17,9 @@ provide('boardgame-vote-app-layout', true);
 
 const page = usePage();
 watchEffect(() => {
-    setPlayerColors(page.props.player_colors as Record<string, string> | undefined);
+    setPlayerColors(
+        page.props.player_colors as Record<string, string> | undefined,
+    );
 });
 </script>
 

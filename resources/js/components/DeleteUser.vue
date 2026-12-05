@@ -56,12 +56,14 @@ const passwordInput = useTemplateRef('passwordInput');
                     >
                         <DialogHeader class="space-y-3">
                             <DialogTitle
-                                >¿Seguro que quieres eliminar tu cuenta?</DialogTitle
+                                >¿Seguro que quieres eliminar tu
+                                cuenta?</DialogTitle
                             >
                             <DialogDescription>
-                                Si eliminas tu cuenta, también se borrarán de forma
-                                permanente los datos asociados. Introduce tu
-                                contraseña para confirmar que deseas eliminarla.
+                                Si eliminas tu cuenta, también se borrarán de
+                                forma permanente los datos asociados. Introduce
+                                tu contraseña para confirmar que deseas
+                                eliminarla.
                             </DialogDescription>
                         </DialogHeader>
 

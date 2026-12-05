@@ -4,9 +4,7 @@ import GroupPlayerRanking from '@/components/GroupPlayerRanking.vue';
 import GroupNavigation from '@/components/GroupNavigation.vue';
 import GroupCatalogCover from '@/components/GroupCatalogCover.vue';
 import { Link } from '@inertiajs/vue3';
-import {
-    UsersRound, Dices, LibraryBig, Trophy, History,
-} from '@lucide/vue';
+import { UsersRound, Dices, LibraryBig, Trophy, History } from '@lucide/vue';
 
 import MeepleIcon from '@/components/icons/MeepleIcon.vue';
 import { playerNameColor, playerMeepleColor } from '@/lib/player-colors';
@@ -19,44 +17,63 @@ const props = defineProps<{
     groupView?: GroupView;
 }>();
 
-const ownerOverview = computed(() => !!props.groupView?.is_owner && props.groupView.preview_player_id === null);
-const isPreview = computed(() => !!props.groupView?.is_owner && props.groupView.preview_player_id !== null);
-const counters = computed(() => [
-    {
-        label: 'Partidas del grupo',
-        value: props.statistics.total_plays,
-        icon: Dices,
-    },
-    {
-        label: 'Juegos diferentes',
-        value: props.statistics.unique_games,
-        icon: LibraryBig,
-    },
-    {
-        label: isPreview.value ? `Partidas de ${props.statistics.player_name}` : 'Mis partidas con el grupo',
-        value: props.statistics.personal_plays,
-        icon: UsersRound,
-    },
-    {
-        label: isPreview.value ? `Victorias de ${props.statistics.player_name}` : 'Mis victorias registradas',
-        value: props.statistics.personal_wins,
-        icon: Trophy,
-    },
-].slice(0, ownerOverview.value ? 2 : 4).concat(ownerOverview.value ? [{
-    label: 'Jugadores participantes',
-    value: props.statistics.ranking.length,
-    icon: UsersRound,
-}] : []));
+const ownerOverview = computed(
+    () =>
+        !!props.groupView?.is_owner &&
+        props.groupView.preview_player_id === null,
+);
+const isPreview = computed(
+    () =>
+        !!props.groupView?.is_owner &&
+        props.groupView.preview_player_id !== null,
+);
+const counters = computed(() =>
+    [
+        {
+            label: 'Partidas del grupo',
+            value: props.statistics.total_plays,
+            icon: Dices,
+        },
+        {
+            label: 'Juegos diferentes',
+            value: props.statistics.unique_games,
+            icon: LibraryBig,
+        },
+        {
+            label: isPreview.value
+                ? `Partidas de ${props.statistics.player_name}`
+                : 'Mis partidas con el grupo',
+            value: props.statistics.personal_plays,
+            icon: UsersRound,
+        },
+        {
+            label: isPreview.value
+                ? `Victorias de ${props.statistics.player_name}`
+                : 'Mis victorias registradas',
+            value: props.statistics.personal_wins,
+            icon: Trophy,
+        },
+    ]
+        .slice(0, ownerOverview.value ? 2 : 4)
+        .concat(
+            ownerOverview.value
+                ? [
+                      {
+                          label: 'Jugadores participantes',
+                          value: props.statistics.ranking.length,
+                          icon: UsersRound,
+                      },
+                  ]
+                : [],
+        ),
+);
 
 const rankedGames = computed(() =>
-    rankGroupItems(props.statistics.top_games, game => game.times_played)
+    rankGroupItems(props.statistics.top_games, (game) => game.times_played),
 );
 
 const maximum = computed(() =>
-    Math.max(
-        1,
-        ...props.statistics.top_games.map(game => game.times_played)
-    )
+    Math.max(1, ...props.statistics.top_games.map((game) => game.times_played)),
 );
 
 const brokenImages = ref<string[]>([]);
@@ -78,10 +95,9 @@ const formatDate = (date: string) =>
 
 <template>
     <section class="mt-5 min-w-0 space-y-4 sm:space-y-6">
-
         <header
             class="relative isolate overflow-hidden rounded-2xl p-4 text-white shadow-sm sm:p-6"
-            style="background:var(--premium-start)"
+            style="background: var(--premium-start)"
         >
             <img
                 src="/images/catalog-shelf-comic.webp"
@@ -93,12 +109,20 @@ const formatDate = (date: string) =>
             <div
                 aria-hidden="true"
                 class="pointer-events-none absolute inset-0 -z-10"
-                style="background:linear-gradient(90deg,var(--premium-start) 30%,transparent 100%)"
+                style="
+                    background: linear-gradient(
+                        90deg,
+                        var(--premium-start) 30%,
+                        transparent 100%
+                    );
+                "
             />
 
             <div class="relative max-w-[85%]">
-                <p class="flex items-center gap-2 text-xs font-bold"
-                   style="color:var(--premium-ideal-start)">
+                <p
+                    class="flex items-center gap-2 text-xs font-bold"
+                    style="color: var(--premium-ideal-start)"
+                >
                     <UsersRound class="size-4" aria-hidden="true" />
                     Nuestro grupo · Clover
                 </p>
@@ -115,40 +139,65 @@ const formatDate = (date: string) =>
 
         <GroupNavigation active="statistics" :group-view="groupView" />
 
-        <div v-if="!ownerOverview" class="premium-panel flex items-center gap-3 rounded-2xl p-4">
-            <div class="premium-pill flex size-12 shrink-0 items-center justify-center rounded-xl">
+        <div
+            v-if="!ownerOverview"
+            class="premium-panel flex items-center gap-3 rounded-2xl p-4"
+        >
+            <div
+                class="premium-pill flex size-12 shrink-0 items-center justify-center rounded-xl"
+            >
                 <MeepleIcon
-                    :class="['size-8', playerMeepleColor(
-                        statistics.player_name,
-                        statistics.player_color
-                    )]"
+                    :class="[
+                        'size-8',
+                        playerMeepleColor(
+                            statistics.player_name,
+                            statistics.player_color,
+                        ),
+                    ]"
                     aria-hidden="true"
                 />
             </div>
 
             <div class="min-w-0">
                 <p class="premium-metadata text-xs font-semibold">
-                    {{ isPreview ? 'Jugador de la vista previa' : 'Tu jugador en el grupo' }}
+                    {{
+                        isPreview
+                            ? 'Jugador de la vista previa'
+                            : 'Tu jugador en el grupo'
+                    }}
                 </p>
 
-                <p :class="['wrap-anywhere text-lg font-black',
-                    playerNameColor(
-                        statistics.player_name,
-                        statistics.player_color
-                    )]">
+                <p
+                    :class="[
+                        'text-lg font-black wrap-anywhere',
+                        playerNameColor(
+                            statistics.player_name,
+                            statistics.player_color,
+                        ),
+                    ]"
+                >
                     {{ statistics.player_name }}
                 </p>
             </div>
         </div>
 
-        <div class="grid gap-2 sm:gap-3" :class="ownerOverview ? 'grid-cols-3' : 'grid-cols-2 lg:grid-cols-4'">
+        <div
+            class="grid gap-2 sm:gap-3"
+            :class="
+                ownerOverview ? 'grid-cols-3' : 'grid-cols-2 lg:grid-cols-4'
+            "
+        >
             <article
                 v-for="counter in counters"
                 :key="counter.label"
                 class="premium-card statistics-premium-counter min-w-0 rounded-2xl p-2.5 sm:p-5"
             >
-                <div class="flex flex-wrap items-center justify-between gap-x-1 gap-y-1 sm:gap-2">
-                    <p class="premium-heading min-w-0 wrap-anywhere text-xl font-black tabular-nums sm:text-3xl">
+                <div
+                    class="flex flex-wrap items-center justify-between gap-x-1 gap-y-1 sm:gap-2"
+                >
+                    <p
+                        class="premium-heading min-w-0 text-xl font-black wrap-anywhere tabular-nums sm:text-3xl"
+                    >
                         {{ counter.value }}
                     </p>
 
@@ -159,7 +208,9 @@ const formatDate = (date: string) =>
                     />
                 </div>
 
-                <p class="premium-metadata mt-1 text-xs font-semibold leading-snug sm:text-sm">
+                <p
+                    class="premium-metadata mt-1 text-xs leading-snug font-semibold sm:text-sm"
+                >
                     {{ counter.label }}
                 </p>
             </article>
@@ -175,7 +226,9 @@ const formatDate = (date: string) =>
 
         <div class="grid min-w-0 gap-3 lg:grid-cols-2">
             <section class="premium-panel min-w-0 rounded-2xl p-3 sm:p-6">
-                <h2 class="premium-heading flex items-center gap-2 text-xl font-black">
+                <h2
+                    class="premium-heading flex items-center gap-2 text-xl font-black"
+                >
                     <Dices class="size-5 shrink-0" aria-hidden="true" />
                     Los más jugados
                 </h2>
@@ -190,13 +243,22 @@ const formatDate = (date: string) =>
                         :key="game.id"
                         class="statistics-premium-row flex min-w-0 items-center gap-2 rounded-xl p-2 sm:gap-3 sm:p-2.5"
                     >
-                        <span class="premium-pill flex size-7 shrink-0 items-center justify-center rounded-lg text-sm font-black tabular-nums">
+                        <span
+                            class="premium-pill flex size-7 shrink-0 items-center justify-center rounded-lg text-sm font-black tabular-nums"
+                        >
                             {{ game.position }}
                         </span>
 
-                        <GroupCatalogCover :href="game.catalog_url" :name="game.name" class="flex h-12 w-10 shrink-0 sm:h-14 sm:w-12 items-center justify-center overflow-hidden rounded-lg bg-zinc-100 dark:bg-zinc-800">
+                        <GroupCatalogCover
+                            :href="game.catalog_url"
+                            :name="game.name"
+                            class="flex h-12 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-zinc-100 sm:h-14 sm:w-12 dark:bg-zinc-800"
+                        >
                             <img
-                                v-if="game.image_url && !brokenImages.includes(game.image_url)"
+                                v-if="
+                                    game.image_url &&
+                                    !brokenImages.includes(game.image_url)
+                                "
                                 :src="game.image_url"
                                 alt=""
                                 loading="lazy"
@@ -207,7 +269,7 @@ const formatDate = (date: string) =>
                         </GroupCatalogCover>
 
                         <div class="min-w-0 flex-1">
-                            <p class="wrap-anywhere text-sm font-bold">
+                            <p class="text-sm font-bold wrap-anywhere">
                                 {{ game.name }}
                             </p>
 
@@ -218,18 +280,24 @@ const formatDate = (date: string) =>
                                 <div
                                     class="statistics-premium-bar h-full rounded-full"
                                     :style="{
-                                        width: `${game.times_played / maximum * 100}%`
+                                        width: `${(game.times_played / maximum) * 100}%`,
                                     }"
                                 />
                             </div>
                         </div>
 
                         <div class="shrink-0 text-right">
-                            <p class="premium-heading text-xl font-black tabular-nums">
+                            <p
+                                class="premium-heading text-xl font-black tabular-nums"
+                            >
                                 {{ game.times_played }}
                             </p>
                             <p class="premium-metadata text-xs">
-                                {{ game.times_played === 1 ? 'partida' : 'partidas' }}
+                                {{
+                                    game.times_played === 1
+                                        ? 'partida'
+                                        : 'partidas'
+                                }}
                             </p>
                         </div>
                     </li>
@@ -241,24 +309,46 @@ const formatDate = (date: string) =>
             </section>
 
             <section class="premium-panel min-w-0 rounded-2xl p-3 sm:p-6">
-                <h2 class="premium-heading flex items-center gap-2 text-xl font-black">
+                <h2
+                    class="premium-heading flex items-center gap-2 text-xl font-black"
+                >
                     <History class="size-5 shrink-0" aria-hidden="true" />
-                    {{ ownerOverview ? 'Últimas partidas del grupo' : isPreview ? `Últimas partidas de ${statistics.player_name}` : 'Mis últimas partidas' }}
+                    {{
+                        ownerOverview
+                            ? 'Últimas partidas del grupo'
+                            : isPreview
+                              ? `Últimas partidas de ${statistics.player_name}`
+                              : 'Mis últimas partidas'
+                    }}
                 </h2>
 
                 <p class="premium-metadata mt-2 text-sm">
-                    {{ ownerOverview ? 'Las últimas diez partidas registradas por el organizador.' : 'Las últimas diez partidas del jugador con el grupo.' }}
+                    {{
+                        ownerOverview
+                            ? 'Las últimas diez partidas registradas por el organizador.'
+                            : 'Las últimas diez partidas del jugador con el grupo.'
+                    }}
                 </p>
 
-                <ul v-if="statistics.recent_plays.length" class="mt-4 space-y-2">
+                <ul
+                    v-if="statistics.recent_plays.length"
+                    class="mt-4 space-y-2"
+                >
                     <li
                         v-for="play in statistics.recent_plays"
                         :key="play.id"
                         class="statistics-premium-row flex min-w-0 items-center gap-2 rounded-xl p-2 sm:gap-3 sm:p-2.5"
                     >
-                        <GroupCatalogCover :href="play.catalog_url" :name="play.game_name" class="flex h-12 w-10 shrink-0 sm:h-14 sm:w-12 items-center justify-center overflow-hidden rounded-lg bg-zinc-100 dark:bg-zinc-800">
+                        <GroupCatalogCover
+                            :href="play.catalog_url"
+                            :name="play.game_name"
+                            class="flex h-12 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-zinc-100 sm:h-14 sm:w-12 dark:bg-zinc-800"
+                        >
                             <img
-                                v-if="play.image_url && !brokenImages.includes(play.image_url)"
+                                v-if="
+                                    play.image_url &&
+                                    !brokenImages.includes(play.image_url)
+                                "
                                 :src="play.image_url"
                                 alt=""
                                 loading="lazy"
@@ -269,7 +359,7 @@ const formatDate = (date: string) =>
                         </GroupCatalogCover>
 
                         <div class="min-w-0 flex-1">
-                            <p class="wrap-anywhere text-sm font-bold">
+                            <p class="text-sm font-bold wrap-anywhere">
                                 {{ play.game_name }}
                             </p>
 
@@ -303,10 +393,9 @@ const formatDate = (date: string) =>
         </Link>
 
         <p class="premium-metadata text-xs leading-5">
-            Estas estadísticas se actualizan automáticamente a partir
-            del historial compartido por el organizador.
-            Solo se contabilizan como victorias aquellas que se han
-            registrado expresamente.
+            Estas estadísticas se actualizan automáticamente a partir del
+            historial compartido por el organizador. Solo se contabilizan como
+            victorias aquellas que se han registrado expresamente.
         </p>
     </section>
 </template>

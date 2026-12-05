@@ -31,7 +31,11 @@ const user = computed(() => page.props.auth.user);
     <Head title="Perfil" />
 
     <div class="flex flex-col space-y-6">
-        <Heading variant="small" title="Perfil" description="Actualiza tu nombre y correo electrónico." />
+        <Heading
+            variant="small"
+            title="Perfil"
+            description="Actualiza tu nombre y correo electrónico."
+        />
 
         <Form
             v-bind="ProfileController.update.form()"
@@ -75,7 +79,8 @@ const user = computed(() => page.props.auth.user);
                         as="button"
                         class="text-foreground underline decoration-neutral-300 underline-offset-4 transition-colors duration-300 ease-out hover:decoration-current! dark:decoration-neutral-500"
                     >
-                        Haz clic aquí para volver a enviar el correo de verificación.
+                        Haz clic aquí para volver a enviar el correo de
+                        verificación.
                     </Link>
                 </p>
 
@@ -83,7 +88,8 @@ const user = computed(() => page.props.auth.user);
                     v-if="page.props.status === 'verification-link-sent'"
                     class="mt-2 text-sm font-medium text-green-600"
                 >
-                    Hemos enviado un nuevo enlace de verificación a tu correo electrónico.
+                    Hemos enviado un nuevo enlace de verificación a tu correo
+                    electrónico.
                 </div>
             </div>
 

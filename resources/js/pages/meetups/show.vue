@@ -1,7 +1,22 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
-import { Sun, Moon, Utensils, Clock, MessageSquare, Copy, Share2, LockKeyholeOpen, Pencil, CopyPlus, Dices, CalendarPlus, UserPlus, RefreshCw } from '@lucide/vue';
+import {
+    Sun,
+    Moon,
+    Utensils,
+    Clock,
+    MessageSquare,
+    Copy,
+    Share2,
+    LockKeyholeOpen,
+    Pencil,
+    CopyPlus,
+    Dices,
+    CalendarPlus,
+    UserPlus,
+    RefreshCw,
+} from '@lucide/vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import MeetupHero from '@/components/MeetupHero.vue';
 import MeetupGuestEditor from '@/components/MeetupGuestEditor.vue';
@@ -50,7 +65,10 @@ const props = defineProps<{
         google_calendar_url: string | null;
     };
     invitations: Invitation[];
-    gameProposals: Record<number, { id: number; name: string; proposers: string[] }[]>;
+    gameProposals: Record<
+        number,
+        { id: number; name: string; proposers: string[] }[]
+    >;
     meetupPolls: {
         id: number;
         name: string;
@@ -67,26 +85,51 @@ const props = defineProps<{
     } | null;
 }>();
 
-const activities = computed(() => [
-    { key: 'first_game' as Activity, label: 'Primera partida', shortLabel: '1.ª partida', icon: Sun, visible: true },
-    { key: 'second_game' as Activity, label: 'Segunda partida', shortLabel: '2.ª partida', icon: Moon, visible: props.meetup.has_second_game },
-    { key: 'dinner' as Activity, label: 'Cena', shortLabel: 'Cena', icon: Utensils, visible: props.meetup.has_dinner },
-].filter(activity => activity.visible));
+const activities = computed(() =>
+    [
+        {
+            key: 'first_game' as Activity,
+            label: 'Primera partida',
+            shortLabel: '1.ª partida',
+            icon: Sun,
+            visible: true,
+        },
+        {
+            key: 'second_game' as Activity,
+            label: 'Segunda partida',
+            shortLabel: '2.ª partida',
+            icon: Moon,
+            visible: props.meetup.has_second_game,
+        },
+        {
+            key: 'dinner' as Activity,
+            label: 'Cena',
+            shortLabel: 'Cena',
+            icon: Utensils,
+            visible: props.meetup.has_dinner,
+        },
+    ].filter((activity) => activity.visible),
+);
 
-const pending = computed(() =>
-    props.invitations.filter(invitation => !invitation.responded_at).length
+const pending = computed(
+    () =>
+        props.invitations.filter((invitation) => !invitation.responded_at)
+            .length,
 );
 
 const count = (activity: Activity, answer: Answer) =>
-    props.invitations.filter(invitation => invitation[activity] === answer).length;
+    props.invitations.filter((invitation) => invitation[activity] === answer)
+        .length;
 
 const comments = computed(() =>
-    props.invitations.filter(invitation => invitation.comment?.trim())
+    props.invitations.filter((invitation) => invitation.comment?.trim()),
 );
 
 const dateLabel = computed(() => {
-    const date = new Intl.DateTimeFormat('es-ES', { dateStyle: 'full', timeZone: 'UTC' })
-        .format(new Date(props.meetup.starts_on + 'T12:00:00Z'));
+    const date = new Intl.DateTimeFormat('es-ES', {
+        dateStyle: 'full',
+        timeZone: 'UTC',
+    }).format(new Date(props.meetup.starts_on + 'T12:00:00Z'));
     return date.charAt(0).toLocaleUpperCase('es-ES') + date.slice(1);
 });
 
@@ -117,14 +160,18 @@ onMounted(() => {
 
     if (window.location.hash === '#asistencia') {
         attendanceHeading.value?.focus({ preventScroll: true });
-    } else if (window.location.hash === '#preparar-juegos' || focus === 'preparar-juegos') {
+    } else if (
+        window.location.hash === '#preparar-juegos' ||
+        focus === 'preparar-juegos'
+    ) {
         preparationHeading.value?.focus({ preventScroll: true });
         if (focus === 'preparar-juegos' && !window.location.hash) {
-            requestAnimationFrame(() => preparationHeading.value?.scrollIntoView());
+            requestAnimationFrame(() =>
+                preparationHeading.value?.scrollIntoView(),
+            );
         }
     }
 });
-
 
 const refreshedAttendance = ref(false);
 
@@ -136,10 +183,19 @@ const refreshAttendance = () => {
     refreshedAttendance.value = false;
 
     router.reload({
-        only: ['meetup', 'invitations', 'meetupPolls', 'recoveryLink', 'gameProposals'],
-        onSuccess: () => { refreshedAttendance.value = true; },
+        only: [
+            'meetup',
+            'invitations',
+            'meetupPolls',
+            'recoveryLink',
+            'gameProposals',
+        ],
+        onSuccess: () => {
+            refreshedAttendance.value = true;
+        },
         onNetworkError: () => {
-            refreshError.value = 'No se ha podido actualizar la asistencia. Revisa tu conexión y vuelve a intentarlo.';
+            refreshError.value =
+                'No se ha podido actualizar la asistencia. Revisa tu conexión y vuelve a intentarlo.';
             return false;
         },
         onFinish: () => {
@@ -168,8 +224,7 @@ const whatsappUrl = (guest: Invitation) => {
         timeZone: 'UTC',
     }).format(new Date(meetup.starts_on + 'T12:00:00Z'));
 
-    const date = formattedDate.charAt(0).toUpperCase()
-        + formattedDate.slice(1);
+    const date = formattedDate.charAt(0).toUpperCase() + formattedDate.slice(1);
 
     const shortTime = (time: string | null) =>
         time ? time.slice(0, 5) : 'Por concretar';
@@ -180,14 +235,12 @@ const whatsappUrl = (guest: Invitation) => {
 
     if (meetup.has_second_game) {
         schedule.push(
-            `\u{1F319} 2.\u00AA partida: ${shortTime(meetup.second_game_time)}`
+            `\u{1F319} 2.\u00AA partida: ${shortTime(meetup.second_game_time)}`,
         );
     }
 
     if (meetup.has_dinner) {
-        schedule.push(
-            `\u{1F374} Cena: ${shortTime(meetup.dinner_time)}`
-        );
+        schedule.push(`\u{1F374} Cena: ${shortTime(meetup.dinner_time)}`);
     }
 
     const message = [
@@ -197,7 +250,9 @@ const whatsappUrl = (guest: Invitation) => {
         '',
         ...schedule,
         '',
-        guest.responded_at ? 'Consulta o actualiza tu asistencia aquí:' : 'Confirma tu asistencia aquí:',
+        guest.responded_at
+            ? 'Consulta o actualiza tu asistencia aquí:'
+            : 'Confirma tu asistencia aquí:',
         guest.share_url,
     ].join('\n');
 
@@ -227,114 +282,164 @@ const changeStatus = (action: 'open' | 'close' | 'cancel') => {
     });
 };
 
-const pollActivities = computed(() => [
-    {
-        slot: 1,
-        key: 'first_game' as Activity,
-        label: 'Primera partida',
-        icon: Sun,
-        time: props.meetup.first_game_time,
-        visible: true,
-    },
-    {
-        slot: 2,
-        key: 'second_game' as Activity,
-        label: 'Segunda partida',
-        icon: Moon,
-        time: props.meetup.second_game_time,
-        visible: props.meetup.has_second_game,
-    },
-].filter(activity => activity.visible));
+const pollActivities = computed(() =>
+    [
+        {
+            slot: 1,
+            key: 'first_game' as Activity,
+            label: 'Primera partida',
+            icon: Sun,
+            time: props.meetup.first_game_time,
+            visible: true,
+        },
+        {
+            slot: 2,
+            key: 'second_game' as Activity,
+            label: 'Segunda partida',
+            icon: Moon,
+            time: props.meetup.second_game_time,
+            visible: props.meetup.has_second_game,
+        },
+    ].filter((activity) => activity.visible),
+);
 
-const pollCards = computed(() => pollActivities.value.map(activity => {
-    const poll = props.meetupPolls.find(item => item.meetup_slot === activity.slot);
-    const confirmed = confirmedGuests(activity.key);
-    const proposals = props.gameProposals[activity.slot] ?? [];
-    const available = confirmed.filter(guest => guest.available_for_poll).length;
-    const reviewProposalsUrl = poll
-        ? (poll.status === 'draft' ? `/polls/${poll.id}?from=meetup&propuestas=1#candidatos` : null)
-        : (props.meetup.can_edit
-            ? `/polls/create?meetup_id=${props.meetup.id}&meetup_slot=${activity.slot}&propuestas=1${available >= 2 ? '#poll-candidates' : '#poll-players'}`
-            : null);
-    return {
-        ...activity,
-        poll,
-        proposals,
-        reviewProposalsUrl,
-        confirmed,
-        available,
-        hasDifferences: !!poll && (poll.confirmed_not_in_poll.length > 0 || poll.poll_not_confirmed.length > 0),
-    };
-}));
+const pollCards = computed(() =>
+    pollActivities.value.map((activity) => {
+        const poll = props.meetupPolls.find(
+            (item) => item.meetup_slot === activity.slot,
+        );
+        const confirmed = confirmedGuests(activity.key);
+        const proposals = props.gameProposals[activity.slot] ?? [];
+        const available = confirmed.filter(
+            (guest) => guest.available_for_poll,
+        ).length;
+        const reviewProposalsUrl = poll
+            ? poll.status === 'draft'
+                ? `/polls/${poll.id}?from=meetup&propuestas=1#candidatos`
+                : null
+            : props.meetup.can_edit
+              ? `/polls/create?meetup_id=${props.meetup.id}&meetup_slot=${activity.slot}&propuestas=1${available >= 2 ? '#poll-candidates' : '#poll-players'}`
+              : null;
+        return {
+            ...activity,
+            poll,
+            proposals,
+            reviewProposalsUrl,
+            confirmed,
+            available,
+            hasDifferences:
+                !!poll &&
+                (poll.confirmed_not_in_poll.length > 0 ||
+                    poll.poll_not_confirmed.length > 0),
+        };
+    }),
+);
 
 const displayStatus = computed(() =>
-    meetupDisplayStatus(props.meetup.status, props.meetup.accepting_responses)
+    meetupDisplayStatus(props.meetup.status, props.meetup.accepting_responses),
 );
 
 const pollStatusLabel: Record<string, string> = {
-    draft: 'Borrador', open: 'Abierta', closed: 'Cerrada',
+    draft: 'Borrador',
+    open: 'Abierta',
+    closed: 'Cerrada',
 };
 
 const confirmedGuests = (activity: Activity) =>
-    props.invitations.filter(guest =>
-        guest.responded_at && guest[activity] === 'yes'
+    props.invitations.filter(
+        (guest) => guest.responded_at && guest[activity] === 'yes',
     );
-
-
 </script>
 
 <template>
     <Head :title="meetup.name" />
 
     <AppLayout>
-        <div class="clover-premium meetup-premium mx-auto box-border w-full min-w-0 max-w-7xl px-4 pt-4 pb-24 sm:px-6 sm:pt-6">
-            <Link href="/meetups" class="premium-metadata text-sm font-bold hover:underline">
+        <div
+            class="clover-premium meetup-premium mx-auto box-border w-full max-w-7xl min-w-0 px-4 pt-4 pb-24 sm:px-6 sm:pt-6"
+        >
+            <Link
+                href="/meetups"
+                class="premium-metadata text-sm font-bold hover:underline"
+            >
                 ← Volver a partidas organizadas
             </Link>
 
-            <MeetupHero class="mt-3" :title="meetup.name" :subtitle="dateLabel" compact>
-                <span class="meetup-status mt-3 inline-flex rounded-full px-3 py-1 text-xs font-bold" :data-status="displayStatus">
+            <MeetupHero
+                class="mt-3"
+                :title="meetup.name"
+                :subtitle="dateLabel"
+                compact
+            >
+                <span
+                    class="meetup-status mt-3 inline-flex rounded-full px-3 py-1 text-xs font-bold"
+                    :data-status="displayStatus"
+                >
                     {{ meetupStatusLabels[displayStatus] ?? displayStatus }}
                 </span>
             </MeetupHero>
 
-            <section class="premium-panel mt-3 rounded-2xl p-4 sm:p-6" aria-label="Detalles de la partida">
+            <section
+                class="premium-panel mt-3 rounded-2xl p-4 sm:p-6"
+                aria-label="Detalles de la partida"
+            >
                 <div class="space-y-2 text-sm">
                     <p class="flex items-center gap-2">
                         <Sun class="size-5 text-amber-500" aria-hidden="true" />
-                        Primera partida · {{ timeLabel(meetup.first_game_time) }}
+                        Primera partida ·
+                        {{ timeLabel(meetup.first_game_time) }}
                     </p>
-                    <p v-if="meetup.has_second_game" class="flex items-center gap-2">
-                        <Moon class="size-5 text-violet-500" aria-hidden="true" />
-                        Segunda partida · {{ timeLabel(meetup.second_game_time) }}
+                    <p
+                        v-if="meetup.has_second_game"
+                        class="flex items-center gap-2"
+                    >
+                        <Moon
+                            class="size-5 text-violet-500"
+                            aria-hidden="true"
+                        />
+                        Segunda partida ·
+                        {{ timeLabel(meetup.second_game_time) }}
                     </p>
                     <p v-if="meetup.has_dinner" class="flex items-center gap-2">
-                        <Utensils class="size-5 text-emerald-600" aria-hidden="true" />
+                        <Utensils
+                            class="size-5 text-emerald-600"
+                            aria-hidden="true"
+                        />
                         Cena · {{ timeLabel(meetup.dinner_time) }}
                     </p>
                 </div>
 
-                <p v-if="meetup.description" class="premium-metadata mt-4 wrap-anywhere whitespace-pre-line text-sm leading-6">
+                <p
+                    v-if="meetup.description"
+                    class="premium-metadata mt-4 text-sm leading-6 wrap-anywhere whitespace-pre-line"
+                >
                     {{ meetup.description }}
                 </p>
 
-                <p v-if="meetup.response_deadline" class="premium-metadata mt-3 text-xs">
+                <p
+                    v-if="meetup.response_deadline"
+                    class="premium-metadata mt-3 text-xs"
+                >
                     Plazo de confirmación · {{ meetup.response_deadline }}
                 </p>
 
                 <p class="premium-metadata mt-3 text-xs" role="status">
-                    {{ meetup.status === 'cancelled'
-                        ? 'Avisos por correo suspendidos: partida cancelada.'
-                        : !meetup.notify_by_email
-                            ? 'Avisos por correo desactivados para esta partida.'
-                            : !meetup.mail_notifications_available
+                    {{
+                        meetup.status === 'cancelled'
+                            ? 'Avisos por correo suspendidos: partida cancelada.'
+                            : !meetup.notify_by_email
+                              ? 'Avisos por correo desactivados para esta partida.'
+                              : !meetup.mail_notifications_available
                                 ? 'Avisos por correo solicitados, pero el envío no está habilitado en el servidor.'
-                                : 'Avisos por correo habilitados.' }}
+                                : 'Avisos por correo habilitados.'
+                    }}
                 </p>
             </section>
 
-
-            <div class="mt-3 grid gap-2" :class="meetup.can_edit ? 'grid-cols-2' : 'grid-cols-1'">
+            <div
+                class="mt-3 grid gap-2"
+                :class="meetup.can_edit ? 'grid-cols-2' : 'grid-cols-1'"
+            >
                 <Link
                     v-if="meetup.can_edit"
                     :href="`/meetups/${meetup.id}/edit`"
@@ -353,8 +458,10 @@ const confirmedGuests = (activity: Activity) =>
                 </Link>
             </div>
 
-
-            <div v-if="meetup.google_calendar_url" class="mt-2 grid gap-2 sm:grid-cols-2">
+            <div
+                v-if="meetup.google_calendar_url"
+                class="mt-2 grid gap-2 sm:grid-cols-2"
+            >
                 <a
                     :href="meetup.google_calendar_url"
                     target="_blank"
@@ -372,49 +479,83 @@ const confirmedGuests = (activity: Activity) =>
                 </a>
             </div>
 
-            <section class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-2 lg:grid-cols-4" aria-label="Resumen de asistencia">
+            <section
+                class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-2 lg:grid-cols-4"
+                aria-label="Resumen de asistencia"
+            >
                 <div
                     v-for="activity in activities"
                     :key="activity.key"
                     class="premium-card min-w-0 rounded-2xl p-3 sm:p-4"
                 >
                     <div class="flex items-center justify-between gap-2">
-                        <span class="premium-heading text-3xl font-black tabular-nums">
+                        <span
+                            class="premium-heading text-3xl font-black tabular-nums"
+                        >
                             {{ count(activity.key, 'yes') }}
                         </span>
-                        <component :is="activity.icon" class="premium-metadata size-5" aria-hidden="true" />
+                        <component
+                            :is="activity.icon"
+                            class="premium-metadata size-5"
+                            aria-hidden="true"
+                        />
                     </div>
                     <p class="premium-heading mt-1 text-sm font-bold">
                         {{ activity.label }}
                     </p>
                     <p class="premium-metadata mt-1 text-xs">Confirmados</p>
-                    <div class="premium-metadata mt-1 flex flex-wrap gap-x-2 gap-y-1 text-xs tabular-nums">
-                        <span class="whitespace-nowrap">{{ count(activity.key, 'maybe') }} quizás</span>
-                        <span class="whitespace-nowrap">{{ count(activity.key, 'no') }} no</span>
+                    <div
+                        class="premium-metadata mt-1 flex flex-wrap gap-x-2 gap-y-1 text-xs tabular-nums"
+                    >
+                        <span class="whitespace-nowrap"
+                            >{{ count(activity.key, 'maybe') }} quizás</span
+                        >
+                        <span class="whitespace-nowrap"
+                            >{{ count(activity.key, 'no') }} no</span
+                        >
                     </div>
                 </div>
 
                 <div class="premium-card rounded-2xl p-3 sm:p-4">
                     <div class="flex items-center justify-between">
-                        <span class="premium-heading text-3xl font-black">{{ pending }}</span>
-                        <Clock class="premium-metadata size-5" aria-hidden="true" />
+                        <span class="premium-heading text-3xl font-black">{{
+                            pending
+                        }}</span>
+                        <Clock
+                            class="premium-metadata size-5"
+                            aria-hidden="true"
+                        />
                     </div>
-                    <p class="premium-heading mt-1 text-sm font-bold">Sin responder</p>
-                    <p class="premium-metadata mt-1 text-xs">{{ invitations.length - pending }} de {{ invitations.length }} han respondido</p>
+                    <p class="premium-heading mt-1 text-sm font-bold">
+                        Sin responder
+                    </p>
+                    <p class="premium-metadata mt-1 text-xs">
+                        {{ invitations.length - pending }} de
+                        {{ invitations.length }} han respondido
+                    </p>
                 </div>
             </section>
 
-            <a href="#preparar-juegos" class="premium-outline mt-3 flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-bold sm:w-fit">
+            <a
+                href="#preparar-juegos"
+                class="premium-outline mt-3 flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-bold sm:w-fit"
+            >
                 <Dices class="size-4 shrink-0" aria-hidden="true" />
                 Preparar los juegos
             </a>
 
             <section class="premium-panel mt-4 rounded-2xl p-4 sm:p-6">
-                <h2 class="premium-heading text-lg font-black">Invitaciones personales</h2>
+                <h2 class="premium-heading text-lg font-black">
+                    Invitaciones personales
+                </h2>
 
                 <template v-if="meetup.status === 'draft'">
-                    <p v-if="!meetup.opening_issue" class="premium-metadata mt-2 text-sm">
-                        Abre las confirmaciones para generar los enlaces personales de asistencia.
+                    <p
+                        v-if="!meetup.opening_issue"
+                        class="premium-metadata mt-2 text-sm"
+                    >
+                        Abre las confirmaciones para generar los enlaces
+                        personales de asistencia.
                     </p>
                     <button
                         v-if="!meetup.opening_issue"
@@ -431,22 +572,39 @@ const confirmedGuests = (activity: Activity) =>
                 <template v-else-if="meetup.status !== 'cancelled'">
                     <p
                         class="mt-3 inline-flex rounded-full px-3 py-1 text-xs font-bold"
-                        :class="meetup.accepting_responses
-                            ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200'
-                            : 'premium-pill'"
+                        :class="
+                            meetup.accepting_responses
+                                ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200'
+                                : 'premium-pill'
+                        "
                     >
-                        {{ meetup.accepting_responses ? 'Recibiendo confirmaciones' : 'No admite nuevas respuestas' }}
+                        {{
+                            meetup.accepting_responses
+                                ? 'Recibiendo confirmaciones'
+                                : 'No admite nuevas respuestas'
+                        }}
                     </p>
 
-                    <p v-if="meetup.accepting_responses" class="premium-metadata mt-3 text-sm leading-6">
-                        Envía a cada invitado su enlace desde la sección de asistencia.
-                        Cada enlace permite responder únicamente por su destinatario.
+                    <p
+                        v-if="meetup.accepting_responses"
+                        class="premium-metadata mt-3 text-sm leading-6"
+                    >
+                        Envía a cada invitado su enlace desde la sección de
+                        asistencia. Cada enlace permite responder únicamente por
+                        su destinatario.
                     </p>
-                    <p v-if="displayStatus === 'expired' && meetup.can_edit" class="premium-metadata mt-2 text-sm leading-6">
-                        <Link :href="`/meetups/${meetup.id}/edit#confirmaciones`" class="font-bold underline underline-offset-2">
+                    <p
+                        v-if="displayStatus === 'expired' && meetup.can_edit"
+                        class="premium-metadata mt-2 text-sm leading-6"
+                    >
+                        <Link
+                            :href="`/meetups/${meetup.id}/edit#confirmaciones`"
+                            class="font-bold underline underline-offset-2"
+                        >
                             Ampliar el plazo
                         </Link>
-                        para volver a recibir confirmaciones con los mismos enlaces.
+                        para volver a recibir confirmaciones con los mismos
+                        enlaces.
                     </p>
 
                     <button
@@ -462,8 +620,11 @@ const confirmedGuests = (activity: Activity) =>
                         v-if="meetup.status === 'open' && closeConfirmation"
                         class="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 dark:border-red-900 dark:bg-red-950/30"
                     >
-                        <p class="text-sm font-semibold text-red-800 dark:text-red-200">
-                            Los invitados ya no podrán modificar sus respuestas. ¿Continuar?
+                        <p
+                            class="text-sm font-semibold text-red-800 dark:text-red-200"
+                        >
+                            Los invitados ya no podrán modificar sus respuestas.
+                            ¿Continuar?
                         </p>
                         <div class="mt-3 grid grid-cols-2 gap-2">
                             <button
@@ -486,7 +647,6 @@ const confirmedGuests = (activity: Activity) =>
                     </div>
                 </template>
 
-
                 <button
                     v-if="meetup.status === 'closed' && !meetup.opening_issue"
                     type="button"
@@ -497,18 +657,37 @@ const confirmedGuests = (activity: Activity) =>
                     Reabrir confirmaciones
                 </button>
 
-                <p v-if="meetup.opening_issue === 'past'" class="premium-metadata mt-3 text-sm">
+                <p
+                    v-if="meetup.opening_issue === 'past'"
+                    class="premium-metadata mt-3 text-sm"
+                >
                     Ya ha pasado la fecha de esta partida.
                 </p>
-                <p v-else-if="meetup.opening_issue === 'expired' && meetup.can_edit" class="premium-metadata mt-3 text-sm">
+                <p
+                    v-else-if="
+                        meetup.opening_issue === 'expired' && meetup.can_edit
+                    "
+                    class="premium-metadata mt-3 text-sm"
+                >
                     El plazo ha vencido.
-                    <Link :href="`/meetups/${meetup.id}/edit#confirmaciones`" class="font-bold underline underline-offset-2">
+                    <Link
+                        :href="`/meetups/${meetup.id}/edit#confirmaciones`"
+                        class="font-bold underline underline-offset-2"
+                    >
                         Ampliar el plazo
                     </Link>
                     antes de abrir las confirmaciones.
                 </p>
-                <p v-else-if="meetup.opening_issue === 'no_guests' && meetup.can_edit" class="premium-metadata mt-3 text-sm">
-                    <Link :href="`/meetups/${meetup.id}/edit#invitados`" class="font-bold underline underline-offset-2">
+                <p
+                    v-else-if="
+                        meetup.opening_issue === 'no_guests' && meetup.can_edit
+                    "
+                    class="premium-metadata mt-3 text-sm"
+                >
+                    <Link
+                        :href="`/meetups/${meetup.id}/edit#invitados`"
+                        class="font-bold underline underline-offset-2"
+                    >
                         Añadir invitados
                     </Link>
                     antes de abrir las confirmaciones.
@@ -518,7 +697,9 @@ const confirmedGuests = (activity: Activity) =>
                     v-if="meetup.status !== 'cancelled'"
                     class="premium-divider mt-4 border-t pt-2"
                 >
-                    <summary class="premium-metadata min-h-11 cursor-pointer py-3 text-sm font-semibold">
+                    <summary
+                        class="premium-metadata min-h-11 cursor-pointer py-3 text-sm font-semibold"
+                    >
                         Otras opciones
                     </summary>
 
@@ -535,10 +716,13 @@ const confirmedGuests = (activity: Activity) =>
                         v-else
                         class="rounded-xl border border-red-200 bg-red-50 p-3 dark:border-red-900 dark:bg-red-950/30"
                     >
-                        <p class="text-sm font-semibold text-red-800 dark:text-red-200">
-                            La reunión quedará cancelada y no admitirá nuevas respuestas.
-                            Se conservará su historial. Si ya hay votaciones asociadas,
-                            deberás gestionarlas por separado.
+                        <p
+                            class="text-sm font-semibold text-red-800 dark:text-red-200"
+                        >
+                            La reunión quedará cancelada y no admitirá nuevas
+                            respuestas. Se conservará su historial. Si ya hay
+                            votaciones asociadas, deberás gestionarlas por
+                            separado.
                         </p>
 
                         <div class="mt-3 grid grid-cols-2 gap-2">
@@ -564,17 +748,32 @@ const confirmedGuests = (activity: Activity) =>
                 </details>
 
                 <div class="premium-divider mt-4 border-t pt-4">
-                    <MeetupDeleteDialog :meetup-id="meetup.id" :meetup-name="meetup.name" />
+                    <MeetupDeleteDialog
+                        :meetup-id="meetup.id"
+                        :meetup-name="meetup.name"
+                    />
                 </div>
 
-                <p v-if="statusForm.errors.status" role="alert" class="mt-3 text-sm text-red-700 dark:text-red-300">
+                <p
+                    v-if="statusForm.errors.status"
+                    role="alert"
+                    class="mt-3 text-sm text-red-700 dark:text-red-300"
+                >
                     {{ statusForm.errors.status }}
                 </p>
             </section>
 
-            <section class="premium-panel mt-5 rounded-2xl p-4 sm:p-6" aria-labelledby="asistencia">
+            <section
+                class="premium-panel mt-5 rounded-2xl p-4 sm:p-6"
+                aria-labelledby="asistencia"
+            >
                 <div class="flex flex-wrap items-center justify-between gap-2">
-                    <h2 id="asistencia" ref="attendanceHeading" tabindex="-1" class="premium-heading scroll-mt-20 text-lg font-black">
+                    <h2
+                        id="asistencia"
+                        ref="attendanceHeading"
+                        tabindex="-1"
+                        class="premium-heading scroll-mt-20 text-lg font-black"
+                    >
                         Asistencia
                     </h2>
 
@@ -584,7 +783,10 @@ const confirmedGuests = (activity: Activity) =>
                             :href="`/meetups/${meetup.id}/edit#invitados`"
                             class="premium-secondary inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-xs font-bold"
                         >
-                            <UserPlus class="size-4 shrink-0" aria-hidden="true" />
+                            <UserPlus
+                                class="size-4 shrink-0"
+                                aria-hidden="true"
+                            />
                             Añadir invitados
                         </Link>
                         <button
@@ -593,50 +795,117 @@ const confirmedGuests = (activity: Activity) =>
                             class="premium-outline min-h-11 rounded-xl px-3 text-xs font-bold disabled:opacity-50"
                             @click="refreshAttendance"
                         >
-                            {{ refreshing ? 'Actualizando...' : 'Actualizar asistencia' }}
+                            {{
+                                refreshing
+                                    ? 'Actualizando...'
+                                    : 'Actualizar asistencia'
+                            }}
                         </button>
                     </div>
                 </div>
 
-                <p v-if="meetup.attendance_updated" role="status" class="mt-3 rounded-lg bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200">
+                <p
+                    v-if="meetup.attendance_updated"
+                    role="status"
+                    class="mt-3 rounded-lg bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200"
+                >
                     Lista de invitados guardada.
                 </p>
-                <p v-if="refreshError" role="alert" class="mt-2 text-xs leading-5 text-red-700 dark:text-red-300">{{ refreshError }}</p>
+                <p
+                    v-if="refreshError"
+                    role="alert"
+                    class="mt-2 text-xs leading-5 text-red-700 dark:text-red-300"
+                >
+                    {{ refreshError }}
+                </p>
 
-                <div class="mt-3 grid items-start gap-2 sm:gap-3 lg:grid-cols-2">
+                <div
+                    class="mt-3 grid items-start gap-2 sm:gap-3 lg:grid-cols-2"
+                >
                     <article
                         v-for="guest in invitations"
                         :key="guest.id"
                         class="premium-card min-w-0 rounded-xl p-2.5 sm:p-3"
                     >
-                        <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-                            <p :class="['flex min-w-0 flex-1 items-center gap-1.5 text-sm font-bold sm:text-base', playerNameColor(guest.display_name, guest.color)]">
+                        <div
+                            class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1"
+                        >
+                            <p
+                                :class="[
+                                    'flex min-w-0 flex-1 items-center gap-1.5 text-sm font-bold sm:text-base',
+                                    playerNameColor(
+                                        guest.display_name,
+                                        guest.color,
+                                    ),
+                                ]"
+                            >
                                 <MeepleIcon
-                                    :class="['size-5 shrink-0', playerMeepleColor(guest.display_name, guest.color)]"
+                                    :class="[
+                                        'size-5 shrink-0',
+                                        playerMeepleColor(
+                                            guest.display_name,
+                                            guest.color,
+                                        ),
+                                    ]"
                                     aria-hidden="true"
                                 />
-                                <span class="min-w-0 wrap-anywhere">{{ guest.display_name }}</span>
+                                <span class="min-w-0 wrap-anywhere">{{
+                                    guest.display_name
+                                }}</span>
                             </p>
-                            <span class="text-xs font-semibold" :class="guest.responded_at ? 'text-emerald-700 dark:text-emerald-300' : 'premium-metadata'">
-                                {{ guest.responded_at ? 'Respondido' : 'Sin responder' }}
+                            <span
+                                class="text-xs font-semibold"
+                                :class="
+                                    guest.responded_at
+                                        ? 'text-emerald-700 dark:text-emerald-300'
+                                        : 'premium-metadata'
+                                "
+                            >
+                                {{
+                                    guest.responded_at
+                                        ? 'Respondido'
+                                        : 'Sin responder'
+                                }}
                             </span>
                         </div>
 
-                        <div class="mt-2 grid gap-1.5" :class="activities.length === 3 ? 'grid-cols-3' : activities.length === 2 ? 'grid-cols-2' : 'grid-cols-1'">
+                        <div
+                            class="mt-2 grid gap-1.5"
+                            :class="
+                                activities.length === 3
+                                    ? 'grid-cols-3'
+                                    : activities.length === 2
+                                      ? 'grid-cols-2'
+                                      : 'grid-cols-1'
+                            "
+                        >
                             <div
                                 v-for="activity in activities"
                                 :key="activity.key"
                                 class="premium-pill min-w-0 rounded-lg px-1 py-1.5 text-center sm:px-2"
                             >
-                                <component :is="activity.icon" class="premium-metadata mx-auto mb-0.5 size-3.5" aria-hidden="true" />
-                                <p class="premium-metadata text-xs leading-tight" :title="activity.label">{{ activity.shortLabel }}</p>
+                                <component
+                                    :is="activity.icon"
+                                    class="premium-metadata mx-auto mb-0.5 size-3.5"
+                                    aria-hidden="true"
+                                />
                                 <p
-                                    class="mt-0.5 text-xs font-bold leading-tight"
+                                    class="premium-metadata text-xs leading-tight"
+                                    :title="activity.label"
+                                >
+                                    {{ activity.shortLabel }}
+                                </p>
+                                <p
+                                    class="mt-0.5 text-xs leading-tight font-bold"
                                     :class="{
-                                        'text-emerald-700 dark:text-emerald-300': guest[activity.key] === 'yes',
-                                        'text-red-700 dark:text-red-300': guest[activity.key] === 'no',
-                                        'text-amber-700 dark:text-amber-300': guest[activity.key] === 'maybe',
-                                        'premium-metadata': guest[activity.key] === null,
+                                        'text-emerald-700 dark:text-emerald-300':
+                                            guest[activity.key] === 'yes',
+                                        'text-red-700 dark:text-red-300':
+                                            guest[activity.key] === 'no',
+                                        'text-amber-700 dark:text-amber-300':
+                                            guest[activity.key] === 'maybe',
+                                        'premium-metadata':
+                                            guest[activity.key] === null,
                                     }"
                                 >
                                     {{ answerLabel(guest[activity.key]) }}
@@ -653,15 +922,29 @@ const confirmedGuests = (activity: Activity) =>
                             :has-personal-link="!!guest.personal_url"
                             :recovery-url="null"
                         >
-                            <template v-if="guest.share_url && meetup.accepting_responses" #share>
+                            <template
+                                v-if="
+                                    guest.share_url &&
+                                    meetup.accepting_responses
+                                "
+                                #share
+                            >
                                 <a
                                     :href="whatsappUrl(guest)"
-                                    target="_blank" rel="noopener noreferrer"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
                                     :aria-label="`${guest.responded_at ? 'Reenviar' : 'Enviar'} invitación por WhatsApp a ${guest.display_name}`"
                                     class="flex min-h-11 min-w-24 flex-1 items-center justify-center gap-1.5 rounded-xl bg-emerald-700 px-2 text-center text-xs font-bold text-white"
                                 >
-                                    <Share2 class="size-4 shrink-0" aria-hidden="true" />
-                                    {{ guest.responded_at ? 'Reenviar' : 'WhatsApp' }}
+                                    <Share2
+                                        class="size-4 shrink-0"
+                                        aria-hidden="true"
+                                    />
+                                    {{
+                                        guest.responded_at
+                                            ? 'Reenviar'
+                                            : 'WhatsApp'
+                                    }}
                                 </a>
                                 <button
                                     type="button"
@@ -676,21 +959,51 @@ const confirmedGuests = (activity: Activity) =>
                             <template v-if="guest.personal_url" #link>
                                 <label class="block text-xs font-semibold">
                                     Mostrar enlace personal
-                                    <input :value="guest.personal_url" readonly
+                                    <input
+                                        :value="guest.personal_url"
+                                        readonly
                                         :aria-label="`Enlace personal de ${guest.display_name}`"
                                         class="premium-control mt-1 min-h-11 w-full min-w-0 rounded-lg px-2 text-xs"
-                                        @focus="($event.target as HTMLInputElement).select()" />
+                                        @focus="
+                                            (
+                                                $event.target as HTMLInputElement
+                                            ).select()
+                                        "
+                                    />
                                 </label>
                             </template>
                             <template #feedback>
-                                <div v-if="meetup.accepting_responses && guest.share_url && copied[guest.id]?.url === guest.share_url" class="min-w-0">
-                                    <p role="status" class="premium-metadata text-xs">
-                                        {{ copied[guest.id].success ? 'Enlace copiado. Compártelo solo con este invitado.' : 'No se ha podido copiar automáticamente. Selecciona el enlace.' }}
+                                <div
+                                    v-if="
+                                        meetup.accepting_responses &&
+                                        guest.share_url &&
+                                        copied[guest.id]?.url ===
+                                            guest.share_url
+                                    "
+                                    class="min-w-0"
+                                >
+                                    <p
+                                        role="status"
+                                        class="premium-metadata text-xs"
+                                    >
+                                        {{
+                                            copied[guest.id].success
+                                                ? 'Enlace copiado. Compártelo solo con este invitado.'
+                                                : 'No se ha podido copiar automáticamente. Selecciona el enlace.'
+                                        }}
                                     </p>
-                                    <input v-if="!copied[guest.id].success" :value="guest.share_url" readonly
+                                    <input
+                                        v-if="!copied[guest.id].success"
+                                        :value="guest.share_url"
+                                        readonly
                                         :aria-label="`Copiar manualmente el enlace de ${guest.display_name}`"
                                         class="premium-control mt-1 min-h-11 w-full min-w-0 rounded-lg px-2 text-xs"
-                                        @focus="($event.target as HTMLInputElement).select()" />
+                                        @focus="
+                                            (
+                                                $event.target as HTMLInputElement
+                                            ).select()
+                                        "
+                                    />
                                 </div>
                             </template>
                         </MeetupGuestEditor>
@@ -698,114 +1011,307 @@ const confirmedGuests = (activity: Activity) =>
                 </div>
             </section>
 
-
-            <section class="premium-panel mt-4 rounded-2xl p-3 sm:p-6" aria-labelledby="preparar-juegos">
-                <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-                    <h2 id="preparar-juegos" ref="preparationHeading" tabindex="-1" class="premium-heading flex scroll-mt-20 items-center gap-2 text-lg font-black">
+            <section
+                class="premium-panel mt-4 rounded-2xl p-3 sm:p-6"
+                aria-labelledby="preparar-juegos"
+            >
+                <div
+                    class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1"
+                >
+                    <h2
+                        id="preparar-juegos"
+                        ref="preparationHeading"
+                        tabindex="-1"
+                        class="premium-heading flex scroll-mt-20 items-center gap-2 text-lg font-black"
+                    >
                         <Dices class="size-5 shrink-0" aria-hidden="true" />
                         Preparar los juegos
                     </h2>
-                    <button v-if="meetup.status === 'open' || meetup.status === 'closed'" type="button"
+                    <button
+                        v-if="
+                            meetup.status === 'open' ||
+                            meetup.status === 'closed'
+                        "
+                        type="button"
                         class="premium-outline inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2.5 text-xs font-bold disabled:opacity-60"
-                        :disabled="refreshing" @click="refreshAttendance">
+                        :disabled="refreshing"
+                        @click="refreshAttendance"
+                    >
                         <RefreshCw class="size-4 shrink-0" aria-hidden="true" />
-                        {{ refreshing ? 'Actualizando…' : 'Actualizar propuestas' }}
+                        {{
+                            refreshing
+                                ? 'Actualizando…'
+                                : 'Actualizar propuestas'
+                        }}
                     </button>
                 </div>
-                <p v-if="refreshedAttendance" role="status" class="premium-metadata mt-1 text-xs">Asistencia y propuestas actualizadas.</p>
-                <p v-if="refreshError" class="mt-1 text-xs text-red-700 dark:text-red-300">{{ refreshError }}</p>
+                <p
+                    v-if="refreshedAttendance"
+                    role="status"
+                    class="premium-metadata mt-1 text-xs"
+                >
+                    Asistencia y propuestas actualizadas.
+                </p>
+                <p
+                    v-if="refreshError"
+                    class="mt-1 text-xs text-red-700 dark:text-red-300"
+                >
+                    {{ refreshError }}
+                </p>
                 <p class="premium-metadata mt-1 text-xs leading-5 sm:text-sm">
                     Prepara cada votación con los asistentes confirmados.
                 </p>
 
-                <div class="mt-3 grid items-start gap-2 sm:gap-3 md:grid-cols-2">
+                <div
+                    class="mt-3 grid items-start gap-2 sm:gap-3 md:grid-cols-2"
+                >
                     <article
                         v-for="activity in pollCards"
                         :key="activity.slot"
                         class="premium-card flex min-w-0 flex-col gap-2 rounded-xl p-3 sm:p-4"
                     >
                         <div class="flex min-w-0 flex-wrap items-center gap-2">
-                            <div class="premium-pill flex size-9 shrink-0 items-center justify-center rounded-lg">
-                                <component :is="activity.icon" class="size-5" aria-hidden="true" />
+                            <div
+                                class="premium-pill flex size-9 shrink-0 items-center justify-center rounded-lg"
+                            >
+                                <component
+                                    :is="activity.icon"
+                                    class="size-5"
+                                    aria-hidden="true"
+                                />
                             </div>
                             <div class="min-w-0 flex-1">
-                                <h3 class="premium-heading text-sm font-black sm:text-base">{{ activity.label }}</h3>
-                                <p class="premium-metadata text-xs">{{ timeLabel(activity.time) }}</p>
+                                <h3
+                                    class="premium-heading text-sm font-black sm:text-base"
+                                >
+                                    {{ activity.label }}
+                                </h3>
+                                <p class="premium-metadata text-xs">
+                                    {{ timeLabel(activity.time) }}
+                                </p>
                             </div>
-                            <span class="rounded-full px-2 py-1 text-xs font-bold tabular-nums"
-                                :class="activity.confirmed.length ? 'premium-ideal' : 'premium-pill'">
-                                {{ activity.confirmed.length }} {{ activity.confirmed.length === 1 ? 'confirmado' : 'confirmados' }}
+                            <span
+                                class="rounded-full px-2 py-1 text-xs font-bold tabular-nums"
+                                :class="
+                                    activity.confirmed.length
+                                        ? 'premium-ideal'
+                                        : 'premium-pill'
+                                "
+                            >
+                                {{ activity.confirmed.length }}
+                                {{
+                                    activity.confirmed.length === 1
+                                        ? 'confirmado'
+                                        : 'confirmados'
+                                }}
                             </span>
                         </div>
 
-                        <div v-if="activity.confirmed.length" class="flex flex-wrap gap-1.5">
-                            <span v-for="guest in activity.confirmed" :key="guest.id"
-                                class="premium-pill inline-flex min-w-0 max-w-full flex-wrap items-center gap-1 rounded-full px-2 py-1 text-xs font-bold">
-                                <MeepleIcon :class="['size-4 shrink-0', playerMeepleColor(guest.display_name, guest.color)]" aria-hidden="true" />
-                                <span :class="['min-w-0 wrap-anywhere', playerNameColor(guest.display_name, guest.color)]">{{ guest.display_name }}</span>
-                                <span v-if="!guest.available_for_poll" class="rounded-full bg-amber-100 px-1.5 py-0.5 text-xs font-semibold text-amber-900 dark:bg-amber-950 dark:text-amber-200">No disponible</span>
+                        <div
+                            v-if="activity.confirmed.length"
+                            class="flex flex-wrap gap-1.5"
+                        >
+                            <span
+                                v-for="guest in activity.confirmed"
+                                :key="guest.id"
+                                class="premium-pill inline-flex max-w-full min-w-0 flex-wrap items-center gap-1 rounded-full px-2 py-1 text-xs font-bold"
+                            >
+                                <MeepleIcon
+                                    :class="[
+                                        'size-4 shrink-0',
+                                        playerMeepleColor(
+                                            guest.display_name,
+                                            guest.color,
+                                        ),
+                                    ]"
+                                    aria-hidden="true"
+                                />
+                                <span
+                                    :class="[
+                                        'min-w-0 wrap-anywhere',
+                                        playerNameColor(
+                                            guest.display_name,
+                                            guest.color,
+                                        ),
+                                    ]"
+                                    >{{ guest.display_name }}</span
+                                >
+                                <span
+                                    v-if="!guest.available_for_poll"
+                                    class="rounded-full bg-amber-100 px-1.5 py-0.5 text-xs font-semibold text-amber-900 dark:bg-amber-950 dark:text-amber-200"
+                                    >No disponible</span
+                                >
                             </span>
                         </div>
-                        <p v-else class="premium-metadata text-xs">Sin asistentes confirmados.</p>
-
-                        <p v-if="activity.confirmed.length !== activity.available" class="premium-metadata text-xs leading-5">
-                            {{ activity.available }} disponibles para votar. No se preseleccionan jugadores inactivos o eliminados.
+                        <p v-else class="premium-metadata text-xs">
+                            Sin asistentes confirmados.
                         </p>
 
-                        <details v-if="activity.proposals.length" class="premium-panel min-w-0 rounded-lg px-2.5">
-                            <summary class="premium-heading min-h-11 cursor-pointer py-3 text-xs font-bold sm:text-sm">
-                                {{ activity.proposals.length }} {{ activity.proposals.length === 1 ? 'juego propuesto' : 'juegos propuestos' }}
+                        <p
+                            v-if="
+                                activity.confirmed.length !== activity.available
+                            "
+                            class="premium-metadata text-xs leading-5"
+                        >
+                            {{ activity.available }} disponibles para votar. No
+                            se preseleccionan jugadores inactivos o eliminados.
+                        </p>
+
+                        <details
+                            v-if="activity.proposals.length"
+                            class="premium-panel min-w-0 rounded-lg px-2.5"
+                        >
+                            <summary
+                                class="premium-heading min-h-11 cursor-pointer py-3 text-xs font-bold sm:text-sm"
+                            >
+                                {{ activity.proposals.length }}
+                                {{
+                                    activity.proposals.length === 1
+                                        ? 'juego propuesto'
+                                        : 'juegos propuestos'
+                                }}
                             </summary>
                             <ul class="space-y-2 pb-3">
-                                <li v-for="game in activity.proposals" :key="game.id" class="premium-divider border-t pt-2">
-                                    <p class="premium-heading wrap-anywhere text-sm font-bold">{{ game.name }}</p>
-                                    <p class="premium-metadata wrap-anywhere text-xs">Propuesto por {{ game.proposers.join(', ') }}</p>
+                                <li
+                                    v-for="game in activity.proposals"
+                                    :key="game.id"
+                                    class="premium-divider border-t pt-2"
+                                >
+                                    <p
+                                        class="premium-heading text-sm font-bold wrap-anywhere"
+                                    >
+                                        {{ game.name }}
+                                    </p>
+                                    <p
+                                        class="premium-metadata text-xs wrap-anywhere"
+                                    >
+                                        Propuesto por
+                                        {{ game.proposers.join(', ') }}
+                                    </p>
                                 </li>
                             </ul>
-                            <Link v-if="activity.reviewProposalsUrl" :href="activity.reviewProposalsUrl"
-                                class="premium-outline mb-2 flex min-h-11 items-center justify-center rounded-lg px-2 text-center text-xs font-bold">
+                            <Link
+                                v-if="activity.reviewProposalsUrl"
+                                :href="activity.reviewProposalsUrl"
+                                class="premium-outline mb-2 flex min-h-11 items-center justify-center rounded-lg px-2 text-center text-xs font-bold"
+                            >
                                 Revisar propuestas en la votación
                             </Link>
                         </details>
-                        <p v-else-if="meetup.status === 'open' || meetup.status === 'closed'" class="premium-metadata text-xs">
+                        <p
+                            v-else-if="
+                                meetup.status === 'open' ||
+                                meetup.status === 'closed'
+                            "
+                            class="premium-metadata text-xs"
+                        >
                             Sin juegos propuestos.
                         </p>
 
                         <template v-if="activity.poll">
-                            <div class="premium-divider flex flex-wrap items-center justify-between gap-1.5 border-t pt-2">
-                                <span class="premium-metadata min-w-0 wrap-anywhere text-xs font-semibold">{{ activity.poll.name }}</span>
-                                <span class="meetup-status shrink-0 rounded-full px-2 py-1 text-xs font-bold" :data-status="activity.poll.status">
-                                    {{ pollStatusLabel[activity.poll.status] ?? activity.poll.status }}
+                            <div
+                                class="premium-divider flex flex-wrap items-center justify-between gap-1.5 border-t pt-2"
+                            >
+                                <span
+                                    class="premium-metadata min-w-0 text-xs font-semibold wrap-anywhere"
+                                    >{{ activity.poll.name }}</span
+                                >
+                                <span
+                                    class="meetup-status shrink-0 rounded-full px-2 py-1 text-xs font-bold"
+                                    :data-status="activity.poll.status"
+                                >
+                                    {{
+                                        pollStatusLabel[activity.poll.status] ??
+                                        activity.poll.status
+                                    }}
                                 </span>
                             </div>
-                            <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
-                                <p class="premium-metadata text-xs">{{ activity.poll.participants_count }} participantes en la votación</p>
-                                <span v-if="activity.poll.has_registered_play" class="rounded-full bg-emerald-100 px-2 py-1 text-xs font-bold text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200">
+                            <div
+                                class="flex flex-wrap items-center gap-x-2 gap-y-1"
+                            >
+                                <p class="premium-metadata text-xs">
+                                    {{ activity.poll.participants_count }}
+                                    participantes en la votación
+                                </p>
+                                <span
+                                    v-if="activity.poll.has_registered_play"
+                                    class="rounded-full bg-emerald-100 px-2 py-1 text-xs font-bold text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200"
+                                >
                                     Partida registrada
                                 </span>
                             </div>
-                            <details v-if="activity.hasDifferences && activity.poll.status !== 'closed'" class="rounded-lg border border-amber-200 bg-amber-50 px-2.5 dark:border-amber-900 dark:bg-amber-950/30">
-                                <summary class="min-h-11 cursor-pointer py-3 text-xs font-bold text-amber-900 dark:text-amber-200">
+                            <details
+                                v-if="
+                                    activity.hasDifferences &&
+                                    activity.poll.status !== 'closed'
+                                "
+                                class="rounded-lg border border-amber-200 bg-amber-50 px-2.5 dark:border-amber-900 dark:bg-amber-950/30"
+                            >
+                                <summary
+                                    class="min-h-11 cursor-pointer py-3 text-xs font-bold text-amber-900 dark:text-amber-200"
+                                >
                                     Revisar diferencias de asistencia
                                 </summary>
-                                <div class="space-y-2 pb-3 text-xs leading-5 text-amber-900 dark:text-amber-200">
-                                    <p v-if="activity.poll.confirmed_not_in_poll.length" class="wrap-anywhere">
-                                        <strong>Confirmados disponibles que no están en la votación:</strong>
-                                        {{ activity.poll.confirmed_not_in_poll.join(', ') }}.
+                                <div
+                                    class="space-y-2 pb-3 text-xs leading-5 text-amber-900 dark:text-amber-200"
+                                >
+                                    <p
+                                        v-if="
+                                            activity.poll.confirmed_not_in_poll
+                                                .length
+                                        "
+                                        class="wrap-anywhere"
+                                    >
+                                        <strong
+                                            >Confirmados disponibles que no
+                                            están en la votación:</strong
+                                        >
+                                        {{
+                                            activity.poll.confirmed_not_in_poll.join(
+                                                ', ',
+                                            )
+                                        }}.
                                     </p>
-                                    <p v-if="activity.poll.poll_not_confirmed.length" class="wrap-anywhere">
-                                        <strong>Participantes sin confirmación disponible actual:</strong>
-                                        {{ activity.poll.poll_not_confirmed.join(', ') }}.
+                                    <p
+                                        v-if="
+                                            activity.poll.poll_not_confirmed
+                                                .length
+                                        "
+                                        class="wrap-anywhere"
+                                    >
+                                        <strong
+                                            >Participantes sin confirmación
+                                            disponible actual:</strong
+                                        >
+                                        {{
+                                            activity.poll.poll_not_confirmed.join(
+                                                ', ',
+                                            )
+                                        }}.
                                     </p>
-                                    <p>Puede deberse a cambios de asistencia o a una selección manual. No se modifica la votación automáticamente.</p>
+                                    <p>
+                                        Puede deberse a cambios de asistencia o
+                                        a una selección manual. No se modifica
+                                        la votación automáticamente.
+                                    </p>
                                 </div>
                             </details>
                             <div class="flex flex-wrap gap-2">
-                                <Link :href="`/polls/${activity.poll.id}?from=meetup`" class="premium-outline flex min-h-11 flex-1 basis-32 items-center justify-center rounded-xl px-3 py-2 text-center text-sm font-bold">
-                                    {{ activity.poll.status === 'closed' ? 'Ver resultados' : 'Ver votación' }}
+                                <Link
+                                    :href="`/polls/${activity.poll.id}?from=meetup`"
+                                    class="premium-outline flex min-h-11 flex-1 basis-32 items-center justify-center rounded-xl px-3 py-2 text-center text-sm font-bold"
+                                >
+                                    {{
+                                        activity.poll.status === 'closed'
+                                            ? 'Ver resultados'
+                                            : 'Ver votación'
+                                    }}
                                 </Link>
                                 <Link
-                                    v-if="activity.poll.status === 'closed' && !activity.poll.has_registered_play"
+                                    v-if="
+                                        activity.poll.status === 'closed' &&
+                                        !activity.poll.has_registered_play
+                                    "
                                     :href="`/polls/${activity.poll.id}/register-play?from=meetup`"
                                     class="premium-primary flex min-h-11 flex-1 basis-32 items-center justify-center rounded-xl px-3 py-2 text-center text-sm font-bold"
                                 >
@@ -814,15 +1320,32 @@ const confirmedGuests = (activity: Activity) =>
                             </div>
                         </template>
                         <template v-else-if="meetup.can_edit">
-                            <p v-if="activity.available < 2" class="text-xs leading-5 text-amber-800 dark:text-amber-200">
-                                Necesitas al menos dos jugadores. Puedes añadirlos manualmente.
+                            <p
+                                v-if="activity.available < 2"
+                                class="text-xs leading-5 text-amber-800 dark:text-amber-200"
+                            >
+                                Necesitas al menos dos jugadores. Puedes
+                                añadirlos manualmente.
                             </p>
-                            <Link :href="`/polls/create?meetup_id=${meetup.id}&meetup_slot=${activity.slot}`" class="premium-primary flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 text-sm font-bold">
-                                <Dices class="size-4 shrink-0" aria-hidden="true" />
-                                {{ activity.slot === 1 ? 'Preparar primera votación' : 'Preparar segunda votación' }}
+                            <Link
+                                :href="`/polls/create?meetup_id=${meetup.id}&meetup_slot=${activity.slot}`"
+                                class="premium-primary flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 text-sm font-bold"
+                            >
+                                <Dices
+                                    class="size-4 shrink-0"
+                                    aria-hidden="true"
+                                />
+                                {{
+                                    activity.slot === 1
+                                        ? 'Preparar primera votación'
+                                        : 'Preparar segunda votación'
+                                }}
                             </Link>
                         </template>
-                        <p v-else class="premium-metadata text-xs">No se pueden preparar nuevas votaciones para esta partida.</p>
+                        <p v-else class="premium-metadata text-xs">
+                            No se pueden preparar nuevas votaciones para esta
+                            partida.
+                        </p>
                     </article>
                 </div>
                 <p class="premium-metadata mt-2 text-xs leading-5">
@@ -831,21 +1354,40 @@ const confirmedGuests = (activity: Activity) =>
             </section>
 
             <section class="premium-panel mt-5 rounded-2xl p-4 sm:p-6">
-                <h2 class="premium-heading flex items-center gap-2 text-lg font-black">
+                <h2
+                    class="premium-heading flex items-center gap-2 text-lg font-black"
+                >
                     <MessageSquare class="size-5" aria-hidden="true" />
                     Comentarios privados
                 </h2>
 
-                <p v-if="!comments.length" class="premium-metadata mt-3 text-sm">
+                <p
+                    v-if="!comments.length"
+                    class="premium-metadata mt-3 text-sm"
+                >
                     Todavía no hay comentarios.
                 </p>
 
                 <div v-else class="mt-3 space-y-3">
-                    <article v-for="guest in comments" :key="guest.id" class="premium-pill rounded-xl p-3">
-                        <p :class="['font-bold', playerNameColor(guest.display_name, guest.color)]">
+                    <article
+                        v-for="guest in comments"
+                        :key="guest.id"
+                        class="premium-pill rounded-xl p-3"
+                    >
+                        <p
+                            :class="[
+                                'font-bold',
+                                playerNameColor(
+                                    guest.display_name,
+                                    guest.color,
+                                ),
+                            ]"
+                        >
                             {{ guest.display_name }}
                         </p>
-                        <p class="mt-1 whitespace-pre-line wrap-anywhere text-sm leading-6">
+                        <p
+                            class="mt-1 text-sm leading-6 wrap-anywhere whitespace-pre-line"
+                        >
                             {{ guest.comment }}
                         </p>
                     </article>

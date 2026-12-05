@@ -2,9 +2,7 @@
 import { Link, router } from '@inertiajs/vue3';
 import { groupHref } from '@/lib/group-view';
 import type { GroupView } from '@/types/group-statistics';
-import {
-    History, CalendarHeart, BarChart3,
-} from '@lucide/vue';
+import { History, CalendarHeart, BarChart3 } from '@lucide/vue';
 
 const props = defineProps<{
     active: 'history' | 'activity' | 'statistics';
@@ -33,7 +31,8 @@ const items = [
 ] as const;
 const changeView = (event: Event) => {
     const value = (event.target as HTMLSelectElement).value;
-    const path = items.find(item => item.id === props.active)?.href ?? '/group';
+    const path =
+        items.find((item) => item.id === props.active)?.href ?? '/group';
     router.get(path, value ? { preview_player_id: Number(value) } : {});
 };
 </script>
@@ -48,9 +47,8 @@ const changeView = (event: Event) => {
             :key="item.id"
             :href="groupHref(item.href, groupView)"
             :aria-current="active === item.id ? 'page' : undefined"
-            :class="active === item.id
-                ? 'premium-primary' : 'premium-outline'"
-            class="flex min-h-14 min-w-0 flex-col items-center justify-center gap-1.5 rounded-xl px-1 py-2 text-center text-xs font-bold leading-tight sm:min-h-12 sm:flex-row sm:gap-2 sm:px-3 sm:text-sm"
+            :class="active === item.id ? 'premium-primary' : 'premium-outline'"
+            class="flex min-h-14 min-w-0 flex-col items-center justify-center gap-1.5 rounded-xl px-1 py-2 text-center text-xs leading-tight font-bold sm:min-h-12 sm:flex-row sm:gap-2 sm:px-3 sm:text-sm"
         >
             <component
                 :is="item.icon"
@@ -63,16 +61,30 @@ const changeView = (event: Event) => {
             </span>
         </Link>
     </nav>
-    <section v-if="groupView?.is_owner" class="premium-panel mt-2 rounded-xl p-2.5 sm:p-4">
-        <div class="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+    <section
+        v-if="groupView?.is_owner"
+        class="premium-panel mt-2 rounded-xl p-2.5 sm:p-4"
+    >
+        <div
+            class="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3"
+        >
             <div class="min-w-0">
-                <label for="group-view-player" class="premium-heading text-xs font-bold sm:text-sm">
-                    {{ groupView.preview_player_id ? 'Vista previa · solo lectura' : 'Ver grupo como' }}
+                <label
+                    for="group-view-player"
+                    class="premium-heading text-xs font-bold sm:text-sm"
+                >
+                    {{
+                        groupView.preview_player_id
+                            ? 'Vista previa · solo lectura'
+                            : 'Ver grupo como'
+                    }}
                 </label>
                 <p class="premium-metadata mt-1 hidden text-xs sm:block">
-                    {{ groupView.preview_player_id
-                        ? 'No cambias de cuenta ni concedes permisos.'
-                        : 'Selecciona un jugador para previsualizar su información.' }}
+                    {{
+                        groupView.preview_player_id
+                            ? 'No cambias de cuenta ni concedes permisos.'
+                            : 'Selecciona un jugador para previsualizar su información.'
+                    }}
                 </p>
             </div>
             <select
@@ -82,7 +94,11 @@ const changeView = (event: Event) => {
                 @change="changeView"
             >
                 <option value="">Organizador · grupo completo</option>
-                <option v-for="player in groupView.players" :key="player.id" :value="player.id">
+                <option
+                    v-for="player in groupView.players"
+                    :key="player.id"
+                    :value="player.id"
+                >
                     {{ player.name }}
                 </option>
             </select>

@@ -1,8 +1,13 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import {
-    CheckCircle2, Circle, Dices, UsersRound,
-    LibraryBig, Sun, Moon,
+    CheckCircle2,
+    Circle,
+    Dices,
+    UsersRound,
+    LibraryBig,
+    Sun,
+    Moon,
 } from '@lucide/vue';
 
 type Palette = 'original' | 'calm-blue';
@@ -48,9 +53,7 @@ const palettes = [
 <template>
     <div class="min-w-0 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
-            <p class="text-sm font-bold">
-                Elige tu interfaz
-            </p>
+            <p class="text-sm font-bold">Elige tu interfaz</p>
 
             <div
                 role="group"
@@ -60,9 +63,11 @@ const palettes = [
                 <button
                     type="button"
                     :aria-pressed="previewMode === 'light'"
-                    :class="previewMode === 'light'
-                        ? 'bg-muted font-bold'
-                        : 'text-muted-foreground'"
+                    :class="
+                        previewMode === 'light'
+                            ? 'bg-muted font-bold'
+                            : 'text-muted-foreground'
+                    "
                     class="flex min-h-9 items-center gap-1 rounded-lg px-2 text-xs"
                     @click="previewMode = 'light'"
                 >
@@ -73,9 +78,11 @@ const palettes = [
                 <button
                     type="button"
                     :aria-pressed="previewMode === 'dark'"
-                    :class="previewMode === 'dark'
-                        ? 'bg-muted font-bold'
-                        : 'text-muted-foreground'"
+                    :class="
+                        previewMode === 'dark'
+                            ? 'bg-muted font-bold'
+                            : 'text-muted-foreground'
+                    "
                     class="flex min-h-9 items-center gap-1 rounded-lg px-2 text-xs"
                     @click="previewMode = 'dark'"
                 >
@@ -97,9 +104,8 @@ const palettes = [
                 :aria-pressed="model === palette.id"
                 :disabled="disabled"
                 :style="{
-                    borderColor: model === palette.id
-                        ? palette.primary
-                        : undefined
+                    borderColor:
+                        model === palette.id ? palette.primary : undefined,
                 }"
                 class="min-w-0 rounded-2xl border-2 border-border p-2 text-left transition-colors hover:border-current focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-60 sm:p-3"
                 @click="model = palette.id"
@@ -108,10 +114,11 @@ const palettes = [
                     aria-hidden="true"
                     class="space-y-2 overflow-hidden rounded-xl border border-black/10 p-2"
                     :style="{
-                        background: previewMode === 'dark'
-                            ? palette.dark : palette.light,
-                        color: previewMode === 'dark'
-                            ? '#ffffff' : palette.ink
+                        background:
+                            previewMode === 'dark'
+                                ? palette.dark
+                                : palette.light,
+                        color: previewMode === 'dark' ? '#ffffff' : palette.ink,
                     }"
                 >
                     <div
@@ -128,7 +135,9 @@ const palettes = [
                         </span>
                     </div>
 
-                    <div class="flex items-center gap-1 text-[11px] font-black sm:text-xs">
+                    <div
+                        class="flex items-center gap-1 text-[11px] font-black sm:text-xs"
+                    >
                         <LibraryBig class="size-4 shrink-0" />
                         Mi colección
                     </div>
@@ -145,15 +154,17 @@ const palettes = [
                         :key="index"
                         class="flex min-w-0 items-center gap-1.5 rounded-lg p-2"
                         :style="{
-                            background: previewMode === 'dark'
-                                ? palette.softDark : palette.soft
+                            background:
+                                previewMode === 'dark'
+                                    ? palette.softDark
+                                    : palette.soft,
                         }"
                     >
                         <div
                             class="flex size-7 shrink-0 items-center justify-center rounded-md"
                             :style="{
                                 background: palette.brand,
-                                color: palette.accent
+                                color: palette.accent,
                             }"
                         >
                             <component :is="Icon" class="size-4" />
@@ -163,12 +174,16 @@ const palettes = [
                             <div
                                 class="h-1.5 w-4/5 rounded-full"
                                 :style="{
-                                    background: previewMode === 'dark'
-                                        ? '#ffffffb0' : palette.ink
+                                    background:
+                                        previewMode === 'dark'
+                                            ? '#ffffffb0'
+                                            : palette.ink,
                                 }"
                             />
 
-                            <div class="h-1 w-3/5 rounded-full bg-gray-400/60" />
+                            <div
+                                class="h-1 w-3/5 rounded-full bg-gray-400/60"
+                            />
                         </div>
                     </div>
 
@@ -177,7 +192,7 @@ const palettes = [
                             v-for="color in [
                                 palette.primary,
                                 palette.accent,
-                                palette.soft
+                                palette.soft,
                             ]"
                             :key="color"
                             class="size-4 rounded-full border border-black/10"
@@ -187,7 +202,7 @@ const palettes = [
                 </div>
 
                 <div class="mt-3 flex items-start justify-between gap-1">
-                    <span class="wrap-anywhere text-xs font-black sm:text-sm">
+                    <span class="text-xs font-black wrap-anywhere sm:text-sm">
                         {{ palette.name }}
                     </span>
 
@@ -204,7 +219,9 @@ const palettes = [
                     />
                 </div>
 
-                <p class="mt-1 text-[11px] leading-4 text-muted-foreground sm:text-xs">
+                <p
+                    class="mt-1 text-[11px] leading-4 text-muted-foreground sm:text-xs"
+                >
                     {{ palette.description }}
                 </p>
             </button>

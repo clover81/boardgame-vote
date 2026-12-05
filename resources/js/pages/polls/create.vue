@@ -1,10 +1,18 @@
 <script setup lang="ts">
 import { playerNameColor } from '@/lib/player-colors';
-import { gameSearchTerms, matchesPollGameFilters } from '@/lib/poll-game-filters';
+import {
+    gameSearchTerms,
+    matchesPollGameFilters,
+} from '@/lib/poll-game-filters';
 import MeepleIcon from '@/components/icons/MeepleIcon.vue';
-import { BuildingComplexPlus, CalendarHeart, UsersRound, HourglassCog, BrainCog } from '@lucide/vue';
+import {
+    BuildingComplexPlus,
+    CalendarHeart,
+    UsersRound,
+    HourglassCog,
+    BrainCog,
+} from '@lucide/vue';
 import PlayingCardsFanIcon from '@/components/icons/PlayingCardsFanIcon.vue';
-
 
 import { computed, nextTick, onUnmounted, ref, watch } from 'vue';
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
@@ -72,14 +80,21 @@ const page = usePage();
 const returnUrl = computed(() => {
     const back = new URLSearchParams(page.url.split('?')[1]).get('back');
 
-    if (back === '/statistics' || back === '/games' || back?.startsWith('/games?') || back?.startsWith('/polls?')) {
+    if (
+        back === '/statistics' ||
+        back === '/games' ||
+        back?.startsWith('/games?') ||
+        back?.startsWith('/polls?')
+    ) {
         return back;
     }
 
     return '/polls';
 });
 
-const statisticsReturnQuery = computed(() => returnUrl.value === '/statistics' ? '?back=%2Fstatistics' : '');
+const statisticsReturnQuery = computed(() =>
+    returnUrl.value === '/statistics' ? '?back=%2Fstatistics' : '',
+);
 
 const props = defineProps<{
     players: Player[];
@@ -119,21 +134,24 @@ const markCoverAsBroken = (gameId: number) => {
 };
 
 const initialCandidate = computed(() =>
-    props.games.find(game => game.id === props.initialCandidateId)
+    props.games.find((game) => game.id === props.initialCandidateId),
 );
 
 const defaultCollectionIds = computed(() => {
     if (props.parentPoll) {
-        return props.parentPoll.collection_ids.filter(id =>
-            props.collections.some(collection => collection.id === id)
+        return props.parentPoll.collection_ids.filter((id) =>
+            props.collections.some((collection) => collection.id === id),
         );
     }
 
-    const ids = props.collections.filter(collection => collection.is_default)
-        .map(collection => collection.id);
+    const ids = props.collections
+        .filter((collection) => collection.is_default)
+        .map((collection) => collection.id);
     const candidate = initialCandidate.value;
-    if (candidate && !candidate.collection_ids.some(id => ids.includes(id))) {
-        const collection = props.collections.find(item => candidate.collection_ids.includes(item.id));
+    if (candidate && !candidate.collection_ids.some((id) => ids.includes(id))) {
+        const collection = props.collections.find((item) =>
+            candidate.collection_ids.includes(item.id),
+        );
         if (collection) ids.push(collection.id);
     }
 
@@ -141,24 +159,22 @@ const defaultCollectionIds = computed(() => {
 });
 
 const defaultPlayerIds = computed(() => {
-    const ids = props.meetupSource?.player_ids
-        ?? props.parentPoll?.player_ids
-        ?? [];
+    const ids =
+        props.meetupSource?.player_ids ?? props.parentPoll?.player_ids ?? [];
 
-    return ids.filter(id =>
-        props.players.some(player => player.id === id)
-    );
+    return ids.filter((id) => props.players.some((player) => player.id === id));
 });
 
-const defaultPollName = computed(() =>
-    props.meetupSource?.poll_name
-    ?? (props.parentPoll
-        ? `${props.parentPoll.name.slice(0, 230)} · Juego 2`
-        : 'Partida')
+const defaultPollName = computed(
+    () =>
+        props.meetupSource?.poll_name ??
+        (props.parentPoll
+            ? `${props.parentPoll.name.slice(0, 230)} · Juego 2`
+            : 'Partida'),
 );
 
 const defaultCandidateIds = computed(() =>
-    initialCandidate.value ? [initialCandidate.value.id] : []
+    initialCandidate.value ? [initialCandidate.value.id] : [],
 );
 
 const form = useForm({
@@ -170,17 +186,13 @@ const form = useForm({
     create_second_game: false,
     parent_poll_id: props.parentPoll?.id ?? null,
 
-    collection_ids:
-        [...defaultCollectionIds.value],
+    collection_ids: [...defaultCollectionIds.value],
 
-    player_ids:
-        [...defaultPlayerIds.value],
+    player_ids: [...defaultPlayerIds.value],
 
-    candidate_ids:
-        [...defaultCandidateIds.value],
+    candidate_ids: [...defaultCandidateIds.value],
 
-    candidate_notes:
-        {} as Record<string, string>,
+    candidate_notes: {} as Record<string, string>,
 
     /*
      * Juego -> expansión prevista.
@@ -193,11 +205,7 @@ const form = useForm({
      *
      * juego 4 -> expansión 7
      */
-    candidate_expansion_ids:
-        {} as Record<
-            string,
-            number | null
-        >,
+    candidate_expansion_ids: {} as Record<string, number | null>,
 });
 
 // Si Inertia reutiliza el componente al cambiar de juego,
@@ -227,7 +235,7 @@ watch(
         form.candidate_notes = {};
         form.candidate_expansion_ids = {};
         form.clearErrors();
-    }
+    },
 );
 
 // Mostrar "No especificar" cuando todavía no se ha elegido expansión.
@@ -235,7 +243,7 @@ watch(
     () => [...form.candidate_ids],
     (candidateIds) => {
         for (const id of candidateIds) {
-            const game = props.games.find(game => game.id === id);
+            const game = props.games.find((game) => game.id === id);
 
             if (
                 game?.expansions.length &&
@@ -245,16 +253,14 @@ watch(
             }
         }
     },
-    { immediate: true }
+    { immediate: true },
 );
 
 const togglePlayer = (playerId: number) => {
     const ids = form.player_ids.map(Number);
 
     if (ids.includes(playerId)) {
-        form.player_ids = ids.filter(
-            id => id !== playerId
-        );
+        form.player_ids = ids.filter((id) => id !== playerId);
     } else {
         form.player_ids = [...ids, playerId];
     }
@@ -265,21 +271,17 @@ const isPlayerSelected = (playerId: number): boolean =>
     form.player_ids.includes(playerId);
 
 const selectedPlayers = computed(() => {
-    return props.players.filter((player) =>
-        isPlayerSelected(player.id)
-    );
+    return props.players.filter((player) => isPlayerSelected(player.id));
 });
 
 const selectedCollections = computed(() => {
     return props.collections.filter((collection) =>
-        form.collection_ids.includes(collection.id)
+        form.collection_ids.includes(collection.id),
     );
 });
 
 const selectedCandidateGames = computed(() => {
-    return props.games.filter((game) =>
-        form.candidate_ids.includes(game.id)
-    );
+    return props.games.filter((game) => form.candidate_ids.includes(game.id));
 });
 
 const suggestedRankingSlots = computed(() => {
@@ -290,16 +292,17 @@ const suggestedRankingSlots = computed(() => {
     if (
         (candidates >= 5 && participants >= 5) ||
         (candidates >= 6 && participants >= 4)
-    ) return 3;
+    )
+        return 3;
     return 2;
 });
 
 const maximumRankingSlots = computed(() =>
-    Math.max(1, Math.min(3, form.candidate_ids.length - 1))
+    Math.max(1, Math.min(3, form.candidate_ids.length - 1)),
 );
 
-const effectiveRankingSlots = computed(() =>
-    form.ranking_slots ?? suggestedRankingSlots.value
+const effectiveRankingSlots = computed(
+    () => form.ranking_slots ?? suggestedRankingSlots.value,
 );
 
 const rankingDescription = computed(() => {
@@ -322,7 +325,7 @@ watch(
         ) {
             form.ranking_slots = null;
         }
-    }
+    },
 );
 
 const canCreatePoll = computed(() => {
@@ -387,7 +390,8 @@ const pollReadinessIssues = computed(() => {
         issues.push({
             key: 'incompatible',
             href: '#poll-candidates',
-            message: 'Revisa los juegos candidatos que ya no son compatibles con los jugadores o colecciones seleccionados.',
+            message:
+                'Revisa los juegos candidatos que ya no son compatibles con los jugadores o colecciones seleccionados.',
         });
     }
 
@@ -401,13 +405,13 @@ const selectedExpansionName = (game: Game): string | null => {
         return null;
     }
 
-    return game.expansions?.find(
-        (expansion) => expansion.id === expansionId
-    )?.name ?? null;
+    return (
+        game.expansions?.find((expansion) => expansion.id === expansionId)
+            ?.name ?? null
+    );
 };
 
-const showOtherGames =
-    ref(false);
+const showOtherGames = ref(false);
 
 const groupRecommendations = ref<GroupRecommendation[]>([]);
 const recommendationsLoading = ref(false);
@@ -418,12 +422,14 @@ const recommendationByGame = computed(() => {
         groupRecommendations.value.map((recommendation) => [
             recommendation.game_id,
             recommendation,
-        ])
+        ]),
     );
 });
 
 const hasGroupHistory = computed(() =>
-    groupRecommendations.value.some(recommendation => recommendation.familiar_players > 0)
+    groupRecommendations.value.some(
+        (recommendation) => recommendation.familiar_players > 0,
+    ),
 );
 
 const groupRecommendationText = (gameId: number): string => {
@@ -499,7 +505,7 @@ const loadGroupRecommendations = async () => {
                 headers: {
                     Accept: 'application/json',
                 },
-            }
+            },
         );
 
         const data = await response.json();
@@ -510,8 +516,7 @@ const loadGroupRecommendations = async () => {
 
         if (!response.ok) {
             recommendationsError.value =
-                data?.message
-                ?? 'No se ha podido calcular la recomendación.';
+                data?.message ?? 'No se ha podido calcular la recomendación.';
             groupRecommendations.value = [];
             return;
         }
@@ -536,11 +541,7 @@ const loadGroupRecommendations = async () => {
 let recommendationTimer: ReturnType<typeof setTimeout> | null = null;
 
 watch(
-    [
-        () => [...form.player_ids],
-        () => [...form.collection_ids],
-        gameSort,
-    ],
+    [() => [...form.player_ids], () => [...form.collection_ids], gameSort],
     () => {
         if (recommendationTimer !== null) {
             clearTimeout(recommendationTimer);
@@ -561,7 +562,7 @@ watch(
             void loadGroupRecommendations();
         }, 250);
     },
-    { deep: true }
+    { deep: true },
 );
 
 onUnmounted(() => {
@@ -572,10 +573,9 @@ onUnmounted(() => {
     cancelGroupRecommendationRequest();
 });
 
-const playerCount =
-    computed(() => {
-        return form.player_ids.length;
-    });
+const playerCount = computed(() => {
+    return form.player_ids.length;
+});
 
 /*
 |--------------------------------------------------------------------------
@@ -588,25 +588,17 @@ const playerCount =
 |
 */
 
-const availableGames =
-    computed(() => {
-        if (
-            form.collection_ids
-                .length === 0
-        ) {
-            return [];
-        }
+const availableGames = computed(() => {
+    if (form.collection_ids.length === 0) {
+        return [];
+    }
 
-        return props.games.filter(
-            (game) =>
-                game.collection_ids.some(
-                    (collectionId) =>
-                        form.collection_ids.includes(
-                            collectionId
-                        )
-                )
-        );
-    });
+    return props.games.filter((game) =>
+        game.collection_ids.some((collectionId) =>
+            form.collection_ids.includes(collectionId),
+        ),
+    );
+});
 
 /*
 |--------------------------------------------------------------------------
@@ -623,7 +615,7 @@ const idealGames = computed(() => {
         (game) =>
             game.ideal_player_counts.includes(playerCount.value) &&
             playerCount.value >= game.min_players &&
-            playerCount.value <= game.max_players
+            playerCount.value <= game.max_players,
     );
 });
 
@@ -638,39 +630,26 @@ const otherGames = computed(() => {
         return [];
     }
 
-    return availableGames.value.filter(
-        (game) => {
-            const isIdeal =
-                game
-                    .ideal_player_counts
-                    .includes(
-                        playerCount.value
-                    );
+    return availableGames.value.filter((game) => {
+        const isIdeal = game.ideal_player_counts.includes(playerCount.value);
 
-            const supports =
-                playerCount.value >=
-                    game.min_players &&
-                playerCount.value <=
-                    game.max_players;
+        const supports =
+            playerCount.value >= game.min_players &&
+            playerCount.value <= game.max_players;
 
-            return (
-                !isIdeal &&
-                supports
-            );
-        }
-    );
+        return !isIdeal && supports;
+    });
 });
 
 // Los candidatos elegidos se conservan al modificar jugadores
 // o colecciones, aunque temporalmente no sean compatibles.
 const unavailableCandidateGames = computed(() => {
     const availableIds = new Set(
-        [...idealGames.value, ...otherGames.value]
-            .map(game => game.id)
+        [...idealGames.value, ...otherGames.value].map((game) => game.id),
     );
 
     return selectedCandidateGames.value.filter(
-        game => !availableIds.has(game.id)
+        (game) => !availableIds.has(game.id),
     );
 });
 
@@ -680,9 +659,7 @@ const unavailableCandidateGames = computed(() => {
 |--------------------------------------------------------------------------
 */
 
-const sortGames = (
-    games: Game[]
-): Game[] => {
+const sortGames = (games: Game[]): Game[] => {
     const result = [...games];
 
     if (gameSort.value === 'group_history') {
@@ -702,144 +679,67 @@ const sortGames = (
         });
     }
 
-    if (
-        gameSort.value ===
-        'name'
-    ) {
-        return result.sort(
-            (a, b) =>
-                a.name.localeCompare(
-                    b.name,
-                    'es'
-                )
-        );
+    if (gameSort.value === 'name') {
+        return result.sort((a, b) => a.name.localeCompare(b.name, 'es'));
     }
 
-    if (
-        gameSort.value ===
-        'never_first'
-    ) {
-        return result.sort(
-            (a, b) => {
-                if (
-                    a.total_plays ===
-                        0 &&
-                    b.total_plays !==
-                        0
-                ) {
-                    return -1;
-                }
-
-                if (
-                    a.total_plays !==
-                        0 &&
-                    b.total_plays ===
-                        0
-                ) {
-                    return 1;
-                }
-
-                return a.name.localeCompare(
-                    b.name,
-                    'es'
-                );
+    if (gameSort.value === 'never_first') {
+        return result.sort((a, b) => {
+            if (a.total_plays === 0 && b.total_plays !== 0) {
+                return -1;
             }
-        );
+
+            if (a.total_plays !== 0 && b.total_plays === 0) {
+                return 1;
+            }
+
+            return a.name.localeCompare(b.name, 'es');
+        });
     }
 
-    if (
-        gameSort.value ===
-        'longest_unplayed'
-    ) {
-        return result.sort(
-            (a, b) => {
-                if (
-                    !a.last_played_at &&
-                    !b.last_played_at
-                ) {
-                    return a.name.localeCompare(
-                        b.name,
-                        'es'
-                    );
-                }
-
-                if (!a.last_played_at) {
-                    return -1;
-                }
-
-                if (!b.last_played_at) {
-                    return 1;
-                }
-
-                return (
-                    new Date(
-                        a.last_played_at
-                    ).getTime() -
-                    new Date(
-                        b.last_played_at
-                    ).getTime()
-                );
-            }
-        );
-    }
-
-    if (
-        gameSort.value ===
-        'most_played'
-    ) {
-        return result.sort(
-            (a, b) => {
-                if (
-                    b.total_plays !==
-                    a.total_plays
-                ) {
-                    return (
-                        b.total_plays -
-                        a.total_plays
-                    );
-                }
-
-                return a.name.localeCompare(
-                    b.name,
-                    'es'
-                );
-            }
-        );
-    }
-
-    return result.sort(
-        (a, b) => {
-            if (
-                a.total_plays !==
-                b.total_plays
-            ) {
-                return (
-                    a.total_plays -
-                    b.total_plays
-                );
+    if (gameSort.value === 'longest_unplayed') {
+        return result.sort((a, b) => {
+            if (!a.last_played_at && !b.last_played_at) {
+                return a.name.localeCompare(b.name, 'es');
             }
 
-            return a.name.localeCompare(
-                b.name,
-                'es'
+            if (!a.last_played_at) {
+                return -1;
+            }
+
+            if (!b.last_played_at) {
+                return 1;
+            }
+
+            return (
+                new Date(a.last_played_at).getTime() -
+                new Date(b.last_played_at).getTime()
             );
+        });
+    }
+
+    if (gameSort.value === 'most_played') {
+        return result.sort((a, b) => {
+            if (b.total_plays !== a.total_plays) {
+                return b.total_plays - a.total_plays;
+            }
+
+            return a.name.localeCompare(b.name, 'es');
+        });
+    }
+
+    return result.sort((a, b) => {
+        if (a.total_plays !== b.total_plays) {
+            return a.total_plays - b.total_plays;
         }
-    );
+
+        return a.name.localeCompare(b.name, 'es');
+    });
 };
 
-const sortedIdealGames =
-    computed(() =>
-        sortGames(
-            idealGames.value
-        )
-    );
+const sortedIdealGames = computed(() => sortGames(idealGames.value));
 
-const sortedOtherGames =
-    computed(() =>
-        sortGames(
-            otherGames.value
-        )
-    );
+const sortedOtherGames = computed(() => sortGames(otherGames.value));
 
 /*
 |--------------------------------------------------------------------------
@@ -850,9 +750,15 @@ const sortedOtherGames =
 const gameSearch = ref('');
 
 const searchTerms = computed(() => gameSearchTerms(gameSearch.value));
-const gameSuggestions = computed(() => props.meetupSource?.game_suggestions ?? {});
-const suggestedOnly = ref(Object.keys(gameSuggestions.value).length > 0
-    && new URLSearchParams(page.url.split('?')[1]?.split('#')[0]).get('propuestas') === '1');
+const gameSuggestions = computed(
+    () => props.meetupSource?.game_suggestions ?? {},
+);
+const suggestedOnly = ref(
+    Object.keys(gameSuggestions.value).length > 0 &&
+        new URLSearchParams(page.url.split('?')[1]?.split('#')[0]).get(
+            'propuestas',
+        ) === '1',
+);
 
 /*
 |--------------------------------------------------------------------------
@@ -906,13 +812,13 @@ const revealCandidateOptions = async (event: Event) => {
     // Acompañar la expansión sin saltar al final de la tarjeta.
     const distance = Math.min(
         120,
-        Math.max(0, Math.ceil(rect.bottom - availableBottom))
+        Math.max(0, Math.ceil(rect.bottom - availableBottom)),
     );
 
     if (distance < 8) return;
 
     const reducedMotion = window.matchMedia(
-        '(prefers-reduced-motion: reduce)'
+        '(prefers-reduced-motion: reduce)',
     ).matches;
 
     window.scrollBy({
@@ -925,7 +831,7 @@ const removeCandidate = async (gameId: number, event: MouseEvent) => {
     const button = event.currentTarget as HTMLButtonElement;
     const adjacent = button.nextElementSibling ?? button.previousElementSibling;
 
-    form.candidate_ids = form.candidate_ids.filter(id => id !== gameId);
+    form.candidate_ids = form.candidate_ids.filter((id) => id !== gameId);
     await nextTick();
 
     if (adjacent instanceof HTMLButtonElement && adjacent.isConnected) {
@@ -942,24 +848,26 @@ const clearCandidates = async () => {
     gameFiltersHeading.value?.focus();
 };
 
-const hasActiveGameFilters = computed(() =>
-    gameSearch.value.trim().length > 0 ||
-    suggestedOnly.value ||
-    gameDifficultyFilter.value !== 'all' ||
-    gameDurationFilter.value !== 'all' ||
-    gameModeFilter.value !== 'all'
+const hasActiveGameFilters = computed(
+    () =>
+        gameSearch.value.trim().length > 0 ||
+        suggestedOnly.value ||
+        gameDifficultyFilter.value !== 'all' ||
+        gameDurationFilter.value !== 'all' ||
+        gameModeFilter.value !== 'all',
 );
 
-const advancedFilterCount = computed(() =>
-    Number(gameDifficultyFilter.value !== 'all') +
-    Number(gameDurationFilter.value !== 'all') +
-    Number(gameModeFilter.value !== 'all') +
-    Number(gameSort.value !== 'name')
+const advancedFilterCount = computed(
+    () =>
+        Number(gameDifficultyFilter.value !== 'all') +
+        Number(gameDurationFilter.value !== 'all') +
+        Number(gameModeFilter.value !== 'all') +
+        Number(gameSort.value !== 'name'),
 );
 
 const matchesGameFilters = (game: Game): boolean =>
-    (!suggestedOnly.value || Boolean(gameSuggestions.value[game.id]?.length))
-    && matchesPollGameFilters(game, {
+    (!suggestedOnly.value || Boolean(gameSuggestions.value[game.id]?.length)) &&
+    matchesPollGameFilters(game, {
         terms: searchTerms.value,
         difficulty: gameDifficultyFilter.value,
         duration: gameDurationFilter.value,
@@ -967,21 +875,22 @@ const matchesGameFilters = (game: Game): boolean =>
     });
 
 const visibleIdealGames = computed(() =>
-    sortedIdealGames.value.filter(matchesGameFilters)
+    sortedIdealGames.value.filter(matchesGameFilters),
 );
 
 const visibleOtherGames = computed(() =>
-    sortedOtherGames.value.filter(matchesGameFilters)
+    sortedOtherGames.value.filter(matchesGameFilters),
 );
 
-const hasCompatibleGames = computed(() =>
-    idealGames.value.length > 0 || otherGames.value.length > 0
+const hasCompatibleGames = computed(
+    () => idealGames.value.length > 0 || otherGames.value.length > 0,
 );
 
-const displayOtherGames = computed(() =>
-    idealGames.value.length === 0 ||
-    hasActiveGameFilters.value ||
-    showOtherGames.value
+const displayOtherGames = computed(
+    () =>
+        idealGames.value.length === 0 ||
+        hasActiveGameFilters.value ||
+        showOtherGames.value,
 );
 
 /*
@@ -993,14 +902,22 @@ const idealVisibleLimit = ref(GAMES_PER_BATCH);
 const otherVisibleLimit = ref(GAMES_PER_BATCH);
 
 const limitGamesPreservingSelected = (games: Game[], limit: number): Game[] =>
-    games.filter((game, index) => index < limit || form.candidate_ids.includes(game.id));
+    games.filter(
+        (game, index) => index < limit || form.candidate_ids.includes(game.id),
+    );
 
 const displayedIdealGames = computed(() =>
-    limitGamesPreservingSelected(visibleIdealGames.value, idealVisibleLimit.value)
+    limitGamesPreservingSelected(
+        visibleIdealGames.value,
+        idealVisibleLimit.value,
+    ),
 );
 
 const displayedOtherGames = computed(() =>
-    limitGamesPreservingSelected(visibleOtherGames.value, otherVisibleLimit.value)
+    limitGamesPreservingSelected(
+        visibleOtherGames.value,
+        otherVisibleLimit.value,
+    ),
 );
 
 watch(
@@ -1018,7 +935,7 @@ watch(
         idealVisibleLimit.value = GAMES_PER_BATCH;
         otherVisibleLimit.value = GAMES_PER_BATCH;
     },
-    { deep: true }
+    { deep: true },
 );
 
 /*
@@ -1027,18 +944,12 @@ watch(
 |--------------------------------------------------------------------------
 */
 
-watch(
-    [
-        playerCount,
-        () => [...form.collection_ids],
-    ],
-    () => {
-        // Actualizamos la presentación, pero no eliminamos candidatos.
-        // Las notas y expansiones permanecen hasta que el usuario
-        // quite manualmente el juego.
-        showOtherGames.value = false;
-    }
-);
+watch([playerCount, () => [...form.collection_ids]], () => {
+    // Actualizamos la presentación, pero no eliminamos candidatos.
+    // Las notas y expansiones permanecen hasta que el usuario
+    // quite manualmente el juego.
+    showOtherGames.value = false;
+});
 
 /*
 |--------------------------------------------------------------------------
@@ -1047,44 +958,26 @@ watch(
 */
 
 watch(
-    () => [
-        ...form.candidate_ids,
-    ],
+    () => [...form.candidate_ids],
     (candidateIds) => {
-        const selected =
-            new Set(candidateIds);
+        const selected = new Set(candidateIds);
 
-        for (
-            const gameId of Object.keys(
-                form.candidate_notes
-            )
-        ) {
-            const id =
-                Number(gameId);
+        for (const gameId of Object.keys(form.candidate_notes)) {
+            const id = Number(gameId);
 
             if (!selected.has(id)) {
-                delete form
-                    .candidate_notes[id];
+                delete form.candidate_notes[id];
             }
         }
 
-        for (
-            const gameId of Object.keys(
-                form
-                    .candidate_expansion_ids
-            )
-        ) {
-            const id =
-                Number(gameId);
+        for (const gameId of Object.keys(form.candidate_expansion_ids)) {
+            const id = Number(gameId);
 
             if (!selected.has(id)) {
-                delete form
-                    .candidate_expansion_ids[
-                    id
-                ];
+                delete form.candidate_expansion_ids[id];
             }
         }
-    }
+    },
 );
 
 /*
@@ -1093,32 +986,24 @@ watch(
 |--------------------------------------------------------------------------
 */
 
-const formatDate = (
-    date: string | null
-): string => {
+const formatDate = (date: string | null): string => {
     if (!date) {
         return '';
     }
 
-    return new Intl.DateTimeFormat(
-        'es-ES',
-        {
-            day: 'numeric',
-            month: 'short',
-            year: 'numeric',
-        }
-    ).format(
-        new Date(
-            `${date}T12:00:00`
-        )
-    );
+    return new Intl.DateTimeFormat('es-ES', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+    }).format(new Date(`${date}T12:00:00`));
 };
 
 const saveError = ref<HTMLDivElement | null>(null);
 const saveConnectionError = ref('');
 
 const handleSaveConnectionError = () => {
-    saveConnectionError.value = 'Comprueba tu conexión y vuelve a intentarlo. Conservaremos tus selecciones.';
+    saveConnectionError.value =
+        'Comprueba tu conexión y vuelve a intentarlo. Conservaremos tus selecciones.';
 
     void nextTick(() => {
         saveError.value?.scrollIntoView({ block: 'center' });
@@ -1144,24 +1029,30 @@ const submit = () => {
 
     saveConnectionError.value = '';
 
-    form.transform(data => ({
+    form.transform((data) => ({
         ...data,
         parent_poll_id: props.parentPoll?.id ?? null,
         meetup_id: props.meetupSource?.id ?? null,
         meetup_slot: props.meetupSource?.slot ?? null,
-        create_second_game: props.parentPoll || props.meetupSource
-            ? false
-            : data.create_second_game,
-    })).post(props.meetupSource ? '/polls?from=meetup' : `/polls${statisticsReturnQuery.value}`, {
-        preserveState: 'errors',
-        preserveScroll: 'errors',
-        onError: async () => {
-            await nextTick();
-            saveError.value?.scrollIntoView({ block: 'center' });
-            saveError.value?.focus({ preventScroll: true });
+        create_second_game:
+            props.parentPoll || props.meetupSource
+                ? false
+                : data.create_second_game,
+    })).post(
+        props.meetupSource
+            ? '/polls?from=meetup'
+            : `/polls${statisticsReturnQuery.value}`,
+        {
+            preserveState: 'errors',
+            preserveScroll: 'errors',
+            onError: async () => {
+                await nextTick();
+                saveError.value?.scrollIntoView({ block: 'center' });
+                saveError.value?.focus({ preventScroll: true });
+            },
+            onNetworkError: handleSaveConnectionError,
         },
-        onNetworkError: handleSaveConnectionError,
-    });
+    );
 };
 </script>
 
@@ -1171,15 +1062,29 @@ const submit = () => {
     <AppLayout>
         <div
             id="poll-start"
-            class="clover-premium poll-form-premium mx-auto box-border w-full min-w-0 max-w-7xl px-4 py-4 sm:px-6 sm:py-6"
+            class="clover-premium poll-form-premium mx-auto box-border w-full max-w-7xl min-w-0 px-4 py-4 sm:px-6 sm:py-6"
         >
             <Link
-                :href="meetupSource
-                    ? `/meetups/${meetupSource.id}#preparar-juegos`
-                    : parentPoll ? `/polls/${parentPoll.id}${statisticsReturnQuery}` : returnUrl"
+                :href="
+                    meetupSource
+                        ? `/meetups/${meetupSource.id}#preparar-juegos`
+                        : parentPoll
+                          ? `/polls/${parentPoll.id}${statisticsReturnQuery}`
+                          : returnUrl
+                "
                 class="text-sm font-semibold text-[#5200FF] hover:underline dark:text-[#CCFF00]"
             >
-                {{ meetupSource ? '← Volver a la partida' : parentPoll ? '← Volver al primer juego' : returnUrl === '/statistics' ? '← Volver a estadísticas' : returnUrl.startsWith('/games') ? '← Volver a la colección' : '← Volver a votaciones' }}
+                {{
+                    meetupSource
+                        ? '← Volver a la partida'
+                        : parentPoll
+                          ? '← Volver al primer juego'
+                          : returnUrl === '/statistics'
+                            ? '← Volver a estadísticas'
+                            : returnUrl.startsWith('/games')
+                              ? '← Volver a la colección'
+                              : '← Volver a votaciones'
+                }}
             </Link>
 
             <!-- CABECERA -->
@@ -1188,31 +1093,49 @@ const submit = () => {
                 <h1
                     class="premium-heading text-2xl font-black tracking-tight sm:text-3xl"
                 >
-                    {{ parentPoll ? 'Segundo juego de la sesión' : 'Nueva votación' }}
+                    {{
+                        parentPoll
+                            ? 'Segundo juego de la sesión'
+                            : 'Nueva votación'
+                    }}
                 </h1>
 
                 <p class="mt-2 text-zinc-500 dark:text-zinc-400">
-                    {{ parentPoll
-                        ? 'Puedes cambiar jugadores, colecciones y juegos. Los votos y resultados serán independientes.'
-                        : 'Elige si vais a jugar uno o dos juegos y prepara los participantes y candidatos.' }}
+                    {{
+                        parentPoll
+                            ? 'Puedes cambiar jugadores, colecciones y juegos. Los votos y resultados serán independientes.'
+                            : 'Elige si vais a jugar uno o dos juegos y prepara los participantes y candidatos.'
+                    }}
                 </p>
 
                 <div
                     v-if="meetupSource"
                     class="premium-panel mt-4 rounded-xl p-3 sm:p-4"
                 >
-                    <p class="premium-heading flex items-center gap-2 font-black">
-                        <CalendarHeart class="size-5 shrink-0" aria-hidden="true" />
+                    <p
+                        class="premium-heading flex items-center gap-2 font-black"
+                    >
+                        <CalendarHeart
+                            class="size-5 shrink-0"
+                            aria-hidden="true"
+                        />
                         Desde tu partida
                     </p>
-                    <p class="premium-metadata mt-2 wrap-anywhere text-sm font-semibold">
+                    <p
+                        class="premium-metadata mt-2 text-sm font-semibold wrap-anywhere"
+                    >
                         {{ meetupSource.name }} ·
-                        {{ meetupSource.slot === 1 ? 'Primera partida' : 'Segunda partida' }}
+                        {{
+                            meetupSource.slot === 1
+                                ? 'Primera partida'
+                                : 'Segunda partida'
+                        }}
                     </p>
                     <p class="mt-2 text-sm leading-6">
-                        Hemos preseleccionado {{ meetupSource.player_ids.length }}
-                        jugadores que han confirmado su asistencia.
-                        Puedes ajustar la selección antes de crear la votación.
+                        Hemos preseleccionado
+                        {{ meetupSource.player_ids.length }}
+                        jugadores que han confirmado su asistencia. Puedes
+                        ajustar la selección antes de crear la votación.
                     </p>
                     <p
                         v-if="meetupSource.player_ids.length < 2"
@@ -1223,7 +1146,10 @@ const submit = () => {
                 </div>
 
                 <p
-                    v-if="initialCandidate && form.candidate_ids.includes(initialCandidate.id)"
+                    v-if="
+                        initialCandidate &&
+                        form.candidate_ids.includes(initialCandidate.id)
+                    "
                     class="mt-3 text-sm font-semibold wrap-anywhere text-violet-800 dark:text-violet-200"
                 >
                     Candidato seleccionado: {{ initialCandidate.name }}
@@ -1233,26 +1159,74 @@ const submit = () => {
             <!-- Resumen persistente de la preparación de la votación. -->
             <nav
                 aria-label="Progreso de creación de la votación"
-                class="sticky top-2 z-30 mt-4 min-w-0 rounded-2xl border border-zinc-200 bg-white/95 p-2 shadow-md backdrop-blur dark:border-zinc-700 dark:bg-zinc-950/95 sm:mt-6 sm:p-3"
+                class="sticky top-2 z-30 mt-4 min-w-0 rounded-2xl border border-zinc-200 bg-white/95 p-2 shadow-md backdrop-blur sm:mt-6 sm:p-3 dark:border-zinc-700 dark:bg-zinc-950/95"
             >
-                <div class="flex flex-wrap items-center justify-between gap-1 text-xs font-bold sm:flex-nowrap sm:gap-2 sm:text-sm">
-                    <div class="flex shrink-0 items-center gap-0.5 whitespace-nowrap sm:min-w-0 sm:flex-1 sm:gap-2">
-                    <a href="#poll-collections" class="shrink-0 rounded-full px-1.5 py-2 transition hover:opacity-80 sm:px-3"
-                        :class="form.collection_ids.length ? 'bg-violet-100 text-[#5200FF] dark:bg-violet-950 dark:text-violet-200' : 'bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-300'">
-                        <span class="sm:hidden">{{ form.collection_ids.length ? '✓' : '1' }} Colec. · {{ form.collection_ids.length }}</span>
-                        <span class="hidden sm:inline">{{ form.collection_ids.length ? '✓' : '1' }} Colecciones · {{ form.collection_ids.length }}</span>
-                    </a>
-                    <a href="#poll-players" class="shrink-0 rounded-full px-1.5 py-2 transition hover:opacity-80 sm:px-3"
-                        :class="playerCount >= 2 ? 'bg-violet-100 text-[#5200FF] dark:bg-violet-950 dark:text-violet-200' : 'bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-300'">
-                        <span class="sm:hidden">{{ playerCount >= 2 ? '✓' : '2' }} Jug. · {{ playerCount }}</span>
-                        <span class="hidden sm:inline">{{ playerCount >= 2 ? '✓' : '2' }} Jugadores · {{ playerCount }}</span>
-                    </a>
-                    <a :href="playerCount >= 2 ? '#poll-candidates' : '#poll-players'" class="shrink-0 rounded-full px-1.5 py-2 transition hover:opacity-80 sm:px-3"
-                        :class="form.candidate_ids.length ? 'bg-violet-100 text-[#5200FF] dark:bg-violet-950 dark:text-violet-200' : 'bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-300'">
-                        {{ form.candidate_ids.length ? '✓' : '3' }} Juegos · {{ form.candidate_ids.length }}
-                    </a>
+                <div
+                    class="flex flex-wrap items-center justify-between gap-1 text-xs font-bold sm:flex-nowrap sm:gap-2 sm:text-sm"
+                >
+                    <div
+                        class="flex shrink-0 items-center gap-0.5 whitespace-nowrap sm:min-w-0 sm:flex-1 sm:gap-2"
+                    >
+                        <a
+                            href="#poll-collections"
+                            class="shrink-0 rounded-full px-1.5 py-2 transition hover:opacity-80 sm:px-3"
+                            :class="
+                                form.collection_ids.length
+                                    ? 'bg-violet-100 text-[#5200FF] dark:bg-violet-950 dark:text-violet-200'
+                                    : 'bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-300'
+                            "
+                        >
+                            <span class="sm:hidden"
+                                >{{
+                                    form.collection_ids.length ? '✓' : '1'
+                                }}
+                                Colec. · {{ form.collection_ids.length }}</span
+                            >
+                            <span class="hidden sm:inline"
+                                >{{ form.collection_ids.length ? '✓' : '1' }}
+                                Colecciones ·
+                                {{ form.collection_ids.length }}</span
+                            >
+                        </a>
+                        <a
+                            href="#poll-players"
+                            class="shrink-0 rounded-full px-1.5 py-2 transition hover:opacity-80 sm:px-3"
+                            :class="
+                                playerCount >= 2
+                                    ? 'bg-violet-100 text-[#5200FF] dark:bg-violet-950 dark:text-violet-200'
+                                    : 'bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-300'
+                            "
+                        >
+                            <span class="sm:hidden"
+                                >{{ playerCount >= 2 ? '✓' : '2' }} Jug. ·
+                                {{ playerCount }}</span
+                            >
+                            <span class="hidden sm:inline"
+                                >{{ playerCount >= 2 ? '✓' : '2' }} Jugadores ·
+                                {{ playerCount }}</span
+                            >
+                        </a>
+                        <a
+                            :href="
+                                playerCount >= 2
+                                    ? '#poll-candidates'
+                                    : '#poll-players'
+                            "
+                            class="shrink-0 rounded-full px-1.5 py-2 transition hover:opacity-80 sm:px-3"
+                            :class="
+                                form.candidate_ids.length
+                                    ? 'bg-violet-100 text-[#5200FF] dark:bg-violet-950 dark:text-violet-200'
+                                    : 'bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-300'
+                            "
+                        >
+                            {{ form.candidate_ids.length ? '✓' : '3' }} Juegos ·
+                            {{ form.candidate_ids.length }}
+                        </a>
                     </div>
-                    <a href="#poll-review" class="shrink-0 whitespace-nowrap rounded-lg bg-violet-100 px-2 py-2 text-[#5200FF] hover:bg-violet-200 dark:bg-zinc-800 dark:text-[#CCFF00] dark:hover:bg-zinc-700">
+                    <a
+                        href="#poll-review"
+                        class="shrink-0 rounded-lg bg-violet-100 px-2 py-2 whitespace-nowrap text-[#5200FF] hover:bg-violet-200 dark:bg-zinc-800 dark:text-[#CCFF00] dark:hover:bg-zinc-700"
+                    >
                         Revisar ↓
                     </a>
                 </div>
@@ -1276,27 +1250,39 @@ const submit = () => {
                         <p class="font-bold text-[#5200FF] dark:text-[#CCFF00]">
                             Juego 2 de 2
                         </p>
-                        <p class="mt-1 text-sm text-zinc-600 dark:text-zinc-300">
-                            La primera votación, «{{ parentPoll.name }}», ya está creada como borrador.
-                            {{ meetupSource
-                                ? 'Los jugadores se han seleccionado según la asistencia a la segunda partida. Puedes modificarlos.'
-                                : 'Hemos preseleccionado sus jugadores y colecciones; puedes modificarlos para este segundo juego.' }}
+                        <p
+                            class="mt-1 text-sm text-zinc-600 dark:text-zinc-300"
+                        >
+                            La primera votación, «{{ parentPoll.name }}», ya
+                            está creada como borrador.
+                            {{
+                                meetupSource
+                                    ? 'Los jugadores se han seleccionado según la asistencia a la segunda partida. Puedes modificarlos.'
+                                    : 'Hemos preseleccionado sus jugadores y colecciones; puedes modificarlos para este segundo juego.'
+                            }}
                         </p>
-                        <p class="mt-2 text-sm text-zinc-600 dark:text-zinc-300">
-                            Los candidatos se eligen de nuevo y no se comparten los votos.
+                        <p
+                            class="mt-2 text-sm text-zinc-600 dark:text-zinc-300"
+                        >
+                            Los candidatos se eligen de nuevo y no se comparten
+                            los votos.
                         </p>
                     </div>
 
                     <fieldset v-else-if="!meetupSource" class="mb-5">
-                        <legend class="font-bold text-zinc-900 dark:text-zinc-100">
+                        <legend
+                            class="font-bold text-zinc-900 dark:text-zinc-100"
+                        >
                             ¿Cuántos juegos vais a jugar?
                         </legend>
                         <div class="mt-3 grid grid-cols-2 gap-2 sm:gap-3">
                             <label
                                 class="flex min-h-14 min-w-0 cursor-pointer items-center justify-center gap-2 rounded-xl border px-2 py-3 transition-colors focus-within:ring-2 focus-within:ring-violet-400 sm:min-h-16 sm:gap-3 sm:p-4"
-                                :class="!form.create_second_game
-                                    ? 'border-[#5200FF] bg-violet-50 dark:bg-violet-950/30'
-                                    : 'border-zinc-300 dark:border-zinc-700'"
+                                :class="
+                                    !form.create_second_game
+                                        ? 'border-[#5200FF] bg-violet-50 dark:bg-violet-950/30'
+                                        : 'border-zinc-300 dark:border-zinc-700'
+                                "
                             >
                                 <input
                                     v-model="form.create_second_game"
@@ -1308,9 +1294,11 @@ const submit = () => {
                             </label>
                             <label
                                 class="flex min-h-14 min-w-0 cursor-pointer items-center justify-center gap-2 rounded-xl border px-2 py-3 transition-colors focus-within:ring-2 focus-within:ring-violet-400 sm:min-h-16 sm:gap-3 sm:p-4"
-                                :class="form.create_second_game
-                                    ? 'border-[#5200FF] bg-violet-50 dark:bg-violet-950/30'
-                                    : 'border-zinc-300 dark:border-zinc-700'"
+                                :class="
+                                    form.create_second_game
+                                        ? 'border-[#5200FF] bg-violet-50 dark:bg-violet-950/30'
+                                        : 'border-zinc-300 dark:border-zinc-700'
+                                "
                             >
                                 <input
                                     v-model="form.create_second_game"
@@ -1321,17 +1309,18 @@ const submit = () => {
                                 <span class="font-bold">2 juegos</span>
                             </label>
                         </div>
-                        <p class="mt-3 text-sm text-zinc-600 dark:text-zinc-400">
-                            {{ form.create_second_game
-                                ? 'Primero prepararás el juego 1. Después elegirás participantes y candidatos para el juego 2.'
-                                : 'Crearás una única votación.' }}
+                        <p
+                            class="mt-3 text-sm text-zinc-600 dark:text-zinc-400"
+                        >
+                            {{
+                                form.create_second_game
+                                    ? 'Primero prepararás el juego 1. Después elegirás participantes y candidatos para el juego 2.'
+                                    : 'Crearás una única votación.'
+                            }}
                         </p>
                     </fieldset>
 
-                    <label
-                        for="poll-name"
-                        class="mb-2 block font-semibold"
-                    >
+                    <label for="poll-name" class="mb-2 block font-semibold">
                         Nombre de la partida
                     </label>
 
@@ -1345,12 +1334,16 @@ const submit = () => {
 
                     <InputError :message="form.errors.name" />
 
-                    <div class="mt-5 rounded-xl border border-violet-200 p-4 dark:border-violet-900">
+                    <div
+                        class="mt-5 rounded-xl border border-violet-200 p-4 dark:border-violet-900"
+                    >
                         <label for="poll-ranking-slots" class="block font-bold">
                             Sistema de puntuación
                         </label>
 
-                        <p class="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+                        <p
+                            class="mt-1 text-sm text-zinc-600 dark:text-zinc-400"
+                        >
                             Se recomienda automáticamente según el número de
                             participantes y juegos candidatos.
                         </p>
@@ -1360,12 +1353,22 @@ const submit = () => {
                             v-model="form.ranking_slots"
                             class="premium-control mt-3 min-h-11 w-full rounded-xl px-3 py-3"
                         >
-                            <option :value="null">Automático (recomendado)</option>
-                            <option :value="1">Una preferencia · 1 punto</option>
-                            <option :value="2" :disabled="maximumRankingSlots < 2">
+                            <option :value="null">
+                                Automático (recomendado)
+                            </option>
+                            <option :value="1">
+                                Una preferencia · 1 punto
+                            </option>
+                            <option
+                                :value="2"
+                                :disabled="maximumRankingSlots < 2"
+                            >
                                 Dos preferencias · 2 y 1 puntos
                             </option>
-                            <option :value="3" :disabled="maximumRankingSlots < 3">
+                            <option
+                                :value="3"
+                                :disabled="maximumRankingSlots < 3"
+                            >
                                 Tres preferencias · 3, 2 y 1 puntos
                             </option>
                         </select>
@@ -1374,16 +1377,21 @@ const submit = () => {
                             class="mt-3 text-sm font-semibold text-[#5200FF] dark:text-[#CCFF00]"
                             role="status"
                         >
-                            {{ form.ranking_slots === null
-                                ? 'Sistema recomendado: '
-                                : 'Sistema personalizado: ' }}
+                            {{
+                                form.ranking_slots === null
+                                    ? 'Sistema recomendado: '
+                                    : 'Sistema personalizado: '
+                            }}
                             {{ rankingDescription }}
                         </p>
 
-                        <p class="mt-2 text-xs text-zinc-500 dark:text-zinc-400">
+                        <p
+                            class="mt-2 text-xs text-zinc-500 dark:text-zinc-400"
+                        >
                             {{ form.player_ids.length }} participantes ·
                             {{ form.candidate_ids.length }} juegos candidatos.
-                            La recomendación se actualiza mientras los seleccionas.
+                            La recomendación se actualiza mientras los
+                            seleccionas.
                         </p>
 
                         <InputError :message="form.errors.ranking_slots" />
@@ -1412,18 +1420,14 @@ const submit = () => {
                                 Elige las colecciones
                             </p>
 
-                            <p
-                                class="text-sm text-zinc-500 dark:text-zinc-400"
-                            >
-                                Usaremos los juegos de todas las
-                                colecciones seleccionadas.
+                            <p class="text-sm text-zinc-500 dark:text-zinc-400">
+                                Usaremos los juegos de todas las colecciones
+                                seleccionadas.
                             </p>
                         </div>
                     </div>
 
-                    <div
-                        class="mt-4 grid gap-2.5 sm:grid-cols-2 sm:gap-3"
-                    >
+                    <div class="mt-4 grid gap-2.5 sm:grid-cols-2 sm:gap-3">
                         <label
                             v-for="collection in collections"
                             :key="collection.id"
@@ -1437,7 +1441,7 @@ const submit = () => {
                             />
 
                             <div
-                                class="rounded-xl border border-zinc-200 bg-white p-3 transition peer-focus-visible:ring-2 peer-focus-visible:ring-violet-500 sm:p-4 peer-checked:border-[#5200FF] peer-checked:bg-violet-50 dark:border-zinc-800 dark:bg-zinc-900 dark:peer-checked:bg-violet-950/30"
+                                class="rounded-xl border border-zinc-200 bg-white p-3 transition peer-checked:border-[#5200FF] peer-checked:bg-violet-50 peer-focus-visible:ring-2 peer-focus-visible:ring-violet-500 sm:p-4 dark:border-zinc-800 dark:bg-zinc-900 dark:peer-checked:bg-violet-950/30"
                             >
                                 <div
                                     class="flex items-center justify-between gap-3"
@@ -1459,7 +1463,10 @@ const submit = () => {
                                 <p
                                     class="mt-2 text-sm text-zinc-500 dark:text-zinc-400"
                                 >
-                                    <PlayingCardsFanIcon class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-violet-600 dark:text-violet-300" aria-hidden="true" />
+                                    <PlayingCardsFanIcon
+                                        class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-violet-600 dark:text-violet-300"
+                                        aria-hidden="true"
+                                    />
                                     {{ collection.games_count }}
                                     {{
                                         collection.games_count === 1
@@ -1467,7 +1474,11 @@ const submit = () => {
                                             : 'juegos'
                                     }}
                                     <span
-                                        v-if="form.collection_ids.includes(collection.id)"
+                                        v-if="
+                                            form.collection_ids.includes(
+                                                collection.id,
+                                            )
+                                        "
                                         class="ml-1 inline-flex items-center rounded-full bg-[#CCFF00] px-2 py-0.5 text-xs font-bold text-black"
                                     >
                                         ✓ Seleccionada
@@ -1488,7 +1499,10 @@ const submit = () => {
                         <p
                             class="text-sm font-semibold text-zinc-700 dark:text-zinc-300"
                         >
-                            <PlayingCardsFanIcon class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-violet-600 dark:text-violet-300" aria-hidden="true" />
+                            <PlayingCardsFanIcon
+                                class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-violet-600 dark:text-violet-300"
+                                aria-hidden="true"
+                            />
                             {{ availableGames.length }}
 
                             {{
@@ -1497,8 +1511,7 @@ const submit = () => {
                                     : 'juegos disponibles'
                             }}
 
-                            entre las colecciones
-                            seleccionadas.
+                            entre las colecciones seleccionadas.
                         </p>
                     </div>
 
@@ -1506,8 +1519,7 @@ const submit = () => {
                         v-else
                         class="mt-5 rounded-xl bg-orange-100 p-4 text-sm font-semibold text-orange-800 dark:bg-orange-950/30 dark:text-orange-300"
                     >
-                        Selecciona al menos una
-                        colección.
+                        Selecciona al menos una colección.
                     </div>
                 </section>
 
@@ -1533,17 +1545,17 @@ const submit = () => {
                                 ¿Quién juega?
                             </p>
 
-                            <p
-                                class="text-sm text-zinc-500 dark:text-zinc-400"
-                            >
-                                El número de participantes determinará
-                                qué juegos son ideales.
+                            <p class="text-sm text-zinc-500 dark:text-zinc-400">
+                                El número de participantes determinará qué
+                                juegos son ideales.
                             </p>
                         </div>
                     </div>
 
                     <!-- Tarjetas de tamaño fijo: seleccionar solo cambia colores y marca -->
-                    <div class="mt-4 grid w-full grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+                    <div
+                        class="mt-4 grid w-full grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4"
+                    >
                         <button
                             v-for="player in players"
                             :key="player.id"
@@ -1557,15 +1569,31 @@ const submit = () => {
                                     : 'border-zinc-200 bg-zinc-50 hover:border-zinc-400 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-zinc-600'
                             "
                         >
-                            <span class="min-w-0 flex-1 text-sm font-bold leading-snug text-zinc-900 dark:text-white sm:text-base">
-                                <span :class="['flex min-w-0 items-center gap-1.5', playerNameColor(player.name)]"><MeepleIcon class="h-3.5 w-3.5 shrink-0" /><span class="min-w-0 wrap-anywhere">{{ player.name }}</span></span>
+                            <span
+                                class="min-w-0 flex-1 text-sm leading-snug font-bold text-zinc-900 sm:text-base dark:text-white"
+                            >
+                                <span
+                                    :class="[
+                                        'flex min-w-0 items-center gap-1.5',
+                                        playerNameColor(player.name),
+                                    ]"
+                                    ><MeepleIcon
+                                        class="h-3.5 w-3.5 shrink-0"
+                                    /><span class="min-w-0 wrap-anywhere">{{
+                                        player.name
+                                    }}</span></span
+                                >
                             </span>
 
                             <!-- Mantener el espacio del check también al deseleccionar -->
                             <span
                                 aria-hidden="true"
                                 class="flex size-5 shrink-0 items-center justify-center rounded-full bg-[#CCFF00] text-xs font-black text-black transition-opacity duration-150 sm:size-6"
-                                :class="isPlayerSelected(player.id) ? 'opacity-100' : 'opacity-0'"
+                                :class="
+                                    isPlayerSelected(player.id)
+                                        ? 'opacity-100'
+                                        : 'opacity-0'
+                                "
                             >
                                 ✓
                             </span>
@@ -1576,13 +1604,15 @@ const submit = () => {
                         v-if="playerCount"
                         class="mt-5 inline-flex rounded-full bg-[#CCFF00] px-4 py-2 font-bold text-black"
                     >
-                        <UsersRound class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-black" :stroke-width="2.2" role="img" aria-label="Jugadores" /> {{ playerCount }}
+                        <UsersRound
+                            class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-black"
+                            :stroke-width="2.2"
+                            role="img"
+                            aria-label="Jugadores"
+                        />
+                        {{ playerCount }}
 
-                        {{
-                            playerCount === 1
-                                ? 'jugador'
-                                : 'jugadores'
-                        }}
+                        {{ playerCount === 1 ? 'jugador' : 'jugadores' }}
                     </div>
 
                     <InputError :message="form.errors.player_ids" />
@@ -1591,20 +1621,22 @@ const submit = () => {
                 <div
                     v-if="unavailableCandidateGames.length"
                     role="status"
-                    class="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-amber-950 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-100 sm:p-5"
+                    class="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-amber-950 sm:p-5 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-100"
                 >
                     <p class="font-bold">
                         Hay {{ unavailableCandidateGames.length }}
-                        {{ unavailableCandidateGames.length === 1
-                            ? 'juego seleccionado que necesita revisión'
-                            : 'juegos seleccionados que necesitan revisión' }}.
+                        {{
+                            unavailableCandidateGames.length === 1
+                                ? 'juego seleccionado que necesita revisión'
+                                : 'juegos seleccionados que necesitan revisión'
+                        }}.
                     </p>
 
                     <p class="mt-2 text-sm leading-6">
                         No hemos eliminado ninguno. Sus notas y expansiones
-                        siguen guardadas en este formulario.
-                        Puedes ajustar jugadores o colecciones para recuperarlos,
-                        o quitarlos manualmente.
+                        siguen guardadas en este formulario. Puedes ajustar
+                        jugadores o colecciones para recuperarlos, o quitarlos
+                        manualmente.
                     </p>
 
                     <ul class="mt-3 space-y-2">
@@ -1614,7 +1646,7 @@ const submit = () => {
                             class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-white/80 p-3 dark:border-amber-900 dark:bg-zinc-900"
                         >
                             <div class="min-w-0 flex-1">
-                                <p class="break-words text-sm font-bold">
+                                <p class="text-sm font-bold break-words">
                                     {{ game.name }}
                                 </p>
 
@@ -1622,10 +1654,13 @@ const submit = () => {
                                     {{
                                         playerCount < 2
                                             ? 'Selecciona al menos dos jugadores.'
-                                            : !game.collection_ids.some(id =>
-                                                form.collection_ids.includes(id))
-                                                ? 'Fuera de las colecciones seleccionadas.'
-                                                : 'No compatible con el número actual de jugadores.'
+                                            : !game.collection_ids.some((id) =>
+                                                    form.collection_ids.includes(
+                                                        id,
+                                                    ),
+                                                )
+                                              ? 'Fuera de las colecciones seleccionadas.'
+                                              : 'No compatible con el número actual de jugadores.'
                                     }}
                                 </p>
                             </div>
@@ -1641,7 +1676,8 @@ const submit = () => {
                     </ul>
 
                     <p class="mt-3 text-sm font-semibold">
-                        Resuelve estas incompatibilidades antes de crear la votación.
+                        Resuelve estas incompatibilidades antes de crear la
+                        votación.
                     </p>
                 </div>
 
@@ -1670,21 +1706,16 @@ const submit = () => {
                                 Elige los juegos
                             </p>
 
-                            <p
-                                class="text-sm text-zinc-500 dark:text-zinc-400"
-                            >
-                                Partimos de los ideales, pero puedes
-                                añadir cualquier juego compatible.
+                            <p class="text-sm text-zinc-500 dark:text-zinc-400">
+                                Partimos de los ideales, pero puedes añadir
+                                cualquier juego compatible.
                             </p>
                         </div>
                     </div>
 
                     <!-- BUSCADOR DE JUEGOS -->
                     <div class="mt-5">
-                        <label
-                            for="game-search"
-                            class="text-sm font-bold"
-                        >
+                        <label for="game-search" class="text-sm font-bold">
                             Buscar juego
                         </label>
 
@@ -1699,8 +1730,15 @@ const submit = () => {
                             />
                         </div>
 
-                        <label v-if="Object.keys(gameSuggestions).length" class="mt-2 inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm font-bold">
-                            <input v-model="suggestedOnly" type="checkbox" class="size-4 accent-[#5200FF]" />
+                        <label
+                            v-if="Object.keys(gameSuggestions).length"
+                            class="mt-2 inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm font-bold"
+                        >
+                            <input
+                                v-model="suggestedOnly"
+                                type="checkbox"
+                                class="size-4 accent-[#5200FF]"
+                            />
                             Solo juegos sugeridos
                         </label>
 
@@ -1721,171 +1759,192 @@ const submit = () => {
                         type="button"
                         :aria-expanded="showAdvancedFilters"
                         aria-controls="poll-advanced-filters"
-                        class="mt-3 flex w-full items-center justify-between rounded-xl border border-zinc-200 bg-zinc-50 px-4 py-3 text-left text-sm font-bold text-[#5200FF] dark:border-zinc-700 dark:bg-zinc-900 dark:text-[#CCFF00] sm:hidden"
+                        class="mt-3 flex w-full items-center justify-between rounded-xl border border-zinc-200 bg-zinc-50 px-4 py-3 text-left text-sm font-bold text-[#5200FF] sm:hidden dark:border-zinc-700 dark:bg-zinc-900 dark:text-[#CCFF00]"
                         @click="showAdvancedFilters = !showAdvancedFilters"
                     >
-                        <span>Filtros y orden <span v-if="advancedFilterCount">({{ advancedFilterCount }} activos)</span></span>
-                        <span aria-hidden="true">{{ showAdvancedFilters ? '−' : '+' }}</span>
+                        <span
+                            >Filtros y orden
+                            <span v-if="advancedFilterCount"
+                                >({{ advancedFilterCount }} activos)</span
+                            ></span
+                        >
+                        <span aria-hidden="true">{{
+                            showAdvancedFilters ? '−' : '+'
+                        }}</span>
                     </button>
                     <div
                         id="poll-advanced-filters"
-                        :class="showAdvancedFilters ? 'block' : 'hidden sm:block'"
+                        :class="
+                            showAdvancedFilters ? 'block' : 'hidden sm:block'
+                        "
                     >
-                    <div class="mt-4 grid gap-4 sm:grid-cols-2">
-                        <div>
+                        <div class="mt-4 grid gap-4 sm:grid-cols-2">
+                            <div>
+                                <label class="text-sm font-bold">
+                                    Dificultad
+                                </label>
+
+                                <select
+                                    v-model="gameDifficultyFilter"
+                                    class="premium-control mt-2 min-h-11 w-full rounded-xl px-3 py-3"
+                                >
+                                    <option value="all">
+                                        Todas las dificultades
+                                    </option>
+                                    <option value="easy">
+                                        Ligero (hasta 2)
+                                    </option>
+                                    <option value="medium">
+                                        Medio (más de 2 hasta 3)
+                                    </option>
+                                    <option value="hard">
+                                        Experto (más de 3)
+                                    </option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label class="text-sm font-bold">
+                                    Duración máxima
+                                </label>
+
+                                <select
+                                    v-model="gameDurationFilter"
+                                    class="premium-control mt-2 min-h-11 w-full rounded-xl px-3 py-3"
+                                >
+                                    <option value="all">
+                                        Cualquier duración
+                                    </option>
+                                    <option value="30">Hasta 30 minutos</option>
+                                    <option value="60">Hasta 60 minutos</option>
+                                    <option value="90">Hasta 90 minutos</option>
+                                    <option value="120">
+                                        Hasta 120 minutos
+                                    </option>
+                                    <option value="180">
+                                        Hasta 180 minutos
+                                    </option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- FILTRO DE MODALIDAD -->
+                        <div class="mt-4">
                             <label class="text-sm font-bold">
-                                Dificultad
+                                Modalidad de juego
                             </label>
 
                             <select
-                                v-model="gameDifficultyFilter"
+                                v-model="gameModeFilter"
                                 class="premium-control mt-2 min-h-11 w-full rounded-xl px-3 py-3"
                             >
-                                <option value="all">Todas las dificultades</option>
-                                <option value="easy">Ligero (hasta 2)</option>
-                                <option value="medium">Medio (más de 2 hasta 3)</option>
-                                <option value="hard">Experto (más de 3)</option>
+                                <option value="all">
+                                    Todas las modalidades
+                                </option>
+
+                                <option value="competitive">Competitivo</option>
+
+                                <option value="cooperative">Cooperativo</option>
+
+                                <option value="semi_cooperative">
+                                    Semicooperativo
+                                </option>
+
+                                <option value="unknown">Sin clasificar</option>
                             </select>
                         </div>
 
-                        <div>
+                        <button
+                            v-if="hasActiveGameFilters"
+                            type="button"
+                            class="mt-3 text-sm font-semibold text-[#5200FF] hover:underline dark:text-[#CCFF00]"
+                            @click="clearGameFilters"
+                        >
+                            Limpiar filtros
+                        </button>
+
+                        <!-- ORDEN -->
+
+                        <div class="mt-5 max-w-sm">
                             <label class="text-sm font-bold">
-                                Duración máxima
+                                Ordenar juegos por
                             </label>
 
                             <select
-                                v-model="gameDurationFilter"
+                                v-model="gameSort"
                                 class="premium-control mt-2 min-h-11 w-full rounded-xl px-3 py-3"
                             >
-                                <option value="all">Cualquier duración</option>
-                                <option value="30">Hasta 30 minutos</option>
-                                <option value="60">Hasta 60 minutos</option>
-                                <option value="90">Hasta 90 minutos</option>
-                                <option value="120">Hasta 120 minutos</option>
-                                <option value="180">Hasta 180 minutos</option>
+                                <option value="name">Nombre</option>
+
+                                <option value="group_history">
+                                    ✨ Sugerencia del grupo
+                                </option>
+
+                                <option value="never_first">
+                                    Nunca jugados primero
+                                </option>
+
+                                <option value="longest_unplayed">
+                                    Hace más tiempo que no salen
+                                </option>
+
+                                <option value="most_played">Más jugados</option>
+
+                                <option value="least_played">
+                                    Menos jugados
+                                </option>
                             </select>
                         </div>
                     </div>
 
-                    <!-- FILTRO DE MODALIDAD -->
-                    <div class="mt-4">
-                        <label class="text-sm font-bold">
-                            Modalidad de juego
-                        </label>
-
-                        <select
-                            v-model="gameModeFilter"
-                            class="premium-control mt-2 min-h-11 w-full rounded-xl px-3 py-3"
-                        >
-                            <option value="all">
-                                Todas las modalidades
-                            </option>
-
-                            <option value="competitive">
-                                Competitivo
-                            </option>
-
-                            <option value="cooperative">
-                                Cooperativo
-                            </option>
-
-                            <option value="semi_cooperative">
-                                Semicooperativo
-                            </option>
-
-                            <option value="unknown">
-                                Sin clasificar
-                            </option>
-                        </select>
-                    </div>
-
-                    <button
-                        v-if="hasActiveGameFilters"
-                        type="button"
-                        class="mt-3 text-sm font-semibold text-[#5200FF] hover:underline dark:text-[#CCFF00]"
-                        @click="clearGameFilters"
-                    >
-                        Limpiar filtros
-                    </button>
-
-                    <!-- ORDEN -->
-
-                    <div
-                        class="mt-5 max-w-sm"
-                    >
-                        <label
-                            class="text-sm font-bold"
-                        >
-                            Ordenar juegos por
-                        </label>
-
-                        <select
-                            v-model="gameSort"
-                            class="premium-control mt-2 min-h-11 w-full rounded-xl px-3 py-3"
-                        >
-                            <option value="name">
-                                Nombre
-                            </option>
-
-                            <option value="group_history">
-                                ✨ Sugerencia del grupo
-                            </option>
-
-                            <option
-                                value="never_first"
-                            >
-                                Nunca jugados primero
-                            </option>
-
-                            <option
-                                value="longest_unplayed"
-                            >
-                                Hace más tiempo que no
-                                salen
-                            </option>
-
-                            <option
-                                value="most_played"
-                            >
-                                Más jugados
-                            </option>
-
-                            <option
-                                value="least_played"
-                            >
-                                Menos jugados
-                            </option>
-                        </select>
-                    </div>
-
-                    </div>
-
-                    <p v-if="gameSort === 'group_history' && recommendationsLoading"
+                    <p
+                        v-if="
+                            gameSort === 'group_history' &&
+                            recommendationsLoading
+                        "
                         role="status"
-                        class="mt-3 flex items-center gap-2 text-sm text-zinc-600 dark:text-zinc-300">
-                        <span class="h-4 w-4 animate-spin rounded-full border-2 border-[#5200FF] border-t-transparent" aria-hidden="true"></span>
+                        class="mt-3 flex items-center gap-2 text-sm text-zinc-600 dark:text-zinc-300"
+                    >
+                        <span
+                            class="h-4 w-4 animate-spin rounded-full border-2 border-[#5200FF] border-t-transparent"
+                            aria-hidden="true"
+                        ></span>
                         Calculando sugerencias para el grupo...
                     </p>
-                    <div v-else-if="gameSort === 'group_history' && recommendationsError"
-                        class="mt-3 flex flex-wrap items-center gap-2 text-sm text-orange-700 dark:text-orange-300">
+                    <div
+                        v-else-if="
+                            gameSort === 'group_history' && recommendationsError
+                        "
+                        class="mt-3 flex flex-wrap items-center gap-2 text-sm text-orange-700 dark:text-orange-300"
+                    >
                         <span>{{ recommendationsError }}</span>
-                        <button type="button" class="font-bold underline" @click="loadGroupRecommendations">Reintentar</button>
+                        <button
+                            type="button"
+                            class="font-bold underline"
+                            @click="loadGroupRecommendations"
+                        >
+                            Reintentar
+                        </button>
                     </div>
                     <p
-                        v-else-if="gameSort === 'group_history' && groupRecommendations.length && !hasGroupHistory"
+                        v-else-if="
+                            gameSort === 'group_history' &&
+                            groupRecommendations.length &&
+                            !hasGroupHistory
+                        "
                         role="status"
                         class="mt-3 text-sm text-zinc-600 dark:text-zinc-300"
                     >
-                        No hay partidas registradas con estos jugadores y los juegos compatibles. La sugerencia prioriza los títulos menos jugados de tu colección.
+                        No hay partidas registradas con estos jugadores y los
+                        juegos compatibles. La sugerencia prioriza los títulos
+                        menos jugados de tu colección.
                     </p>
 
                     <div
                         v-if="playerCount >= 2"
                         class="mt-6 flex flex-wrap items-center justify-between gap-3"
                     >
-                        <p
-                            class="text-sm text-zinc-500 dark:text-zinc-400"
-                        >
+                        <p class="text-sm text-zinc-500 dark:text-zinc-400">
                             <span
                                 class="font-black text-[#5200FF] dark:text-[#CCFF00]"
                             >
@@ -1914,11 +1973,17 @@ const submit = () => {
                         v-if="selectedCandidateGames.length"
                         class="mt-5 rounded-2xl border border-violet-200 bg-violet-50 p-4 dark:border-violet-900 dark:bg-violet-950/20"
                     >
-                        <p class="text-sm font-bold text-violet-900 dark:text-violet-200">
-                            Juegos seleccionados ({{ selectedCandidateGames.length }})
+                        <p
+                            class="text-sm font-bold text-violet-900 dark:text-violet-200"
+                        >
+                            Juegos seleccionados ({{
+                                selectedCandidateGames.length
+                            }})
                         </p>
 
-                        <p class="mt-1 text-xs text-violet-700 dark:text-violet-300">
+                        <p
+                            class="mt-1 text-xs text-violet-700 dark:text-violet-300"
+                        >
                             Pulsa la × para quitar un juego de la votación.
                         </p>
 
@@ -1940,50 +2005,69 @@ const submit = () => {
                     </div>
 
                     <div
-                        v-if="hasCompatibleGames && hasActiveGameFilters && !visibleIdealGames.length && !visibleOtherGames.length"
+                        v-if="
+                            hasCompatibleGames &&
+                            hasActiveGameFilters &&
+                            !visibleIdealGames.length &&
+                            !visibleOtherGames.length
+                        "
                         class="mt-6 rounded-xl border border-dashed border-zinc-300 bg-zinc-50 p-5 text-center dark:border-zinc-700 dark:bg-zinc-900"
                     >
-                        <p class="font-bold text-zinc-800 dark:text-zinc-100">No hay juegos que coincidan con los filtros.</p>
-                        <button type="button" class="mt-2 text-sm font-bold text-[#5200FF] hover:underline dark:text-[#CCFF00]"
-                            @click="clearGameFilters">
+                        <p class="font-bold text-zinc-800 dark:text-zinc-100">
+                            No hay juegos que coincidan con los filtros.
+                        </p>
+                        <button
+                            type="button"
+                            class="mt-2 text-sm font-bold text-[#5200FF] hover:underline dark:text-[#CCFF00]"
+                            @click="clearGameFilters"
+                        >
                             Limpiar filtros
                         </button>
                     </div>
 
                     <!-- IDEALES                                        -->
                     <!-- ============================================== -->
-                    <div v-if="visibleIdealGames.length" class="mt-7 flex flex-wrap items-baseline justify-between gap-2">
-                        <h2 class="text-lg font-black text-zinc-900 dark:text-zinc-100">Ideales para {{ playerCount }} jugadores</h2>
-                        <span class="text-sm font-semibold text-zinc-500 dark:text-zinc-400">{{ visibleIdealGames.length }} juegos</span>
+                    <div
+                        v-if="visibleIdealGames.length"
+                        class="mt-7 flex flex-wrap items-baseline justify-between gap-2"
+                    >
+                        <h2
+                            class="text-lg font-black text-zinc-900 dark:text-zinc-100"
+                        >
+                            Ideales para {{ playerCount }} jugadores
+                        </h2>
+                        <span
+                            class="text-sm font-semibold text-zinc-500 dark:text-zinc-400"
+                            >{{ visibleIdealGames.length }} juegos</span
+                        >
                     </div>
 
                     <div
-                        v-if="
-                            visibleIdealGames.length
-                        "
+                        v-if="visibleIdealGames.length"
                         class="mt-6 grid gap-4 sm:grid-cols-2"
                     >
                         <article
                             v-for="game in displayedIdealGames"
                             :key="game.id"
-                            class="group relative flex min-w-0 self-start items-start overflow-hidden rounded-2xl border-2 shadow-sm transition-all duration-200 motion-safe:hover:-translate-y-0.5 hover:border-violet-400 hover:shadow-lg hover:shadow-violet-500/10 focus-within:ring-2 focus-within:ring-violet-500/30 dark:hover:border-violet-400"
-                            :class="form.candidate_ids.includes(game.id)
-                                ? 'border-[#5200FF] bg-violet-50/60 ring-2 ring-[#5200FF]/40 shadow-lg shadow-violet-500/15 dark:border-violet-400 dark:bg-violet-950/20 dark:ring-violet-400/30'
-                                : 'border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900'"
+                            class="group relative flex min-w-0 items-start self-start overflow-hidden rounded-2xl border-2 shadow-sm transition-all duration-200 focus-within:ring-2 focus-within:ring-violet-500/30 hover:border-violet-400 hover:shadow-lg hover:shadow-violet-500/10 motion-safe:hover:-translate-y-0.5 dark:hover:border-violet-400"
+                            :class="
+                                form.candidate_ids.includes(game.id)
+                                    ? 'border-[#5200FF] bg-violet-50/60 shadow-lg ring-2 shadow-violet-500/15 ring-[#5200FF]/40 dark:border-violet-400 dark:bg-violet-950/20 dark:ring-violet-400/30'
+                                    : 'border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900'
+                            "
                         >
                             <!-- PORTADA -->
 
                             <div
-                                v-if="game.image_url && !brokenCoverIds.includes(game.id)"
-                                class="flex h-28 w-20 shrink-0 items-center justify-center overflow-hidden bg-zinc-100 p-2 dark:bg-zinc-800 sm:h-40 sm:w-28"
+                                v-if="
+                                    game.image_url &&
+                                    !brokenCoverIds.includes(game.id)
+                                "
+                                class="flex h-28 w-20 shrink-0 items-center justify-center overflow-hidden bg-zinc-100 p-2 sm:h-40 sm:w-28 dark:bg-zinc-800"
                             >
                                 <img
-                                    :src="
-                                        game.image_url
-                                    "
-                                    :alt="
-                                        game.name
-                                    "
+                                    :src="game.image_url"
+                                    :alt="game.name"
                                     loading="lazy"
                                     class="h-full w-full object-contain transition-transform duration-300 motion-safe:group-hover:scale-105"
                                     @error="markCoverAsBroken(game.id)"
@@ -1992,7 +2076,7 @@ const submit = () => {
 
                             <div
                                 v-else
-                                class="flex h-28 w-20 shrink-0 items-center justify-center bg-zinc-100 px-2 text-center text-xs text-zinc-400 dark:bg-zinc-800 dark:text-zinc-500 sm:h-40 sm:w-28"
+                                class="flex h-28 w-20 shrink-0 items-center justify-center bg-zinc-100 px-2 text-center text-xs text-zinc-400 sm:h-40 sm:w-28 dark:bg-zinc-800 dark:text-zinc-500"
                             >
                                 Sin portada
                             </div>
@@ -2004,9 +2088,7 @@ const submit = () => {
                                     class="flex cursor-pointer items-center gap-3"
                                 >
                                     <input
-                                        v-model="
-                                            form.candidate_ids
-                                        "
+                                        v-model="form.candidate_ids"
                                         type="checkbox"
                                         :value="game.id"
                                         @change="revealCandidateOptions"
@@ -2014,7 +2096,7 @@ const submit = () => {
                                     />
 
                                     <span
-                                        class="min-w-0 break-words text-base font-bold leading-snug sm:text-lg"
+                                        class="min-w-0 text-base leading-snug font-bold break-words sm:text-lg"
                                     >
                                         {{ game.name }}
                                     </span>
@@ -2022,13 +2104,18 @@ const submit = () => {
 
                                 <p
                                     v-if="gameSuggestions[game.id]?.length"
-                                    class="mt-2 wrap-anywhere rounded-lg bg-violet-50 px-2.5 py-1.5 text-xs font-semibold text-violet-900 dark:bg-violet-950/40 dark:text-violet-200"
+                                    class="mt-2 rounded-lg bg-violet-50 px-2.5 py-1.5 text-xs font-semibold wrap-anywhere text-violet-900 dark:bg-violet-950/40 dark:text-violet-200"
                                 >
-                                    Propuesto por {{ gameSuggestions[game.id].join(', ') }}
+                                    Propuesto por
+                                    {{ gameSuggestions[game.id].join(', ') }}
                                 </p>
 
                                 <p
-                                    v-if="gameSort === 'group_history' && hasGroupHistory && recommendationByGame.has(game.id)"
+                                    v-if="
+                                        gameSort === 'group_history' &&
+                                        hasGroupHistory &&
+                                        recommendationByGame.has(game.id)
+                                    "
                                     class="mt-2 text-xs leading-relaxed text-zinc-600 dark:text-zinc-300"
                                 >
                                     {{ groupRecommendationText(game.id) }}
@@ -2038,7 +2125,8 @@ const submit = () => {
                                     v-if="form.candidate_ids.includes(game.id)"
                                     class="mt-2 inline-flex items-center gap-1 rounded-full bg-[#5200FF] px-2.5 py-1 text-xs font-bold text-white shadow-sm shadow-violet-500/30 dark:bg-violet-400 dark:text-zinc-950"
                                 >
-                                    <span aria-hidden="true">✓</span> Seleccionado
+                                    <span aria-hidden="true">✓</span>
+                                    Seleccionado
                                 </span>
 
                                 <!-- DATOS -->
@@ -2047,23 +2135,25 @@ const submit = () => {
                                     class="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-zinc-500 dark:text-zinc-400"
                                 >
                                     <span>
-                                        <UsersRound class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-[#6D28D9] dark:text-[#C4B5FD]" :stroke-width="2.2" role="img" aria-label="Jugadores" />
-                                        {{
-                                            game.min_players
-                                        }}–{{
+                                        <UsersRound
+                                            class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-[#6D28D9] dark:text-[#C4B5FD]"
+                                            :stroke-width="2.2"
+                                            role="img"
+                                            aria-label="Jugadores"
+                                        />
+                                        {{ game.min_players }}–{{
                                             game.max_players
                                         }}
                                     </span>
 
-                                    <span
-                                        v-if="
-                                            game.min_playtime
-                                        "
-                                    >
-                                        <HourglassCog class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-[#1D4ED8] dark:text-[#CCFF00]" :stroke-width="2.2" role="img" aria-label="Duración" />
-                                        {{
-                                            game.min_playtime
-                                        }}
+                                    <span v-if="game.min_playtime">
+                                        <HourglassCog
+                                            class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-[#1D4ED8] dark:text-[#CCFF00]"
+                                            :stroke-width="2.2"
+                                            role="img"
+                                            aria-label="Duración"
+                                        />
+                                        {{ game.min_playtime }}
 
                                         <template
                                             v-if="
@@ -2072,24 +2162,20 @@ const submit = () => {
                                                     game.min_playtime
                                             "
                                         >
-                                            –{{
-                                                game.max_playtime
-                                            }}
+                                            –{{ game.max_playtime }}
                                         </template>
 
                                         min
                                     </span>
 
-                                    <span
-                                        v-if="
-                                            game.complexity !==
-                                            null
-                                        "
-                                    >
-                                        <BrainCog class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-[#BE185D] dark:text-[#F9A8D4]" :stroke-width="2.2" role="img" aria-label="Complejidad" />
-                                        {{
-                                            game.complexity
-                                        }}/5
+                                    <span v-if="game.complexity !== null">
+                                        <BrainCog
+                                            class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-[#BE185D] dark:text-[#F9A8D4]"
+                                            :stroke-width="2.2"
+                                            role="img"
+                                            aria-label="Complejidad"
+                                        />
+                                        {{ game.complexity }}/5
                                     </span>
                                 </div>
 
@@ -2099,45 +2185,44 @@ const submit = () => {
                                     class="mt-3 rounded-lg bg-zinc-50 px-3 py-2 dark:bg-zinc-800"
                                 >
                                     <p
-                                        v-if="
-                                            game.total_plays ===
-                                            0
-                                        "
+                                        v-if="game.total_plays === 0"
                                         class="text-sm font-semibold text-zinc-500 dark:text-zinc-400"
                                     >
-                                        <PlayingCardsFanIcon class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-violet-600 dark:text-violet-300" aria-hidden="true" /> Nunca jugado
+                                        <PlayingCardsFanIcon
+                                            class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-violet-600 dark:text-violet-300"
+                                            aria-hidden="true"
+                                        />
+                                        Nunca jugado
                                     </p>
 
-                                    <div
-                                        v-else
-                                        class="space-y-1 text-sm"
-                                    >
+                                    <div v-else class="space-y-1 text-sm">
                                         <p
                                             class="font-bold text-[#5200FF] dark:text-[#CCFF00]"
                                         >
-                                            <PlayingCardsFanIcon class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-violet-600 dark:text-violet-300" aria-hidden="true" />
+                                            <PlayingCardsFanIcon
+                                                class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-violet-600 dark:text-violet-300"
+                                                aria-hidden="true"
+                                            />
+                                            {{ game.total_plays }}
                                             {{
-                                                game.total_plays
-                                            }}
-                                            {{
-                                                game.total_plays ===
-                                                1
+                                                game.total_plays === 1
                                                     ? 'partida'
                                                     : 'partidas'
                                             }}
                                         </p>
 
                                         <p
-                                            v-if="
-                                                game.last_played_at
-                                            "
+                                            v-if="game.last_played_at"
                                             class="text-zinc-500 dark:text-zinc-400"
                                         >
-                                            <CalendarHeart class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-lime-700 dark:text-[#CCFF00]" :stroke-width="2.2" aria-hidden="true" /> Última:
+                                            <CalendarHeart
+                                                class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-lime-700 dark:text-[#CCFF00]"
+                                                :stroke-width="2.2"
+                                                aria-hidden="true"
+                                            />
+                                            Última:
                                             {{
-                                                formatDate(
-                                                    game.last_played_at
-                                                )
+                                                formatDate(game.last_played_at)
                                             }}
                                         </p>
                                     </div>
@@ -2148,25 +2233,20 @@ const submit = () => {
                                 <!-- ================================== -->
 
                                 <div
-                                    v-if="
-                                        form.candidate_ids.includes(
-                                            game.id
-                                        )
-                                    "
+                                    v-if="form.candidate_ids.includes(game.id)"
                                     data-candidate-options
                                     class="mt-5 space-y-4 border-t border-zinc-200 pt-4 dark:border-zinc-700"
                                 >
                                     <!-- EXPANSIÓN -->
 
-                                    <div
-                                        v-if="
-                                            game.expansions.length
-                                        "
-                                    >
-                                        <label
-                                            class="text-sm font-semibold"
-                                        >
-                                            <BuildingComplexPlus class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-[#6D28D9] dark:text-[#CCFF00]" :stroke-width="2" aria-hidden="true" /> Expansión prevista
+                                    <div v-if="game.expansions.length">
+                                        <label class="text-sm font-semibold">
+                                            <BuildingComplexPlus
+                                                class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-[#6D28D9] dark:text-[#CCFF00]"
+                                                :stroke-width="2"
+                                                aria-hidden="true"
+                                            />
+                                            Expansión prevista
                                             <span
                                                 class="font-normal text-zinc-500"
                                             >
@@ -2176,40 +2256,31 @@ const submit = () => {
 
                                         <select
                                             v-model="
-                                                form
-                                                    .candidate_expansion_ids[
+                                                form.candidate_expansion_ids[
                                                     game.id
                                                 ]
                                             "
                                             class="mt-2 w-full rounded-xl border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
                                         >
-                                            <option
-                                                :value="null"
-                                            >
+                                            <option :value="null">
                                                 No especificar
                                             </option>
 
                                             <option
                                                 v-for="expansion in game.expansions"
-                                                :key="
-                                                    expansion.id
-                                                "
-                                                :value="
-                                                    expansion.id
-                                                "
+                                                :key="expansion.id"
+                                                :value="expansion.id"
                                             >
-                                                {{
-                                                    expansion.name
-                                                }}
+                                                {{ expansion.name }}
                                             </option>
                                         </select>
 
                                         <p
                                             class="mt-2 text-xs text-zinc-500 dark:text-zinc-400"
                                         >
-                                            Se mostrará como información
-                                            en la votación. Al registrar
-                                            la partida podrás cambiarla.
+                                            Se mostrará como información en la
+                                            votación. Al registrar la partida
+                                            podrás cambiarla.
                                         </p>
 
                                         <p
@@ -2230,19 +2301,45 @@ const submit = () => {
 
                                     <!-- La nota es opcional: no ocupar espacio hasta que se necesite.
                                          Al cerrar, v-model conserva su contenido en el formulario. -->
-                                    <details class="group rounded-xl border border-zinc-200 bg-zinc-50/70 dark:border-zinc-700 dark:bg-zinc-800/40">
+                                    <details
+                                        class="group rounded-xl border border-zinc-200 bg-zinc-50/70 dark:border-zinc-700 dark:bg-zinc-800/40"
+                                    >
                                         <summary
                                             class="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3 py-2 text-sm font-semibold text-zinc-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] dark:text-zinc-100 [&::-webkit-details-marker]:hidden"
                                         >
-                                            <span>Información para esta partida <span class="font-normal text-zinc-500 dark:text-zinc-400">(opcional)</span></span>
-                                            <span class="flex shrink-0 items-center gap-2">
-                                                <span v-if="form.candidate_notes[game.id]?.trim()" class="rounded-full bg-violet-100 px-2 py-0.5 text-xs font-semibold text-violet-800 dark:bg-violet-900/60 dark:text-violet-200">Nota añadida</span>
-                                                <span aria-hidden="true" class="transition-transform group-open:rotate-180">⌄</span>
+                                            <span
+                                                >Información para esta partida
+                                                <span
+                                                    class="font-normal text-zinc-500 dark:text-zinc-400"
+                                                    >(opcional)</span
+                                                ></span
+                                            >
+                                            <span
+                                                class="flex shrink-0 items-center gap-2"
+                                            >
+                                                <span
+                                                    v-if="
+                                                        form.candidate_notes[
+                                                            game.id
+                                                        ]?.trim()
+                                                    "
+                                                    class="rounded-full bg-violet-100 px-2 py-0.5 text-xs font-semibold text-violet-800 dark:bg-violet-900/60 dark:text-violet-200"
+                                                    >Nota añadida</span
+                                                >
+                                                <span
+                                                    aria-hidden="true"
+                                                    class="transition-transform group-open:rotate-180"
+                                                    >⌄</span
+                                                >
                                             </span>
                                         </summary>
                                         <div class="px-3 pb-3">
                                             <textarea
-                                                v-model="form.candidate_notes[game.id]"
+                                                v-model="
+                                                    form.candidate_notes[
+                                                        game.id
+                                                    ]
+                                                "
                                                 :aria-label="`Información opcional para ${game.name}`"
                                                 rows="2"
                                                 class="w-full rounded-xl border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
@@ -2255,13 +2352,23 @@ const submit = () => {
                         </article>
                     </div>
 
-                    <div v-if="visibleIdealGames.length > displayedIdealGames.length" class="mt-4 text-center">
+                    <div
+                        v-if="
+                            visibleIdealGames.length >
+                            displayedIdealGames.length
+                        "
+                        class="mt-4 text-center"
+                    >
                         <button
                             type="button"
                             class="min-h-11 rounded-xl border border-violet-400/50 px-5 py-2.5 text-sm font-bold text-[#5200FF] transition hover:bg-violet-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] dark:text-[#CCFF00] dark:hover:bg-violet-950/30"
                             @click="idealVisibleLimit += GAMES_PER_BATCH"
                         >
-                            Mostrar más juegos (quedan {{ visibleIdealGames.length - displayedIdealGames.length }})
+                            Mostrar más juegos (quedan
+                            {{
+                                visibleIdealGames.length -
+                                displayedIdealGames.length
+                            }})
                         </button>
                     </div>
 
@@ -2270,12 +2377,18 @@ const submit = () => {
                         class="mt-6 rounded-xl border border-dashed border-zinc-300 bg-zinc-50 p-5 dark:border-zinc-700 dark:bg-zinc-900"
                     >
                         <p class="font-bold text-zinc-800 dark:text-zinc-100">
-                            {{ !form.collection_ids.length
-                                ? 'Selecciona una colección para ver sus juegos.'
-                                : `No hay juegos para ${playerCount} jugadores en las colecciones seleccionadas.` }}
+                            {{
+                                !form.collection_ids.length
+                                    ? 'Selecciona una colección para ver sus juegos.'
+                                    : `No hay juegos para ${playerCount} jugadores en las colecciones seleccionadas.`
+                            }}
                         </p>
-                        <p v-if="form.collection_ids.length" class="mt-2 text-sm text-zinc-600 dark:text-zinc-300">
-                            Cambia los participantes o selecciona otra colección.
+                        <p
+                            v-if="form.collection_ids.length"
+                            class="mt-2 text-sm text-zinc-600 dark:text-zinc-300"
+                        >
+                            Cambia los participantes o selecciona otra
+                            colección.
                         </p>
                     </div>
 
@@ -2284,9 +2397,7 @@ const submit = () => {
                     <!-- ============================================== -->
 
                     <div
-                        v-if="
-                            visibleOtherGames.length
-                        "
+                        v-if="visibleOtherGames.length"
                         class="mt-8 border-t border-zinc-200 pt-6 dark:border-zinc-800"
                     >
                         <button
@@ -2294,10 +2405,7 @@ const submit = () => {
                             type="button"
                             :aria-expanded="showOtherGames"
                             class="font-bold text-[#5200FF] hover:underline dark:text-[#CCFF00]"
-                            @click="
-                                showOtherGames =
-                                    !showOtherGames
-                            "
+                            @click="showOtherGames = !showOtherGames"
                         >
                             {{
                                 showOtherGames
@@ -2306,7 +2414,10 @@ const submit = () => {
                             }}
                         </button>
 
-                        <h2 v-else class="text-lg font-black text-zinc-900 dark:text-zinc-100">
+                        <h2
+                            v-else
+                            class="text-lg font-black text-zinc-900 dark:text-zinc-100"
+                        >
                             Juegos compatibles ({{ visibleOtherGames.length }})
                         </h2>
                         <p
@@ -2324,70 +2435,89 @@ const submit = () => {
                             <article
                                 v-for="game in displayedOtherGames"
                                 :key="game.id"
-                                class="group relative self-start rounded-2xl border-2 p-4 shadow-sm transition-all duration-200 motion-safe:hover:-translate-y-0.5 hover:border-violet-400 hover:shadow-lg hover:shadow-violet-500/10 focus-within:ring-2 focus-within:ring-violet-500/30 dark:hover:border-violet-400"
-                                :class="form.candidate_ids.includes(game.id)
-                                    ? 'border-[#5200FF] bg-violet-50/60 ring-2 ring-[#5200FF]/40 shadow-lg shadow-violet-500/15 dark:border-violet-400 dark:bg-violet-950/20 dark:ring-violet-400/30'
-                                    : 'border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900'"
+                                class="group relative self-start rounded-2xl border-2 p-4 shadow-sm transition-all duration-200 focus-within:ring-2 focus-within:ring-violet-500/30 hover:border-violet-400 hover:shadow-lg hover:shadow-violet-500/10 motion-safe:hover:-translate-y-0.5 dark:hover:border-violet-400"
+                                :class="
+                                    form.candidate_ids.includes(game.id)
+                                        ? 'border-[#5200FF] bg-violet-50/60 shadow-lg ring-2 shadow-violet-500/15 ring-[#5200FF]/40 dark:border-violet-400 dark:bg-violet-950/20 dark:ring-violet-400/30'
+                                        : 'border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900'
+                                "
                             >
                                 <label
                                     class="flex cursor-pointer items-start gap-3"
                                 >
                                     <input
-                                        v-model="
-                                            form.candidate_ids
-                                        "
+                                        v-model="form.candidate_ids"
                                         type="checkbox"
                                         :value="game.id"
                                         @change="revealCandidateOptions"
                                         class="mt-1 h-5 w-5 shrink-0 accent-[#5200FF]"
                                     />
 
-                                    <div class="flex h-20 w-14 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-zinc-100 p-1 dark:bg-zinc-800">
-                                            <img
-                                                v-if="game.image_url && !brokenCoverIds.includes(game.id)"
-                                                :src="game.image_url"
-                                                :alt="`Portada de ${game.name}`"
-                                                loading="lazy"
-                                                class="h-full w-full object-contain transition-transform duration-300 motion-safe:group-hover:scale-105"
-                                                @error="markCoverAsBroken(game.id)"
-                                            />
-                                            <span v-else aria-hidden="true" class="text-lg"><PlayingCardsFanIcon class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-violet-600 dark:text-violet-300" aria-hidden="true" /></span>
-                                        </div>
+                                    <div
+                                        class="flex h-20 w-14 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-zinc-100 p-1 dark:bg-zinc-800"
+                                    >
+                                        <img
+                                            v-if="
+                                                game.image_url &&
+                                                !brokenCoverIds.includes(
+                                                    game.id,
+                                                )
+                                            "
+                                            :src="game.image_url"
+                                            :alt="`Portada de ${game.name}`"
+                                            loading="lazy"
+                                            class="h-full w-full object-contain transition-transform duration-300 motion-safe:group-hover:scale-105"
+                                            @error="markCoverAsBroken(game.id)"
+                                        />
+                                        <span
+                                            v-else
+                                            aria-hidden="true"
+                                            class="text-lg"
+                                            ><PlayingCardsFanIcon
+                                                class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-violet-600 dark:text-violet-300"
+                                                aria-hidden="true"
+                                        /></span>
+                                    </div>
 
-                                        <div class="min-w-0 flex-1">
-                                        <p
-                                            class="font-bold"
-                                        >
+                                    <div class="min-w-0 flex-1">
+                                        <p class="font-bold">
                                             {{ game.name }}
                                         </p>
                                         <span
-                                            v-if="form.candidate_ids.includes(game.id)"
+                                            v-if="
+                                                form.candidate_ids.includes(
+                                                    game.id,
+                                                )
+                                            "
                                             class="mt-2 inline-flex items-center gap-1 rounded-full bg-[#5200FF] px-2.5 py-1 text-xs font-bold text-white shadow-sm shadow-violet-500/30 dark:bg-violet-400 dark:text-zinc-950"
                                         >
-                                            <span aria-hidden="true">✓</span> Seleccionado
+                                            <span aria-hidden="true">✓</span>
+                                            Seleccionado
                                         </span>
 
                                         <div
                                             class="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-sm text-zinc-500 dark:text-zinc-400"
                                         >
                                             <span>
-                                                <UsersRound class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-[#6D28D9] dark:text-[#C4B5FD]" :stroke-width="2.2" role="img" aria-label="Jugadores" />
-                                                {{
-                                                    game.min_players
-                                                }}–{{
+                                                <UsersRound
+                                                    class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-[#6D28D9] dark:text-[#C4B5FD]"
+                                                    :stroke-width="2.2"
+                                                    role="img"
+                                                    aria-label="Jugadores"
+                                                />
+                                                {{ game.min_players }}–{{
                                                     game.max_players
                                                 }}
                                             </span>
 
-                                            <span
-                                                v-if="
-                                                    game.min_playtime
-                                                "
-                                            >
-                                                <HourglassCog class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-[#1D4ED8] dark:text-[#CCFF00]" :stroke-width="2.2" role="img" aria-label="Duración" />
-                                                {{
-                                                    game.min_playtime
-                                                }}
+                                            <span v-if="game.min_playtime">
+                                                <HourglassCog
+                                                    class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-[#1D4ED8] dark:text-[#CCFF00]"
+                                                    :stroke-width="2.2"
+                                                    role="img"
+                                                    aria-label="Duración"
+                                                />
+                                                {{ game.min_playtime }}
 
                                                 <template
                                                     v-if="
@@ -2396,9 +2526,7 @@ const submit = () => {
                                                             game.min_playtime
                                                     "
                                                 >
-                                                    –{{
-                                                        game.max_playtime
-                                                    }}
+                                                    –{{ game.max_playtime }}
                                                 </template>
 
                                                 min
@@ -2409,13 +2537,14 @@ const submit = () => {
                                             class="mt-3 rounded-lg bg-zinc-50 px-3 py-2 dark:bg-zinc-800"
                                         >
                                             <p
-                                                v-if="
-                                                    game.total_plays ===
-                                                    0
-                                                "
+                                                v-if="game.total_plays === 0"
                                                 class="text-sm font-semibold text-zinc-500 dark:text-zinc-400"
                                             >
-                                                <PlayingCardsFanIcon class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-violet-600 dark:text-violet-300" aria-hidden="true" /> Nunca jugado
+                                                <PlayingCardsFanIcon
+                                                    class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-violet-600 dark:text-violet-300"
+                                                    aria-hidden="true"
+                                                />
+                                                Nunca jugado
                                             </p>
 
                                             <div
@@ -2425,28 +2554,31 @@ const submit = () => {
                                                 <p
                                                     class="font-bold text-[#5200FF] dark:text-[#CCFF00]"
                                                 >
-                                                    <PlayingCardsFanIcon class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-violet-600 dark:text-violet-300" aria-hidden="true" />
+                                                    <PlayingCardsFanIcon
+                                                        class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-violet-600 dark:text-violet-300"
+                                                        aria-hidden="true"
+                                                    />
+                                                    {{ game.total_plays }}
                                                     {{
-                                                        game.total_plays
-                                                    }}
-                                                    {{
-                                                        game.total_plays ===
-                                                        1
+                                                        game.total_plays === 1
                                                             ? 'partida'
                                                             : 'partidas'
                                                     }}
                                                 </p>
 
                                                 <p
-                                                    v-if="
-                                                        game.last_played_at
-                                                    "
+                                                    v-if="game.last_played_at"
                                                     class="text-zinc-500 dark:text-zinc-400"
                                                 >
-                                                    <CalendarHeart class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-lime-700 dark:text-[#CCFF00]" :stroke-width="2.2" aria-hidden="true" /> Última:
+                                                    <CalendarHeart
+                                                        class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-lime-700 dark:text-[#CCFF00]"
+                                                        :stroke-width="2.2"
+                                                        aria-hidden="true"
+                                                    />
+                                                    Última:
                                                     {{
                                                         formatDate(
-                                                            game.last_played_at
+                                                            game.last_played_at,
                                                         )
                                                     }}
                                                 </p>
@@ -2457,13 +2589,18 @@ const submit = () => {
 
                                 <p
                                     v-if="gameSuggestions[game.id]?.length"
-                                    class="mt-2 wrap-anywhere rounded-lg bg-violet-50 px-2.5 py-1.5 text-xs font-semibold text-violet-900 dark:bg-violet-950/40 dark:text-violet-200"
+                                    class="mt-2 rounded-lg bg-violet-50 px-2.5 py-1.5 text-xs font-semibold wrap-anywhere text-violet-900 dark:bg-violet-950/40 dark:text-violet-200"
                                 >
-                                    Propuesto por {{ gameSuggestions[game.id].join(', ') }}
+                                    Propuesto por
+                                    {{ gameSuggestions[game.id].join(', ') }}
                                 </p>
 
                                 <p
-                                    v-if="gameSort === 'group_history' && hasGroupHistory && recommendationByGame.has(game.id)"
+                                    v-if="
+                                        gameSort === 'group_history' &&
+                                        hasGroupHistory &&
+                                        recommendationByGame.has(game.id)
+                                    "
                                     class="mt-2 text-xs leading-relaxed text-zinc-600 dark:text-zinc-300"
                                 >
                                     {{ groupRecommendationText(game.id) }}
@@ -2472,23 +2609,18 @@ const submit = () => {
                                 <!-- DATOS DEL CANDIDATO -->
 
                                 <div
-                                    v-if="
-                                        form.candidate_ids.includes(
-                                            game.id
-                                        )
-                                    "
+                                    v-if="form.candidate_ids.includes(game.id)"
                                     data-candidate-options
                                     class="mt-5 space-y-4 border-t border-zinc-200 pt-4 dark:border-zinc-700"
                                 >
-                                    <div
-                                        v-if="
-                                            game.expansions.length
-                                        "
-                                    >
-                                        <label
-                                            class="text-sm font-semibold"
-                                        >
-                                            <BuildingComplexPlus class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-[#6D28D9] dark:text-[#CCFF00]" :stroke-width="2" aria-hidden="true" /> Expansión prevista
+                                    <div v-if="game.expansions.length">
+                                        <label class="text-sm font-semibold">
+                                            <BuildingComplexPlus
+                                                class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-[#6D28D9] dark:text-[#CCFF00]"
+                                                :stroke-width="2"
+                                                aria-hidden="true"
+                                            />
+                                            Expansión prevista
                                             <span
                                                 class="font-normal text-zinc-500"
                                             >
@@ -2498,50 +2630,67 @@ const submit = () => {
 
                                         <select
                                             v-model="
-                                                form
-                                                    .candidate_expansion_ids[
+                                                form.candidate_expansion_ids[
                                                     game.id
                                                 ]
                                             "
                                             class="mt-2 w-full rounded-xl border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
                                         >
-                                            <option
-                                                :value="null"
-                                            >
+                                            <option :value="null">
                                                 No especificar
                                             </option>
 
                                             <option
                                                 v-for="expansion in game.expansions"
-                                                :key="
-                                                    expansion.id
-                                                "
-                                                :value="
-                                                    expansion.id
-                                                "
+                                                :key="expansion.id"
+                                                :value="expansion.id"
                                             >
-                                                {{
-                                                    expansion.name
-                                                }}
+                                                {{ expansion.name }}
                                             </option>
                                         </select>
                                     </div>
 
                                     <!-- La nota es opcional: no ocupar espacio hasta que se necesite.
                                          Al cerrar, v-model conserva su contenido en el formulario. -->
-                                    <details class="group rounded-xl border border-zinc-200 bg-zinc-50/70 dark:border-zinc-700 dark:bg-zinc-800/40">
+                                    <details
+                                        class="group rounded-xl border border-zinc-200 bg-zinc-50/70 dark:border-zinc-700 dark:bg-zinc-800/40"
+                                    >
                                         <summary
                                             class="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3 py-2 text-sm font-semibold text-zinc-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] dark:text-zinc-100 [&::-webkit-details-marker]:hidden"
                                         >
-                                            <span>Información para esta partida <span class="font-normal text-zinc-500 dark:text-zinc-400">(opcional)</span></span>
-                                            <span class="flex shrink-0 items-center gap-2">
-                                                <span v-if="form.candidate_notes[game.id]?.trim()" class="rounded-full bg-violet-100 px-2 py-0.5 text-xs font-semibold text-violet-800 dark:bg-violet-900/60 dark:text-violet-200">Nota añadida</span>
-                                                <span aria-hidden="true" class="transition-transform group-open:rotate-180">⌄</span>
+                                            <span
+                                                >Información para esta partida
+                                                <span
+                                                    class="font-normal text-zinc-500 dark:text-zinc-400"
+                                                    >(opcional)</span
+                                                ></span
+                                            >
+                                            <span
+                                                class="flex shrink-0 items-center gap-2"
+                                            >
+                                                <span
+                                                    v-if="
+                                                        form.candidate_notes[
+                                                            game.id
+                                                        ]?.trim()
+                                                    "
+                                                    class="rounded-full bg-violet-100 px-2 py-0.5 text-xs font-semibold text-violet-800 dark:bg-violet-900/60 dark:text-violet-200"
+                                                    >Nota añadida</span
+                                                >
+                                                <span
+                                                    aria-hidden="true"
+                                                    class="transition-transform group-open:rotate-180"
+                                                    >⌄</span
+                                                >
                                             </span>
                                         </summary>
                                         <div class="px-3 pb-3">
                                             <textarea
-                                                v-model="form.candidate_notes[game.id]"
+                                                v-model="
+                                                    form.candidate_notes[
+                                                        game.id
+                                                    ]
+                                                "
                                                 :aria-label="`Información opcional para ${game.name}`"
                                                 rows="2"
                                                 class="w-full rounded-xl border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
@@ -2553,7 +2702,11 @@ const submit = () => {
                             </article>
                         </div>
                         <div
-                            v-if="displayOtherGames && visibleOtherGames.length > displayedOtherGames.length"
+                            v-if="
+                                displayOtherGames &&
+                                visibleOtherGames.length >
+                                    displayedOtherGames.length
+                            "
                             class="mt-4 text-center"
                         >
                             <button
@@ -2561,7 +2714,11 @@ const submit = () => {
                                 class="min-h-11 rounded-xl border border-violet-400/50 px-5 py-2.5 text-sm font-bold text-[#5200FF] transition hover:bg-violet-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] dark:text-[#CCFF00] dark:hover:bg-violet-950/30"
                                 @click="otherVisibleLimit += GAMES_PER_BATCH"
                             >
-                                Mostrar más compatibles (quedan {{ visibleOtherGames.length - displayedOtherGames.length }})
+                                Mostrar más compatibles (quedan
+                                {{
+                                    visibleOtherGames.length -
+                                    displayedOtherGames.length
+                                }})
                             </button>
                         </div>
                     </div>
@@ -2572,15 +2729,11 @@ const submit = () => {
                 <!-- MÍNIMO -->
 
                 <p
-                    v-if="
-                        playerCount >= 2 &&
-                        form.candidate_ids.length <
-                            1
-                    "
+                    v-if="playerCount >= 2 && form.candidate_ids.length < 1"
                     class="rounded-xl bg-orange-100 p-4 text-sm font-semibold text-orange-800 dark:bg-orange-950/40 dark:text-orange-300"
                 >
-                    Selecciona al menos 1 juego candidato
-                    para crear la votación.
+                    Selecciona al menos 1 juego candidato para crear la
+                    votación.
                 </p>
 
                 <!-- ================================================== -->
@@ -2605,26 +2758,30 @@ const submit = () => {
                                 Revisar y crear
                             </p>
 
-                            <p
-                                class="text-sm text-zinc-500 dark:text-zinc-400"
-                            >
-                                Comprueba rápidamente la sesión
-                                antes de crearla.
+                            <p class="text-sm text-zinc-500 dark:text-zinc-400">
+                                Comprueba rápidamente la sesión antes de
+                                crearla.
                             </p>
                         </div>
                     </div>
 
                     <!-- RESUMEN -->
 
-                    <p class="mt-4 text-sm font-semibold text-[#5200FF] dark:text-[#CCFF00]">
-                        {{ parentPoll
-                            ? 'Juego 2 de 2 · Votación independiente'
-                            : form.create_second_game
-                                ? 'Juego 1 de 2 · Después configurarás el segundo'
-                                : 'Sesión de un juego' }}
+                    <p
+                        class="mt-4 text-sm font-semibold text-[#5200FF] dark:text-[#CCFF00]"
+                    >
+                        {{
+                            parentPoll
+                                ? 'Juego 2 de 2 · Votación independiente'
+                                : form.create_second_game
+                                  ? 'Juego 1 de 2 · Después configurarás el segundo'
+                                  : 'Sesión de un juego'
+                        }}
                     </p>
 
-                    <p class="mt-2 text-sm font-semibold text-zinc-700 dark:text-zinc-300">
+                    <p
+                        class="mt-2 text-sm font-semibold text-zinc-700 dark:text-zinc-300"
+                    >
                         Puntuación:
                         {{ rankingDescription }}
                         <span v-if="form.ranking_slots === null">
@@ -2632,21 +2789,17 @@ const submit = () => {
                         </span>
                     </p>
 
-                    <div
-                        class="mt-4 grid gap-3 md:grid-cols-3"
-                    >
+                    <div class="mt-4 grid gap-3 md:grid-cols-3">
                         <!-- COLECCIONES -->
 
                         <div>
                             <p
-                                class="premium-metadata text-xs font-bold uppercase tracking-wide"
+                                class="premium-metadata text-xs font-bold tracking-wide uppercase"
                             >
                                 Colecciones
                             </p>
 
-                            <div
-                                class="mt-2 flex flex-wrap gap-2"
-                            >
+                            <div class="mt-2 flex flex-wrap gap-2">
                                 <span
                                     v-for="collection in selectedCollections"
                                     :key="collection.id"
@@ -2668,20 +2821,26 @@ const submit = () => {
 
                         <div>
                             <p
-                                class="premium-metadata text-xs font-bold uppercase tracking-wide"
+                                class="premium-metadata text-xs font-bold tracking-wide uppercase"
                             >
                                 Jugadores
                             </p>
 
-                            <div
-                                class="mt-2 flex flex-wrap gap-2"
-                            >
+                            <div class="mt-2 flex flex-wrap gap-2">
                                 <span
                                     v-for="player in selectedPlayers"
                                     :key="player.id"
                                     class="rounded-full bg-zinc-100 px-3 py-1 text-sm font-semibold text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"
                                 >
-                                    <span :class="['inline-flex items-center gap-1.5', playerNameColor(player.name)]"><MeepleIcon class="h-3.5 w-3.5 shrink-0" />{{ player.name }}</span>
+                                    <span
+                                        :class="[
+                                            'inline-flex items-center gap-1.5',
+                                            playerNameColor(player.name),
+                                        ]"
+                                        ><MeepleIcon
+                                            class="h-3.5 w-3.5 shrink-0"
+                                        />{{ player.name }}</span
+                                    >
                                 </span>
 
                                 <span
@@ -2697,7 +2856,7 @@ const submit = () => {
 
                         <div>
                             <p
-                                class="premium-metadata text-xs font-bold uppercase tracking-wide"
+                                class="premium-metadata text-xs font-bold tracking-wide uppercase"
                             >
                                 Juegos candidatos
                             </p>
@@ -2713,11 +2872,7 @@ const submit = () => {
                                 {{ form.candidate_ids.length }}
                             </p>
 
-                            <p
-                                class="text-sm text-zinc-500"
-                            >
-                                mínimo 1
-                            </p>
+                            <p class="text-sm text-zinc-500">mínimo 1</p>
                         </div>
                     </div>
 
@@ -2728,14 +2883,12 @@ const submit = () => {
                         class="mt-6 border-t border-zinc-200 pt-5 dark:border-zinc-800"
                     >
                         <p
-                            class="premium-metadata text-xs font-bold uppercase tracking-wide"
+                            class="premium-metadata text-xs font-bold tracking-wide uppercase"
                         >
                             Se votará entre
                         </p>
 
-                        <div
-                            class="mt-3 grid gap-2 sm:grid-cols-2"
-                        >
+                        <div class="mt-3 grid gap-2 sm:grid-cols-2">
                             <div
                                 v-for="game in selectedCandidateGames"
                                 :key="game.id"
@@ -2745,14 +2898,21 @@ const submit = () => {
                                     class="flex h-12 w-10 shrink-0 items-center justify-center overflow-hidden rounded-md bg-zinc-200 dark:bg-zinc-800"
                                 >
                                     <img
-                                        v-if="game.image_url && !brokenCoverIds.includes(game.id)"
+                                        v-if="
+                                            game.image_url &&
+                                            !brokenCoverIds.includes(game.id)
+                                        "
                                         :src="game.image_url"
                                         :alt="game.name"
                                         loading="lazy"
                                         class="h-full w-full object-contain p-0.5"
                                         @error="markCoverAsBroken(game.id)"
                                     />
-                                    <span v-else aria-hidden="true"><PlayingCardsFanIcon class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-violet-600 dark:text-violet-300" aria-hidden="true" /></span>
+                                    <span v-else aria-hidden="true"
+                                        ><PlayingCardsFanIcon
+                                            class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-violet-600 dark:text-violet-300"
+                                            aria-hidden="true"
+                                    /></span>
                                 </div>
 
                                 <div class="min-w-0">
@@ -2763,19 +2923,15 @@ const submit = () => {
                                     </p>
 
                                     <p
-                                        v-if="
-                                            selectedExpansionName(
-                                                game
-                                            )
-                                        "
+                                        v-if="selectedExpansionName(game)"
                                         class="truncate text-xs font-semibold text-[#5200FF] dark:text-violet-300"
                                     >
-                                        <BuildingComplexPlus class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-[#6D28D9] dark:text-[#CCFF00]" :stroke-width="2" aria-hidden="true" />
-                                        {{
-                                            selectedExpansionName(
-                                                game
-                                            )
-                                        }}
+                                        <BuildingComplexPlus
+                                            class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-[#6D28D9] dark:text-[#CCFF00]"
+                                            :stroke-width="2"
+                                            aria-hidden="true"
+                                        />
+                                        {{ selectedExpansionName(game) }}
                                     </p>
                                 </div>
                             </div>
@@ -2793,11 +2949,8 @@ const submit = () => {
                         "
                     >
                         <p class="font-semibold">
-                            <template
-                                v-if="canCreatePoll"
-                            >
-                                ✓ Todo preparado para crear
-                                la votación.
+                            <template v-if="canCreatePoll">
+                                ✓ Todo preparado para crear la votación.
                             </template>
 
                             <template v-else>
@@ -2826,40 +2979,50 @@ const submit = () => {
 
                 <!-- CREAR -->
 
-                <div v-if="form.hasErrors || saveConnectionError" ref="saveError" tabindex="-1">
+                <div
+                    v-if="form.hasErrors || saveConnectionError"
+                    ref="saveError"
+                    tabindex="-1"
+                >
                     <AlertError
-                        :title="saveConnectionError ? 'No se ha podido confirmar el guardado' : 'No se ha podido crear la votación'"
-                        :errors="[...Object.values(form.errors), ...(saveConnectionError ? [saveConnectionError] : [])]"
+                        :title="
+                            saveConnectionError
+                                ? 'No se ha podido confirmar el guardado'
+                                : 'No se ha podido crear la votación'
+                        "
+                        :errors="[
+                            ...Object.values(form.errors),
+                            ...(saveConnectionError
+                                ? [saveConnectionError]
+                                : []),
+                        ]"
                     />
                 </div>
 
                 <button
                     type="submit"
-                    :disabled="
-                        form.processing ||
-                        !canCreatePoll
-                    "
+                    :disabled="form.processing || !canCreatePoll"
                     class="premium-primary min-h-12 w-full rounded-2xl px-6 py-4 text-lg font-black disabled:cursor-not-allowed disabled:opacity-40"
                 >
                     {{
                         form.processing
                             ? 'Creando votación...'
                             : parentPoll
-                                ? 'Crear segundo juego'
-                                : form.create_second_game
-                                    ? 'Continuar al segundo juego'
-                                    : 'Crear votación'
+                              ? 'Crear segundo juego'
+                              : form.create_second_game
+                                ? 'Continuar al segundo juego'
+                                : 'Crear votación'
                     }}
                 </button>
 
-                <p
-                    class="text-center text-sm text-zinc-500 dark:text-zinc-400"
-                >
-                    {{ parentPoll
-                        ? 'La segunda votación se guardará como borrador, con un enlace de voto propio.'
-                        : form.create_second_game
-                            ? 'Se guardará el primer juego como borrador y podrás configurar el segundo.'
-                            : 'Se creará como borrador antes de compartirla con el grupo.' }}
+                <p class="text-center text-sm text-zinc-500 dark:text-zinc-400">
+                    {{
+                        parentPoll
+                            ? 'La segunda votación se guardará como borrador, con un enlace de voto propio.'
+                            : form.create_second_game
+                              ? 'Se guardará el primer juego como borrador y podrás configurar el segundo.'
+                              : 'Se creará como borrador antes de compartirla con el grupo.'
+                    }}
                 </p>
             </form>
 

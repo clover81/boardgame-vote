@@ -64,8 +64,12 @@ const { verify, isLoading, error, isSupported } = usePasskeyVerify({
                 <Separator class="w-full" />
             </div>
             <div class="relative flex justify-center text-xs uppercase">
-                <span class="bg-white px-2 text-muted-foreground dark:bg-[#1b1628]">
-                    {{ props.separator ?? 'O continuar con correo electrónico' }}
+                <span
+                    class="bg-white px-2 text-muted-foreground dark:bg-[#1b1628]"
+                >
+                    {{
+                        props.separator ?? 'O continuar con correo electrónico'
+                    }}
                 </span>
             </div>
         </div>
