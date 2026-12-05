@@ -49,6 +49,7 @@ test('la invitacion publica permite descargar el calendario sin cuenta', functio
         ->toContain('BEGIN:VEVENT')
         ->toContain('SUMMARY:Sábado de juegos')
         ->toContain('DTSTART:20261205T160000Z')
+        ->toContain('DTEND:20261205T213000Z')
         ->toContain('Segunda partida: 21:30 h')
         ->toContain('Cena: 20:30 h')
         ->toContain('END:VCALENDAR');
@@ -109,7 +110,8 @@ test('el horario de verano tambien se convierte correctamente a UTC', function (
     $response = $this->get($this->publicUrl)->assertOk();
 
     expect($response->getContent())
-        ->toContain('DTSTART:20270710T150000Z');
+        ->toContain('DTSTART:20270710T150000Z')
+        ->toContain('DTEND:20270710T203000Z');
 });
 
 test('sin hora de inicio se crea un evento de dia completo', function () {
@@ -172,7 +174,8 @@ test('el propietario puede descargar el calendario privado', function () {
     $this->actingAs($this->owner)
         ->get($this->privateUrl)
         ->assertOk()
-        ->assertDownload('clover-partida-'.$this->meetup->id.'.ics');
+        ->assertDownload('clover-partida-'.$this->meetup->id.'.ics')
+        ->assertSee('DTEND:20261205T213000Z', false);
 });
 
 test('otra cuenta no puede descargar un calendario privado', function () {
@@ -197,11 +200,14 @@ test('las actividades desactivadas no aparecen en el calendario', function () {
     $this->meetup->update([
         'has_second_game' => false,
         'has_dinner' => false,
+        'second_game_time' => '22:00',
+        'dinner_time' => '23:45',
     ]);
 
     $response = $this->get($this->publicUrl)->assertOk();
 
     expect($response->getContent())
+        ->toContain('DTEND:20261205T170000Z')
         ->not->toContain('Segunda partida:')
         ->not->toContain('Cena:');
 });

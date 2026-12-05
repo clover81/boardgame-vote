@@ -58,6 +58,9 @@ class MeetupCalendarController extends Controller
             $lines[] = 'DTSTART:'.$start
                 ->utc()
                 ->format('Ymd\THis\Z');
+            $lines[] = 'DTEND:'.MeetupCalendar::endsAt($meetup, $start)
+                ->utc()
+                ->format('Ymd\THis\Z');
         } else {
             // Si no conocemos la hora, crear un evento de día completo.
             $lines[] = 'DTSTART;VALUE=DATE:'

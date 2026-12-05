@@ -14,6 +14,22 @@ final class MeetupCalendar
             : null;
     }
 
+    public static function endsAt(Meetup $meetup, CarbonImmutable $start): CarbonImmutable
+    {
+        $otherTimes = array_filter([
+            $meetup->has_second_game ? $meetup->second_game_time : null,
+            $meetup->has_dinner ? $meetup->dinner_time : null,
+        ]);
+
+        $lastActivity = max([
+            $start,
+            ...array_map(fn (string $time) => self::at($meetup, $time), $otherTimes),
+        ]);
+
+        // Reservar una hora editable a partir del inicio de la última actividad.
+        return $lastActivity->addHour();
+    }
+
     public static function googleUrl(Meetup $meetup): string
     {
         $start = self::startsAt($meetup);
@@ -22,15 +38,7 @@ final class MeetupCalendar
         if ($start === null) {
             $dates = $meetup->starts_on->format('Ymd').'/'.$meetup->starts_on->copy()->addDay()->format('Ymd');
         } else {
-            $lastTime = max([
-                $meetup->first_game_time ?? $start->format('H:i'),
-                ...array_filter([
-                    $meetup->has_second_game ? $meetup->second_game_time : null,
-                    $meetup->has_dinner ? $meetup->dinner_time : null,
-                ]),
-            ]);
-            // Google pide una hora de fin. Dejar una hora editable tras la última actividad.
-            $end = self::at($meetup, $lastTime)->addHour();
+            $end = self::endsAt($meetup, $start);
             $dates = $start->utc()->format('Ymd\THis\Z').'/'.$end->utc()->format('Ymd\THis\Z');
             $timeZones = ['stz' => $meetup->timezone, 'etz' => $meetup->timezone];
         }
