@@ -75,14 +75,20 @@ const networkError = ref('');
 const refreshingProgress = ref(false);
 const savingProposals = ref(false);
 const progressMessage = ref('');
+const refreshSource = ref<'attendance' | 'suggestions'>('attendance');
 
-const refreshProgress = () => {
-    if (refreshingProgress.value || savingProposals.value) return;
+const refreshProgress = (source: 'attendance' | 'suggestions') => {
+    if (refreshingProgress.value || savingProposals.value || form.processing)
+        return;
+
     refreshingProgress.value = true;
+    refreshSource.value = source;
     progressMessage.value = '';
     router.reload({
         only: [
             'meetup',
+            'ownResponse',
+            'hasResponded',
             'attendanceProgress',
             'suggestionSlots',
             'calendarUrl',
@@ -93,6 +99,7 @@ const refreshProgress = () => {
         },
         onNetworkError: () => {
             progressMessage.value = 'No se ha podido actualizar la asistencia.';
+            return false;
         },
         onFinish: () => {
             refreshingProgress.value = false;
@@ -209,7 +216,7 @@ const ready = computed(
 );
 
 const submit = () => {
-    if (!ready.value || form.processing) return;
+    if (!ready.value || form.processing || refreshingProgress.value) return;
 
     networkError.value = '';
 
@@ -225,6 +232,13 @@ const submit = () => {
 };
 
 const startEditing = async () => {
+    form.defaults({
+        first_game: props.ownResponse.first_game,
+        second_game: props.ownResponse.second_game,
+        dinner: props.ownResponse.dinner,
+        comment: props.ownResponse.comment ?? '',
+    });
+    form.reset();
     editing.value = true;
     await nextTick();
     questionsHeading.value?.focus();
@@ -618,7 +632,7 @@ const copyPersonalLink = async () => {
 
                 <button
                     type="submit"
-                    :disabled="!ready || form.processing"
+                    :disabled="!ready || form.processing || refreshingProgress"
                     class="vote-premium-primary flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-[#5200FF] px-4 py-3 font-black text-white disabled:bg-zinc-300 disabled:text-zinc-700"
                 >
                     <CheckCircle2 class="size-5" aria-hidden="true" />
@@ -698,8 +712,12 @@ const copyPersonalLink = async () => {
                     <button
                         type="button"
                         class="min-h-11 rounded-lg px-2 text-sm font-bold text-[#5200FF] hover:underline disabled:opacity-60"
-                        :disabled="refreshingProgress || savingProposals"
-                        @click="refreshProgress"
+                        :disabled="
+                            refreshingProgress ||
+                            savingProposals ||
+                            form.processing
+                        "
+                        @click="refreshProgress('attendance')"
                     >
                         {{
                             refreshingProgress
@@ -759,7 +777,7 @@ const copyPersonalLink = async () => {
                     </div>
                 </div>
                 <p
-                    v-if="progressMessage"
+                    v-if="progressMessage && refreshSource === 'attendance'"
                     class="mt-2 text-xs text-zinc-600"
                     role="status"
                 >
@@ -779,8 +797,12 @@ const copyPersonalLink = async () => {
                     <button
                         type="button"
                         class="vote-premium-outline inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-violet-200 px-2.5 text-sm font-bold text-[#5200FF] disabled:opacity-60"
-                        :disabled="refreshingProgress || savingProposals"
-                        @click="refreshProgress"
+                        :disabled="
+                            refreshingProgress ||
+                            savingProposals ||
+                            form.processing
+                        "
+                        @click="refreshProgress('suggestions')"
                     >
                         <RefreshCw class="size-4 shrink-0" aria-hidden="true" />
                         {{
@@ -790,8 +812,11 @@ const copyPersonalLink = async () => {
                         }}
                     </button>
                     <p
-                        v-if="progressMessage"
+                        v-if="
+                            progressMessage && refreshSource === 'suggestions'
+                        "
                         class="basis-full text-xs text-zinc-600"
+                        role="status"
                     >
                         {{ progressMessage }}
                     </p>
