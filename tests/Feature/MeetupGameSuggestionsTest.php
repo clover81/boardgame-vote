@@ -157,6 +157,46 @@ test('las propuestas se guardan por turno y aparecen con su autor al preparar la
         ]));
 });
 
+test('un borrador admite propuestas de otras colecciones públicas del mismo turno', function () {
+    ($this->confirmAna)();
+    $this->post(($this->suggestUrl)(1), ['game_ids' => [$this->game->id]])->assertSessionHasNoErrors();
+    $this->post(($this->suggestUrl)(2), ['game_ids' => [$this->otherGame->id]])->assertSessionHasNoErrors();
+
+    $public = $this->game->collections()->sole();
+    $private = $this->privateGame->collections()->sole();
+    $poll = $this->meetup->polls()->create([
+        'created_by' => $this->owner->id, 'name' => 'Primer turno', 'token' => 'PROPOSALDRAFT',
+        'status' => 'draft', 'meetup_slot' => 1,
+    ]);
+    $poll->gameCollections()->attach($private->id);
+    $this->actingAs($this->owner);
+
+    $url = route('polls.show', ['poll' => $poll, 'from' => 'meetup', 'propuestas' => '1']);
+    $this->get($url)->assertInertia(fn (Assert $page) => $page
+        ->where('availableGames.0.id', $this->game->id)
+        ->where('availableGames.0.in_poll_collections', false)
+        ->where('availableGames.1.id', $this->privateGame->id)
+        ->where('availableGames.1.in_poll_collections', true)
+        ->has('availableGames', 2));
+
+    $add = route('polls.candidates.store', $poll);
+    $this->post($add, ['game_id' => $this->otherGame->id])->assertSessionHasErrors('game_id');
+
+    $poll->update(['status' => 'open']);
+    $this->post($add, ['game_id' => $this->game->id])->assertSessionHasErrors('game_id');
+    $poll->update(['status' => 'draft']);
+
+    $public->forceFill(['is_public' => false])->save();
+    $this->post($add, ['game_id' => $this->game->id])->assertSessionHasErrors('game_id');
+    expect($poll->gameCollections()->get()->modelKeys())->toBe([$private->id]);
+    expect($poll->candidates()->count())->toBe(0);
+
+    $public->forceFill(['is_public' => true])->save();
+    $this->post($add, ['game_id' => $this->game->id])->assertSessionHasNoErrors();
+    expect($poll->gameCollections()->get()->modelKeys())->toEqualCanonicalizing([$private->id, $public->id]);
+    expect($poll->candidates()->pluck('game_id')->all())->toBe([$this->game->id]);
+});
+
 test('el organizador actualiza las propuestas por turno y ve cada juego una vez con sus autores', function () {
     ($this->confirmAna)();
     $this->post(($this->suggestUrl)(1), ['game_ids' => [$this->game->id, $this->otherGame->id]])

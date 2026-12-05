@@ -102,6 +102,7 @@ interface AvailableGame {
     id: number;
     name: string;
     image_url: string | null;
+    in_poll_collections: boolean;
 }
 
 interface Result {
@@ -2277,6 +2278,13 @@ const modeLabel = (mode: string): string => {
                                             ', ',
                                         )
                                     }}
+                                </p>
+                                <p
+                                    v-if="!game.in_poll_collections"
+                                    class="mt-1 text-xs text-zinc-600 dark:text-zinc-400"
+                                >
+                                    Al añadirlo se incluirá también su
+                                    colección.
                                 </p>
                             </div>
                             <button

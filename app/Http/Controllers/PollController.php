@@ -1300,6 +1300,8 @@ class PollController extends Controller
             && $poll->tie_break_for_poll_id === null
             && ! $poll->votes()->exists();
         $meetup = $canAddCandidates && $poll->meetup_slot !== null ? $poll->meetup : null;
+        $gameSuggestions = $meetup !== null && $meetup->created_by === (int) $poll->created_by
+            ? MeetupGameSuggestions::forOrganizer($meetup, $poll->meetup_slot) : [];
 
         $participantCount = $poll->participants->count();
         $openingCapacity = $poll->status === 'draft' && $participantCount >= 2
@@ -1315,17 +1317,24 @@ class PollController extends Controller
                 ->where('created_by', request()->user()->id)
                 ->pluck('id');
 
+            $inPollCollections = fn ($query) => $query
+                ->where('game_collections.created_by', request()->user()->id)
+                ->whereIn('game_collections.id', $collectionIds);
+            $proposedGameIds = $poll->status === 'draft' ? array_keys($gameSuggestions) : [];
+
             $availableGames = Game::query()
+                ->select(['id', 'name', 'image_url', 'min_players', 'max_players'])
+                ->withExists(['collections as in_poll_collections' => $inPollCollections])
                 ->where('is_active', true)
                 ->when($participantCount >= 2, fn ($query) => $query
                     ->where('min_players', '<=', $participantCount)
                     ->where('max_players', '>=', $participantCount))
                 ->whereNotIn('id', $candidateGameIds)
-                ->whereHas('collections', fn ($query) => $query
-                    ->where('game_collections.created_by', request()->user()->id)
-                    ->whereIn('game_collections.id', $collectionIds))
+                ->where(fn ($query) => $query
+                    ->whereHas('collections', $inPollCollections)
+                    ->orWhereIntegerInRaw('games.id', $proposedGameIds))
                 ->orderBy('name')
-                ->get(['id', 'name', 'image_url', 'min_players', 'max_players']);
+                ->get();
         }
 
         return Inertia::render(
@@ -1375,8 +1384,7 @@ class PollController extends Controller
                         : null,
 
                     'meetup_id' => $poll->meetup_id,
-                    'game_suggestions' => $meetup !== null && $meetup->created_by === (int) $poll->created_by
-                        ? MeetupGameSuggestions::forOrganizer($meetup, $poll->meetup_slot) : [],
+                    'game_suggestions' => $gameSuggestions,
                     'prepare_second_meetup_game_url' => $this->prepareSecondMeetupGameUrl($poll, $meetupPosition, $linkedPoll),
                     'meetup_attendance' => $meetupAttendance,
                     'addable_meetup_guests' => $addableGuests,
@@ -1849,6 +1857,26 @@ class PollController extends Controller
                     ->whereIn('game_collections.id', $ownedCollectionIds))
                 ->first();
 
+            $collectionToAttach = null;
+            if ($game === null && $current->status === 'draft' && $current->meetup_slot !== null) {
+                $meetup = $current->meetup;
+                $gameId = (int) $validated['game_id'];
+
+                if ($meetup?->created_by === $userId
+                    && isset(MeetupGameSuggestions::forOrganizer($meetup, $current->meetup_slot)[$gameId])) {
+                    $game = MeetupGameSuggestions::games($meetup)->find($gameId);
+                    $collectionToAttach = $game?->collections()
+                        ->where('game_collections.created_by', $userId)
+                        ->where('game_collections.is_public', true)
+                        ->orderBy('game_collections.id')
+                        ->value('game_collections.id');
+
+                    if ($collectionToAttach === null) {
+                        $game = null;
+                    }
+                }
+            }
+
             if (! $game) {
                 return back()->withErrors([
                     'game_id' => 'El juego no pertenece a las colecciones de esta votación.',
@@ -1875,6 +1903,10 @@ class PollController extends Controller
                 return back()->withErrors([
                     'game_id' => 'Este juego ya está incluido en la votación.',
                 ]);
+            }
+
+            if ($collectionToAttach !== null) {
+                $current->gameCollections()->syncWithoutDetaching([$collectionToAttach]);
             }
 
             $current->candidates()->create(['game_id' => $game->id]);
