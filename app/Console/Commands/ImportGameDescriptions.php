@@ -18,7 +18,13 @@ class ImportGameDescriptions extends Command
 
     public function handle(): int
     {
-        $path = (string) $this->argument('file');
+        $path = $this->argument('file');
+        if (! is_string($path) || $path === '') {
+            $this->error('Indica la ruta al archivo JSON de descripciones.');
+
+            return self::FAILURE;
+        }
+
         if (!str_starts_with($path, '/')) {
             $path = base_path($path);
         }
@@ -29,8 +35,13 @@ class ImportGameDescriptions extends Command
         }
 
         try {
+            $contents = file_get_contents($path);
+            if ($contents === false) {
+                throw new RuntimeException("No se puede leer el archivo: {$path}");
+            }
+
             $items = json_decode(
-                file_get_contents($path),
+                $contents,
                 true,
                 512,
                 JSON_THROW_ON_ERROR

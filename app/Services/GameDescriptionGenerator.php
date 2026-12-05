@@ -8,6 +8,7 @@ use RuntimeException;
 
 class GameDescriptionGenerator
 {
+    /** @return array{short_description: string, full_description: string} */
     public function generate(
         string $name,
         string $bggDescription
@@ -131,8 +132,8 @@ TEXT;
             $tipo = $response->json('error.type')
                 ?? 'no_disponible';
 
-            $espera = $response->header('Retry-After')
-                ?? 'no_indicada';
+            $retryAfter = $response->header('Retry-After');
+            $espera = $retryAfter === '' ? 'no_indicada' : $retryAfter;
 
             throw new RuntimeException(
                 "OpenAI HTTP {$response->status()}" .
@@ -158,15 +159,19 @@ TEXT;
 
         // La respuesta puede incluir elementos de razonamiento
         // antes del mensaje de texto.
-        $content = collect($payload['output'] ?? [])
-            ->flatMap(fn ($item) =>
-                ($item['type'] ?? null) === 'message'
-                    ? ($item['content'] ?? [])
-                    : []
-            )
-            ->first(fn ($item) =>
-                ($item['type'] ?? null) === 'output_text'
-            );
+        $content = null;
+        foreach (($payload['output'] ?? []) as $message) {
+            if (($message['type'] ?? null) !== 'message') {
+                continue;
+            }
+
+            foreach (($message['content'] ?? []) as $item) {
+                if (($item['type'] ?? null) === 'output_text') {
+                    $content = $item;
+                    break 2;
+                }
+            }
+        }
 
         if (!is_string($content['text'] ?? null)) {
             throw new RuntimeException(

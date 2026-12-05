@@ -18,17 +18,17 @@ class BggRetryCooldown
     {
         $until = (int) Cache::get($this->key($collection), 0);
 
-        return $until > now()->timestamp ? $until : null;
+        return $until > now()->getTimestamp() ? $until : null;
     }
 
     public function secondsRemaining(GameCollection $collection): int
     {
-        return max(0, ($this->retryUntil($collection) ?? 0) - now()->timestamp);
+        return max(0, ($this->retryUntil($collection) ?? 0) - now()->getTimestamp());
     }
 
     public function register(GameCollection $collection): int
     {
-        $until = now()->timestamp + self::SECONDS;
+        $until = now()->getTimestamp() + self::SECONDS;
 
         Cache::put($this->key($collection), $until, self::SECONDS);
 

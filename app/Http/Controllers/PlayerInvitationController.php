@@ -19,6 +19,7 @@ use Inertia\Response;
 
 class PlayerInvitationController extends Controller
 {
+    /** @return array{Player, \stdClass} */
     private function invitation(
         string $token,
         bool $lock = false
@@ -34,7 +35,7 @@ class PlayerInvitationController extends Controller
             ->where('token_hash', $hash)
             ->first();
 
-        abort_unless($initial, 404);
+        abort_unless($initial !== null, 404);
 
         $playerQuery = Player::query()
             ->whereKey($initial->player_id);
@@ -55,7 +56,7 @@ class PlayerInvitationController extends Controller
 
         $invitation = $query->first();
 
-        abort_unless($invitation, 404);
+        abort_unless($invitation !== null, 404);
 
         abort_if(
             $invitation->consumed_at !== null

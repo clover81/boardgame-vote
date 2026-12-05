@@ -6,6 +6,7 @@ use App\Jobs\GenerateGameDescription;
 use App\Models\Game;
 use Illuminate\Console\Command;
 use Illuminate\Support\Str;
+use JsonException;
 
 class QueueGameDescriptions extends Command
 {
@@ -31,20 +32,44 @@ class QueueGameDescriptions extends Command
             return self::FAILURE;
         }
 
-        $items = json_decode(
-            file_get_contents($path),
-            true,
-            512,
-            JSON_THROW_ON_ERROR
-        );
+        $contents = file_get_contents($path);
+        if ($contents === false) {
+            $this->error('No se puede leer el JSON de BGG.');
+
+            return self::FAILURE;
+        }
+
+        try {
+            $items = json_decode($contents, true, 512, JSON_THROW_ON_ERROR);
+        } catch (JsonException $exception) {
+            $this->error('El JSON de BGG no es válido: '.$exception->getMessage());
+
+            return self::FAILURE;
+        }
+
+        if (! is_array($items)) {
+            $this->error('El JSON de BGG debe contener juegos.');
+
+            return self::FAILURE;
+        }
 
         $pending = [];
 
         foreach ($items as $item) {
+            $id = filter_var($item['id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+            $bggId = filter_var($item['bgg_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+            if ($id === false || $bggId === false
+                || ! is_string($item['name'] ?? null)
+                || ! is_string($item['description_bgg'] ?? null)) {
+                $this->error('El JSON de BGG contiene un juego con datos inválidos.');
+
+                return self::FAILURE;
+            }
+
             $game = Game::query()
                 ->where('is_active', true)
                 ->whereHas('collections')
-                ->find($item['id']);
+                ->find($id);
 
             if (!$game) {
                 continue;
@@ -52,11 +77,11 @@ class QueueGameDescriptions extends Command
 
             // Proteger juegos modificados o ya procesados.
             if (
-                (int) $game->bgg_id !== (int) $item['bgg_id']
+                (int) $game->bgg_id !== $bggId
                 || $game->name !== $item['name']
                 || $game->description_source !== 'bgg'
                 || $game->full_description !== null
-                || $game->short_description !== $item['short_description_current']
+                || $game->short_description !== ($item['short_description_current'] ?? null)
                 || $game->short_description !== Str::limit($item['description_bgg'], 240)
                 || trim($item['description_bgg']) === ''
             ) {

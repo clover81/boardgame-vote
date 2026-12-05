@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Player;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -21,7 +22,8 @@ class PlayerAccountLinkService
             ->firstOrFail();
     }
 
-    private function linkedAccounts(Player $player)
+    /** @return Builder<User> */
+    private function linkedAccounts(Player $player): Builder
     {
         return User::query()
             ->where('profile_player_id', $player->id);
@@ -91,7 +93,7 @@ class PlayerAccountLinkService
             ->where('token_hash', $hash)
             ->first();
 
-        abort_unless($initial, 404);
+        abort_unless($initial !== null, 404);
 
         return DB::transaction(function () use (
             $account,
@@ -110,7 +112,7 @@ class PlayerAccountLinkService
                 ->lockForUpdate()
                 ->first();
 
-            abort_unless($invitation, 404);
+            abort_unless($invitation !== null, 404);
 
             abort_if(
                 $invitation->consumed_at !== null

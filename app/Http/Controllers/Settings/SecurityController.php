@@ -31,8 +31,8 @@ class SecurityController extends Controller
                         'id' => $passkey->id,
                         'name' => $passkey->name,
                         'authenticator' => $passkey->authenticator,
-                        'created_at_diff' => $passkey->created_at->locale('es')->diffForHumans(),
-                        'last_used_at_diff' => $passkey->last_used_at?->locale('es')->diffForHumans(),
+                        'created_at_diff' => $passkey->created_at->settings(['locale' => 'es'])->diffForHumans(),
+                        'last_used_at_diff' => $passkey->last_used_at?->settings(['locale' => 'es'])->diffForHumans(),
                     ])
                     ->values()
                     ->all()

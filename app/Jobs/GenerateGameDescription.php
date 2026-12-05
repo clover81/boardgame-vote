@@ -36,6 +36,7 @@ class GenerateGameDescription implements ShouldQueue, ShouldBeUnique
         return "game-description:{$this->gameId}";
     }
 
+    /** @return list<RateLimited|ThrottlesExceptions> */
     public function middleware(): array
     {
         // Descartar trabajos innecesarios antes del limitador.

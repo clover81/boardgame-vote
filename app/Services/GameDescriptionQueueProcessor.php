@@ -36,7 +36,7 @@ class GameDescriptionQueueProcessor
 
     private function hasAvailableJobs(): bool
     {
-        $now = now()->timestamp;
+        $now = now()->getTimestamp();
         $retryAfter = (int) config(
             'queue.connections.database.retry_after',
             1900

@@ -35,7 +35,7 @@ class RecoverGameDescriptions extends Command
             'options' => ['min_range' => 0],
         ]);
 
-        if ($owner === false || $owner === null ||
+        if ($owner === false ||
             $limit === false || $afterId === false) {
             $this->error('Indica --owner, --limit entre 1 y 5 y --after-id válido.');
             return self::FAILURE;
