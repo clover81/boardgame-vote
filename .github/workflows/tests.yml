@@ -45,11 +45,8 @@ jobs:
           BGG_API_TOKEN: ci-test-token
         run: php artisan test
 
-      # Deuda técnica existente: se comprueba sin bloquear
-      # las pruebas funcionales hasta corregirla.
-      - name: Frontend quality (legacy)
+      - name: Frontend quality
         id: frontend-quality
-        continue-on-error: true
         run: npm run check
 
       - name: PHP formatting
