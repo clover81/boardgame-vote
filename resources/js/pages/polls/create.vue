@@ -137,20 +137,39 @@ const initialCandidate = computed(() =>
     props.games.find((game) => game.id === props.initialCandidateId),
 );
 
+const gameSuggestions = computed(
+    () => props.meetupSource?.game_suggestions ?? {},
+);
+const reviewingSuggestions = computed(
+    () =>
+        Object.keys(gameSuggestions.value).length > 0 &&
+        new URLSearchParams(page.url.split('?')[1]?.split('#')[0]).get(
+            'propuestas',
+        ) === '1',
+);
+const suggestedOnly = ref(reviewingSuggestions.value);
+
 const defaultCollectionIds = computed(() => {
-    if (props.parentPoll) {
-        return props.parentPoll.collection_ids.filter((id) =>
-            props.collections.some((collection) => collection.id === id),
-        );
+    const ids = props.parentPoll
+        ? props.parentPoll.collection_ids.filter((id) =>
+              props.collections.some((collection) => collection.id === id),
+          )
+        : props.collections
+              .filter((collection) => collection.is_default)
+              .map((collection) => collection.id);
+
+    const gamesToInclude = reviewingSuggestions.value
+        ? props.games.filter((game) => gameSuggestions.value[game.id]?.length)
+        : [];
+    if (!props.parentPoll && initialCandidate.value) {
+        gamesToInclude.unshift(initialCandidate.value);
     }
 
-    const ids = props.collections
-        .filter((collection) => collection.is_default)
-        .map((collection) => collection.id);
-    const candidate = initialCandidate.value;
-    if (candidate && !candidate.collection_ids.some((id) => ids.includes(id))) {
+    for (const game of gamesToInclude) {
+        if (game.collection_ids.some((id) => ids.includes(id))) continue;
+
         const collection = props.collections.find((item) =>
-            candidate.collection_ids.includes(item.id),
+            game.collection_ids.includes(item.id),
         );
         if (collection) ids.push(collection.id);
     }
@@ -229,6 +248,7 @@ watch(
         form.ranking_slots = null;
         form.submission_key = props.submissionKey;
 
+        suggestedOnly.value = reviewingSuggestions.value;
         form.collection_ids = [...defaultCollectionIds.value];
         form.player_ids = [...defaultPlayerIds.value];
         form.candidate_ids = [...defaultCandidateIds.value];
@@ -750,16 +770,6 @@ const sortedOtherGames = computed(() => sortGames(otherGames.value));
 const gameSearch = ref('');
 
 const searchTerms = computed(() => gameSearchTerms(gameSearch.value));
-const gameSuggestions = computed(
-    () => props.meetupSource?.game_suggestions ?? {},
-);
-const suggestedOnly = ref(
-    Object.keys(gameSuggestions.value).length > 0 &&
-        new URLSearchParams(page.url.split('?')[1]?.split('#')[0]).get(
-            'propuestas',
-        ) === '1',
-);
-
 /*
 |--------------------------------------------------------------------------
 | Filtros de dificultad y duración
