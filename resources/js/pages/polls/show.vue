@@ -717,25 +717,55 @@ const matchingCandidateGames = computed(() => {
 
     const terms = normalizedCandidateQuery.value.split(/\s+/);
 
-    return props.availableGames
-        .filter((game) => {
-            if (
-                suggestedCandidatesOnly.value &&
-                !props.poll.game_suggestions[game.id]?.length
-            )
-                return false;
-            if (
-                candidateSearchContext.value === 'expanded' &&
-                (game.min_players > props.poll.participants_count ||
-                    game.max_players < expandedGroupSize.value)
-            )
-                return false;
+    return props.availableGames.filter((game) => {
+        if (
+            suggestedCandidatesOnly.value &&
+            !props.poll.game_suggestions[game.id]?.length
+        )
+            return false;
+        if (
+            candidateSearchContext.value === 'expanded' &&
+            (game.min_players > props.poll.participants_count ||
+                game.max_players < expandedGroupSize.value)
+        )
+            return false;
 
-            const name = normalizeCandidateSearch(game.name);
-            return terms.every((term) => name.includes(term));
-        })
-        .slice(0, 12);
+        const name = normalizeCandidateSearch(game.name);
+        return terms.every((term) => name.includes(term));
+    });
 });
+const candidatePageSize = 12;
+const candidateLimit = ref(candidatePageSize);
+const candidateResults = ref<HTMLElement | null>(null);
+const visibleCandidateGames = computed(() =>
+    matchingCandidateGames.value.slice(0, candidateLimit.value),
+);
+const remainingCandidates = computed(
+    () =>
+        matchingCandidateGames.value.length -
+        visibleCandidateGames.value.length,
+);
+
+watch(
+    [normalizedCandidateQuery, suggestedCandidatesOnly, candidateSearchContext],
+    () => {
+        candidateLimit.value = candidatePageSize;
+    },
+);
+
+const showMoreCandidates = async () => {
+    const nextGame = matchingCandidateGames.value[candidateLimit.value];
+    if (!nextGame) return;
+
+    candidateLimit.value += candidatePageSize;
+    await nextTick();
+    candidateResults.value
+        ?.querySelector<HTMLButtonElement>(
+            `[data-candidate-id="${nextGame.id}"]`,
+        )
+        ?.focus();
+};
+
 const candidateError = computed(() => {
     const errors = page.props.errors as Record<string, string>;
     return errors.game_id ?? null;
@@ -2262,6 +2292,7 @@ const modeLabel = (mode: string): string => {
                         Solo juegos sugeridos
                     </label>
                     <div
+                        ref="candidateResults"
                         class="mt-3 max-h-56 space-y-2 overflow-y-auto sm:max-h-80"
                     >
                         <p
@@ -2271,7 +2302,7 @@ const modeLabel = (mode: string): string => {
                             Escribe al menos 2 letras para buscar un juego.
                         </p>
                         <div
-                            v-for="game in matchingCandidateGames"
+                            v-for="game in visibleCandidateGames"
                             :key="game.id"
                             class="flex items-center justify-between gap-3 rounded-xl bg-white p-2 dark:bg-zinc-900"
                         >
@@ -2308,6 +2339,7 @@ const modeLabel = (mode: string): string => {
                                 "
                                 class="shrink-0 rounded-lg bg-[#5200FF] px-3 py-2 text-xs font-bold text-white disabled:opacity-50"
                                 :aria-label="`Añadir ${game.name}`"
+                                :data-candidate-id="game.id"
                                 @click="addCandidate(game.id)"
                             >
                                 {{
@@ -2348,6 +2380,17 @@ const modeLabel = (mode: string): string => {
                             >
                         </p>
                     </div>
+                    <button
+                        v-if="remainingCandidates > 0"
+                        type="button"
+                        :disabled="
+                            refreshingVotes || addingCandidateId !== null
+                        "
+                        class="premium-outline mt-3 min-h-11 rounded-xl px-3 text-sm font-bold disabled:opacity-50"
+                        @click="showMoreCandidates"
+                    >
+                        Mostrar más juegos ({{ remainingCandidates }})
+                    </button>
                     <p class="mt-3 text-xs text-zinc-600 dark:text-zinc-400">
                         ¿Todavía no tienes el juego en tu colección?
                         <a
