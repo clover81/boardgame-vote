@@ -98,6 +98,15 @@ const markCoverAsBroken = (game: Game) => {
 
 // En el buscador esperamos un momento para evitar una petición por tecla.
 let searchTimer: ReturnType<typeof setTimeout> | null = null;
+let filterRevision = 0;
+let cancelFilterRequest: (() => void) | null = null;
+const filterStatus = ref<'idle' | 'pending' | 'failed'>('idle');
+
+const cancelFilterVisit = () => {
+    filterRevision += 1;
+    cancelFilterRequest?.();
+    cancelFilterRequest = null;
+};
 
 const cancelSearchTimer = () => {
     if (searchTimer !== null) {
@@ -106,7 +115,10 @@ const cancelSearchTimer = () => {
     }
 };
 
-onBeforeUnmount(cancelSearchTimer);
+onBeforeUnmount(() => {
+    cancelSearchTimer();
+    cancelFilterVisit();
+});
 
 const filterQuery = computed(() => ({
     collection_id: selectedCollectionId.value ?? undefined,
@@ -149,10 +161,28 @@ const gamesPositionContext = computed(() =>
 
 const applyFilters = () => {
     cancelSearchTimer();
+    cancelFilterVisit();
+    const revision = filterRevision;
+    filterStatus.value = 'pending';
+
     router.get('/games', filterQuery.value, {
         preserveScroll: true,
         preserveState: true,
         replace: true,
+        onCancelToken: (token) => {
+            cancelFilterRequest = () => token.cancel();
+        },
+        onNetworkError: () => {
+            if (revision === filterRevision) filterStatus.value = 'failed';
+
+            return false;
+        },
+        onFinish: () => {
+            if (revision !== filterRevision) return;
+
+            cancelFilterRequest = null;
+            if (filterStatus.value === 'pending') filterStatus.value = 'idle';
+        },
     });
 };
 
@@ -166,6 +196,8 @@ const scheduleSearch = () => {
         return;
     }
 
+    cancelFilterVisit();
+    filterStatus.value = 'pending';
     searchTimer = setTimeout(applyFilters, 220);
 };
 
@@ -639,10 +671,14 @@ const formatDate = (date: string | null): string => {
                     v-if="showMobileFilters"
                     type="button"
                     class="premium-primary mt-3 flex min-h-11 w-full items-center justify-center rounded-xl px-4 py-2.5 text-sm font-bold @min-[40rem]/games:hidden"
+                    :disabled="filterStatus !== 'idle' && !games.length"
                     @click="revealGames"
                 >
-                    Ver {{ games.length }}
-                    {{ games.length === 1 ? 'juego' : 'juegos' }}
+                    <template v-if="filterStatus === 'idle'">
+                        Ver {{ games.length }}
+                        {{ games.length === 1 ? 'juego' : 'juegos' }}
+                    </template>
+                    <template v-else>Ver juegos</template>
                     <span aria-hidden="true">↓</span>
                 </button>
 
@@ -657,12 +693,39 @@ const formatDate = (date: string | null): string => {
                             aria-live="polite"
                             aria-atomic="true"
                         >
-                            Mostrando
-                            <strong class="text-zinc-900 dark:text-zinc-100">{{
-                                games.length
-                            }}</strong>
-                            {{ games.length === 1 ? 'juego' : 'juegos' }}
+                            <template v-if="filterStatus === 'pending'">
+                                Actualizando juegos…
+                            </template>
+                            <template v-else-if="filterStatus === 'idle'">
+                                Mostrando
+                                <strong
+                                    class="text-zinc-900 dark:text-zinc-100"
+                                    >{{ games.length }}</strong
+                                >
+                                {{ games.length === 1 ? 'juego' : 'juegos' }}
+                            </template>
                         </p>
+                        <div
+                            v-if="filterStatus === 'failed'"
+                            class="flex flex-wrap items-center gap-x-3 gap-y-1"
+                        >
+                            <p
+                                role="alert"
+                                class="text-sm text-red-700 dark:text-red-300"
+                            >
+                                No se han podido actualizar los juegos.
+                                <template v-if="games.length">
+                                    Sigues viendo los resultados anteriores.
+                                </template>
+                            </p>
+                            <button
+                                type="button"
+                                class="premium-outline min-h-11 rounded-xl px-3 text-sm font-bold"
+                                @click="applyFilters"
+                            >
+                                Reintentar
+                            </button>
+                        </div>
                         <div class="flex min-w-0 items-center gap-2">
                             <label
                                 for="game-sort"
@@ -990,7 +1053,7 @@ const formatDate = (date: string | null): string => {
             <!-- ================================================== -->
 
             <div
-                v-else-if="hasActiveFilters"
+                v-else-if="filterStatus === 'idle' && hasActiveFilters"
                 id="games-results"
                 tabindex="-1"
                 class="scroll-mt-4 rounded-2xl border border-dashed border-zinc-300 p-10 text-center dark:border-zinc-700"
@@ -1029,7 +1092,7 @@ const formatDate = (date: string | null): string => {
             <!-- ================================================== -->
 
             <div
-                v-else
+                v-else-if="filterStatus === 'idle'"
                 id="games-results"
                 tabindex="-1"
                 class="scroll-mt-4 rounded-2xl border border-dashed border-zinc-300 p-10 text-center text-zinc-500 dark:border-zinc-700 dark:text-zinc-400"
