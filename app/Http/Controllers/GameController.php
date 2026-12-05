@@ -14,6 +14,7 @@ use App\Support\PollReturn;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -480,7 +481,7 @@ class GameController extends Controller
             ],
         ]);
 
-        $requestedCollectionIds = collect($validated['collection_ids'] ?? [])
+        $requestedCollectionIds = collect((array) ($validated['collection_ids'] ?? []))
             ->map(fn ($id) => (int) $id)
             ->unique()
             ->values();
@@ -721,6 +722,7 @@ class GameController extends Controller
                     'light' => $query->where('complexity', '<=', 2),
                     'medium' => $query->where('complexity', '>', 2)->where('complexity', '<=', 3),
                     'heavy' => $query->where('complexity', '>', 3),
+                    '' => null,
                 };
             })
             ->when($gameMode !== '', function ($query) use ($gameMode) {
@@ -756,7 +758,7 @@ class GameController extends Controller
                 ];
                 $terms = preg_split('/\s+/u', strtr($search, $replacements), -1, PREG_SPLIT_NO_EMPTY);
 
-                if ($terms === []) {
+                if ($terms === false || $terms === []) {
                     return;
                 }
 
@@ -766,13 +768,14 @@ class GameController extends Controller
                     $bindings[] = $replacement;
                 }
 
-                $normalizedColumn = fn (string $column): string =>
+                $normalizedColumn = fn (bool $useDescription) =>
                     str_repeat('REPLACE(', count($replacements) + 2)
-                    . $column . str_repeat(', ?, ?)', count($replacements))
+                    . ($useDescription ? 'games.short_description' : 'games.name')
+                    . str_repeat(', ?, ?)', count($replacements))
                     . ", '  ', ' '), '  ', ' ')";
 
-                $name = $normalizedColumn('games.name');
-                $description = $normalizedColumn('games.short_description');
+                $name = $normalizedColumn(false);
+                $description = $normalizedColumn(true);
 
                 // Priorizar los títulos que comienzan por la búsqueda.
                 $prefix = implode(' ', $terms) . '%';
@@ -848,8 +851,8 @@ class GameController extends Controller
                         'name' => $collection->name,
                     ])
                     ->values(),
-                'total_plays' => $game->total_plays,
-                'last_played_at' => $game->last_played_at?->format('Y-m-d'),
+                'total_plays' => (int) $game->getAttribute('total_plays'),
+                'last_played_at' => $game->getAttribute('last_played_at')?->format('Y-m-d'),
             ])
             ->values();
 
@@ -1152,7 +1155,7 @@ class GameController extends Controller
 
         $userId = (int) $request->user()->id;
 
-        $requestedCollectionIds = collect($validated['collection_ids'] ?? [])
+        $requestedCollectionIds = collect((array) ($validated['collection_ids'] ?? []))
             ->map(fn ($id) => (int) $id)
             ->unique()
             ->values();
@@ -1319,7 +1322,7 @@ class GameController extends Controller
                 ]);
             }
 
-            $selectedBggExpansions = collect($validated['bgg_expansion_ids'])
+            $selectedBggExpansions = collect((array) $validated['bgg_expansion_ids'])
                 ->map(fn ($id) => $availableBggExpansions->get((int) $id))
                 ->filter()
                 ->values();
@@ -1546,6 +1549,7 @@ class GameController extends Controller
             : null;
     }
 
+    /** @return array<string, string> */
     private function gameListReturnFilters(Request $request): array
     {
         $filters = [];
@@ -1562,9 +1566,10 @@ class GameController extends Controller
         return $filters;
     }
 
-    private function attachGameToCollections(Game $game, $collectionIds): void
+    /** @param Collection<int, int> $collectionIds */
+    private function attachGameToCollections(Game $game, Collection $collectionIds): void
     {
-        $rows = collect($collectionIds)
+        $rows = $collectionIds
             ->map(fn ($collectionId) => [
                 'game_id' => $game->id,
                 'game_collection_id' => (int) $collectionId,

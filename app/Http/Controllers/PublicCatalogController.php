@@ -104,7 +104,7 @@ class PublicCatalogController extends Controller
 
         // Mostrar expansiones de colecciones publicas del propietario.
         // Mantener tambien las expansiones informativas sin coleccion.
-        $publicCollectionIds = $game->collections->pluck('id')->all();
+        $publicCollectionIds = array_map('intval', array_values($game->collections->modelKeys()));
 
         $game->load([
             'expansions' => fn ($query) => $query->forCatalog($publicCollectionIds),

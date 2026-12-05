@@ -61,7 +61,7 @@ class FriendCollectionController extends Controller
             // Valor local para mantener independientes los filtros del catálogo.
             'catalogToken' => 'friends-'.$collection->id,
             'catalogBasePath' => route('friends.collections.index', $collection, false),
-            'catalogOwnerName' => $collection->creator?->name ?? 'otro usuario',
+            'catalogOwnerName' => $collection->creator->name ?? 'otro usuario',
             'collections' => [[
                 'id' => $collection->id,
                 'name' => $collection->name,

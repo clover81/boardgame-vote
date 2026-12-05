@@ -58,7 +58,7 @@ class DashboardController extends Controller
             ->get()
             ->map(fn (Play $play) => [
                 'id' => $play->id,
-                'played_at' => $play->played_at?->format('Y-m-d'),
+                'played_at' => $play->played_at->format('Y-m-d'),
                 'game' => [
                     'id' => $play->game->id,
                     'name' => $play->game->name,

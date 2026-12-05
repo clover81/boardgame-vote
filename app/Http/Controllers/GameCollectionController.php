@@ -93,7 +93,7 @@ class GameCollectionController extends Controller
             ->map(fn ($collection) => [
                 'id' => $collection->id,
                 'name' => $collection->name,
-                'owner_name' => $collection->creator?->name ?? 'Usuario',
+                'owner_name' => $collection->creator->name ?? 'Usuario',
                 'games_count' => (int) $collection->games_count,
             ])
             ->values();
