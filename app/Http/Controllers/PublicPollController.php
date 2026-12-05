@@ -9,6 +9,7 @@ use App\Support\PollDecision;
 use App\Notifications\PollVoteReceived;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -289,7 +290,7 @@ class PublicPollController extends Controller
                                             }
 
                                             $playCount = (int) ($playerCounts
-                                                ?->get($participant->player_id)?->play_count ?? 0);
+                                                ?->get($participant->player_id)->play_count ?? 0);
 
                                             return [
                                                 'participant_id' =>
@@ -421,7 +422,7 @@ class PublicPollController extends Controller
                                         */
 
                                     'history' => [
-                                        'total_plays' => (int) ($gameHistory?->total_plays ?? 0),
+                                        'total_plays' => (int) ($gameHistory->total_plays ?? 0),
 
                                         'last_played_at' => $gameHistory?->played_at?->format('Y-m-d'),
 
@@ -452,6 +453,18 @@ class PublicPollController extends Controller
     /**
      * Juegos consultables de la otra votación de la sesión.
      * No incluye enlaces personales ni votos individuales.
+     *
+     * @return array{
+     *     name: string, status: 'open'|'closed', is_tied: bool, session_position: 1|2,
+     *     candidates: Collection<int, covariant array{
+     *         id: int, is_winner: bool, note: string|null, expansion_name: string|null,
+     *         game: array{
+     *             name: string, image_url: string|null, min_players: int, max_players: int,
+     *             min_playtime: int|null, max_playtime: int|null, short_description: string|null,
+     *             youtube_url: string|null, bgg_url: string|null
+     *         }
+     *     }>
+     * }|null
      */
     private function linkedSession(
         Poll $poll,
@@ -481,7 +494,8 @@ class PublicPollController extends Controller
                 ->first();
         }
 
-        if (!$linked || !in_array($linked->status, ['open', 'closed'], true)) {
+        $status = $linked?->status;
+        if ($linked === null || ! in_array($status, ['open', 'closed'], true)) {
             return null;
         }
 
@@ -490,14 +504,14 @@ class PublicPollController extends Controller
             'candidates.expansion',
         ]);
 
-        $decision = $linked->status === 'closed'
+        $decision = $status === 'closed'
             ? PollDecision::resolve($linked, PollDecision::voteCounts($linked->candidates->modelKeys()))
             : ['winner_id' => null, 'is_tied' => false];
         $winnerId = $decision['winner_id'];
 
         return [
             'name' => $linked->name,
-            'status' => $linked->status,
+            'status' => $status,
             'is_tied' => $decision['is_tied'],
             'session_position' => $otherPosition,
             'candidates' => $linked->candidates

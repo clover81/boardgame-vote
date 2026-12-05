@@ -13,6 +13,7 @@ use App\Support\MeetupPollAttendance;
 use App\Support\MeetupGameSuggestions;
 use App\Support\PollDecision;
 use App\Support\PollReturn;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -152,7 +153,7 @@ class PollController extends Controller
                     'Tiene partidas registradas. No puede eliminarse.',
                 $poll->secondGamePoll !== null =>
                     'Elimina primero la votación del juego 2.',
-                (int) $poll->tie_break_round_count > 0 =>
+                (int) $poll->getAttribute('tie_break_round_count') > 0 =>
                     'Elimina primero su ronda de desempate.',
                 $relatedHasPlay =>
                     'Pertenece a una sesión con partidas registradas.',
@@ -276,7 +277,7 @@ class PollController extends Controller
             $parentPollId = $this->meetupPollParent(
                 $meetup,
                 $slot
-            )?->id ?? 0;
+            )->id ?? 0;
 
             $activity = $slot === 1 ? 'first_game' : 'second_game';
 
@@ -413,6 +414,8 @@ class PollController extends Controller
 
             ->map(
                 function (Game $game) {
+                    $lastPlayedAt = $game->getAttribute('last_played_at');
+
                     return [
                         'id' =>
                         $game->id,
@@ -491,10 +494,10 @@ class PollController extends Controller
                     |--------------------------------------------------------------------------
                     */
 
-                        'total_plays' => (int) $game->total_plays,
+                        'total_plays' => (int) $game->getAttribute('total_plays'),
 
-                        'last_played_at' => $game->last_played_at
-                            ? substr((string) $game->last_played_at, 0, 10)
+                        'last_played_at' => $lastPlayedAt
+                            ? substr((string) $lastPlayedAt, 0, 10)
                             : null,
                     ];
                 }
@@ -670,7 +673,7 @@ class PollController extends Controller
          */
         $collectionIds =
             collect(
-                $validated[
+                (array) $validated[
                     'collection_ids'
                 ]
             )
@@ -683,7 +686,7 @@ class PollController extends Controller
 
         $playerIds =
             collect(
-                $validated[
+                (array) $validated[
                     'player_ids'
                 ]
             )
@@ -696,7 +699,7 @@ class PollController extends Controller
 
         $candidateIds =
             collect(
-                $validated[
+                (array) $validated[
                     'candidate_ids'
                 ]
             )
@@ -2104,7 +2107,7 @@ class PollController extends Controller
         $verb = $incompatibleCandidates->count() === 1 ? 'no admite' : 'no admiten';
 
         return [
-            'candidate_ids' => $incompatibleCandidates->values()->modelKeys(),
+            'candidate_ids' => array_map('intval', array_values($incompatibleCandidates->modelKeys())),
             'message' => "{$names} {$verb} {$playerCount} jugadores.",
         ];
     }
@@ -2223,7 +2226,7 @@ class PollController extends Controller
 
         $playerIds =
             collect(
-                $validated['player_ids']
+                (array) $validated['player_ids']
             )
             ->map(
                 fn($id) =>
@@ -2303,10 +2306,10 @@ class PollController extends Controller
             return [
                 'game_id' => $game->id,
                 'name' => $game->name,
-                'group_plays' => (int) ($playHistory?->group_plays ?? 0),
-                'familiar_players' => (int) ($playHistory?->familiar_players ?? 0),
+                'group_plays' => (int) ($playHistory->group_plays ?? 0),
+                'familiar_players' => (int) ($playHistory->familiar_players ?? 0),
                 'selected_players' => $playerCount,
-                'total_plays' => (int) $game->total_plays,
+                'total_plays' => (int) $game->getAttribute('total_plays'),
                 'last_group_played_at' => $playHistory?->last_group_played_at
                     ? substr((string) $playHistory->last_group_played_at, 0, 10)
                     : null,
@@ -2399,11 +2402,7 @@ class PollController extends Controller
                         return 1;
                     }
 
-                    if (
-                        $aDate !== null &&
-                        $bDate !== null &&
-                        $aDate !== $bDate
-                    ) {
+                    if ($aDate !== $bDate) {
                         /*
                          * Fecha más antigua primero.
                          */
@@ -2535,7 +2534,8 @@ class PollController extends Controller
         return route('polls.create', ['meetup_id' => $poll->meetup_id, 'meetup_slot' => 2], false);
     }
 
-    private function meetupPoll(Meetup $meetup, int $slot)
+    /** @return Builder<Poll> */
+    private function meetupPoll(Meetup $meetup, int $slot): Builder
     {
         return Poll::query()
             ->where('created_by', $meetup->created_by)
@@ -2559,6 +2559,7 @@ class PollController extends Controller
             ->first();
     }
 
+    /** @return array{poll: Poll, back?: string, from?: 'meetup'} */
     private function pollReturnParameters(Poll $poll): array
     {
         return [
