@@ -5,9 +5,23 @@ namespace App\Support;
 use App\Models\Poll;
 use Illuminate\Support\Collection;
 
+/**
+ * @phpstan-import-type VoteCounts from PollDecision
+ *
+ * @phpstan-type Leader array{game_id: int, game_name: string, votes: int}
+ * @phpstan-type Outcome array{
+ *     poll_id: int,
+ *     status: string,
+ *     winner: array{game_id: int, game_name: string, votes: int, method: 'votes'|'draw'}|null,
+ *     has_counted_votes: bool
+ * }
+ */
 final class PollTieBreakOutcome
 {
-    /** @return Collection<int, array{game_id: int, game_name: string, votes: int}> */
+    /**
+     * @param  Collection<int, VoteCounts>|null  $voteCounts
+     * @return Collection<int, Leader>
+     */
     public static function firstChoiceLeaders(Poll $round, ?Collection $voteCounts = null): Collection
     {
         $round->loadMissing(['candidates:id,poll_id,game_id', 'candidates.game:id,name']);
@@ -18,7 +32,7 @@ final class PollTieBreakOutcome
             ->map(fn ($candidate) => [
                 'game_id' => (int) $candidate->game_id,
                 'game_name' => $candidate->game->name,
-                'votes' => (int) ($voteCounts->get($candidate->id)?->first_votes ?? 0),
+                'votes' => $voteCounts->get($candidate->id)['first_votes'] ?? 0,
             ]);
 
         $maximum = $scores->max('votes');
@@ -26,6 +40,10 @@ final class PollTieBreakOutcome
         return $maximum > 0 ? $scores->whereStrict('votes', $maximum)->values() : collect();
     }
 
+    /**
+     * @param  Collection<int, VoteCounts>|null  $voteCounts
+     * @return Outcome|null
+     */
     public static function forOriginal(
         Poll $original,
         ?Collection $voteCounts = null

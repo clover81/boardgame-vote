@@ -4,8 +4,8 @@ namespace App\Services;
 
 use App\Models\Meetup;
 use App\Models\MeetupInvitation;
-use App\Support\MeetupPersonalLink;
 use App\Notifications\MeetupResponseReceived;
+use App\Support\MeetupPersonalLink;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -16,6 +16,7 @@ class MeetupResponseService
      * La credencial pertenece exclusivamente a la invitación de la URL.
      * Se comprueba de nuevo bajo bloqueo antes de guardar.
      *
+     * @param  array<string, mixed>  $answers
      * @return array{invitation: MeetupInvitation, changed: bool}
      */
     public function respond(
@@ -66,12 +67,12 @@ class MeetupResponseService
                     Rule::in(MeetupInvitation::ANSWERS),
                 ],
                 'second_game' => [
-                    Rule::excludeIf(!$lockedMeetup->has_second_game),
+                    Rule::excludeIf(! $lockedMeetup->has_second_game),
                     'required',
                     Rule::in(MeetupInvitation::ANSWERS),
                 ],
                 'dinner' => [
-                    Rule::excludeIf(!$lockedMeetup->has_dinner),
+                    Rule::excludeIf(! $lockedMeetup->has_dinner),
                     'required',
                     Rule::in(MeetupInvitation::ANSWERS),
                 ],
@@ -93,7 +94,7 @@ class MeetupResponseService
 
             $wasResponded = $invitation->hasResponded();
 
-            $changed = !$wasResponded
+            $changed = ! $wasResponded
                 || $invitation->isDirty([
                     'first_game',
                     'second_game',
@@ -135,8 +136,9 @@ class MeetupResponseService
                 }
 
                 $counts = $lockedMeetup->invitations()
+                    ->toBase()
                     ->selectRaw('COUNT(*) as total, COUNT(responded_at) as completed')
-                    ->first();
+                    ->firstOrFail();
 
                 $notification = new MeetupResponseReceived(
                     $lockedMeetup->id,

@@ -10,6 +10,11 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
+/**
+ * @phpstan-type GameSummary array{
+ *     id: int, name: string, image_url: string|null, times_played: int, last_played_at: string|null
+ * }
+ */
 class SimpleStatisticsController extends Controller
 {
     public function index(Request $request): Response
@@ -57,6 +62,7 @@ class SimpleStatisticsController extends Controller
                     return $byPlays;
                 }
                 $byDate = strcmp($b['last_played_at'] ?? '', $a['last_played_at'] ?? '');
+
                 return $byDate !== 0 ? $byDate : strcasecmp($a['name'], $b['name']);
             })
             ->take(10)
@@ -74,6 +80,13 @@ class SimpleStatisticsController extends Controller
         ]);
     }
 
+    /**
+     * @param  array<int, GameSummary>  $availableGames
+     * @return list<array{
+     *     id: int, name: string, image_url: string|null, times_played: int, last_played_at: string|null,
+     *     last_poll_id: int, poll_count: int
+     * }>
+     */
     private function unpickedGames(int $userId, array $availableGames): array
     {
         if ($availableGames === []) {
@@ -108,6 +121,7 @@ class SimpleStatisticsController extends Controller
                 $gameId = $candidate->game_id;
                 if ($candidate->id === $winnerId) {
                     $winners[$gameId] = true;
+
                     continue;
                 }
                 if (! isset($availableGames[$gameId])) {

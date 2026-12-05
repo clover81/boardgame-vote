@@ -3,25 +3,53 @@
 namespace App\Support;
 
 use App\Models\Poll;
+use App\Models\PollCandidate;
 use App\Models\Vote;
 use Illuminate\Support\Collection;
 
+/**
+ * @phpstan-type VoteCounts array{first_votes: int, second_votes: int, third_votes: int}
+ * @phpstan-type CandidateScore array{candidate: PollCandidate, score: array{int, int, int}, third_votes: int}
+ * @phpstan-type ClassificationEntry array{
+ *     candidate_id: int,
+ *     game: array{id: int, name: string, image_url: string|null},
+ *     first_votes: int,
+ *     second_votes: int,
+ *     third_votes: int,
+ *     points: int,
+ *     rank: int,
+ *     is_winner: bool,
+ *     is_top_tie: bool
+ * }
+ */
 final class PollDecision
 {
+    /**
+     * @param  array<int, int>  $candidateIds
+     * @return Collection<int, VoteCounts>
+     */
     public static function voteCounts(array $candidateIds): Collection
     {
         return Vote::query()
             ->whereIntegerInRaw('poll_candidate_id', $candidateIds)
+            ->toBase()
             ->select('poll_candidate_id')
             ->selectRaw('SUM(CASE WHEN position = 1 THEN 1 ELSE 0 END) AS first_votes')
             ->selectRaw('SUM(CASE WHEN position = 2 THEN 1 ELSE 0 END) AS second_votes')
             ->selectRaw('SUM(CASE WHEN position = 3 THEN 1 ELSE 0 END) AS third_votes')
             ->groupBy('poll_candidate_id')
             ->get()
-            ->keyBy('poll_candidate_id');
+            ->mapWithKeys(fn ($row) => [(int) $row->poll_candidate_id => [
+                'first_votes' => (int) $row->first_votes,
+                'second_votes' => (int) $row->second_votes,
+                'third_votes' => (int) $row->third_votes,
+            ]]);
     }
 
-    /** @param Collection<int, Poll> $polls */
+    /**
+     * @param  Collection<int, Poll>  $polls
+     * @return Collection<int, VoteCounts>
+     */
     public static function voteCountsWithTieBreaks(Collection $polls): Collection
     {
         return self::voteCounts($polls->flatMap(function (Poll $poll) {
@@ -34,6 +62,10 @@ final class PollDecision
         })->all());
     }
 
+    /**
+     * @param  Collection<int, VoteCounts>  $voteCounts
+     * @return Collection<int, PollCandidate>
+     */
     public static function leadingCandidates(Poll $poll, Collection $voteCounts): Collection
     {
         $scores = self::candidateScores($poll, $voteCounts);
@@ -42,9 +74,15 @@ final class PollDecision
             return collect();
         }
 
-        return $scores->whereStrict('score', $bestScore)->pluck('candidate')->values();
+        return $scores->whereStrict('score', $bestScore)
+            ->map(fn (array $entry) => $entry['candidate'])
+            ->values();
     }
 
+    /**
+     * @param  Collection<int, VoteCounts>  $voteCounts
+     * @return Collection<int, ClassificationEntry>
+     */
     public static function classification(Poll $poll, Collection $voteCounts): Collection
     {
         if ($voteCounts->isEmpty()) {
@@ -89,20 +127,24 @@ final class PollDecision
                 'points' => $points,
                 'rank' => $rank,
                 'is_winner' => $hasWinner && $rank === 1,
-                'is_top_tie' => !$hasWinner && $rank === 1,
+                'is_top_tie' => ! $hasWinner && $rank === 1,
             ];
         }
 
         return collect($results);
     }
 
+    /**
+     * @param  Collection<int, VoteCounts>  $voteCounts
+     * @return Collection<int, CandidateScore>
+     */
     private static function candidateScores(Poll $poll, Collection $voteCounts): Collection
     {
         return $poll->candidates->map(function ($candidate) use ($poll, $voteCounts) {
             $counts = $voteCounts->get($candidate->id);
-            $first = (int) ($counts?->first_votes ?? 0);
-            $second = (int) ($counts?->second_votes ?? 0);
-            $third = (int) ($counts?->third_votes ?? 0);
+            $first = $counts['first_votes'] ?? 0;
+            $second = $counts['second_votes'] ?? 0;
+            $third = $counts['third_votes'] ?? 0;
 
             return [
                 'candidate' => $candidate,
@@ -112,7 +154,11 @@ final class PollDecision
         });
     }
 
-    /** @return array{winner_id: int|null, is_tied: bool} */
+    /**
+     * @param  Collection<int, VoteCounts>  $voteCounts
+     * @param  Collection<int, VoteCounts>|null  $tieBreakVoteCounts
+     * @return array{winner_id: int|null, is_tied: bool}
+     */
     public static function resolve(
         Poll $poll,
         Collection $voteCounts,

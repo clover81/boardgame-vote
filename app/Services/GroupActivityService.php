@@ -7,13 +7,27 @@ use App\Models\Player;
 use App\Models\Poll;
 use App\Support\PollDecision;
 
+/**
+ * @phpstan-type UpcomingMeetup array{
+ *     id: int, name: string, starts_on: string, accepts_responses: bool, has_responded: bool,
+ *     status?: string, invitations_count?: int, responded_count?: int,
+ *     activities: list<array{label: string, time: string|null, answer: string|null}>
+ * }
+ * @phpstan-type ClosedPoll array{
+ *     id: int, name: string, created_on: string|null, is_tied: bool,
+ *     winner: array{name: string, image_url: string|null, catalog_url: string|null, expansion: string|null}|null
+ * }
+ * @phpstan-type GroupActivity array{upcoming: array<int, UpcomingMeetup>, polls: array<int, ClosedPoll>}
+ */
 class GroupActivityService
 {
+    /** @return GroupActivity */
     public function forPlayer(Player $player): array
     {
         return $this->forGroup((int) $player->created_by, $player);
     }
 
+    /** @return GroupActivity */
     public function forGroup(int $ownerId, ?Player $player = null): array
     {
         abort_if($player !== null && $player->created_by !== $ownerId, 403);
@@ -24,6 +38,7 @@ class GroupActivityService
         ];
     }
 
+    /** @return array<int, UpcomingMeetup> */
     private function upcomingMeetups(int $ownerId, ?Player $player): array
     {
         $meetups = Meetup::query()
@@ -42,8 +57,7 @@ class GroupActivityService
             ])
             ->where('created_by', $ownerId)
             ->where('status', '<>', 'cancelled')
-            ->when($player !== null, fn ($query) =>
-                $query->whereIn('status', ['open', 'closed'])
+            ->when($player !== null, fn ($query) => $query->whereIn('status', ['open', 'closed'])
             )
             ->where(
                 'starts_on',
@@ -51,27 +65,24 @@ class GroupActivityService
                 now('Europe/Madrid')->toDateString()
             )
             ->when($player !== null, fn ($query) => $query
-                ->whereHas('invitations', fn ($query) =>
-                    $query->where('player_id', $player->id)
+                ->whereHas('invitations', fn ($query) => $query->where('player_id', $player->id)
                 )
                 ->with([
-                    'invitations' => fn ($query) =>
-                        $query->where('player_id', $player->id)
-                            ->select([
-                                'id',
-                                'meetup_id',
-                                'player_id',
-                                'first_game',
-                                'second_game',
-                                'dinner',
-                                'responded_at',
-                            ]),
+                    'invitations' => fn ($query) => $query->where('player_id', $player->id)
+                        ->select([
+                            'id',
+                            'meetup_id',
+                            'player_id',
+                            'first_game',
+                            'second_game',
+                            'dinner',
+                            'responded_at',
+                        ]),
                 ])
             )
             ->when($player === null, fn ($query) => $query->withCount([
                 'invitations',
-                'invitations as responded_count' => fn ($query) =>
-                    $query->whereNotNull('responded_at'),
+                'invitations as responded_count' => fn ($query) => $query->whereNotNull('responded_at'),
             ]))
             ->orderBy('starts_on')
             ->orderBy('id')
@@ -112,7 +123,7 @@ class GroupActivityService
                 ...($player === null ? [
                     'status' => $meetup->status,
                     'invitations_count' => (int) $meetup->invitations_count,
-                    'responded_count' => (int) $meetup->responded_count,
+                    'responded_count' => (int) $meetup->getAttribute('responded_count'),
                 ] : []),
                 'activities' => $activities,
             ];
@@ -124,6 +135,7 @@ class GroupActivityService
         return $time ? substr($time, 0, 5) : null;
     }
 
+    /** @return array<int, ClosedPoll> */
     private function closedPolls(int $ownerId, ?Player $player): array
     {
         $polls = Poll::query()
@@ -131,16 +143,14 @@ class GroupActivityService
             ->where('status', 'closed')
             ->whereNull('tie_break_for_poll_id')
             ->when($player !== null, fn ($query) => $query
-                ->whereHas('participants', fn ($query) =>
-                    $query->where('player_id', $player->id)
+                ->whereHas('participants', fn ($query) => $query->where('player_id', $player->id)
                 )
             )
             ->with([
                 'candidates:id,poll_id,game_id,expansion_id',
                 'candidates.game:id,name,image_url',
                 'candidates.expansion:id,name',
-                'tieBreakPoll' => fn ($query) =>
-                    $query->where('created_by', $ownerId),
+                'tieBreakPoll' => fn ($query) => $query->where('created_by', $ownerId),
                 'tieBreakPoll.candidates:id,poll_id,game_id',
                 'tieBreakPoll.candidates.game:id,name',
             ])
