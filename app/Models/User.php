@@ -7,14 +7,14 @@ use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
 use Laravel\Fortify\Contracts\PasskeyUser;
 use Laravel\Fortify\PasskeyAuthenticatable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
-use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * @property int $id
@@ -53,12 +53,15 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     /**
      * Jugador que representa a esta cuenta en una colección ajena.
      * Solo se asigna de forma explícita y administrativa; nunca por nombre.
+     *
+     * @return BelongsTo<Player, $this>
      */
     public function profilePlayer(): BelongsTo
     {
         return $this->belongsTo(Player::class, 'profile_player_id');
     }
 
+    /** @return HasMany<GameCollection, $this> */
     public function gameCollections(): HasMany
     {
         return $this->hasMany(
