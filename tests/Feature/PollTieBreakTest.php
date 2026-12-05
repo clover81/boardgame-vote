@@ -2,8 +2,11 @@
 
 use App\Models\Game;
 use App\Models\GameCollection;
+use App\Models\Play;
+use App\Models\Player;
 use App\Models\Poll;
 use App\Models\User;
+use App\Support\PollTieBreakOutcome;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -195,7 +198,6 @@ test('el desempate mantiene bloqueadas sus reglas y candidatos', function () {
         ->and($round->candidates()->count())->toBe(2);
 });
 
-
 test('el resultado definitivo distingue victoria y nuevo empate', function () {
     $this->actingAs($this->owner)
         ->post(route('polls.tie-break.store', $this->poll))
@@ -204,7 +206,7 @@ test('el resultado definitivo distingue victoria y nuevo empate', function () {
     $round = $this->poll->tieBreakPoll()->firstOrFail();
 
     // Un borrador nunca proclama ganador.
-    $draft = \App\Support\PollTieBreakOutcome::forOriginal($this->poll);
+    $draft = PollTieBreakOutcome::forOriginal($this->poll);
 
     expect($draft['status'])->toBe('draft')
         ->and($draft['winner'])->toBeNull();
@@ -225,7 +227,7 @@ test('el resultado definitivo distingue victoria y nuevo empate', function () {
         ]);
     }
 
-    $resolved = \App\Support\PollTieBreakOutcome::forOriginal($this->poll);
+    $resolved = PollTieBreakOutcome::forOriginal($this->poll);
 
     expect($resolved['status'])->toBe('closed')
         ->and($resolved['winner']['game_id'])->toBe(
@@ -259,7 +261,7 @@ test('el resultado definitivo distingue victoria y nuevo empate', function () {
         'poll_candidate_id' => $candidates[1]->id,
     ]);
 
-    $tied = \App\Support\PollTieBreakOutcome::forOriginal($this->poll);
+    $tied = PollTieBreakOutcome::forOriginal($this->poll);
 
     expect($tied['winner'])->toBeNull()
         ->and($tied['has_counted_votes'])->toBeTrue();
@@ -267,7 +269,6 @@ test('el resultado definitivo distingue victoria y nuevo empate', function () {
     // Los cuatro votos de la votación original permanecen intactos.
     expect($this->poll->votes()->count())->toBe(4);
 });
-
 
 test('el resultado publico muestra el ganador del desempate', function () {
     $this->actingAs($this->owner)
@@ -323,7 +324,6 @@ test('el resultado publico muestra el ganador del desempate', function () {
     expect($this->poll->votes()->count())->toBe(4);
 });
 
-
 test('el registro usa el ganador definitivo sin duplicar la partida', function () {
     $this->actingAs($this->owner)
         ->post(route('polls.tie-break.store', $this->poll))
@@ -370,7 +370,7 @@ test('el registro usa el ganador definitivo sin duplicar la partida', function (
     $this->get(route('plays.create-from-poll', $round))
         ->assertRedirect(route('plays.create-from-poll', $this->poll));
 
-    $player = \App\Models\Player::create([
+    $player = Player::create([
         'created_by' => $this->owner->id,
         'name' => 'Jugador de prueba',
         'is_active' => true,
@@ -401,7 +401,6 @@ test('el registro usa el ganador definitivo sin duplicar la partida', function (
     expect($this->poll->votes()->count())->toBe(4);
 });
 
-
 test('el listado identifica la ronda de desempate y su partida original', function () {
     $this->actingAs($this->owner)
         ->post(route('polls.tie-break.store', $this->poll))
@@ -421,7 +420,7 @@ test('el listado identifica la ronda de desempate y su partida original', functi
         ->and($roundRow['session_position'])->toBeNull()
         ->and($roundRow['has_registered_play'])->toBeFalse();
 
-    \App\Models\Play::create([
+    Play::create([
         'created_by' => $this->owner->id,
         'poll_id' => $this->poll->id,
         'game_id' => $this->games[0]->id,
@@ -455,7 +454,6 @@ test('eliminar un desempate en borrador conserva la votacion original', function
         ->and($this->poll->votes()->count())->toBe(4)
         ->and($this->poll->tieBreakPoll()->exists())->toBeFalse();
 });
-
 
 test('el sorteo registra un ganador una sola vez', function () {
     $voteQueries = [];
@@ -510,7 +508,7 @@ test('el sorteo registra un ganador una sola vez', function () {
 
     expect($fecha)->not->toBeNull();
 
-    $resultado = \App\Support\PollTieBreakOutcome::forOriginal($original);
+    $resultado = PollTieBreakOutcome::forOriginal($original);
 
     expect($resultado['winner']['game_id'])->toBe($winnerId)
         ->and($resultado['winner']['method'])->toBe('draw')
@@ -611,7 +609,7 @@ test('el sorteo rechaza estados invalidos y usuarios ajenos', function () {
 
     $this->post($url)->assertSessionHasErrors('poll');
 
-    $resultado = \App\Support\PollTieBreakOutcome::forOriginal(
+    $resultado = PollTieBreakOutcome::forOriginal(
         $this->poll->fresh()
     );
 

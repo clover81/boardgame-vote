@@ -61,7 +61,7 @@ test('desempata por segundas preferencias en resultados publicos privados y regi
 
     foreach ($ballots as $index => $choices) {
         $participant = $poll->participants()->create([
-            'display_name' => 'Votante ' . ($index + 1),
+            'display_name' => 'Votante '.($index + 1),
         ]);
 
         foreach ($choices as $position => $gameIndex) {

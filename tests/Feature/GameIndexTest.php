@@ -108,7 +108,7 @@ test('game summaries count only the signed in users plays and agree with the gam
             ])
             ->has('collections', 2)
             ->where('selected_collection_id', null)
-            ->where('filters', ['mode' => '', 'players' => null, 'q' => '', 'sort' => 'name', 'duration' => null, 'difficulty' => ''
+            ->where('filters', ['mode' => '', 'players' => null, 'q' => '', 'sort' => 'name', 'duration' => null, 'difficulty' => '',
             ])
         );
 
@@ -363,7 +363,7 @@ test('collection name and player filters combine', function () {
         ->assertInertia(fn (Assert $page) => $page
             ->has('games', 1)
             ->where('games.0.id', $this->castle->id)
-            ->where('filters', ['mode' => '', 'players' => 4, 'q' => 'Castle', 'sort' => 'name', 'duration' => null, 'difficulty' => ''
+            ->where('filters', ['mode' => '', 'players' => 4, 'q' => 'Castle', 'sort' => 'name', 'duration' => null, 'difficulty' => '',
             ])
         );
 });
@@ -559,7 +559,6 @@ test('mode filter supports legacy classifications without overriding current mod
         );
 });
 
-
 test('empty mode lists respect legacy classifications in solo and unclassified filters', function () {
     $this->castle->update([
         'max_players' => 1,
@@ -589,7 +588,6 @@ test('empty mode lists respect legacy classifications in solo and unclassified f
             ->has('games', 1)
             ->where('games.0.id', $this->heat->id));
 });
-
 
 test('the played filter only considers the current users plays', function () {
     Play::create([

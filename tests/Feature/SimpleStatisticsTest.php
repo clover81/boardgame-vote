@@ -5,6 +5,7 @@ use App\Models\GameCollection;
 use App\Models\Play;
 use App\Models\Poll;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 
 test('estadisticas sencillas requieren autenticacion', function () {
@@ -69,14 +70,14 @@ test('un usuario sin coleccion no ve datos de otros', function () {
 
     $this->actingAs(User::factory()->create())->get(route('statistics.index'))
         ->assertOk()->assertInertia(fn (Assert $page) => $page
-            ->where('summary', [
-                'total_plays' => 0,
-                'games_count' => 0,
-                'games_with_plays' => 0,
-                'games_without_plays' => 0,
-            ])
-            ->where('mostPlayed', [])
-            ->where('unpickedGames', [])
+        ->where('summary', [
+            'total_plays' => 0,
+            'games_count' => 0,
+            'games_with_plays' => 0,
+            'games_without_plays' => 0,
+        ])
+        ->where('mostPlayed', [])
+        ->where('unpickedGames', [])
         );
 });
 
@@ -210,7 +211,7 @@ test('las consultas de desempate en estadisticas no crecen con cada votacion', f
     };
 
     $measureQueries = function (int $expectedCount) use ($games) {
-        $db = \Illuminate\Support\Facades\DB::connection();
+        $db = DB::connection();
 
         $db->flushQueryLog();
         $db->enableQueryLog();
@@ -225,8 +226,7 @@ test('las consultas de desempate en estadisticas no crecen con cada votacion', f
                 );
 
             $queries = collect($db->getQueryLog());
-            $voteQueries = $queries->filter(fn ($query) =>
-                preg_match('/\bfrom\s+[`"]?votes\b/i', $query['query'])
+            $voteQueries = $queries->filter(fn ($query) => preg_match('/\bfrom\s+[`"]?votes\b/i', $query['query'])
             );
 
             expect($voteQueries)->toHaveCount(1)

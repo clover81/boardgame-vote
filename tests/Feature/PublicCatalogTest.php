@@ -149,7 +149,6 @@ test('an unknown catalog token returns not found', function () {
         ->assertNotFound();
 });
 
-
 test('el catalogo publico tiene su vista previa de WhatsApp', function () {
     $this->withoutVite();
 
@@ -175,7 +174,6 @@ test('el catalogo publico tiene su vista previa de WhatsApp', function () {
         );
 });
 
-
 test('los enlaces filtrados conservan sus parametros en Open Graph', function () {
     $this->withoutVite();
 
@@ -185,7 +183,7 @@ test('los enlaces filtrados conservan sus parametros en Open Graph', function ()
     ])->save();
 
     $baseUrl = route('catalog.public', $owner->catalog_share_token);
-    $filteredUrl = $baseUrl . '?view=filtered&search=Ark';
+    $filteredUrl = $baseUrl.'?view=filtered&search=Ark';
 
     // Comprobar la ruta y los parámetros sin depender
     // del puerto configurado en el entorno de pruebas.
@@ -198,8 +196,8 @@ test('los enlaces filtrados conservan sus parametros en Open Graph', function ()
 
     $this->assertMatchesRegularExpression(
         '~property="og:url" content="https?://[^"]*'
-            . $catalogPath
-            . '\?(?:view=filtered&amp;search=Ark|search=Ark&amp;view=filtered)"~',
+            .$catalogPath
+            .'\?(?:view=filtered&amp;search=Ark|search=Ark&amp;view=filtered)"~',
         $filteredResponse->getContent()
     );
 
@@ -207,8 +205,8 @@ test('los enlaces filtrados conservan sus parametros en Open Graph', function ()
 
     $this->assertMatchesRegularExpression(
         '~property="og:url" content="https?://[^"]*'
-            . $catalogPath
-            . '"~',
+            .$catalogPath
+            .'"~',
         $normalResponse->getContent()
     );
 });

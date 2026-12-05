@@ -238,7 +238,6 @@ test('las partidas canceladas se pueden duplicar pero no editar', function () {
         ->assertOk();
 });
 
-
 test('cambiar horarios con respuestas requiere confirmacion expresa', function () {
     $date = $this->meetup->starts_on->toDateString();
 

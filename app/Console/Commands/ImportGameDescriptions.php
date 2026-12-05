@@ -25,12 +25,13 @@ class ImportGameDescriptions extends Command
             return self::FAILURE;
         }
 
-        if (!str_starts_with($path, '/')) {
+        if (! str_starts_with($path, '/')) {
             $path = base_path($path);
         }
 
-        if (!is_file($path) || !is_readable($path)) {
+        if (! is_file($path) || ! is_readable($path)) {
             $this->error("No se puede leer el archivo: {$path}");
+
             return self::FAILURE;
         }
 
@@ -47,7 +48,7 @@ class ImportGameDescriptions extends Command
                 JSON_THROW_ON_ERROR
             );
 
-            if (!is_array($items) || !array_is_list($items) || $items === []) {
+            if (! is_array($items) || ! array_is_list($items) || $items === []) {
                 throw new RuntimeException('El JSON debe contener una lista no vacía de juegos.');
             }
 
@@ -59,15 +60,15 @@ class ImportGameDescriptions extends Command
 
                 foreach ($items as $index => $item) {
                     if (
-                        !is_array($item) ||
-                        !is_int($item['id'] ?? null) ||
-                        !is_int($item['bgg_id'] ?? null) ||
-                        !is_string($item['name'] ?? null) ||
-                        !is_string($item['expected_short_description_current'] ?? null) ||
-                        !is_string($item['short_description'] ?? null) ||
-                        !is_string($item['full_description'] ?? null)
+                        ! is_array($item) ||
+                        ! is_int($item['id'] ?? null) ||
+                        ! is_int($item['bgg_id'] ?? null) ||
+                        ! is_string($item['name'] ?? null) ||
+                        ! is_string($item['expected_short_description_current'] ?? null) ||
+                        ! is_string($item['short_description'] ?? null) ||
+                        ! is_string($item['full_description'] ?? null)
                     ) {
-                        throw new RuntimeException('Formato inválido en el elemento ' . ($index + 1));
+                        throw new RuntimeException('Formato inválido en el elemento '.($index + 1));
                     }
 
                     $id = $item['id'];
@@ -87,7 +88,7 @@ class ImportGameDescriptions extends Command
                     $game = $apply ? $query->lockForUpdate()->first() : $query->first();
 
                     if (
-                        !$game ||
+                        ! $game ||
                         (int) $game->bgg_id !== $item['bgg_id'] ||
                         $game->name !== $item['name']
                     ) {
@@ -100,6 +101,7 @@ class ImportGameDescriptions extends Command
                         $game->full_description === $item['full_description']
                     ) {
                         $alreadyImported[] = $game->name;
+
                         continue;
                     }
 
@@ -127,11 +129,11 @@ class ImportGameDescriptions extends Command
                 return ['ready' => $ready, 'already' => $alreadyImported];
             });
 
-            $this->info('Juegos revisados: ' . count($items));
-            $this->line('Aptos para actualizar: ' . count($result['ready']));
-            $this->line('Ya importados sin cambios: ' . count($result['already']));
+            $this->info('Juegos revisados: '.count($items));
+            $this->line('Aptos para actualizar: '.count($result['ready']));
+            $this->line('Ya importados sin cambios: '.count($result['already']));
             foreach ($result['ready'] as $name) {
-                $this->line('  - ' . $name);
+                $this->line('  - '.$name);
             }
             $this->info($apply ? 'CAMBIOS GUARDADOS.' : 'SOLO VISTA PREVIA. Base de datos intacta.');
 
@@ -139,6 +141,7 @@ class ImportGameDescriptions extends Command
         } catch (Throwable $error) {
             $this->error($error->getMessage());
             $this->warn('No se ha aplicado ninguna actualización de este lote.');
+
             return self::FAILURE;
         }
     }

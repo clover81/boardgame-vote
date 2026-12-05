@@ -24,8 +24,8 @@ test('the owner can share and hide collections while keeping the same catalog to
 
     $this->actingAs($user)->get($indexUrl)
         ->assertOk()->assertInertia(fn (Assert $page) => $page
-            ->component('collections/index')
-            ->where('publicCatalogPath', null)
+        ->component('collections/index')
+        ->where('publicCatalogPath', null)
         );
 
     $this->actingAs($user)->from($indexUrl)->patch($url)
@@ -40,8 +40,8 @@ test('the owner can share and hide collections while keeping the same catalog to
 
     $this->get($indexUrl)
         ->assertOk()->assertInertia(fn (Assert $page) => $page
-            ->component('collections/index')
-            ->where('publicCatalogPath', '/catalog/'.$token)
+        ->component('collections/index')
+        ->where('publicCatalogPath', '/catalog/'.$token)
         );
 
     $this->from($indexUrl)->patch($url)
@@ -53,8 +53,8 @@ test('the owner can share and hide collections while keeping the same catalog to
 
     $this->get($indexUrl)
         ->assertOk()->assertInertia(fn (Assert $page) => $page
-            ->component('collections/index')
-            ->where('publicCatalogPath', null)
+        ->component('collections/index')
+        ->where('publicCatalogPath', null)
         );
 
     $this->from($indexUrl)->patch($url)->assertRedirect($indexUrl);

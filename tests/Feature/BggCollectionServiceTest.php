@@ -1,20 +1,20 @@
 <?php
 
-use App\Models\Expansion;
 use App\Models\Game;
 use App\Services\BggCollectionService;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Sleep;
 
 beforeEach(function () {
     config(['services.bgg.token' => 'test-token']);
     Http::preventStrayRequests();
-    \Illuminate\Support\Sleep::fake();
+    Sleep::fake();
 });
 
 afterEach(function () {
-    \Illuminate\Support\Sleep::fake(false);
+    Sleep::fake(false);
 });
 
 test('collection previews distinguish games and expansions without changing local records', function () {
@@ -135,7 +135,7 @@ test('collection HTTP errors stop the preview with an explanatory message', func
     expect(fn () => app(BggCollectionService::class)->preview('mi-usuario'))
         ->toThrow(RuntimeException::class, $message);
     Http::assertSentCount($status === 202 ? 8 : 1);
-    \Illuminate\Support\Sleep::assertSleptTimes($status === 202 ? 7 : 0);
+    Sleep::assertSleptTimes($status === 202 ? 7 : 0);
 })->with([
     'collection pending' => [202, 'BGG sigue preparando la colección tras varios intentos.'],
     'unauthorized' => [401, 'BGG ha respondido con HTTP 401'],

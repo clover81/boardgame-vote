@@ -14,7 +14,7 @@ class GameDescriptionGenerator
         string $bggDescription
     ): array {
         // No consumir la API si no está activada.
-        if (!config('services.game_descriptions.enabled')) {
+        if (! config('services.game_descriptions.enabled')) {
             throw new RuntimeException(
                 'La generación automática está desactivada.'
             );
@@ -22,7 +22,7 @@ class GameDescriptionGenerator
 
         $apiKey = config('services.game_descriptions.api_key');
 
-        if (!$apiKey) {
+        if (! $apiKey) {
             throw new RuntimeException(
                 'Falta configurar OPENAI_API_KEY.'
             );
@@ -94,9 +94,8 @@ TEXT;
 
                     'instructions' => $instructions,
 
-                    'input' =>
-                        "Juego: {$name}\n\n" .
-                        "Descripción BGG:\n" .
+                    'input' => "Juego: {$name}\n\n".
+                        "Descripción BGG:\n".
                         mb_substr($bggDescription, 0, 10000),
 
                     'text' => [
@@ -125,7 +124,7 @@ TEXT;
                 ]
             );
 
-        if (!$response->successful()) {
+        if (! $response->successful()) {
             $codigo = $response->json('error.code')
                 ?? 'no_disponible';
 
@@ -136,9 +135,9 @@ TEXT;
             $espera = $retryAfter === '' ? 'no_indicada' : $retryAfter;
 
             throw new RuntimeException(
-                "OpenAI HTTP {$response->status()}" .
-                " | codigo: {$codigo}" .
-                " | tipo: {$tipo}" .
+                "OpenAI HTTP {$response->status()}".
+                " | codigo: {$codigo}".
+                " | tipo: {$tipo}".
                 " | espera: {$espera}"
             );
         }
@@ -173,7 +172,7 @@ TEXT;
             }
         }
 
-        if (!is_string($content['text'] ?? null)) {
+        if (! is_string($content['text'] ?? null)) {
             throw new RuntimeException(
                 'OpenAI no devolvió un texto válido.'
             );
@@ -208,8 +207,7 @@ TEXT;
                 config('services.game_descriptions.model'),
             'tokens_entrada' => $usage['input_tokens'] ?? 0,
             'tokens_salida' => $usage['output_tokens'] ?? 0,
-            'tokens_entrada_cache' =>
-                $usage['input_tokens_details']['cached_tokens'] ?? 0,
+            'tokens_entrada_cache' => $usage['input_tokens_details']['cached_tokens'] ?? 0,
             'tokens_totales' => $usage['total_tokens'] ?? 0,
         ]);
 

@@ -1,9 +1,12 @@
 <?php
 
+use App\Models\Game;
+use App\Models\GameCollection;
 use App\Models\Play;
 use App\Models\Player;
 use App\Models\User;
 use Illuminate\Support\Facades\Event;
+use Inertia\Testing\AssertableInertia;
 
 test('a user cannot deactivate a player created by another account', function () {
     // Dos cuentas diferentes.
@@ -51,7 +54,7 @@ test('a user only sees players belonging to their account', function () {
         ->get(route('players.index'))
         ->assertOk()
         ->assertInertia(
-            fn (\Inertia\Testing\AssertableInertia $page) => $page
+            fn (AssertableInertia $page) => $page
                 ->component('players/index')
                 ->has('players', 1)
                 ->where('players.0.name', 'Jugador propio')
@@ -80,12 +83,12 @@ test('a user cannot include another accounts player in a poll', function () {
     $otherUser = User::factory()->create();
 
     // Colección y juego del usuario propietario.
-    $collection = \App\Models\GameCollection::create([
+    $collection = GameCollection::create([
         'created_by' => $owner->id,
         'name' => 'Mi colección',
     ]);
 
-    $game = \App\Models\Game::create([
+    $game = Game::create([
         'name' => 'The White Castle',
         'min_players' => 1,
         'max_players' => 4,
@@ -145,7 +148,7 @@ test('poll creation only displays players belonging to the current user', functi
         ->get(route('polls.create'))
         ->assertOk()
         ->assertInertia(
-            fn (\Inertia\Testing\AssertableInertia $page) => $page
+            fn (AssertableInertia $page) => $page
                 ->component('polls/create')
                 ->has('players', 1)
                 ->where('players.0.name', 'Jugador propio')
@@ -157,12 +160,12 @@ test('a user cannot register a play with another accounts player', function () {
     $owner = User::factory()->create();
     $otherUser = User::factory()->create();
 
-    $collection = \App\Models\GameCollection::create([
+    $collection = GameCollection::create([
         'created_by' => $owner->id,
         'name' => 'Mi colección',
     ]);
 
-    $game = \App\Models\Game::create([
+    $game = Game::create([
         'name' => 'The White Castle',
         'min_players' => 1,
         'max_players' => 4,
@@ -218,7 +221,7 @@ test('manual play creation only displays players from the current account', func
         ->get(route('plays.create'))
         ->assertOk()
         ->assertInertia(
-            fn (\Inertia\Testing\AssertableInertia $page) => $page
+            fn (AssertableInertia $page) => $page
                 ->component('plays/create-manual')
                 ->has('players', 1)
                 ->where('players.0.name', 'Jugador propio')
@@ -230,7 +233,7 @@ test('play editing only displays players from the current account', function () 
     $owner = User::factory()->create();
     $otherUser = User::factory()->create();
 
-    $game = \App\Models\Game::create([
+    $game = Game::create([
         'name' => 'The White Castle',
         'min_players' => 1,
         'max_players' => 4,
@@ -250,7 +253,7 @@ test('play editing only displays players from the current account', function () 
         'is_active' => true,
     ]);
 
-    $play = \App\Models\Play::create([
+    $play = Play::create([
         'created_by' => $owner->id,
         'game_id' => $game->id,
         'played_at' => '2026-11-01',
@@ -262,7 +265,7 @@ test('play editing only displays players from the current account', function () 
         ->get(route('plays.edit', $play))
         ->assertOk()
         ->assertInertia(
-            fn (\Inertia\Testing\AssertableInertia $page) => $page
+            fn (AssertableInertia $page) => $page
                 ->component('plays/edit')
                 ->has('players', 1)
                 ->where('players.0.name', 'Jugador propio')
@@ -274,12 +277,12 @@ test('a user cannot update a play with another accounts player', function () {
     $owner = User::factory()->create();
     $otherUser = User::factory()->create();
 
-    $collection = \App\Models\GameCollection::create([
+    $collection = GameCollection::create([
         'created_by' => $owner->id,
         'name' => 'Mi colección',
     ]);
 
-    $game = \App\Models\Game::create([
+    $game = Game::create([
         'name' => 'The White Castle',
         'min_players' => 1,
         'max_players' => 4,
@@ -301,7 +304,7 @@ test('a user cannot update a play with another accounts player', function () {
         'is_active' => true,
     ]);
 
-    $play = \App\Models\Play::create([
+    $play = Play::create([
         'created_by' => $owner->id,
         'game_id' => $game->id,
         'played_at' => '2026-11-01',
@@ -327,7 +330,7 @@ test('game recommendations reject players from another account', function () {
     $owner = User::factory()->create();
     $otherUser = User::factory()->create();
 
-    $collection = \App\Models\GameCollection::create([
+    $collection = GameCollection::create([
         'created_by' => $owner->id,
         'name' => 'Mi colección',
     ]);
@@ -359,12 +362,12 @@ test('game recommendations reject players from another account', function () {
 test('game recommendations work with players from the current account', function () {
     $user = User::factory()->create();
 
-    $collection = \App\Models\GameCollection::create([
+    $collection = GameCollection::create([
         'created_by' => $user->id,
         'name' => 'Mi colección',
     ]);
 
-    $game = \App\Models\Game::create([
+    $game = Game::create([
         'name' => 'The White Castle',
         'min_players' => 1,
         'max_players' => 4,

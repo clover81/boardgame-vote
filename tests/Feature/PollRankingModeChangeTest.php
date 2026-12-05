@@ -3,6 +3,7 @@
 use App\Models\Game;
 use App\Models\Poll;
 use App\Models\User;
+use Inertia\Testing\AssertableInertia;
 
 beforeEach(function () {
     $this->withoutVite();
@@ -158,7 +159,6 @@ test('no se admiten valores invalidos ni dos sistemas simultaneos', function () 
     expect($this->poll->refresh()->ranking_slots)->toBe(2);
 });
 
-
 test('al cambiar a tres preferencias el voto publico exige tres y puntua correctamente', function () {
     $this->poll->update(['status' => 'open']);
 
@@ -180,9 +180,8 @@ test('al cambiar a tres preferencias el voto publico exige tres y puntua correct
 
     $this->get($publicUrl)
         ->assertOk()
-        ->assertInertia(fn (\Inertia\Testing\AssertableInertia $page) =>
-            $page->where('poll.required_vote_count', 3)
-                ->where('poll.ranking_slots', 3)
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('poll.required_vote_count', 3)
+            ->where('poll.ranking_slots', 3)
         );
 
     $first = $this->candidates[0]->id;
@@ -235,14 +234,13 @@ test('al cambiar a tres preferencias el voto publico exige tres y puntua correct
 
     $this->get($publicUrl)
         ->assertOk()
-        ->assertInertia(fn (\Inertia\Testing\AssertableInertia $page) =>
-            $page->where('poll.status', 'closed')
-                ->where('poll.has_clear_winner', true)
-                ->where('results.0.candidate_id', $first)
-                ->where('results.0.points', 3)
-                ->where('results.1.candidate_id', $second)
-                ->where('results.1.points', 2)
-                ->where('results.2.candidate_id', $third)
-                ->where('results.2.points', 1)
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('poll.status', 'closed')
+            ->where('poll.has_clear_winner', true)
+            ->where('results.0.candidate_id', $first)
+            ->where('results.0.points', 3)
+            ->where('results.1.candidate_id', $second)
+            ->where('results.1.points', 2)
+            ->where('results.2.candidate_id', $third)
+            ->where('results.2.points', 1)
         );
 });

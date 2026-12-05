@@ -212,7 +212,7 @@ test('a game can be created without ideal player recommendations', function () {
         'ideal_player_counts' => [],
         'collection_ids' => [$collection->id],
     ])->assertSessionHasNoErrors()
-      ->assertRedirect(route('games.index'));
+        ->assertRedirect(route('games.index'));
 
     $game = Game::where('name', 'Juego sin recomendaciones BGG')->sole();
 

@@ -5,6 +5,7 @@ use App\Models\Meetup;
 use App\Models\Player;
 use App\Models\Poll;
 use App\Models\User;
+use App\Support\MeetupPersonalLink;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
@@ -207,7 +208,6 @@ test('la actividad requiere iniciar sesion', function () {
         ->assertRedirect(route('login'));
 });
 
-
 test('el grupo refleja el empate y el sorteo definitivo sin mostrar la ronda separada', function () {
     $games = collect(['Juego A', 'Juego B'])->map(fn ($name) => Game::create([
         'name' => $name, 'min_players' => 1, 'max_players' => 4,
@@ -232,7 +232,7 @@ test('el grupo refleja el empate y el sorteo definitivo sin mostrar la ronda sep
     $fillRound($original);
     $this->actingAs($this->friend)->get('/group/activity')
         ->assertOk()->assertInertia(fn (Assert $page) => $page
-            ->has('polls', 1)->where('polls.0.is_tied', true)->where('polls.0.winner', null));
+        ->has('polls', 1)->where('polls.0.is_tied', true)->where('polls.0.winner', null));
 
     $round = Poll::create([
         'created_by' => $this->owner->id, 'name' => 'Desempate',
@@ -254,7 +254,7 @@ test('el invitado abre su propia invitacion desde el grupo y actualiza la asiste
     $meetup->update(['notify_by_email' => false]);
     $guest = $meetup->invitations()->firstOrFail();
     $other = $meetup->invitations()->create(['display_name' => 'Otro invitado']);
-    $url = \App\Support\MeetupPersonalLink::url($meetup, $guest);
+    $url = MeetupPersonalLink::url($meetup, $guest);
     $entry = route('group.activity.invitation', $meetup->id);
 
     $this->actingAs($this->friend)->get($entry.'?invitation_id='.$other->id)
@@ -301,9 +301,9 @@ test('la entrada no permite abrir partidas ajenas canceladas borradores ni sin i
 test('el acceso directo usa la credencial vigente y permite consultar confirmaciones cerradas', function () {
     $meetup = ($this->meetup)('Partida cerrada', 'closed');
     $guest = $meetup->invitations()->firstOrFail();
-    $old = \App\Support\MeetupPersonalLink::url($meetup, $guest);
+    $old = MeetupPersonalLink::url($meetup, $guest);
     $guest->forceFill(['response_token_hash' => hash('sha256', random_bytes(32))])->save();
-    $new = \App\Support\MeetupPersonalLink::url($meetup, $guest->fresh());
+    $new = MeetupPersonalLink::url($meetup, $guest->fresh());
     expect($new)->not->toBe($old);
     $this->actingAs($this->friend)->get(route('group.activity.invitation', $meetup->id))->assertRedirect($new);
     $this->get($old)->assertNotFound();
@@ -318,7 +318,7 @@ test('la asistencia de whatsapp y del grupo comparte exactamente la misma invita
     $meetup->update(['notify_by_email' => false]);
     $guest = $meetup->invitations()->firstOrFail();
     $guest->update(['responded_at' => null, 'first_game' => null, 'dinner' => null, 'comment' => null]);
-    $url = \App\Support\MeetupPersonalLink::url($meetup, $guest);
+    $url = MeetupPersonalLink::url($meetup, $guest);
     // Primera confirmación como visitante desde el enlace enviado por WhatsApp.
     $this->post($url.'/respond', ['first_game' => 'yes', 'dinner' => 'no', 'comment' => 'Llego pronto'])
         ->assertRedirect($url)->assertSessionHasNoErrors();

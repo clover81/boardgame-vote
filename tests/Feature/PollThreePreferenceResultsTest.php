@@ -65,9 +65,9 @@ test('los resultados 3 2 1 respetan empates y ganadores en ambas vistas', functi
     expect(array_column($results, 'points'))->toBe([5, 5, 2])
         ->and(array_column($results, 'rank'))->toBe([1, 1, 3])
         ->and(array_column($results, 'is_top_tie'))
-            ->toBe([true, true, false])
+        ->toBe([true, true, false])
         ->and($public->inertiaProps('poll')['has_clear_winner'])
-            ->toBeFalse();
+        ->toBeFalse();
 
     $private = $this->actingAs($owner)
         ->get(route('polls.show', $poll))
@@ -85,9 +85,9 @@ test('los resultados 3 2 1 respetan empates y ganadores en ambas vistas', functi
     expect(array_column($results, 'points'))->toBe([8, 6, 4])
         ->and(array_column($results, 'rank'))->toBe([1, 2, 3])
         ->and(array_column($results, 'is_winner'))
-            ->toBe([true, false, false])
+        ->toBe([true, false, false])
         ->and($public->inertiaProps('poll')['has_clear_winner'])
-            ->toBeTrue();
+        ->toBeTrue();
 
     $private = $this->get(route('polls.show', $poll))->assertOk();
 

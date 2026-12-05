@@ -28,11 +28,10 @@ class PublicCatalogController extends Controller
         // Solo juegos activos de las colecciones públicas.
         $games = Game::query()
             ->where('is_active', true)
-            ->whereHas('collections', fn ($query) =>
-                $query->whereIn(
-                    'game_collections.id',
-                    $collectionIds
-                )
+            ->whereHas('collections', fn ($query) => $query->whereIn(
+                'game_collections.id',
+                $collectionIds
+            )
             )
             ->with([
                 'idealPlayerCounts:id,game_id,player_count',

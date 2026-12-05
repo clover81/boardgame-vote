@@ -116,7 +116,7 @@ test('los resultados públicos y privados coinciden con puntuación tres dos uno
         $participant = $index === 0
             ? $this->participant
             : $this->poll->participants()->create([
-                'display_name' => 'Jugador ' . $index,
+                'display_name' => 'Jugador '.$index,
             ]);
 
         foreach ($choices as $position => $candidateId) {

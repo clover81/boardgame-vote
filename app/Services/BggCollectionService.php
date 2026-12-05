@@ -6,6 +6,7 @@ use App\Models\Expansion;
 use App\Models\Game;
 use App\Models\GameCollection;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Sleep;
 use RuntimeException;
 use SimpleXMLElement;
 
@@ -31,7 +32,7 @@ class BggCollectionService
         ]);
 
         // Espaciamos las peticiones a BGG.
-        \Illuminate\Support\Sleep::sleep(5);
+        Sleep::sleep(5);
 
         $expansions = $this->fetchOwned($username, [
             'subtype' => 'boardgameexpansion',
@@ -79,8 +80,7 @@ class BggCollectionService
 
                 'expansions' => count($expansions),
                 'expansions_existing' => count($localExpansions),
-                'expansions_new' =>
-                    count($expansions) - count($localExpansions),
+                'expansions_new' => count($expansions) - count($localExpansions),
             ],
             'games' => $games,
             'expansions' => $expansions,
@@ -122,8 +122,7 @@ class BggCollectionService
             ->whereNotNull('games.bgg_id')
             ->get(['games.id', 'games.bgg_id', 'games.name'])
             ->filter(
-                fn ($game) =>
-                    !isset($ownedIds[(int) $game->bgg_id])
+                fn ($game) => ! isset($ownedIds[(int) $game->bgg_id])
             )
             ->map(fn ($game) => [
                 'id' => $game->id,
@@ -175,8 +174,7 @@ class BggCollectionService
                 'expansions.game_id',
             ])
             ->filter(
-                fn ($expansion) =>
-                    !isset($ownedIds[(int) $expansion->bgg_id])
+                fn ($expansion) => ! isset($ownedIds[(int) $expansion->bgg_id])
             )
             ->map(fn ($expansion) => [
                 'id' => $expansion->id,
@@ -226,28 +224,28 @@ class BggCollectionService
 
             // Dar tiempo a BGG para preparar los datos.
             if ($attempt < $maxAttempts) {
-                \Illuminate\Support\Sleep::sleep(10);
+                Sleep::sleep(10);
             }
         }
 
         if ($response->status() === 202) {
             throw new RuntimeException(
                 'BGG sigue preparando la colección tras varios intentos. '
-                . 'Se podrá volver a sincronizar más adelante.'
+                .'Se podrá volver a sincronizar más adelante.'
             );
         }
 
         if ($response->status() === 429) {
             throw new RuntimeException(
                 'BGG está limitando temporalmente las consultas (HTTP 429). '
-                . 'Espera unos minutos antes de volver a consultar o confirmar bajas.'
+                .'Espera unos minutos antes de volver a consultar o confirmar bajas.'
             );
         }
 
-        if (!$response->successful()) {
+        if (! $response->successful()) {
             throw new RuntimeException(
                 'BGG ha respondido con HTTP '
-                . $response->status()
+                .$response->status()
             );
         }
 

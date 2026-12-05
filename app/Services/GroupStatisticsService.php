@@ -81,15 +81,13 @@ class GroupStatisticsService
             ->where('plays.created_by', $ownerId);
 
         $personalPlays = $player === null ? null : (clone $groupPlays)
-            ->whereHas('players', fn ($query) =>
-                $query->where('players.id', $player->id)
+            ->whereHas('players', fn ($query) => $query->where('players.id', $player->id)
             );
 
         $wins = $personalPlays === null ? 0 : (clone $personalPlays)
             ->whereNull('plays.team_result')
-            ->whereHas('players', fn ($query) =>
-                $query->where('players.id', $player->id)
-                    ->where('play_player.is_winner', true)
+            ->whereHas('players', fn ($query) => $query->where('players.id', $player->id)
+                ->where('play_player.is_winner', true)
             )
             ->count();
 
@@ -114,9 +112,8 @@ class GroupStatisticsService
         $recent = (clone ($personalPlays ?? $groupPlays))
             ->with('game:id,name,image_url')
             ->when($player !== null, fn ($query) => $query->with([
-                'players' => fn ($query) =>
-                    $query->where('players.id', $player->id)
-                        ->select('players.id', 'players.name'),
+                'players' => fn ($query) => $query->where('players.id', $player->id)
+                    ->select('players.id', 'players.name'),
             ]))
             ->orderByDesc('played_at')
             ->orderByDesc('id')

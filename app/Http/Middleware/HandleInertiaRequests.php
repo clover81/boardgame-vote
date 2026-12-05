@@ -58,8 +58,7 @@ class HandleInertiaRequests extends Middleware
             ...parent::share($request),
             'name' => config('app.name'),
             'ui_palette' => $palette,
-            'can_access_group' => fn () =>
-                $user !== null
+            'can_access_group' => fn () => $user !== null
                 && app(GroupAccessService::class)
                     ->canAccess($user),
             'auth' => [

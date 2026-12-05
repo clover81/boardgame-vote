@@ -3,18 +3,16 @@
 namespace App\Http\Controllers;
 
 use App\Jobs\GenerateGameDescription;
-use App\Models\Expansion;
 use App\Models\Game;
 use App\Models\GameCollection;
-use App\Models\Play;
 use App\Models\Player;
 use App\Models\Poll;
 use App\Services\BggService;
 use App\Support\PollReturn;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -39,8 +37,7 @@ class GameController extends Controller
                 ->where('game_collections.created_by', $userId)
                 ->orderBy('name'),
 
-            'expansions' =>
-            function ($query) {
+            'expansions' => function ($query) {
                 $query->orderBy(
                     'name'
                 );
@@ -72,95 +69,71 @@ class GameController extends Controller
             [
                 'return_player_id' => $this->gameReturnPlayerId($request),
                 'game' => [
-                    'id' =>
-                    $game->id,
+                    'id' => $game->id,
 
-                    'bgg_id' =>
-                    $game->bgg_id,
+                    'bgg_id' => $game->bgg_id,
 
-                    'name' =>
-                    $game->name,
+                    'name' => $game->name,
 
-                    'image_url' =>
-                    $game->image_url,
+                    'image_url' => $game->image_url,
 
-                    'min_players' =>
-                    $game->min_players,
+                    'min_players' => $game->min_players,
 
-                    'max_players' =>
-                    $game->max_players,
+                    'max_players' => $game->max_players,
 
-                    'min_playtime' =>
-                    $game->min_playtime,
+                    'min_playtime' => $game->min_playtime,
 
-                    'max_playtime' =>
-                    $game->max_playtime,
+                    'max_playtime' => $game->max_playtime,
 
-                    'complexity' =>
-                    $game->complexity,
+                    'complexity' => $game->complexity,
 
-                    'game_mode' =>
-                    $game->game_mode,
+                    'game_mode' => $game->game_mode,
 
                     'game_modes' => $game->game_modes
                         ?? ($game->game_mode ? [$game->game_mode] : []),
 
-                    'short_description' =>
-                    $game
+                    'short_description' => $game
                         ->short_description,
 
                     'full_description' => $game->full_description,
 
-                    'additional_information' =>
-                    $game
+                    'additional_information' => $game
                         ->additional_information,
 
-                    'bgg_url' =>
-                    $game->bgg_url,
+                    'bgg_url' => $game->bgg_url,
 
-                    'youtube_url' =>
-                    $game->youtube_url,
+                    'youtube_url' => $game->youtube_url,
 
-                    'ideal_player_counts' =>
-                    $game
+                    'ideal_player_counts' => $game
                         ->idealPlayerCounts
                         ->pluck(
                             'player_count'
                         )
                         ->values(),
 
-                    'expansions' =>
-                    $game
+                    'expansions' => $game
                         ->expansions
                         ->map(
-                            fn($expansion) => [
-                                'id' =>
-                                $expansion->id,
+                            fn ($expansion) => [
+                                'id' => $expansion->id,
 
-                                'bgg_id' =>
-                                $expansion->bgg_id,
+                                'bgg_id' => $expansion->bgg_id,
 
-                                'name' =>
-                                $expansion->name,
+                                'name' => $expansion->name,
 
-                                'image_url' =>
-                                $expansion
+                                'image_url' => $expansion
                                     ->image_url,
 
-                                'bgg_url' =>
-                                $expansion
+                                'bgg_url' => $expansion
                                     ->bgg_url,
 
-                                'youtube_url' =>
-                                $expansion
+                                'youtube_url' => $expansion
                                     ->youtube_url,
 
-                                'notes' =>
-                                $expansion
+                                'notes' => $expansion
                                     ->notes,
 
-                                'is_active' =>
-                                $expansion->is_active,
+                                'is_active' => $expansion->is_active,
                             ]
                         )
                         ->values(),
@@ -172,19 +145,15 @@ class GameController extends Controller
             |--------------------------------------------------------------------------
             */
 
-                'collections' =>
-                $game
+                'collections' => $game
                     ->collections
                     ->map(
                         fn ($collection) => [
-                            'id' =>
-                            $collection->id,
+                            'id' => $collection->id,
 
-                            'name' =>
-                            $collection->name,
+                            'name' => $collection->name,
 
-                            'is_default' =>
-                            $collection
+                            'is_default' => $collection
                                 ->is_default,
                         ]
                     )
@@ -204,61 +173,50 @@ class GameController extends Controller
                     'current_page' => $historyPage,
                     'last_page' => $lastPage,
 
-                    'plays' =>
-                    $plays
+                    'plays' => $plays
                         ->map(
                             function (
                                 $play
                             ) {
                                 return [
-                                    'id' =>
-                                    $play->id,
+                                    'id' => $play->id,
 
-                                    'played_at' =>
-                                    $play
+                                    'played_at' => $play
                                         ->played_at
                                         ->format(
                                             'Y-m-d'
                                         ),
 
-                                    'notes' =>
-                                    $play->notes,
+                                    'notes' => $play->notes,
 
                                     'team_result' => $play->team_result,
 
-                                    'expansion' =>
-                                    $play
+                                    'expansion' => $play
                                         ->expansion
                                         ? [
-                                            'id' =>
-                                            $play
+                                            'id' => $play
                                                 ->expansion
                                                 ->id,
 
-                                            'name' =>
-                                            $play
+                                            'name' => $play
                                                 ->expansion
                                                 ->name,
                                         ]
                                         : null,
 
-                                    'players' =>
-                                    $play
+                                    'players' => $play
                                         ->players
                                         ->map(
-                                            fn(
+                                            fn (
                                                 $player
                                             ) => [
-                                                'id' =>
-                                                $player
+                                                'id' => $player
                                                     ->id,
 
-                                                'name' =>
-                                                $player
+                                                'name' => $player
                                                     ->name,
 
-                                                'is_winner' =>
-                                                (bool) $player->pivot->is_winner,
+                                                'is_winner' => (bool) $player->pivot->is_winner,
                                             ]
                                         )
                                         ->values(),
@@ -279,7 +237,7 @@ class GameController extends Controller
 
         $userId = (int) $request->user()->id;
         $sharedGame = $this->hasForeignGameReferences($game, $userId);
-        $globalFieldsReadOnly = $sharedGame && !$request->user()->canEditSharedCatalog();
+        $globalFieldsReadOnly = $sharedGame && ! $request->user()->canEditSharedCatalog();
 
         $game->load([
             'idealPlayerCounts',
@@ -290,19 +248,19 @@ class GameController extends Controller
 
         $collections =
             GameCollection::query()
-            ->where(
-                'created_by',
-                $userId
-            )
-            ->orderByDesc(
-                'is_default'
-            )
-            ->orderBy('name')
-            ->get([
-                'id',
-                'name',
-                'is_default',
-            ]);
+                ->where(
+                    'created_by',
+                    $userId
+                )
+                ->orderByDesc(
+                    'is_default'
+                )
+                ->orderBy('name')
+                ->get([
+                    'id',
+                    'name',
+                    'is_default',
+                ]);
 
         /*
      * Solo las colecciones de ESTE usuario
@@ -310,72 +268,56 @@ class GameController extends Controller
      */
         $gameCollectionIds =
             $game
-            ->collections()
-            ->whereIn(
-                'game_collections.id',
-                $collections
-                    ->pluck('id')
-            )
-            ->pluck(
-                'game_collections.id'
-            )
-            ->values();
+                ->collections()
+                ->whereIn(
+                    'game_collections.id',
+                    $collections
+                        ->pluck('id')
+                )
+                ->pluck(
+                    'game_collections.id'
+                )
+                ->values();
 
         return Inertia::render(
             'games/edit',
             [
                 'return_player_id' => $this->gameReturnPlayerId($request),
                 'game' => [
-                    'id' =>
-                    $game->id,
+                    'id' => $game->id,
 
-                    'bgg_id' =>
-                    $game->bgg_id,
+                    'bgg_id' => $game->bgg_id,
 
-                    'name' =>
-                    $game->name,
+                    'name' => $game->name,
 
-                    'image_url' =>
-                    $game->image_url,
+                    'image_url' => $game->image_url,
 
-                    'min_players' =>
-                    $game->min_players,
+                    'min_players' => $game->min_players,
 
-                    'max_players' =>
-                    $game->max_players,
+                    'max_players' => $game->max_players,
 
-                    'min_playtime' =>
-                    $game->min_playtime,
+                    'min_playtime' => $game->min_playtime,
 
-                    'max_playtime' =>
-                    $game->max_playtime,
+                    'max_playtime' => $game->max_playtime,
 
-                    'complexity' =>
-                    $game->complexity,
+                    'complexity' => $game->complexity,
 
-                    'game_mode' =>
-                    $game->game_mode,
+                    'game_mode' => $game->game_mode,
 
-                    'game_modes' =>
-                    $game->game_modes
+                    'game_modes' => $game->game_modes
                     ?? ($game->game_mode ? [$game->game_mode] : []),
 
-                    'short_description' =>
-                    $game
+                    'short_description' => $game
                         ->short_description,
 
-                    'additional_information' =>
-                    $game
+                    'additional_information' => $game
                         ->additional_information,
 
-                    'bgg_url' =>
-                    $game->bgg_url,
+                    'bgg_url' => $game->bgg_url,
 
-                    'youtube_url' =>
-                    $game->youtube_url,
+                    'youtube_url' => $game->youtube_url,
 
-                    'ideal_player_counts' =>
-                    $game
+                    'ideal_player_counts' => $game
                         ->idealPlayerCounts
                         ->pluck(
                             'player_count'
@@ -396,11 +338,9 @@ class GameController extends Controller
                         ->values(),
                 ],
 
-                'collections' =>
-                $collections,
+                'collections' => $collections,
 
-                'game_collection_ids' =>
-                $gameCollectionIds,
+                'game_collection_ids' => $gameCollectionIds,
 
                 'globalFieldsReadOnly' => $globalFieldsReadOnly,
                 'sharedGame' => $sharedGame,
@@ -414,7 +354,7 @@ class GameController extends Controller
 
         $userId = (int) $request->user()->id;
 
-        $globalFieldsReadOnly = !$request->user()->canEditSharedCatalog()
+        $globalFieldsReadOnly = ! $request->user()->canEditSharedCatalog()
             && $this->hasForeignGameReferences($game, $userId);
 
         $validated = $request->validate($globalFieldsReadOnly
@@ -427,59 +367,59 @@ class GameController extends Controller
                 ],
             ]
             : [
-            'name' => ['required', 'string', 'max:255'],
+                'name' => ['required', 'string', 'max:255'],
 
-            'image_url' => ['nullable', 'url'],
+                'image_url' => ['nullable', 'url'],
 
-            'min_players' => ['required', 'integer', 'min:1'],
-            'max_players' => ['required', 'integer', 'gte:min_players'],
+                'min_players' => ['required', 'integer', 'min:1'],
+                'max_players' => ['required', 'integer', 'gte:min_players'],
 
-            'min_playtime' => ['nullable', 'integer', 'min:1'],
-            'max_playtime' => [
-                'nullable', 'integer', 'min:1',
-                ...($request->filled('min_playtime') ? ['gte:min_playtime'] : []),
-            ],
+                'min_playtime' => ['nullable', 'integer', 'min:1'],
+                'max_playtime' => [
+                    'nullable', 'integer', 'min:1',
+                    ...($request->filled('min_playtime') ? ['gte:min_playtime'] : []),
+                ],
 
-            'complexity' => ['nullable', 'numeric', 'between:1,5'],
+                'complexity' => ['nullable', 'numeric', 'between:1,5'],
 
-            'game_modes' => [
-                'present',
-                'array',
-                'max:3',
-            ],
+                'game_modes' => [
+                    'present',
+                    'array',
+                    'max:3',
+                ],
 
-            'game_modes.*' => [
-                'string',
-                'in:competitive,cooperative,semi_cooperative',
-                'distinct',
-            ],
+                'game_modes.*' => [
+                    'string',
+                    'in:competitive,cooperative,semi_cooperative',
+                    'distinct',
+                ],
 
-            'short_description' => ['nullable', 'string'],
-            'additional_information' => ['nullable', 'string'],
+                'short_description' => ['nullable', 'string'],
+                'additional_information' => ['nullable', 'string'],
 
-            'bgg_url' => ['nullable', 'url'],
-            'youtube_url' => ['nullable', 'url'],
+                'bgg_url' => ['nullable', 'url'],
+                'youtube_url' => ['nullable', 'url'],
 
-            'ideal_player_counts' => ['present', 'array'],
-            'ideal_player_counts.*' => [
-                'required',
-                'integer',
-                'min:1',
-                'max:20',
-                'gte:min_players',
-                'lte:max_players',
-                'distinct',
-            ],
-            'collection_ids' => [
-                'nullable',
-                'array',
-            ],
-            'collection_ids.*' => [
-                'integer',
-                'distinct',
-                'exists:game_collections,id',
-            ],
-        ]);
+                'ideal_player_counts' => ['present', 'array'],
+                'ideal_player_counts.*' => [
+                    'required',
+                    'integer',
+                    'min:1',
+                    'max:20',
+                    'gte:min_players',
+                    'lte:max_players',
+                    'distinct',
+                ],
+                'collection_ids' => [
+                    'nullable',
+                    'array',
+                ],
+                'collection_ids.*' => [
+                    'integer',
+                    'distinct',
+                    'exists:game_collections,id',
+                ],
+            ]);
 
         $requestedCollectionIds = collect((array) ($validated['collection_ids'] ?? []))
             ->map(fn ($id) => (int) $id)
@@ -494,8 +434,7 @@ class GameController extends Controller
 
         if ($ownedCollectionIds->count() !== $requestedCollectionIds->count()) {
             return back()->withErrors([
-                'collection_ids' =>
-                    'Alguna colección seleccionada no te pertenece.',
+                'collection_ids' => 'Alguna colección seleccionada no te pertenece.',
             ])->withInput();
         }
 
@@ -635,12 +574,12 @@ class GameController extends Controller
         $playerCount = $request->integer('players') ?: null;
 
         $durationLimit = $request->integer('duration') ?: null;
-        if (!in_array($durationLimit, [30, 60, 90, 120, 180], true)) {
+        if (! in_array($durationLimit, [30, 60, 90, 120, 180], true)) {
             $durationLimit = null;
         }
 
         $difficulty = $request->query('difficulty', '');
-        if (!in_array($difficulty, ['light', 'medium', 'heavy'], true)) {
+        if (! in_array($difficulty, ['light', 'medium', 'heavy'], true)) {
             $difficulty = '';
         }
 
@@ -665,7 +604,7 @@ class GameController extends Controller
             'unclassified',
         ];
 
-        if (!in_array($gameMode, $allowedModes, true)) {
+        if (! in_array($gameMode, $allowedModes, true)) {
             $gameMode = '';
         }
 
@@ -768,17 +707,16 @@ class GameController extends Controller
                     $bindings[] = $replacement;
                 }
 
-                $normalizedColumn = fn (bool $useDescription) =>
-                    str_repeat('REPLACE(', count($replacements) + 2)
-                    . ($useDescription ? 'games.short_description' : 'games.name')
-                    . str_repeat(', ?, ?)', count($replacements))
-                    . ", '  ', ' '), '  ', ' ')";
+                $normalizedColumn = fn (bool $useDescription) => str_repeat('REPLACE(', count($replacements) + 2)
+                    .($useDescription ? 'games.short_description' : 'games.name')
+                    .str_repeat(', ?, ?)', count($replacements))
+                    .", '  ', ' '), '  ', ' ')";
 
                 $name = $normalizedColumn(false);
                 $description = $normalizedColumn(true);
 
                 // Priorizar los títulos que comienzan por la búsqueda.
-                $prefix = implode(' ', $terms) . '%';
+                $prefix = implode(' ', $terms).'%';
                 if ((clone $query)->whereRaw("$name LIKE ?", [...$bindings, $prefix])->exists()) {
                     $query->whereRaw("$name LIKE ?", [...$bindings, $prefix]);
 
@@ -883,19 +821,19 @@ class GameController extends Controller
     {
         $collections =
             GameCollection::query()
-            ->where(
-                'created_by',
-                request()->user()->id
-            )
-            ->orderByDesc(
-                'is_default'
-            )
-            ->orderBy('name')
-            ->get([
-                'id',
-                'name',
-                'is_default',
-            ]);
+                ->where(
+                    'created_by',
+                    request()->user()->id
+                )
+                ->orderByDesc(
+                    'is_default'
+                )
+                ->orderBy('name')
+                ->get([
+                    'id',
+                    'name',
+                    'is_default',
+                ]);
 
         /*
      * Al crear un juego dejamos marcada
@@ -903,12 +841,12 @@ class GameController extends Controller
      */
         $defaultCollectionIds =
             $collections
-            ->where(
-                'is_default',
-                true
-            )
-            ->pluck('id')
-            ->values();
+                ->where(
+                    'is_default',
+                    true
+                )
+                ->pluck('id')
+                ->values();
 
         /*
      * Por seguridad, si por algún motivo
@@ -934,11 +872,9 @@ class GameController extends Controller
         return Inertia::render(
             'games/create',
             [
-                'collections' =>
-                $collections,
+                'collections' => $collections,
 
-                'default_collection_ids' =>
-                $defaultCollectionIds,
+                'default_collection_ids' => $defaultCollectionIds,
             ]
         );
     }
@@ -1306,7 +1242,7 @@ class GameController extends Controller
 
         $selectedBggExpansions = collect();
 
-        if (!empty($validated['bgg_id']) && !empty($validated['bgg_expansion_ids'])) {
+        if (! empty($validated['bgg_id']) && ! empty($validated['bgg_expansion_ids'])) {
             try {
                 $availableBggExpansions = collect(
                     $bggService->expansionsForGame(
@@ -1317,8 +1253,7 @@ class GameController extends Controller
                 report($exception);
 
                 throw ValidationException::withMessages([
-                    'bgg_expansion_ids' =>
-                        'No se han podido consultar las expansiones en BoardGameGeek.',
+                    'bgg_expansion_ids' => 'No se han podido consultar las expansiones en BoardGameGeek.',
                 ]);
             }
 
@@ -1329,8 +1264,7 @@ class GameController extends Controller
 
             if ($selectedBggExpansions->count() !== count($validated['bgg_expansion_ids'])) {
                 throw ValidationException::withMessages([
-                    'bgg_expansion_ids' =>
-                        'Una de las expansiones seleccionadas no pertenece a este juego en BoardGameGeek.',
+                    'bgg_expansion_ids' => 'Una de las expansiones seleccionadas no pertenece a este juego en BoardGameGeek.',
                 ]);
             }
         }
@@ -1470,7 +1404,6 @@ class GameController extends Controller
                 ->exists();
         }
 
-
         // Una partida de otra cuenta también conserva esta ficha global.
         if (! $usedByAnotherUser) {
             $usedByAnotherUser = DB::table('plays')
@@ -1501,8 +1434,8 @@ class GameController extends Controller
     {
         $return = $request->query('poll_return');
 
-        if (!is_string($return) ||
-            !preg_match('~^/polls/([1-9][0-9]*)(?:\\?([^#]*))?$~D', $return, $matches)) {
+        if (! is_string($return) ||
+            ! preg_match('~^/polls/([1-9][0-9]*)(?:\\?([^#]*))?$~D', $return, $matches)) {
             return null;
         }
 
@@ -1519,7 +1452,9 @@ class GameController extends Controller
             })
             ->first(['id', 'meetup_id']);
 
-        if ($poll === null) return null;
+        if ($poll === null) {
+            return null;
+        }
 
         parse_str($matches[2] ?? '', $input);
         $params = ['poll' => $poll];

@@ -60,7 +60,7 @@ class PollTieBreakController extends Controller
 
             $round = Poll::create([
                 'created_by' => $userId,
-                'name' => Str::limit('Desempate · ' . $original->name, 255, ''),
+                'name' => Str::limit('Desempate · '.$original->name, 255, ''),
                 'token' => $token,
                 'status' => 'draft',
                 'ranking_slots' => 1,

@@ -252,7 +252,6 @@ class ExpansionController extends Controller
                 ->exists();
         }
 
-
         // Una partida de otra cuenta también conserva esta ficha global.
         if (! $usedByAnotherUser) {
             $usedByAnotherUser = DB::table('plays')

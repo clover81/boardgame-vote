@@ -54,8 +54,7 @@ class PlayController extends Controller
 
         $uniquePlayers = $plays
             ->flatMap(
-                fn($play) =>
-                $play->players->pluck('id')
+                fn ($play) => $play->players->pluck('id')
             )
             ->unique()
             ->count();
@@ -64,61 +63,48 @@ class PlayController extends Controller
             'plays' => $plays
                 ->map(function ($play) {
                     return [
-                        'id' =>
-                        $play->id,
+                        'id' => $play->id,
 
-                        'played_at' =>
-                        $play
+                        'played_at' => $play
                             ->played_at
                             ->format('Y-m-d'),
 
-                        'notes' =>
-                        $play->notes,
+                        'notes' => $play->notes,
 
                         'team_result' => $play->team_result,
 
                         'poll' => $play->poll?->only(['id', 'name']),
 
                         'game' => [
-                            'id' =>
-                            $play->game->id,
+                            'id' => $play->game->id,
 
-                            'name' =>
-                            $play->game->name,
+                            'name' => $play->game->name,
 
-                            'image_url' =>
-                            $play
+                            'image_url' => $play
                                 ->game
                                 ->image_url,
                         ],
 
-                        'expansion' =>
-                        $play->expansion
+                        'expansion' => $play->expansion
                             ? [
-                                'id' =>
-                                $play
+                                'id' => $play
                                     ->expansion
                                     ->id,
 
-                                'name' =>
-                                $play
+                                'name' => $play
                                     ->expansion
                                     ->name,
                             ]
                             : null,
 
-                        'players' =>
-                        $play->players
+                        'players' => $play->players
                             ->map(
-                                fn($player) => [
-                                    'id' =>
-                                    $player->id,
+                                fn ($player) => [
+                                    'id' => $player->id,
 
-                                    'name' =>
-                                    $player->name,
+                                    'name' => $player->name,
 
-                                    'is_winner' =>
-                                    (bool) $player->pivot->is_winner,
+                                    'is_winner' => (bool) $player->pivot->is_winner,
                                 ]
                             )
                             ->values(),
@@ -127,14 +113,11 @@ class PlayController extends Controller
                 ->values(),
 
             'stats' => [
-                'total_plays' =>
-                $plays->count(),
+                'total_plays' => $plays->count(),
 
-                'unique_games' =>
-                $uniqueGames,
+                'unique_games' => $uniqueGames,
 
-                'unique_players' =>
-                $uniquePlayers,
+                'unique_players' => $uniquePlayers,
             ],
         ]);
     }
@@ -164,27 +147,21 @@ class PlayController extends Controller
             ->map(
                 function ($game) {
                     return [
-                        'id' =>
-                        $game->id,
+                        'id' => $game->id,
 
-                        'name' =>
-                        $game->name,
+                        'name' => $game->name,
 
-                        'image_url' =>
-                        $game->image_url,
+                        'image_url' => $game->image_url,
 
                         'uses_team_result' => $game->usesTeamResult(),
 
-                        'expansions' =>
-                        $game
+                        'expansions' => $game
                             ->expansions
                             ->map(
-                                fn($expansion) => [
-                                    'id' =>
-                                    $expansion->id,
+                                fn ($expansion) => [
+                                    'id' => $expansion->id,
 
-                                    'name' =>
-                                    $expansion->name,
+                                    'name' => $expansion->name,
                                 ]
                             )
                             ->values(),
@@ -230,7 +207,7 @@ class PlayController extends Controller
      */
         if (
             $selectedGameId !== null &&
-            !$games->contains(
+            ! $games->contains(
                 'id',
                 $selectedGameId
             )
@@ -250,19 +227,17 @@ class PlayController extends Controller
         return Inertia::render(
             'plays/create-manual',
             [
-                'games' =>
-                $games,
+                'games' => $games,
 
-                'players' =>
-                $players,
+                'players' => $players,
 
-                'selected_game_id' =>
-                $selectedGameId,
+                'selected_game_id' => $selectedGameId,
                 'selected_player_id' => $selectedPlayerId,
                 'submissionKey' => (string) Str::uuid(),
             ]
         );
     }
+
     public function createFromPoll(
         Request $request,
         Poll $poll
@@ -586,19 +561,17 @@ class PlayController extends Controller
                 )
                 ->whereHas(
                     'collections',
-                    fn ($query) =>
-                        $query->where(
-                            'game_collections.created_by',
-                            $userId
-                        )
+                    fn ($query) => $query->where(
+                        'game_collections.created_by',
+                        $userId
+                    )
                 )
                 ->get(['id', 'game_mode', 'game_modes'])
                 ->keyBy('id');
 
         if ($ownedGames->count() !== $gameIds->count()) {
             throw ValidationException::withMessages([
-                'game_ids' =>
-                    'El juego seleccionado no pertenece a tu colección.',
+                'game_ids' => 'El juego seleccionado no pertenece a tu colección.',
             ]);
         }
 
@@ -611,8 +584,7 @@ class PlayController extends Controller
                 (array) $validated['player_ids']
             )
                 ->map(
-                    fn ($id) =>
-                        (int) $id
+                    fn ($id) => (int) $id
                 )
                 ->unique()
                 ->values();
@@ -631,8 +603,7 @@ class PlayController extends Controller
             !== $playerIds->count()
         ) {
             throw ValidationException::withMessages([
-                'player_ids' =>
-                    'Alguno de los jugadores seleccionados no existe.',
+                'player_ids' => 'Alguno de los jugadores seleccionados no existe.',
             ]);
         }
 
@@ -655,12 +626,11 @@ class PlayController extends Controller
 
         foreach ($validated['winner_player_ids'] ?? [] as $gameId => $winners) {
             if (
-                !ctype_digit((string) $gameId)
-                || !$gameIds->contains((int) $gameId)
+                ! ctype_digit((string) $gameId)
+                || ! $gameIds->contains((int) $gameId)
             ) {
                 throw ValidationException::withMessages([
-                    'winner_player_ids' =>
-                        'Los ganadores deben corresponder a un juego seleccionado.',
+                    'winner_player_ids' => 'Los ganadores deben corresponder a un juego seleccionado.',
                 ]);
             }
 
@@ -677,8 +647,7 @@ class PlayController extends Controller
                 || count(array_diff($winnerIds, $playerIds->all())) > 0
             ) {
                 throw ValidationException::withMessages([
-                    'winner_player_ids' =>
-                        'Solo puedes marcar como ganadores a los participantes.',
+                    'winner_player_ids' => 'Solo puedes marcar como ganadores a los participantes.',
                 ]);
             }
 
@@ -715,7 +684,7 @@ class PlayController extends Controller
                         ->lockForUpdate()
                         ->first();
 
-                    if (!$poll) {
+                    if (! $poll) {
                         throw ValidationException::withMessages([
                             'poll_id' => 'La votación seleccionada no está disponible.',
                         ]);
@@ -743,10 +712,9 @@ class PlayController extends Controller
                             ->where('game_id', $gameId)
                             ->exists();
 
-                        if (!$belongsToGame) {
+                        if (! $belongsToGame) {
                             throw ValidationException::withMessages([
-                                'expansion_ids' =>
-                                    'La expansión seleccionada no pertenece al juego correspondiente.',
+                                'expansion_ids' => 'La expansión seleccionada no pertenece al juego correspondiente.',
                             ]);
                         }
                     }
@@ -783,7 +751,7 @@ class PlayController extends Controller
             throw $exception;
         }
 
-        if (!$registered) {
+        if (! $registered) {
             return redirect()
                 ->route('polls.show', [$pollId, ...$this->pollReturnQuery($request)])
                 ->withErrors([
@@ -820,7 +788,7 @@ class PlayController extends Controller
         if ($back === '/plays' || $returnsToPlayer || (
             is_string($back) &&
             $gamePath !== null &&
-            ($back === $gamePath || str_starts_with($back, $gamePath . '?'))
+            ($back === $gamePath || str_starts_with($back, $gamePath.'?'))
         )) {
             return redirect()->to($back)->with(
                 'success',
@@ -865,7 +833,7 @@ class PlayController extends Controller
     private function editPollReturn(Request $request, Play $play): ?array
     {
         $origin = $request->query('from');
-        if (!in_array($origin, ['poll', 'meetup'], true)) {
+        if (! in_array($origin, ['poll', 'meetup'], true)) {
             return null;
         }
 
@@ -971,29 +939,23 @@ class PlayController extends Controller
             ->map(
                 function ($game) {
                     return [
-                        'id' =>
-                        $game->id,
+                        'id' => $game->id,
 
-                        'name' =>
-                        $game->name,
+                        'name' => $game->name,
 
-                        'image_url' =>
-                        $game->image_url,
+                        'image_url' => $game->image_url,
 
                         'uses_team_result' => $game->usesTeamResult(),
 
-                        'expansions' =>
-                        $game->expansions
+                        'expansions' => $game->expansions
                             ->map(
-                                fn(
+                                fn (
                                     $expansion
                                 ) => [
-                                    'id' =>
-                                    $expansion
+                                    'id' => $expansion
                                         ->id,
 
-                                    'name' =>
-                                    $expansion
+                                    'name' => $expansion
                                         ->name,
                                 ]
                             )
@@ -1017,44 +979,35 @@ class PlayController extends Controller
                 'pollReturn' => $this->editPollReturn($request, $play),
                 'gameReturn' => $this->editGameReturn($request, $play),
                 'play' => [
-                    'id' =>
-                    $play->id,
+                    'id' => $play->id,
 
-                    'game_id' =>
-                    $play->game_id,
+                    'game_id' => $play->game_id,
 
-                    'expansion_id' =>
-                    $play->expansion_id,
+                    'expansion_id' => $play->expansion_id,
 
-                    'played_at' =>
-                    $play
+                    'played_at' => $play
                         ->played_at
                         ->format(
                             'Y-m-d'
                         ),
 
-                    'notes' =>
-                    $play->notes,
+                    'notes' => $play->notes,
 
                     'team_result' => $play->team_result,
 
-                    'player_ids' =>
-                    $play->players
+                    'player_ids' => $play->players
                         ->pluck('id')
                         ->values(),
 
-                    'winner_player_ids' =>
-                    $play->players
+                    'winner_player_ids' => $play->players
                         ->filter(fn ($player) => (bool) $player->pivot->is_winner)
                         ->pluck('id')
                         ->values(),
                 ],
 
-                'games' =>
-                $games,
+                'games' => $games,
 
-                'players' =>
-                $players,
+                'players' => $players,
             ]
         );
     }
@@ -1196,8 +1149,7 @@ class PlayController extends Controller
             && count($validWinnerIds) !== count($winnerIds)
         ) {
             throw ValidationException::withMessages([
-                'winner_player_ids' =>
-                    'Solo puedes marcar como ganadores a los participantes.',
+                'winner_player_ids' => 'Solo puedes marcar como ganadores a los participantes.',
             ]);
         }
 
@@ -1217,17 +1169,13 @@ class PlayController extends Controller
                 $teamResult
             ) {
                 $play->update([
-                    'game_id' =>
-                    $game->id,
+                    'game_id' => $game->id,
 
-                    'expansion_id' =>
-                    $expansionId,
+                    'expansion_id' => $expansionId,
 
-                    'played_at' =>
-                    $validated['played_at'],
+                    'played_at' => $validated['played_at'],
 
-                    'notes' =>
-                    $validated['notes'] ?? null,
+                    'notes' => $validated['notes'] ?? null,
 
                     'team_result' => $teamResult,
                 ]);

@@ -3,13 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Models\Meetup;
+use App\Models\Player;
+use App\Models\Poll;
+use App\Notifications\MeetupResponseReceived;
 use App\Support\MeetupCalendar;
 use App\Support\MeetupGameSuggestions;
 use App\Support\MeetupPersonalLink;
 use App\Support\MeetupPollAttendance;
-use App\Models\Player;
-use App\Models\Poll;
-use App\Notifications\MeetupResponseReceived;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
@@ -32,8 +32,7 @@ class MeetupController extends Controller
             ->where('created_by', $request->user()->id)
             ->withCount([
                 'invitations',
-                'invitations as responded_count' => fn ($query) =>
-                    $query->whereNotNull('responded_at'),
+                'invitations as responded_count' => fn ($query) => $query->whereNotNull('responded_at'),
             ])
             ->orderByDesc('starts_on')
             ->orderByDesc('id')
@@ -82,7 +81,7 @@ class MeetupController extends Controller
 
         $meetup = $findExisting();
 
-        if (!$meetup) {
+        if (! $meetup) {
             try {
                 $meetup = DB::transaction(function () use (
                     $validated,
@@ -131,7 +130,7 @@ class MeetupController extends Controller
             } catch (UniqueConstraintViolationException $exception) {
                 $meetup = $findExisting();
 
-                if (!$meetup) {
+                if (! $meetup) {
                     throw $exception;
                 }
             }
@@ -161,14 +160,13 @@ class MeetupController extends Controller
             ->map(fn ($id) => (int) $id)
             ->all();
 
-        $availableInvitations = $invitations->filter(fn ($guest) =>
-            in_array($guest->player_id, $availablePlayerIds, true)
+        $availableInvitations = $invitations->filter(fn ($guest) => in_array($guest->player_id, $availablePlayerIds, true)
         );
 
         $recovery = $request->session()->get('meetup_recovery');
 
         if (
-            !is_array($recovery)
+            ! is_array($recovery)
             || ($recovery['meetup_id'] ?? null) !== $meetup->id
         ) {
             $recovery = null;
@@ -176,8 +174,8 @@ class MeetupController extends Controller
 
         if ($recovery !== null) {
             $recoveryGuest = $invitations->firstWhere('id', $recovery['invitation_id'] ?? null);
-            if (!$recoveryGuest
-                || !in_array($meetup->status, ['open', 'closed'], true)
+            if (! $recoveryGuest
+                || ! in_array($meetup->status, ['open', 'closed'], true)
                 || ($recovery['url'] ?? null) !== MeetupPersonalLink::url($meetup, $recoveryGuest)) {
                 $recovery = null;
             }
@@ -246,14 +244,14 @@ class MeetupController extends Controller
                 ]), 'personal_url' => in_array($meetup->status, ['open', 'closed'], true)
                     ? MeetupPersonalLink::url($meetup, $invitation)
                     : null,
-                'share_url' => in_array($meetup->status, ['open', 'closed'], true)
-                    ? MeetupPersonalLink::shortUrl($meetup, $invitation)
-                    : null,
-                'available_for_poll' => in_array(
-                    $invitation->player_id,
-                    $availablePlayerIds,
-                    true
-                )]
+                    'share_url' => in_array($meetup->status, ['open', 'closed'], true)
+                        ? MeetupPersonalLink::shortUrl($meetup, $invitation)
+                        : null,
+                    'available_for_poll' => in_array(
+                        $invitation->player_id,
+                        $availablePlayerIds,
+                        true
+                    )]
             ),
         ]);
     }
@@ -294,13 +292,13 @@ class MeetupController extends Controller
             'first_game_time' => ['nullable', 'date_format:H:i'],
             'has_second_game' => ['required', 'boolean'],
             'second_game_time' => [
-                Rule::excludeIf(!$request->boolean('has_second_game')),
+                Rule::excludeIf(! $request->boolean('has_second_game')),
                 'nullable',
                 'date_format:H:i',
             ],
             'has_dinner' => ['required', 'boolean'],
             'dinner_time' => [
-                Rule::excludeIf(!$request->boolean('has_dinner')),
+                Rule::excludeIf(! $request->boolean('has_dinner')),
                 'nullable',
                 'date_format:H:i',
             ],
@@ -330,7 +328,7 @@ class MeetupController extends Controller
         // El formulario trabaja en hora española y la BD en UTC.
         $deadline = null;
 
-        if (!empty($validated['response_deadline_at'])) {
+        if (! empty($validated['response_deadline_at'])) {
             $deadline = CarbonImmutable::createFromFormat(
                 '!Y-m-d\TH:i',
                 $validated['response_deadline_at'],
@@ -347,14 +345,12 @@ class MeetupController extends Controller
                 || $deadline->toDateString() > $validated['starts_on']
             ) {
                 throw ValidationException::withMessages([
-                    'response_deadline_at' =>
-                        'El plazo debe ser futuro y no posterior al día de la partida.',
+                    'response_deadline_at' => 'El plazo debe ser futuro y no posterior al día de la partida.',
                 ]);
             }
 
             $deadline = $deadline->utc();
         }
-
 
         return [$validated, $deadline];
     }
@@ -518,8 +514,7 @@ class MeetupController extends Controller
                 )
             ) {
                 throw ValidationException::withMessages([
-                    'has_second_game' =>
-                        'No se pueden cambiar las actividades de una partida con confirmaciones abiertas o respuestas registradas.',
+                    'has_second_game' => 'No se pueden cambiar las actividades de una partida con confirmaciones abiertas o respuestas registradas.',
                 ]);
             }
 
@@ -538,8 +533,7 @@ class MeetupController extends Controller
                 $request->validate([
                     'confirm_schedule_change' => ['accepted'],
                 ], [
-                    'confirm_schedule_change.accepted' =>
-                        'Confirma que avisarás a tus invitados del cambio de fecha u horario.',
+                    'confirm_schedule_change.accepted' => 'Confirma que avisarás a tus invitados del cambio de fecha u horario.',
                 ]);
             }
 
@@ -554,15 +548,13 @@ class MeetupController extends Controller
                 ->pluck('player_id')
                 ->all();
 
-            $removed = $existing->filter(fn ($guest) =>
-                $guest->player_id !== null
-                && !in_array($guest->player_id, $selectedIds, true)
+            $removed = $existing->filter(fn ($guest) => $guest->player_id !== null
+                && ! in_array($guest->player_id, $selectedIds, true)
             );
 
             if ($removed->contains(fn ($guest) => $guest->hasResponded())) {
                 throw ValidationException::withMessages([
-                    'player_ids' =>
-                        'No puedes retirar invitados que ya han respondido.',
+                    'player_ids' => 'No puedes retirar invitados que ya han respondido.',
                 ]);
             }
 
@@ -600,7 +592,7 @@ class MeetupController extends Controller
             }
 
             foreach ($players as $player) {
-                if (!in_array($player->id, $existingIds, true)) {
+                if (! in_array($player->id, $existingIds, true)) {
                     $locked->invitations()->create([
                         'player_id' => $player->id,
                         'display_name' => $player->name,

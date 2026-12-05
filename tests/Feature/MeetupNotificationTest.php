@@ -5,6 +5,8 @@ use App\Models\User;
 use App\Notifications\MeetupResponseReceived;
 use App\Services\MeetupResponseService;
 use App\Support\MeetupPersonalLink;
+use Illuminate\Contracts\Notifications\Dispatcher;
+use Illuminate\Notifications\SendQueuedNotifications;
 use Illuminate\Support\Facades\Notification;
 
 beforeEach(function () {
@@ -54,8 +56,7 @@ test('la primera respuesta notifica exclusivamente al organizador', function () 
     Notification::assertSentTo(
         $this->owner,
         MeetupResponseReceived::class,
-        fn ($notification) =>
-            $notification->playerName === 'Miki'
+        fn ($notification) => $notification->playerName === 'Miki'
             && $notification->updated === false
             && $notification->completed === 1
             && $notification->total === 2
@@ -230,7 +231,6 @@ test('el correo escapa los comentarios y enlaza al panel privado', function () {
         ->not->toContain($this->meetup->public_token);
 });
 
-
 test('una notificacion pendiente respeta los permisos y preferencias actuales', function () {
     $this->service->respond(
         $this->meetup,
@@ -280,7 +280,7 @@ test('el trabajo de notificacion solicita cifrado y reintentos limitados', funct
     );
 
     $notification = Notification::sent($this->owner, MeetupResponseReceived::class)->sole();
-    $job = new \Illuminate\Notifications\SendQueuedNotifications(
+    $job = new SendQueuedNotifications(
         [$this->owner], $notification, ['mail']
     );
 
@@ -290,9 +290,9 @@ test('el trabajo de notificacion solicita cifrado y reintentos limitados', funct
 });
 
 test('un fallo al encolar el correo conserva la respuesta', function () {
-    $this->mock(\Illuminate\Contracts\Notifications\Dispatcher::class, function ($mock) {
+    $this->mock(Dispatcher::class, function ($mock) {
         $mock->shouldReceive('send')->once()
-            ->andThrow(new \RuntimeException('Fallo simulado de la cola'));
+            ->andThrow(new RuntimeException('Fallo simulado de la cola'));
     });
 
     $result = $this->service->respond(

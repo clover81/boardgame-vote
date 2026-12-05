@@ -83,8 +83,7 @@ test('solo recupera juegos del propietario indicado', function () {
 
     Bus::assertDispatched(
         GenerateGameDescription::class,
-        fn ($job) =>
-            $job->gameId === $this->game->id &&
+        fn ($job) => $job->gameId === $this->game->id &&
             $job->ownerId === $this->owner->id &&
             $job->queue === 'descriptions'
     );
@@ -141,8 +140,7 @@ test('no prepara un trabajo si el juego ya está en cola', function () {
         'payload' => json_encode([
             'displayName' => GenerateGameDescription::class,
             'data' => [
-                'command' =>
-                    's:6:"gameId";i:' . $this->game->id . ';',
+                'command' => 's:6:"gameId";i:'.$this->game->id.';',
             ],
         ]),
         'attempts' => 0,

@@ -82,8 +82,7 @@ class MeetupCalendarController extends Controller
 
         return response($content, 200, [
             'Content-Type' => 'text/calendar; charset=UTF-8',
-            'Content-Disposition' =>
-                'attachment; filename="clover-partida-'.$meetup->id.'.ics"',
+            'Content-Disposition' => 'attachment; filename="clover-partida-'.$meetup->id.'.ics"',
             'Cache-Control' => 'private, no-store',
             'Referrer-Policy' => 'no-referrer',
             'X-Robots-Tag' => 'noindex, nofollow',
@@ -93,8 +92,8 @@ class MeetupCalendarController extends Controller
     private function escape(string $value): string
     {
         return str_replace(
-            ["\\", "\r\n", "\r", "\n", ";", ","],
-            ["\\\\", "\\n", "\\n", "\\n", "\\;", "\\,"],
+            ['\\', "\r\n", "\r", "\n", ';', ','],
+            ['\\\\', '\\n', '\\n', '\\n', '\\;', '\\,'],
             $value
         );
     }

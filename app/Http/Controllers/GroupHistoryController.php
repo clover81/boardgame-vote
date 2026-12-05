@@ -44,14 +44,13 @@ class GroupHistoryController extends Controller
         // This is a history filter, not an account preview or a new grant.
         $filterPlayers = Player::query()
             ->where('players.created_by', $ownerId)
-            ->whereHas('plays', fn ($query) =>
-                $query->where('plays.created_by', $ownerId)
+            ->whereHas('plays', fn ($query) => $query->where('plays.created_by', $ownerId)
             )
             ->orderBy('name')->orderBy('id')
             ->get(['id', 'name']);
 
         abort_if($filterPlayerId !== null
-            && !$filterPlayers->contains('id', $filterPlayerId), 404);
+            && ! $filterPlayers->contains('id', $filterPlayerId), 404);
 
         $dateBounds = (clone $query)->toBase()
             ->selectRaw('MIN(played_at) AS first_date, MAX(played_at) AS last_date')
@@ -63,7 +62,7 @@ class GroupHistoryController extends Controller
                 (int) substr((string) $dateBounds->first_date, 0, 4)
             );
         }
-        if ($year !== null && !in_array($year, $years, true)) {
+        if ($year !== null && ! in_array($year, $years, true)) {
             $years[] = $year;
             rsort($years, SORT_NUMERIC);
         }
@@ -78,24 +77,20 @@ class GroupHistoryController extends Controller
             $query->whereMonth('plays.played_at', $month);
         }
         if ($filterPlayerId !== null) {
-            $query->whereHas('players', fn ($query) =>
-                $query->where('players.id', $filterPlayerId)
-                    ->where('players.created_by', $ownerId)
+            $query->whereHas('players', fn ($query) => $query->where('players.id', $filterPlayerId)
+                ->where('players.created_by', $ownerId)
             );
         }
 
         if ($scope === 'mine') {
-            $query->whereHas('players', fn ($query) =>
-                $query->where('players.id', $player->id)
+            $query->whereHas('players', fn ($query) => $query->where('players.id', $player->id)
             );
         }
 
         if ($search !== '') {
             $query->where(function ($query) use ($search) {
-                $query->whereHas('game', fn ($game) =>
-                    $game->where('name', 'like', '%'.$search.'%')
-                )->orWhereHas('expansion', fn ($expansion) =>
-                    $expansion->where('name', 'like', '%'.$search.'%')
+                $query->whereHas('game', fn ($game) => $game->where('name', 'like', '%'.$search.'%')
+                )->orWhereHas('expansion', fn ($expansion) => $expansion->where('name', 'like', '%'.$search.'%')
                 );
             });
         }
@@ -109,15 +104,14 @@ class GroupHistoryController extends Controller
             ->with([
                 'game:id,name,image_url',
                 'expansion:id,name',
-                'players' => fn ($query) =>
-                    $query->where(
-                        'players.created_by',
-                        $ownerId
-                    )->select([
-                        'players.id',
-                        'players.name',
-                        'players.color',
-                    ])->orderBy('players.name'),
+                'players' => fn ($query) => $query->where(
+                    'players.created_by',
+                    $ownerId
+                )->select([
+                    'players.id',
+                    'players.name',
+                    'players.color',
+                ])->orderBy('players.name'),
             ])
             ->orderByDesc('played_at')
             ->orderByDesc('id')
@@ -142,30 +136,30 @@ class GroupHistoryController extends Controller
         );
 
         $plays->through(fn (Play $play) => [
-                'id' => $play->id,
-                'played_at' => $play->played_at->format('Y-m-d'),
-                'team_result' => $play->team_result,
-                'game' => [
-                    'id' => $play->game->id,
-                    'name' => $play->game->name,
-                    'image_url' => $play->game->image_url,
-                    'catalog_url' => $links[$play->game_id] ?? null,
-                ],
-                'expansion' => $play->expansion
-                    ? $play->expansion->only(['id', 'name'])
-                    : null,
-                'players' => $play->players
-                    ->map(fn ($participant) => [
-                        'id' => $participant->id,
-                        'name' => $participant->name,
-                        'color' => $participant->color,
-                        'is_me' => $player !== null && $participant->id === $player->id,
-                        'is_winner' => $play->team_result === null
-                            && (bool) $participant->pivot->is_winner,
-                    ])
-                    ->values()
-                    ->all(),
-            ]);
+            'id' => $play->id,
+            'played_at' => $play->played_at->format('Y-m-d'),
+            'team_result' => $play->team_result,
+            'game' => [
+                'id' => $play->game->id,
+                'name' => $play->game->name,
+                'image_url' => $play->game->image_url,
+                'catalog_url' => $links[$play->game_id] ?? null,
+            ],
+            'expansion' => $play->expansion
+                ? $play->expansion->only(['id', 'name'])
+                : null,
+            'players' => $play->players
+                ->map(fn ($participant) => [
+                    'id' => $participant->id,
+                    'name' => $participant->name,
+                    'color' => $participant->color,
+                    'is_me' => $player !== null && $participant->id === $player->id,
+                    'is_winner' => $play->team_result === null
+                        && (bool) $participant->pivot->is_winner,
+                ])
+                ->values()
+                ->all(),
+        ]);
 
         return Inertia::render('group/index', [
             'playerName' => $player === null ? 'Organizador' : $player->name,

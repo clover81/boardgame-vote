@@ -14,12 +14,11 @@ beforeEach(function () {
         'name' => 'Colección de prueba',
     ]);
 
-    $this->players = collect(range(1, 5))->map(fn ($number) =>
-        Player::create([
-            'created_by' => $this->owner->id,
-            'name' => 'Jugador '.$number,
-            'is_active' => true,
-        ])
+    $this->players = collect(range(1, 5))->map(fn ($number) => Player::create([
+        'created_by' => $this->owner->id,
+        'name' => 'Jugador '.$number,
+        'is_active' => true,
+    ])
     );
 
     $this->game = Game::create([
@@ -109,7 +108,6 @@ test('no se añade un candidato incompatible a una votacion existente', function
 
     expect($poll->candidates()->count())->toBe(1);
 });
-
 
 test('añadir candidatos solo ofrece juegos compatibles con el grupo', function () {
     $this->withoutVite();

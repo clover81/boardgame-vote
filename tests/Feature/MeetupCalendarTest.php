@@ -228,7 +228,6 @@ test('los textos especiales se escapan y las lineas respetan UTF-8', function ()
     }
 });
 
-
 test('el enlace comun ya no descarga el calendario', function () {
     $this->get(route('meetups.public.calendar', $this->meetup->public_token))->assertNotFound();
 });

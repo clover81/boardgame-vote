@@ -21,7 +21,7 @@ class BggGameModeClassifier
      */
     public function preview(GameCollection $collection): array
     {
-        if (!$collection->bgg_username) {
+        if (! $collection->bgg_username) {
             throw new RuntimeException(
                 'La colección no está vinculada a BGG.'
             );
@@ -72,7 +72,7 @@ class BggGameModeClassifier
                         ['id' => implode(',', $ids)]
                     );
 
-                if (!in_array(
+                if (! in_array(
                     $response->status(),
                     [202, 429, 503],
                     true
@@ -88,7 +88,7 @@ class BggGameModeClassifier
             if (! $response->successful()) {
                 throw new RuntimeException(
                     'Error consultando BGG: HTTP '
-                    . $response->status()
+                    .$response->status()
                 );
             }
 
@@ -115,7 +115,7 @@ class BggGameModeClassifier
 
                     $game = $localGames->get($bggId);
 
-                    if (!$game) {
+                    if (! $game) {
                         continue;
                     }
 
@@ -163,7 +163,7 @@ class BggGameModeClassifier
                 // No confundir juegos omitidos por BGG
                 // con juegos sin mecánicas cooperativas.
                 foreach ($batch as $game) {
-                    if (!isset($receivedIds[(int) $game->bgg_id])) {
+                    if (! isset($receivedIds[(int) $game->bgg_id])) {
                         $result['unavailable'][] = [
                             'id' => $game->id,
                             'bgg_id' => (int) $game->bgg_id,
@@ -181,8 +181,7 @@ class BggGameModeClassifier
         $result['summary'] = [
             'total' => $games->count(),
             'cooperative' => count($result['cooperative']),
-            'semi_cooperative' =>
-                count($result['semi_cooperative']),
+            'semi_cooperative' => count($result['semi_cooperative']),
             'review' => count($result['review']),
             'unavailable' => count($result['unavailable']),
         ];

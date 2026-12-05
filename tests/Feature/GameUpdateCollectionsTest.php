@@ -84,7 +84,7 @@ test('an unrecognised origin cannot change the game update destination', functio
 });
 
 test('editing from a poll preserves its origin and list filters', function (bool $shared) {
-    if (!$shared) {
+    if (! $shared) {
         $this->game->collections()->detach($this->foreignCollection);
     }
 

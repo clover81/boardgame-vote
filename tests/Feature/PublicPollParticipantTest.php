@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Game;
+use App\Models\Player;
 use App\Models\Poll;
 use App\Models\User;
 use Illuminate\Support\Facades\URL;
@@ -367,9 +368,8 @@ test('a personal link cannot use the token of a participant from another poll', 
         ->assertSee('tu enlace personal');
 });
 
-
 test('el enlace de votacion publica muestra el color guardado sin exponer datos privados del jugador', function () {
-    $player = \App\Models\Player::create([
+    $player = Player::create([
         'created_by' => $this->poll->created_by,
         'name' => 'Miki',
         'color' => 'yellow',
@@ -386,7 +386,6 @@ test('el enlace de votacion publica muestra el color guardado sin exponer datos 
             ->where('poll.candidates.0.history.participants.0.display_name', 'Miki')
         );
 });
-
 
 test('el enlace personal conserva todos los juegos y tutoriales al cerrar', function () {
     $this->candidate->game->update([
@@ -439,7 +438,6 @@ test('una votacion cerrada sin votos mantiene los juegos consultables', function
             ->has('results', 0)
         );
 });
-
 
 test('la consulta publica enlaza los juegos de ambas votaciones sin compartir otros tokens', function () {
     $this->secondGame->update([
@@ -512,7 +510,6 @@ test('una votacion vinculada en borrador no se expone publicamente', function ()
         );
 });
 
-
 test('el ganador de la otra votacion aparece primero en la consulta publica', function () {
     $linked = Poll::create([
         'created_by' => $this->poll->created_by,
@@ -573,7 +570,7 @@ test('la otra votacion destaca el ganador definitivo del desempate', function ()
     // Empate original: un voto para cada juego.
     foreach ([$first, $second] as $index => $candidate) {
         $participant = $linked->participants()->create([
-            'display_name' => 'Jugador ' . ($index + 1),
+            'display_name' => 'Jugador '.($index + 1),
         ]);
 
         $participant->votes()->create([
@@ -627,7 +624,7 @@ test('la otra votacion destaca el ganador definitivo del desempate', function ()
 test('el organizador conserva el color guardado aunque cambie el nombre', function () {
     $owner = User::findOrFail($this->poll->created_by);
 
-    $player = \App\Models\Player::create([
+    $player = Player::create([
         'created_by' => $owner->id,
         'name' => 'Nombre actual',
         'color' => 'teal',

@@ -2,6 +2,7 @@
 
 use App\Models\Player;
 use App\Models\User;
+use App\Services\PlayerAccountLinkService;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
@@ -117,7 +118,7 @@ test('las vinculaciones ambiguas no muestran datos de cuentas', function () {
 });
 
 test('un enlace regenerado no vuelve a mostrarse desde una sesion antigua', function () {
-    $service = app(\App\Services\PlayerAccountLinkService::class);
+    $service = app(PlayerAccountLinkService::class);
 
     $oldToken = $service->invite(
         $this->owner,
@@ -151,9 +152,8 @@ test('un enlace regenerado no vuelve a mostrarse desde una sesion antigua', func
         );
 });
 
-
 test('revocar una invitacion pendiente de un jugador inactivo impide su uso al reactivarlo', function () {
-    $service = app(\App\Services\PlayerAccountLinkService::class);
+    $service = app(PlayerAccountLinkService::class);
     $token = $service->invite($this->owner, $this->player, $this->friend->email, true);
     $this->player->update(['is_active' => false]);
     $this->actingAs($this->owner)

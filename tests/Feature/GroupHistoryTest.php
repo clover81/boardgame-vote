@@ -215,12 +215,12 @@ test('los filtros de fecha jugador y juego se combinan dentro del grupo', functi
     $this->actingAs($this->friend)
         ->get('/group?year=2026&month=11&q=Castle&filter_player_id='.$this->player->id)
         ->assertOk()->assertInertia(fn (Assert $page) => $page
-            ->where('plays.total', 1)
-            ->where('plays.data.0.id', $this->play->id)
-            ->where('filters.year', 2026)
-            ->where('filters.month', 11)
-            ->where('filters.filter_player_id', $this->player->id)
-            ->where('filterOptions.years', [2026, 2025])
+        ->where('plays.total', 1)
+        ->where('plays.data.0.id', $this->play->id)
+        ->where('filters.year', 2026)
+        ->where('filters.month', 11)
+        ->where('filters.filter_player_id', $this->player->id)
+        ->where('filterOptions.years', [2026, 2025])
         );
     $this->get('/group?month=11&filter_player_id='.$this->player->id)
         ->assertOk()->assertInertia(fn (Assert $page) => $page->where('plays.total', 2));
@@ -258,6 +258,7 @@ test('los filtros se conservan al paginar y en la vista previa', function () {
         ->where('plays.total', 22)
         ->where('plays.next_page_url', function ($url) {
             parse_str(parse_url($url, PHP_URL_QUERY), $params);
+
             return ($params['year'] ?? null) === '2026'
                 && ($params['month'] ?? null) === '11'
                 && ($params['filter_player_id'] ?? null) === (string) $this->player->id

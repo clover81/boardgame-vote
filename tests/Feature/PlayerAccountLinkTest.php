@@ -3,6 +3,7 @@
 use App\Models\Player;
 use App\Models\User;
 use App\Services\GroupStatisticsService;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 beforeEach(function () {
@@ -47,7 +48,7 @@ test('la invitacion almacena el hash y tiene caducidad', function () {
         ->and($invitation->consumed_at)->toBeNull();
 
     expect(
-        \Carbon\CarbonImmutable::parse($invitation->expires_at)->isFuture()
+        CarbonImmutable::parse($invitation->expires_at)->isFuture()
     )->toBeTrue();
 });
 

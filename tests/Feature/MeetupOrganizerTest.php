@@ -3,8 +3,8 @@
 use App\Models\Meetup;
 use App\Models\User;
 use App\Notifications\MeetupResponseReceived;
-use Illuminate\Support\Facades\Notification;
 use App\Support\MeetupPersonalLink;
+use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {

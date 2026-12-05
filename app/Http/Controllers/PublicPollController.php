@@ -5,8 +5,9 @@ namespace App\Http\Controllers;
 use App\Models\Play;
 use App\Models\Poll;
 use App\Models\PollParticipant;
-use App\Support\PollDecision;
 use App\Notifications\PollVoteReceived;
+use App\Support\PollDecision;
+use App\Support\PollTieBreakOutcome;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -142,7 +143,7 @@ class PublicPollController extends Controller
 
         $tieBreakOutcome = $poll->status === 'closed'
             && $poll->tie_break_for_poll_id === null
-                ? \App\Support\PollTieBreakOutcome::forOriginal($poll)
+                ? PollTieBreakOutcome::forOriginal($poll)
                 : null;
 
         $meetupPosition = $poll->meetupSessionPosition();
@@ -151,17 +152,13 @@ class PublicPollController extends Controller
             'vote/show',
             [
                 'poll' => [
-                    'id' =>
-                    $poll->id,
+                    'id' => $poll->id,
 
-                    'name' =>
-                    $poll->name,
+                    'name' => $poll->name,
 
-                    'token' =>
-                    $poll->token,
+                    'token' => $poll->token,
 
-                    'status' =>
-                    $poll->status,
+                    'status' => $poll->status,
 
                     'session_position' => $meetupPosition
                         ?? ($poll->parent_poll_id !== null ? 2 : ($poll->secondGamePoll()->exists() ? 1 : null)),
@@ -170,8 +167,7 @@ class PublicPollController extends Controller
                     'ranking_slots' => $poll->ranking_slots,
                     'required_vote_count' => $poll->requiredVoteCount($poll->candidates->count()),
 
-                    'has_clear_winner' =>
-                    $hasClearWinner,
+                    'has_clear_winner' => $hasClearWinner,
 
                     'tie_break_outcome' => $tieBreakOutcome,
 
@@ -181,20 +177,17 @@ class PublicPollController extends Controller
                     |--------------------------------------------------------------------------
                     */
 
-                    'participants' =>
-                    $poll
+                    'participants' => $poll
                         ->participants
                         ->map(
                             function (
                                 $participant
                             ) {
                                 return [
-                                    'id' =>
-                                    $participant
+                                    'id' => $participant
                                         ->id,
 
-                                    'display_name' =>
-                                    $participant
+                                    'display_name' => $participant
                                         ->display_name,
 
                                     // Solo se comparte el color visual del jugador,
@@ -205,19 +198,16 @@ class PublicPollController extends Controller
                                          * Necesitamos recuperar
                                          * los votos si entra de nuevo.
                                          */
-                                    'votes' =>
-                                    $participant
+                                    'votes' => $participant
                                         ->votes
                                         ->map(
-                                            fn(
+                                            fn (
                                                 $vote
                                             ) => [
-                                                'candidate_id' =>
-                                                $vote
+                                                'candidate_id' => $vote
                                                     ->poll_candidate_id,
 
-                                                'position' =>
-                                                $vote
+                                                'position' => $vote
                                                     ->position,
                                             ]
                                         )
@@ -233,8 +223,7 @@ class PublicPollController extends Controller
                     |--------------------------------------------------------------------------
                     */
 
-                    'candidates' =>
-                    $poll
+                    'candidates' => $poll
                         ->candidates
                         ->map(
                             function (
@@ -256,64 +245,55 @@ class PublicPollController extends Controller
 
                                 $participantHistory =
                                     $poll
-                                    ->participants
-                                    ->map(
-                                        function (
-                                            $participant
-                                        ) use (
-                                            $playerCounts
-                                        ) {
-                                            /*
+                                        ->participants
+                                        ->map(
+                                            function (
+                                                $participant
+                                            ) use (
+                                                $playerCounts
+                                            ) {
+                                                /*
                                                      * Participantes públicos
                                                      * sin Player asociado.
                                                      */
-                                            if (
-                                                $participant
-                                                ->player_id ===
-                                                null
-                                            ) {
-                                                return [
-                                                    'participant_id' =>
+                                                if (
                                                     $participant
+                                                        ->player_id ===
+                                                    null
+                                                ) {
+                                                    return [
+                                                        'participant_id' => $participant
+                                                            ->id,
+
+                                                        'display_name' => $participant
+                                                            ->display_name,
+
+                                                        'play_count' => 0,
+
+                                                        'tracked' => false,
+                                                    ];
+                                                }
+
+                                                $playCount = (int) ($playerCounts
+                                                    ?->get($participant->player_id)->play_count ?? 0);
+
+                                                return [
+                                                    'participant_id' => $participant
                                                         ->id,
 
-                                                    'display_name' =>
-                                                    $participant
+                                                    'display_name' => $participant
                                                         ->display_name,
 
-                                                    'play_count' =>
-                                                    0,
+                                                    'play_count' => $playCount,
 
-                                                    'tracked' =>
-                                                    false,
+                                                    'tracked' => true,
                                                 ];
                                             }
-
-                                            $playCount = (int) ($playerCounts
-                                                ?->get($participant->player_id)->play_count ?? 0);
-
-                                            return [
-                                                'participant_id' =>
-                                                $participant
-                                                    ->id,
-
-                                                'display_name' =>
-                                                $participant
-                                                    ->display_name,
-
-                                                'play_count' =>
-                                                $playCount,
-
-                                                'tracked' =>
-                                                true,
-                                            ];
-                                        }
-                                    )
-                                    ->values();
+                                        )
+                                        ->values();
 
                                 return [
-                                    'id' =>
-                                    $candidate
+                                    'id' => $candidate
                                         ->id,
 
                                     'note' => $participant !== null ? $candidate->note : null,
@@ -322,91 +302,74 @@ class PublicPollController extends Controller
                                          * Aquí está la nueva
                                          * expansión prevista.
                                          */
-                                    'expansion' =>
-                                    $candidate
+                                    'expansion' => $candidate
                                         ->expansion
                                         ? [
-                                            'id' =>
-                                            $candidate
+                                            'id' => $candidate
                                                 ->expansion
                                                 ->id,
 
-                                            'name' =>
-                                            $candidate
+                                            'name' => $candidate
                                                 ->expansion
                                                 ->name,
                                         ]
                                         : null,
 
                                     'game' => [
-                                        'id' =>
-                                        $candidate
+                                        'id' => $candidate
                                             ->game
                                             ->id,
 
-                                        'name' =>
-                                        $candidate
+                                        'name' => $candidate
                                             ->game
                                             ->name,
 
-                                        'image_url' =>
-                                        $candidate
+                                        'image_url' => $candidate
                                             ->game
                                             ->image_url,
 
-                                        'min_players' =>
-                                        $candidate
+                                        'min_players' => $candidate
                                             ->game
                                             ->min_players,
 
-                                        'max_players' =>
-                                        $candidate
+                                        'max_players' => $candidate
                                             ->game
                                             ->max_players,
 
-                                        'min_playtime' =>
-                                        $candidate
+                                        'min_playtime' => $candidate
                                             ->game
                                             ->min_playtime,
 
-                                        'max_playtime' =>
-                                        $candidate
+                                        'max_playtime' => $candidate
                                             ->game
                                             ->max_playtime,
 
-                                        'complexity' =>
-                                        $candidate
+                                        'complexity' => $candidate
                                             ->game
                                             ->complexity,
 
-                                        'game_mode' =>
-                                        $candidate
+                                        'game_mode' => $candidate
                                             ->game
                                             ->game_mode,
 
-                                        'game_modes' =>
-                                        $candidate->game->game_modes
+                                        'game_modes' => $candidate->game->game_modes
                                             ?? ($candidate->game->game_mode
                                                 ? [$candidate->game->game_mode]
                                                 : []),
 
-                                        'short_description' =>
-                                        $candidate
+                                        'short_description' => $candidate
                                             ->game
                                             ->short_description,
 
-                                        'bgg_url' =>
-                                        $candidate
+                                        'bgg_url' => $candidate
                                             ->game
                                             ->bgg_url,
 
-                                        'youtube_url' =>
-                                        $candidate
+                                        'youtube_url' => $candidate
                                             ->game
                                             ->youtube_url,
 
-                                        'ideal_player_counts' =>
-                                        $candidate
+                                        'ideal_player_counts' => $candidate
                                             ->game
                                             ->idealPlayerCounts
                                             ->pluck(
@@ -426,8 +389,7 @@ class PublicPollController extends Controller
 
                                         'last_played_at' => $gameHistory?->played_at?->format('Y-m-d'),
 
-                                        'participants' =>
-                                        $participantHistory,
+                                        'participants' => $participantHistory,
                                     ],
                                 ];
                             }
@@ -435,8 +397,7 @@ class PublicPollController extends Controller
                         ->values(),
                 ],
 
-                'results' =>
-                $results,
+                'results' => $results,
 
                 'linkedSession' => $participant !== null ? $this->linkedSession($poll, $participant, $meetupPosition) : null,
             ]
@@ -448,7 +409,6 @@ class PublicPollController extends Controller
     | VOTAR
     |--------------------------------------------------------------------------
     */
-
 
     /**
      * Juegos consultables de la otra votación de la sesión.

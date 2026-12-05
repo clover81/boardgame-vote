@@ -16,7 +16,7 @@ class GameDescriptionQueueProcessor
         try {
             app(GameDescriptionAutoRefill::class)->refillIfNeeded();
 
-            if (!$this->hasAvailableJobs()) {
+            if (! $this->hasAvailableJobs()) {
                 return;
             }
 

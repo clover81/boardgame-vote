@@ -1,11 +1,15 @@
 <?php
 
 use App\Models\Game;
+use App\Models\GameCollection;
 use App\Models\Meetup;
 use App\Models\Play;
 use App\Models\Player;
 use App\Models\Poll;
 use App\Models\User;
+use App\Services\GroupCatalogLinks;
+use App\Services\GroupStatisticsService;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
@@ -168,13 +172,13 @@ test('la nueva ruta de estadisticas requiere autenticacion y un grupo autorizado
 });
 
 test('la vista previa y el acceso real del amigo devuelven las mismas estadisticas', function () {
-    $actual = app(\App\Services\GroupStatisticsService::class)
+    $actual = app(GroupStatisticsService::class)
         ->forUser($this->friend);
     expect($actual)->not->toBeNull();
     $this->actingAs($this->owner)
         ->get('/group/statistics?preview_player_id='.$this->player->id)
         ->assertOk()->assertInertia(fn (Assert $page) => $page
-            ->where('groupStatistics', $actual));
+        ->where('groupStatistics', $actual));
     $this->actingAs($this->friend)
         ->get('/group/statistics')->assertOk()
         ->assertInertia(fn (Assert $page) => $page->where('groupStatistics', $actual));
@@ -194,8 +198,8 @@ test('un amigo con jugadores propios no conserva el acceso ajeno tras revocar el
 });
 
 test('las fichas publicas se enlazan solo para juegos activos de colecciones publicas del grupo', function () {
-    $this->owner->forceFill(['catalog_share_token' => (string) \Illuminate\Support\Str::uuid()])->save();
-    $collection = \App\Models\GameCollection::forceCreate([
+    $this->owner->forceFill(['catalog_share_token' => (string) Str::uuid()])->save();
+    $collection = GameCollection::forceCreate([
         'created_by' => $this->owner->id, 'name' => 'Colección del grupo', 'is_public' => true,
     ]);
     $game = Game::where('name', 'The White Castle')->firstOrFail();
@@ -229,12 +233,12 @@ test('las fichas publicas se enlazan solo para juegos activos de colecciones pub
 test('los enlaces del catalogo respetan propietario estado y token', function () {
     $game = Game::where('name', 'The White Castle')->firstOrFail();
     $game->update(['is_active' => true]);
-    $collection = \App\Models\GameCollection::forceCreate([
+    $collection = GameCollection::forceCreate([
         'created_by' => $this->outsider->id, 'name' => 'Colección ajena', 'is_public' => true,
     ]);
     $game->collections()->attach($collection->id);
-    $this->owner->forceFill(['catalog_share_token' => (string) \Illuminate\Support\Str::uuid()])->save();
-    $links = app(\App\Services\GroupCatalogLinks::class);
+    $this->owner->forceFill(['catalog_share_token' => (string) Str::uuid()])->save();
+    $links = app(GroupCatalogLinks::class);
     expect($links->forGames($this->owner->id, [$game->id]))->toBe([]);
     $collection->update(['created_by' => $this->owner->id]);
     expect($links->forGames($this->owner->id, [$game->id]))->toHaveKey($game->id);

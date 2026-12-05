@@ -5,6 +5,7 @@ use App\Models\GameCollection;
 use App\Models\User;
 use App\Services\BggCollectionService;
 use App\Services\BggExpansionImporter;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 
 beforeEach(function () {
@@ -102,7 +103,6 @@ test('permite asociar una expansión existente cuando el juego base es propio', 
         ->toBe('Expansión existente');
 });
 
-
 test('reutiliza expansiones existentes sin consultar sus detalles BGG', function () {
     $this->expansion->update([
         'game_id' => $this->ownGame->id,
@@ -168,7 +168,7 @@ test('recupera las expansiones existentes con una sola consulta agrupada', funct
         ];
     }
 
-    $db = \Illuminate\Support\Facades\DB::connection();
+    $db = DB::connection();
 
     $db->flushQueryLog();
     $db->enableQueryLog();

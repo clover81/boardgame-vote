@@ -124,7 +124,6 @@ test('no intenta recuperacion con una cola distinta de database', function () {
     expect($this->collection->fresh()->bgg_sync_status)->toBe('pending');
 });
 
-
 test('muestra al propietario las expansiones pendientes en Inertia', function () {
     $this->collection->forceFill([
         'bgg_sync_status' => 'completed',

@@ -22,13 +22,15 @@ class QueueGameDescriptions extends Command
 
         if ($limit < 1 || $limit > 300) {
             $this->error('El límite debe estar entre 1 y 300.');
+
             return self::FAILURE;
         }
 
         $path = base_path('bgg_descripciones_completas.json');
 
-        if (!is_file($path)) {
+        if (! is_file($path)) {
             $this->error('No encuentro el JSON de BGG.');
+
             return self::FAILURE;
         }
 
@@ -71,7 +73,7 @@ class QueueGameDescriptions extends Command
                 ->whereHas('collections')
                 ->find($id);
 
-            if (!$game) {
+            if (! $game) {
                 continue;
             }
 
@@ -94,21 +96,23 @@ class QueueGameDescriptions extends Command
             ];
         }
 
-        $this->info('Juegos pendientes aptos: ' . count($pending));
+        $this->info('Juegos pendientes aptos: '.count($pending));
 
         $selected = array_slice($pending, 0, $limit);
 
         foreach ($selected as $item) {
-            $this->line('- ' . $item['game']->name);
+            $this->line('- '.$item['game']->name);
         }
 
-        if (!$this->option('apply')) {
+        if (! $this->option('apply')) {
             $this->warn('SOLO VISTA PREVIA. No se ha enviado ningún trabajo.');
+
             return self::SUCCESS;
         }
 
-        if (!config('services.game_descriptions.enabled')) {
+        if (! config('services.game_descriptions.enabled')) {
             $this->error('La generación automática está desactivada.');
+
             return self::FAILURE;
         }
 
@@ -120,7 +124,7 @@ class QueueGameDescriptions extends Command
             )->onQueue('descriptions');
         }
 
-        $this->info(count($selected) . ' trabajos enviados a la cola.');
+        $this->info(count($selected).' trabajos enviados a la cola.');
 
         return self::SUCCESS;
     }

@@ -169,7 +169,7 @@ test('requested score scenarios preserve players independently of the winner', f
 
     foreach ($scores as $index => [$points, $firstVotes]) {
         $game = Game::create([
-            'name' => 'Juego ' . chr(65 + $index),
+            'name' => 'Juego '.chr(65 + $index),
             'min_players' => 1,
             'max_players' => 4,
             'game_mode' => 'competitive',
@@ -187,7 +187,7 @@ test('requested score scenarios preserve players independently of the winner', f
 
         foreach ([1 => $firstVotes, 2 => $points - ($firstVotes * 2)] as $position => $count) {
             for ($voteIndex = 0; $voteIndex < $count; $voteIndex++) {
-                $participant = $poll->participants()->create(['display_name' => 'Votante ' . $voterIndex++]);
+                $participant = $poll->participants()->create(['display_name' => 'Votante '.$voterIndex++]);
                 $participant->votes()->create([
                     'poll_id' => $poll->id,
                     'poll_candidate_id' => $candidate->id,
@@ -208,7 +208,7 @@ test('requested score scenarios preserve players independently of the winner', f
     expect(array_column($results, 'first_votes'))->toBe(array_column($scores, 1));
     expect(array_column($results, 'rank'))->toBe($ranks);
     expect(array_column($results, 'is_winner'))->toBe(array_map(fn ($rank) => $hasWinner && $rank === 1, $ranks));
-    expect(array_column($results, 'is_top_tie'))->toBe(array_map(fn ($rank) => !$hasWinner && $rank === 1, $ranks));
+    expect(array_column($results, 'is_top_tie'))->toBe(array_map(fn ($rank) => ! $hasWinner && $rank === 1, $ranks));
 
     $this->actingAs($owner)->get(route('polls.show', $poll))
         ->assertOk()

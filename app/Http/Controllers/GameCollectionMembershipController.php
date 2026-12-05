@@ -34,8 +34,7 @@ class GameCollectionMembershipController extends Controller
 
         if ($collectionIds->count() !== count($validated['collection_ids'])) {
             throw ValidationException::withMessages([
-                'collection_ids' =>
-                    'Una de las colecciones seleccionadas no es válida.',
+                'collection_ids' => 'Una de las colecciones seleccionadas no es válida.',
             ]);
         }
 
@@ -93,15 +92,15 @@ class GameCollectionMembershipController extends Controller
 
         $ownedCollectionIds =
             GameCollection::query()
-            ->where(
-                'created_by',
-                $request->user()->id
-            )
-            ->whereIn(
-                'id',
-                $validated['collection_ids']
-            )
-            ->pluck('id');
+                ->where(
+                    'created_by',
+                    $request->user()->id
+                )
+                ->whereIn(
+                    'id',
+                    $validated['collection_ids']
+                )
+                ->pluck('id');
 
         /*
          * Si ha llegado algún ID que no pertenece
@@ -112,8 +111,7 @@ class GameCollectionMembershipController extends Controller
             count($validated['collection_ids'])
         ) {
             throw ValidationException::withMessages([
-                'collection_ids' =>
-                'Una de las colecciones seleccionadas no es válida.',
+                'collection_ids' => 'Una de las colecciones seleccionadas no es válida.',
             ]);
         }
 
@@ -135,11 +133,11 @@ class GameCollectionMembershipController extends Controller
 
         $allUserCollectionIds =
             GameCollection::query()
-            ->where(
-                'created_by',
-                $request->user()->id
-            )
-            ->pluck('id');
+                ->where(
+                    'created_by',
+                    $request->user()->id
+                )
+                ->pluck('id');
 
         DB::transaction(
             function () use (

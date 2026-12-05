@@ -3,11 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Models\Meetup;
+use App\Services\GroupAccessService;
 use App\Services\GroupActivityService;
 use App\Services\GroupStatisticsService;
 use App\Support\MeetupPersonalLink;
 use Illuminate\Http\RedirectResponse;
-use App\Services\GroupAccessService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;

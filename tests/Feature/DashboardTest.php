@@ -48,8 +48,8 @@ test('dashboard shows actionable counts and limits previews to the latest five',
         $sequence++;
         $poll = Poll::create([
             'created_by' => $user->id,
-            'name' => 'Sesión ' . $sequence,
-            'token' => 'DASHBOARD' . $sequence,
+            'name' => 'Sesión '.$sequence,
+            'token' => 'DASHBOARD'.$sequence,
             'status' => $status,
         ]);
         $poll->forceFill(['created_at' => $date])->save();
@@ -123,7 +123,7 @@ test('an account without records receives an empty dashboard despite another use
     $collection = GameCollection::create(['created_by' => $otherUser->id, 'name' => 'Colección ajena']);
     $collection->games()->attach($game);
     foreach (['open', 'closed'] as $status) {
-        Poll::create(['created_by' => $otherUser->id, 'name' => 'Ajena', 'token' => 'OTHER' . $status, 'status' => $status]);
+        Poll::create(['created_by' => $otherUser->id, 'name' => 'Ajena', 'token' => 'OTHER'.$status, 'status' => $status]);
     }
     Play::create(['created_by' => $otherUser->id, 'game_id' => $game->id, 'played_at' => '2026-10-20']);
 

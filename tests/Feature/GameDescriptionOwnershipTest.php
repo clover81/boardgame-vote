@@ -5,6 +5,8 @@ use App\Models\Game;
 use App\Models\GameCollection;
 use App\Models\User;
 use App\Services\GameDescriptionGenerator;
+use Illuminate\Queue\Middleware\RateLimited;
+use Illuminate\Queue\Middleware\ThrottlesExceptions;
 
 beforeEach(function () {
     config()->set('services.game_descriptions.enabled', true);
@@ -119,7 +121,6 @@ test('los trabajos antiguos siguen funcionando si el juego pertenece a una colec
     expect($this->game->fresh()->description_source)->toBe('generated');
 });
 
-
 test('un trabajo antiguo serializado sin ownerId sigue funcionando', function () {
     $this->collection->games()->attach($this->game->id);
 
@@ -148,7 +149,6 @@ test('un trabajo antiguo serializado sin ownerId sigue funcionando', function ()
         ->toBe('generated');
 });
 
-
 test('un trabajo retirado no consume cuota del limitador', function () {
     $job = new GenerateGameDescription(
         $this->game->id,
@@ -174,10 +174,10 @@ test('un trabajo valido conserva los dos limitadores', function () {
 
     expect($middleware)->toHaveCount(2)
         ->and($middleware[0])->toBeInstanceOf(
-            Illuminate\Queue\Middleware\ThrottlesExceptions::class
+            ThrottlesExceptions::class
         )
         ->and($middleware[1])->toBeInstanceOf(
-            Illuminate\Queue\Middleware\RateLimited::class
+            RateLimited::class
         );
 });
 

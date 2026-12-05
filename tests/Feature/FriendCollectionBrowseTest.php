@@ -146,7 +146,6 @@ test('consultar una coleccion no permite editar una coleccion ajena', function (
     ]);
 });
 
-
 test('el propietario usa sus rutas privadas en lugar de la vista de amigos', function () {
     $this->actingAs($this->owner)
         ->get(route('friends.collections.index', $this->collection))

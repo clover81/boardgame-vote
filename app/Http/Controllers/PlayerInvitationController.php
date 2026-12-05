@@ -98,8 +98,7 @@ class PlayerInvitationController extends Controller
             'invitation' => [
                 'player_name' => $player->name,
                 'player_color' => $player->color,
-                'share_statistics' =>
-                    (bool) $invitation->share_statistics,
+                'share_statistics' => (bool) $invitation->share_statistics,
                 'expires_at' => $invitation->expires_at,
             ],
             'account' => $user ? [
@@ -109,8 +108,7 @@ class PlayerInvitationController extends Controller
                 'linked_elsewhere' => $linkedElsewhere,
             ] : null,
             'available' => ! $occupied,
-            'passwordRules' =>
-                Password::defaults()->toPasswordRulesString(),
+            'passwordRules' => Password::defaults()->toPasswordRulesString(),
             'urls' => [
                 'register' => route(
                     'players.account.register',
@@ -203,8 +201,7 @@ class PlayerInvitationController extends Controller
 
             if ($email !== $invitation->email) {
                 throw ValidationException::withMessages([
-                    'email' =>
-                        'Usa el correo al que está destinada esta invitación.',
+                    'email' => 'Usa el correo al que está destinada esta invitación.',
                 ]);
             }
 
@@ -217,8 +214,7 @@ class PlayerInvitationController extends Controller
 
             if (User::query()->where('email', $email)->exists()) {
                 throw ValidationException::withMessages([
-                    'email' =>
-                        'Ya tienes una cuenta. Inicia sesión para continuar.',
+                    'email' => 'Ya tienes una cuenta. Inicia sesión para continuar.',
                 ]);
             }
 

@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Player;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -117,7 +118,7 @@ class PlayerAccountLinkService
             abort_if(
                 $invitation->consumed_at !== null
                 || now()->greaterThanOrEqualTo(
-                    \Carbon\CarbonImmutable::parse(
+                    CarbonImmutable::parse(
                         $invitation->expires_at
                     )
                 ),
@@ -143,8 +144,7 @@ class PlayerAccountLinkService
                 && (int) $user->profile_player_id !== $player->id
             ) {
                 throw ValidationException::withMessages([
-                    'invitation' =>
-                        'Tu cuenta ya representa a otro jugador.',
+                    'invitation' => 'Tu cuenta ya representa a otro jugador.',
                 ]);
             }
 
@@ -154,15 +154,13 @@ class PlayerAccountLinkService
                     ->exists()
             ) {
                 throw ValidationException::withMessages([
-                    'invitation' =>
-                        'Este jugador ya está asociado a otra cuenta.',
+                    'invitation' => 'Este jugador ya está asociado a otra cuenta.',
                 ]);
             }
 
             $user->forceFill([
                 'profile_player_id' => $player->id,
-                'group_statistics_player_id' =>
-                    $invitation->share_statistics
+                'group_statistics_player_id' => $invitation->share_statistics
                         ? $player->id
                         : null,
             ])->save();
@@ -200,21 +198,18 @@ class PlayerAccountLinkService
                 || $accounts->first()->id === $owner->id
             ) {
                 throw ValidationException::withMessages([
-                    'share_statistics' =>
-                        'No existe una vinculación única válida.',
+                    'share_statistics' => 'No existe una vinculación única válida.',
                 ]);
             }
 
-            if ($shareStatistics && !$locked->is_active) {
+            if ($shareStatistics && ! $locked->is_active) {
                 throw ValidationException::withMessages([
-                    'share_statistics' =>
-                        'Activa primero el jugador.',
+                    'share_statistics' => 'Activa primero el jugador.',
                 ]);
             }
 
             $accounts->first()->forceFill([
-                'group_statistics_player_id' =>
-                    $shareStatistics ? $locked->id : null,
+                'group_statistics_player_id' => $shareStatistics ? $locked->id : null,
             ])->save();
 
         }, 3);

@@ -16,8 +16,8 @@ class BggSearchImagesTest extends TestCase
         config()->set('services.bgg.token', 'token-de-prueba');
         config()->set('services.bgg.base_url', 'https://boardgamegeek.com/xmlapi2');
 
-        Cache::forget('bgg-search-with-images-v1-' . md5('terraforming mars imagen test'));
-        Cache::forget('bgg-search-with-images-v1-' . md5('terraforming mars fallback test'));
+        Cache::forget('bgg-search-with-images-v1-'.md5('terraforming mars imagen test'));
+        Cache::forget('bgg-search-with-images-v1-'.md5('terraforming mars fallback test'));
     }
 
     public function test_search_adds_covers_with_one_batched_request(): void

@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Meetup;
 use App\Models\Game;
+use App\Models\Meetup;
 use App\Services\GroupStatisticsService;
 use App\Services\MeetupResponseService;
 use App\Support\MeetupCalendar;
@@ -169,7 +169,7 @@ class PublicMeetupController extends Controller
                 abort_unless(MeetupPersonalLink::matches($current, $guest, $credential), 404);
 
                 $eligible = MeetupGameSuggestions::eligibleSlots($current, $guest);
-                if (!in_array($slot, MeetupGameSuggestions::openSlots($current, $eligible, lockPolls: true), true)) {
+                if (! in_array($slot, MeetupGameSuggestions::openSlots($current, $eligible, lockPolls: true), true)) {
                     throw ValidationException::withMessages([
                         'game_ids' => 'Este turno ya no admite propuestas desde tu invitación.',
                     ]);
@@ -222,7 +222,7 @@ class PublicMeetupController extends Controller
         $guest = $meetup->invitations()
             ->where('response_token_hash', hash('sha256', $validated['credential']))->first();
 
-        if (!$guest) {
+        if (! $guest) {
             throw ValidationException::withMessages(['credential' => 'El enlace personal no es válido.']);
         }
 

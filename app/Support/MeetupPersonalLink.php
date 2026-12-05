@@ -12,7 +12,7 @@ final class MeetupPersonalLink
         abort_unless($guest->meetup_id === (int) $meetup->id, 404);
 
         $key = config('app.key');
-        if (!is_string($key) || $key === '') {
+        if (! is_string($key) || $key === '') {
             throw new \RuntimeException('Application key not configured.');
         }
 

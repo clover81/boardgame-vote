@@ -66,9 +66,8 @@ beforeEach(function () {
         return $play;
     };
 
-    $this->stats = fn () =>
-        app(GroupStatisticsService::class)
-            ->forUser($this->friend->fresh());
+    $this->stats = fn () => app(GroupStatisticsService::class)
+        ->forUser($this->friend->fresh());
 });
 
 test('las partidas sin ganador no cuentan como derrotas', function () {
@@ -191,7 +190,6 @@ test('el amigo autorizado recibe los colores y su identidad en el ranking', func
             ->where('groupStatistics.ranking.0.wins', 1)
         );
 });
-
 
 test('una marca individual antigua no suma victorias en partidas con resultado cooperativo', function () {
     ($this->recordPlay)([

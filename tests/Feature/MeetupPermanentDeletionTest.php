@@ -6,6 +6,7 @@ use App\Models\Play;
 use App\Models\Player;
 use App\Models\Poll;
 use App\Models\User;
+use App\Support\MeetupPersonalLink;
 
 beforeEach(function () {
     $this->withoutVite();
@@ -82,7 +83,7 @@ test('se conservan votaciones sus candidatos y partidas jugadas', function () {
 
 test('los enlaces dejan de funcionar al eliminar la partida', function () {
     $commonUrl = route('meetups.public.show', $this->meetup->public_token);
-    $personalUrl = \App\Support\MeetupPersonalLink::url($this->meetup, $this->guest->fresh());
+    $personalUrl = MeetupPersonalLink::url($this->meetup, $this->guest->fresh());
     $this->actingAs($this->owner)->delete($this->deleteUrl, ['confirmation' => 'ELIMINAR'])
         ->assertSessionHasNoErrors();
     $this->get($commonUrl)->assertNotFound();

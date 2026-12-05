@@ -15,7 +15,7 @@ class ImportBggGames extends Command
         {--batches=20 : Número máximo de lotes}';
 
     protected $description =
-    'Importa los juegos propios de BGG por lotes, sin duplicados';
+        'Importa los juegos propios de BGG por lotes, sin duplicados';
 
     public function handle(BggCollectionImporter $importer): int
     {
@@ -33,7 +33,7 @@ class ImportBggGames extends Command
 
         $collection = GameCollection::find($collectionId);
 
-        if (!$collection || !$collection->bgg_username) {
+        if (! $collection || ! $collection->bgg_username) {
             $this->error(
                 'La colección no existe o no está vinculada a BGG.'
             );
@@ -62,7 +62,7 @@ class ImportBggGames extends Command
                 );
             } catch (Throwable $e) {
                 $this->error(
-                    'Sincronización interrumpida: ' . $e->getMessage()
+                    'Sincronización interrumpida: '.$e->getMessage()
                 );
 
                 $this->warn(
@@ -90,7 +90,7 @@ class ImportBggGames extends Command
             );
 
             $this->line(
-                'Pendientes estimados: ' .
+                'Pendientes estimados: '.
                     max(0, $pending - $count)
             );
 

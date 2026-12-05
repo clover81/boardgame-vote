@@ -193,7 +193,7 @@ test('a manual play returns to its game detail preserving catalog filters', func
     $this->payload['game_ids'] = [$game->id];
 
     $back = route('games.show', $game, false)
-        . '?back=' . rawurlencode('/games?players=2&sort=name_desc');
+        .'?back='.rawurlencode('/games?players=2&sort=name_desc');
 
     $this->actingAs($this->user)
         ->post(route('plays.store', ['back' => $back]), $this->payload)

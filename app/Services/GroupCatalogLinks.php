@@ -11,7 +11,7 @@ class GroupCatalogLinks
      * Only link games that are already available in the owner's public catalog.
      * The catalog controller rechecks visibility when the link is opened.
      *
-     * @param array<int, int> $gameIds
+     * @param  array<int, int>  $gameIds
      * @return array<int, string>
      */
     public function forGames(int $ownerId, array $gameIds): array

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Settings\AppearanceController;
 use App\Http\Controllers\Settings\ProfileController;
 use App\Http\Controllers\Settings\SecurityController;
 use Illuminate\Auth\Middleware\RequirePassword;
@@ -27,7 +28,7 @@ Route::middleware(['auth'])->group(function () {
 
     Route::inertia('settings/appearance', 'settings/Appearance')->name('appearance.edit');
 
-    Route::patch('settings/appearance', [\App\Http\Controllers\Settings\AppearanceController::class, 'update'])
+    Route::patch('settings/appearance', [AppearanceController::class, 'update'])
         ->name('appearance.update');
 });
 

@@ -38,6 +38,7 @@ class RecoverGameDescriptions extends Command
         if ($owner === false ||
             $limit === false || $afterId === false) {
             $this->error('Indica --owner, --limit entre 1 y 5 y --after-id válido.');
+
             return self::FAILURE;
         }
 
@@ -68,8 +69,7 @@ class RecoverGameDescriptions extends Command
             ->where('description_source', 'bgg')
             ->whereNull('full_description')
             ->where('id', '>', $afterId)
-            ->whereHas('collections', fn ($query) =>
-                $query->where('game_collections.created_by', $owner)
+            ->whereHas('collections', fn ($query) => $query->where('game_collections.created_by', $owner)
             )
             ->orderBy('id')
             ->get()
@@ -77,7 +77,7 @@ class RecoverGameDescriptions extends Command
 
         $selected = $candidates->take($limit);
 
-        $this->info('Juegos propios sin trabajo: ' . $candidates->count());
+        $this->info('Juegos propios sin trabajo: '.$candidates->count());
 
         foreach ($selected as $game) {
             $this->line(
@@ -86,10 +86,11 @@ class RecoverGameDescriptions extends Command
         }
 
         // Vista previa: sin BGG, OpenAI ni modificaciones.
-        if (!$this->option('apply')) {
+        if (! $this->option('apply')) {
             $this->warn(
                 'SOLO VISTA PREVIA. Sin consultas externas ni trabajos nuevos.'
             );
+
             return self::SUCCESS;
         }
 
@@ -113,12 +114,14 @@ class RecoverGameDescriptions extends Command
                     "Error BGG para ID {$game->id}: {$e->getMessage()}"
                 );
                 $this->warn('Detenido para evitar más peticiones.');
+
                 return self::FAILURE;
             }
 
             if ((int) ($details['bgg_id'] ?? 0) !== (int) $game->bgg_id) {
                 $this->warn("ID {$game->id}: BGG devolvió otro juego.");
                 $skipped++;
+
                 continue;
             }
 
@@ -142,12 +145,11 @@ class RecoverGameDescriptions extends Command
                 ->where('bgg_id', $game->bgg_id)
                 ->where('description_source', 'bgg')
                 ->whereNull('full_description')
-                ->whereHas('collections', fn ($query) =>
-                    $query->where('game_collections.created_by', $owner)
+                ->whereHas('collections', fn ($query) => $query->where('game_collections.created_by', $owner)
                 )
                 ->first();
 
-            if (!$fresh ||
+            if (! $fresh ||
                 $fresh->short_description !== $game->short_description ||
                 $description === '' ||
                 $fresh->short_description !== Str::limit($description, 240)) {
@@ -156,6 +158,7 @@ class RecoverGameDescriptions extends Command
                     "ID {$game->id}: texto original ausente o diferente. Omitido."
                 );
                 $skipped++;
+
                 continue;
             }
 
@@ -176,7 +179,7 @@ class RecoverGameDescriptions extends Command
         );
 
         $this->line(
-            'Último ID examinado: ' . $selected->last()->id
+            'Último ID examinado: '.$selected->last()->id
         );
 
         return self::SUCCESS;

@@ -10,12 +10,12 @@ use App\Services\BggRetryCooldown;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 use RuntimeException;
 use Throwable;
 
-class SyncBggCollection implements ShouldQueue, ShouldBeUnique
+class SyncBggCollection implements ShouldBeUnique, ShouldQueue
 {
     use Queueable;
 
@@ -34,7 +34,7 @@ class SyncBggCollection implements ShouldQueue, ShouldBeUnique
 
     public function uniqueId(): string
     {
-        return 'bgg-collection-' . $this->collectionId;
+        return 'bgg-collection-'.$this->collectionId;
     }
 
     public function displayName(): string
@@ -51,7 +51,7 @@ class SyncBggCollection implements ShouldQueue, ShouldBeUnique
             $this->collectionId
         );
 
-        if (!$collection->bgg_username) {
+        if (! $collection->bgg_username) {
             throw new RuntimeException(
                 'La colección no tiene una cuenta BGG vinculada.'
             );
@@ -94,7 +94,7 @@ class SyncBggCollection implements ShouldQueue, ShouldBeUnique
             $imported = count($result['imported']);
             $totalGames += $imported;
 
-            if ($imported > 0 || !empty($result['errors'])) {
+            if ($imported > 0 || ! empty($result['errors'])) {
                 $report['games_added'] = array_merge(
                     $report['games_added'],
                     $result['imported']
@@ -119,7 +119,7 @@ class SyncBggCollection implements ShouldQueue, ShouldBeUnique
             if (count($invalidIds) !== count($result['errors'])) {
                 throw new RuntimeException(
                     'Error importando juegos BGG: '
-                        . json_encode($result['errors'])
+                        .json_encode($result['errors'])
                 );
             }
 
@@ -132,7 +132,7 @@ class SyncBggCollection implements ShouldQueue, ShouldBeUnique
             if ($invalidIds !== []) {
                 $gamesPreview['games'] = array_values(array_filter(
                     $gamesPreview['games'],
-                    fn (array $game) => !in_array((int) $game['bgg_id'], $invalidIds, true)
+                    fn (array $game) => ! in_array((int) $game['bgg_id'], $invalidIds, true)
                 ));
             }
 
@@ -143,7 +143,7 @@ class SyncBggCollection implements ShouldQueue, ShouldBeUnique
             }
         }
 
-        if (!$completed) {
+        if (! $completed) {
             throw new RuntimeException(
                 'Se alcanzó el límite de lotes.'
             );
@@ -165,15 +165,14 @@ class SyncBggCollection implements ShouldQueue, ShouldBeUnique
 
         $collection->forceFill([
             'bgg_sync_expansions_added' => $totalExpansions,
-            'bgg_sync_expansions_pending' =>
-                count($expansions['pending']),
+            'bgg_sync_expansions_pending' => count($expansions['pending']),
             'bgg_sync_report' => $report,
         ])->save();
 
-        if (!empty($expansions['errors'])) {
+        if (! empty($expansions['errors'])) {
             throw new RuntimeException(
                 'Error importando expansiones BGG: '
-                    . json_encode($expansions['errors'])
+                    .json_encode($expansions['errors'])
             );
         }
 
@@ -188,8 +187,7 @@ class SyncBggCollection implements ShouldQueue, ShouldBeUnique
             'bgg_last_synced_at' => now(),
             'bgg_sync_error' => null,
             'bgg_sync_games_added' => $totalGames,
-            'bgg_sync_expansions_added' =>
-                count($expansions['imported']),
+            'bgg_sync_expansions_added' => count($expansions['imported']),
         ])->save();
 
         Cache::forget($collection->bggPreviewCacheKey());
@@ -198,10 +196,8 @@ class SyncBggCollection implements ShouldQueue, ShouldBeUnique
             'collection_id' => $collection->id,
             'username' => $collection->bgg_username,
             'games_imported' => $totalGames,
-            'expansions_imported' =>
-            count($expansions['imported']),
-            'expansions_pending' =>
-            count($expansions['pending']),
+            'expansions_imported' => count($expansions['imported']),
+            'expansions_pending' => count($expansions['pending']),
         ]);
     }
 

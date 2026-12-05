@@ -5,9 +5,9 @@ namespace App\Http\Controllers;
 use App\Models\Play;
 use App\Models\Player;
 use App\Models\User;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -69,8 +69,7 @@ class PlayerController extends Controller
                 'plays_count' => (int) $summary->getAttribute('plays_count'),
                 'last_played_at' => $summary->getAttribute('last_played_at')->format('Y-m-d'),
             ])
-            ->sort(fn (array $a, array $b) =>
-                ($b['plays_count'] <=> $a['plays_count']) ?: strcmp($a['name'], $b['name']))
+            ->sort(fn (array $a, array $b) => ($b['plays_count'] <=> $a['plays_count']) ?: strcmp($a['name'], $b['name']))
             ->take(5)
             ->values();
 
@@ -177,8 +176,7 @@ class PlayerController extends Controller
                 'account' => $linkedAccount ? [
                     'name' => $linkedAccount->name,
                     'verified' => $linkedAccount->hasVerifiedEmail(),
-                    'share_statistics' =>
-                        (int) $linkedAccount->group_statistics_player_id
+                    'share_statistics' => (int) $linkedAccount->group_statistics_player_id
                             === $player->id,
                 ] : null,
                 'pending' => $pendingInvitation ? [
@@ -231,6 +229,7 @@ class PlayerController extends Controller
     public function edit(Request $request, Player $player): Response
     {
         abort_unless($player->created_by === $request->user()->id, 403);
+
         return Inertia::render('players/edit', [
             'player' => $player->only(['id', 'name', 'color']),
         ]);

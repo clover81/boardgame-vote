@@ -189,7 +189,6 @@ test('expansion actions require authentication', function ($method) {
     $this->assertDatabaseHas('expansions', ['id' => $this->expansion->id]);
 })->with(['patch', 'delete']);
 
-
 test('an owner can add a manual expansion without overriding its parent or BGG identifier', function () {
     $data = [
         'name' => 'Matcha manual',
@@ -264,7 +263,6 @@ test('a guest cannot create a manual expansion', function () {
 
     $this->assertDatabaseCount('expansions', 1);
 });
-
 
 test('a shared game prevents global expansion deletion and preserves foreign history', function () {
     $otherUser = User::factory()->create();
@@ -385,7 +383,6 @@ test('a historical poll from another account prevents expansion deletion even if
     $this->assertDatabaseHas('expansions', ['id' => $this->expansion->id]);
     $this->assertDatabaseHas('poll_candidates', ['id' => $candidate->id, 'expansion_id' => $this->expansion->id]);
 });
-
 
 test('a shared game prevents manual expansion creation', function () {
     $otherUser = User::factory()->create();

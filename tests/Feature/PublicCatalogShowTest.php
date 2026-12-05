@@ -111,7 +111,6 @@ test('public game details return not found for inaccessible games or invalid tok
     'nonnumeric game',
 ]);
 
-
 test('la ficha publica tiene metadatos personalizados para WhatsApp', function () {
     $this->game->update([
         'image_url' => 'https://cf.geekdo-images.com/example.jpg',
@@ -154,7 +153,6 @@ test('la ficha publica sin portada usa la imagen de reserva en Open Graph', func
         )
         ->assertSee('property="og:image" content="'.e(asset('images/catalog-shelf-comic.webp')).'"', false);
 });
-
 
 test('el catalogo publico respeta las colecciones de las expansiones', function () {
     $private = GameCollection::forceCreate([

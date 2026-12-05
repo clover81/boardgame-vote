@@ -24,15 +24,13 @@ test('un usuario puede elegir la interfaz original', function () {
     expect($this->user->fresh()->ui_palette)->toBe('original');
 
     $this->get('/games')
-        ->assertInertia(fn (Assert $page) =>
-            $page->where('ui_palette', 'original')
+        ->assertInertia(fn (Assert $page) => $page->where('ui_palette', 'original')
         );
 });
 
 test('el propietario tambien puede elegir calm blue', function () {
     config([
-        'app.original_palette_user_id' =>
-            (string) $this->user->id,
+        'app.original_palette_user_id' => (string) $this->user->id,
     ]);
 
     $this->actingAs($this->user)
@@ -42,8 +40,7 @@ test('el propietario tambien puede elegir calm blue', function () {
         ->assertSessionHasNoErrors();
 
     $this->get('/games')
-        ->assertInertia(fn (Assert $page) =>
-            $page->where('ui_palette', 'calm-blue')
+        ->assertInertia(fn (Assert $page) => $page->where('ui_palette', 'calm-blue')
         );
 });
 

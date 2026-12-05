@@ -58,20 +58,20 @@ class GroupPlayerStatisticsService
                 'players.color',
             ])
             ->selectRaw('COUNT(*) AS total_plays')
-            ->selectRaw("
+            ->selectRaw('
                 SUM(CASE
                     WHEN plays.team_result IS NULL
                     AND pp.is_winner = 1
                     THEN 1 ELSE 0
                 END) AS wins
-            ")
-            ->selectRaw("
+            ')
+            ->selectRaw('
                 SUM(CASE
                     WHEN plays.team_result IS NULL
                     AND known_results.play_id IS NOT NULL
                     THEN 1 ELSE 0
                 END) AS known_results
-            ")
+            ')
             ->selectRaw("
                 SUM(CASE WHEN plays.team_result = 'won'
                     THEN 1 ELSE 0
@@ -107,8 +107,7 @@ class GroupPlayerStatisticsService
                         ? (int) round($wins / $known * 100)
                         : null,
                     'team_wins' => (int) $row->team_wins,
-                    'known_team_results' =>
-                        (int) $row->known_team_results,
+                    'known_team_results' => (int) $row->known_team_results,
                 ];
             })
             ->all();

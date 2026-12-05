@@ -14,342 +14,339 @@ use Throwable;
  */
 class BggExpansionImporter
 {
-  public function __construct(
-    private BggCollectionService $collections
-  ) {}
+    public function __construct(
+        private BggCollectionService $collections
+    ) {}
 
-  /**
-   * @param  array{
-   *     games: list<array{bgg_id: int, ...}>,
-   *     expansions: list<array{bgg_id: int, name: string, ...}>,
-   *     ...
-   * }|null  $preview
-   * @return array{
-   *     total_bgg: int,
-   *     ready: list<ExpansionEntry>,
-   *     imported: list<array{bgg_id: int, name: string, game_id: int, base_game: string, id: int}>,
-   *     existing: list<array{bgg_id: int, name: string}>,
-   *     pending: list<array{bgg_id: int, name: string, reason: string, possible_bases?: list<int>}>,
-   *     errors: list<array{bgg_id: int, name: string, game_id: int, base_game: string, error: string}>
-   * }
-   */
-  public function run(
-    GameCollection $collection,
-    bool $dryRun = true,
-    ?array $preview = null
-  ): array {
-    $username = trim((string) $collection->bgg_username);
+    /**
+     * @param  array{
+     *     games: list<array{bgg_id: int, ...}>,
+     *     expansions: list<array{bgg_id: int, name: string, ...}>,
+     *     ...
+     * }|null  $preview
+     * @return array{
+     *     total_bgg: int,
+     *     ready: list<ExpansionEntry>,
+     *     imported: list<array{bgg_id: int, name: string, game_id: int, base_game: string, id: int}>,
+     *     existing: list<array{bgg_id: int, name: string}>,
+     *     pending: list<array{bgg_id: int, name: string, reason: string, possible_bases?: list<int>}>,
+     *     errors: list<array{bgg_id: int, name: string, game_id: int, base_game: string, error: string}>
+     * }
+     */
+    public function run(
+        GameCollection $collection,
+        bool $dryRun = true,
+        ?array $preview = null
+    ): array {
+        $username = trim((string) $collection->bgg_username);
 
-    if ($username === '') {
-      throw new RuntimeException(
-        'La colección no está vinculada a BGG.'
-      );
-    }
-
-    // Reutilizar la consulta inicial si está disponible.
-    $preview ??= $this->collections->preview($username);
-
-    $ownedExpansions = $preview['expansions'];
-
-    $ownedBaseIds = array_fill_keys(
-      array_map(
-        'intval',
-        array_column($preview['games'], 'bgg_id')
-      ),
-      true
-    );
-
-    // Juegos que pertenecen a esta colección
-    // y siguen marcados como propios en BGG.
-    $localBases = [];
-
-    foreach (
-      $collection->games()
-        ->get(['games.id', 'games.bgg_id', 'games.name'])
-      as $game
-    ) {
-      $bggId = (int) $game->bgg_id;
-
-      if ($bggId > 0 && isset($ownedBaseIds[$bggId])) {
-        $localBases[$bggId] = [
-          'id' => $game->id,
-          'name' => $game->name,
-        ];
-      }
-    }
-
-    // Consultar detalles únicamente de expansiones nuevas.
-    // Las existentes se reutilizan sin volver a consultar sus fichas.
-    $ids = array_map(
-      'intval',
-      array_column($ownedExpansions, 'bgg_id')
-    );
-
-    $existingExpansions = Expansion::query()
-      ->whereIn('bgg_id', $ids)
-      ->get(['id', 'bgg_id', 'game_id'])
-      ->keyBy('bgg_id');
-
-    $existingIds = $existingExpansions->keys()
-      ->map(fn ($id) => (int) $id)
-      ->all();
-
-    $ownedBaseGameIds = array_fill_keys(
-      array_map('intval', array_column($localBases, 'id')),
-      true
-    );
-
-    $newIds = array_values(array_diff($ids, $existingIds));
-
-    $details = $newIds === []
-      ? []
-      : $this->fetchDetails($newIds);
-
-    $result = [
-      'total_bgg' => count($ownedExpansions),
-      'ready' => [],
-      'imported' => [],
-      'existing' => [],
-      'pending' => [],
-      'errors' => [],
-    ];
-
-    foreach ($ownedExpansions as $item) {
-      $bggId = (int) $item['bgg_id'];
-
-      // Respetar expansiones registradas previamente.
-      // Reutilizar la carga agrupada. Si no estaba registrada,
-      // comprobar si otra importacion la ha creado mientras tanto.
-      $existingExpansion = $existingExpansions->get($bggId)
-        ?? Expansion::where('bgg_id', $bggId)->first();
-
-      if ($existingExpansion) {
-        // La expansión solo puede asociarse si su juego base
-        // pertenece a esta colección y está marcado como propio en BGG.
-        if (!isset(
-          $ownedBaseGameIds[(int) $existingExpansion->game_id]
-        )) {
-          $result['pending'][] = [
-            'bgg_id' => $bggId,
-            'name' => $item['name'],
-            'reason' => 'El juego base no pertenece a esta colección.',
-          ];
-
-          continue;
+        if ($username === '') {
+            throw new RuntimeException(
+                'La colección no está vinculada a BGG.'
+            );
         }
 
-        // Asociar la expansión a esta colección,
-        // sin duplicarla ni modificar su ficha.
-        // En modo simulación no se guarda nada.
-        if (!$dryRun) {
-          $collection->expansions()->syncWithoutDetaching([
-            $existingExpansion->id,
-          ]);
-        }
+        // Reutilizar la consulta inicial si está disponible.
+        $preview ??= $this->collections->preview($username);
 
-        $result['existing'][] = [
-          'bgg_id' => $bggId,
-          'name' => $item['name'],
-        ];
+        $ownedExpansions = $preview['expansions'];
 
-        continue;
-      }
-
-      if (!isset($details[$bggId])) {
-        $result['pending'][] = [
-          'bgg_id' => $bggId,
-          'name' => $item['name'],
-          'reason' => 'BGG no devolvió detalles.',
-        ];
-
-        continue;
-      }
-
-      $detail = $details[$bggId];
-
-      // Elegir únicamente juegos base que son propios
-      // y que están registrados en esta colección.
-      $matchingBases = [];
-
-      foreach ($detail['parent_bgg_ids'] as $parentId) {
-        if (isset($localBases[$parentId])) {
-          $matchingBases[$parentId] = $localBases[$parentId];
-        }
-      }
-
-      if (count($matchingBases) !== 1) {
-        $result['pending'][] = [
-          'bgg_id' => $bggId,
-          'name' => $item['name'],
-          'reason' => count($matchingBases) === 0
-            ? 'No se encontró un juego base propio.'
-            : 'Hay varios juegos base posibles.',
-          'possible_bases' => array_keys($matchingBases),
-        ];
-
-        continue;
-      }
-
-      $parentId = array_key_first($matchingBases);
-      $parent = $matchingBases[$parentId];
-
-      $name = trim(
-        $detail['name'] ?: $item['name']
-      );
-
-      $entry = [
-        'bgg_id' => $bggId,
-        'name' => $name,
-        'game_id' => $parent['id'],
-        'base_game' => $parent['name'],
-      ];
-
-      if ($dryRun) {
-        $result['ready'][] = $entry;
-        continue;
-      }
-
-      try {
-        // No sobrescribir expansiones existentes.
-        $expansion = Expansion::firstOrCreate(
-          ['bgg_id' => $bggId],
-          [
-            'game_id' => $parent['id'],
-            'name' => $name,
-            'image_url' => $detail['image_url'],
-            'bgg_url' =>
-            "https://boardgamegeek.com/boardgameexpansion/{$bggId}",
-            'is_active' => true,
-          ]
+        $ownedBaseIds = array_fill_keys(
+            array_map(
+                'intval',
+                array_column($preview['games'], 'bgg_id')
+            ),
+            true
         );
 
-        // Asociar también las expansiones recién importadas.
-        // syncWithoutDetaching evita relaciones duplicadas.
-        $collection->expansions()->syncWithoutDetaching([
-          $expansion->id,
-        ]);
+        // Juegos que pertenecen a esta colección
+        // y siguen marcados como propios en BGG.
+        $localBases = [];
 
-        $result['imported'][] = [
-          ...$entry,
-          'id' => $expansion->id,
-        ];
-      } catch (Throwable $e) {
-        $result['errors'][] = [
-          ...$entry,
-          'error' => $e->getMessage(),
-        ];
-      }
-    }
+        foreach (
+            $collection->games()
+                ->get(['games.id', 'games.bgg_id', 'games.name']) as $game
+        ) {
+            $bggId = (int) $game->bgg_id;
 
-    return $result;
-  }
-
-  /**
-   * @param  list<int>  $ids
-   * @return array<int, array{name: string, image_url: string|null, parent_bgg_ids: list<int>}>
-   */
-  private function fetchDetails(array $ids): array
-  {
-    $token = (string) config('services.bgg.token');
-
-    if ($token === '') {
-      throw new RuntimeException(
-        'No hay token de BGG configurado.'
-      );
-    }
-
-    $details = [];
-
-    foreach (array_chunk($ids, 20) as $index => $chunk) {
-      if ($index > 0) {
-        sleep(5);
-      }
-
-      $response = Http::withToken($token)
-        ->accept('application/xml')
-        ->timeout(60)
-        ->get(
-          'https://boardgamegeek.com/xmlapi2/thing',
-          ['id' => implode(',', $chunk)]
-        );
-
-      if (!$response->successful()) {
-        throw new RuntimeException(
-          'Error al consultar expansiones BGG. HTTP '
-            . $response->status()
-        );
-      }
-
-      $previous = libxml_use_internal_errors(true);
-
-      try {
-        $xml = simplexml_load_string(
-          $response->body(),
-          SimpleXMLElement::class,
-          LIBXML_NONET
-        );
-
-        if ($xml === false || $xml->getName() !== 'items') {
-          throw new RuntimeException(
-            'BGG no devolvió un XML válido.'
-          );
+            if ($bggId > 0 && isset($ownedBaseIds[$bggId])) {
+                $localBases[$bggId] = [
+                    'id' => $game->id,
+                    'name' => $game->name,
+                ];
+            }
         }
 
-        foreach ($xml->item as $item) {
-          $id = (int) $item['id'];
+        // Consultar detalles únicamente de expansiones nuevas.
+        // Las existentes se reutilizan sin volver a consultar sus fichas.
+        $ids = array_map(
+            'intval',
+            array_column($ownedExpansions, 'bgg_id')
+        );
 
-          if ($id <= 0) {
-            continue;
-          }
+        $existingExpansions = Expansion::query()
+            ->whereIn('bgg_id', $ids)
+            ->get(['id', 'bgg_id', 'game_id'])
+            ->keyBy('bgg_id');
 
-          $name = '';
+        $existingIds = $existingExpansions->keys()
+            ->map(fn ($id) => (int) $id)
+            ->all();
 
-          foreach ($item->name as $nameElement) {
-            if (
-              (string) $nameElement['type'] === 'primary'
-            ) {
-              $name = (string) $nameElement['value'];
-              break;
+        $ownedBaseGameIds = array_fill_keys(
+            array_map('intval', array_column($localBases, 'id')),
+            true
+        );
+
+        $newIds = array_values(array_diff($ids, $existingIds));
+
+        $details = $newIds === []
+          ? []
+          : $this->fetchDetails($newIds);
+
+        $result = [
+            'total_bgg' => count($ownedExpansions),
+            'ready' => [],
+            'imported' => [],
+            'existing' => [],
+            'pending' => [],
+            'errors' => [],
+        ];
+
+        foreach ($ownedExpansions as $item) {
+            $bggId = (int) $item['bgg_id'];
+
+            // Respetar expansiones registradas previamente.
+            // Reutilizar la carga agrupada. Si no estaba registrada,
+            // comprobar si otra importacion la ha creado mientras tanto.
+            $existingExpansion = $existingExpansions->get($bggId)
+              ?? Expansion::where('bgg_id', $bggId)->first();
+
+            if ($existingExpansion) {
+                // La expansión solo puede asociarse si su juego base
+                // pertenece a esta colección y está marcado como propio en BGG.
+                if (! isset(
+                    $ownedBaseGameIds[(int) $existingExpansion->game_id]
+                )) {
+                    $result['pending'][] = [
+                        'bgg_id' => $bggId,
+                        'name' => $item['name'],
+                        'reason' => 'El juego base no pertenece a esta colección.',
+                    ];
+
+                    continue;
+                }
+
+                // Asociar la expansión a esta colección,
+                // sin duplicarla ni modificar su ficha.
+                // En modo simulación no se guarda nada.
+                if (! $dryRun) {
+                    $collection->expansions()->syncWithoutDetaching([
+                        $existingExpansion->id,
+                    ]);
+                }
+
+                $result['existing'][] = [
+                    'bgg_id' => $bggId,
+                    'name' => $item['name'],
+                ];
+
+                continue;
             }
-          }
 
-          $parents = [];
+            if (! isset($details[$bggId])) {
+                $result['pending'][] = [
+                    'bgg_id' => $bggId,
+                    'name' => $item['name'],
+                    'reason' => 'BGG no devolvió detalles.',
+                ];
 
-          foreach ($item->link as $link) {
-            if (
-              (string) $link['type']
-              !== 'boardgameexpansion'
-            ) {
-              continue;
+                continue;
             }
 
-            if (
-              (string) $link['inbound'] !== 'true'
-            ) {
-              continue;
+            $detail = $details[$bggId];
+
+            // Elegir únicamente juegos base que son propios
+            // y que están registrados en esta colección.
+            $matchingBases = [];
+
+            foreach ($detail['parent_bgg_ids'] as $parentId) {
+                if (isset($localBases[$parentId])) {
+                    $matchingBases[$parentId] = $localBases[$parentId];
+                }
             }
 
-            $parentId = (int) $link['id'];
+            if (count($matchingBases) !== 1) {
+                $result['pending'][] = [
+                    'bgg_id' => $bggId,
+                    'name' => $item['name'],
+                    'reason' => count($matchingBases) === 0
+                      ? 'No se encontró un juego base propio.'
+                      : 'Hay varios juegos base posibles.',
+                    'possible_bases' => array_keys($matchingBases),
+                ];
 
-            if ($parentId > 0) {
-              $parents[$parentId] = $parentId;
+                continue;
             }
-          }
 
-          $details[$id] = [
-            'name' => $name,
-            'image_url' =>
-            trim((string) $item->image) ?: null,
-            'parent_bgg_ids' =>
-            array_values($parents),
-          ];
+            $parentId = array_key_first($matchingBases);
+            $parent = $matchingBases[$parentId];
+
+            $name = trim(
+                $detail['name'] ?: $item['name']
+            );
+
+            $entry = [
+                'bgg_id' => $bggId,
+                'name' => $name,
+                'game_id' => $parent['id'],
+                'base_game' => $parent['name'],
+            ];
+
+            if ($dryRun) {
+                $result['ready'][] = $entry;
+
+                continue;
+            }
+
+            try {
+                // No sobrescribir expansiones existentes.
+                $expansion = Expansion::firstOrCreate(
+                    ['bgg_id' => $bggId],
+                    [
+                        'game_id' => $parent['id'],
+                        'name' => $name,
+                        'image_url' => $detail['image_url'],
+                        'bgg_url' => "https://boardgamegeek.com/boardgameexpansion/{$bggId}",
+                        'is_active' => true,
+                    ]
+                );
+
+                // Asociar también las expansiones recién importadas.
+                // syncWithoutDetaching evita relaciones duplicadas.
+                $collection->expansions()->syncWithoutDetaching([
+                    $expansion->id,
+                ]);
+
+                $result['imported'][] = [
+                    ...$entry,
+                    'id' => $expansion->id,
+                ];
+            } catch (Throwable $e) {
+                $result['errors'][] = [
+                    ...$entry,
+                    'error' => $e->getMessage(),
+                ];
+            }
         }
-      } finally {
-        libxml_clear_errors();
-        libxml_use_internal_errors($previous);
-      }
+
+        return $result;
     }
 
-    return $details;
-  }
+    /**
+     * @param  list<int>  $ids
+     * @return array<int, array{name: string, image_url: string|null, parent_bgg_ids: list<int>}>
+     */
+    private function fetchDetails(array $ids): array
+    {
+        $token = (string) config('services.bgg.token');
+
+        if ($token === '') {
+            throw new RuntimeException(
+                'No hay token de BGG configurado.'
+            );
+        }
+
+        $details = [];
+
+        foreach (array_chunk($ids, 20) as $index => $chunk) {
+            if ($index > 0) {
+                sleep(5);
+            }
+
+            $response = Http::withToken($token)
+                ->accept('application/xml')
+                ->timeout(60)
+                ->get(
+                    'https://boardgamegeek.com/xmlapi2/thing',
+                    ['id' => implode(',', $chunk)]
+                );
+
+            if (! $response->successful()) {
+                throw new RuntimeException(
+                    'Error al consultar expansiones BGG. HTTP '
+                      .$response->status()
+                );
+            }
+
+            $previous = libxml_use_internal_errors(true);
+
+            try {
+                $xml = simplexml_load_string(
+                    $response->body(),
+                    SimpleXMLElement::class,
+                    LIBXML_NONET
+                );
+
+                if ($xml === false || $xml->getName() !== 'items') {
+                    throw new RuntimeException(
+                        'BGG no devolvió un XML válido.'
+                    );
+                }
+
+                foreach ($xml->item as $item) {
+                    $id = (int) $item['id'];
+
+                    if ($id <= 0) {
+                        continue;
+                    }
+
+                    $name = '';
+
+                    foreach ($item->name as $nameElement) {
+                        if (
+                            (string) $nameElement['type'] === 'primary'
+                        ) {
+                            $name = (string) $nameElement['value'];
+                            break;
+                        }
+                    }
+
+                    $parents = [];
+
+                    foreach ($item->link as $link) {
+                        if (
+                            (string) $link['type']
+                            !== 'boardgameexpansion'
+                        ) {
+                            continue;
+                        }
+
+                        if (
+                            (string) $link['inbound'] !== 'true'
+                        ) {
+                            continue;
+                        }
+
+                        $parentId = (int) $link['id'];
+
+                        if ($parentId > 0) {
+                            $parents[$parentId] = $parentId;
+                        }
+                    }
+
+                    $details[$id] = [
+                        'name' => $name,
+                        'image_url' => trim((string) $item->image) ?: null,
+                        'parent_bgg_ids' => array_values($parents),
+                    ];
+                }
+            } finally {
+                libxml_clear_errors();
+                libxml_use_internal_errors($previous);
+            }
+        }
+
+        return $details;
+    }
 }

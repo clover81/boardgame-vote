@@ -113,7 +113,7 @@ test('comparte una consulta BGG entre lotes y expansiones', function () {
     $this->mock(BggCollectionImporter::class)
         ->shouldReceive('importGames')
         ->twice()
-        ->with(\Mockery::type(GameCollection::class), 20, $preview)
+        ->with(Mockery::type(GameCollection::class), 20, $preview)
         ->andReturn(
             [
                 'imported' => array_map(fn ($id) => ['bgg_id' => $id], range(1001, 1020)),
@@ -130,7 +130,7 @@ test('comparte una consulta BGG entre lotes y expansiones', function () {
     $this->mock(BggExpansionImporter::class)
         ->shouldReceive('run')
         ->once()
-        ->with(\Mockery::type(GameCollection::class), false, $preview)
+        ->with(Mockery::type(GameCollection::class), false, $preview)
         ->andReturn([
             'imported' => [['bgg_id' => 3001]],
             'errors' => [],

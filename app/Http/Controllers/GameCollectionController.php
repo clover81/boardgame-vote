@@ -7,13 +7,14 @@ use App\Models\Expansion;
 use App\Models\Game;
 use App\Models\GameCollection;
 use App\Services\BggCollectionService;
-use App\Services\BggSyncRecoveryService;
 use App\Services\BggRetryCooldown;
+use App\Services\BggSyncRecoveryService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -38,46 +39,42 @@ class GameCollectionController extends Controller
 
         $collections =
             GameCollection::query()
-            ->where(
-                'created_by',
-                $request->user()->id
-            )
-            ->withCount([
-                'games' => fn ($query) => $query
-                    ->where('games.is_active', true),
-            ])
-            ->orderByDesc('is_default')
-            ->orderBy('name')
-            ->get()
-            ->map(
-                fn($collection) => [
-                    'id' =>
-                    $collection->id,
+                ->where(
+                    'created_by',
+                    $request->user()->id
+                )
+                ->withCount([
+                    'games' => fn ($query) => $query
+                        ->where('games.is_active', true),
+                ])
+                ->orderByDesc('is_default')
+                ->orderBy('name')
+                ->get()
+                ->map(
+                    fn ($collection) => [
+                        'id' => $collection->id,
 
-                    'name' =>
-                    $collection->name,
+                        'name' => $collection->name,
 
-                    'bgg_username' => $collection->bgg_username,
-                    'bgg_sync_status' => $collection->bgg_sync_status ?? 'idle',
-                    'bgg_sync_started_at' => $collection->bgg_sync_started_at,
-                    'bgg_last_synced_at' => $collection->bgg_last_synced_at,
-                    'bgg_sync_error' => $collection->bgg_sync_error,
-                    'bgg_retry_until' => $cooldown->retryUntil($collection),
-                    'bgg_sync_games_added' => (int) $collection->bgg_sync_games_added,
-                    'bgg_sync_expansions_added' => (int) $collection->bgg_sync_expansions_added,
-                    'bgg_sync_expansions_pending' => (int) $collection->bgg_sync_expansions_pending,
-                    'bgg_sync_report' => $collection->bgg_sync_report,
+                        'bgg_username' => $collection->bgg_username,
+                        'bgg_sync_status' => $collection->bgg_sync_status ?? 'idle',
+                        'bgg_sync_started_at' => $collection->bgg_sync_started_at,
+                        'bgg_last_synced_at' => $collection->bgg_last_synced_at,
+                        'bgg_sync_error' => $collection->bgg_sync_error,
+                        'bgg_retry_until' => $cooldown->retryUntil($collection),
+                        'bgg_sync_games_added' => (int) $collection->bgg_sync_games_added,
+                        'bgg_sync_expansions_added' => (int) $collection->bgg_sync_expansions_added,
+                        'bgg_sync_expansions_pending' => (int) $collection->bgg_sync_expansions_pending,
+                        'bgg_sync_report' => $collection->bgg_sync_report,
 
-                    'is_default' =>
-                    $collection->is_default,
+                        'is_default' => $collection->is_default,
 
-                    'is_public' => (bool) $collection->is_public,
+                        'is_public' => (bool) $collection->is_public,
 
-                    'games_count' =>
-                    $collection->games_count,
-                ]
-            )
-            ->values();
+                        'games_count' => $collection->games_count,
+                    ]
+                )
+                ->values();
 
         // Solo colecciones publicas de otras cuentas, en modo lectura.
         // No compartimos credenciales BGG ni datos internos de sincronizacion.
@@ -102,8 +99,7 @@ class GameCollectionController extends Controller
             'collections' => $collections,
             'friendCollections' => $friendCollections,
 
-            'publicCatalogPath' =>
-                $collections->contains('is_public', true)
+            'publicCatalogPath' => $collections->contains('is_public', true)
                 && $request->user()->catalog_share_token
                     ? route('catalog.public', [
                         'token' => $request->user()->catalog_share_token,
@@ -132,8 +128,7 @@ class GameCollectionController extends Controller
                         'game_collections',
                         'name'
                     )->where(
-                        fn($query) =>
-                        $query->where(
+                        fn ($query) => $query->where(
                             'created_by',
                             $request
                                 ->user()
@@ -144,16 +139,13 @@ class GameCollectionController extends Controller
             ]);
 
         GameCollection::create([
-            'created_by' =>
-            $request
+            'created_by' => $request
                 ->user()
                 ->id,
 
-            'name' =>
-            $validated['name'],
+            'name' => $validated['name'],
 
-            'is_default' =>
-            false,
+            'is_default' => false,
         ]);
 
         return back()->with(
@@ -194,16 +186,14 @@ class GameCollectionController extends Controller
                             ->id
                     )
                     ->update([
-                        'is_default' =>
-                        false,
+                        'is_default' => false,
                     ]);
 
                 /*
                  * Marcamos esta.
                  */
                 $collection->update([
-                    'is_default' =>
-                    true,
+                    'is_default' => true,
                 ]);
             }
         );
@@ -238,8 +228,7 @@ class GameCollectionController extends Controller
             $collection->is_default
         ) {
             return back()->withErrors([
-                'collection' =>
-                'No puedes eliminar la colección predeterminada. Marca primero otra colección como predeterminada.',
+                'collection' => 'No puedes eliminar la colección predeterminada. Marca primero otra colección como predeterminada.',
             ]);
         }
 
@@ -271,8 +260,7 @@ class GameCollectionController extends Controller
 
         if (! $deleted) {
             return back()->withErrors([
-                'collection' =>
-                    'No puedes eliminar esta colección mientras se sincroniza con BGG. Espera a que termine.',
+                'collection' => 'No puedes eliminar esta colección mientras se sincroniza con BGG. Espera a que termine.',
             ]);
         }
 
@@ -305,8 +293,7 @@ class GameCollectionController extends Controller
                 ! $user->catalog_share_token
             ) {
                 $user->forceFill([
-                    'catalog_share_token' =>
-                        (string) \Illuminate\Support\Str::uuid(),
+                    'catalog_share_token' => (string) Str::uuid(),
                 ])->save();
             }
         });
@@ -339,8 +326,7 @@ class GameCollectionController extends Controller
 
         if ($username === '') {
             return response()->json([
-                'message' =>
-                    'Esta colección no está vinculada a ninguna cuenta de BoardGameGeek.',
+                'message' => 'Esta colección no está vinculada a ninguna cuenta de BoardGameGeek.',
             ], 422);
         }
 
@@ -401,11 +387,10 @@ class GameCollectionController extends Controller
                 $preview
             ),
 
-            'expansion_removal_candidates' =>
-                $bgg->expansionRemovalCandidates(
-                    $collection,
-                    $preview
-                ),
+            'expansion_removal_candidates' => $bgg->expansionRemovalCandidates(
+                $collection,
+                $preview
+            ),
         ]);
     }
 
@@ -472,8 +457,7 @@ class GameCollectionController extends Controller
                 ->where('bgg_sync_status', 'pending')
                 ->update([
                     'bgg_sync_status' => 'failed',
-                    'bgg_sync_error' =>
-                        'No se pudo enviar la sincronización a la cola.',
+                    'bgg_sync_error' => 'No se pudo enviar la sincronización a la cola.',
                 ]);
 
             return back()->withErrors([
@@ -541,7 +525,7 @@ class GameCollectionController extends Controller
             // peticiones en cada operación. Si no hay caché, verificamos
             // dos veces de forma independiente.
             $first = Cache::get($collection->bggPreviewCacheKey());
-            if (!is_array($first)) {
+            if (! is_array($first)) {
                 $first = $bgg->preview($collection->bgg_username);
                 sleep(5);
             }
@@ -602,7 +586,7 @@ class GameCollectionController extends Controller
             return true;
         });
 
-        if (!$removed) {
+        if (! $removed) {
             return back()->withErrors([
                 'bgg' => 'La sincronización cambió durante la comprobación. Actualiza la vista previa de BGG y vuelve a intentarlo.',
             ]);
@@ -667,7 +651,7 @@ class GameCollectionController extends Controller
             // Reutilizamos la vista previa reciente como primera prueba;
             // la segunda SIEMPRE se consulta directamente a BGG.
             $first = Cache::get($collection->bggPreviewCacheKey());
-            if (!is_array($first)) {
+            if (! is_array($first)) {
                 $first = $bgg->preview($collection->bgg_username);
                 sleep(5);
             }
@@ -723,7 +707,7 @@ class GameCollectionController extends Controller
         }
 
         // Volver a comprobar el estado antes de desvincular.
-        $removed = \Illuminate\Support\Facades\DB::transaction(
+        $removed = DB::transaction(
             function () use ($collection, $expansion) {
                 $current = GameCollection::query()
                     ->lockForUpdate()
@@ -740,7 +724,7 @@ class GameCollectionController extends Controller
             }
         );
 
-        if (!$removed) {
+        if (! $removed) {
             return back()->withErrors([
                 'bgg' => 'La sincronización cambió durante la comprobación. Actualiza la vista previa de BGG y vuelve a intentarlo.',
             ]);

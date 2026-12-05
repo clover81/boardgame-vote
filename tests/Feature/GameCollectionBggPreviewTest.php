@@ -3,6 +3,8 @@
 use App\Models\GameCollection;
 use App\Models\User;
 use App\Services\BggCollectionService;
+use App\Services\BggRetryCooldown;
+use Illuminate\Support\Facades\Cache;
 
 beforeEach(function () {
     $this->user = User::factory()->create();
@@ -24,7 +26,7 @@ test('the owner can preview the configured BGG collection without importing reco
         'expansions' => [['bgg_id' => 200, 'name' => 'Expansión nueva', 'status' => 'new']],
     ];
     $before = $this->collection->fresh()->getAttributes();
-    \Illuminate\Support\Facades\Cache::forget($this->collection->bggPreviewCacheKey());
+    Cache::forget($this->collection->bggPreviewCacheKey());
     $bgg = $this->mock(BggCollectionService::class);
 
     $bgg->shouldReceive('preview')
@@ -33,8 +35,7 @@ test('the owner can preview the configured BGG collection without importing reco
     foreach (['removalCandidates', 'expansionRemovalCandidates'] as $method) {
         $bgg->shouldReceive($method)
             ->once()
-            ->withArgs(fn (GameCollection $collection, array $data) =>
-                $collection->is($this->collection) && $data === $preview
+            ->withArgs(fn (GameCollection $collection, array $data) => $collection->is($this->collection) && $data === $preview
             )
             ->andReturn([]);
     }
@@ -100,7 +101,6 @@ test('BGG preview failures return a service unavailable response', function ($me
     'BGG error' => ['BGG ha respondido con HTTP 500'],
 ]);
 
-
 test('consultas repetidas de vista previa reutilizan caché y no saturan BGG', function () {
     $preview = [
         'games' => [['bgg_id' => 123, 'name' => 'Juego', 'status' => 'existing']],
@@ -111,7 +111,7 @@ test('consultas repetidas de vista previa reutilizan caché y no saturan BGG', f
         ],
     ];
 
-    \Illuminate\Support\Facades\Cache::forget($this->collection->bggPreviewCacheKey());
+    Cache::forget($this->collection->bggPreviewCacheKey());
     $bgg = $this->mock(BggCollectionService::class);
     $bgg->shouldReceive('preview')->once()->with('clover81')->andReturn($preview);
     $bgg->shouldReceive('removalCandidates')->twice()->andReturn([]);
@@ -125,7 +125,6 @@ test('consultas repetidas de vista previa reutilizan caché y no saturan BGG', f
         ->assertOk()
         ->assertJsonPath('from_cache', true);
 });
-
 
 test('BGG preview rate limits return HTTP 429', function () {
     $message = 'BGG está limitando temporalmente las consultas (HTTP 429).';
@@ -142,6 +141,6 @@ test('BGG preview rate limits return HTTP 429', function () {
         ->assertJsonPath('retry_after_seconds', 900)
         ->assertJsonPath(
             'message',
-            app(\App\Services\BggRetryCooldown::class)->message(900)
+            app(BggRetryCooldown::class)->message(900)
         );
 });

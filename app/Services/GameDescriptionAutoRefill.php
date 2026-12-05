@@ -9,7 +9,7 @@ class GameDescriptionAutoRefill
 {
     public function refillIfNeeded(): void
     {
-        if (!config('services.game_descriptions.auto_refill', false)) {
+        if (! config('services.game_descriptions.auto_refill', false)) {
             return;
         }
 

@@ -10,8 +10,7 @@ pest()->extend(TestCase::class);
 
 beforeEach(function () {
     config([
-        'services.bgg.base_url' =>
-            'https://boardgamegeek.com/xmlapi2',
+        'services.bgg.base_url' => 'https://boardgamegeek.com/xmlapi2',
         'services.bgg.token' => 'test-token',
         'cache.default' => 'array',
     ]);
@@ -122,8 +121,7 @@ test(
         ]);
 
         Http::assertSent(
-            fn (Request $request) =>
-                str_contains($request->url(), '/search')
+            fn (Request $request) => str_contains($request->url(), '/search')
                 && $request['query'] === 'Heat'
                 && $request['type'] === 'boardgame'
                 && $request->hasHeader(
@@ -146,17 +144,17 @@ test(
         for ($id = 1; $id <= 25; $id++) {
             $items .=
                 '<item type="boardgame" id="'
-                . $id
-                . '"><name type="primary" value="Game '
-                . $id
-                . '"/></item>';
+                .$id
+                .'"><name type="primary" value="Game '
+                .$id
+                .'"/></item>';
         }
 
         Http::fake([
             '*' => Http::response(
                 '<items>'
-                . $items
-                . '</items>'
+                .$items
+                .'</items>'
             ),
         ]);
 
@@ -222,9 +220,8 @@ test(
         ]);
 
         expect(
-            fn () =>
-                app(BggService::class)
-                    ->search('Heat')
+            fn () => app(BggService::class)
+                ->search('Heat')
         )->toThrow(
             RuntimeException::class,
             'No se ha podido interpretar la respuesta de BGG.'
@@ -245,9 +242,8 @@ test(
         ]);
 
         expect(
-            fn () =>
-                app(BggService::class)
-                    ->search('Heat')
+            fn () => app(BggService::class)
+                ->search('Heat')
         )->toThrow(
             RuntimeException::class,
             'BGG ha respondido con HTTP 503.'

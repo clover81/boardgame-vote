@@ -14,7 +14,7 @@ use Illuminate\Queue\Middleware\ThrottlesExceptions;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\DB;
 
-class GenerateGameDescription implements ShouldQueue, ShouldBeUnique
+class GenerateGameDescription implements ShouldBeUnique, ShouldQueue
 {
     use Dispatchable;
     use InteractsWithQueue;
@@ -22,6 +22,7 @@ class GenerateGameDescription implements ShouldQueue, ShouldBeUnique
     use SerializesModels;
 
     public int $tries = 100;
+
     public int $timeout = 150;
 
     public function __construct(
@@ -47,12 +48,12 @@ class GenerateGameDescription implements ShouldQueue, ShouldBeUnique
             ->first();
 
         if (
-            !$game ||
+            ! $game ||
             (int) $game->bgg_id !== $this->bggId ||
             $game->description_source !== 'bgg' ||
             $game->full_description !== null ||
             trim($this->bggDescription) === '' ||
-            !$this->stillInCollection()
+            ! $this->stillInCollection()
         ) {
             return [];
         }
@@ -63,11 +64,10 @@ class GenerateGameDescription implements ShouldQueue, ShouldBeUnique
                 ->by('openai-game-descriptions')
                 ->backoff(360)
                 ->when(
-                    fn (\Throwable $e) =>
-                        str_contains(
-                            $e->getMessage(),
-                            'OpenAI HTTP 429'
-                        )
+                    fn (\Throwable $e) => str_contains(
+                        $e->getMessage(),
+                        'OpenAI HTTP 429'
+                    )
                 ),
 
             // Después aplicar los límites preventivos.
@@ -94,7 +94,7 @@ class GenerateGameDescription implements ShouldQueue, ShouldBeUnique
         GameDescriptionGenerator $generator
     ): void {
         // No generar textos si la función está desactivada.
-        if (!config('services.game_descriptions.enabled')) {
+        if (! config('services.game_descriptions.enabled')) {
             return;
         }
 
@@ -103,7 +103,7 @@ class GenerateGameDescription implements ShouldQueue, ShouldBeUnique
             ->where('is_active', true)
             ->first();
 
-        if (!$game) {
+        if (! $game) {
             return;
         }
 
@@ -113,7 +113,7 @@ class GenerateGameDescription implements ShouldQueue, ShouldBeUnique
             $game->description_source !== 'bgg' ||
             $game->full_description !== null ||
             trim($this->bggDescription) === '' ||
-            !$this->stillInCollection()
+            ! $this->stillInCollection()
         ) {
             return;
         }
@@ -147,11 +147,9 @@ class GenerateGameDescription implements ShouldQueue, ShouldBeUnique
                 }
             })
             ->update([
-                'short_description' =>
-                    $result['short_description'],
+                'short_description' => $result['short_description'],
 
-                'full_description' =>
-                    $result['full_description'],
+                'full_description' => $result['full_description'],
 
                 'description_source' => 'generated',
 

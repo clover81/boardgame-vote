@@ -1,5 +1,7 @@
 <?php
 
+use App\Services\GameDescriptionQueueProcessor;
+use Illuminate\Cache\RateLimiter;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -9,13 +11,13 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::call(function () {
-    app(\App\Services\GameDescriptionQueueProcessor::class)->run();
+    app(GameDescriptionQueueProcessor::class)->run();
 })
     ->name('procesar-descripciones-bgg')
     ->hourly()
     ->when(function () {
         // No procesar si la cuota diaria de IA está agotada.
-        $limiter = app(\Illuminate\Cache\RateLimiter::class);
+        $limiter = app(RateLimiter::class);
         $dailyKey = md5('game-descriptions-aigame-descriptions-day');
 
         return $limiter->remaining($dailyKey, 30) > 0

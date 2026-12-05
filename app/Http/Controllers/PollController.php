@@ -5,26 +5,27 @@ namespace App\Http\Controllers;
 use App\Models\Expansion;
 use App\Models\Game;
 use App\Models\GameCollection;
-use App\Models\Player;
-use App\Models\Poll;
 use App\Models\Meetup;
 use App\Models\MeetupInvitation;
-use App\Support\MeetupPollAttendance;
+use App\Models\Player;
+use App\Models\Poll;
 use App\Support\MeetupGameSuggestions;
+use App\Support\MeetupPollAttendance;
 use App\Support\PollDecision;
 use App\Support\PollReturn;
+use App\Support\PollTieBreakOutcome;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
-use Illuminate\Http\JsonResponse;
-use Illuminate\Validation\Rule;
 
 class PollController extends Controller
 {
@@ -45,11 +46,11 @@ class PollController extends Controller
             ->get(['id', 'name', 'is_default']);
 
         $collectionId = request()->integer('collection_id') ?: null;
-        if ($collectionId !== null && !$collections->contains('id', $collectionId)) {
+        if ($collectionId !== null && ! $collections->contains('id', $collectionId)) {
             $collectionId = null;
         }
         $status = request()->string('status')->toString();
-        if (!in_array($status, ['draft', 'open', 'closed'], true)) {
+        if (! in_array($status, ['draft', 'open', 'closed'], true)) {
             $status = '';
         }
         $search = trim(request()->string('search')->toString());
@@ -97,7 +98,7 @@ class PollController extends Controller
                 ->whereHas('gameCollections', fn ($collectionQuery) => $collectionQuery
                     ->where('game_collections.id', $collectionId)
                     ->where('game_collections.created_by', $userId)))
-            ->when($search !== '', fn ($query) => $query->where('name', 'like', '%' . $search . '%'))
+            ->when($search !== '', fn ($query) => $query->where('name', 'like', '%'.$search.'%'))
             ->latest()
             ->get();
 
@@ -143,20 +144,15 @@ class PollController extends Controller
             ])));
 
             $relatedHasPlay = collect($relatedIds)->contains(
-                fn ($id) =>
-                    isset($allPlayedPollIds[$id])
+                fn ($id) => isset($allPlayedPollIds[$id])
                     || isset($originalsWithPlayedSecondIds[$id])
             );
 
             $deleteBlockReason = match (true) {
-                isset($allPlayedPollIds[(int) $poll->id]) =>
-                    'Tiene partidas registradas. No puede eliminarse.',
-                $poll->secondGamePoll !== null =>
-                    'Elimina primero la votación del juego 2.',
-                (int) $poll->getAttribute('tie_break_round_count') > 0 =>
-                    'Elimina primero su ronda de desempate.',
-                $relatedHasPlay =>
-                    'Pertenece a una sesión con partidas registradas.',
+                isset($allPlayedPollIds[(int) $poll->id]) => 'Tiene partidas registradas. No puede eliminarse.',
+                $poll->secondGamePoll !== null => 'Elimina primero la votación del juego 2.',
+                (int) $poll->getAttribute('tie_break_round_count') > 0 => 'Elimina primero su ronda de desempate.',
+                $relatedHasPlay => 'Pertenece a una sesión con partidas registradas.',
                 default => null,
             };
 
@@ -175,36 +171,36 @@ class PollController extends Controller
             }
 
             return [
-            'id' => $poll->id,
-            'name' => $poll->name,
-            'token' => $poll->token,
-            'status' => $poll->status,
-            'session_position' => $meetupPosition ?? match (true) {
-                $poll->parent_poll_id !== null => 2,
-                $poll->secondGamePoll !== null, $canPrepareSecondGame => 1,
-                default => null,
-            },
-            'can_prepare_second_game' => $canPrepareSecondGame,
-            'prepare_second_meetup_game_url' => $this->prepareSecondMeetupGameUrl($poll, $meetupPosition, $linkedPoll),
-            'linked_poll_id' => $linkedPoll?->id,
-            'linked_poll_status' => $linkedPoll?->status,
-            'participants_count' => $poll->participants_count,
-            'candidates_count' => $poll->candidates_count,
-            'tie_break_for_poll_id' => $poll->tie_break_for_poll_id !== null
-                ? (int) $poll->tie_break_for_poll_id
-                : null,
-            'has_registered_play' => isset(
-                $playedPollIds[(int) ($poll->tie_break_for_poll_id ?? $poll->id)]
-            ),
-            'created_at' => $poll->created_at?->toIso8601String(),
-            'votes_count' => (int) $poll->votes_count,
-            'delete_block_reason' => $deleteBlockReason,
-            'collections' => $poll->gameCollections
-                ->map(fn ($collection) => [
-                    'id' => $collection->id,
-                    'name' => $collection->name,
-                ])
-                ->values(),
+                'id' => $poll->id,
+                'name' => $poll->name,
+                'token' => $poll->token,
+                'status' => $poll->status,
+                'session_position' => $meetupPosition ?? match (true) {
+                    $poll->parent_poll_id !== null => 2,
+                    $poll->secondGamePoll !== null, $canPrepareSecondGame => 1,
+                    default => null,
+                },
+                'can_prepare_second_game' => $canPrepareSecondGame,
+                'prepare_second_meetup_game_url' => $this->prepareSecondMeetupGameUrl($poll, $meetupPosition, $linkedPoll),
+                'linked_poll_id' => $linkedPoll?->id,
+                'linked_poll_status' => $linkedPoll?->status,
+                'participants_count' => $poll->participants_count,
+                'candidates_count' => $poll->candidates_count,
+                'tie_break_for_poll_id' => $poll->tie_break_for_poll_id !== null
+                    ? (int) $poll->tie_break_for_poll_id
+                    : null,
+                'has_registered_play' => isset(
+                    $playedPollIds[(int) ($poll->tie_break_for_poll_id ?? $poll->id)]
+                ),
+                'created_at' => $poll->created_at?->toIso8601String(),
+                'votes_count' => (int) $poll->votes_count,
+                'delete_block_reason' => $deleteBlockReason,
+                'collections' => $poll->gameCollections
+                    ->map(fn ($collection) => [
+                        'id' => $collection->id,
+                        'name' => $collection->name,
+                    ])
+                    ->values(),
             ];
         });
 
@@ -247,7 +243,7 @@ class PollController extends Controller
             ],
         ]);
 
-        if (!empty($sourceInput['meetup_id'])) {
+        if (! empty($sourceInput['meetup_id'])) {
             $meetup = Meetup::query()
                 ->whereKey($sourceInput['meetup_id'])
                 ->where('created_by', $userId)
@@ -351,16 +347,16 @@ class PollController extends Controller
 
         $collections =
             GameCollection::query()
-            ->where(
-                'created_by',
-                $userId
-            )
-            ->withCount('games')
-            ->orderByDesc(
-                'is_default'
-            )
-            ->orderBy('name')
-            ->get();
+                ->where(
+                    'created_by',
+                    $userId
+                )
+                ->withCount('games')
+                ->orderByDesc(
+                    'is_default'
+                )
+                ->orderBy('name')
+                ->get();
 
         /*
     |--------------------------------------------------------------------------
@@ -373,11 +369,10 @@ class PollController extends Controller
 
             ->whereHas(
                 'collections',
-                fn ($query) =>
-                    $query->where(
-                        'game_collections.created_by',
-                        $userId
-                    )
+                fn ($query) => $query->where(
+                    'game_collections.created_by',
+                    $userId
+                )
             )
 
             ->with([
@@ -385,17 +380,14 @@ class PollController extends Controller
              * Necesitamos saber a qué colecciones
              * pertenece cada juego.
              */
-                'collections' =>
-                fn ($query) =>
-                    $query->where(
-                        'game_collections.created_by',
-                        $userId
-                    ),
+                'collections' => fn ($query) => $query->where(
+                    'game_collections.created_by',
+                    $userId
+                ),
 
                 'idealPlayerCounts',
 
-                'expansions' =>
-                function ($query) {
+                'expansions' => function ($query) {
                     $query
                         ->where(
                             'is_active',
@@ -417,35 +409,25 @@ class PollController extends Controller
                     $lastPlayedAt = $game->getAttribute('last_played_at');
 
                     return [
-                        'id' =>
-                        $game->id,
+                        'id' => $game->id,
 
-                        'name' =>
-                        $game->name,
+                        'name' => $game->name,
 
-                        'image_url' =>
-                        $game->image_url,
+                        'image_url' => $game->image_url,
 
-                        'min_players' =>
-                        $game->min_players,
+                        'min_players' => $game->min_players,
 
-                        'max_players' =>
-                        $game->max_players,
+                        'max_players' => $game->max_players,
 
-                        'min_playtime' =>
-                        $game->min_playtime,
+                        'min_playtime' => $game->min_playtime,
 
-                        'max_playtime' =>
-                        $game->max_playtime,
+                        'max_playtime' => $game->max_playtime,
 
-                        'complexity' =>
-                        $game->complexity,
+                        'complexity' => $game->complexity,
 
-                        'game_mode' =>
-                        $game->game_mode,
+                        'game_mode' => $game->game_mode,
 
-                        'game_modes' =>
-                        $game->game_modes
+                        'game_modes' => $game->game_modes
                         ?? ($game->game_mode ? [$game->game_mode] : []),
 
                         /*
@@ -454,14 +436,12 @@ class PollController extends Controller
                     |--------------------------------------------------------------------------
                     */
 
-                        'collection_ids' =>
-                        $game
+                        'collection_ids' => $game
                             ->collections
                             ->pluck('id')
                             ->values(),
 
-                        'ideal_player_counts' =>
-                        $game
+                        'ideal_player_counts' => $game
                             ->idealPlayerCounts
                             ->pluck(
                                 'player_count'
@@ -474,16 +454,13 @@ class PollController extends Controller
                     |--------------------------------------------------------------------------
                     */
 
-                        'expansions' =>
-                        $game
+                        'expansions' => $game
                             ->expansions
                             ->map(
-                                fn($expansion) => [
-                                    'id' =>
-                                    $expansion->id,
+                                fn ($expansion) => [
+                                    'id' => $expansion->id,
 
-                                    'name' =>
-                                    $expansion->name,
+                                    'name' => $expansion->name,
                                 ]
                             )
                             ->values(),
@@ -509,32 +486,25 @@ class PollController extends Controller
         return Inertia::render(
             'polls/create',
             [
-                'players' =>
-                $players,
+                'players' => $players,
 
-                'collections' =>
-                $collections
+                'collections' => $collections
                     ->map(
-                        fn($collection) => [
-                            'id' =>
-                            $collection->id,
+                        fn ($collection) => [
+                            'id' => $collection->id,
 
-                            'name' =>
-                            $collection->name,
+                            'name' => $collection->name,
 
-                            'is_default' =>
-                            $collection
+                            'is_default' => $collection
                                 ->is_default,
 
-                            'games_count' =>
-                            $collection
+                            'games_count' => $collection
                                 ->games_count,
                         ]
                     )
                     ->values(),
 
-                'games' =>
-                $games,
+                'games' => $games,
 
                 'initialCandidateId' => $parentPoll === null && $games->contains('id', $candidateId)
                     ? $candidateId
@@ -663,7 +633,7 @@ class PollController extends Controller
             if ($existing !== null) {
                 return $this->redirectCreatedPoll(
                     $existing,
-                    !empty($validated['create_second_game'])
+                    ! empty($validated['create_second_game'])
                 );
             }
         }
@@ -678,8 +648,7 @@ class PollController extends Controller
                 ]
             )
                 ->map(
-                    fn ($id) =>
-                        (int) $id
+                    fn ($id) => (int) $id
                 )
                 ->unique()
                 ->values();
@@ -691,8 +660,7 @@ class PollController extends Controller
                 ]
             )
                 ->map(
-                    fn ($id) =>
-                        (int) $id
+                    fn ($id) => (int) $id
                 )
                 ->unique()
                 ->values();
@@ -704,8 +672,7 @@ class PollController extends Controller
                 ]
             )
                 ->map(
-                    fn ($id) =>
-                        (int) $id
+                    fn ($id) => (int) $id
                 )
                 ->unique()
                 ->values();
@@ -726,8 +693,7 @@ class PollController extends Controller
                 )
                 ->pluck('id')
                 ->map(
-                    fn ($id) =>
-                        (int) $id
+                    fn ($id) => (int) $id
                 );
 
         if (
@@ -736,8 +702,7 @@ class PollController extends Controller
         ) {
             return back()
                 ->withErrors([
-                    'collection_ids' =>
-                        'Alguna de las colecciones seleccionadas no está disponible.',
+                    'collection_ids' => 'Alguna de las colecciones seleccionadas no está disponible.',
                 ])
                 ->withInput();
         }
@@ -765,8 +730,7 @@ class PollController extends Controller
         ) {
             return back()
                 ->withErrors([
-                    'player_ids' =>
-                        'Alguno de los jugadores seleccionados no está disponible.',
+                    'player_ids' => 'Alguno de los jugadores seleccionados no está disponible.',
                 ])
                 ->withInput();
         }
@@ -812,8 +776,7 @@ class PollController extends Controller
                 )
                 ->pluck('id')
                 ->map(
-                    fn ($id) =>
-                        (int) $id
+                    fn ($id) => (int) $id
                 );
 
         if (
@@ -822,8 +785,7 @@ class PollController extends Controller
         ) {
             return back()
                 ->withErrors([
-                    'candidate_ids' =>
-                        'Algún juego candidato no está disponible para las colecciones o el número de jugadores seleccionados.',
+                    'candidate_ids' => 'Algún juego candidato no está disponible para las colecciones o el número de jugadores seleccionados.',
                 ])
                 ->withInput();
         }
@@ -836,8 +798,7 @@ class PollController extends Controller
          * al juego candidato.
          */
         foreach (
-            $candidateIds
-            as $gameId
+            $candidateIds as $gameId
         ) {
             $expansionId =
                 $validated[
@@ -845,7 +806,7 @@ class PollController extends Controller
                 ][$gameId]
                 ?? null;
 
-            if (!$expansionId) {
+            if (! $expansionId) {
                 continue;
             }
 
@@ -864,11 +825,10 @@ class PollController extends Controller
                     )
                     ->exists();
 
-            if (!$validExpansion) {
+            if (! $validExpansion) {
                 return back()
                     ->withErrors([
-                        "candidate_expansion_ids.$gameId" =>
-                            'La expansión seleccionada no pertenece a este juego.',
+                        "candidate_expansion_ids.$gameId" => 'La expansión seleccionada no pertenece a este juego.',
                     ])
                     ->withInput();
             }
@@ -882,7 +842,7 @@ class PollController extends Controller
             ? (int) $validated['parent_poll_id']
             : null;
 
-        if ($parentPollId !== null && !empty($validated['create_second_game'])) {
+        if ($parentPollId !== null && ! empty($validated['create_second_game'])) {
             throw ValidationException::withMessages([
                 'parent_poll_id' => 'Una sesión admite como máximo dos votaciones.',
             ]);
@@ -905,247 +865,230 @@ class PollController extends Controller
 
         if ($rankingSlots > $maximumSlots) {
             throw ValidationException::withMessages([
-                'ranking_slots' =>
-                    'El número de preferencias es demasiado alto para los juegos candidatos.',
+                'ranking_slots' => 'El número de preferencias es demasiado alto para los juegos candidatos.',
             ]);
         }
 
         try {
             $poll = DB::transaction(
-            function () use (
-                $validated,
-                $userId,
-                $ownedCollectionIds,
-                $playerIds,
-                $candidateIds,
-                $parentPollId,
-                $rankingSlots,
-                $submissionKey
-            ) {
-                $meetup = null;
-                $meetupSlot = null;
+                function () use (
+                    $validated,
+                    $userId,
+                    $ownedCollectionIds,
+                    $playerIds,
+                    $candidateIds,
+                    $parentPollId,
+                    $rankingSlots,
+                    $submissionKey
+                ) {
+                    $meetup = null;
+                    $meetupSlot = null;
 
-                if (!empty($validated['meetup_id'])) {
-                    $meetup = Meetup::query()
-                        ->whereKey($validated['meetup_id'])
-                        ->where('created_by', $userId)
-                        ->lockForUpdate()
-                        ->firstOrFail();
+                    if (! empty($validated['meetup_id'])) {
+                        $meetup = Meetup::query()
+                            ->whereKey($validated['meetup_id'])
+                            ->where('created_by', $userId)
+                            ->lockForUpdate()
+                            ->firstOrFail();
 
-                    $meetupSlot = (int) $validated['meetup_slot'];
+                        $meetupSlot = (int) $validated['meetup_slot'];
 
-                    $existing = $this->meetupPoll(
-                        $meetup,
-                        $meetupSlot
-                    )->first();
+                        $existing = $this->meetupPoll(
+                            $meetup,
+                            $meetupSlot
+                        )->first();
 
-                    if ($existing) {
-                        if (
-                            $submissionKey !== null
-                            && $existing->submission_key === $submissionKey
-                        ) {
-                            return $existing;
-                        }
-
-                        Inertia::flash('toast', [
-                            'type' => 'info',
-                            'message' => 'Esta partida ya tenía una votación. Se ha conservado la que estaba guardada.',
-                        ]);
-
-                        return redirect()->route('polls.show', $existing);
-                    }
-
-                    $preparationError = $this->meetupPollPreparationError($meetup, $meetupSlot);
-                    if ($preparationError !== null) {
-                        return redirect()->route('meetups.show', $meetup)
-                            ->withFragment('preparar-juegos')
-                            ->with('error', $preparationError);
-                    }
-
-                    if (!empty($validated['create_second_game'])) {
-                        throw ValidationException::withMessages([
-                            'meetup_id' => 'Prepara cada votación desde Organizar partidas.',
-                        ]);
-                    }
-
-                    $expectedParentId = $this->meetupPollParent(
-                        $meetup,
-                        $meetupSlot
-                    )?->id;
-
-                    if ($parentPollId !== $expectedParentId) {
-                        throw ValidationException::withMessages([
-                            'meetup_id' =>
-                                'La primera votación ha cambiado. Vuelve a abrir la preparación desde la partida.',
-                        ]);
-                    }
-                }
-
-                if ($parentPollId !== null) {
-                    $parent = Poll::query()
-                        ->lockForUpdate()
-                        ->findOrFail($parentPollId);
-
-                    abort_unless(
-                        (int) $parent->created_by === $userId,
-                        403
-                    );
-
-                    if (
-                        $parent->meetup_id !== null
-                        && (
-                            $meetup === null
-                            || $parent->meetup_id !== $meetup->id
-                            || $meetupSlot !== 2
-                        )
-                    ) {
-                        throw ValidationException::withMessages([
-                            'parent_poll_id' =>
-                                'Prepara el segundo juego desde la partida.',
-                        ]);
-                    }
-
-                    if (
-                        $parent->parent_poll_id !== null ||
-                        $parent->tie_break_for_poll_id !== null ||
-                        $parent->status !== 'draft' ||
-                        $parent->secondGamePoll()->exists()
-                    ) {
-                        if ($submissionKey !== null) {
-                            $existing = Poll::query()
-                                ->where('created_by', $userId)
-                                ->where('submission_key', $submissionKey)
-                                ->first();
-
-                            if ($existing !== null) {
+                        if ($existing) {
+                            if (
+                                $submissionKey !== null
+                                && $existing->submission_key === $submissionKey
+                            ) {
                                 return $existing;
                             }
+
+                            Inertia::flash('toast', [
+                                'type' => 'info',
+                                'message' => 'Esta partida ya tenía una votación. Se ha conservado la que estaba guardada.',
+                            ]);
+
+                            return redirect()->route('polls.show', $existing);
                         }
 
-                        throw ValidationException::withMessages([
-                            'parent_poll_id' =>
-                                'La segunda votación ya existe o la primera no está en borrador.',
-                        ]);
+                        $preparationError = $this->meetupPollPreparationError($meetup, $meetupSlot);
+                        if ($preparationError !== null) {
+                            return redirect()->route('meetups.show', $meetup)
+                                ->withFragment('preparar-juegos')
+                                ->with('error', $preparationError);
+                        }
+
+                        if (! empty($validated['create_second_game'])) {
+                            throw ValidationException::withMessages([
+                                'meetup_id' => 'Prepara cada votación desde Organizar partidas.',
+                            ]);
+                        }
+
+                        $expectedParentId = $this->meetupPollParent(
+                            $meetup,
+                            $meetupSlot
+                        )?->id;
+
+                        if ($parentPollId !== $expectedParentId) {
+                            throw ValidationException::withMessages([
+                                'meetup_id' => 'La primera votación ha cambiado. Vuelve a abrir la preparación desde la partida.',
+                            ]);
+                        }
                     }
-                }
 
-                do {
-                    $token =
-                        Str::upper(
-                            Str::random(6)
+                    if ($parentPollId !== null) {
+                        $parent = Poll::query()
+                            ->lockForUpdate()
+                            ->findOrFail($parentPollId);
+
+                        abort_unless(
+                            (int) $parent->created_by === $userId,
+                            403
                         );
-                } while (
-                    Poll::where(
-                        'token',
-                        $token
-                    )->exists()
-                );
 
-                $poll =
-                    Poll::create([
-                        'created_by' =>
-                            $userId,
+                        if (
+                            $parent->meetup_id !== null
+                            && (
+                                $meetup === null
+                                || $parent->meetup_id !== $meetup->id
+                                || $meetupSlot !== 2
+                            )
+                        ) {
+                            throw ValidationException::withMessages([
+                                'parent_poll_id' => 'Prepara el segundo juego desde la partida.',
+                            ]);
+                        }
 
-                        'name' =>
-                            $validated[
-                                'name'
-                            ],
+                        if (
+                            $parent->parent_poll_id !== null ||
+                            $parent->tie_break_for_poll_id !== null ||
+                            $parent->status !== 'draft' ||
+                            $parent->secondGamePoll()->exists()
+                        ) {
+                            if ($submissionKey !== null) {
+                                $existing = Poll::query()
+                                    ->where('created_by', $userId)
+                                    ->where('submission_key', $submissionKey)
+                                    ->first();
 
-                        'token' =>
-                            $token,
+                                if ($existing !== null) {
+                                    return $existing;
+                                }
+                            }
 
-                        'status' =>
-                            'draft',
+                            throw ValidationException::withMessages([
+                                'parent_poll_id' => 'La segunda votación ya existe o la primera no está en borrador.',
+                            ]);
+                        }
+                    }
 
-                        'single_choice' => $rankingSlots === 1,
-                        'ranking_slots' => $rankingSlots,
-                        'parent_poll_id' => $parentPollId,
-                        'submission_key' => $submissionKey,
-                        'meetup_id' => $meetup?->id,
-                        'meetup_slot' => $meetupSlot,
-                        'planned_second_game' =>
-                            $parentPollId === null
-                            && !empty($validated['create_second_game']),
-                    ]);
+                    do {
+                        $token =
+                            Str::upper(
+                                Str::random(6)
+                            );
+                    } while (
+                        Poll::where(
+                            'token',
+                            $token
+                        )->exists()
+                    );
 
-                /*
-                 * Guardamos las colecciones
-                 * usadas en esta sesión.
-                 */
-                $collectionRows =
-                    $ownedCollectionIds
-                        ->map(
-                            fn (
-                                $collectionId
-                            ) => [
-                                'poll_id' =>
-                                    $poll->id,
+                    $poll =
+                        Poll::create([
+                            'created_by' => $userId,
 
-                                'game_collection_id' =>
-                                    $collectionId,
-                            ]
-                        )
-                        ->all();
+                            'name' => $validated[
+                                    'name'
+                                ],
 
-                DB::table(
-                    'poll_game_collection'
-                )->insertOrIgnore(
-                    $collectionRows
-                );
+                            'token' => $token,
 
-                /*
-                 * Participantes.
-                 */
-                $players =
-                    Player::query()
-                        ->whereIn(
-                            'id',
-                            $playerIds
-                        )
-                        ->get();
+                            'status' => 'draft',
 
-                foreach ($players as $player) {
-                    $poll
-                        ->participants()
-                        ->create([
-                            'player_id' =>
-                                $player->id,
-
-                            'display_name' =>
-                                $player->name,
+                            'single_choice' => $rankingSlots === 1,
+                            'ranking_slots' => $rankingSlots,
+                            'parent_poll_id' => $parentPollId,
+                            'submission_key' => $submissionKey,
+                            'meetup_id' => $meetup?->id,
+                            'meetup_slot' => $meetupSlot,
+                            'planned_second_game' => $parentPollId === null
+                                && ! empty($validated['create_second_game']),
                         ]);
+
+                    /*
+                     * Guardamos las colecciones
+                     * usadas en esta sesión.
+                     */
+                    $collectionRows =
+                        $ownedCollectionIds
+                            ->map(
+                                fn (
+                                    $collectionId
+                                ) => [
+                                    'poll_id' => $poll->id,
+
+                                    'game_collection_id' => $collectionId,
+                                ]
+                            )
+                            ->all();
+
+                    DB::table(
+                        'poll_game_collection'
+                    )->insertOrIgnore(
+                        $collectionRows
+                    );
+
+                    /*
+                     * Participantes.
+                     */
+                    $players =
+                        Player::query()
+                            ->whereIn(
+                                'id',
+                                $playerIds
+                            )
+                            ->get();
+
+                    foreach ($players as $player) {
+                        $poll
+                            ->participants()
+                            ->create([
+                                'player_id' => $player->id,
+
+                                'display_name' => $player->name,
+                            ]);
+                    }
+
+                    /*
+                     * Candidatos.
+                     */
+                    foreach (
+                        $candidateIds as $gameId
+                    ) {
+                        $poll
+                            ->candidates()
+                            ->create([
+                                'game_id' => $gameId,
+
+                                'expansion_id' => $validated[
+                                        'candidate_expansion_ids'
+                                    ][$gameId]
+                                    ?? null,
+
+                                'note' => $validated[
+                                        'candidate_notes'
+                                    ][$gameId]
+                                    ?? null,
+                            ]);
+                    }
+
+                    return $poll;
                 }
-
-                /*
-                 * Candidatos.
-                 */
-                foreach (
-                    $candidateIds
-                    as $gameId
-                ) {
-                    $poll
-                        ->candidates()
-                        ->create([
-                            'game_id' =>
-                                $gameId,
-
-                            'expansion_id' =>
-                                $validated[
-                                    'candidate_expansion_ids'
-                                ][$gameId]
-                                ?? null,
-
-                            'note' =>
-                                $validated[
-                                    'candidate_notes'
-                                ][$gameId]
-                                ?? null,
-                        ]);
-                }
-
-                return $poll;
-            }
-        );
+            );
         } catch (UniqueConstraintViolationException $e) {
             $existing = $submissionKey === null
                 ? null
@@ -1167,7 +1110,7 @@ class PollController extends Controller
 
         return $this->redirectCreatedPoll(
             $poll,
-            $parentPollId === null && !empty($validated['create_second_game'])
+            $parentPollId === null && ! empty($validated['create_second_game'])
         );
     }
 
@@ -1303,7 +1246,7 @@ class PollController extends Controller
             ? ($results->first()['game']['id'] ?? null)
             : null;
         $tieBreakOutcome = $poll->tie_break_for_poll_id === null
-            ? \App\Support\PollTieBreakOutcome::forOriginal($poll)
+            ? PollTieBreakOutcome::forOriginal($poll)
             : null;
 
         if ($winnerGameId === null && isset($tieBreakOutcome['winner']['game_id'])) {
@@ -1326,7 +1269,7 @@ class PollController extends Controller
         $canCreateTieBreak = $poll->status === 'closed'
             && $poll->tie_break_for_poll_id === null
             && $tieBreakOutcome === null
-            && !$hasClearWinner
+            && ! $hasClearWinner
             && $results->where('is_top_tie', true)->count() > 1;
 
         $candidateGameIds = $poll->candidates->pluck('game_id');
@@ -1355,7 +1298,7 @@ class PollController extends Controller
         // Ampliar una votación solo antes de recibir el primer voto.
         $canAddCandidates = in_array($poll->status, ['draft', 'open'], true)
             && $poll->tie_break_for_poll_id === null
-            && !$poll->votes()->exists();
+            && ! $poll->votes()->exists();
         $meetup = $canAddCandidates && $poll->meetup_slot !== null ? $poll->meetup : null;
 
         $participantCount = $poll->participants->count();
@@ -1398,17 +1341,13 @@ class PollController extends Controller
                     ? URL::signedRoute('vote.results.show', ['token' => $poll->token], absolute: false)
                     : null,
                 'poll' => [
-                    'id' =>
-                    $poll->id,
+                    'id' => $poll->id,
 
-                    'name' =>
-                    $poll->name,
+                    'name' => $poll->name,
 
-                    'token' =>
-                    $poll->token,
+                    'token' => $poll->token,
 
-                    'status' =>
-                    $poll->status,
+                    'status' => $poll->status,
 
                     'is_second_game' => $poll->parent_poll_id !== null,
                     'session_position' => $meetupPosition
@@ -1446,35 +1385,28 @@ class PollController extends Controller
                     'addition_incompatible_candidate_ids' => $additionCapacity['candidate_ids'] ?? [],
                     'opening_incompatible_candidate_ids' => $openingCapacity['candidate_ids'] ?? [],
 
-                    'can_add_second_game' =>
-                        $poll->meetup_id === null
+                    'can_add_second_game' => $poll->meetup_id === null
                         && $poll->parent_poll_id === null
                         && $poll->tie_break_for_poll_id === null
                         && $poll->status === 'draft'
                         && $linkedPoll === null,
 
-                    'participants_count' =>
-                    $poll
+                    'participants_count' => $poll
                         ->participants
                         ->count(),
 
-                    'voted_participants_count' =>
-                    $votedParticipants,
+                    'voted_participants_count' => $votedParticipants,
 
-                    'required_votes' =>
-                    $requiredVoteCount,
+                    'required_votes' => $requiredVoteCount,
 
-                    'candidate_count' =>
-                    $candidateCount,
+                    'candidate_count' => $candidateCount,
 
                     'single_choice' => (bool) $poll->single_choice,
                     'ranking_slots' => $poll->ranking_slots,
 
-                    'required_vote_count' =>
-                    $requiredVoteCount,
+                    'required_vote_count' => $requiredVoteCount,
 
-                    'has_clear_winner' =>
-                    $hasClearWinner,
+                    'has_clear_winner' => $hasClearWinner,
 
                     'tie_break_outcome' => $tieBreakOutcome,
                     'can_draw_tie_break' => $canDrawTieBreak,
@@ -1529,16 +1461,13 @@ class PollController extends Controller
                         ]
                         : null,
 
-                    'collections' =>
-                    $poll
+                    'collections' => $poll
                         ->gameCollections
                         ->map(
                             fn ($collection) => [
-                                'id' =>
-                                $collection->id,
+                                'id' => $collection->id,
 
-                                'name' =>
-                                $collection->name,
+                                'name' => $collection->name,
                             ]
                         )
                         ->values(),
@@ -1549,8 +1478,7 @@ class PollController extends Controller
                 |--------------------------------------------------------------------------
                 */
 
-                    'participants' =>
-                    $poll
+                    'participants' => $poll
                         ->participants
                         ->map(
                             function (
@@ -1559,22 +1487,18 @@ class PollController extends Controller
                                 $completedParticipants
                             ) {
                                 return [
-                                    'id' =>
-                                    $participant
+                                    'id' => $participant
                                         ->id,
 
-                                    'display_name' =>
-                                    $participant
+                                    'display_name' => $participant
                                         ->display_name,
 
                                     'color' => $participant->player?->color,
 
-                                    'vote_token' =>
-                                    $participant
+                                    'vote_token' => $participant
                                         ->vote_token,
 
-                                    'has_voted' =>
-                                    $completedParticipants->has($participant->id),
+                                    'has_voted' => $completedParticipants->has($participant->id),
                                 ];
                             }
                         )
@@ -1586,94 +1510,77 @@ class PollController extends Controller
                 |--------------------------------------------------------------------------
                 */
 
-                    'candidates' =>
-                    $poll
+                    'candidates' => $poll
                         ->candidates
                         ->map(
                             function (
                                 $candidate
                             ) {
                                 return [
-                                    'id' =>
-                                    $candidate
+                                    'id' => $candidate
                                         ->id,
 
-                                    'note' =>
-                                    $candidate
+                                    'note' => $candidate
                                         ->note,
 
                                     /*
                                      * Expansión prevista.
                                      */
-                                    'expansion' =>
-                                    $candidate
+                                    'expansion' => $candidate
                                         ->expansion
                                         ? [
-                                            'id' =>
-                                            $candidate
+                                            'id' => $candidate
                                                 ->expansion
                                                 ->id,
 
-                                            'name' =>
-                                            $candidate
+                                            'name' => $candidate
                                                 ->expansion
                                                 ->name,
                                         ]
                                         : null,
 
                                     'game' => [
-                                        'id' =>
-                                        $candidate
+                                        'id' => $candidate
                                             ->game
                                             ->id,
 
-                                        'name' =>
-                                        $candidate
+                                        'name' => $candidate
                                             ->game
                                             ->name,
 
-                                        'image_url' =>
-                                        $candidate
+                                        'image_url' => $candidate
                                             ->game
                                             ->image_url,
 
-                                        'min_players' =>
-                                        $candidate
+                                        'min_players' => $candidate
                                             ->game
                                             ->min_players,
 
-                                        'max_players' =>
-                                        $candidate
+                                        'max_players' => $candidate
                                             ->game
                                             ->max_players,
 
-                                        'min_playtime' =>
-                                        $candidate
+                                        'min_playtime' => $candidate
                                             ->game
                                             ->min_playtime,
 
-                                        'max_playtime' =>
-                                        $candidate
+                                        'max_playtime' => $candidate
                                             ->game
                                             ->max_playtime,
 
-                                        'complexity' =>
-                                        $candidate
+                                        'complexity' => $candidate
                                             ->game
                                             ->complexity,
 
-                                        'game_mode' =>
-                                        $candidate
+                                        'game_mode' => $candidate
                                             ->game
                                             ->game_mode,
 
-                                        'short_description' =>
-                                        $candidate
+                                        'short_description' => $candidate
                                             ->game
                                             ->short_description,
 
-                                        'ideal_player_counts' =>
-                                        $candidate
+                                        'ideal_player_counts' => $candidate
                                             ->game
                                             ->idealPlayerCounts
                                             ->pluck(
@@ -1687,11 +1594,9 @@ class PollController extends Controller
                         ->values(),
                 ],
 
-                'has_clear_winner' =>
-                $hasClearWinner,
+                'has_clear_winner' => $hasClearWinner,
 
-                'results' =>
-                $results,
+                'results' => $results,
             ]
         );
     }
@@ -1829,8 +1734,8 @@ class PollController extends Controller
         ]);
 
         if (
-            !array_key_exists('ranking_slots', $validated)
-            && !array_key_exists('single_choice', $validated)
+            ! array_key_exists('ranking_slots', $validated)
+            && ! array_key_exists('single_choice', $validated)
         ) {
             return back()->withErrors([
                 'poll' => 'Selecciona el sistema de puntuación.',
@@ -1848,7 +1753,7 @@ class PollController extends Controller
             // El voto público también bloquea la fila de la votación.
             // Así no cambiamos las reglas mientras alguien está votando.
             if (
-                !in_array($current->status, ['draft', 'open'], true)
+                ! in_array($current->status, ['draft', 'open'], true)
                 || $current->tie_break_for_poll_id !== null
                 || $current->votes()->exists()
             ) {
@@ -1944,7 +1849,7 @@ class PollController extends Controller
                     ->whereIn('game_collections.id', $ownedCollectionIds))
                 ->first();
 
-            if (!$game) {
+            if (! $game) {
                 return back()->withErrors([
                     'game_id' => 'El juego no pertenece a las colecciones de esta votación.',
                 ]);
@@ -2065,7 +1970,7 @@ class PollController extends Controller
                     ->where('created_by', $userId)->where('is_active', true))
                 ->first();
 
-            if ($guest === null || !MeetupPollAttendance::isConfirmed($current, $guest)) {
+            if ($guest === null || ! MeetupPollAttendance::isConfirmed($current, $guest)) {
                 return back()->withErrors(['poll' => 'Este jugador ya no tiene una confirmación disponible para este juego.']);
             }
 
@@ -2132,7 +2037,7 @@ class PollController extends Controller
             }
 
             $playerCount = $current->participants()->count();
-            if ($playerCount < 2 || !$current->candidates()->exists()) {
+            if ($playerCount < 2 || ! $current->candidates()->exists()) {
                 return back()->withErrors([
                     'poll' => 'La votación necesita al menos 2 participantes y 1 juego.',
                 ]);
@@ -2169,8 +2074,7 @@ class PollController extends Controller
                         'players',
                         'id'
                     )->where(
-                        fn($query) =>
-                        $query->where(
+                        fn ($query) => $query->where(
                             'is_active',
                             true
                         )
@@ -2201,15 +2105,15 @@ class PollController extends Controller
 
         $collectionIds =
             GameCollection::query()
-            ->where(
-                'created_by',
-                $userId
-            )
-            ->whereIn(
-                'id',
-                $validated['collection_ids']
-            )
-            ->pluck('id');
+                ->where(
+                    'created_by',
+                    $userId
+                )
+                ->whereIn(
+                    'id',
+                    $validated['collection_ids']
+                )
+                ->pluck('id');
 
         if (
             $collectionIds->count()
@@ -2219,8 +2123,7 @@ class PollController extends Controller
             )
         ) {
             throw ValidationException::withMessages([
-                'collection_ids' =>
-                'Una de las colecciones seleccionadas no es válida.',
+                'collection_ids' => 'Una de las colecciones seleccionadas no es válida.',
             ]);
         }
 
@@ -2228,11 +2131,10 @@ class PollController extends Controller
             collect(
                 (array) $validated['player_ids']
             )
-            ->map(
-                fn($id) =>
-                (int) $id
-            )
-            ->values();
+                ->map(
+                    fn ($id) => (int) $id
+                )
+                ->values();
 
         $playerCount =
             $playerIds->count();
@@ -2245,35 +2147,35 @@ class PollController extends Controller
 
         $games =
             Game::query()
-            ->where(
-                'is_active',
-                true
-            )
-            ->where(
-                'min_players',
-                '<=',
-                $playerCount
-            )
-            ->where(
-                'max_players',
-                '>=',
-                $playerCount
-            )
-            ->whereHas(
-                'collections',
-                function ($query) use (
-                    $collectionIds
-                ) {
-                    $query->whereIn(
-                        'game_collections.id',
+                ->where(
+                    'is_active',
+                    true
+                )
+                ->where(
+                    'min_players',
+                    '<=',
+                    $playerCount
+                )
+                ->where(
+                    'max_players',
+                    '>=',
+                    $playerCount
+                )
+                ->whereHas(
+                    'collections',
+                    function ($query) use (
                         $collectionIds
-                    );
-                }
-            )
-            ->select(['id', 'name'])
-            ->withCount(['plays as total_plays' => fn ($query) => $query
-                ->where('created_by', $userId)])
-            ->get();
+                    ) {
+                        $query->whereIn(
+                            'game_collections.id',
+                            $collectionIds
+                        );
+                    }
+                )
+                ->select(['id', 'name'])
+                ->withCount(['plays as total_plays' => fn ($query) => $query
+                    ->where('created_by', $userId)])
+                ->get();
 
         if ($games->isEmpty()) {
             return response()->json(['recommendations' => []]);
@@ -2334,122 +2236,120 @@ class PollController extends Controller
 
         $recommendations =
             $recommendations
-            ->sort(
-                function (
-                    array $a,
-                    array $b
-                ) {
-                    /*
+                ->sort(
+                    function (
+                        array $a,
+                        array $b
+                    ) {
+                        /*
                      * Nunca jugado por el grupo.
                      */
-                    $aNever =
-                        $a['group_plays'] === 0;
+                        $aNever =
+                            $a['group_plays'] === 0;
 
-                    $bNever =
-                        $b['group_plays'] === 0;
+                        $bNever =
+                            $b['group_plays'] === 0;
 
-                    if (
-                        $aNever !==
-                        $bNever
-                    ) {
-                        return $aNever
-                            ? -1
-                            : 1;
-                    }
+                        if (
+                            $aNever !==
+                            $bNever
+                        ) {
+                            return $aNever
+                                ? -1
+                                : 1;
+                        }
 
-                    /*
+                        /*
                      * Menos personas lo conocen.
                      */
-                    if (
-                        $a['familiar_players']
-                        !==
-                        $b['familiar_players']
-                    ) {
-                        return
+                        if (
                             $a['familiar_players']
-                            <=>
-                            $b['familiar_players'];
-                    }
+                            !==
+                            $b['familiar_players']
+                        ) {
+                            return
+                                $a['familiar_players']
+                                <=>
+                                $b['familiar_players'];
+                        }
 
-                    /*
+                        /*
                      * Fecha relevante.
                      */
-                    $aDate =
-                        $a['last_group_played_at']
-                        ??
-                        $a['last_selected_played_at'];
+                        $aDate =
+                            $a['last_group_played_at']
+                            ??
+                            $a['last_selected_played_at'];
 
-                    $bDate =
-                        $b['last_group_played_at']
-                        ??
-                        $b['last_selected_played_at'];
+                        $bDate =
+                            $b['last_group_played_at']
+                            ??
+                            $b['last_selected_played_at'];
 
-                    /*
+                        /*
                      * Nunca jugado por nadie
                      * seleccionado.
                      */
-                    if (
-                        $aDate === null &&
-                        $bDate !== null
-                    ) {
-                        return -1;
-                    }
+                        if (
+                            $aDate === null &&
+                            $bDate !== null
+                        ) {
+                            return -1;
+                        }
 
-                    if (
-                        $aDate !== null &&
-                        $bDate === null
-                    ) {
-                        return 1;
-                    }
+                        if (
+                            $aDate !== null &&
+                            $bDate === null
+                        ) {
+                            return 1;
+                        }
 
-                    if ($aDate !== $bDate) {
-                        /*
+                        if ($aDate !== $bDate) {
+                            /*
                          * Fecha más antigua primero.
                          */
-                        return strcmp(
-                            $aDate,
-                            $bDate
-                        );
-                    }
+                            return strcmp(
+                                $aDate,
+                                $bDate
+                            );
+                        }
 
-                    /*
+                        /*
                      * Menos repetido.
                      */
-                    if (
-                        $a['total_plays']
-                        !==
-                        $b['total_plays']
-                    ) {
-                        return
+                        if (
                             $a['total_plays']
-                            <=>
-                            $b['total_plays'];
+                            !==
+                            $b['total_plays']
+                        ) {
+                            return
+                                $a['total_plays']
+                                <=>
+                                $b['total_plays'];
+                        }
+
+                        return strcasecmp(
+                            $a['name'],
+                            $b['name']
+                        );
                     }
+                )
+                ->values()
+                ->map(
+                    function (
+                        array $game,
+                        int $index
+                    ) {
+                        return [
+                            ...$game,
 
-                    return strcasecmp(
-                        $a['name'],
-                        $b['name']
-                    );
-                }
-            )
-            ->values()
-            ->map(
-                function (
-                    array $game,
-                    int $index
-                ) {
-                    return [
-                        ...$game,
-
-                        'rank' =>
-                        $index + 1,
-                    ];
-                }
-            );
+                            'rank' => $index + 1,
+                        ];
+                    }
+                );
 
         return response()->json([
-            'recommendations' =>
-            $recommendations,
+            'recommendations' => $recommendations,
         ]);
     }
 
@@ -2492,10 +2392,9 @@ class PollController extends Controller
                 ]);
             }
 
-            if (!$current->participants()->withCompletedVote($required)->exists()) {
+            if (! $current->participants()->withCompletedVote($required)->exists()) {
                 return back()->withErrors([
-                    'poll' =>
-                        'Todavía no ha completado su voto ningún participante.',
+                    'poll' => 'Todavía no ha completado su voto ningún participante.',
                 ]);
             }
 
@@ -2513,13 +2412,12 @@ class PollController extends Controller
         });
     }
 
-
     private function meetupPollPreparationError(Meetup $meetup, int $slot): ?string
     {
         return match (true) {
             $meetup->status === 'cancelled' => 'La partida está cancelada.',
             $meetup->starts_on->toDateString() < now($meetup->timezone)->toDateString() => 'Ya ha pasado la fecha de la partida.',
-            $slot === 2 && !$meetup->has_second_game => 'La segunda partida ya no está programada.',
+            $slot === 2 && ! $meetup->has_second_game => 'La segunda partida ya no está programada.',
             default => null,
         };
     }

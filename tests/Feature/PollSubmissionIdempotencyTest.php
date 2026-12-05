@@ -5,6 +5,7 @@ use App\Models\GameCollection;
 use App\Models\Player;
 use App\Models\Poll;
 use App\Models\User;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Str;
 
 beforeEach(function () {
@@ -17,22 +18,20 @@ beforeEach(function () {
         'name' => 'Colección',
     ]);
 
-    $players = collect(['Ana', 'Bea'])->map(fn ($name) =>
-        Player::create([
-            'created_by' => $this->owner->id,
-            'name' => $name,
-            'is_active' => true,
-        ])
+    $players = collect(['Ana', 'Bea'])->map(fn ($name) => Player::create([
+        'created_by' => $this->owner->id,
+        'name' => $name,
+        'is_active' => true,
+    ])
     );
 
-    $games = collect(['Heat', 'Cascadia'])->map(fn ($name) =>
-        Game::create([
-            'name' => $name,
-            'min_players' => 1,
-            'max_players' => 4,
-            'game_mode' => 'competitive',
-            'is_active' => true,
-        ])
+    $games = collect(['Heat', 'Cascadia'])->map(fn ($name) => Game::create([
+        'name' => $name,
+        'min_players' => 1,
+        'max_players' => 4,
+        'game_mode' => 'competitive',
+        'is_active' => true,
+    ])
     );
 
     $collection->games()->attach($games->pluck('id')->all());
@@ -162,7 +161,7 @@ test('la base de datos impide reutilizar una clave', function () {
         'token' => 'KEYTEST02',
         'status' => 'draft',
         'submission_key' => $key,
-    ]))->toThrow(\Illuminate\Database\QueryException::class);
+    ]))->toThrow(QueryException::class);
 
     $this->assertDatabaseCount('polls', 1);
 });

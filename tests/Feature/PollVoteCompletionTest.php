@@ -23,7 +23,7 @@ test('poll completion requires the expected vote positions', function ($candidat
 
     for ($index = 0; $index < $candidateCount; $index++) {
         $game = Game::create([
-            'name' => 'Juego ' . $index,
+            'name' => 'Juego '.$index,
             'min_players' => 1,
             'max_players' => 4,
             'game_mode' => 'competitive',

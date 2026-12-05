@@ -399,7 +399,6 @@ test('legacy expansions are checked against the game for manual and poll registr
     'poll with nonexistent expansion' => ['missing', true],
 ]);
 
-
 test('multiple games keep their own expansions and results', function () {
     $secondGame = Game::create([
         'name' => 'Segundo juego de la sesión',

@@ -5,6 +5,8 @@ use App\Models\GameCollection;
 use App\Models\Play;
 use App\Models\Player;
 use App\Models\User;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -50,8 +52,7 @@ test('manual registration provides a valid submission key', function () {
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('plays/create-manual')
-            ->where('submissionKey', fn ($key) =>
-                is_string($key) && Str::isUuid($key))
+            ->where('submissionKey', fn ($key) => is_string($key) && Str::isUuid($key))
         );
 });
 
@@ -155,10 +156,10 @@ test('the database rejects duplicate submission keys for the same owner', functi
 
     $play = Play::firstOrFail();
 
-    expect(fn () => \Illuminate\Support\Facades\DB::transaction(
+    expect(fn () => DB::transaction(
         fn () => $play->replicate()->save()
     ))->toThrow(
-        \Illuminate\Database\UniqueConstraintViolationException::class
+        UniqueConstraintViolationException::class
     );
 
     expect(Play::count())->toBe(1);
@@ -201,8 +202,7 @@ test('independent manual registration forms receive different keys', function ()
     $this->get(route('plays.create'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->where('submissionKey', fn ($key) =>
-                is_string($key)
+            ->where('submissionKey', fn ($key) => is_string($key)
                 && Str::isUuid($key)
                 && $key !== $firstKey)
         );

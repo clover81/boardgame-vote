@@ -49,8 +49,7 @@ test('un juego nuevo de BGG prepara su descripción española', function () {
 
     Bus::assertDispatched(
         GenerateGameDescription::class,
-        fn ($job) =>
-            $job->gameId === $game->id
+        fn ($job) => $job->gameId === $game->id
             && $job->bggId === 987654
             && $job->ownerId === $this->owner->id
             && $job->queue === 'descriptions'

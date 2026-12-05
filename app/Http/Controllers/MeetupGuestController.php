@@ -45,12 +45,12 @@ class MeetupGuestController extends Controller
                     Rule::in(MeetupInvitation::ANSWERS),
                 ],
                 'second_game' => [
-                    Rule::excludeIf(!$locked->has_second_game),
+                    Rule::excludeIf(! $locked->has_second_game),
                     'required',
                     Rule::in(MeetupInvitation::ANSWERS),
                 ],
                 'dinner' => [
-                    Rule::excludeIf(!$locked->has_dinner),
+                    Rule::excludeIf(! $locked->has_dinner),
                     'required',
                     Rule::in(MeetupInvitation::ANSWERS),
                 ],
@@ -71,7 +71,7 @@ class MeetupGuestController extends Controller
             ]);
 
             if (
-                !$guest->hasResponded()
+                ! $guest->hasResponded()
                 || $guest->isDirty()
             ) {
                 $guest->responded_at = now();
