@@ -74,11 +74,15 @@ const copyMessage = ref('');
 const networkError = ref('');
 const refreshingProgress = ref(false);
 const savingProposals = ref(false);
+const loadingProposalCatalog = ref(false);
+const proposalsBusy = computed(
+    () => savingProposals.value || loadingProposalCatalog.value,
+);
 const progressMessage = ref('');
 const refreshSource = ref<'attendance' | 'suggestions'>('attendance');
 
 const refreshProgress = (source: 'attendance' | 'suggestions') => {
-    if (refreshingProgress.value || savingProposals.value || form.processing)
+    if (refreshingProgress.value || proposalsBusy.value || form.processing)
         return;
 
     refreshingProgress.value = true;
@@ -216,7 +220,13 @@ const ready = computed(
 );
 
 const submit = () => {
-    if (!ready.value || form.processing || refreshingProgress.value) return;
+    if (
+        !ready.value ||
+        form.processing ||
+        refreshingProgress.value ||
+        proposalsBusy.value
+    )
+        return;
 
     networkError.value = '';
 
@@ -632,7 +642,12 @@ const copyPersonalLink = async () => {
 
                 <button
                     type="submit"
-                    :disabled="!ready || form.processing || refreshingProgress"
+                    :disabled="
+                        !ready ||
+                        form.processing ||
+                        refreshingProgress ||
+                        proposalsBusy
+                    "
                     class="vote-premium-primary flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-[#5200FF] px-4 py-3 font-black text-white disabled:bg-zinc-300 disabled:text-zinc-700"
                 >
                     <CheckCircle2 class="size-5" aria-hidden="true" />
@@ -714,7 +729,7 @@ const copyPersonalLink = async () => {
                         class="min-h-11 rounded-lg px-2 text-sm font-bold text-[#5200FF] hover:underline disabled:opacity-60"
                         :disabled="
                             refreshingProgress ||
-                            savingProposals ||
+                            proposalsBusy ||
                             form.processing
                         "
                         @click="refreshProgress('attendance')"
@@ -788,7 +803,8 @@ const copyPersonalLink = async () => {
             <MeetupGameSuggestions
                 v-if="attendanceProgress && suggestionSlots.length"
                 v-model:saving="savingProposals"
-                :refreshing="refreshingProgress"
+                v-model:loading="loadingProposalCatalog"
+                :attendance-busy="refreshingProgress || form.processing"
                 :slots="suggestionSlots"
                 :turns="attendanceProgress.turns"
                 :guest-count="attendanceProgress.total"
@@ -799,7 +815,7 @@ const copyPersonalLink = async () => {
                         class="vote-premium-outline inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-violet-200 px-2.5 text-sm font-bold text-[#5200FF] disabled:opacity-60"
                         :disabled="
                             refreshingProgress ||
-                            savingProposals ||
+                            proposalsBusy ||
                             form.processing
                         "
                         @click="refreshProgress('suggestions')"

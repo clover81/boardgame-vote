@@ -45,7 +45,7 @@ const props = defineProps<{
     slots: Slot[];
     turns: Turn[];
     guestCount: number;
-    refreshing: boolean;
+    attendanceBusy: boolean;
 }>();
 const saving = defineModel<boolean>('saving', { required: true });
 const activeSlot = ref(props.slots[0].slot);
@@ -56,7 +56,7 @@ const slot = computed(
 );
 const games = ref<Game[] | null>(null);
 const expanded = ref(false);
-const loading = ref(false);
+const loading = defineModel<boolean>('loading', { required: true });
 const loadError = ref('');
 const catalogMessage = ref('');
 const saveMessage = ref('');
@@ -141,7 +141,7 @@ watch(
 );
 
 const loadGames = () => {
-    if (loading.value || form.processing) return;
+    if (loading.value || form.processing || props.attendanceBusy) return;
 
     const updating = games.value !== null;
     loading.value = true;
@@ -210,6 +210,8 @@ const currentGameDetail = computed(() => {
 });
 
 const toggleCatalog = () => {
+    if (!expanded.value && games.value === null && props.attendanceBusy) return;
+
     expanded.value = !expanded.value;
     if (expanded.value && games.value === null) loadGames();
 };
@@ -234,7 +236,7 @@ const save = () => {
         !current.save_url ||
         form.processing ||
         loading.value ||
-        props.refreshing ||
+        props.attendanceBusy ||
         !hasChanges.value
     )
         return;
@@ -257,6 +259,7 @@ const save = () => {
         onNetworkError: () => {
             saveMessage.value =
                 'No se ha podido confirmar el guardado. Vuelve a intentarlo.';
+            return false;
         },
     });
 };
@@ -285,6 +288,7 @@ const control =
             <button
                 type="button"
                 class="min-h-11 rounded-lg px-2 text-sm font-bold text-[#5200FF] hover:underline"
+                :disabled="!expanded && games === null && attendanceBusy"
                 :aria-expanded="expanded"
                 aria-controls="meetup-suggestions-picker"
                 @click="toggleCatalog"
@@ -299,7 +303,7 @@ const control =
                 v-if="expanded && games !== null && slot.save_url"
                 type="button"
                 class="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-bold text-[#5200FF] hover:underline disabled:opacity-60"
-                :disabled="loading || form.processing"
+                :disabled="loading || form.processing || attendanceBusy"
                 @click="loadGames"
             >
                 <RefreshCw class="size-4 shrink-0" aria-hidden="true" />
@@ -357,6 +361,7 @@ const control =
                 <button
                     v-if="games === null"
                     type="button"
+                    :disabled="loading || attendanceBusy"
                     class="min-h-11 font-bold text-[#5200FF]"
                     @click="loadGames"
                 >
@@ -691,7 +696,7 @@ const control =
                         :disabled="
                             form.processing ||
                             loading ||
-                            refreshing ||
+                            attendanceBusy ||
                             !hasChanges
                         "
                         class="vote-premium-primary mt-3 min-h-11 w-full rounded-xl bg-[#5200FF] px-4 py-2 text-sm font-bold text-white disabled:opacity-60"
