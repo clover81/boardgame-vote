@@ -75,6 +75,8 @@ class GameController extends Controller
 
                     'name' => $game->name,
 
+                    'is_active' => (bool) $game->is_active,
+
                     'image_url' => $game->image_url,
 
                     'min_players' => $game->min_players,

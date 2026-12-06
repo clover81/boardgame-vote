@@ -2,6 +2,7 @@ export const getPollBackPath = (back: string | null): string | null =>
     back === '/statistics' ||
     back === '/games' ||
     back?.startsWith('/games?') ||
+    /^\/games\/[1-9]\d*(?:\?[^#\r\n]*)?$/u.test(back ?? '') ||
     back?.startsWith('/polls?')
         ? back
         : null;

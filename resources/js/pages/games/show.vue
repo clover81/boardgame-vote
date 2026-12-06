@@ -15,6 +15,7 @@ import {
     NotebookPen,
 } from '@lucide/vue';
 
+import RollingDicesIcon from '@/components/icons/RollingDicesIcon.vue';
 import PlayingCardsFanIcon from '@/components/icons/PlayingCardsFanIcon.vue';
 
 import { computed, nextTick, ref } from 'vue';
@@ -61,6 +62,7 @@ interface Expansion {
 
 interface Game {
     id: number;
+    is_active: boolean;
     bgg_id: number | null;
     name: string;
     image_url: string | null;
@@ -210,6 +212,15 @@ const gameEditUrl = computed(() => {
     if (fromHistory.value || gameSource.value === 'statistics')
         return `${path}?from=${gameSource.value}`;
     return `${path}?back=${encodeURIComponent(backToGames.value)}`;
+});
+
+const createPollUrl = computed(() => {
+    const query = new URLSearchParams({
+        game_id: String(props.game.id),
+        back: page.url,
+    });
+
+    return `/polls/create?${query}`;
 });
 
 const registerPlayUrl = computed(() => {
@@ -468,6 +479,18 @@ const formatGameMode = (modes: string[], maxPlayers: number): string => {
                             aria-hidden="true"
                         />
                         Registrar partida
+                    </Link>
+
+                    <Link
+                        v-if="game.is_active"
+                        :href="createPollUrl"
+                        class="premium-outline inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-center text-sm font-bold sm:px-5 sm:py-3 sm:text-base"
+                    >
+                        <RollingDicesIcon
+                            class="size-4 shrink-0"
+                            aria-hidden="true"
+                        />
+                        Nueva votación
                     </Link>
 
                     <Link

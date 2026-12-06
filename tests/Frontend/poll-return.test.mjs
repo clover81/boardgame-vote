@@ -40,3 +40,9 @@ void test('La votación conserva la vuelta a Mis juegos con sus filtros', () => 
     assert.equal(getPollReturnUrl(gameUrl(poll)), poll);
     assert.equal(getPollBackPath('//example.test/games?q=White'), null);
 });
+
+void test('La votación puede volver a la ficha privada del juego', () => {
+    const back = '/games/42?back=%2Fgames%3Fq%3DWhite';
+    assert.equal(getPollBackPath(back), back);
+    assert.equal(getPollBackPath('/games/42/edit'), null);
+});

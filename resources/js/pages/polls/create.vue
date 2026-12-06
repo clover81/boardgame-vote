@@ -1135,9 +1135,11 @@ const submit = () => {
                           ? '← Volver al primer juego'
                           : returnUrl === '/statistics'
                             ? '← Volver a estadísticas'
-                            : returnUrl.startsWith('/games')
-                              ? '← Volver a la colección'
-                              : '← Volver a votaciones'
+                            : returnUrl.startsWith('/games/')
+                              ? '← Volver a la ficha del juego'
+                              : returnUrl.startsWith('/games')
+                                ? '← Volver a la colección'
+                                : '← Volver a votaciones'
                 }}
             </Link>
 

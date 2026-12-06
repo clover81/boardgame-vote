@@ -251,6 +251,7 @@ test('el destino de vuelta se conserva al preparar dos juegos y abrir la votaciÃ
     'estadÃ­sticas' => ['/statistics'],
     'mis juegos' => ['/games'],
     'mis juegos con filtros' => ['/games?q=White+Castle&sort=name_desc'],
+    'ficha de un juego' => ['/games/42?back=%2Fgames%3Fq%3DWhite%2BCastle'],
 ]);
 
 test('una nueva votacion ignora destinos externos de vuelta', function () {
