@@ -19,6 +19,7 @@ import {
 import InputError from '@/components/InputError.vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 import BggSyncResultCard from '@/components/BggSyncResultCard.vue';
+import { rememberListCard, restoreListCard } from '@/lib/list-card-return';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -91,6 +92,16 @@ const props = defineProps<{
     friendCollections: FriendCollection[];
     publicCatalogPath: string | null;
 }>();
+
+const collectionReturnKey = `collection-card-return:${usePage().props.auth.user?.id}`;
+const rememberCollection = (event: MouseEvent, collectionId: number) =>
+    rememberListCard(collectionReturnKey, 'collections', event, collectionId);
+const restoreCollection = () =>
+    restoreListCard(
+        collectionReturnKey,
+        'collections',
+        'collection-games-link-',
+    );
 
 /*
 |--------------------------------------------------------------------------
@@ -1156,7 +1167,11 @@ watch(
                             class="flex w-full items-center gap-2 @min-[38rem]/collections:w-auto @min-[38rem]/collections:shrink-0 @min-[38rem]/collections:justify-end"
                         >
                             <Link
+                                :id="`collection-games-link-${collection.id}`"
                                 :href="`/games?collection_id=${collection.id}`"
+                                @click="
+                                    rememberCollection($event, collection.id)
+                                "
                                 :aria-label="`Ver juegos de ${collection.name}`"
                                 class="premium-primary inline-flex min-h-11 flex-1 items-center justify-center rounded-xl px-5 py-2 text-sm font-bold @min-[38rem]/collections:flex-initial"
                             >
@@ -1299,7 +1314,14 @@ watch(
                                 </p>
                             </div>
                             <Link
+                                :id="`collection-games-link-${friendCollection.id}`"
                                 :href="`/friends/collections/${friendCollection.id}`"
+                                @click="
+                                    rememberCollection(
+                                        $event,
+                                        friendCollection.id,
+                                    )
+                                "
                                 :aria-label="`Ver juegos de ${friendCollection.name}`"
                                 class="premium-primary inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl px-5 py-2 text-sm font-bold"
                             >
@@ -2451,6 +2473,10 @@ watch(
                 </DialogFooter>
             </DialogContent>
         </Dialog>
-        <ScrollToTopProgress :remember-position="false" compact-on-mobile />
+        <ScrollToTopProgress
+            :remember-position="false"
+            @position-restored="restoreCollection"
+            compact-on-mobile
+        />
     </AppLayout>
 </template>
