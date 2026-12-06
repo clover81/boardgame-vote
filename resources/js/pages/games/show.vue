@@ -234,12 +234,15 @@ const detachCollection = (collection: Collection) => {
     }
 
     removingCollectionId.value = collection.id;
-    router.delete(`/games/${props.game.id}/collections/${collection.id}`, {
-        preserveScroll: true,
-        onFinish: () => {
-            removingCollectionId.value = null;
+    router.delete(
+        `/games/${props.game.id}/collections/${collection.id}?back=${encodeURIComponent(backToGames.value)}`,
+        {
+            preserveScroll: true,
+            onFinish: () => {
+                removingCollectionId.value = null;
+            },
         },
-    });
+    );
 };
 
 /*

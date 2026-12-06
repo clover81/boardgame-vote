@@ -343,6 +343,10 @@ const backToGames = computed(() => {
     return back?.startsWith('/games?') ? back : '/games';
 });
 
+const gameListReturnQuery = computed(
+    () => `?back=${encodeURIComponent(backToGames.value)}`,
+);
+
 const gameBackLink = computed(() => {
     if (pollReturn.value)
         return { href: pollReturn.value, label: 'Volver a la votación' };
@@ -367,7 +371,7 @@ const updateUrl = computed(() => {
         return `${path}?player_return=${props.return_player_id}`;
     if (gameSource.value === 'history' || gameSource.value === 'statistics')
         return `${path}?from=${gameSource.value}`;
-    return `${path}?back=${encodeURIComponent(backToGames.value)}`;
+    return `${path}${gameListReturnQuery.value}`;
 });
 
 const deleting = ref(false);
@@ -389,18 +393,21 @@ const detachCollection = (collection: Collection) => {
     }
 
     removingCollectionId.value = collection.id;
-    router.delete(`/games/${props.game.id}/collections/${collection.id}`, {
-        preserveScroll: true,
-        onSuccess: () => {
-            form.collection_ids = form.collection_ids.filter(
-                (id) => id !== collection.id,
-            );
-            form.defaults('collection_ids', [...props.game_collection_ids]);
+    router.delete(
+        `/games/${props.game.id}/collections/${collection.id}${gameListReturnQuery.value}`,
+        {
+            preserveScroll: true,
+            onSuccess: () => {
+                form.collection_ids = form.collection_ids.filter(
+                    (id) => id !== collection.id,
+                );
+                form.defaults('collection_ids', [...props.game_collection_ids]);
+            },
+            onFinish: () => {
+                removingCollectionId.value = null;
+            },
         },
-        onFinish: () => {
-            removingCollectionId.value = null;
-        },
-    });
+    );
 };
 
 const deleteError = computed(() => {
@@ -434,7 +441,7 @@ const confirmDeleteGame = () => {
         return;
     }
 
-    router.delete(`/games/${props.game.id}`, {
+    router.delete(`/games/${props.game.id}${gameListReturnQuery.value}`, {
         preserveScroll: true,
         onStart: () => {
             deleting.value = true;

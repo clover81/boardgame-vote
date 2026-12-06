@@ -910,7 +910,7 @@ class GameController extends Controller
         }
 
         return redirect()
-            ->route('games.index')
+            ->route('games.index', $this->gameListReturnFilters($request))
             ->with('success', 'Juego eliminado de tu colección.');
     }
 
@@ -1017,7 +1017,7 @@ class GameController extends Controller
         }
 
         return redirect()
-            ->route('games.index')
+            ->route('games.index', $this->gameListReturnFilters($request))
             ->with('success', 'Juego eliminado definitivamente.');
     }
 

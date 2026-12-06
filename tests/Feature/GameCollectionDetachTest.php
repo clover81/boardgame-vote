@@ -119,6 +119,22 @@ test('detaching from an owned collection without that game returns not found', f
     $this->assertDatabaseCount('game_collection_game', 1);
 });
 
+test('detaching the last owned membership returns to the filtered game list', function () {
+    $filters = ['collection_id' => $this->collections->first()->id, 'q' => 'White Castle', 'sort' => 'name_desc'];
+    $back = route('games.index', $filters, false);
+
+    $this->actingAs($this->user)
+        ->from(route('games.show', ['game' => $this->game, 'back' => $back]))
+        ->delete(route('games.collections.detach', [
+            $this->game, $this->collections->first(), 'back' => $back,
+        ]))
+        ->assertRedirect(route('games.index', $filters))
+        ->assertSessionHasNoErrors();
+
+    $this->assertDatabaseHas('games', ['id' => $this->game->id]);
+    $this->assertDatabaseCount('game_collection_game', 0);
+});
+
 test('repeating a successful detach returns not found and preserves the game', function () {
     $this->actingAs($this->user)->delete($this->url)->assertRedirect(route('games.index'));
     $this->delete($this->url)->assertNotFound();

@@ -51,8 +51,12 @@ test('an unused game in owned collections can be deleted completely without affe
     $otherGame->expansions()->create(['name' => 'Heavy Rain']);
     $otherGameState = $otherGame->fresh()->load('collections', 'idealPlayerCounts', 'expansions')->toArray();
 
-    $this->actingAs($this->user)->from($this->editUrl)->delete($this->deleteUrl)
-        ->assertRedirect(route('games.index'))
+    $filters = ['q' => 'White Castle', 'sort' => 'name_desc'];
+    $back = route('games.index', $filters, false);
+    $this->actingAs($this->user)
+        ->from(route('games.edit', ['game' => $this->game, 'back' => $back]))
+        ->delete(route('games.destroy', ['game' => $this->game, 'back' => $back]))
+        ->assertRedirect(route('games.index', $filters))
         ->assertSessionHasNoErrors()
         ->assertSessionHas('success', 'Juego eliminado definitivamente.');
 
