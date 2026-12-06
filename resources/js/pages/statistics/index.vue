@@ -4,6 +4,7 @@ import { computed, ref } from 'vue';
 import { LibraryBig, Dices, CircleCheck, Clock, UsersRound } from '@lucide/vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
+import { rememberListCard, restoreListCard } from '@/lib/list-card-return';
 
 interface GameSummary {
     id: number;
@@ -32,6 +33,12 @@ const props = defineProps<{
 }>();
 
 const page = usePage();
+const positionContext = `statistics:${page.props.auth.user?.id}`;
+const cardReturnKey = `statistics-card-return:${page.props.auth.user?.id}`;
+const rememberLink = (event: MouseEvent, linkId: string) =>
+    rememberListCard(cardReturnKey, positionContext, event, linkId);
+const restoreLink = () =>
+    restoreListCard(cardReturnKey, positionContext, 'statistics-link-');
 
 const maxPlayedCount = computed(() =>
     Math.max(1, ...props.mostPlayed.map((game) => game.times_played)),
@@ -185,7 +192,14 @@ const counters = [
                             </div>
                             <div class="min-w-0 flex-1">
                                 <Link
+                                    :id="`statistics-link-played-${game.id}`"
                                     :href="`/games/${game.id}?from=statistics`"
+                                    @click="
+                                        rememberLink(
+                                            $event,
+                                            `played-${game.id}`,
+                                        )
+                                    "
                                     class="rounded-sm font-bold wrap-anywhere text-zinc-900 hover:text-[#5200FF] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] dark:text-zinc-100 dark:hover:text-[#CCFF00] dark:focus-visible:outline-[#CCFF00]"
                                     >{{ game.name }}</Link
                                 >
@@ -279,7 +293,14 @@ const counters = [
                             </div>
                             <div class="min-w-0 flex-1">
                                 <Link
+                                    :id="`statistics-link-candidate-${game.id}`"
                                     :href="`/games/${game.id}?from=statistics`"
+                                    @click="
+                                        rememberLink(
+                                            $event,
+                                            `candidate-${game.id}`,
+                                        )
+                                    "
                                     class="rounded-sm font-bold wrap-anywhere text-zinc-900 hover:text-[#5200FF] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] dark:text-zinc-100 dark:hover:text-[#CCFF00] dark:focus-visible:outline-[#CCFF00]"
                                     >{{ game.name }}</Link
                                 >
@@ -293,14 +314,28 @@ const counters = [
                                     como candidato
                                     <span aria-hidden="true"> · </span>
                                     <Link
+                                        :id="`statistics-link-poll-${game.id}`"
                                         :href="`/polls/${game.last_poll_id}?back=%2Fstatistics`"
+                                        @click="
+                                            rememberLink(
+                                                $event,
+                                                `poll-${game.id}`,
+                                            )
+                                        "
                                         class="font-semibold text-[#5200FF] hover:underline dark:text-[#CCFF00]"
                                         :aria-label="`Ver última votación de ${game.name}`"
                                         >Ver votación</Link
                                     >
                                 </p>
                                 <Link
+                                    :id="`statistics-link-propose-${game.id}`"
                                     :href="`/polls/create?game_id=${game.id}&back=%2Fstatistics`"
+                                    @click="
+                                        rememberLink(
+                                            $event,
+                                            `propose-${game.id}`,
+                                        )
+                                    "
                                     :aria-label="`Volver a proponer ${game.name}`"
                                     class="inline-flex min-h-11 items-center text-sm font-bold text-[#5200FF] hover:underline dark:text-[#CCFF00]"
                                 >
@@ -319,7 +354,8 @@ const counters = [
             </div>
         </div>
         <ScrollToTopProgress
-            :position-context="`statistics:${page.props.auth.user?.id}`"
+            :position-context="positionContext"
+            @position-restored="restoreLink"
             compact-on-mobile
         />
     </AppLayout>
