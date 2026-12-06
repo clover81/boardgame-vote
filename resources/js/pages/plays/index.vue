@@ -2,6 +2,7 @@
 import PencilSparklesIcon from '@/components/icons/PencilSparklesIcon.vue';
 import { playerNameColor } from '@/lib/player-colors';
 import { gameSearchTerms, normalizeSearchText } from '@/lib/search-text';
+import { rememberListCard, restoreListCard } from '@/lib/list-card-return';
 import MeepleIcon from '@/components/icons/MeepleIcon.vue';
 import { BuildingComplexPlus } from '@lucide/vue';
 import PlayingCardsFanIcon from '@/components/icons/PlayingCardsFanIcon.vue';
@@ -165,7 +166,9 @@ watch([games, players], ([availableGames, availablePlayers]) => {
 
 const historySearchTerms = computed(() => gameSearchTerms(search.value));
 
-const historyFiltersKey = `play-history-filters:${usePage().props.auth.user?.id}`;
+const historyUserId = usePage().props.auth.user?.id;
+const historyFiltersKey = `play-history-filters:${historyUserId}`;
+const playCardReturnKey = `play-card-return:${historyUserId}`;
 const historyPositionContext = computed(() =>
     JSON.stringify([
         historyFiltersKey,
@@ -176,6 +179,20 @@ const historyPositionContext = computed(() =>
         showAdvancedFilters.value,
     ]),
 );
+
+const rememberPlay = (event: MouseEvent, playId: number) =>
+    rememberListCard(
+        playCardReturnKey,
+        historyPositionContext.value,
+        event,
+        playId,
+    );
+const restorePlay = () =>
+    restoreListCard(
+        playCardReturnKey,
+        historyPositionContext.value,
+        'play-card-link-',
+    );
 
 onMounted(() => {
     try {
@@ -659,7 +676,9 @@ const confirmDeletePlay = () => {
 
                         <div class="min-w-0 flex-1">
                             <Link
+                                :id="`play-card-link-${play.id}`"
                                 :href="`/games/${play.game.id}?from=history`"
+                                @click="rememberPlay($event, play.id)"
                                 class="premium-card-title block text-lg leading-snug font-bold wrap-anywhere transition sm:text-xl"
                             >
                                 {{ play.game.name }}
@@ -678,6 +697,7 @@ const confirmDeletePlay = () => {
                             <Link
                                 v-if="play.poll"
                                 :href="`/polls/${play.poll.id}?from=history`"
+                                @click="rememberPlay($event, play.id)"
                                 class="mt-2 inline-block max-w-full text-sm font-semibold break-words text-violet-700 hover:underline dark:text-violet-300"
                             >
                                 Votación: {{ play.poll.name }}
@@ -775,12 +795,14 @@ const confirmDeletePlay = () => {
                     >
                         <Link
                             :href="`/games/${play.game.id}?from=history`"
+                            @click="rememberPlay($event, play.id)"
                             class="font-bold text-[#5200FF] hover:underline dark:text-[#CCFF00]"
                         >
                             Ver ficha →
                         </Link>
                         <Link
                             :href="`/plays/${play.id}/edit`"
+                            @click="rememberPlay($event, play.id)"
                             class="font-semibold text-zinc-600 hover:underline dark:text-zinc-300"
                         >
                             <span
@@ -861,6 +883,7 @@ const confirmDeletePlay = () => {
             </div>
             <ScrollToTopProgress
                 :position-context="historyPositionContext"
+                @position-restored="restorePlay"
                 compact-on-mobile
             />
         </div>
