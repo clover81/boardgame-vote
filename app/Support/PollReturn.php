@@ -7,8 +7,10 @@ final class PollReturn
     /** @return array{back?: string} */
     public static function query(mixed $back): array
     {
-        return is_string($back) && ($back === '/statistics' || str_starts_with($back, '/polls?'))
-            ? ['back' => $back]
-            : [];
+        return is_string($back) && (
+            in_array($back, ['/statistics', '/games'], true)
+            || str_starts_with($back, '/games?')
+            || str_starts_with($back, '/polls?')
+        ) ? ['back' => $back] : [];
     }
 }

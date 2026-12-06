@@ -1,5 +1,10 @@
 export const getPollBackPath = (back: string | null): string | null =>
-    back === '/statistics' || back?.startsWith('/polls?') ? back : null;
+    back === '/statistics' ||
+    back === '/games' ||
+    back?.startsWith('/games?') ||
+    back?.startsWith('/polls?')
+        ? back
+        : null;
 
 export const getPollReturnUrl = (pageUrl: string): string | null => {
     const raw = new URLSearchParams(pageUrl.split('?')[1] ?? '').get(

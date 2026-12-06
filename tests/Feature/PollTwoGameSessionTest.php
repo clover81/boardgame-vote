@@ -221,8 +221,7 @@ test('la navegación enlaza las dos votaciones de la sesión', function () {
         );
 });
 
-test('volver a estadisticas se conserva al preparar dos juegos y abrir la votacion', function () {
-    $back = '/statistics';
+test('el destino de vuelta se conserva al preparar dos juegos y abrir la votación', function (string $back) {
     $store = route('polls.store', ['back' => $back]);
 
     $firstResponse = $this->actingAs($this->owner)->post($store, [
@@ -245,7 +244,11 @@ test('volver a estadisticas se conserva al preparar dos juegos y abrir la votaci
     $secondResponse->assertRedirect($destination);
 
     $this->patch(route('polls.open', ['poll' => $second, 'back' => $back]))->assertRedirect($destination);
-});
+})->with([
+    'estadísticas' => ['/statistics'],
+    'mis juegos' => ['/games'],
+    'mis juegos con filtros' => ['/games?q=White+Castle&sort=name_desc'],
+]);
 
 test('una nueva votacion ignora destinos externos de vuelta', function () {
     $response = $this->actingAs($this->owner)->post(

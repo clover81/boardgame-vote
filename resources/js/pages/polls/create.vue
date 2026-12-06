@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { playerNameColor } from '@/lib/player-colors';
+import { getPollBackPath } from '@/lib/poll-return';
 import { gameSearchTerms } from '@/lib/search-text';
 import { matchesPollGameFilters } from '@/lib/poll-game-filters';
 import MeepleIcon from '@/components/icons/MeepleIcon.vue';
@@ -75,23 +76,17 @@ interface GroupRecommendation {
 }
 
 const page = usePage();
-const returnUrl = computed(() => {
-    const back = new URLSearchParams(page.url.split('?')[1]).get('back');
+const returnUrl = computed(
+    () =>
+        getPollBackPath(
+            new URLSearchParams(page.url.split('?')[1]).get('back'),
+        ) ?? '/polls',
+);
 
-    if (
-        back === '/statistics' ||
-        back === '/games' ||
-        back?.startsWith('/games?') ||
-        back?.startsWith('/polls?')
-    ) {
-        return back;
-    }
-
-    return '/polls';
-});
-
-const statisticsReturnQuery = computed(() =>
-    returnUrl.value === '/statistics' ? '?back=%2Fstatistics' : '',
+const pollBackQuery = computed(() =>
+    returnUrl.value === '/polls'
+        ? ''
+        : `?back=${encodeURIComponent(returnUrl.value)}`,
 );
 
 const props = defineProps<{
@@ -1096,7 +1091,7 @@ const submit = () => {
     })).post(
         props.meetupSource
             ? '/polls?from=meetup'
-            : `/polls${statisticsReturnQuery.value}`,
+            : `/polls${pollBackQuery.value}`,
         {
             preserveState: 'errors',
             preserveScroll: 'errors',
@@ -1124,7 +1119,7 @@ const submit = () => {
                     meetupSource
                         ? `/meetups/${meetupSource.id}#preparar-juegos`
                         : parentPoll
-                          ? `/polls/${parentPoll.id}${statisticsReturnQuery}`
+                          ? `/polls/${parentPoll.id}${pollBackQuery}`
                           : returnUrl
                 "
                 class="text-sm font-semibold text-[#5200FF] hover:underline dark:text-[#CCFF00]"

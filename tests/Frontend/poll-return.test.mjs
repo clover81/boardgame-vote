@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { getPollReturnUrl } from '../../resources/js/lib/poll-return.ts';
+import {
+    getPollBackPath,
+    getPollReturnUrl,
+} from '../../resources/js/lib/poll-return.ts';
 
 const gameUrl = (returnUrl) =>
     `/games/10?poll_return=${encodeURIComponent(returnUrl)}`;
@@ -27,4 +30,13 @@ void test('La ficha conserva los filtros permitidos y descarta rutas externas', 
         getPollReturnUrl(gameUrl('https://example.com/polls/42?from=meetup')),
         null,
     );
+});
+
+void test('La votación conserva la vuelta a Mis juegos con sus filtros', () => {
+    const back = '/games?q=White+Castle&sort=name_desc';
+    const poll = '/polls/42?' + new URLSearchParams({ back });
+
+    assert.equal(getPollBackPath('/games'), '/games');
+    assert.equal(getPollReturnUrl(gameUrl(poll)), poll);
+    assert.equal(getPollBackPath('//example.test/games?q=White'), null);
 });

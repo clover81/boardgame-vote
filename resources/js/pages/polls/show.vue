@@ -1182,7 +1182,9 @@ const modeLabel = (mode: string): string => {
                           ? '← Volver a mis partidas'
                           : backToPolls === '/statistics'
                             ? '← Volver a estadísticas'
-                            : '← Volver a votaciones'
+                            : backToPolls.startsWith('/games')
+                              ? '← Volver a Mis juegos'
+                              : '← Volver a votaciones'
                 }}
             </Link>
 
