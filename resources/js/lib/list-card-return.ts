@@ -2,7 +2,7 @@ export const rememberListCard = (
     key: string,
     view: string,
     event: MouseEvent,
-    cardId: number,
+    cardId: number | string,
 ) => {
     if (
         event.button !== 0 ||
@@ -35,7 +35,12 @@ export const restoreListCard = (
     try {
         const saved = JSON.parse(sessionStorage.getItem(key) ?? 'null');
         sessionStorage.removeItem(key);
-        if (saved?.view !== view || typeof saved.cardId !== 'number') return;
+        if (
+            saved?.view !== view ||
+            (typeof saved.cardId !== 'number' &&
+                typeof saved.cardId !== 'string')
+        )
+            return;
 
         const link = document.getElementById(`${linkPrefix}${saved.cardId}`);
         if (!link) return;

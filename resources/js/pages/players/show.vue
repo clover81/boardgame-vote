@@ -5,7 +5,8 @@ import PencilSparklesIcon from '@/components/icons/PencilSparklesIcon.vue';
 import MeepleIcon from '@/components/icons/MeepleIcon.vue';
 import { playerNameColor } from '@/lib/player-colors';
 import { CalendarHeart, NotebookPen } from '@lucide/vue';
-import { Head, Link } from '@inertiajs/vue3';
+import { Head, Link, usePage } from '@inertiajs/vue3';
+import { rememberListCard, restoreListCard } from '@/lib/list-card-return';
 
 import AppLayout from '@/layouts/AppLayout.vue';
 import PlayerAccountPanel from '@/components/PlayerAccountPanel.vue';
@@ -77,7 +78,7 @@ interface RecentPlay {
     players: PlayPlayer[];
 }
 
-defineProps<{
+const props = defineProps<{
     player: Player;
     accountLink: AccountLink;
 
@@ -89,6 +90,21 @@ defineProps<{
 
     recent_plays: RecentPlay[];
 }>();
+
+const playerCardReturnKey = `player-game-card-return:${usePage().props.auth.user?.id}`;
+const rememberPlayerGame = (event: MouseEvent, cardId: string) =>
+    rememberListCard(
+        playerCardReturnKey,
+        String(props.player.id),
+        event,
+        cardId,
+    );
+const restorePlayerGame = () =>
+    restoreListCard(
+        playerCardReturnKey,
+        String(props.player.id),
+        'player-game-link-',
+    );
 
 const formatDate = (date: string | null): string => {
     if (!date) {
@@ -253,6 +269,15 @@ const formatDate = (date: string | null): string => {
                             :is="game.can_view ? Link : 'div'"
                             v-for="(game, index) in top_games"
                             :key="game.id"
+                            :id="
+                                game.can_view
+                                    ? `player-game-link-top-${game.id}`
+                                    : undefined
+                            "
+                            @click="
+                                game.can_view &&
+                                rememberPlayerGame($event, `top-${game.id}`)
+                            "
                             :href="
                                 game.can_view
                                     ? `/games/${game.id}?player_return=${player.id}`
@@ -432,6 +457,13 @@ const formatDate = (date: string | null): string => {
                             <div class="min-w-0 flex-1">
                                 <Link
                                     v-if="play.game.can_view"
+                                    :id="`player-game-link-recent-${play.id}`"
+                                    @click="
+                                        rememberPlayerGame(
+                                            $event,
+                                            `recent-${play.id}`,
+                                        )
+                                    "
                                     :href="`/games/${play.game.id}?player_return=${player.id}`"
                                     class="block text-base font-bold break-words text-zinc-900 hover:text-[#5200FF] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] dark:text-zinc-100 dark:hover:text-violet-300"
                                     >{{ play.game.name }}</Link
@@ -521,6 +553,10 @@ const formatDate = (date: string | null): string => {
                 </div>
             </section>
         </div>
-        <ScrollToTopProgress :remember-position="false" compact-on-mobile />
+        <ScrollToTopProgress
+            :remember-position="false"
+            @position-restored="restorePlayerGame"
+            compact-on-mobile
+        />
     </AppLayout>
 </template>
