@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import { useListFilters } from '@/composables/useListFilters';
 import PlayingCardsFanIcon from '@/components/icons/PlayingCardsFanIcon.vue';
 import { CalendarHeart } from '@lucide/vue';
 import { UsersRound } from '@lucide/vue';
-import { computed, nextTick, ref, onBeforeUnmount } from 'vue';
+import { computed, nextTick, ref } from 'vue';
 
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 
@@ -138,7 +139,7 @@ const hasActiveFilters = computed(() =>
 );
 
 const currentFilters = computed(() => ({
-    search: search.value || undefined,
+    search: search.value.trim() || undefined,
     collection_id: collectionId.value || undefined,
     status: statusFilter.value === 'all' ? undefined : statusFilter.value,
 }));
@@ -152,40 +153,17 @@ const withPollListReturn = (path: string) => {
 
     if (!filters.size) return path;
 
-    return `${path}?back=${encodeURIComponent(`/polls?${filters}`)}`;
+    return `${path}${path.includes('?') ? '&' : '?'}back=${encodeURIComponent(`/polls?${filters}`)}`;
 };
 
-let searchTimer: ReturnType<typeof setTimeout> | null = null;
-
-const cancelSearch = () => {
-    if (searchTimer !== null) {
-        clearTimeout(searchTimer);
-        searchTimer = null;
-    }
-};
-
-onBeforeUnmount(cancelSearch);
-
-const applyFilters = () => {
-    cancelSearch();
-
-    router.get('/polls', currentFilters.value, {
-        preserveState: true,
-        preserveScroll: true,
-        replace: true,
-    });
-};
+const { filterStatus, applyFilters, scheduleFilters, cancelScheduledFilters } =
+    useListFilters('/polls', () => currentFilters.value);
 
 const selectStatus = (status: StatusFilter) => {
     if (statusFilter.value === status) return;
 
     statusFilter.value = status;
     applyFilters();
-};
-
-const scheduleSearch = () => {
-    cancelSearch();
-    searchTimer = setTimeout(applyFilters, 350);
 };
 
 const pollListHeading = ref<HTMLHeadingElement | null>(null);
@@ -273,6 +251,7 @@ const confirmPollDeletion = () => {
     const poll = pollToDelete.value;
     if (!poll || !canConfirmDeletion.value) return;
 
+    cancelScheduledFilters();
     deletingPollId.value = poll.id;
 
     const filters = new URLSearchParams();
@@ -334,6 +313,7 @@ const confirmPollDeletion = () => {
                 </h1>
 
                 <Link
+                    @start="cancelScheduledFilters"
                     :href="withPollListReturn('/polls/create')"
                     class="premium-primary poll-premium-new inline-flex min-h-11 w-full items-center justify-center gap-2.5 rounded-xl px-4 py-2 font-bold motion-safe:hover:-translate-y-0.5 sm:min-h-12 sm:w-auto"
                 >
@@ -437,7 +417,7 @@ const confirmPollDeletion = () => {
                             type="search"
                             class="premium-control mt-1 min-h-11 w-full rounded-xl px-3 py-2.5"
                             placeholder="Nombre de la votación..."
-                            @input="scheduleSearch"
+                            @input="scheduleFilters(350)"
                         />
                     </div>
 
@@ -477,13 +457,17 @@ const confirmPollDeletion = () => {
                         role="status"
                         class="text-sm text-zinc-500 dark:text-zinc-400"
                     >
-                        {{ filteredPolls.length }}
-
-                        {{
-                            filteredPolls.length === 1
-                                ? 'votación'
-                                : 'votaciones'
-                        }}
+                        <template v-if="filterStatus === 'pending'">
+                            Actualizando votaciones…
+                        </template>
+                        <template v-else-if="filterStatus === 'idle'">
+                            {{ filteredPolls.length }}
+                            {{
+                                filteredPolls.length === 1
+                                    ? 'votación'
+                                    : 'votaciones'
+                            }}
+                        </template>
                     </p>
 
                     <button
@@ -493,6 +477,27 @@ const confirmPollDeletion = () => {
                         @click="clearFilters"
                     >
                         Limpiar filtros
+                    </button>
+                </div>
+                <div
+                    v-if="filterStatus === 'failed'"
+                    class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1"
+                >
+                    <p
+                        role="alert"
+                        class="text-sm text-red-700 dark:text-red-300"
+                    >
+                        No se han podido actualizar las votaciones.
+                        <template v-if="filteredPolls.length">
+                            Sigues viendo los resultados anteriores.
+                        </template>
+                    </p>
+                    <button
+                        type="button"
+                        class="premium-outline min-h-11 rounded-xl px-3 text-sm font-bold"
+                        @click="applyFilters"
+                    >
+                        Reintentar
                     </button>
                 </div>
             </section>
@@ -519,6 +524,7 @@ const confirmPollDeletion = () => {
                                     class="premium-heading min-w-0 basis-full text-lg font-black tracking-tight sm:text-xl"
                                 >
                                     <Link
+                                        @start="cancelScheduledFilters"
                                         :href="
                                             withPollListReturn(
                                                 `/polls/${poll.id}`,
@@ -622,6 +628,7 @@ const confirmPollDeletion = () => {
                             class="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center"
                         >
                             <Link
+                                @start="cancelScheduledFilters"
                                 :href="withPollListReturn(`/polls/${poll.id}`)"
                                 class="premium-primary inline-flex min-h-11 items-center justify-center rounded-xl px-4 py-2.5 text-center text-sm font-bold max-sm:col-span-2"
                             >
@@ -635,13 +642,16 @@ const confirmPollDeletion = () => {
                             </Link>
 
                             <Link
+                                @start="cancelScheduledFilters"
                                 v-if="
                                     poll.can_prepare_second_game ||
                                     poll.prepare_second_meetup_game_url
                                 "
                                 :href="
                                     poll.prepare_second_meetup_game_url ??
-                                    `/polls/create?parent_poll_id=${poll.id}`
+                                    withPollListReturn(
+                                        `/polls/create?parent_poll_id=${poll.id}`,
+                                    )
                                 "
                                 class="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#CCFF00] px-2 py-2.5 text-center text-sm font-black text-black transition hover:bg-lime-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] sm:px-4"
                             >
@@ -649,6 +659,7 @@ const confirmPollDeletion = () => {
                             </Link>
 
                             <Link
+                                @start="cancelScheduledFilters"
                                 v-if="poll.tie_break_for_poll_id !== null"
                                 :href="
                                     withPollListReturn(
@@ -661,6 +672,7 @@ const confirmPollDeletion = () => {
                             </Link>
 
                             <Link
+                                @start="cancelScheduledFilters"
                                 v-if="poll.linked_poll_id"
                                 :href="
                                     withPollListReturn(
@@ -684,6 +696,7 @@ const confirmPollDeletion = () => {
                             </Link>
 
                             <Link
+                                @start="cancelScheduledFilters"
                                 v-if="
                                     poll.status === 'closed' &&
                                     !poll.has_registered_play &&
@@ -726,7 +739,7 @@ const confirmPollDeletion = () => {
             <!-- SIN RESULTADOS -->
 
             <div
-                v-if="filteredPolls.length === 0"
+                v-if="filterStatus === 'idle' && filteredPolls.length === 0"
                 class="mt-8 rounded-2xl border border-dashed border-zinc-300 p-10 text-center dark:border-zinc-700"
             >
                 <p class="text-lg font-black">

@@ -2,13 +2,14 @@
 import PencilSparklesIcon from '@/components/icons/PencilSparklesIcon.vue';
 import PlayingCardsFanIcon from '@/components/icons/PlayingCardsFanIcon.vue';
 import { HourglassCog, Swords, UsersRound, BrainCog } from '@lucide/vue';
-import { computed, nextTick, onBeforeUnmount, ref } from 'vue';
-import { Head, Link, router, usePage } from '@inertiajs/vue3';
+import { computed, nextTick, ref } from 'vue';
+import { Head, Link, usePage } from '@inertiajs/vue3';
 
 import AppLayout from '@/layouts/AppLayout.vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 import RollingDicesIcon from '@/components/icons/RollingDicesIcon.vue';
 import { formatCatalogPlaytime } from '@/lib/catalog-playtime';
+import { useListFilters } from '@/composables/useListFilters';
 import { rememberGameCard, restoreGameCard } from '@/lib/catalog-card-return';
 
 interface Collection {
@@ -97,30 +98,6 @@ const markCoverAsBroken = (game: Game) => {
     }
 };
 
-// En el buscador esperamos un momento para evitar una petición por tecla.
-let searchTimer: ReturnType<typeof setTimeout> | null = null;
-let filterRevision = 0;
-let cancelFilterRequest: (() => void) | null = null;
-const filterStatus = ref<'idle' | 'pending' | 'failed'>('idle');
-
-const cancelFilterVisit = () => {
-    filterRevision += 1;
-    cancelFilterRequest?.();
-    cancelFilterRequest = null;
-};
-
-const cancelSearchTimer = () => {
-    if (searchTimer !== null) {
-        clearTimeout(searchTimer);
-        searchTimer = null;
-    }
-};
-
-onBeforeUnmount(() => {
-    cancelSearchTimer();
-    cancelFilterVisit();
-});
-
 const filterQuery = computed(() => ({
     collection_id: selectedCollectionId.value ?? undefined,
     played: playedFilter.value || undefined,
@@ -170,46 +147,16 @@ const gamesPositionContext = computed(() =>
     ]),
 );
 
-const applyFilters = () => {
-    cancelSearchTimer();
-    cancelFilterVisit();
-    const revision = filterRevision;
-    filterStatus.value = 'pending';
-
-    router.get('/games', filterQuery.value, {
-        preserveScroll: true,
-        preserveState: true,
-        replace: true,
-        onCancelToken: (token) => {
-            cancelFilterRequest = () => token.cancel();
-        },
-        onNetworkError: () => {
-            if (revision === filterRevision) filterStatus.value = 'failed';
-
-            return false;
-        },
-        onFinish: () => {
-            if (revision !== filterRevision) return;
-
-            cancelFilterRequest = null;
-            if (filterStatus.value === 'pending') filterStatus.value = 'idle';
-        },
-    });
-};
+const { filterStatus, applyFilters, scheduleFilters, cancelScheduledFilters } =
+    useListFilters('/games', () => filterQuery.value);
 
 const scheduleSearch = () => {
-    cancelSearchTimer();
-
-    // La primera letra (y borrar la búsqueda) actualiza de inmediato.
-    // Las siguientes pulsaciones se agrupan para no consultar Laravel por cada tecla.
+    // Solo la primera letra y la búsqueda vacía se aplican inmediatamente.
     if (search.value.trim().length <= 1) {
         applyFilters();
-        return;
+    } else {
+        scheduleFilters(220);
     }
-
-    cancelFilterVisit();
-    filterStatus.value = 'pending';
-    searchTimer = setTimeout(applyFilters, 220);
 };
 
 const gamesHeading = ref<HTMLHeadingElement | null>(null);
@@ -468,7 +415,7 @@ const formatDate = (date: string | null): string => {
                 >
                     <Link
                         :href="`/polls/create?back=${encodeURIComponent(gamesReturnUrl)}${selectedCollectionId === null ? '' : `&collection_id=${selectedCollectionId}`}`"
-                        @start="cancelSearchTimer"
+                        @start="cancelScheduledFilters"
                         class="premium-secondary inline-flex min-h-11 min-w-0 items-center justify-center gap-2 rounded-xl px-2.5 py-2 text-center text-sm font-bold sm:min-h-12 sm:px-4 sm:text-base"
                     >
                         <RollingDicesIcon
@@ -480,7 +427,7 @@ const formatDate = (date: string | null): string => {
 
                     <Link
                         :href="`/games/create?back=${encodeURIComponent(gamesReturnUrl)}${selectedCollectionId === null ? '' : `&collection_id=${selectedCollectionId}`}`"
-                        @start="cancelSearchTimer"
+                        @start="cancelScheduledFilters"
                         class="premium-primary inline-flex min-h-11 min-w-0 items-center justify-center rounded-xl px-2.5 py-2 text-center text-sm font-bold sm:min-h-12 sm:px-5 sm:text-base"
                     >
                         + Añadir juego
@@ -818,7 +765,7 @@ const formatDate = (date: string | null): string => {
                         :id="`private-game-card-link-${game.id}`"
                         :href="`/games/${game.id}?back=${encodeURIComponent(gamesReturnUrl)}`"
                         @click="rememberPrivateGame($event, game.id)"
-                        @start="cancelSearchTimer"
+                        @start="cancelScheduledFilters"
                         :aria-label="`Ver ficha de ${game.name}`"
                         class="block"
                     >
@@ -856,7 +803,7 @@ const formatDate = (date: string | null): string => {
                             <Link
                                 :href="`/games/${game.id}?back=${encodeURIComponent(gamesReturnUrl)}`"
                                 @click="rememberPrivateGame($event, game.id)"
-                                @start="cancelSearchTimer"
+                                @start="cancelScheduledFilters"
                                 class="min-w-0"
                             >
                                 <h2
@@ -1040,7 +987,7 @@ const formatDate = (date: string | null): string => {
                             <Link
                                 :href="`/games/${game.id}?back=${encodeURIComponent(gamesReturnUrl)}`"
                                 @click="rememberPrivateGame($event, game.id)"
-                                @start="cancelSearchTimer"
+                                @start="cancelScheduledFilters"
                                 class="premium-primary flex min-h-11 items-center justify-center rounded-xl px-3 py-2.5 text-center text-sm font-bold"
                             >
                                 Ver ficha
@@ -1049,7 +996,7 @@ const formatDate = (date: string | null): string => {
                             <Link
                                 :href="`/games/${game.id}/edit?back=${encodeURIComponent(gamesReturnUrl)}`"
                                 @click="rememberPrivateGame($event, game.id)"
-                                @start="cancelSearchTimer"
+                                @start="cancelScheduledFilters"
                                 class="premium-outline flex min-h-11 items-center justify-center rounded-xl px-3 py-2.5 text-center text-sm font-bold"
                             >
                                 <span
