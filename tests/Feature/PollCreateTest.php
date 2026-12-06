@@ -93,6 +93,16 @@ test('poll creation exposes only active games from owned collections and owned g
             ->assertInertia(fn (Assert $page) => $page->where('initialCandidateId', $expectedId));
     }
 
+    foreach ([
+        [$emptyCollection->id, $emptyCollection->id],
+        [$foreignCollection->id, null],
+        [$foreignCollection->id + 1000, null],
+    ] as [$requestedId, $expectedId]) {
+        $this->get(route('polls.create', ['collection_id' => $requestedId]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->where('initialCollectionId', $expectedId));
+    }
+
     expect(Poll::count())->toBe(0);
     Event::assertNotDispatched($playRetrieved);
 });

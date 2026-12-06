@@ -482,6 +482,7 @@ class PollController extends Controller
             ->values();
 
         $candidateId = request()->integer('game_id');
+        $collectionId = request()->integer('collection_id');
 
         return Inertia::render(
             'polls/create',
@@ -509,6 +510,10 @@ class PollController extends Controller
                 'initialCandidateId' => $parentPoll === null && $games->contains('id', $candidateId)
                     ? $candidateId
                     : null,
+                'initialCollectionId' => $parentPoll === null && $meetupSource === null
+                    && $collections->contains('id', $collectionId)
+                        ? $collectionId
+                        : null,
                 'submissionKey' => (string) Str::uuid(),
                 'meetupSource' => $meetupSource,
                 'parentPoll' => $parentPoll

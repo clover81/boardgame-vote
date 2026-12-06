@@ -467,7 +467,7 @@ const formatDate = (date: string | null): string => {
                     class="grid grid-cols-2 gap-2 @min-[40rem]/games:flex @min-[40rem]/games:flex-wrap"
                 >
                     <Link
-                        :href="`/polls/create?back=${encodeURIComponent(gamesReturnUrl)}`"
+                        :href="`/polls/create?back=${encodeURIComponent(gamesReturnUrl)}${selectedCollectionId === null ? '' : `&collection_id=${selectedCollectionId}`}`"
                         @start="cancelSearchTimer"
                         class="premium-secondary inline-flex min-h-11 min-w-0 items-center justify-center gap-2 rounded-xl px-2.5 py-2 text-center text-sm font-bold sm:min-h-12 sm:px-4 sm:text-base"
                     >

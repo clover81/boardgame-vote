@@ -99,6 +99,7 @@ const props = defineProps<{
     submissionKey: string;
 
     initialCandidateId: number | null;
+    initialCollectionId: number | null;
 
     meetupSource?: {
         id: number;
@@ -150,9 +151,11 @@ const defaultCollectionIds = computed(() => {
         ? props.parentPoll.collection_ids.filter((id) =>
               props.collections.some((collection) => collection.id === id),
           )
-        : props.collections
-              .filter((collection) => collection.is_default)
-              .map((collection) => collection.id);
+        : props.initialCollectionId !== null
+          ? [props.initialCollectionId]
+          : props.collections
+                .filter((collection) => collection.is_default)
+                .map((collection) => collection.id);
 
     const gamesToInclude = reviewingSuggestions.value
         ? [...proposedGames.value]
@@ -235,6 +238,7 @@ watch(
     [
         () => props.parentPoll?.id,
         () => props.initialCandidateId,
+        () => props.initialCollectionId,
         () => props.meetupSource?.id,
         () => props.meetupSource?.slot,
     ],

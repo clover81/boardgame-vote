@@ -51,13 +51,16 @@ test('elegir dos juegos abre la configuración del segundo', function () {
         ])->assertSessionHasNoErrors();
 
     $first = Poll::sole();
+    $anotherCollection = GameCollection::create(['created_by' => $this->owner->id, 'name' => 'Otra colección']);
 
     $this->get(route('polls.create', [
         'parent_poll_id' => $first->id,
         'game_id' => $this->games->first()->id,
+        'collection_id' => $anotherCollection->id,
     ]))->assertOk()->assertInertia(fn (Assert $page) => $page
         ->component('polls/create')
         ->where('initialCandidateId', null)
+        ->where('initialCollectionId', null)
         ->where('parentPoll.id', $first->id)
         ->where('parentPoll.name', $first->name)
         ->where(
