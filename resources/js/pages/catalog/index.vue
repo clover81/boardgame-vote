@@ -23,7 +23,7 @@ import { Head, Link, router } from '@inertiajs/vue3';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 import { catalogPlaytime, formatCatalogPlaytime } from '@/lib/catalog-playtime';
 import { normalizeSearchText } from '@/lib/search-text';
-import { rememberGameCard, restoreGameCard } from '@/lib/catalog-card-return';
+import { rememberListCard, restoreListCard } from '@/lib/list-card-return';
 
 interface Collection {
     id: number;
@@ -677,7 +677,7 @@ const catalogCardReturnKey = () =>
     `catalog-card-return:${window.location.pathname}`;
 
 const rememberCatalogCard = (event: MouseEvent, gameId: number) =>
-    rememberGameCard(
+    rememberListCard(
         catalogCardReturnKey(),
         catalogViewQuery.value,
         event,
@@ -685,7 +685,7 @@ const rememberCatalogCard = (event: MouseEvent, gameId: number) =>
     );
 
 const restoreCatalogCard = () =>
-    restoreGameCard(
+    restoreListCard(
         catalogCardReturnKey(),
         catalogViewQuery.value,
         'catalog-card-link-',

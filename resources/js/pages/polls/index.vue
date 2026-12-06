@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useListFilters } from '@/composables/useListFilters';
+import { rememberListCard, restoreListCard } from '@/lib/list-card-return';
 import PlayingCardsFanIcon from '@/components/icons/PlayingCardsFanIcon.vue';
 import { CalendarHeart } from '@lucide/vue';
 import { UsersRound } from '@lucide/vue';
@@ -144,17 +145,26 @@ const currentFilters = computed(() => ({
     status: statusFilter.value === 'all' ? undefined : statusFilter.value,
 }));
 
-const withPollListReturn = (path: string) => {
+const pollListUrl = computed(() => {
     const filters = new URLSearchParams();
 
     for (const [key, value] of Object.entries(currentFilters.value)) {
         if (value !== undefined) filters.set(key, String(value));
     }
 
-    if (!filters.size) return path;
+    return filters.size ? `/polls?${filters}` : '/polls';
+});
 
-    return `${path}${path.includes('?') ? '&' : '?'}back=${encodeURIComponent(`/polls?${filters}`)}`;
-};
+const withPollListReturn = (path: string) =>
+    pollListUrl.value === '/polls'
+        ? path
+        : `${path}${path.includes('?') ? '&' : '?'}back=${encodeURIComponent(pollListUrl.value)}`;
+
+const pollCardReturnKey = () => `poll-card-return:${page.props.auth.user?.id}`;
+const rememberPoll = (event: MouseEvent, pollId: number) =>
+    rememberListCard(pollCardReturnKey(), pollListUrl.value, event, pollId);
+const restorePoll = () =>
+    restoreListCard(pollCardReturnKey(), pollListUrl.value, 'poll-card-link-');
 
 const { filterStatus, applyFilters, scheduleFilters, cancelScheduledFilters } =
     useListFilters('/polls', () => currentFilters.value);
@@ -524,7 +534,9 @@ const confirmPollDeletion = () => {
                                     class="premium-heading min-w-0 basis-full text-lg font-black tracking-tight sm:text-xl"
                                 >
                                     <Link
+                                        :id="`poll-card-link-${poll.id}`"
                                         @start="cancelScheduledFilters"
+                                        @click="rememberPoll($event, poll.id)"
                                         :href="
                                             withPollListReturn(
                                                 `/polls/${poll.id}`,
@@ -629,6 +641,7 @@ const confirmPollDeletion = () => {
                         >
                             <Link
                                 @start="cancelScheduledFilters"
+                                @click="rememberPoll($event, poll.id)"
                                 :href="withPollListReturn(`/polls/${poll.id}`)"
                                 class="premium-primary inline-flex min-h-11 items-center justify-center rounded-xl px-4 py-2.5 text-center text-sm font-bold max-sm:col-span-2"
                             >
@@ -643,6 +656,7 @@ const confirmPollDeletion = () => {
 
                             <Link
                                 @start="cancelScheduledFilters"
+                                @click="rememberPoll($event, poll.id)"
                                 v-if="
                                     poll.can_prepare_second_game ||
                                     poll.prepare_second_meetup_game_url
@@ -660,6 +674,7 @@ const confirmPollDeletion = () => {
 
                             <Link
                                 @start="cancelScheduledFilters"
+                                @click="rememberPoll($event, poll.id)"
                                 v-if="poll.tie_break_for_poll_id !== null"
                                 :href="
                                     withPollListReturn(
@@ -673,6 +688,7 @@ const confirmPollDeletion = () => {
 
                             <Link
                                 @start="cancelScheduledFilters"
+                                @click="rememberPoll($event, poll.id)"
                                 v-if="poll.linked_poll_id"
                                 :href="
                                     withPollListReturn(
@@ -697,6 +713,7 @@ const confirmPollDeletion = () => {
 
                             <Link
                                 @start="cancelScheduledFilters"
+                                @click="rememberPoll($event, poll.id)"
                                 v-if="
                                     poll.status === 'closed' &&
                                     !poll.has_registered_play &&
@@ -846,6 +863,7 @@ const confirmPollDeletion = () => {
 
             <ScrollToTopProgress
                 :position-context="pollPositionContext"
+                @position-restored="restorePoll"
                 compact-on-mobile
             />
         </div>

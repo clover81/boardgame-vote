@@ -10,7 +10,7 @@ import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 import RollingDicesIcon from '@/components/icons/RollingDicesIcon.vue';
 import { formatCatalogPlaytime } from '@/lib/catalog-playtime';
 import { useListFilters } from '@/composables/useListFilters';
-import { rememberGameCard, restoreGameCard } from '@/lib/catalog-card-return';
+import { rememberListCard, restoreListCard } from '@/lib/list-card-return';
 
 interface Collection {
     id: number;
@@ -125,9 +125,9 @@ const page = usePage();
 const gameCardReturnKey = () =>
     `private-game-card-return:${page.props.auth.user?.id}`;
 const rememberPrivateGame = (event: MouseEvent, gameId: number) =>
-    rememberGameCard(gameCardReturnKey(), gamesReturnUrl.value, event, gameId);
+    rememberListCard(gameCardReturnKey(), gamesReturnUrl.value, event, gameId);
 const restorePrivateGame = () =>
-    restoreGameCard(
+    restoreListCard(
         gameCardReturnKey(),
         gamesReturnUrl.value,
         'private-game-card-link-',

@@ -1,8 +1,8 @@
-export const rememberGameCard = (
+export const rememberListCard = (
     key: string,
     view: string,
     event: MouseEvent,
-    gameId: number,
+    cardId: number,
 ) => {
     if (
         event.button !== 0 ||
@@ -17,7 +17,7 @@ export const rememberGameCard = (
         sessionStorage.setItem(
             key,
             JSON.stringify({
-                gameId,
+                cardId,
                 view,
                 keyboard: event.detail === 0,
             }),
@@ -27,7 +27,7 @@ export const rememberGameCard = (
     }
 };
 
-export const restoreGameCard = (
+export const restoreListCard = (
     key: string,
     view: string,
     linkPrefix: string,
@@ -35,9 +35,9 @@ export const restoreGameCard = (
     try {
         const saved = JSON.parse(sessionStorage.getItem(key) ?? 'null');
         sessionStorage.removeItem(key);
-        if (saved?.view !== view || typeof saved.gameId !== 'number') return;
+        if (saved?.view !== view || typeof saved.cardId !== 'number') return;
 
-        const link = document.getElementById(`${linkPrefix}${saved.gameId}`);
+        const link = document.getElementById(`${linkPrefix}${saved.cardId}`);
         if (!link) return;
 
         // Si la cuadrícula cambió, la posición guardada puede caer en otra fila.
@@ -48,6 +48,6 @@ export const restoreGameCard = (
 
         if (saved.keyboard) link.focus({ preventScroll: true });
     } catch {
-        // El catálogo se puede navegar sin recuperar la tarjeta.
+        // El listado se puede navegar sin recuperar la tarjeta.
     }
 };
