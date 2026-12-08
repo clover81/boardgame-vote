@@ -224,3 +224,68 @@ test('la sincronizacion procesa los lotes restantes aunque BGG devuelva rangos i
         ->and($collection->bgg_sync_report['games_added'])->toBe([$game])
         ->and($collection->bgg_sync_report['games_errors'])->toBe($invalid);
 });
+
+test('no recupera un running antiguo que ha guardado progreso recientemente', function () {
+    $this->collection->forceFill([
+        'bgg_sync_status' => 'running',
+        'bgg_sync_started_at' => now()->subMinutes(80),
+        'updated_at' => now(),
+    ])->save();
+
+    $this->actingAs($this->user)->get(route('collections.index'))->assertOk();
+
+    expect($this->collection->fresh()->bgg_sync_status)->toBe('running');
+});
+
+test('una petición directa recupera una sincronización antigua sin trabajo asociado', function () {
+    $this->collection->forceFill(['bgg_last_synced_at' => now()->subHours(2)])->save();
+    ageBggCollection($this->collection);
+    Queue::fake([SyncBggCollection::class]);
+
+    $this->actingAs($this->user)
+        ->from(route('collections.index'))
+        ->post(route('collections.bgg.sync', $this->collection))
+        ->assertRedirect(route('collections.index'))
+        ->assertSessionHasNoErrors();
+
+    Queue::assertPushed(SyncBggCollection::class, 1);
+    expect($this->collection->fresh()->bgg_sync_status)->toBe('pending');
+});
+
+test('una petición directa no recupera una sincronización con trabajo en cola', function () {
+    $this->collection->forceFill(['bgg_last_synced_at' => now()->subHours(2)])->save();
+    ageBggCollection($this->collection);
+    $jobId = Queue::connection('database')->push(new SyncBggCollection($this->collection->id));
+
+    $this->actingAs($this->user)
+        ->from(route('collections.index'))
+        ->post(route('collections.bgg.sync', $this->collection))
+        ->assertRedirect(route('collections.index'))
+        ->assertSessionHasErrors('bgg');
+
+    expect($this->collection->fresh()->bgg_sync_status)->toBe('pending');
+    $this->assertDatabaseHas('jobs', ['id' => $jobId]);
+    $this->assertDatabaseCount('jobs', 1);
+});
+
+test('la recuperación directa no modifica otra colección del propietario', function () {
+    $this->collection->forceFill(['bgg_last_synced_at' => now()->subHours(2)])->save();
+    ageBggCollection($this->collection);
+    $other = GameCollection::forceCreate([
+        'created_by' => $this->user->id,
+        'name' => 'Otra colección',
+        'bgg_username' => 'otra_cuenta_bgg',
+        'bgg_sync_status' => 'pending',
+    ]);
+    ageBggCollection($other);
+    Queue::fake([SyncBggCollection::class]);
+
+    $this->actingAs($this->user)
+        ->from(route('collections.index'))
+        ->post(route('collections.bgg.sync', $this->collection))
+        ->assertRedirect(route('collections.index'))
+        ->assertSessionHasNoErrors();
+
+    Queue::assertPushed(SyncBggCollection::class, 1);
+    expect($other->fresh()->bgg_sync_status)->toBe('pending');
+});

@@ -57,6 +57,7 @@ interface BggSyncItem {
     base_game?: string;
     reason?: string;
     error?: string;
+    reused?: boolean;
 }
 
 interface BggSyncReport {
@@ -65,6 +66,9 @@ interface BggSyncReport {
     expansions_pending: BggSyncItem[];
     games_errors?: BggSyncItem[];
     expansions_errors?: BggSyncItem[];
+    removal_candidates?: BggPreview['removal_candidates'];
+    expansion_removal_candidates?: BggPreview['expansion_removal_candidates'];
+    removal_review_unavailable?: boolean;
 }
 
 interface Collection {
@@ -76,6 +80,7 @@ interface Collection {
     bgg_last_synced_at: string | null;
     bgg_sync_error: string | null;
     bgg_retry_until: number | null;
+    bgg_sync_until: number | null;
     bgg_sync_games_added: number;
     bgg_sync_expansions_added: number;
     bgg_sync_expansions_pending: number;
@@ -289,6 +294,7 @@ interface BggPreviewItem {
 
 interface BggPreview {
     username: string;
+    removal_review_unavailable?: boolean;
     summary: {
         games: number;
         games_existing: number;
@@ -317,8 +323,17 @@ const bggCollections = computed(() =>
     props.collections.filter((collection) => Boolean(collection.bgg_username)),
 );
 
+// Al recargar durante una sincronización, recuperar la colección activa
+// si es inequívoca. No seleccionar una cuenta arbitraria si hay varias.
+const initialActiveBggCollections = bggCollections.value.filter(
+    collectionSyncInProgress,
+);
 const bggCollectionId = ref<number | ''>(
-    bggCollections.value.length === 1 ? bggCollections.value[0]!.id : '',
+    bggCollections.value.length === 1
+        ? bggCollections.value[0]!.id
+        : initialActiveBggCollections.length === 1
+          ? initialActiveBggCollections[0]!.id
+          : '',
 );
 const bggPreview = ref<BggPreview | null>(null);
 const bggLoading = ref(false);
@@ -349,6 +364,9 @@ const revealBggRemovalError = async (
     await nextTick();
 
     const alert = document.getElementById(`bgg-removal-error-${kind}-${id}`);
+
+    const details = alert?.closest('details');
+    if (details) details.open = true;
 
     alert?.focus({ preventScroll: true });
     alert?.scrollIntoView({
@@ -394,6 +412,44 @@ const selectedBggCollection = computed(() => {
     );
 });
 
+const bggSavedRemovalReport = computed(() => {
+    const collection = selectedBggCollection.value;
+    return collection?.bgg_sync_status === 'completed'
+        ? collection.bgg_sync_report
+        : null;
+});
+
+const bggRemovalReviewUnavailable = computed(() =>
+    bggPreview.value !== null
+        ? bggPreview.value.removal_review_unavailable === true
+        : bggSavedRemovalReport.value?.removal_review_unavailable === true,
+);
+
+const bggRemovalReviewAvailable = computed(() => {
+    if (bggRemovalReviewUnavailable.value) return false;
+
+    return (
+        bggPreview.value !== null ||
+        (bggSavedRemovalReport.value?.removal_candidates !== undefined &&
+            bggSavedRemovalReport.value?.expansion_removal_candidates !==
+                undefined)
+    );
+});
+
+const bggRemovalCandidates = computed(
+    () =>
+        bggPreview.value?.removal_candidates ??
+        bggSavedRemovalReport.value?.removal_candidates ??
+        [],
+);
+
+const bggExpansionRemovalCandidates = computed(
+    () =>
+        bggPreview.value?.expansion_removal_candidates ??
+        bggSavedRemovalReport.value?.expansion_removal_candidates ??
+        [],
+);
+
 const bggSyncDateFormatter = new Intl.DateTimeFormat('es-ES', {
     dateStyle: 'short',
     timeStyle: 'medium',
@@ -415,13 +471,18 @@ watch(
         [
             selectedBggCollection.value?.bgg_sync_status,
             selectedBggCollection.value?.bgg_sync_expansions_pending,
+            bggSavedRemovalReport.value?.removal_candidates?.length,
+            bggSavedRemovalReport.value?.expansion_removal_candidates?.length,
         ] as const,
-    ([status, pending]) => {
+    ([status, pending, gameRemovals, expansionRemovals]) => {
         if (
             status === 'pending' ||
             status === 'running' ||
             status === 'failed' ||
-            (status === 'completed' && (pending ?? 0) > 0)
+            (status === 'completed' &&
+                ((pending ?? 0) > 0 ||
+                    (gameRemovals ?? 0) > 0 ||
+                    (expansionRemovals ?? 0) > 0))
         ) {
             bggPanelOpen.value = true;
         }
@@ -558,6 +619,14 @@ const bggRetryMinutes = computed(() => {
     return Math.max(0, Math.ceil((until * 1000 - bggNow.value) / 60000));
 });
 
+const bggSyncWaitMinutes = computed(() => {
+    const until = selectedBggCollection.value?.bgg_sync_until;
+
+    if (!until) return 0;
+
+    return Math.max(0, Math.ceil((until * 1000 - bggNow.value) / 60000));
+});
+
 let bggPollTimer: ReturnType<typeof setInterval> | undefined;
 let bggPollInFlight = false;
 
@@ -599,7 +668,7 @@ onUnmounted(() => {
 
 const syncBggCollection = () => {
     const collectionId = bggCollectionId.value;
-    if (collectionId === '' || bggChangesBlocked.value) return;
+    if (collectionId === '' || bggSyncBlocked.value) return;
 
     bggSyncing.value = true;
     bggSyncMessage.value = '';
@@ -756,6 +825,10 @@ const bggChangesBlocked = computed(
         bggLoading.value ||
         bggImportInProgress.value ||
         bggRemoving.value,
+);
+
+const bggSyncBlocked = computed(
+    () => bggChangesBlocked.value || bggSyncWaitMinutes.value > 0,
 );
 
 const bggExpansionToRemove = ref<{
@@ -937,9 +1010,7 @@ const showCompletedBggSync = () => {
         pending > 0
             ? `Sincronización finalizada con ${pending} expansiones pendientes de revisar. ` +
               'Las incorporaciones realizadas se conservan. Revisa el resumen inferior.'
-            : 'Sincronización completada. Los juegos nuevos se han procesado. ' +
-              'Para consultar altas y bajas, pulsa «Consultar BGG». ' +
-              'No hacemos otra consulta automáticamente para evitar límites de BGG.';
+            : 'Sincronización completada. Revisa las incorporaciones y las posibles bajas detectadas. No se ha retirado ningún elemento automáticamente.';
 
     bggPreviewRequest?.abort();
     bggPreviewRequest = null;
@@ -964,6 +1035,18 @@ watch(
 
         const wasSyncing =
             previousStatus === 'pending' || previousStatus === 'running';
+
+        if (
+            !wasSyncing &&
+            (currentStatus === 'pending' || currentStatus === 'running')
+        ) {
+            bggPreviewRequest?.abort();
+            bggPreviewRequest = null;
+            bggLoading.value = false;
+            bggPreview.value = null;
+            bggPreviewFeedback.value = '';
+            bggError.value = '';
+        }
 
         if (wasSyncing && currentStatus === 'failed') {
             bggSyncMessage.value = '';
@@ -1387,16 +1470,16 @@ watch(
                                 class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-violet-600 dark:text-violet-300"
                                 aria-hidden="true"
                             />
-                            Importar desde BoardGameGeek
+                            Sincronización con BGG
                         </h2>
                         <p
                             class="mt-2 text-sm text-zinc-500 dark:text-zinc-400"
                         >
-                            Importa cambios de BGG a esta aplicación. Nunca
-                            modifica tu cuenta de BGG.
+                            Actualiza tus juegos y expansiones en Clover sin
+                            modificar tu cuenta de BGG.
                         </p>
                         <p
-                            v-if="selectedBggCollection"
+                            v-if="selectedBggCollection && !bggPanelOpen"
                             class="mt-2 text-xs text-zinc-500 dark:text-zinc-400"
                         >
                             Estado:
@@ -1415,7 +1498,7 @@ watch(
                         @click="bggPanelOpen = !bggPanelOpen"
                     >
                         {{
-                            bggPanelOpen ? 'Ocultar opciones' : 'Gestionar BGG'
+                            bggPanelOpen ? 'Ocultar detalles' : 'Gestionar BGG'
                         }}
                         <ChevronDown
                             class="size-4 transition-transform"
@@ -1429,12 +1512,10 @@ watch(
                     <p
                         role="status"
                         aria-live="polite"
-                        class="mt-4 min-h-10 text-sm text-zinc-500 sm:min-h-5 dark:text-zinc-400"
+                        class="premium-metadata text-sm"
+                        :class="bggPreviewFeedback ? 'mt-3' : 'sr-only'"
                     >
-                        {{
-                            bggPreviewFeedback ||
-                            'Primero consulta los cambios. La vista previa no modifica tu colección.'
-                        }}
+                        {{ bggPreviewFeedback }}
                     </p>
 
                     <div class="mt-5 flex flex-wrap gap-3">
@@ -1492,34 +1573,7 @@ watch(
 
                         <button
                             type="button"
-                            :disabled="bggPreviewBlocked"
-                            class="premium-primary min-h-12 w-full min-w-0 rounded-xl px-4 py-3 text-center font-bold disabled:opacity-50 @min-[38rem]/collections:w-auto @min-[38rem]/collections:flex-1"
-                            @click="loadBggPreview"
-                        >
-                            {{
-                                bggLoading
-                                    ? 'Consultando...'
-                                    : bggRetryMinutes > 0
-                                      ? `Disponible en ${bggRetryMinutes} min`
-                                      : bggImportInProgress
-                                        ? 'Importación en curso'
-                                        : 'Consultar BGG'
-                            }}
-                        </button>
-                        <span role="status" class="sr-only">
-                            <template v-if="bggLoading">
-                                Consultando la colección en BoardGameGeek…
-                            </template>
-                            <template v-else-if="bggPreview">
-                                Vista previa lista. Juegos:
-                                {{ bggPreview.summary.games }}. Expansiones:
-                                {{ bggPreview.summary.expansions }}.
-                            </template>
-                        </span>
-
-                        <button
-                            type="button"
-                            :disabled="bggChangesBlocked"
+                            :disabled="bggSyncBlocked"
                             class="min-h-12 w-full min-w-0 rounded-xl bg-emerald-700 px-4 py-3 text-center font-bold text-white transition hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:cursor-not-allowed disabled:opacity-50 @min-[38rem]/collections:w-auto @min-[38rem]/collections:flex-1"
                             @click="syncBggCollection"
                         >
@@ -1534,13 +1588,57 @@ watch(
                                         : selectedBggCollection?.bgg_sync_status ===
                                             'running'
                                           ? 'Sincronización en curso'
-                                          : selectedBggCollection?.bgg_sync_status ===
-                                              'failed'
-                                            ? 'Reintentar sincronización'
-                                            : 'Importar novedades de BGG'
+                                          : bggSyncWaitMinutes > 0
+                                            ? `Disponible en ${bggSyncWaitMinutes} min`
+                                            : selectedBggCollection?.bgg_sync_status ===
+                                                'failed'
+                                              ? 'Reintentar sincronización'
+                                              : 'Sincronizar con BGG'
                             }}
                         </button>
                     </div>
+
+                    <details
+                        class="group mt-3 rounded-xl border border-zinc-200 p-3 dark:border-zinc-700"
+                    >
+                        <summary
+                            class="premium-metadata cursor-pointer text-sm font-semibold"
+                        >
+                            Opciones avanzadas
+                        </summary>
+                        <p class="premium-metadata mt-2 text-sm">
+                            Consulta el estado de BGG sin incorporar juegos ni
+                            expansiones.
+                        </p>
+                        <div class="mt-3">
+                            <button
+                                type="button"
+                                :disabled="bggPreviewBlocked"
+                                class="premium-outline min-h-12 w-full min-w-0 rounded-xl px-4 py-3 text-center font-bold disabled:opacity-50 @min-[38rem]/collections:w-auto @min-[38rem]/collections:flex-1"
+                                @click="loadBggPreview"
+                            >
+                                {{
+                                    bggLoading
+                                        ? 'Consultando...'
+                                        : bggRetryMinutes > 0
+                                          ? `Disponible en ${bggRetryMinutes} min`
+                                          : bggImportInProgress
+                                            ? 'Importación en curso'
+                                            : 'Consultar sin importar'
+                                }}
+                            </button>
+                            <span role="status" class="sr-only">
+                                <template v-if="bggLoading">
+                                    Consultando la colección en BoardGameGeek…
+                                </template>
+                                <template v-else-if="bggPreview">
+                                    Vista previa lista. Juegos:
+                                    {{ bggPreview.summary.games }}. Expansiones:
+                                    {{ bggPreview.summary.expansions }}.
+                                </template>
+                            </span>
+                        </div>
+                    </details>
 
                     <p
                         v-if="bggError"
@@ -1563,6 +1661,20 @@ watch(
                         volver a consultar o sincronizar en aproximadamente
                         {{ bggRetryMinutes }} minutos. El plazo es preventivo y
                         BGG podría seguir limitando las peticiones.
+                    </p>
+
+                    <p
+                        v-if="
+                            bggSyncWaitMinutes > 0 &&
+                            bggRetryMinutes === 0 &&
+                            !bggImportInProgress
+                        "
+                        role="status"
+                        class="premium-metadata mt-3 text-sm"
+                    >
+                        La colección se ha sincronizado recientemente. Podrás
+                        volver a sincronizar cuando termine la espera
+                        preventiva.
                     </p>
 
                     <!-- MENSAJE DE SINCRONIZACIÓN -->
@@ -2028,184 +2140,188 @@ watch(
                                 </span>
                             </div>
                         </div>
+                    </div>
 
+                    <div
+                        v-if="bggRemovalReviewAvailable"
+                        :key="selectedBggCollection?.id"
+                        class="mt-4"
+                    >
+                        <h3 class="font-bold">Revisión de posibles bajas</h3>
+                        <p class="premium-metadata mt-1 text-sm">
+                            No se ha retirado nada automáticamente. Revisa solo
+                            los elementos que ya no posees en BGG. Se
+                            verificarán de nuevo antes de confirmar cada baja.
+                        </p>
                         <!-- JUEGOS RETIRADOS DE BGG -->
-                        <div
-                            v-if="bggPreview.removal_candidates?.length"
-                            class="mt-6 rounded-xl border border-amber-500/40 bg-amber-500/5 p-5"
+                        <details
+                            v-if="bggRemovalCandidates.length"
+                            class="group mt-3 rounded-xl border border-amber-500/40 bg-amber-500/5"
                         >
-                            <div
-                                class="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between"
+                            <summary
+                                class="flex min-h-12 cursor-pointer list-none items-center gap-2 rounded-xl p-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-600 sm:p-4 [&::-webkit-details-marker]:hidden"
                             >
-                                <h3 class="text-lg font-bold">
-                                    Juegos retirados de BGG
-                                </h3>
-
-                                <span
-                                    class="inline-flex shrink-0 rounded-full bg-amber-100 px-3 py-1 text-sm font-bold whitespace-nowrap text-amber-800"
-                                >
-                                    {{ bggPreview.removal_candidates.length }}
-                                    {{
-                                        bggPreview.removal_candidates.length ===
-                                        1
-                                            ? 'baja pendiente'
-                                            : 'bajas pendientes'
-                                    }}
+                                <span class="min-w-0 flex-1 text-sm font-bold">
+                                    Posibles bajas de juegos
                                 </span>
-                            </div>
-
-                            <p
-                                class="mt-2 text-sm text-zinc-600 dark:text-zinc-400"
-                            >
-                                Estos juegos siguen en tu colección de Laravel,
-                                pero ya no aparecen como propios en
-                                BoardGameGeek.
-                            </p>
-
-                            <div class="mt-4 space-y-2">
-                                <div
-                                    v-for="game in bggPreview.removal_candidates"
-                                    :key="game.id"
-                                    class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-zinc-200 bg-white p-4 dark:border-zinc-700 dark:bg-zinc-900"
+                                <span
+                                    class="shrink-0 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-800 tabular-nums dark:bg-amber-950 dark:text-amber-200"
                                 >
-                                    <div>
-                                        <p
-                                            class="font-semibold text-zinc-900 dark:text-white"
+                                    {{ bggRemovalCandidates.length }}
+                                </span>
+                                <ChevronDown
+                                    class="size-4 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none"
+                                    aria-hidden="true"
+                                />
+                            </summary>
+                            <div
+                                class="border-t border-amber-500/30 p-3 sm:p-4"
+                            >
+                                <p class="premium-metadata text-sm">
+                                    Estos juegos siguen en tu colección de
+                                    Clover, pero no aparecieron como propios en
+                                    la última consulta de BGG.
+                                </p>
+
+                                <div class="mt-3 space-y-2">
+                                    <div
+                                        v-for="game in bggRemovalCandidates"
+                                        :key="game.id"
+                                        class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-zinc-200 bg-white p-3 dark:border-zinc-700 dark:bg-zinc-900"
+                                    >
+                                        <div class="min-w-0 flex-[1_1_8rem]">
+                                            <p
+                                                class="text-sm font-semibold wrap-break-word text-zinc-900 dark:text-white"
+                                            >
+                                                {{ game.name }}
+                                            </p>
+                                            <p
+                                                class="text-xs text-zinc-600 dark:text-zinc-400"
+                                            >
+                                                BGG ID: {{ game.bgg_id }}
+                                            </p>
+                                        </div>
+
+                                        <button
+                                            type="button"
+                                            :disabled="bggChangesBlocked"
+                                            class="min-h-11 max-w-full shrink-0 rounded-lg border border-amber-500/60 px-3 py-2 text-sm font-semibold text-amber-800 transition hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-600 disabled:cursor-not-allowed disabled:opacity-50 dark:text-amber-200 dark:hover:bg-amber-950"
+                                            @click="confirmBggRemoval(game)"
                                         >
-                                            {{ game.name }}
-                                        </p>
+                                            {{
+                                                bggRemovingId === game.id
+                                                    ? 'Verificando con BGG...'
+                                                    : 'Revisar baja'
+                                            }}
+                                        </button>
                                         <p
-                                            class="text-xs text-zinc-600 dark:text-zinc-400"
+                                            v-if="
+                                                bggRemovalError?.kind ===
+                                                    'game' &&
+                                                bggRemovalError.id === game.id
+                                            "
+                                            :id="`bgg-removal-error-game-${game.id}`"
+                                            role="alert"
+                                            tabindex="-1"
+                                            class="w-full scroll-mt-24 rounded-xl border border-red-300 bg-red-50 p-3 text-sm font-semibold text-red-900 outline-none focus-visible:ring-2 focus-visible:ring-red-500 dark:border-red-800 dark:bg-red-950/40 dark:text-red-200"
                                         >
-                                            BGG ID: {{ game.bgg_id }}
+                                            {{ bggRemovalError.message }}
                                         </p>
                                     </div>
-
-                                    <button
-                                        type="button"
-                                        :disabled="bggChangesBlocked"
-                                        class="rounded-lg bg-amber-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-amber-700 disabled:cursor-not-allowed disabled:opacity-50"
-                                        @click="confirmBggRemoval(game)"
-                                    >
-                                        {{
-                                            bggRemovingId === game.id
-                                                ? 'Verificando con BGG...'
-                                                : 'Confirmar baja'
-                                        }}
-                                    </button>
-                                    <p
-                                        v-if="
-                                            bggRemovalError?.kind === 'game' &&
-                                            bggRemovalError.id === game.id
-                                        "
-                                        :id="`bgg-removal-error-game-${game.id}`"
-                                        role="alert"
-                                        tabindex="-1"
-                                        class="w-full scroll-mt-24 rounded-xl border border-red-300 bg-red-50 p-3 text-sm font-semibold text-red-900 outline-none focus-visible:ring-2 focus-visible:ring-red-500 dark:border-red-800 dark:bg-red-950/40 dark:text-red-200"
-                                    >
-                                        {{ bggRemovalError.message }}
-                                    </p>
                                 </div>
                             </div>
+                        </details>
 
-                            <p
-                                class="mt-4 text-xs text-zinc-600 dark:text-zinc-400"
-                            >
-                                Ningún juego se ha eliminado. Las bajas deberán
-                                confirmarse antes de aplicarse.
-                            </p>
-                        </div>
+                        <p
+                            v-else
+                            class="mt-3 text-sm text-emerald-600 dark:text-emerald-400"
+                        >
+                            ✓ No hay posibles bajas de juegos detectadas.
+                        </p>
 
                         <!-- EXPANSIONES RETIRADAS DE BGG -->
-                        <div
-                            v-if="
-                                bggPreview.expansion_removal_candidates?.length
-                            "
-                            class="mt-6 rounded-xl border border-amber-500/40 bg-amber-500/5 p-5"
+                        <details
+                            v-if="bggExpansionRemovalCandidates.length"
+                            class="group mt-3 rounded-xl border border-amber-500/40 bg-amber-500/5"
                         >
-                            <div
-                                class="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between"
+                            <summary
+                                class="flex min-h-12 cursor-pointer list-none items-center gap-2 rounded-xl p-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-600 sm:p-4 [&::-webkit-details-marker]:hidden"
                             >
-                                <h3 class="text-lg font-bold">
-                                    Expansiones retiradas de BGG
-                                </h3>
-
-                                <span
-                                    class="inline-flex shrink-0 rounded-full bg-amber-100 px-3 py-1 text-sm font-bold whitespace-nowrap text-amber-800"
-                                >
-                                    {{
-                                        bggPreview.expansion_removal_candidates
-                                            ?.length ?? 0
-                                    }}
-                                    {{
-                                        (bggPreview.expansion_removal_candidates
-                                            ?.length ?? 0) === 1
-                                            ? 'baja pendiente'
-                                            : 'bajas pendientes'
-                                    }}
+                                <span class="min-w-0 flex-1 text-sm font-bold">
+                                    Posibles bajas de expansiones
                                 </span>
-                            </div>
-
-                            <p class="mt-2 text-sm text-zinc-500">
-                                Expansiones que siguen asociadas a esta
-                                colección de Laravel, pero que ya no aparecen
-                                como propias en BGG.
-                            </p>
-
-                            <div class="mt-4 space-y-2">
-                                <div
-                                    v-for="expansion in bggPreview.expansion_removal_candidates"
-                                    :key="expansion.id"
-                                    class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-zinc-200 p-4 dark:border-zinc-700"
+                                <span
+                                    class="shrink-0 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-800 tabular-nums dark:bg-amber-950 dark:text-amber-200"
                                 >
-                                    <div>
-                                        <p class="font-semibold">
-                                            {{ expansion.name }}
-                                        </p>
+                                    {{ bggExpansionRemovalCandidates.length }}
+                                </span>
+                                <ChevronDown
+                                    class="size-4 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none"
+                                    aria-hidden="true"
+                                />
+                            </summary>
+                            <div
+                                class="border-t border-amber-500/30 p-3 sm:p-4"
+                            >
+                                <p class="premium-metadata text-sm">
+                                    Estas expansiones siguen en tu colección de
+                                    Clover, pero no aparecieron como propias en
+                                    la última consulta de BGG.
+                                </p>
 
-                                        <p class="text-xs text-zinc-500">
-                                            BGG ID: {{ expansion.bgg_id }}
+                                <div class="mt-3 space-y-2">
+                                    <div
+                                        v-for="expansion in bggExpansionRemovalCandidates"
+                                        :key="expansion.id"
+                                        class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-zinc-200 bg-white p-3 dark:border-zinc-700 dark:bg-zinc-900"
+                                    >
+                                        <div class="min-w-0 flex-[1_1_8rem]">
+                                            <p
+                                                class="text-sm font-semibold wrap-break-word"
+                                            >
+                                                {{ expansion.name }}
+                                            </p>
+
+                                            <p class="text-xs text-zinc-500">
+                                                BGG ID: {{ expansion.bgg_id }}
+                                            </p>
+                                        </div>
+
+                                        <button
+                                            type="button"
+                                            :disabled="bggChangesBlocked"
+                                            class="min-h-11 max-w-full shrink-0 rounded-lg border border-amber-500/60 px-3 py-2 text-sm font-semibold text-amber-800 transition hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-600 disabled:cursor-not-allowed disabled:opacity-50 dark:text-amber-200 dark:hover:bg-amber-950"
+                                            @click="
+                                                confirmBggExpansionRemoval(
+                                                    expansion,
+                                                )
+                                            "
+                                        >
+                                            {{
+                                                bggRemovingExpansionId ===
+                                                expansion.id
+                                                    ? 'Verificando con BGG...'
+                                                    : 'Revisar baja'
+                                            }}
+                                        </button>
+                                        <p
+                                            v-if="
+                                                bggRemovalError?.kind ===
+                                                    'expansion' &&
+                                                bggRemovalError.id ===
+                                                    expansion.id
+                                            "
+                                            :id="`bgg-removal-error-expansion-${expansion.id}`"
+                                            role="alert"
+                                            tabindex="-1"
+                                            class="w-full scroll-mt-24 rounded-xl border border-red-300 bg-red-50 p-3 text-sm font-semibold text-red-900 outline-none focus-visible:ring-2 focus-visible:ring-red-500 dark:border-red-800 dark:bg-red-950/40 dark:text-red-200"
+                                        >
+                                            {{ bggRemovalError.message }}
                                         </p>
                                     </div>
-
-                                    <button
-                                        type="button"
-                                        :disabled="bggChangesBlocked"
-                                        class="rounded-lg bg-amber-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-amber-700 disabled:cursor-not-allowed disabled:opacity-50"
-                                        @click="
-                                            confirmBggExpansionRemoval(
-                                                expansion,
-                                            )
-                                        "
-                                    >
-                                        {{
-                                            bggRemovingExpansionId ===
-                                            expansion.id
-                                                ? 'Verificando con BGG...'
-                                                : 'Confirmar baja'
-                                        }}
-                                    </button>
-                                    <p
-                                        v-if="
-                                            bggRemovalError?.kind ===
-                                                'expansion' &&
-                                            bggRemovalError.id === expansion.id
-                                        "
-                                        :id="`bgg-removal-error-expansion-${expansion.id}`"
-                                        role="alert"
-                                        tabindex="-1"
-                                        class="w-full scroll-mt-24 rounded-xl border border-red-300 bg-red-50 p-3 text-sm font-semibold text-red-900 outline-none focus-visible:ring-2 focus-visible:ring-red-500 dark:border-red-800 dark:bg-red-950/40 dark:text-red-200"
-                                    >
-                                        {{ bggRemovalError.message }}
-                                    </p>
                                 </div>
                             </div>
-
-                            <p class="mt-4 text-xs text-zinc-500">
-                                Las bajas no se aplican automáticamente. Las
-                                fichas de las expansiones se conservarán.
-                            </p>
-                        </div>
+                        </details>
 
                         <p
                             v-else
@@ -2214,12 +2330,25 @@ watch(
                             ✓ No hay bajas de expansiones pendientes.
                         </p>
 
-                        <p class="mt-4 text-xs text-zinc-500">
-                            Esta consulta es una vista previa y no realiza
-                            cambios. Las importaciones y las bajas confirmadas
-                            son operaciones independientes.
+                        <p class="premium-metadata mt-3 text-xs">
+                            Las fichas, otras colecciones y el historial se
+                            conservan al confirmar una baja.
                         </p>
                     </div>
+                    <p
+                        v-else-if="
+                            bggRemovalReviewUnavailable ||
+                            selectedBggCollection?.bgg_sync_status ===
+                                'completed'
+                        "
+                        class="premium-metadata mt-4 text-sm"
+                    >
+                        {{
+                            bggRemovalReviewUnavailable
+                                ? 'BGG no ha devuelto juegos propios. No se puede verificar un informe fiable de bajas.'
+                                : 'Sincroniza de nuevo para obtener el informe de posibles bajas.'
+                        }}
+                    </p>
                 </div>
             </section>
         </div>

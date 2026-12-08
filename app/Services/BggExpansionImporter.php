@@ -29,6 +29,7 @@ class BggExpansionImporter
      *     ready: list<ExpansionEntry>,
      *     imported: list<array{bgg_id: int, name: string, game_id: int, base_game: string, id: int}>,
      *     existing: list<array{bgg_id: int, name: string}>,
+     *     associated?: list<array{id: int, bgg_id: int, name: string, game_id: int, reused: true}>,
      *     pending: list<array{bgg_id: int, name: string, reason: string, possible_bases?: list<int>}>,
      *     errors: list<array{bgg_id: int, name: string, game_id: int, base_game: string, error: string}>
      * }
@@ -86,7 +87,7 @@ class BggExpansionImporter
 
         $existingExpansions = Expansion::query()
             ->whereIn('bgg_id', $ids)
-            ->get(['id', 'bgg_id', 'game_id'])
+            ->get(['id', 'bgg_id', 'game_id', 'name'])
             ->keyBy('bgg_id');
 
         $existingIds = $existingExpansions->keys()
@@ -109,6 +110,7 @@ class BggExpansionImporter
             'ready' => [],
             'imported' => [],
             'existing' => [],
+            'associated' => [],
             'pending' => [],
             'errors' => [],
         ];
@@ -141,9 +143,19 @@ class BggExpansionImporter
                 // sin duplicarla ni modificar su ficha.
                 // En modo simulación no se guarda nada.
                 if (! $dryRun) {
-                    $collection->expansions()->syncWithoutDetaching([
+                    $changes = $collection->expansions()->syncWithoutDetaching([
                         $existingExpansion->id,
                     ]);
+
+                    if ($changes['attached'] !== []) {
+                        $result['associated'][] = [
+                            'id' => $existingExpansion->id,
+                            'bgg_id' => $bggId,
+                            'name' => $existingExpansion->name,
+                            'game_id' => $existingExpansion->game_id,
+                            'reused' => true,
+                        ];
+                    }
                 }
 
                 $result['existing'][] = [
@@ -258,12 +270,14 @@ class BggExpansionImporter
         }
 
         $details = [];
+        $cooldown = app(BggRequestCooldown::class);
 
         foreach (array_chunk($ids, 20) as $index => $chunk) {
             if ($index > 0) {
                 sleep(5);
             }
 
+            $cooldown->ensureAvailable();
             $response = Http::withToken($token)
                 ->accept('application/xml')
                 ->timeout(60)
@@ -271,6 +285,7 @@ class BggExpansionImporter
                     'https://boardgamegeek.com/xmlapi2/thing',
                     ['id' => implode(',', $chunk)]
                 );
+            $cooldown->observe($response);
 
             if (! $response->successful()) {
                 throw new RuntimeException(

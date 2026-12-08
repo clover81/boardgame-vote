@@ -11,7 +11,7 @@ use Throwable;
 
 class BggSyncRecoveryService
 {
-    public function recoverForUser(int $userId): void
+    public function recoverForUser(int $userId, ?int $collectionId = null): void
     {
         // Solo conocemos el estado real de los trabajos de una cola database.
         if (config('queue.default') !== 'database') {
@@ -25,9 +25,18 @@ class BggSyncRecoveryService
             (int) config('queue.connections.database.retry_after', 1900) + 600
         ));
 
-        $stale = GameCollection::query()
+        $query = GameCollection::query()
             ->where('created_by', $userId)
-            ->whereNotNull('bgg_username')
+            ->whereNotNull('bgg_username');
+
+        if ($collectionId !== null) {
+            $query->whereKey($collectionId);
+        }
+
+        // Un inicio antiguo no basta: el trabajo puede haber guardado
+        // progreso recientemente. En caso de duda, no desbloquear.
+        $stale = $query
+            ->where('updated_at', '<=', $cutoff)
             ->where(function (Builder $query) use ($cutoff) {
                 $query->where(function (Builder $pending) use ($cutoff) {
                     $pending->where('bgg_sync_status', 'pending')
@@ -96,6 +105,7 @@ class BggSyncRecoveryService
             $updated = GameCollection::query()
                 ->whereKey($collection->id)
                 ->where('bgg_sync_status', $collection->bgg_sync_status)
+                ->where('bgg_sync_started_at', $collection->getRawOriginal('bgg_sync_started_at'))
                 ->where('updated_at', $collection->getRawOriginal('updated_at'))
                 ->update([
                     'bgg_sync_status' => 'failed',

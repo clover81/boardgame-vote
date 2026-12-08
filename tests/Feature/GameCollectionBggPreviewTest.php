@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Game;
 use App\Models\GameCollection;
 use App\Models\User;
 use App\Services\BggCollectionService;
@@ -143,4 +144,37 @@ test('BGG preview rate limits return HTTP 429', function () {
             'message',
             app(BggRetryCooldown::class)->message(900)
         );
+});
+
+test('una consulta avanzada vacía no recomienda bajas de juegos ni expansiones', function () {
+    $game = Game::create([
+        'bgg_id' => 123,
+        'name' => 'Juego conservado',
+        'min_players' => 1,
+        'max_players' => 4,
+        'game_mode' => 'competitive',
+    ]);
+    $expansion = $game->expansions()->create(['bgg_id' => 456, 'name' => 'Expansión conservada']);
+    $this->collection->games()->attach($game->id);
+    $this->collection->expansions()->attach($expansion->id);
+    $bgg = $this->mock(BggCollectionService::class);
+    $bgg->shouldReceive('preview')->once()->with('clover81')->andReturn([
+        'summary' => [
+            'games' => 0, 'games_existing' => 0, 'games_new' => 0,
+            'expansions' => 0, 'expansions_existing' => 0, 'expansions_new' => 0,
+        ],
+        'games' => [],
+        'expansions' => [],
+    ]);
+    $bgg->shouldNotReceive('removalCandidates');
+    $bgg->shouldNotReceive('expansionRemovalCandidates');
+
+    $this->actingAs($this->user)->getJson($this->url)
+        ->assertOk()
+        ->assertJsonPath('removal_review_unavailable', true)
+        ->assertJsonPath('removal_candidates', [])
+        ->assertJsonPath('expansion_removal_candidates', []);
+
+    expect($this->collection->games()->count())->toBe(1)
+        ->and($this->collection->expansions()->count())->toBe(1);
 });

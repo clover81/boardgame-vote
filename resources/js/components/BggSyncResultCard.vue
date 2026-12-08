@@ -12,6 +12,7 @@ interface BggItem {
     name?: string;
     base_game?: string;
     reason?: string;
+    reused?: boolean;
 }
 
 const props = defineProps<{
@@ -22,8 +23,8 @@ const props = defineProps<{
 }>();
 
 const titles: Record<Kind, string> = {
-    games: 'Juegos añadidos',
-    expansions: 'Expansiones añadidas',
+    games: 'Juegos añadidos a la colección',
+    expansions: 'Expansiones añadidas a la colección',
     pending: 'Expansiones pendientes',
 };
 
@@ -134,6 +135,13 @@ const advice = (reason: string): string => {
                         Juego base: {{ item.base_game }}
                     </p>
 
+                    <p
+                        v-if="kind !== 'pending' && item.reused"
+                        class="mt-1 text-xs text-zinc-500 dark:text-zinc-400"
+                    >
+                        Ficha existente reutilizada
+                    </p>
+
                     <template v-if="kind === 'pending'">
                         <p
                             class="mt-2 text-sm text-zinc-600 dark:text-zinc-300"
@@ -153,8 +161,8 @@ const advice = (reason: string): string => {
                 v-if="kind === 'pending' && count > 0"
                 class="mt-3 text-xs leading-5 text-zinc-500 dark:text-zinc-400"
             >
-                «Consultar BGG» solo muestra una vista previa. Para actualizar
-                este resultado, utiliza «Importar novedades de BGG».
+                Para volver a revisar estas expansiones, utiliza «Sincronizar
+                con BGG». La consulta sin importar no cambia este resultado.
             </p>
         </div>
     </details>

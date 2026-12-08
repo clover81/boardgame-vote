@@ -22,6 +22,7 @@ class BggCollectionImporter
      * @param  array{games: list<array{bgg_id: int, name: string, ...}>, ...}|null  $preview
      * @return array{
      *     existing: int,
+     *     associated?: list<array{id: int, bgg_id: int, name: string, reused: true}>,
      *     imported: list<array{id: int, bgg_id: int, name: string}>,
      *     errors: list<array{bgg_id: int, name: string, error: string, invalid_player_range?: true}>,
      *     remaining_before_import: int
@@ -55,7 +56,7 @@ class BggCollectionImporter
 
         $existingGames = Game::query()
             ->whereIn('bgg_id', $ownedBggIds)
-            ->get(['id', 'bgg_id']);
+            ->get(['id', 'bgg_id', 'name']);
 
         $existingIds = $existingGames->pluck('id')->all();
 
@@ -66,7 +67,20 @@ class BggCollectionImporter
             true
         );
 
-        $collection->games()->syncWithoutDetaching($existingIds);
+        $changes = $collection->games()->syncWithoutDetaching($existingIds);
+        $attachedIds = array_fill_keys($changes['attached'], true);
+        $associated = [];
+
+        foreach ($existingGames as $game) {
+            if (isset($attachedIds[$game->id])) {
+                $associated[] = [
+                    'id' => $game->id,
+                    'bgg_id' => (int) $game->bgg_id,
+                    'name' => $game->name,
+                    'reused' => true,
+                ];
+            }
+        }
 
         // Consultar la base de datos en cada lote:
         // la fotografia BGG puede seguir siendo la misma.
@@ -79,6 +93,7 @@ class BggCollectionImporter
 
         $result = [
             'existing' => count($existingIds),
+            'associated' => $associated,
             'imported' => [],
             'errors' => [],
             'remaining_before_import' => count($newGames),

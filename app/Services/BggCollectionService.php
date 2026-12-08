@@ -106,6 +106,15 @@ class BggCollectionService
         // Reutilizar la consulta cuando ya esté disponible.
         $preview ??= $this->preview($username);
 
+        return self::removalCandidatesFromPreview($collection, $preview);
+    }
+
+    /**
+     * @param  array{games: list<array{bgg_id: int, ...}>, ...}  $preview
+     * @return array<int, array{id: int, bgg_id: int, name: string}>
+     */
+    public static function removalCandidatesFromPreview(GameCollection $collection, array $preview): array
+    {
         // Identificadores de juegos que actualmente
         // aparecen como propios en BGG.
         $ownedIds = array_fill_keys(
@@ -154,6 +163,15 @@ class BggCollectionService
         // Reutilizar los datos si ya se han consultado.
         $preview ??= $this->preview($username);
 
+        return self::expansionRemovalCandidatesFromPreview($collection, $preview);
+    }
+
+    /**
+     * @param  array{expansions: list<array{bgg_id: int, ...}>, ...}  $preview
+     * @return array<int, array{id: int, bgg_id: int, name: string, game_id: int}>
+     */
+    public static function expansionRemovalCandidatesFromPreview(GameCollection $collection, array $preview): array
+    {
         // Expansiones que actualmente tenemos en BGG.
         $ownedIds = array_fill_keys(
             array_map(
@@ -206,7 +224,10 @@ class BggCollectionService
         // la colección. Esperamos y reintentamos automáticamente.
         $maxAttempts = 8;
 
+        $cooldown = app(BggRequestCooldown::class);
+
         for ($attempt = 1; $attempt <= $maxAttempts; $attempt++) {
+            $cooldown->ensureAvailable();
             $response = Http::withToken($token)
                 ->accept('application/xml')
                 ->timeout(60)
@@ -215,6 +236,7 @@ class BggCollectionService
                     'own' => 1,
                     ...$filters,
                 ]);
+            $cooldown->observe($response);
 
             // La colección ya está disponible o se ha producido
             // una respuesta distinta de 202.

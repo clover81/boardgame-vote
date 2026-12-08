@@ -57,8 +57,6 @@ class SyncBggCollection implements ShouldBeUnique, ShouldQueue
             );
         }
 
-        Cache::forget($collection->bggPreviewCacheKey());
-
         $report = [
             'games_added' => [],
             'expansions_added' => [],
@@ -77,7 +75,12 @@ class SyncBggCollection implements ShouldBeUnique, ShouldQueue
             'bgg_sync_report' => $report,
         ])->save();
 
-        $preview = $collections->preview(trim((string) $collection->bgg_username));
+        // Consume a recent preview for this collection and BGG username once.
+        // Its existing five-minute TTL is not extended by the import.
+        // Removal confirmations still perform their own fresh BGG verification.
+        /** @var array{games: list<array{bgg_id: int, name: string, ...}>, expansions: list<array{bgg_id: int, name: string, ...}>, ...}|null $preview */
+        $preview = Cache::pull($collection->bggPreviewCacheKey());
+        $preview ??= $collections->preview(trim((string) $collection->bgg_username));
 
         $gamesPreview = $preview;
         $totalGames = 0;
@@ -91,13 +94,16 @@ class SyncBggCollection implements ShouldBeUnique, ShouldQueue
                 $gamesPreview
             );
 
+            // Las fichas reutilizadas también son altas de la colección,
+            // pero no cuentan como fichas nuevas para avanzar los lotes.
             $imported = count($result['imported']);
-            $totalGames += $imported;
+            $added = array_merge($result['associated'] ?? [], $result['imported']);
+            $totalGames += count($added);
 
-            if ($imported > 0 || ! empty($result['errors'])) {
+            if ($added !== [] || ! empty($result['errors'])) {
                 $report['games_added'] = array_merge(
                     $report['games_added'],
-                    $result['imported']
+                    $added
                 );
 
                 $report['games_errors'] = array_merge(
@@ -157,9 +163,8 @@ class SyncBggCollection implements ShouldBeUnique, ShouldQueue
             $preview
         );
 
-        $totalExpansions = count($expansions['imported']);
-
-        $report['expansions_added'] = $expansions['imported'];
+        $report['expansions_added'] = array_merge($expansions['associated'] ?? [], $expansions['imported']);
+        $totalExpansions = count($report['expansions_added']);
         $report['expansions_pending'] = $expansions['pending'];
         $report['expansions_errors'] = $expansions['errors'];
 
@@ -182,12 +187,23 @@ class SyncBggCollection implements ShouldBeUnique, ShouldQueue
             );
         }
 
+        // El informe reutiliza la misma consulta que la importación. No
+        // confirma ni aplica bajas, ni realiza otra petición a BGG.
+        // Una lista de juegos vacía no permite una revisión fiable de bajas.
+        if ($preview['games'] !== []) {
+            $report['removal_candidates'] = BggCollectionService::removalCandidatesFromPreview($collection, $preview);
+            $report['expansion_removal_candidates'] = BggCollectionService::expansionRemovalCandidatesFromPreview($collection, $preview);
+        } else {
+            $report['removal_review_unavailable'] = true;
+        }
+
         $collection->forceFill([
+            'bgg_sync_report' => $report,
             'bgg_sync_status' => 'completed',
             'bgg_last_synced_at' => now(),
             'bgg_sync_error' => null,
             'bgg_sync_games_added' => $totalGames,
-            'bgg_sync_expansions_added' => count($expansions['imported']),
+            'bgg_sync_expansions_added' => $totalExpansions,
         ])->save();
 
         Cache::forget($collection->bggPreviewCacheKey());
@@ -195,8 +211,8 @@ class SyncBggCollection implements ShouldBeUnique, ShouldQueue
         Log::info('Sincronización BGG completada', [
             'collection_id' => $collection->id,
             'username' => $collection->bgg_username,
-            'games_imported' => $totalGames,
-            'expansions_imported' => count($expansions['imported']),
+            'games_added' => $totalGames,
+            'expansions_added' => $totalExpansions,
             'expansions_pending' => count($expansions['pending']),
         ]);
     }

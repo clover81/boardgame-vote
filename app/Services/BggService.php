@@ -349,6 +349,9 @@ class BggService
         string $path,
         array $query = []
     ): SimpleXMLElement {
+        $cooldown = app(BggRequestCooldown::class);
+        $cooldown->ensureAvailable();
+
         $response = Http::withToken(
             $this->token
         )
@@ -358,6 +361,7 @@ class BggService
                 $this->baseUrl.$path,
                 $query
             );
+        $cooldown->observe($response);
 
         if ($response->failed()) {
             throw new RuntimeException(
@@ -808,11 +812,15 @@ class BggService
                 );
         }
 
+        $cooldown = app(BggRequestCooldown::class);
+        $cooldown->ensureAvailable();
+
         $response =
             $request->get(
                 "{$baseUrl}/{$endpoint}",
                 $query
             );
+        $cooldown->observe($response);
 
         if (! $response->successful()) {
             throw new RuntimeException(

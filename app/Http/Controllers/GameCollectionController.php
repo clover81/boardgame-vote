@@ -62,10 +62,11 @@ class GameCollectionController extends Controller
                         'bgg_last_synced_at' => $collection->bgg_last_synced_at,
                         'bgg_sync_error' => $collection->bgg_sync_error,
                         'bgg_retry_until' => $cooldown->retryUntil($collection),
+                        'bgg_sync_until' => $cooldown->syncUntil($collection),
                         'bgg_sync_games_added' => (int) $collection->bgg_sync_games_added,
                         'bgg_sync_expansions_added' => (int) $collection->bgg_sync_expansions_added,
                         'bgg_sync_expansions_pending' => (int) $collection->bgg_sync_expansions_pending,
-                        'bgg_sync_report' => $collection->bgg_sync_report,
+                        'bgg_sync_report' => $this->bggSyncReport($collection),
 
                         'is_default' => $collection->is_default,
 
@@ -379,25 +380,23 @@ class GameCollectionController extends Controller
             'from_cache' => $fromCache,
             ...$preview,
 
-            // Juegos presentes en esta colección de Laravel
-            // que ya no aparecen como propios en BGG.
-            // Solo se muestran: no se elimina nada.
-            'removal_candidates' => $bgg->removalCandidates(
-                $collection,
-                $preview
-            ),
-
-            'expansion_removal_candidates' => $bgg->expansionRemovalCandidates(
-                $collection,
-                $preview
-            ),
+            // Igual que en la sincronización, una lista vacía de juegos
+            // no permite recomendar bajas de forma fiable.
+            ...($preview['games'] === [] ? ['removal_review_unavailable' => true] : []),
+            'removal_candidates' => $preview['games'] === []
+                ? []
+                : $bgg->removalCandidates($collection, $preview),
+            'expansion_removal_candidates' => $preview['games'] === []
+                ? []
+                : $bgg->expansionRemovalCandidates($collection, $preview),
         ]);
     }
 
     public function syncBgg(
         Request $request,
         GameCollection $collection,
-        BggRetryCooldown $cooldown
+        BggRetryCooldown $cooldown,
+        BggSyncRecoveryService $recovery
     ): RedirectResponse {
         // Comprobar que la colección pertenece al usuario.
         abort_unless(
@@ -428,20 +427,48 @@ class GameCollectionController extends Controller
             ]);
         }
 
-        // Cambio atómico: solo se acepta una sincronización
-        // si no hay otra pendiente o ejecutándose.
+        // La recuperación no depende de visitar previamente el listado.
+        // Solo revisar la colección autorizada y volver a leer su estado.
+        $recovery->recoverForUser((int) $request->user()->id, (int) $collection->id);
+        $collection->refresh();
+
+        $syncRemaining = $cooldown->syncSecondsRemaining($collection);
+
+        if ($syncRemaining > 0) {
+            return back()->withErrors([
+                'bgg' => $cooldown->syncMessage($syncRemaining),
+            ]);
+        }
+
+        // Comprobar también la fecha en la actualización atómica: otro
+        // trabajador podría haber terminado después de cargar la colección.
+        $cutoff = now()->subSeconds(BggRetryCooldown::SUCCESS_SECONDS);
         $updated = GameCollection::query()
             ->whereKey($collection->id)
             ->whereNotIn('bgg_sync_status', [
                 'pending',
                 'running',
             ])
+            ->where(function ($query) use ($cutoff) {
+                $query->whereNull('bgg_last_synced_at')
+                    ->orWhere('bgg_last_synced_at', '<=', $cutoff);
+            })
             ->update([
                 'bgg_sync_status' => 'pending',
                 'bgg_sync_error' => null,
             ]);
 
         if ($updated === 0) {
+            $current = $collection->fresh();
+            if ($current !== null) {
+                $syncRemaining = $cooldown->syncSecondsRemaining($current);
+                if ($syncRemaining > 0) {
+                    return back()->withErrors([
+                        'bgg' => $cooldown->syncMessage($syncRemaining),
+                    ]);
+                }
+            }
+
             return back()->withErrors([
                 'bgg' => 'Ya hay una sincronización pendiente o en curso.',
             ]);
@@ -736,6 +763,45 @@ class GameCollectionController extends Controller
             'success',
             "La expansión {$expansion->name} se ha retirado de tu colección en esta aplicación. Su ficha se conserva."
         );
+    }
+
+    /** @return array<string, mixed>|null */
+    private function bggSyncReport(GameCollection $collection): ?array
+    {
+        /** @var array<string, mixed>|null $report */
+        $report = $collection->bgg_sync_report;
+
+        if ($report === null || $collection->bgg_sync_status !== 'completed') {
+            return $report;
+        }
+
+        // Conservar el informe histórico, pero no ofrecer bajas de elementos
+        // que ya no están asociados o cuyo identificador BGG ha cambiado.
+        /** @var list<array{id: int, bgg_id: int, name: string}> $games */
+        $games = $report['removal_candidates'] ?? [];
+        if ($games !== []) {
+            $current = $collection->games()
+                ->whereIn('games.id', array_column($games, 'id'))
+                ->pluck('games.bgg_id', 'games.id');
+            $report['removal_candidates'] = array_values(array_filter(
+                $games,
+                fn (array $candidate) => (int) $current->get($candidate['id']) === $candidate['bgg_id']
+            ));
+        }
+
+        /** @var list<array{id: int, bgg_id: int, name: string, game_id: int}> $expansions */
+        $expansions = $report['expansion_removal_candidates'] ?? [];
+        if ($expansions !== []) {
+            $current = $collection->expansions()
+                ->whereIn('expansions.id', array_column($expansions, 'id'))
+                ->pluck('expansions.bgg_id', 'expansions.id');
+            $report['expansion_removal_candidates'] = array_values(array_filter(
+                $expansions,
+                fn (array $candidate) => (int) $current->get($candidate['id']) === $candidate['bgg_id']
+            ));
+        }
+
+        return $report;
     }
 
     private function bggSyncChangedDuringRemoval(GameCollection $before, GameCollection $current): bool
