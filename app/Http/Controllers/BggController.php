@@ -6,6 +6,7 @@ use App\Models\Expansion;
 use App\Models\Game;
 use App\Services\BggGameNumbers;
 use App\Services\BggService;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -384,12 +385,29 @@ class BggController extends Controller
                 ]);
         }
 
-        DB::transaction(
-            function () use (
-                $game,
-                $bggId,
-                $data
-            ) {
+        try {
+            $error = DB::transaction(function () use ($request, $game, $bggId, $data): ?string {
+                // BGG puede tardar: no reutilizar la ficha ni los permisos anteriores.
+                $originalBggId = $game->bgg_id;
+                $game = Game::query()->lockForUpdate()->findOrFail($game->id);
+
+                $this->authorizeUserGame($request, $game);
+                $this->authorizeUnsharedGame($request, $game);
+
+                // No pisar otra vinculación realizada mientras se consultaba BGG.
+                if ($game->bgg_id !== $originalBggId && $game->bgg_id !== $bggId) {
+                    return 'La vinculación BGG ha cambiado. Recarga la ficha y vuelve a intentarlo.';
+                }
+
+                $duplicate = Game::query()
+                    ->where('bgg_id', $bggId)
+                    ->where('id', '<>', $game->id)
+                    ->first();
+
+                if ($duplicate !== null) {
+                    return "Ese juego de BGG ya está vinculado a «{$duplicate->name}».";
+                }
+
                 /*
                  * Estos dos sí identifican
                  * el vínculo BGG.
@@ -461,8 +479,21 @@ class BggController extends Controller
                  * partidas
                  */
                 $game->save();
+
+                return null;
+            }, 3);
+        } catch (UniqueConstraintViolationException $exception) {
+            // La restricción UNIQUE decide si dos fichas reclaman el mismo ID.
+            if (! Game::query()->where('bgg_id', $bggId)->where('id', '<>', $game->id)->exists()) {
+                throw $exception;
             }
-        );
+
+            $error = 'Ese juego de BGG ya está vinculado a otra ficha.';
+        }
+
+        if ($error !== null) {
+            return back()->withErrors(['bgg_link' => $error]);
+        }
 
         return back()->with(
             'success',
