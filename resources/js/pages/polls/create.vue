@@ -1233,9 +1233,7 @@ const submit = () => {
                             "
                         >
                             <span class="sm:hidden"
-                                >{{
-                                    form.collection_ids.length ? '✓' : '1'
-                                }}
+                                >{{ form.collection_ids.length ? '✓' : '1' }}
                                 Colec. · {{ form.collection_ids.length }}</span
                             >
                             <span class="hidden sm:inline"

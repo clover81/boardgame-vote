@@ -355,8 +355,7 @@ const accept = () => {
                     <div class="space-y-4">
                         <p class="premium-metadata text-sm">
                             Has iniciado sesión como
-                            <strong>{{ account.name }}</strong
-                            >.
+                            <strong>{{ account.name }}</strong>.
                         </p>
 
                         <template v-if="!account.matches_email">
