@@ -1900,11 +1900,11 @@ const modeLabel = (mode: string): string => {
 
                                     <div
                                         v-if="participant.vote_token"
-                                        class="mt-2 grid grid-cols-2 gap-2 @min-[28rem]/vote-link:grid-cols-3"
+                                        class="mt-2 grid grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)] gap-1.5 @min-[28rem]/vote-link:gap-2"
                                     >
                                         <button
                                             type="button"
-                                            class="col-span-2 inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-brand px-3 text-center text-sm font-semibold text-white hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-50 @min-[28rem]/vote-link:col-span-1"
+                                            class="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-brand px-2 text-center text-sm font-semibold text-white hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-50"
                                             :disabled="participantLinkPending"
                                             :aria-label="`Compartir enlace de ${participant.display_name}`"
                                             @click="
@@ -1918,7 +1918,7 @@ const modeLabel = (mode: string): string => {
                                                 class="size-4 shrink-0"
                                                 aria-hidden="true"
                                             />
-                                            Compartir enlace
+                                            Compartir
                                         </button>
                                         <button
                                             type="button"
@@ -1938,7 +1938,7 @@ const modeLabel = (mode: string): string => {
                                                 copiedParticipantId ===
                                                 participant.id
                                                     ? 'Copiado'
-                                                    : 'Copiar enlace'
+                                                    : 'Copiar'
                                             }}
                                         </button>
                                         <a
@@ -1952,7 +1952,7 @@ const modeLabel = (mode: string): string => {
                                             class="inline-flex min-h-11 items-center justify-center rounded-xl px-2 text-center text-sm font-semibold text-brand-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:text-highlight-ink"
                                             :aria-label="`Abrir enlace de ${participant.display_name} (nueva pestaña)`"
                                         >
-                                            Abrir enlace
+                                            Abrir
                                         </a>
                                     </div>
                                     <p
@@ -2418,12 +2418,12 @@ const modeLabel = (mode: string): string => {
 
                 <div
                     v-if="poll.candidates.length"
-                    class="mt-5 grid gap-5 @min-[32rem]/poll:grid-cols-2 @min-[50rem]/poll:grid-cols-3"
+                    class="mt-4 grid gap-3 @min-[32rem]/poll:mt-5 @min-[32rem]/poll:grid-cols-2 @min-[32rem]/poll:gap-5 @min-[50rem]/poll:grid-cols-3"
                 >
                     <article
                         v-for="candidate in visibleCandidates"
                         :key="candidate.id"
-                        class="poll-premium-card group relative cursor-pointer overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm transition-all duration-200 focus-within:ring-2 focus-within:ring-violet-500/30 hover:border-violet-400 hover:shadow-lg hover:shadow-violet-500/10 motion-safe:hover:-translate-y-0.5 dark:border-zinc-800 dark:bg-zinc-950 dark:hover:border-violet-500"
+                        class="poll-premium-card group relative flex cursor-pointer overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm transition-all duration-200 focus-within:ring-2 focus-within:ring-violet-500/30 hover:border-violet-400 hover:shadow-lg hover:shadow-violet-500/10 motion-safe:hover:-translate-y-0.5 @min-[32rem]/poll:block dark:border-zinc-800 dark:bg-zinc-950 dark:hover:border-violet-500"
                     >
                         <a
                             :href="`/games/${candidate.game.id}/edit?poll_return=${encodeURIComponent(page.url)}`"
@@ -2439,7 +2439,7 @@ const modeLabel = (mode: string): string => {
                                 candidate.game.image_url &&
                                 !failedGameImageIds.includes(candidate.game.id)
                             "
-                            class="premium-cover relative flex aspect-[4/3] items-center justify-center p-3"
+                            class="premium-cover relative m-3 mr-0 flex aspect-[4/5] w-20 shrink-0 items-center justify-center self-start rounded-xl p-1 @min-[32rem]/poll:m-0 @min-[32rem]/poll:aspect-[4/3] @min-[32rem]/poll:w-auto @min-[32rem]/poll:rounded-none @min-[32rem]/poll:p-3"
                         >
                             <img
                                 :src="candidate.game.image_url"
@@ -2452,18 +2452,23 @@ const modeLabel = (mode: string): string => {
 
                         <div
                             v-else
-                            class="premium-cover premium-metadata flex aspect-[4/3] flex-col items-center justify-center gap-2"
+                            class="premium-cover premium-metadata m-3 mr-0 flex aspect-[4/5] w-20 shrink-0 flex-col items-center justify-center gap-2 self-start rounded-xl @min-[32rem]/poll:m-0 @min-[32rem]/poll:aspect-[4/3] @min-[32rem]/poll:w-auto @min-[32rem]/poll:rounded-none"
                         >
                             <span class="text-3xl" aria-hidden="true"
                                 ><PlayingCardsFanIcon
-                                    class="mr-1 inline-block size-8 shrink-0 align-[-0.14em] text-violet-600 dark:text-violet-300"
+                                    class="inline-block size-6 shrink-0 align-[-0.14em] text-violet-600 @min-[32rem]/poll:mr-1 @min-[32rem]/poll:size-8 dark:text-violet-300"
                                     aria-hidden="true"
                             /></span>
-                            <span class="text-sm font-medium">Sin portada</span>
+                            <span
+                                class="sr-only text-sm font-medium @min-[32rem]/poll:not-sr-only"
+                                >Sin portada</span
+                            >
                         </div>
 
-                        <div class="p-5">
-                            <h3 class="premium-heading text-xl font-bold">
+                        <div class="min-w-0 flex-1 p-3 @min-[32rem]/poll:p-5">
+                            <h3
+                                class="premium-heading text-lg leading-snug font-bold @min-[32rem]/poll:text-xl"
+                            >
                                 {{ candidate.game.name }}
                             </h3>
                             <p
@@ -2504,7 +2509,10 @@ const modeLabel = (mode: string): string => {
 
                             <!-- IDEALES -->
 
-                            <div class="mt-3 flex flex-wrap gap-2">
+                            <div
+                                v-if="candidate.game.ideal_player_counts.length"
+                                class="mt-2 flex flex-wrap gap-1.5 @min-[32rem]/poll:mt-3 @min-[32rem]/poll:gap-2"
+                            >
                                 <span
                                     v-for="number in candidate.game
                                         .ideal_player_counts"
@@ -2519,7 +2527,7 @@ const modeLabel = (mode: string): string => {
                             <!-- DATOS -->
 
                             <div
-                                class="mt-4 space-y-2 text-sm text-zinc-500 dark:text-zinc-400"
+                                class="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-sm text-zinc-500 @min-[32rem]/poll:mt-4 @min-[32rem]/poll:block @min-[32rem]/poll:space-y-2 dark:text-zinc-400"
                             >
                                 <p>
                                     <UsersRound
