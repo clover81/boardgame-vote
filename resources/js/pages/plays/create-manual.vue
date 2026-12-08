@@ -402,7 +402,7 @@ const submit = () => {
                     <div
                         v-if="games.length"
                         ref="gameResults"
-                        class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
+                        class="mt-4 grid gap-2 sm:grid-cols-2 sm:gap-3 lg:grid-cols-3"
                     >
                         <label
                             v-for="game in visibleGames"
@@ -419,10 +419,10 @@ const submit = () => {
                             />
 
                             <div
-                                class="flex h-full min-w-0 items-center gap-3 rounded-2xl border-2 border-zinc-200 bg-white p-3 shadow-sm transition-[transform,border-color,box-shadow,background-color] duration-200 group-hover:-translate-y-0.5 group-hover:border-violet-500 group-hover:shadow-[0_12px_26px_rgba(82,0,255,0.14)] peer-checked:border-brand peer-checked:bg-violet-50 peer-checked:ring-2 peer-checked:ring-brand/30 peer-focus-visible:ring-4 peer-focus-visible:ring-violet-400/40 motion-reduce:transform-none motion-reduce:transition-none dark:border-zinc-800 dark:bg-zinc-900 dark:peer-checked:bg-violet-950/30"
+                                class="flex h-full min-w-0 items-center gap-3 rounded-2xl border-2 border-zinc-200 bg-white p-2 shadow-sm transition-[transform,border-color,box-shadow,background-color] duration-200 group-hover:-translate-y-0.5 group-hover:border-violet-500 group-hover:shadow-[0_12px_26px_rgba(82,0,255,0.14)] peer-checked:border-brand peer-checked:bg-violet-50 peer-checked:ring-2 peer-checked:ring-brand/30 peer-focus-visible:ring-4 peer-focus-visible:ring-violet-400/40 motion-reduce:transform-none motion-reduce:transition-none sm:p-3 dark:border-zinc-800 dark:bg-zinc-900 dark:peer-checked:bg-violet-950/30"
                             >
                                 <span
-                                    class="flex h-28 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-zinc-100 p-1.5 dark:bg-zinc-800"
+                                    class="flex h-16 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-zinc-100 p-1 sm:h-28 sm:w-20 sm:rounded-xl sm:p-1.5 dark:bg-zinc-800"
                                 >
                                     <img
                                         v-if="
@@ -440,10 +440,12 @@ const submit = () => {
                                         class="text-center text-xs text-zinc-500 dark:text-zinc-400"
                                     >
                                         <PlayingCardsFanIcon
-                                            class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-violet-600 dark:text-violet-300"
+                                            class="inline-block size-4 shrink-0 align-[-0.14em] text-violet-600 sm:mr-1 dark:text-violet-300"
                                             aria-hidden="true"
                                         />
-                                        Sin portada
+                                        <span class="sr-only sm:not-sr-only"
+                                            >Sin portada</span
+                                        >
                                     </span>
                                 </span>
 
@@ -455,7 +457,7 @@ const submit = () => {
                                     </span>
                                     <span
                                         v-if="Number(form.game_id) === game.id"
-                                        class="mt-2 inline-flex rounded-full bg-brand px-2.5 py-1 text-xs font-bold text-white"
+                                        class="mt-1 inline-flex rounded-full bg-brand px-2.5 py-0.5 text-xs font-bold text-white sm:mt-2 sm:py-1"
                                     >
                                         ✓ Seleccionado
                                     </span>
@@ -494,8 +496,11 @@ const submit = () => {
                 <!-- EXPANSIÓN                                          -->
                 <!-- ================================================== -->
 
-                <section class="premium-panel rounded-2xl p-4 sm:p-6">
-                    <div>
+                <!-- Expansión y fecha comparten bloque para acortar el formulario. -->
+                <section
+                    class="premium-panel grid gap-5 rounded-2xl p-4 sm:grid-cols-2 sm:p-6"
+                >
+                    <div class="min-w-0">
                         <label
                             for="played-expansion"
                             class="block text-sm font-bold"
@@ -535,25 +540,21 @@ const submit = () => {
 
                         <InputError :message="form.errors.expansion_id" />
                     </div>
-                </section>
 
-                <!-- ================================================== -->
-                <!-- FECHA                                              -->
-                <!-- ================================================== -->
+                    <div class="min-w-0">
+                        <label for="play-date" class="block text-sm font-bold">
+                            Fecha de la partida
+                        </label>
 
-                <section class="premium-panel rounded-2xl p-4 sm:p-6">
-                    <label for="play-date" class="font-bold">
-                        Fecha de la partida
-                    </label>
+                        <input
+                            v-model="form.played_at"
+                            id="play-date"
+                            type="date"
+                            class="premium-control mt-2 min-h-11 w-full min-w-0 rounded-xl px-3 py-3 [color-scheme:light] dark:[color-scheme:dark]"
+                        />
 
-                    <input
-                        v-model="form.played_at"
-                        id="play-date"
-                        type="date"
-                        class="premium-control mt-3 min-h-11 w-full min-w-0 rounded-xl px-3 py-3 [color-scheme:light] dark:[color-scheme:dark]"
-                    />
-
-                    <InputError :message="form.errors.played_at" />
+                        <InputError :message="form.errors.played_at" />
+                    </div>
                 </section>
 
                 <!-- ================================================== -->
@@ -572,7 +573,7 @@ const submit = () => {
 
                     <div
                         v-if="players.length"
-                        class="mt-5 grid gap-3 sm:grid-cols-2"
+                        class="mt-4 grid grid-cols-2 gap-2 sm:mt-5 sm:gap-3"
                     >
                         <label
                             v-for="player in players"
@@ -587,7 +588,7 @@ const submit = () => {
                             />
 
                             <div
-                                class="flex min-h-14 items-center justify-between gap-3 rounded-xl border-2 border-zinc-200 bg-white p-4 font-semibold text-zinc-900 shadow-sm transition-[transform,border-color,background-color,box-shadow] duration-200 peer-checked:border-brand peer-checked:bg-violet-50 peer-checked:ring-2 peer-checked:ring-brand/20 peer-focus-visible:ring-4 peer-focus-visible:ring-violet-400/40 hover:-translate-y-0.5 hover:border-violet-400 hover:shadow-[0_8px_20px_rgba(82,0,255,0.10)] motion-reduce:transform-none motion-reduce:transition-none dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100 dark:peer-checked:bg-violet-950/30"
+                                class="flex h-full min-h-12 items-center justify-between gap-2 rounded-xl border-2 border-zinc-200 bg-white px-3 py-2.5 font-semibold text-zinc-900 shadow-sm transition-[transform,border-color,background-color,box-shadow] duration-200 peer-checked:border-brand peer-checked:bg-violet-50 peer-checked:ring-2 peer-checked:ring-brand/20 peer-focus-visible:ring-4 peer-focus-visible:ring-violet-400/40 hover:-translate-y-0.5 hover:border-violet-400 hover:shadow-[0_8px_20px_rgba(82,0,255,0.10)] motion-reduce:transform-none motion-reduce:transition-none sm:min-h-14 sm:gap-3 sm:p-4 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100 dark:peer-checked:bg-violet-950/30"
                             >
                                 <span class="min-w-0 break-words"
                                     ><span
@@ -687,41 +688,51 @@ const submit = () => {
                     {{ form.processing ? 'Guardando la partida…' : '' }}
                 </p>
 
-                <p
-                    v-if="
-                        !form.processing &&
-                        (form.game_id === null || form.player_ids.length === 0)
-                    "
-                    aria-live="polite"
-                    class="mb-3 text-sm text-zinc-600 dark:text-zinc-400"
+                <!-- En móvil el botón queda siempre a mano sobre la barra inferior. -->
+                <div
+                    class="sticky bottom-[calc(var(--bottom-nav-offset,0px)+0.5rem)] z-20 -mx-1 rounded-3xl bg-background/90 p-1 backdrop-blur-md sm:static sm:mx-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none"
                 >
-                    {{
-                        form.game_id === null && form.player_ids.length === 0
-                            ? 'Selecciona al menos un juego y un jugador.'
-                            : form.game_id === null
-                              ? 'Selecciona al menos un juego.'
-                              : 'Selecciona al menos un jugador.'
-                    }}
-                </p>
+                    <p
+                        v-if="
+                            !form.processing &&
+                            (form.game_id === null ||
+                                form.player_ids.length === 0)
+                        "
+                        aria-live="polite"
+                        class="mb-2 px-2 text-sm text-zinc-600 sm:mb-3 sm:px-0 dark:text-zinc-400"
+                    >
+                        {{
+                            form.game_id === null &&
+                            form.player_ids.length === 0
+                                ? 'Selecciona al menos un juego y un jugador.'
+                                : form.game_id === null
+                                  ? 'Selecciona al menos un juego.'
+                                  : 'Selecciona al menos un jugador.'
+                        }}
+                    </p>
 
-                <button
-                    type="submit"
-                    :disabled="
-                        form.processing ||
-                        form.game_id === null ||
-                        form.player_ids.length === 0
-                    "
-                    class="play-premium-submit w-full rounded-2xl bg-brand px-6 py-4 text-lg font-black text-white shadow-[0_12px_28px_rgba(82,0,255,0.18)] transition-[background-color,transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:bg-brand-hover hover:shadow-[0_14px_32px_rgba(82,0,255,0.28)] focus-visible:ring-4 focus-visible:ring-violet-400/40 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 motion-reduce:transform-none motion-reduce:transition-none"
-                >
-                    {{
-                        form.processing ? 'Registrando...' : 'Registrar partida'
-                    }}
-                </button>
+                    <button
+                        type="submit"
+                        :disabled="
+                            form.processing ||
+                            form.game_id === null ||
+                            form.player_ids.length === 0
+                        "
+                        class="play-premium-submit w-full rounded-2xl bg-brand px-6 py-3.5 text-lg font-black text-white shadow-[0_12px_28px_rgba(82,0,255,0.18)] transition-[background-color,transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:bg-brand-hover hover:shadow-[0_14px_32px_rgba(82,0,255,0.28)] focus-visible:ring-4 focus-visible:ring-violet-400/40 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 motion-reduce:transform-none motion-reduce:transition-none sm:py-4"
+                    >
+                        {{
+                            form.processing
+                                ? 'Registrando...'
+                                : 'Registrar partida'
+                        }}
+                    </button>
+                </div>
             </form>
         </div>
         <ScrollToTopProgress
             :remember-position="false"
             compact-on-mobile
+            hide-on-mobile
             hide-near-bottom
             :hide-near-bottom-distance="96"
         />
