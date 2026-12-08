@@ -6,6 +6,7 @@ use App\Jobs\SyncBggCollection;
 use App\Models\Expansion;
 use App\Models\Game;
 use App\Models\GameCollection;
+use App\Models\User;
 use App\Services\BggCollectionService;
 use App\Services\BggRetryCooldown;
 use App\Services\BggSyncRecoveryService;
@@ -188,12 +189,15 @@ class GameCollectionController extends Controller
             GameCollection::query()
                 ->where('created_by', $ownerId)
                 ->where('id', '<>', $current->id)
-                ->where('is_default', true)
+                ->where('is_default', '<>', 0)
                 ->update(['is_default' => false]);
 
-            if (! $current->is_default) {
-                $current->update(['is_default' => true]);
-            }
+            // Normalizar tambien una marca historica distinta de 0 y 1.
+            // Una actualizacion directa evita que el cast booleano oculte el cambio.
+            GameCollection::query()
+                ->whereKey($current->id)
+                ->where('is_default', '<>', 1)
+                ->update(['is_default' => true]);
         }, 3);
 
         return back()->with(
@@ -264,33 +268,39 @@ class GameCollectionController extends Controller
         Request $request,
         GameCollection $collection
     ): RedirectResponse {
-        $user = $request->user();
+        $ownerId = (int) $request->user()->id;
 
         // Solo el propietario puede compartir la colección.
-        abort_unless(
-            (int) $collection->created_by === (int) $user->id,
-            403
-        );
+        abort_unless((int) $collection->created_by === $ownerId, 403);
 
-        DB::transaction(function () use ($user, $collection) {
-            $collection->is_public = ! (bool) $collection->is_public;
-            $collection->save();
+        $isPublic = DB::transaction(function () use ($ownerId, $collection): bool {
+            // Mismo orden de bloqueo que makeDefault() y destroy().
+            $owner = User::query()->lockForUpdate()->findOrFail($ownerId);
+            $current = GameCollection::query()
+                ->where('created_by', $ownerId)
+                ->lockForUpdate()
+                ->findOrFail($collection->id);
 
-            // Generamos un enlace privado de acceso
-            // solo cuando se comparte por primera vez.
-            if (
-                $collection->is_public &&
-                ! $user->catalog_share_token
-            ) {
-                $user->forceFill([
+            // Aplicar la alternancia al estado actual, no al modelo de la ruta.
+            $current->is_public = ! (bool) $current->is_public;
+            $current->save();
+
+            // Todas las colecciones del propietario comparten un unico token.
+            if ($current->is_public && ! $owner->catalog_share_token) {
+                $owner->forceFill([
                     'catalog_share_token' => (string) Str::uuid(),
                 ])->save();
             }
-        });
+
+            return (bool) $current->is_public;
+        }, 3);
+
+        // Sincronizar el usuario autenticado con el token persistido.
+        $request->user()->refresh();
 
         return back()->with(
             'success',
-            $collection->is_public
+            $isPublic
                 ? 'Colección compartida correctamente.'
                 : 'Colección marcada como privada.'
         );

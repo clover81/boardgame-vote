@@ -4,6 +4,7 @@ use App\Http\Controllers\GameCollectionController;
 use App\Models\GameCollection;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 beforeEach(function () {
@@ -163,3 +164,60 @@ test('se mantiene la proteccion de colecciones sincronizando con BGG', function 
         'bgg_sync_status' => $status,
     ]);
 })->with(['pending', 'running']);
+
+test('cambiar la predeterminada admite una marca historica distinta de uno', function () {
+    DB::table('game_collections')->where('id', $this->first->id)->update(['is_default' => 2]);
+
+    $this->controller->makeDefault($this->collectionRequest, $this->second);
+
+    $this->assertDatabaseHas('game_collections', ['id' => $this->first->id, 'is_default' => 0]);
+    $this->assertDatabaseHas('game_collections', ['id' => $this->second->id, 'is_default' => 1]);
+    expect($this->foreign->fresh()->is_default)->toBeTrue();
+});
+
+test('seleccionar la predeterminada normaliza su marca historica', function () {
+    DB::table('game_collections')->where('id', $this->first->id)->update(['is_default' => 2]);
+
+    $this->controller->makeDefault($this->collectionRequest, $this->first);
+
+    $this->assertDatabaseHas('game_collections', ['id' => $this->first->id, 'is_default' => 1]);
+    expect($this->second->fresh()->is_default)->toBeFalse();
+});
+
+test('compartir dos colecciones con un propietario desactualizado conserva el primer token', function () {
+    $this->owner->forceFill(['catalog_share_token' => null])->save();
+
+    $this->controller->togglePublic($this->collectionRequest, $this->first);
+    $token = $this->owner->fresh()->catalog_share_token;
+
+    expect($token)->not->toBeNull();
+
+    // Simular una segunda solicitud que cargo el usuario antes de la primera.
+    $this->owner->catalog_share_token = null;
+    $this->controller->togglePublic($this->collectionRequest, $this->second);
+
+    expect($this->owner->fresh()->catalog_share_token)->toBe($token)
+        ->and((bool) $this->first->fresh()->is_public)->toBeTrue()
+        ->and((bool) $this->second->fresh()->is_public)->toBeTrue();
+});
+
+test('alternar privacidad con un modelo desactualizado utiliza el estado actual', function () {
+    $stale = $this->first->fresh();
+
+    $this->controller->togglePublic($this->collectionRequest, $this->first);
+    $token = $this->owner->fresh()->catalog_share_token;
+
+    $this->controller->togglePublic($this->collectionRequest, $stale);
+
+    expect((bool) $this->first->fresh()->is_public)->toBeFalse()
+        ->and($this->owner->fresh()->catalog_share_token)->toBe($token);
+});
+
+test('no se puede alternar la privacidad de una coleccion ajena', function () {
+    expect(fn () => $this->controller->togglePublic(
+        $this->collectionRequest,
+        $this->foreign
+    ))->toThrow(HttpException::class);
+
+    expect((bool) $this->foreign->fresh()->is_public)->toBeFalse();
+});

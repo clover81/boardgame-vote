@@ -324,3 +324,68 @@ XML;
 
     $this->assertDatabaseCount('game_collection_expansion', 0);
 });
+
+test('revalida una expansion existente si sus datos cambian tras la consulta agrupada', function (string $change) {
+    $this->expansion->update(['game_id' => $this->ownGame->id]);
+    $changed = false;
+
+    DB::listen(function ($query) use ($change, &$changed) {
+        if (
+            $changed
+            || ! str_starts_with(strtolower($query->sql), 'select')
+            || ! preg_match('/\bfrom\s+[`"]?expansions\b/i', $query->sql)
+        ) {
+            return;
+        }
+
+        $changed = true;
+
+        match ($change) {
+            'membership' => $this->collection->games()->detach($this->ownGame->id),
+            'base link' => $this->ownGame->update(['bgg_id' => 9001]),
+            'expansion link' => $this->expansion->update(['bgg_id' => 9002]),
+            'parent' => $this->expansion->update(['game_id' => $this->otherGame->id]),
+        };
+    });
+
+    $result = app(BggExpansionImporter::class)->run($this->collection, false);
+
+    expect($changed)->toBeTrue()
+        ->and($result['pending'])->toHaveCount(1)
+        ->and($result['existing'])->toBe([])
+        ->and($result['associated'])->toBe([])
+        ->and($result['errors'])->toBe([]);
+
+    $this->assertDatabaseCount('game_collection_expansion', 0);
+    Http::assertSentCount(0);
+})->with(['membership', 'base link', 'expansion link', 'parent']);
+
+test('una expansion nueva queda pendiente si cambia la vinculacion BGG de su juego base', function () {
+    $this->ownedBggPreview['expansions'] = [
+        ['bgg_id' => 4004, 'name' => 'Expansión BGG'],
+    ];
+
+    $this->bggThingXml = '<items><item id="4004"><name type="primary" value="Expansión BGG"/><link type="boardgameexpansion" id="1001" inbound="true"/></item></items>';
+    $changed = false;
+
+    DB::listen(function ($query) use (&$changed) {
+        if (
+            ! $changed
+            && str_starts_with(strtolower($query->sql), 'select')
+            && preg_match('/\bfrom\s+[`"]?expansions\b/i', $query->sql)
+        ) {
+            $changed = true;
+            $this->ownGame->update(['bgg_id' => 9001]);
+        }
+    });
+
+    $result = app(BggExpansionImporter::class)->run($this->collection, false);
+
+    expect($changed)->toBeTrue()
+        ->and($result['pending'])->toHaveCount(1)
+        ->and($result['imported'])->toBe([])
+        ->and($result['errors'])->toBe([]);
+
+    $this->assertDatabaseMissing('expansions', ['bgg_id' => 4004]);
+    $this->assertDatabaseCount('game_collection_expansion', 0);
+});

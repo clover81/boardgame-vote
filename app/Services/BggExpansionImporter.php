@@ -144,16 +144,66 @@ class BggExpansionImporter
                 // sin duplicarla ni modificar su ficha.
                 // En modo simulación no se guarda nada.
                 if (! $dryRun) {
-                    $changes = $collection->expansions()->syncWithoutDetaching([
-                        $existingExpansion->id,
-                    ]);
+                    $saved = DB::transaction(function () use (
+                        $collection,
+                        $existingExpansion,
+                        $bggId,
+                        $localBases
+                    ) {
+                        $baseId = (int) $existingExpansion->game_id;
 
-                    if ($changes['attached'] !== []) {
-                        $result['associated'][] = [
-                            'id' => $existingExpansion->id,
+                        // Mantener el mismo orden de bloqueo en ambas ramas.
+                        $base = DB::table('games')->where('id', $baseId)
+                            ->lockForUpdate()->first(['bgg_id']);
+
+                        if ($base === null || (int) ($localBases[(int) $base->bgg_id]['id'] ?? 0) !== $baseId) {
+                            return null;
+                        }
+
+                        $membership = DB::table('game_collection_game')
+                            ->where('game_collection_id', $collection->id)
+                            ->where('game_id', $baseId)
+                            ->lockForUpdate()
+                            ->first(['game_id']);
+
+                        if ($membership === null) {
+                            return null;
+                        }
+
+                        $current = Expansion::query()
+                            ->lockForUpdate()
+                            ->find($existingExpansion->id);
+
+                        if ($current === null || (int) $current->game_id !== $baseId || (int) $current->bgg_id !== $bggId) {
+                            return null;
+                        }
+
+                        $changes = $collection->expansions()
+                            ->syncWithoutDetaching([$current->id]);
+
+                        return [
+                            'expansion' => $current,
+                            'attached' => $changes['attached'] !== [],
+                        ];
+                    }, 3);
+
+                    if ($saved === null) {
+                        $result['pending'][] = [
                             'bgg_id' => $bggId,
-                            'name' => $existingExpansion->name,
-                            'game_id' => $existingExpansion->game_id,
+                            'name' => $item['name'],
+                            'reason' => 'La expansión o su juego base cambió durante la importación.',
+                        ];
+
+                        continue;
+                    }
+
+                    if ($saved['attached']) {
+                        $current = $saved['expansion'];
+                        $result['associated'][] = [
+                            'id' => $current->id,
+                            'bgg_id' => $bggId,
+                            'name' => $current->name,
+                            'game_id' => $current->game_id,
                             'reused' => true,
                         ];
                     }
@@ -227,9 +277,18 @@ class BggExpansionImporter
                     $collection,
                     $bggId,
                     $parent,
+                    $parentId,
                     $name,
                     $detail
                 ) {
+                    // El identificador BGG del juego base tambien puede haber cambiado.
+                    $base = DB::table('games')->where('id', $parent['id'])
+                        ->lockForUpdate()->first(['bgg_id']);
+
+                    if ($base === null || (int) $base->bgg_id !== $parentId) {
+                        return null;
+                    }
+
                     // Comprobar que el juego base sigue en la colección.
                     $membership = DB::table('game_collection_game')
                         ->where('game_collection_id', $collection->id)
@@ -261,7 +320,7 @@ class BggExpansionImporter
                         ->lockForUpdate()
                         ->findOrFail($expansion->id);
 
-                    if ((int) $expansion->game_id !== (int) $parent['id']) {
+                    if ((int) $expansion->game_id !== (int) $parent['id'] || (int) $expansion->bgg_id !== $bggId) {
                         return null;
                     }
 
