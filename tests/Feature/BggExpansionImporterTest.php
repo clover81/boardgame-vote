@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Expansion;
 use App\Models\Game;
 use App\Models\GameCollection;
 use App\Models\User;
@@ -200,4 +201,126 @@ test('recupera las expansiones existentes con una sola consulta agrupada', funct
         'game_collection_expansion',
         0
     );
+});
+
+test('una expansion creada durante la importacion se comprueba antes de asociarla', function (bool $sameBase) {
+    $this->ownedBggPreview['expansions'] = [
+        ['bgg_id' => 4004, 'name' => 'Expansión BGG'],
+    ];
+
+    $this->bggThingXml = <<<'XML'
+<items>
+    <item type="boardgameexpansion" id="4004">
+        <name type="primary" value="Expansión BGG"/>
+        <link type="boardgameexpansion" id="1001" inbound="true"/>
+    </item>
+</items>
+XML;
+
+    $base = $sameBase ? $this->ownGame : $this->otherGame;
+    $inserted = false;
+
+    // Simular que la expansión aparece justo después
+    // de la consulta que comprobaba si ya existía.
+    DB::listen(function ($query) use ($base, &$inserted) {
+        if (
+            $inserted
+            || ! str_starts_with(strtolower($query->sql), 'select')
+            || ! str_contains($query->sql, 'expansions')
+            || ! preg_match('/\bbgg_id[`"]?\s*=\s*\?/i', $query->sql)
+            || ! in_array(4004, $query->bindings, true)
+        ) {
+            return;
+        }
+
+        $inserted = true;
+
+        $base->expansions()->create([
+            'name' => 'Expansión creada por otro proceso',
+            'bgg_id' => 4004,
+        ]);
+    });
+
+    $result = app(BggExpansionImporter::class)
+        ->run($this->collection, false);
+
+    expect($inserted)->toBeTrue();
+
+    $expansion = Expansion::query()
+        ->where('bgg_id', 4004)
+        ->sole();
+
+    expect($expansion->game_id)->toBe($base->id)
+        ->and($expansion->name)
+        ->toBe('Expansión creada por otro proceso')
+        ->and($result['imported'])->toBe([])
+        ->and($result['errors'])->toBe([]);
+
+    if ($sameBase) {
+        expect($result['associated'])->toHaveCount(1)
+            ->and($result['existing'])->toHaveCount(1)
+            ->and($result['pending'])->toBe([]);
+
+        expect($result['associated'][0]['game_id'])
+            ->toBe($base->id);
+
+        $this->assertDatabaseHas('game_collection_expansion', [
+            'game_collection_id' => $this->collection->id,
+            'expansion_id' => $expansion->id,
+        ]);
+    } else {
+        expect($result['associated'])->toBe([])
+            ->and($result['existing'])->toBe([])
+            ->and($result['pending'])->toHaveCount(1);
+
+        $this->assertDatabaseMissing('game_collection_expansion', [
+            'game_collection_id' => $this->collection->id,
+            'expansion_id' => $expansion->id,
+        ]);
+    }
+})->with([
+    'mismo juego base' => true,
+    'juego base diferente' => false,
+]);
+
+test('un fallo al asociar una expansion revierte su creacion', function () {
+    $this->ownedBggPreview['expansions'] = [
+        ['bgg_id' => 4004, 'name' => 'Expansión BGG'],
+    ];
+
+    $this->bggThingXml = <<<'XML'
+<items>
+    <item type="boardgameexpansion" id="4004">
+        <name type="primary" value="Expansión BGG"/>
+        <link type="boardgameexpansion" id="1001" inbound="true"/>
+    </item>
+</items>
+XML;
+
+    $failed = false;
+
+    DB::listen(function ($query) use (&$failed) {
+        if (
+            ! $failed
+            && str_starts_with(strtolower($query->sql), 'insert')
+            && str_contains($query->sql, 'game_collection_expansion')
+        ) {
+            $failed = true;
+
+            throw new RuntimeException('Fallo de asociación simulado.');
+        }
+    });
+
+    $result = app(BggExpansionImporter::class)
+        ->run($this->collection, false);
+
+    expect($failed)->toBeTrue()
+        ->and($result['imported'])->toBe([])
+        ->and($result['errors'])->toHaveCount(1);
+
+    $this->assertDatabaseMissing('expansions', [
+        'bgg_id' => 4004,
+    ]);
+
+    $this->assertDatabaseCount('game_collection_expansion', 0);
 });

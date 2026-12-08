@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Expansion;
 use App\Models\GameCollection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
 use SimpleXMLElement;
@@ -222,28 +223,91 @@ class BggExpansionImporter
             }
 
             try {
-                // No sobrescribir expansiones existentes.
-                $expansion = Expansion::firstOrCreate(
-                    ['bgg_id' => $bggId],
-                    [
-                        'game_id' => $parent['id'],
-                        'name' => $name,
-                        'image_url' => $detail['image_url'],
-                        'bgg_url' => "https://boardgamegeek.com/boardgameexpansion/{$bggId}",
-                        'is_active' => true,
-                    ]
-                );
+                $saved = DB::transaction(function () use (
+                    $collection,
+                    $bggId,
+                    $parent,
+                    $name,
+                    $detail
+                ) {
+                    // Comprobar que el juego base sigue en la colección.
+                    $membership = DB::table('game_collection_game')
+                        ->where('game_collection_id', $collection->id)
+                        ->where('game_id', $parent['id'])
+                        ->lockForUpdate()
+                        ->first(['game_id']);
 
-                // Asociar también las expansiones recién importadas.
-                // syncWithoutDetaching evita relaciones duplicadas.
-                $collection->expansions()->syncWithoutDetaching([
-                    $expansion->id,
-                ]);
+                    if ($membership === null) {
+                        return null;
+                    }
 
-                $result['imported'][] = [
-                    ...$entry,
-                    'id' => $expansion->id,
-                ];
+                    // No sobrescribir expansiones existentes.
+                    $expansion = Expansion::firstOrCreate(
+                        ['bgg_id' => $bggId],
+                        [
+                            'game_id' => $parent['id'],
+                            'name' => $name,
+                            'image_url' => $detail['image_url'],
+                            'bgg_url' => "https://boardgamegeek.com/boardgameexpansion/{$bggId}",
+                            'is_active' => true,
+                        ]
+                    );
+
+                    $created = $expansion->wasRecentlyCreated;
+
+                    // firstOrCreate puede devolver una ficha creada
+                    // por otro proceso durante esta importación.
+                    $expansion = Expansion::query()
+                        ->lockForUpdate()
+                        ->findOrFail($expansion->id);
+
+                    if ((int) $expansion->game_id !== (int) $parent['id']) {
+                        return null;
+                    }
+
+                    $changes = $collection->expansions()
+                        ->syncWithoutDetaching([$expansion->id]);
+
+                    return [
+                        'expansion' => $expansion,
+                        'created' => $created,
+                        'attached' => $changes['attached'] !== [],
+                    ];
+                }, 3);
+
+                if ($saved === null) {
+                    $result['pending'][] = [
+                        'bgg_id' => $bggId,
+                        'name' => $item['name'],
+                        'reason' => 'El juego base de la expansión ya no coincide con esta colección.',
+                    ];
+
+                    continue;
+                }
+
+                $expansion = $saved['expansion'];
+
+                if ($saved['created']) {
+                    $result['imported'][] = [
+                        ...$entry,
+                        'id' => $expansion->id,
+                    ];
+                } else {
+                    $result['existing'][] = [
+                        'bgg_id' => $bggId,
+                        'name' => $item['name'],
+                    ];
+
+                    if ($saved['attached']) {
+                        $result['associated'][] = [
+                            'id' => $expansion->id,
+                            'bgg_id' => $bggId,
+                            'name' => $expansion->name,
+                            'game_id' => $expansion->game_id,
+                            'reused' => true,
+                        ];
+                    }
+                }
             } catch (Throwable $e) {
                 $result['errors'][] = [
                     ...$entry,
