@@ -34,6 +34,15 @@
         <link rel="icon" href="/favicon.svg?v=6" type="image/svg+xml">
         <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=6">
 
+        {{-- Instalable como app en la pantalla de inicio del móvil. --}}
+        <link rel="manifest" href="/site.webmanifest?v=1">
+        <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+        <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)">
+        <meta name="mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-title" content="Clover">
+        <meta name="apple-mobile-web-app-status-bar-style" content="default">
+
         @fonts
 
         @vite(['resources/css/app.css', 'resources/js/app.ts', "resources/js/pages/{$page['component']}.vue"])

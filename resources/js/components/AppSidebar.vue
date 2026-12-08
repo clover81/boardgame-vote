@@ -5,6 +5,7 @@ import { CalendarPlus, Dices } from '@lucide/vue';
 
 import NavMain from '@/components/NavMain.vue';
 import SidebarAppearanceSwitcher from '@/components/SidebarAppearanceSwitcher.vue';
+import SidebarInstallApp from '@/components/SidebarInstallApp.vue';
 import NavUser from '@/components/NavUser.vue';
 import { navGroups } from '@/lib/navigation';
 
@@ -94,6 +95,7 @@ const groups = computed(() => navGroups(page.props.can_access_group === true));
         </SidebarContent>
 
         <SidebarFooter class="border-t border-border pt-3">
+            <SidebarInstallApp />
             <SidebarAppearanceSwitcher />
             <NavUser />
         </SidebarFooter>

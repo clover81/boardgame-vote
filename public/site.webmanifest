@@ -1,0 +1,52 @@
+{
+    "name": "Juegos de mesa · Clover",
+    "short_name": "Clover",
+    "description": "Organiza quedadas, vota a qué jugar y registra vuestras partidas.",
+    "lang": "es",
+    "dir": "ltr",
+    "id": "/dashboard",
+    "start_url": "/dashboard",
+    "scope": "/",
+    "display": "standalone",
+    "orientation": "portrait",
+    "background_color": "#16141c",
+    "theme_color": "#16141c",
+    "categories": ["games", "entertainment", "social"],
+    "icons": [
+        {
+            "src": "/icons/icon-192.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "any"
+        },
+        {
+            "src": "/icons/icon-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "any"
+        },
+        {
+            "src": "/icons/icon-maskable-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "maskable"
+        }
+    ],
+    "shortcuts": [
+        {
+            "name": "Nueva quedada",
+            "url": "/meetups/create",
+            "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+        },
+        {
+            "name": "Votaciones",
+            "url": "/polls",
+            "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+        },
+        {
+            "name": "Registrar partida",
+            "url": "/plays/create",
+            "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+        }
+    ]
+}
