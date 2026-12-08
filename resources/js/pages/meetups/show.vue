@@ -494,7 +494,14 @@ const confirmedGuests = (activity: Activity) =>
             </div>
 
             <section
-                class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-2 lg:grid-cols-4"
+                class="mt-4 grid gap-2 sm:gap-3"
+                :class="
+                    activities.length === 2
+                        ? 'grid-cols-3'
+                        : activities.length === 3
+                          ? 'grid-cols-2 lg:grid-cols-4'
+                          : 'grid-cols-2'
+                "
                 aria-label="Resumen de asistencia"
             >
                 <div
@@ -514,12 +521,18 @@ const confirmedGuests = (activity: Activity) =>
                             aria-hidden="true"
                         />
                     </div>
-                    <p class="premium-heading mt-1 text-sm font-bold">
-                        {{ activity.label }}
+                    <p
+                        class="premium-heading mt-1 truncate text-sm font-bold"
+                        :title="`${activity.label}: confirmados`"
+                    >
+                        <span class="sm:hidden">{{ activity.shortLabel }}</span>
+                        <span class="hidden sm:inline">{{
+                            activity.label
+                        }}</span>
+                        <span class="sr-only"> confirmados</span>
                     </p>
-                    <p class="premium-metadata mt-1 text-xs">Confirmados</p>
                     <div
-                        class="premium-metadata mt-1 flex flex-wrap gap-x-2 gap-y-1 text-xs tabular-nums"
+                        class="premium-metadata mt-1 flex flex-wrap gap-x-2 gap-y-0.5 text-xs tabular-nums"
                     >
                         <span class="whitespace-nowrap"
                             >{{ count(activity.key, 'maybe') }} quizás</span
@@ -540,12 +553,15 @@ const confirmedGuests = (activity: Activity) =>
                             aria-hidden="true"
                         />
                     </div>
-                    <p class="premium-heading mt-1 text-sm font-bold">
-                        Sin responder
+                    <p class="premium-heading mt-1 truncate text-sm font-bold">
+                        <span class="sm:hidden">Pendientes</span>
+                        <span class="hidden sm:inline">Sin responder</span>
                     </p>
-                    <p class="premium-metadata mt-1 text-xs">
-                        {{ invitations.length - pending }} de
-                        {{ invitations.length }} han respondido
+                    <p class="premium-metadata mt-1 text-xs tabular-nums">
+                        {{ invitations.length - pending }}/{{
+                            invitations.length
+                        }}
+                        respondidos
                     </p>
                 </div>
             </section>
@@ -842,7 +858,7 @@ const confirmedGuests = (activity: Activity) =>
                         class="premium-card min-w-0 rounded-xl p-2.5 sm:p-3"
                     >
                         <div
-                            class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1"
+                            class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2"
                         >
                             <p
                                 :class="[
@@ -867,64 +883,45 @@ const confirmedGuests = (activity: Activity) =>
                                     guest.display_name
                                 }}</span>
                             </p>
-                            <span
-                                class="text-xs font-semibold"
-                                :class="
-                                    guest.responded_at
-                                        ? 'text-emerald-700 dark:text-emerald-300'
-                                        : 'premium-metadata'
-                                "
-                            >
-                                {{
-                                    guest.responded_at
-                                        ? 'Respondido'
-                                        : 'Sin responder'
-                                }}
-                            </span>
-                        </div>
 
-                        <div
-                            class="mt-2 grid gap-1.5"
-                            :class="
-                                activities.length === 3
-                                    ? 'grid-cols-3'
-                                    : activities.length === 2
-                                      ? 'grid-cols-2'
-                                      : 'grid-cols-1'
-                            "
-                        >
-                            <div
-                                v-for="activity in activities"
-                                :key="activity.key"
-                                class="premium-pill min-w-0 rounded-lg px-1 py-1.5 text-center sm:px-2"
+                            <span
+                                v-if="!guest.responded_at"
+                                class="premium-pill premium-metadata rounded-full px-2.5 py-1 text-xs font-semibold"
                             >
-                                <component
-                                    :is="activity.icon"
-                                    class="premium-metadata mx-auto mb-0.5 size-3.5"
-                                    aria-hidden="true"
-                                />
-                                <p
-                                    class="premium-metadata text-xs leading-tight"
-                                    :title="activity.label"
-                                >
-                                    {{ activity.shortLabel }}
-                                </p>
-                                <p
-                                    class="mt-0.5 text-xs leading-tight font-bold"
+                                Sin responder
+                            </span>
+                            <ul
+                                v-else
+                                class="flex flex-wrap items-center gap-1.5"
+                                :aria-label="`Respuestas de ${guest.display_name}`"
+                            >
+                                <li
+                                    v-for="activity in activities"
+                                    :key="activity.key"
+                                    :title="`${activity.label}: ${answerLabel(guest[activity.key])}`"
+                                    class="inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-bold"
                                     :class="{
-                                        'text-emerald-700 dark:text-emerald-300':
+                                        'bg-emerald-50 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300':
                                             guest[activity.key] === 'yes',
-                                        'text-red-700 dark:text-red-300':
+                                        'bg-red-50 text-red-800 dark:bg-red-500/15 dark:text-red-300':
                                             guest[activity.key] === 'no',
-                                        'text-amber-700 dark:text-amber-300':
+                                        'bg-amber-50 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300':
                                             guest[activity.key] === 'maybe',
-                                        'premium-metadata':
+                                        'premium-pill premium-metadata':
                                             guest[activity.key] === null,
                                     }"
                                 >
+                                    <component
+                                        :is="activity.icon"
+                                        class="size-3.5 shrink-0"
+                                        aria-hidden="true"
+                                    />
+                                    <span class="sr-only"
+                                        >{{ activity.label }}:</span
+                                    >
                                     {{ answerLabel(guest[activity.key]) }}
-                                </p>
-                            </div>
+                                </li>
+                            </ul>
                         </div>
 
                         <MeetupGuestEditor
@@ -948,7 +945,12 @@ const confirmedGuests = (activity: Activity) =>
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     :aria-label="`${guest.responded_at ? 'Reenviar' : 'Enviar'} invitación por WhatsApp a ${guest.display_name}`"
-                                    class="flex min-h-11 min-w-24 flex-1 items-center justify-center gap-1.5 rounded-xl bg-emerald-700 px-2 text-center text-xs font-bold text-white"
+                                    class="flex min-h-11 min-w-24 flex-1 items-center justify-center gap-1.5 rounded-xl px-2 text-center text-xs font-bold"
+                                    :class="
+                                        guest.responded_at
+                                            ? 'border border-emerald-700/30 text-emerald-800 hover:bg-emerald-50 dark:border-emerald-400/30 dark:text-emerald-300 dark:hover:bg-emerald-500/10'
+                                            : 'bg-emerald-700 text-white hover:bg-emerald-800'
+                                    "
                                 >
                                     <Share2
                                         class="size-4 shrink-0"
