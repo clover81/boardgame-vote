@@ -1,0 +1,57 @@
+export type JourneyPhase = 'attendance' | 'voting' | 'result' | 'play';
+
+export type JourneyStepStatus = 'current' | 'done' | 'locked' | 'skipped';
+
+export type JourneySlotState =
+    | 'pending'
+    | 'voting'
+    | 'result'
+    | 'played'
+    | 'skipped';
+
+export interface JourneyStep {
+    key: JourneyPhase;
+    label: string;
+    status: JourneyStepStatus;
+    url: string | null;
+}
+
+export interface JourneyGame {
+    slot: number;
+    label: string;
+    state: JourneySlotState;
+    url: string | null;
+}
+
+export interface MeetupJourney {
+    phase: JourneyPhase;
+    current: JourneyPhase;
+    slot: number;
+    signature: string;
+    status_url: string | null;
+    home_url: string | null;
+    steps: JourneyStep[];
+    games: JourneyGame[];
+}
+
+export interface JourneyPlayPlayer {
+    name: string;
+    color: string | null;
+    is_winner: boolean;
+}
+
+export interface JourneyPlay {
+    id: number;
+    played_at: string;
+    team_result: 'won' | 'lost' | null;
+    game: { name: string; image_url: string | null };
+    expansion_name: string | null;
+    players: JourneyPlayPlayer[];
+}
+
+export interface MeetupJourneyView {
+    mode: 'attendance' | 'waiting' | 'play';
+    slot: number;
+    waiting: { title: string; text: string } | null;
+    plays: JourneyPlay[];
+}

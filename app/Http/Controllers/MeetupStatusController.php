@@ -134,4 +134,48 @@ class MeetupStatusController extends Controller
             ->route('meetups.show', $meetup)
             ->with('success', 'Partida cancelada.');
     }
+
+    /**
+     * Activa o desactiva el modo "sin votación": el organizador elige los
+     * juegos y el enlace personal pasa de la asistencia a la partida.
+     */
+    public function voting(Request $request, Meetup $meetup): RedirectResponse
+    {
+        abort_unless(
+            $meetup->created_by === $request->user()->id,
+            403
+        );
+
+        $validated = $request->validate([
+            'skip_voting' => ['required', 'boolean'],
+        ]);
+        $skip = (bool) $validated['skip_voting'];
+
+        DB::transaction(function () use ($meetup, $skip) {
+            $locked = Meetup::query()
+                ->whereKey($meetup->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            abort_if($locked->status === 'cancelled', 403);
+
+            // Una votación ya abierta o cerrada no puede desaparecer del
+            // recorrido de los invitados.
+            if ($skip && $locked->polls()
+                ->where('created_by', $locked->created_by)
+                ->whereIn('status', ['open', 'closed'])
+                ->exists()) {
+                throw ValidationException::withMessages([
+                    'skip_voting' => 'Esta quedada ya tiene una votación en marcha o cerrada.',
+                ])->redirectTo(route('meetups.show', $meetup));
+            }
+
+            $locked->update(['skip_voting' => $skip]);
+        });
+
+        return redirect()->route('meetups.show', $meetup)
+            ->with('success', $skip
+                ? 'Esta quedada no tendrá votación: tú eliges los juegos.'
+                : 'La votación vuelve a formar parte de la quedada.');
+    }
 }

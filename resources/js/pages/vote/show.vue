@@ -32,6 +32,8 @@ import { Head, router, useForm } from '@inertiajs/vue3';
 import AlertError from '@/components/AlertError.vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 import VoteCelebration from '@/components/VoteCelebration.vue';
+import MeetupJourney from '@/components/MeetupJourney.vue';
+import type { MeetupJourney as Journey } from '@/types/meetup-journey';
 import { normalizeSearchText } from '@/lib/search-text';
 
 /*
@@ -189,6 +191,10 @@ const props = defineProps<{
     linkedSession: LinkedSession | null;
     currentParticipantId: number | null;
     voteToken: string | null;
+    /** Recorrido de la quedada cuando se vota desde su enlace personal. */
+    journey?: Journey | null;
+    /** Dirección de voto propia del enlace de la quedada. */
+    voteUrl?: string | null;
 }>();
 
 // La votación pública usa siempre fondo claro, aunque la aplicación esté en modo oscuro.
@@ -583,7 +589,7 @@ const refreshVoteStatus = () => {
     resultStatus.value = 'idle';
 
     router.reload({
-        only: ['poll', 'results', 'linkedSession'],
+        only: ['poll', 'results', 'linkedSession', 'journey'],
 
         onSuccess: async () => {
             await nextTick();
@@ -635,7 +641,7 @@ const submit = () => {
         ...data,
         single_choice: props.poll.single_choice,
         ranking_slots: requiredVoteCount.value,
-    })).post(`/vote/${props.poll.token}/${props.voteToken}`, {
+    })).post(props.voteUrl ?? `/vote/${props.poll.token}/${props.voteToken}`, {
         preserveScroll: true,
         onError: async () => {
             await nextTick();
@@ -957,6 +963,8 @@ const myChoiceLabel = (candidateId: number): string | null => {
                     </div>
                 </div>
             </header>
+
+            <MeetupJourney v-if="journey" :journey="journey" class="mt-3" />
         </div>
 
         <div class="mx-auto max-w-5xl px-4 pt-6 pb-24 sm:pt-8">

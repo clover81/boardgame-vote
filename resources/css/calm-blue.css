@@ -414,3 +414,14 @@ html.dark[data-ui-palette='calm-blue']
     background-color: #f6be78;
     color: #181424;
 }
+
+/* Recorrido de la quedada (MeetupJourney). */
+html[data-ui-palette='calm-blue'] [class~='ring-[#CCFF00]/80'] {
+    --tw-ring-color: color-mix(in srgb, #f6be78 80%, transparent);
+}
+html[data-ui-palette='calm-blue'] [class~='bg-[#5200FF]/45'] {
+    background-color: color-mix(in srgb, #14656b 45%, transparent);
+}
+html[data-ui-palette='calm-blue'] [class~='shadow-[#5200FF]/25'] {
+    --tw-shadow-color: color-mix(in srgb, #14656b 25%, transparent);
+}

@@ -1,0 +1,130 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Poll;
+use App\Models\PollParticipant;
+use App\Notifications\PollVoteReceived;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Guarda el voto de un participante en una votación pública.
+ *
+ * Se usa tanto desde el enlace de voto clásico como desde el enlace personal
+ * de una quedada. Debe llamarse dentro de una transacción con la votación
+ * bloqueada (lockForUpdate) para sustituir el voto de forma atómica.
+ */
+class PublicPollVote
+{
+    public function record(
+        Request $request,
+        Poll $poll,
+        PollParticipant $participant,
+        string $participantUrl
+    ): RedirectResponse {
+        if ($poll->status !== 'open') {
+            return redirect($participantUrl)->withErrors([
+                'vote' => 'La votación ya no está abierta.',
+            ]);
+        }
+
+        $candidateIds = $poll->candidates()->pluck('id');
+
+        if ($candidateIds->isEmpty()) {
+            return redirect($participantUrl)->withErrors([
+                'vote' => 'La votación no tiene juegos candidatos.',
+            ]);
+        }
+
+        $validated = $request->validate([
+            'first_candidate_id' => ['required', 'integer'],
+            'second_candidate_id' => ['nullable', 'integer'],
+            'third_candidate_id' => ['nullable', 'integer'],
+            'single_choice' => ['sometimes', 'boolean'],
+            'ranking_slots' => ['sometimes', 'integer', 'between:1,3'],
+        ]);
+
+        if (
+            isset($validated['single_choice']) &&
+            (bool) $validated['single_choice'] !== $poll->single_choice
+        ) {
+            return redirect($participantUrl)->withErrors([
+                'vote' => 'Ha cambiado el modo de votación. Revisa y confirma de nuevo.',
+            ]);
+        }
+
+        $requiredCount = $poll->requiredVoteCount($candidateIds->count());
+
+        if (
+            isset($validated['ranking_slots']) &&
+            (int) $validated['ranking_slots'] !== $requiredCount
+        ) {
+            return redirect($participantUrl)->withErrors([
+                'vote' => 'Ha cambiado el número de preferencias. Revisa tu voto.',
+            ]);
+        }
+
+        $fields = [
+            1 => 'first_candidate_id',
+            2 => 'second_candidate_id',
+            3 => 'third_candidate_id',
+        ];
+
+        $selected = [];
+
+        for ($position = 1; $position <= $requiredCount; $position++) {
+            $field = $fields[$position];
+
+            if (empty($validated[$field])) {
+                return redirect($participantUrl)->withErrors([
+                    $field => 'Debes seleccionar esta preferencia.',
+                ]);
+            }
+
+            $candidateId = (int) $validated[$field];
+
+            abort_unless($candidateIds->contains($candidateId), 422);
+
+            if (in_array($candidateId, $selected, true)) {
+                return redirect($participantUrl)->withErrors([
+                    $field => $position === 2
+                        ? 'La primera y segunda opción deben ser distintas.'
+                        : 'No puedes elegir dos veces el mismo juego.',
+                ]);
+            }
+
+            $selected[] = $candidateId;
+        }
+
+        $notifyOrganizer = config('mail.poll_vote_notifications')
+            && $participant->votes()->whereBetween('position', [1, $requiredCount])->count() < $requiredCount;
+
+        // Sustituye el voto anterior de forma atómica.
+        $participant->votes()->delete();
+
+        foreach ($selected as $index => $candidateId) {
+            $participant->votes()->create([
+                'poll_id' => $poll->id,
+                'poll_candidate_id' => $candidateId,
+                'position' => $index + 1,
+            ]);
+        }
+
+        if ($notifyOrganizer) {
+            $completed = $poll->participants()->withCompletedVote($requiredCount)->count();
+            $notification = new PollVoteReceived(
+                $poll->id,
+                $poll->name,
+                $participant->display_name,
+                $completed,
+                $poll->participants()->count(),
+            );
+
+            DB::afterCommit(fn () => rescue(fn () => $poll->creator?->notify($notification)));
+        }
+
+        return redirect($participantUrl)->with('success', 'Voto guardado correctamente.');
+    }
+}

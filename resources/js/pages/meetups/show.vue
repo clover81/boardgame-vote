@@ -23,6 +23,8 @@ import MeetupGuestEditor from '@/components/MeetupGuestEditor.vue';
 import MeepleIcon from '@/components/icons/MeepleIcon.vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 import MeetupDeleteDialog from '@/components/MeetupDeleteDialog.vue';
+import MeetupJourneyOrganizer from '@/components/MeetupJourneyOrganizer.vue';
+import type { MeetupJourney } from '@/types/meetup-journey';
 import { playerNameColor, playerMeepleColor } from '@/lib/player-colors';
 import { meetupDisplayStatus, meetupStatusLabels } from '@/lib/meetup-status';
 
@@ -62,8 +64,10 @@ const props = defineProps<{
         attendance_updated: boolean;
         opening_issue: 'past' | 'expired' | 'no_guests' | null;
         can_edit: boolean;
+        skip_voting: boolean;
         google_calendar_url: string | null;
     };
+    journey: MeetupJourney | null;
     invitations: Invitation[];
     gameProposals: Record<
         number,
@@ -189,6 +193,7 @@ const refreshAttendance = () => {
             'meetupPolls',
             'recoveryLink',
             'gameProposals',
+            'journey',
         ],
         onSuccess: () => {
             refreshedAttendance.value = true;
@@ -254,6 +259,8 @@ const whatsappUrl = (guest: Invitation) => {
             ? 'Consulta o actualiza tu asistencia aquí:'
             : 'Confirma tu asistencia aquí:',
         guest.share_url,
+        '',
+        'Guárdalo: con este mismo enlace votarás y verás el resultado.',
     ].join('\n');
 
     return 'https://wa.me/?text=' + encodeURIComponent(message);
@@ -378,6 +385,13 @@ const confirmedGuests = (activity: Activity) =>
                     {{ meetupStatusLabels[displayStatus] ?? displayStatus }}
                 </span>
             </MeetupHero>
+
+            <MeetupJourneyOrganizer
+                v-if="journey"
+                :journey="journey"
+                :meetup="meetup"
+                :polls="meetupPolls"
+            />
 
             <section
                 class="premium-panel mt-3 rounded-2xl p-4 sm:p-6"

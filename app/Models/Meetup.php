@@ -33,6 +33,7 @@ class Meetup extends Model
         'second_game_time',
         'has_dinner',
         'dinner_time',
+        'skip_voting',
         'description',
         'response_deadline_at',
         'status',
@@ -50,6 +51,7 @@ class Meetup extends Model
         'timezone' => 'Europe/Madrid',
         'has_second_game' => false,
         'has_dinner' => false,
+        'skip_voting' => false,
         'notify_by_email' => true,
     ];
 
@@ -61,6 +63,7 @@ class Meetup extends Model
             'response_deadline_at' => 'datetime',
             'has_second_game' => 'boolean',
             'has_dinner' => 'boolean',
+            'skip_voting' => 'boolean',
             'notify_by_email' => 'boolean',
         ];
     }

@@ -8,6 +8,7 @@ use App\Models\Poll;
 use App\Notifications\MeetupResponseReceived;
 use App\Support\MeetupCalendar;
 use App\Support\MeetupGameSuggestions;
+use App\Support\MeetupJourney;
 use App\Support\MeetupPersonalLink;
 use App\Support\MeetupPollAttendance;
 use Carbon\CarbonImmutable;
@@ -209,11 +210,15 @@ class MeetupController extends Controller
                     ? $meetup->openingIssue($invitations->isNotEmpty())
                     : null,
                 'can_edit' => $canEdit,
+                'skip_voting' => $meetup->skip_voting,
                 'google_calendar_url' => $canEdit ? MeetupCalendar::googleUrl($meetup) : null,
                 'response_deadline' => $meetup->response_deadline_at
                     ?->setTimezone($meetup->timezone)
                     ->format('d/m/Y H:i'),
             ],
+            // Fases que ven los invitados en su enlace personal.
+            'journey' => fn () => in_array($meetup->status, ['open', 'closed', 'cancelled'], true)
+                ? MeetupJourney::forOrganizer($meetup)->toArray() : null,
             'gameProposals' => fn () => in_array($meetup->status, ['open', 'closed'], true)
                 ? MeetupGameSuggestions::overview($meetup) : [],
             'meetupPolls' => Poll::query()
