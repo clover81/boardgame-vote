@@ -109,11 +109,13 @@ test('player statistics include only that players plays recorded by the current 
 });
 
 test('the rankings stop at five and recent plays at ten without truncating total statistics', function () {
+    $playIds = [];
+
     foreach (range(1, 6) as $index) {
         $game = ($this->createGame)('Juego '.$index);
         $companion = Player::create(['name' => 'Compañero '.$index, 'is_active' => true]);
         foreach (range(1, $index) as $playIndex) {
-            ($this->createPlay)($game, '2026-10-24', [$this->player->id, $companion->id]);
+            $playIds[] = ($this->createPlay)($game, '2026-10-24', [$this->player->id, $companion->id])->id;
         }
     }
 
@@ -124,5 +126,6 @@ test('the rankings stop at five and recent plays at ten without truncating total
     expect(array_column($props['top_games'], 'plays_count'))->toBe([6, 5, 4, 3, 2]);
     expect(array_column($props['frequent_players'], 'plays_together'))->toBe([6, 5, 4, 3, 2]);
     expect($props['recent_plays'])->toHaveCount(10);
-    expect(array_column($props['recent_plays'], 'id'))->toBe(range(21, 12));
+    expect(array_column($props['recent_plays'], 'id'))
+        ->toBe(array_slice(array_reverse($playIds), 0, 10));
 });

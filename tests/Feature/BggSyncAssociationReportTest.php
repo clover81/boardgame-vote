@@ -52,19 +52,28 @@ test('la sincronización contabiliza las fichas reutilizadas una sola vez', func
     expect($saved->bgg_sync_status)->toBe('completed')
         ->and($saved->bgg_sync_games_added)->toBe(1)
         ->and($saved->bgg_sync_expansions_added)->toBe(1)
-        ->and($saved->bgg_sync_report['games_added'])->toBe([[
-            'id' => $this->game->id,
-            'bgg_id' => 101,
-            'name' => $this->game->name,
-            'reused' => true,
-        ]])
-        ->and($saved->bgg_sync_report['expansions_added'])->toBe([[
-            'id' => $this->expansion->id,
-            'bgg_id' => 201,
-            'name' => $this->expansion->name,
-            'game_id' => $this->game->id,
-            'reused' => true,
-        ]]);
+        ->and($saved->bgg_sync_report['games_added'])->toHaveCount(1)
+        ->and($saved->bgg_sync_report['expansions_added'])->toHaveCount(1);
+
+    // MySQL puede reorganizar las claves de los objetos JSON.
+    $gameEntry = $saved->bgg_sync_report['games_added'][0];
+    $expansionEntry = $saved->bgg_sync_report['expansions_added'][0];
+
+    ksort($gameEntry);
+    ksort($expansionEntry);
+
+    expect($gameEntry)->toBe([
+        'bgg_id' => 101,
+        'id' => $this->game->id,
+        'name' => $this->game->name,
+        'reused' => true,
+    ])->and($expansionEntry)->toBe([
+        'bgg_id' => 201,
+        'game_id' => $this->game->id,
+        'id' => $this->expansion->id,
+        'name' => $this->expansion->name,
+        'reused' => true,
+    ]);
 
     $run();
     $saved = $this->collection->fresh();

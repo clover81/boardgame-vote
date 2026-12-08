@@ -221,8 +221,22 @@ test('la sincronizacion procesa los lotes restantes aunque BGG devuelva rangos i
     expect($collection->bgg_sync_status)->toBe('failed')
         ->and($collection->bgg_last_synced_at)->toBe('2026-11-02 18:53:03')
         ->and($collection->bgg_sync_games_added)->toBe(1)
-        ->and($collection->bgg_sync_report['games_added'])->toBe([$game])
-        ->and($collection->bgg_sync_report['games_errors'])->toBe($invalid);
+        ->and($collection->bgg_sync_report['games_added'])->toHaveCount(1)
+        ->and($collection->bgg_sync_report['games_errors'])->toHaveCount(count($invalid));
+
+    // MySQL no conserva necesariamente el orden de las claves JSON.
+    $normalize = static function (array $items): array {
+        return array_map(static function (array $item): array {
+            ksort($item);
+
+            return $item;
+        }, $items);
+    };
+
+    expect($normalize($collection->bgg_sync_report['games_added']))
+        ->toBe($normalize([$game]))
+        ->and($normalize($collection->bgg_sync_report['games_errors']))
+        ->toBe($normalize($invalid));
 });
 
 test('no recupera un running antiguo que ha guardado progreso recientemente', function () {
