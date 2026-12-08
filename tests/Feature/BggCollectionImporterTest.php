@@ -202,3 +202,68 @@ test('collection import normalizes optional numeric data before saving', functio
     'unknown duration and difficulty' => [null, null, null, null, null, null],
     'negative and zero duration' => [-1, 0, 0.5, null, null, null],
 ]);
+
+test('imported ideal player counts respect catalog limits without lossy conversions', function (
+    int $min,
+    int $max,
+    mixed $suggestions,
+    array $expected
+) {
+    $this->mock(BggCollectionService::class)
+        ->shouldNotReceive('preview');
+
+    $this->mock(BggService::class)
+        ->shouldReceive('game')
+        ->once()
+        ->with(100)
+        ->andReturn([
+            ...$this->details,
+            'min_players' => $min,
+            'max_players' => $max,
+            'suggested_ideal_player_counts' => $suggestions,
+        ]);
+
+    $result = app(BggCollectionImporter::class)->importGames(
+        $this->collection,
+        1,
+        ['games' => [
+            ['bgg_id' => 100, 'name' => 'Juego'],
+        ]]
+    );
+
+    $game = Game::sole();
+
+    expect($result['errors'])->toBe([])
+        ->and($result['imported'])->toHaveCount(1)
+        ->and(
+            $game->idealPlayerCounts()
+                ->orderBy('player_count')
+                ->pluck('player_count')
+                ->all()
+        )->toBe($expected)
+        ->and($game->min_players)->toBe($min)
+        ->and($game->max_players)->toBe($max);
+})->with([
+    'catalog upper limit' => [
+        1, 25, [20, 21, 25, 255, '19', 20], [19, 20],
+    ],
+    'invalid numeric formats' => [
+        1, 10, ['3+', '4.5', 5.5, true, false, '6abc', null, [], '2', 7],
+        [2, 7],
+    ],
+    'outside supported range' => [
+        3, 5, [1, 2, 3, '4', 5, 6, 0, -1],
+        [3, 4, 5],
+    ],
+    'game above ideal catalog limit' => [
+        21, 30, [20, 21, 25, 30],
+        [],
+    ],
+    'malformed recommendations' => [
+        1, 4, '3+', [],
+    ],
+    'duplicates and unordered values' => [
+        1, 6, [6, 3, '3', 2, '6', 4],
+        [2, 3, 4, 6],
+    ],
+]);

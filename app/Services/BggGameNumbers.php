@@ -64,6 +64,48 @@ final class BggGameNumbers
         ];
     }
 
+    /** @return list<int> */
+    public static function idealPlayerCounts(
+        mixed $values,
+        int $minPlayers,
+        int $maxPlayers
+    ): array {
+        if (! is_array($values)) {
+            return [];
+        }
+
+        $counts = [];
+
+        foreach ($values as $value) {
+            if (! is_int($value) && ! is_string($value)) {
+                continue;
+            }
+
+            $count = filter_var(
+                $value,
+                FILTER_VALIDATE_INT,
+                ['options' => [
+                    'min_range' => 1,
+                    'max_range' => 20,
+                ]]
+            );
+
+            if (
+                $count === false
+                || $count < $minPlayers
+                || $count > $maxPlayers
+            ) {
+                continue;
+            }
+
+            $counts[$count] = $count;
+        }
+
+        sort($counts);
+
+        return $counts;
+    }
+
     public static function complexity(mixed $value): ?float
     {
         if (! is_numeric($value)) {

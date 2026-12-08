@@ -213,14 +213,16 @@ class BggCollectionImporter
                     // Solo para juegos recién creados: nunca sobrescribimos
                     // las preferencias configuradas manualmente.
                     if ($game->wasRecentlyCreated) {
-                        $idealCounts = $details['suggested_ideal_player_counts'] ?? [];
+                        $idealCounts = BggGameNumbers::idealPlayerCounts(
+                            $details['suggested_ideal_player_counts'] ?? [],
+                            $minPlayers,
+                            $maxPlayers
+                        );
 
-                        foreach (array_unique(array_map('intval', $idealCounts)) as $count) {
-                            if ($count >= $minPlayers && $count <= $maxPlayers) {
-                                $game->idealPlayerCounts()->create([
-                                    'player_count' => $count,
-                                ]);
-                            }
+                        foreach ($idealCounts as $count) {
+                            $game->idealPlayerCounts()->create([
+                                'player_count' => $count,
+                            ]);
                         }
                     }
 
