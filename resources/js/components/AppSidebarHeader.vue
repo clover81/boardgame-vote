@@ -3,17 +3,8 @@ import { usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import MeepleIcon from '@/components/icons/MeepleIcon.vue';
 import { playerColorOptions, playerMeepleColor } from '@/lib/player-colors';
-import {
-    BarChart3,
-    CalendarHeart,
-    Gamepad2,
-    History,
-    LayoutGrid,
-    LibraryBig,
-    Settings,
-    Users,
-    Vote,
-} from '@lucide/vue';
+import { LayoutGrid, Settings } from '@lucide/vue';
+import { navGroups, sectionForPath } from '@/lib/navigation';
 
 import { SidebarTrigger } from '@/components/ui/sidebar';
 import type { BreadcrumbItem } from '@/types';
@@ -65,30 +56,13 @@ const welcomeMeepleColor = computed(() => {
 
 const currentSection = computed(() => {
     const path = page.url.split('?')[0];
+    const section = sectionForPath(
+        navGroups(page.props.can_access_group === true),
+        path,
+    );
 
-    if (path.startsWith('/games')) {
-        return { title: 'Mi colección', icon: Gamepad2 };
-    }
-    if (path.startsWith('/meetups')) {
-        return { title: 'Organizar partidas', icon: CalendarHeart };
-    }
-    if (path.startsWith('/polls')) {
-        return { title: 'Votaciones', icon: Vote };
-    }
-    if (path.startsWith('/plays')) {
-        return { title: 'Mis partidas', icon: History };
-    }
-    if (path.startsWith('/collections')) {
-        return { title: 'Colecciones', icon: LibraryBig };
-    }
-    if (path.startsWith('/players')) {
-        return { title: 'Jugadores', icon: Users };
-    }
-    if (path === '/group' || path.startsWith('/group/')) {
-        return { title: 'Nuestro grupo', icon: Users };
-    }
-    if (path.startsWith('/statistics')) {
-        return { title: 'Estadísticas', icon: BarChart3 };
+    if (section) {
+        return { title: section.title, icon: section.icon ?? LayoutGrid };
     }
 
     if (path === '/settings' || path.startsWith('/settings/')) {
@@ -103,11 +77,12 @@ const currentSection = computed(() => {
     <header
         class="clover-premium nav-premium-topbar clover-topbar flex h-14 shrink-0 items-center gap-3 border-b border-border/60 bg-background px-4 sm:px-6"
     >
+        <!-- En móvil el menú se abre desde "Más" en la barra inferior. -->
         <SidebarTrigger
-            class="-ml-1 h-11 w-11 shrink-0 rounded-lg hover:bg-brand/10 lg:h-7 lg:w-7"
+            class="-ml-1 hidden h-11 w-11 shrink-0 rounded-lg hover:bg-brand/10 md:inline-flex lg:h-7 lg:w-7"
         />
 
-        <span class="h-5 w-px shrink-0 bg-border/70"></span>
+        <span class="hidden h-5 w-px shrink-0 bg-border/70 md:block"></span>
 
         <div class="flex min-w-0 items-center gap-2">
             <component

@@ -2,7 +2,7 @@
 <html lang="es" @class(['dark' => ($appearance ?? 'system') == 'dark']) data-ui-palette="{{ ($page['props']['ui_palette'] ?? 'original') === 'calm-blue' ? 'calm-blue' : 'original' }}">
     <head>
         <meta charset="utf-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 
         {{-- Inline script to detect system dark mode preference and apply it immediately --}}
         <script>

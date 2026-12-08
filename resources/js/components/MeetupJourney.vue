@@ -291,7 +291,7 @@ const openLatest = () => {
         <div
             v-if="hasUpdate"
             role="status"
-            class="fixed inset-x-3 bottom-4 z-50 mx-auto flex max-w-md items-center gap-3 rounded-2xl bg-[#190c30] p-3 pl-4 text-white shadow-2xl ring-1 ring-white/10"
+            class="fixed inset-x-3 bottom-4 z-50 mx-auto mb-[var(--bottom-nav-offset,0px)] flex max-w-md items-center gap-3 rounded-2xl bg-[#190c30] p-3 pl-4 text-white shadow-2xl ring-1 ring-white/10"
         >
             <Sparkles
                 class="size-5 shrink-0 text-highlight-ink"

@@ -255,3 +255,13 @@ html[data-ui-palette='original']
     outline: 2px solid var(--clover-focus);
     outline-offset: 2px;
 }
+
+/*
+ * Barra inferior del móvil: reserva su altura para que el contenido, los
+ * avisos y el botón de volver arriba no queden debajo.
+ */
+@media (max-width: 767px) {
+    html:has(.app-bottom-nav) {
+        --bottom-nav-offset: calc(4rem + env(safe-area-inset-bottom));
+    }
+}

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { Link } from '@inertiajs/vue3';
+import { Link, usePage } from '@inertiajs/vue3';
+import { computed } from 'vue';
 import {
     SidebarGroup,
     SidebarGroupLabel,
@@ -8,15 +9,14 @@ import {
     SidebarMenuItem,
     useSidebar,
 } from '@/components/ui/sidebar';
-import { useCurrentUrl } from '@/composables/useCurrentUrl';
-import { toUrl } from '@/lib/utils';
-import type { NavItem } from '@/types';
+import { sectionForPath } from '@/lib/navigation';
+import type { NavGroup } from '@/types';
 
-defineProps<{
-    items: NavItem[];
+const props = defineProps<{
+    groups: NavGroup[];
 }>();
 
-const { isCurrentUrl } = useCurrentUrl();
+const page = usePage();
 const { isMobile, setOpenMobile } = useSidebar();
 
 const closeMobileSidebar = () => {
@@ -24,26 +24,25 @@ const closeMobileSidebar = () => {
 };
 
 // Mantener marcada la sección también al abrir sus páginas interiores.
-const isSectionActive = (item: NavItem): boolean => {
-    const href = toUrl(item.href);
-    const base = href;
-
-    return isCurrentUrl(base) || isCurrentUrl(`${base}/`, undefined, true);
-};
+const activeSection = computed(() => sectionForPath(props.groups, page.url));
 </script>
 
 <template>
-    <SidebarGroup class="clover-premium nav-premium-group px-2 py-0">
+    <SidebarGroup
+        v-for="group in groups"
+        :key="group.label"
+        class="clover-premium nav-premium-group px-2 py-1"
+    >
         <SidebarGroupLabel
             class="px-3 text-[10px] font-bold tracking-[0.18em] text-brand-ink/70 uppercase dark:text-highlight-ink/70"
         >
-            Tu espacio
+            {{ group.label }}
         </SidebarGroupLabel>
         <SidebarMenu>
-            <SidebarMenuItem v-for="item in items" :key="item.title">
+            <SidebarMenuItem v-for="item in group.items" :key="item.title">
                 <SidebarMenuButton
                     as-child
-                    :is-active="isSectionActive(item)"
+                    :is-active="activeSection?.href === item.href"
                     :tooltip="item.title"
                     class="clover-nav-item nav-premium-item h-10 rounded-xl px-3 font-medium transition-colors hover:bg-brand/10 hover:text-brand-ink data-[active=true]:bg-brand data-[active=true]:font-bold data-[active=true]:text-white dark:hover:bg-highlight/10 dark:hover:text-highlight-ink dark:data-[active=true]:bg-highlight dark:data-[active=true]:text-black"
                 >
