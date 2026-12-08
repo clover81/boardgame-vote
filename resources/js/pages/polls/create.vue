@@ -377,7 +377,7 @@ const pollReadinessIssues = computed(() => {
         issues.push({
             key: 'name',
             href: '#poll-name',
-            message: 'Escribe el nombre de la partida.',
+            message: 'Escribe el nombre de la votación.',
         });
     }
 
@@ -1165,7 +1165,7 @@ const submit = () => {
             >
                 {{
                     meetupSource
-                        ? '← Volver a la partida'
+                        ? '← Volver a la quedada'
                         : parentPoll
                           ? '← Volver al primer juego'
                           : returnUrl === '/statistics'
@@ -1412,7 +1412,7 @@ const submit = () => {
                     </fieldset>
 
                     <label for="poll-name" class="mb-2 block font-semibold">
-                        Nombre de la partida
+                        Nombre de la votación
                     </label>
 
                     <input
@@ -1420,7 +1420,7 @@ const submit = () => {
                         v-model="form.name"
                         type="text"
                         class="premium-control min-h-11 w-full rounded-xl px-3 py-3"
-                        placeholder="Partida del domingo"
+                        placeholder="Votación del domingo"
                     />
 
                     <InputError :message="form.errors.name" />
