@@ -441,12 +441,7 @@ class PollController extends Controller
                             ->pluck('id')
                             ->values(),
 
-                        'ideal_player_counts' => $game
-                            ->idealPlayerCounts
-                            ->pluck(
-                                'player_count'
-                            )
-                            ->values(),
+                        'ideal_player_counts' => $game->catalogPlayerRange()['ideal_player_counts'],
 
                         /*
                     |--------------------------------------------------------------------------
@@ -1593,13 +1588,7 @@ class PollController extends Controller
                                             ->game
                                             ->short_description,
 
-                                        'ideal_player_counts' => $candidate
-                                            ->game
-                                            ->idealPlayerCounts
-                                            ->pluck(
-                                                'player_count'
-                                            )
-                                            ->values(),
+                                        'ideal_player_counts' => $candidate->game->catalogPlayerRange()['ideal_player_counts'],
                                     ],
                                 ];
                             }

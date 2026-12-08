@@ -369,13 +369,7 @@ class PublicPollController extends Controller
                                             ->game
                                             ->youtube_url,
 
-                                        'ideal_player_counts' => $candidate
-                                            ->game
-                                            ->idealPlayerCounts
-                                            ->pluck(
-                                                'player_count'
-                                            )
-                                            ->values(),
+                                        'ideal_player_counts' => $candidate->game->catalogPlayerRange()['ideal_player_counts'],
                                     ],
 
                                     /*
