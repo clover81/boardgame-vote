@@ -1173,7 +1173,7 @@ const modeLabel = (mode: string): string => {
                           ? '/plays'
                           : backToPolls
                 "
-                class="text-sm font-semibold text-[#5200FF] hover:underline dark:text-[#CCFF00]"
+                class="text-sm font-semibold text-brand-ink hover:underline dark:text-highlight-ink"
             >
                 {{
                     fromMeetup
@@ -1242,7 +1242,7 @@ const modeLabel = (mode: string): string => {
             <div v-if="poll.original_poll" class="mt-3">
                 <Link
                     :href="pollNavigationUrl(poll.original_poll.id)"
-                    class="inline-flex min-h-11 items-center text-sm font-semibold text-[#5200FF] hover:underline dark:text-[#CCFF00]"
+                    class="inline-flex min-h-11 items-center text-sm font-semibold text-brand-ink hover:underline dark:text-highlight-ink"
                 >
                     ← Volver a la votación original:
                     {{ poll.original_poll.name }}
@@ -1275,7 +1275,7 @@ const modeLabel = (mode: string): string => {
                             class="flex flex-wrap items-start justify-between gap-2"
                         >
                             <p
-                                class="text-sm font-black text-[#5200FF] dark:text-[#CCFF00]"
+                                class="text-sm font-black text-brand-ink dark:text-highlight-ink"
                             >
                                 {{
                                     poll.session_position ||
@@ -1291,7 +1291,7 @@ const modeLabel = (mode: string): string => {
                                 :class="{
                                     'bg-zinc-200 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200':
                                         poll.linked_poll.status === 'draft',
-                                    'bg-[#CCFF00] text-black':
+                                    'bg-highlight text-black':
                                         poll.linked_poll.status === 'open',
                                     'bg-violet-200 text-violet-900 dark:bg-violet-900 dark:text-violet-100':
                                         poll.linked_poll.status === 'closed',
@@ -1335,7 +1335,7 @@ const modeLabel = (mode: string): string => {
 
                             <Link
                                 :href="pollNavigationUrl(poll.linked_poll.id)"
-                                class="mt-3 inline-flex min-h-11 max-w-full items-center rounded-xl border border-violet-300 bg-white px-4 py-2.5 text-sm font-bold text-[#5200FF] transition hover:bg-violet-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] dark:border-violet-700 dark:bg-zinc-900 dark:text-violet-200 dark:hover:bg-violet-950"
+                                class="mt-3 inline-flex min-h-11 max-w-full items-center rounded-xl border border-violet-300 bg-white px-4 py-2.5 text-sm font-bold text-brand-ink transition hover:bg-violet-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:border-violet-700 dark:bg-zinc-900 dark:text-violet-200 dark:hover:bg-violet-950"
                             >
                                 {{
                                     poll.session_position === 2
@@ -1379,11 +1379,11 @@ const modeLabel = (mode: string): string => {
                                         `/polls/create?parent_poll_id=${poll.id}`,
                                     )
                                 "
-                                class="mt-3 inline-flex min-h-11 items-center justify-center rounded-xl px-4 py-2.5 text-sm font-black transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF]"
+                                class="mt-3 inline-flex min-h-11 items-center justify-center rounded-xl px-4 py-2.5 text-sm font-black transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                                 :class="
                                     poll.planned_second_game
-                                        ? 'bg-[#CCFF00] text-black hover:bg-lime-300'
-                                        : 'border border-violet-300 bg-white text-[#5200FF] hover:bg-violet-100 dark:border-violet-700 dark:bg-zinc-900 dark:text-violet-200 dark:hover:bg-violet-950'
+                                        ? 'bg-highlight text-black hover:bg-lime-300'
+                                        : 'border border-violet-300 bg-white text-brand-ink hover:bg-violet-100 dark:border-violet-700 dark:bg-zinc-900 dark:text-violet-200 dark:hover:bg-violet-950'
                                 "
                             >
                                 {{
@@ -1413,7 +1413,7 @@ const modeLabel = (mode: string): string => {
                                 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300':
                                     poll.status === 'draft',
 
-                                'bg-[#CCFF00] text-black':
+                                'bg-highlight text-black':
                                     poll.status === 'open',
 
                                 'bg-purple-100 text-purple-700 dark:bg-purple-950 dark:text-purple-300':
@@ -1424,7 +1424,7 @@ const modeLabel = (mode: string): string => {
                         </span>
 
                         <span
-                            class="rounded-full bg-[#CCFF00] px-3 py-1 text-sm font-semibold text-black"
+                            class="rounded-full bg-highlight px-3 py-1 text-sm font-semibold text-black"
                         >
                             <UsersRound
                                 class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-black"
@@ -1505,7 +1505,7 @@ const modeLabel = (mode: string): string => {
                                 selectedRankingSlots ===
                                     poll.required_vote_count
                             "
-                            class="min-h-11 rounded-xl bg-[#5200FF] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-40"
+                            class="min-h-11 rounded-xl bg-brand px-5 py-2.5 text-sm font-bold text-white transition hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-40"
                             @click="changeVotingMode"
                         >
                             {{
@@ -1700,7 +1700,7 @@ const modeLabel = (mode: string): string => {
                         <button
                             type="button"
                             :disabled="!canOpenPoll || openingPoll"
-                            class="mt-5 w-full rounded-xl bg-[#5200FF] px-5 py-3 font-black text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+                            class="mt-5 w-full rounded-xl bg-brand px-5 py-3 font-black text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
                             @click="openPoll"
                         >
                             {{ openingPoll ? 'Abriendo…' : 'Abrir votación' }}
@@ -1763,7 +1763,7 @@ const modeLabel = (mode: string): string => {
 
                     <div
                         v-if="poll.status === 'open'"
-                        class="rounded-2xl border-2 border-[#CCFF00] bg-white p-5 dark:bg-zinc-950"
+                        class="rounded-2xl border-2 border-highlight bg-white p-5 dark:bg-zinc-950"
                     >
                         <div class="flex items-center justify-between gap-3">
                             <div>
@@ -1775,7 +1775,7 @@ const modeLabel = (mode: string): string => {
                             </div>
 
                             <p
-                                class="text-2xl font-black text-[#5200FF] dark:text-[#CCFF00]"
+                                class="text-2xl font-black text-brand-ink dark:text-highlight-ink"
                             >
                                 {{ votePercentage }}%
                             </p>
@@ -1791,7 +1791,7 @@ const modeLabel = (mode: string): string => {
                             class="mt-4 h-3 overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800"
                         >
                             <div
-                                class="h-full rounded-full bg-[#5200FF] motion-safe:transition-[width] dark:bg-[#CCFF00]"
+                                class="h-full rounded-full bg-brand motion-safe:transition-[width] dark:bg-highlight"
                                 :style="{
                                     width: `${votePercentage}%`,
                                 }"
@@ -1812,7 +1812,7 @@ const modeLabel = (mode: string): string => {
                         <button
                             type="button"
                             :disabled="refreshingVotes"
-                            class="mt-2 min-h-11 rounded-xl border border-violet-300 px-3 text-sm font-semibold text-[#5200FF] hover:bg-violet-50 disabled:opacity-50 dark:border-violet-700 dark:text-violet-200 dark:hover:bg-violet-950"
+                            class="mt-2 min-h-11 rounded-xl border border-violet-300 px-3 text-sm font-semibold text-brand-ink hover:bg-violet-50 disabled:opacity-50 dark:border-violet-700 dark:text-violet-200 dark:hover:bg-violet-950"
                             @click="refreshVotes"
                         >
                             {{
@@ -1904,7 +1904,7 @@ const modeLabel = (mode: string): string => {
                                     >
                                         <button
                                             type="button"
-                                            class="col-span-2 inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-[#5200FF] px-3 text-center text-sm font-semibold text-white hover:bg-[#4100cc] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] disabled:opacity-50 @min-[28rem]/vote-link:col-span-1"
+                                            class="col-span-2 inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-brand px-3 text-center text-sm font-semibold text-white hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-50 @min-[28rem]/vote-link:col-span-1"
                                             :disabled="participantLinkPending"
                                             :aria-label="`Compartir enlace de ${participant.display_name}`"
                                             @click="
@@ -1922,7 +1922,7 @@ const modeLabel = (mode: string): string => {
                                         </button>
                                         <button
                                             type="button"
-                                            class="min-h-11 rounded-xl bg-violet-100 px-2 text-center text-sm font-semibold text-[#5200FF] hover:bg-violet-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] disabled:opacity-50 dark:bg-violet-950 dark:text-violet-200"
+                                            class="min-h-11 rounded-xl bg-violet-100 px-2 text-center text-sm font-semibold text-brand-ink hover:bg-violet-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-50 dark:bg-violet-950 dark:text-violet-200"
                                             :disabled="participantLinkPending"
                                             :aria-label="
                                                 copiedParticipantId ===
@@ -1949,7 +1949,7 @@ const modeLabel = (mode: string): string => {
                                             "
                                             target="_blank"
                                             rel="noopener noreferrer"
-                                            class="inline-flex min-h-11 items-center justify-center rounded-xl px-2 text-center text-sm font-semibold text-[#5200FF] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] dark:text-[#CCFF00]"
+                                            class="inline-flex min-h-11 items-center justify-center rounded-xl px-2 text-center text-sm font-semibold text-brand-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:text-highlight-ink"
                                             :aria-label="`Abrir enlace de ${participant.display_name} (nueva pestaña)`"
                                         >
                                             Abrir enlace
@@ -1991,7 +1991,7 @@ const modeLabel = (mode: string): string => {
                                         :aria-describedby="`vote-link-status-${participant.id}`"
                                         type="text"
                                         readonly
-                                        class="mt-2 min-h-11 w-full min-w-0 rounded-xl border border-zinc-300 bg-white px-3 py-2 text-base text-zinc-900 focus-visible:outline-2 focus-visible:outline-[#5200FF] sm:text-sm dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
+                                        class="mt-2 min-h-11 w-full min-w-0 rounded-xl border border-zinc-300 bg-white px-3 py-2 text-base text-zinc-900 focus-visible:outline-2 focus-visible:outline-brand sm:text-sm dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
                                     />
                                 </div>
                             </div>
@@ -2019,7 +2019,7 @@ const modeLabel = (mode: string): string => {
                             <button
                                 type="button"
                                 :disabled="refreshingVotes"
-                                class="min-h-11 font-semibold text-[#5200FF] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-[#5200FF] disabled:opacity-50 dark:text-violet-200"
+                                class="min-h-11 font-semibold text-brand-ink underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-brand disabled:opacity-50 dark:text-violet-200"
                                 @click="refreshVotes"
                             >
                                 {{
@@ -2038,7 +2038,7 @@ const modeLabel = (mode: string): string => {
                         class="premium-panel rounded-2xl p-4 sm:p-5"
                     >
                         <p
-                            class="text-xs font-black tracking-wide text-[#5200FF] uppercase"
+                            class="text-xs font-black tracking-wide text-brand-ink uppercase"
                         >
                             VOTACIÓN FINALIZADA
                         </p>
@@ -2220,7 +2220,7 @@ const modeLabel = (mode: string): string => {
                             v-if="canAddCandidates"
                             ref="addCandidateButton"
                             type="button"
-                            class="rounded-xl border border-[#5200FF] px-4 py-2 text-sm font-bold text-[#5200FF] transition hover:bg-violet-50 dark:border-[#CCFF00] dark:text-[#CCFF00] dark:hover:bg-zinc-900"
+                            class="rounded-xl border border-brand px-4 py-2 text-sm font-bold text-brand-ink transition hover:bg-violet-50 dark:border-highlight dark:text-highlight-ink dark:hover:bg-zinc-900"
                             :aria-expanded="addCandidateOpen"
                             @click="toggleCandidateSearch"
                         >
@@ -2265,7 +2265,7 @@ const modeLabel = (mode: string): string => {
                     <button
                         v-if="candidateSearchContext === 'expanded'"
                         type="button"
-                        class="min-h-11 text-sm font-semibold text-[#5200FF] underline underline-offset-2 dark:text-[#CCFF00]"
+                        class="min-h-11 text-sm font-semibold text-brand-ink underline underline-offset-2 dark:text-highlight-ink"
                         @click="candidateSearchContext = null"
                     >
                         Quitar filtro de jugadores
@@ -2289,7 +2289,7 @@ const modeLabel = (mode: string): string => {
                         <input
                             v-model="suggestedCandidatesOnly"
                             type="checkbox"
-                            class="size-4 accent-[#5200FF]"
+                            class="size-4 accent-brand"
                         />
                         Solo juegos sugeridos
                     </label>
@@ -2340,7 +2340,7 @@ const modeLabel = (mode: string): string => {
                                     addingCandidateId !== null ||
                                     refreshingVotes
                                 "
-                                class="shrink-0 rounded-lg bg-[#5200FF] px-3 py-2 text-xs font-bold text-white disabled:opacity-50"
+                                class="shrink-0 rounded-lg bg-brand px-3 py-2 text-xs font-bold text-white disabled:opacity-50"
                                 :aria-label="`Añadir ${game.name}`"
                                 :data-candidate-id="game.id"
                                 @click="addCandidate(game.id)"
@@ -2400,7 +2400,7 @@ const modeLabel = (mode: string): string => {
                             href="/games/create"
                             target="_blank"
                             rel="noopener noreferrer"
-                            class="font-bold text-[#5200FF] underline dark:text-[#CCFF00]"
+                            class="font-bold text-brand-ink underline dark:text-highlight-ink"
                         >
                             Añadir juego a la colección
                         </a>
@@ -2430,7 +2430,7 @@ const modeLabel = (mode: string): string => {
                             target="_blank"
                             rel="noopener noreferrer"
                             :aria-label="`Editar ${candidate.game.name} en otra pestaña`"
-                            class="absolute inset-0 z-10 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-[#5200FF]"
+                            class="absolute inset-0 z-10 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-brand"
                         />
                         <!-- PORTADA -->
 
@@ -2509,7 +2509,7 @@ const modeLabel = (mode: string): string => {
                                     v-for="number in candidate.game
                                         .ideal_player_counts"
                                     :key="number"
-                                    class="rounded-full bg-[#CCFF00] px-3 py-1 text-xs font-bold text-black"
+                                    class="rounded-full bg-highlight px-3 py-1 text-xs font-bold text-black"
                                 >
                                     Ideal a
                                     {{ number }}
@@ -2523,7 +2523,7 @@ const modeLabel = (mode: string): string => {
                             >
                                 <p>
                                     <UsersRound
-                                        class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-[#6D28D9] dark:text-[#C4B5FD]"
+                                        class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-brand-ink-strong dark:text-brand-ink-soft"
                                         :stroke-width="2.2"
                                         role="img"
                                         aria-label="Jugadores"
@@ -2536,7 +2536,7 @@ const modeLabel = (mode: string): string => {
 
                                 <p v-if="candidate.game.min_playtime !== null">
                                     <HourglassCog
-                                        class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-[#1D4ED8] dark:text-[#CCFF00]"
+                                        class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-[#1D4ED8] dark:text-highlight-ink"
                                         :stroke-width="2.2"
                                         role="img"
                                         aria-label="Duración"
@@ -2591,10 +2591,10 @@ const modeLabel = (mode: string): string => {
                                 class="mt-5 rounded-xl border border-violet-200 bg-violet-50 p-4 dark:border-violet-900 dark:bg-violet-950/30"
                             >
                                 <p
-                                    class="text-sm font-bold text-[#5200FF] dark:text-violet-300"
+                                    class="text-sm font-bold text-brand-ink dark:text-violet-300"
                                 >
                                     <BuildingComplexPlus
-                                        class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-[#6D28D9] dark:text-[#CCFF00]"
+                                        class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-brand-ink-strong dark:text-highlight-ink"
                                         :stroke-width="2"
                                         aria-hidden="true"
                                     />
@@ -2616,7 +2616,7 @@ const modeLabel = (mode: string): string => {
                             >
                                 <p class="flex items-center gap-2 font-bold">
                                     <NotebookPen
-                                        class="size-5 shrink-0 text-[#CCFF00]"
+                                        class="size-5 shrink-0 text-highlight-ink"
                                         aria-hidden="true"
                                     />
                                     <span>Para esta partida</span>
@@ -2663,7 +2663,7 @@ const modeLabel = (mode: string): string => {
 
             <section v-if="poll.status === 'closed'" class="mt-12">
                 <div class="mb-6">
-                    <p class="font-semibold text-[#5200FF]">RESULTADOS</p>
+                    <p class="font-semibold text-brand-ink">RESULTADOS</p>
 
                     <h2
                         class="mt-1 text-2xl font-bold text-zinc-900 dark:text-zinc-100"
@@ -2813,7 +2813,7 @@ const modeLabel = (mode: string): string => {
                         <Link
                             v-if="poll.tie_break_poll"
                             :href="pollNavigationUrl(poll.tie_break_poll.id)"
-                            class="mt-3 inline-flex min-h-11 items-center text-sm font-bold text-[#5200FF] hover:underline dark:text-[#CCFF00]"
+                            class="mt-3 inline-flex min-h-11 items-center text-sm font-bold text-brand-ink hover:underline dark:text-highlight-ink"
                         >
                             Ver resultados del desempate
                         </Link>
@@ -2852,7 +2852,7 @@ const modeLabel = (mode: string): string => {
                         <div v-if="poll.can_create_tie_break" class="mt-4">
                             <button
                                 type="button"
-                                class="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-[#5200FF] px-4 py-3 text-sm font-bold text-white transition-colors hover:bg-[#4100CC] disabled:opacity-60 sm:w-auto"
+                                class="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-brand px-4 py-3 text-sm font-bold text-white transition-colors hover:bg-brand-hover disabled:opacity-60 sm:w-auto"
                                 :disabled="creatingTieBreak"
                                 @click="createTieBreak"
                             >
@@ -2871,7 +2871,7 @@ const modeLabel = (mode: string): string => {
                         <Link
                             v-else-if="poll.tie_break_poll"
                             :href="pollNavigationUrl(poll.tie_break_poll.id)"
-                            class="mt-4 inline-flex min-h-11 items-center rounded-xl bg-[#5200FF] px-4 py-3 text-sm font-bold text-white hover:bg-[#4100CC]"
+                            class="mt-4 inline-flex min-h-11 items-center rounded-xl bg-brand px-4 py-3 text-sm font-bold text-white hover:bg-brand-hover"
                         >
                             Ver desempate ({{
                                 statusLabel(poll.tie_break_poll.status)
@@ -2881,7 +2881,7 @@ const modeLabel = (mode: string): string => {
                         <div v-if="poll.can_draw_tie_break" class="mt-4">
                             <button
                                 type="button"
-                                class="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-[#5200FF] px-4 py-3 text-sm font-bold text-white hover:bg-[#4100CC] sm:w-auto"
+                                class="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-brand px-4 py-3 text-sm font-bold text-white hover:bg-brand-hover sm:w-auto"
                                 @click="drawDialogOpen = true"
                             >
                                 Sortear ganador definitivo
@@ -2905,7 +2905,7 @@ const modeLabel = (mode: string): string => {
                         <div
                             class="flex h-14 w-14 shrink-0 items-center justify-center rounded-full text-xl font-black max-sm:h-10 max-sm:w-10 max-sm:text-base"
                             :class="{
-                                'bg-[#CCFF00] text-black': result.is_winner,
+                                'bg-highlight text-black': result.is_winner,
 
                                 'bg-orange-100 text-orange-800':
                                     result.is_top_tie,
@@ -2961,7 +2961,7 @@ const modeLabel = (mode: string): string => {
                             >
                                 <Link
                                     :href="`/games/${result.game.id}?poll_return=${encodeURIComponent(page.url)}`"
-                                    class="rounded text-zinc-900 transition-colors hover:text-[#5200FF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] dark:text-zinc-100 dark:hover:text-violet-300"
+                                    class="rounded text-zinc-900 transition-colors hover:text-brand-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:text-zinc-100 dark:hover:text-violet-300"
                                 >
                                     {{ result.game.name }}
                                 </Link>
@@ -2969,10 +2969,10 @@ const modeLabel = (mode: string): string => {
 
                             <p
                                 v-if="resultExpansion(result.candidate_id)"
-                                class="mt-1 text-sm font-semibold text-[#5200FF] dark:text-violet-300"
+                                class="mt-1 text-sm font-semibold text-brand-ink dark:text-violet-300"
                             >
                                 <BuildingComplexPlus
-                                    class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-[#6D28D9] dark:text-[#CCFF00]"
+                                    class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-brand-ink-strong dark:text-highlight-ink"
                                     :stroke-width="2"
                                     aria-hidden="true"
                                 />
@@ -2998,7 +2998,7 @@ const modeLabel = (mode: string): string => {
                                 class="mt-1 flex items-baseline gap-1.5 sm:hidden"
                             >
                                 <span
-                                    class="text-xl font-black text-[#5200FF] dark:text-[#CCFF00]"
+                                    class="text-xl font-black text-brand-ink dark:text-highlight-ink"
                                     >{{ result.points }}</span
                                 >
                                 <span
@@ -3019,7 +3019,7 @@ const modeLabel = (mode: string): string => {
 
                         <div class="max-sm:hidden sm:text-right">
                             <p
-                                class="text-3xl font-black text-[#5200FF] dark:text-[#CCFF00]"
+                                class="text-3xl font-black text-brand-ink dark:text-highlight-ink"
                             >
                                 {{ result.points }}
                             </p>
@@ -3052,7 +3052,7 @@ const modeLabel = (mode: string): string => {
                     class="premium-panel mt-6 rounded-2xl p-4 sm:p-5"
                 >
                     <p
-                        class="text-sm font-bold tracking-wide text-[#5200FF] uppercase"
+                        class="text-sm font-bold tracking-wide text-brand-ink uppercase"
                     >
                         <PlayingCardsFanIcon
                             class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-violet-600 dark:text-violet-300"
@@ -3073,7 +3073,7 @@ const modeLabel = (mode: string): string => {
                         >
                             <Link
                                 :href="`/games/${play.game.id}?poll_return=${encodeURIComponent(page.url)}`"
-                                class="font-bold text-[#5200FF] hover:underline dark:text-[#CCFF00]"
+                                class="font-bold text-brand-ink hover:underline dark:text-highlight-ink"
                             >
                                 {{ play.game.name }} →
                             </Link>
@@ -3083,7 +3083,7 @@ const modeLabel = (mode: string): string => {
                                 class="mt-1 text-sm text-zinc-500 dark:text-zinc-400"
                             >
                                 <BuildingComplexPlus
-                                    class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-[#6D28D9] dark:text-[#CCFF00]"
+                                    class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-brand-ink-strong dark:text-highlight-ink"
                                     :stroke-width="2"
                                     aria-hidden="true"
                                 />
@@ -3094,7 +3094,7 @@ const modeLabel = (mode: string): string => {
                                 class="mt-1 text-sm text-zinc-500 dark:text-zinc-400"
                             >
                                 <CalendarHeart
-                                    class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-lime-700 dark:text-[#CCFF00]"
+                                    class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-lime-700 dark:text-highlight-ink"
                                     :stroke-width="2.2"
                                     aria-hidden="true"
                                 />
@@ -3106,7 +3106,7 @@ const modeLabel = (mode: string): string => {
                                 class="mt-1 text-sm text-zinc-500 dark:text-zinc-400"
                             >
                                 <UsersRound
-                                    class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-[#6D28D9] dark:text-[#C4B5FD]"
+                                    class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-brand-ink-strong dark:text-brand-ink-soft"
                                     :stroke-width="2.2"
                                     role="img"
                                     aria-label="Jugadores"
@@ -3156,12 +3156,12 @@ const modeLabel = (mode: string): string => {
                                         ? `/plays/${play.id}/edit?from=meetup`
                                         : `/plays/${play.id}/edit?from=poll&back=${encodeURIComponent(fromHistory ? '/plays' : backToPolls)}`
                                 "
-                                class="mt-3 inline-block text-sm font-semibold text-[#5200FF] hover:underline dark:text-[#CCFF00]"
+                                class="mt-3 inline-block text-sm font-semibold text-brand-ink hover:underline dark:text-highlight-ink"
                             >
                                 <span
                                     class="inline-flex items-center justify-center gap-1.5"
                                     ><PencilSparklesIcon
-                                        class="h-4 w-4 shrink-0 text-violet-500 dark:text-[#CCFF00]"
+                                        class="h-4 w-4 shrink-0 text-violet-500 dark:text-highlight-ink"
                                     />Editar registro</span
                                 >
                             </Link>
@@ -3174,7 +3174,7 @@ const modeLabel = (mode: string): string => {
                 <div v-else-if="poll.original_poll" class="mt-8">
                     <Link
                         :href="pollNavigationUrl(poll.original_poll.id)"
-                        class="inline-flex min-h-11 items-center rounded-xl bg-[#5200FF] px-5 py-2.5 font-bold text-white hover:bg-[#4100CC]"
+                        class="inline-flex min-h-11 items-center rounded-xl bg-brand px-5 py-2.5 font-bold text-white hover:bg-brand-hover"
                     >
                         Volver a la votación original para registrar la partida
                     </Link>
@@ -3185,10 +3185,10 @@ const modeLabel = (mode: string): string => {
                         :href="
                             withPollReturn(`/polls/${poll.id}/register-play`)
                         "
-                        class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#5200FF] px-5 py-2.5 font-bold text-white transition hover:bg-[#4100cc] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF]"
+                        class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand px-5 py-2.5 font-bold text-white transition hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                     >
                         <PlayingCardsFanIcon
-                            class="size-5 shrink-0 text-[#CCFF00]"
+                            class="size-5 shrink-0 text-highlight-ink"
                             aria-hidden="true"
                         />
                         Registrar partida
@@ -3290,7 +3290,7 @@ const modeLabel = (mode: string): string => {
                         :disabled="
                             !canClosePoll || closingPoll || refreshingVotes
                         "
-                        class="rounded-xl bg-[#5200FF] px-5 py-3 font-bold text-white transition hover:bg-[#4000cc] disabled:cursor-not-allowed disabled:opacity-50"
+                        class="rounded-xl bg-brand px-5 py-3 font-bold text-white transition hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50"
                         @click="confirmClosePoll"
                     >
                         {{ closingPoll ? 'Cerrando...' : 'Cerrar votación' }}
@@ -3333,7 +3333,7 @@ const modeLabel = (mode: string): string => {
                     <button
                         type="button"
                         :disabled="drawingTieBreak"
-                        class="min-h-11 rounded-xl bg-[#5200FF] px-5 py-3 font-bold text-white disabled:opacity-50"
+                        class="min-h-11 rounded-xl bg-brand px-5 py-3 font-bold text-white disabled:opacity-50"
                         @click="confirmTieBreakDraw"
                     >
                         {{

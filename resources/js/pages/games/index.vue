@@ -393,7 +393,7 @@ const formatDate = (date: string | null): string => {
             <Link
                 v-if="selected_collection_id !== null"
                 href="/collections"
-                class="mb-4 inline-flex min-h-11 items-center rounded-md text-sm font-semibold text-[#5200FF] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] dark:text-[#CCFF00] dark:focus-visible:outline-[#CCFF00]"
+                class="mb-4 inline-flex min-h-11 items-center rounded-md text-sm font-semibold text-brand-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:text-highlight-ink dark:focus-visible:outline-highlight"
             >
                 <span aria-hidden="true" class="mr-1.5">←</span> Volver a
                 colecciones
@@ -710,7 +710,7 @@ const formatDate = (date: string | null): string => {
                         <button
                             v-if="hasActiveFilters"
                             type="button"
-                            class="text-sm font-bold text-[#5200FF] hover:underline dark:text-[#CCFF00]"
+                            class="text-sm font-bold text-brand-ink hover:underline dark:text-highlight-ink"
                             @click="clearFilters"
                         >
                             Limpiar filtros
@@ -734,7 +734,7 @@ const formatDate = (date: string | null): string => {
                     :key="chip.key"
                     type="button"
                     :aria-label="`Quitar filtro ${chip.label}`"
-                    class="inline-flex max-w-full items-center gap-2 rounded-full border border-violet-200 bg-violet-100 px-3 py-2 text-xs font-bold text-violet-800 transition hover:bg-violet-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] dark:border-violet-700/50 dark:bg-violet-950/60 dark:text-violet-200 dark:hover:bg-violet-900/80"
+                    class="inline-flex max-w-full items-center gap-2 rounded-full border border-violet-200 bg-violet-100 px-3 py-2 text-xs font-bold text-violet-800 transition hover:bg-violet-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:border-violet-700/50 dark:bg-violet-950/60 dark:text-violet-200 dark:hover:bg-violet-900/80"
                     @click="removeFilter(chip.key, $event)"
                 >
                     <span class="min-w-0 text-left wrap-anywhere">{{
@@ -874,7 +874,7 @@ const formatDate = (date: string | null): string => {
                         >
                             <span>
                                 <UsersRound
-                                    class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-[#6D28D9] dark:text-[#C4B5FD]"
+                                    class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-brand-ink-strong dark:text-brand-ink-soft"
                                     :stroke-width="2.2"
                                     role="img"
                                     aria-label="Jugadores"
@@ -893,7 +893,7 @@ const formatDate = (date: string | null): string => {
                                 "
                             >
                                 <HourglassCog
-                                    class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-[#1D4ED8] dark:text-[#CCFF00]"
+                                    class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-[#1D4ED8] dark:text-highlight-ink"
                                     :stroke-width="2.2"
                                     role="img"
                                     aria-label="Duración"
@@ -958,7 +958,7 @@ const formatDate = (date: string | null): string => {
                                 class="flex w-full flex-wrap items-center justify-between gap-2 text-sm"
                             >
                                 <p
-                                    class="font-bold text-[#5200FF] dark:text-[#CCFF00]"
+                                    class="font-bold text-brand-ink dark:text-highlight-ink"
                                 >
                                     <PlayingCardsFanIcon
                                         class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-violet-600 dark:text-violet-300"
@@ -1002,7 +1002,7 @@ const formatDate = (date: string | null): string => {
                                 <span
                                     class="inline-flex items-center justify-center gap-1.5"
                                     ><PencilSparklesIcon
-                                        class="h-4 w-4 shrink-0 text-violet-500 dark:text-[#CCFF00]"
+                                        class="h-4 w-4 shrink-0 text-violet-500 dark:text-highlight-ink"
                                     />Editar</span
                                 >
                             </Link>
@@ -1039,7 +1039,7 @@ const formatDate = (date: string | null): string => {
 
                 <button
                     type="button"
-                    class="mt-4 min-h-11 rounded-xl px-4 font-bold text-[#5200FF] hover:bg-violet-50 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] dark:text-[#CCFF00] dark:hover:bg-violet-950/40 dark:focus-visible:outline-[#CCFF00]"
+                    class="mt-4 min-h-11 rounded-xl px-4 font-bold text-brand-ink hover:bg-violet-50 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:text-highlight-ink dark:hover:bg-violet-950/40 dark:focus-visible:outline-highlight"
                     @click="clearFilters"
                 >
                     {{

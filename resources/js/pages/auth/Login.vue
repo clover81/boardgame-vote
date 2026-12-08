@@ -133,7 +133,7 @@ const heroImage = '/images/login-estanteria-estilo-catalogo.webp';
             <div class="w-full max-w-[440px]">
                 <div class="mb-7 flex items-center gap-3 lg:hidden">
                     <div
-                        class="flex size-11 items-center justify-center rounded-xl bg-gradient-to-br from-[#8c2bff] to-[#5200FF]"
+                        class="flex size-11 items-center justify-center rounded-xl bg-gradient-to-br from-[#8c2bff] to-brand"
                     >
                         <RollingDicesIcon class="size-7 text-[#cdd87a]" />
                     </div>
@@ -142,7 +142,7 @@ const heroImage = '/images/login-estanteria-estilo-catalogo.webp';
                             Juegos de mesa
                         </p>
                         <p
-                            class="text-xs font-bold tracking-[0.16em] text-[#5200FF] dark:text-[#cdd87a]"
+                            class="text-xs font-bold tracking-[0.16em] text-brand-ink dark:text-[#cdd87a]"
                         >
                             CLOVER
                         </p>
@@ -151,7 +151,7 @@ const heroImage = '/images/login-estanteria-estilo-catalogo.webp';
 
                 <div class="mb-7">
                     <p
-                        class="mb-3 text-xs font-bold tracking-[0.30em] text-[#5200FF] uppercase dark:text-[#cdd87a]"
+                        class="mb-3 text-xs font-bold tracking-[0.30em] text-brand-ink uppercase dark:text-[#cdd87a]"
                     >
                         Bienvenido de nuevo
                     </p>
@@ -217,7 +217,7 @@ const heroImage = '/images/login-estanteria-estilo-catalogo.webp';
                                 <a
                                     v-if="canResetPassword"
                                     :href="request().url"
-                                    class="text-xs font-bold text-[#5200FF] underline-offset-4 hover:underline focus-visible:underline dark:text-[#CCFF00]"
+                                    class="text-xs font-bold text-brand-ink underline-offset-4 hover:underline focus-visible:underline dark:text-highlight-ink"
                                 >
                                     ¿Has olvidado tu contraseña?
                                 </a>
@@ -240,7 +240,7 @@ const heroImage = '/images/login-estanteria-estilo-catalogo.webp';
                             <Checkbox
                                 id="remember"
                                 name="remember"
-                                class="border-zinc-300 data-[state=checked]:border-[#5200FF] data-[state=checked]:bg-[#5200FF] dark:border-zinc-600"
+                                class="border-zinc-300 data-[state=checked]:border-brand data-[state=checked]:bg-brand dark:border-zinc-600"
                             />
                             <span>Recordarme</span>
                         </Label>
@@ -263,7 +263,7 @@ const heroImage = '/images/login-estanteria-estilo-catalogo.webp';
                     Juegos de mesa · Clover ·
                     <a
                         href="/creditos-iconos.html"
-                        class="underline underline-offset-2 hover:text-[#5200FF] dark:hover:text-[#CCFF00]"
+                        class="underline underline-offset-2 hover:text-brand-ink dark:hover:text-highlight-ink"
                         >Créditos de iconos</a
                     >
                 </p>

@@ -43,7 +43,7 @@ const recover = () => {
             class="vote-premium-panel mx-auto max-w-2xl rounded-2xl border bg-white p-5 text-center sm:p-8"
         >
             <KeyRound
-                class="mx-auto size-10 text-[#5200FF]"
+                class="mx-auto size-10 text-brand-ink"
                 aria-hidden="true"
             />
             <h1 class="mt-4 text-2xl font-black">Invitación personal</h1>
@@ -56,7 +56,7 @@ const recover = () => {
                     type="button"
                     :disabled="form.processing"
                     @click="recover"
-                    class="vote-premium-primary mt-4 min-h-12 w-full rounded-xl bg-[#5200FF] px-4 font-bold text-white disabled:opacity-50"
+                    class="vote-premium-primary mt-4 min-h-12 w-full rounded-xl bg-brand px-4 font-bold text-white disabled:opacity-50"
                 >
                     {{
                         form.processing ? 'Abriendo...' : 'Abrir mi invitación'

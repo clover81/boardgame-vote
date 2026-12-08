@@ -84,7 +84,7 @@ const formatDate = (date: string): string => {
             <div class="mt-8 grid gap-4 sm:grid-cols-3">
                 <Link
                     href="/polls/create"
-                    class="rounded-2xl bg-[#5200FF] p-6 text-white transition hover:opacity-90"
+                    class="rounded-2xl bg-brand p-6 text-white transition hover:opacity-90"
                 >
                     <Vote
                         class="size-8 text-white"
@@ -101,7 +101,7 @@ const formatDate = (date: string): string => {
 
                 <Link
                     href="/games"
-                    class="rounded-2xl border border-zinc-200 bg-white p-6 transition hover:border-[#5200FF] dark:border-zinc-800 dark:bg-zinc-950"
+                    class="rounded-2xl border border-zinc-200 bg-white p-6 transition hover:border-brand dark:border-zinc-800 dark:bg-zinc-950"
                 >
                     <p class="text-3xl">
                         <PlayingCardsFanIcon
@@ -119,7 +119,7 @@ const formatDate = (date: string): string => {
 
                 <Link
                     href="/plays/create"
-                    class="rounded-2xl border border-zinc-200 bg-white p-6 transition hover:border-[#5200FF] dark:border-zinc-800 dark:bg-zinc-950"
+                    class="rounded-2xl border border-zinc-200 bg-white p-6 transition hover:border-brand dark:border-zinc-800 dark:bg-zinc-950"
                 >
                     <p class="text-3xl">
                         <PlayingCardsFanIcon
@@ -141,10 +141,10 @@ const formatDate = (date: string): string => {
             <div class="mt-8 grid grid-cols-2 gap-3">
                 <Link
                     href="/polls"
-                    class="rounded-2xl bg-zinc-100 p-5 transition hover:ring-2 hover:ring-[#5200FF]/20 dark:bg-zinc-900"
+                    class="rounded-2xl bg-zinc-100 p-5 transition hover:ring-2 hover:ring-brand/20 dark:bg-zinc-900"
                 >
                     <p
-                        class="text-3xl font-black text-[#5200FF] dark:text-[#CCFF00]"
+                        class="text-3xl font-black text-brand-ink dark:text-highlight-ink"
                     >
                         {{ summary.open_polls_count }}
                     </p>
@@ -155,7 +155,7 @@ const formatDate = (date: string): string => {
 
                 <Link
                     href="/polls"
-                    class="rounded-2xl bg-zinc-100 p-5 transition hover:ring-2 hover:ring-[#5200FF]/20 dark:bg-zinc-900"
+                    class="rounded-2xl bg-zinc-100 p-5 transition hover:ring-2 hover:ring-brand/20 dark:bg-zinc-900"
                 >
                     <p class="text-3xl font-black text-[#FF6B00]">
                         {{ summary.pending_plays_count }}
@@ -180,7 +180,7 @@ const formatDate = (date: string): string => {
 
                     <Link
                         href="/polls"
-                        class="text-sm font-bold text-[#5200FF] dark:text-[#CCFF00]"
+                        class="text-sm font-bold text-brand-ink dark:text-highlight-ink"
                     >
                         Ver todas →
                     </Link>
@@ -204,7 +204,7 @@ const formatDate = (date: string): string => {
 
                         <Link
                             :href="`/polls/${poll.id}/register-play`"
-                            class="rounded-xl bg-[#CCFF00] px-4 py-2.5 text-center text-sm font-black text-black"
+                            class="rounded-xl bg-highlight px-4 py-2.5 text-center text-sm font-black text-black"
                         >
                             <PlayingCardsFanIcon
                                 class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-violet-600 dark:text-violet-300"
@@ -227,7 +227,7 @@ const formatDate = (date: string): string => {
 
                         <Link
                             href="/polls"
-                            class="text-sm font-bold text-[#5200FF] dark:text-[#CCFF00]"
+                            class="text-sm font-bold text-brand-ink dark:text-highlight-ink"
                         >
                             Ver todas →
                         </Link>
@@ -247,7 +247,7 @@ const formatDate = (date: string): string => {
 
                                     <p class="mt-2 text-sm text-zinc-500">
                                         <UsersRound
-                                            class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-[#6D28D9] dark:text-[#C4B5FD]"
+                                            class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-brand-ink-strong dark:text-brand-ink-soft"
                                             :stroke-width="2.2"
                                             role="img"
                                             aria-label="Jugadores"
@@ -264,7 +264,7 @@ const formatDate = (date: string): string => {
                                 </div>
 
                                 <span
-                                    class="rounded-full bg-[#CCFF00] px-2.5 py-1 text-xs font-black text-black"
+                                    class="rounded-full bg-highlight px-2.5 py-1 text-xs font-black text-black"
                                 >
                                     Abierta
                                 </span>
@@ -273,7 +273,7 @@ const formatDate = (date: string): string => {
                             <div class="mt-4 flex flex-wrap gap-2">
                                 <Link
                                     :href="`/polls/${poll.id}`"
-                                    class="rounded-lg bg-[#5200FF] px-3 py-2 text-sm font-bold text-white"
+                                    class="rounded-lg bg-brand px-3 py-2 text-sm font-bold text-white"
                                 >
                                     Gestionar
                                 </Link>
@@ -297,7 +297,7 @@ const formatDate = (date: string): string => {
 
                         <Link
                             href="/plays"
-                            class="text-sm font-bold text-[#5200FF] dark:text-[#CCFF00]"
+                            class="text-sm font-bold text-brand-ink dark:text-highlight-ink"
                         >
                             Ver historial →
                         </Link>
@@ -333,17 +333,17 @@ const formatDate = (date: string): string => {
                             <div class="min-w-0">
                                 <Link
                                     :href="`/games/${play.game.id}`"
-                                    class="font-black hover:text-[#5200FF]"
+                                    class="font-black hover:text-brand-ink"
                                 >
                                     {{ play.game.name }}
                                 </Link>
 
                                 <p
                                     v-if="play.expansion"
-                                    class="mt-1 text-sm font-semibold text-[#5200FF] dark:text-[#CCFF00]"
+                                    class="mt-1 text-sm font-semibold text-brand-ink dark:text-highlight-ink"
                                 >
                                     <BuildingComplexPlus
-                                        class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-[#6D28D9] dark:text-[#CCFF00]"
+                                        class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-brand-ink-strong dark:text-highlight-ink"
                                         :stroke-width="2"
                                         aria-hidden="true"
                                     />

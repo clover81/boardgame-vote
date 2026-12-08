@@ -164,9 +164,7 @@ const openLatest = () => {
                     aria-hidden="true"
                     class="absolute top-6 right-1/2 z-0 h-0.5 w-full -translate-y-1/2"
                     :class="
-                        step.status === 'locked'
-                            ? 'bg-zinc-200'
-                            : 'bg-[#5200FF]/45'
+                        step.status === 'locked' ? 'bg-zinc-200' : 'bg-brand/45'
                     "
                 />
 
@@ -174,7 +172,7 @@ const openLatest = () => {
                     :is="step.url ? Link : 'div'"
                     :href="step.url ?? undefined"
                     preserve-scroll
-                    class="group relative z-10 flex flex-col items-center gap-1.5 rounded-xl px-0.5 py-1 text-center outline-none focus-visible:ring-2 focus-visible:ring-[#5200FF]"
+                    class="group relative z-10 flex flex-col items-center gap-1.5 rounded-xl px-0.5 py-1 text-center outline-none focus-visible:ring-2 focus-visible:ring-brand"
                     :aria-current="
                         journey.phase === step.key ? 'step' : undefined
                     "
@@ -183,15 +181,15 @@ const openLatest = () => {
                     <span
                         class="relative flex size-10 items-center justify-center rounded-full border-2 transition"
                         :class="{
-                            'border-[#5200FF] bg-[#5200FF] text-[#CCFF00] shadow-md shadow-[#5200FF]/25':
+                            'border-brand bg-brand text-highlight-ink shadow-md shadow-brand/25':
                                 step.status === 'current',
-                            'border-[#5200FF] bg-violet-50 text-[#5200FF]':
+                            'border-brand bg-violet-50 text-brand-ink':
                                 step.status === 'done',
                             'border-zinc-200 bg-zinc-50 text-zinc-400':
                                 step.status === 'locked',
                             'border-dashed border-zinc-300 bg-white text-zinc-400':
                                 step.status === 'skipped',
-                            'ring-4 ring-[#CCFF00]/80':
+                            'ring-4 ring-highlight/80':
                                 journey.phase === step.key,
                         }"
                     >
@@ -228,7 +226,7 @@ const openLatest = () => {
                         class="max-w-full truncate text-[11px] leading-tight font-bold sm:text-xs"
                         :class="
                             journey.phase === step.key
-                                ? 'text-[#5200FF]'
+                                ? 'text-brand-ink'
                                 : step.status === 'locked' ||
                                     step.status === 'skipped'
                                   ? 'text-zinc-400'
@@ -263,8 +261,8 @@ const openLatest = () => {
                 class="flex min-h-11 min-w-0 flex-col items-center justify-center rounded-xl border px-2 py-1.5 text-center transition"
                 :class="
                     journey.slot === game.slot
-                        ? 'border-[#5200FF] bg-[#5200FF] text-white'
-                        : 'border-violet-200 bg-white text-[#5200FF] hover:bg-violet-50'
+                        ? 'border-brand bg-brand text-white'
+                        : 'border-violet-200 bg-white text-brand-ink hover:bg-violet-50'
                 "
                 :aria-current="journey.slot === game.slot ? 'true' : undefined"
             >
@@ -296,7 +294,7 @@ const openLatest = () => {
             class="fixed inset-x-3 bottom-4 z-50 mx-auto flex max-w-md items-center gap-3 rounded-2xl bg-[#190c30] p-3 pl-4 text-white shadow-2xl ring-1 ring-white/10"
         >
             <Sparkles
-                class="size-5 shrink-0 text-[#CCFF00]"
+                class="size-5 shrink-0 text-highlight-ink"
                 aria-hidden="true"
             />
             <p class="min-w-0 flex-1 text-sm font-bold">
@@ -304,7 +302,7 @@ const openLatest = () => {
             </p>
             <button
                 type="button"
-                class="min-h-11 shrink-0 rounded-xl bg-[#CCFF00] px-4 text-sm font-black text-[#190c30]"
+                class="min-h-11 shrink-0 rounded-xl bg-highlight px-4 text-sm font-black text-[#190c30]"
                 @click="openLatest"
             >
                 Ver ahora

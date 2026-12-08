@@ -284,7 +284,7 @@ const control =
             id="meetup-game-suggestions"
             class="flex items-center gap-2 text-lg font-black"
         >
-            <Dices class="size-5 shrink-0 text-[#5200FF]" aria-hidden="true" />
+            <Dices class="size-5 shrink-0 text-brand-ink" aria-hidden="true" />
             Proponer juegos
         </h2>
         <p class="mt-1 text-sm text-zinc-600">
@@ -294,7 +294,7 @@ const control =
         <div class="mt-2 flex flex-wrap items-center gap-x-2">
             <button
                 type="button"
-                class="min-h-11 rounded-lg px-2 text-sm font-bold text-[#5200FF] hover:underline"
+                class="min-h-11 rounded-lg px-2 text-sm font-bold text-brand-ink hover:underline"
                 :disabled="!expanded && games === null && attendanceBusy"
                 :aria-expanded="expanded"
                 aria-controls="meetup-suggestions-picker"
@@ -309,7 +309,7 @@ const control =
             <button
                 v-if="expanded && games !== null && slot.save_url"
                 type="button"
-                class="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-bold text-[#5200FF] hover:underline disabled:opacity-60"
+                class="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-bold text-brand-ink hover:underline disabled:opacity-60"
                 :disabled="loading || form.processing || attendanceBusy"
                 @click="loadGames"
             >
@@ -337,7 +337,7 @@ const control =
                     :class="
                         slot.slot === item.slot
                             ? 'bg-violet-100 text-violet-900'
-                            : 'text-[#5200FF]'
+                            : 'text-brand-ink'
                     "
                     @click="selectSlot(item.slot)"
                 >
@@ -382,7 +382,7 @@ const control =
                     v-if="games === null"
                     type="button"
                     :disabled="loading || attendanceBusy"
-                    class="min-h-11 font-bold text-[#5200FF]"
+                    class="min-h-11 font-bold text-brand-ink"
                     @click="loadGames"
                 >
                     Reintentar
@@ -446,7 +446,7 @@ const control =
                             class="mt-2 rounded-xl border border-zinc-200 p-2.5"
                         >
                             <summary
-                                class="flex min-h-9 cursor-pointer items-center text-sm font-bold text-[#5200FF]"
+                                class="flex min-h-9 cursor-pointer items-center text-sm font-bold text-brand-ink"
                             >
                                 Filtros
                             </summary>
@@ -527,7 +527,7 @@ const control =
                                 <input
                                     v-model="idealOnly"
                                     type="checkbox"
-                                    class="size-4 accent-[#5200FF]"
+                                    class="size-4 accent-brand"
                                 />
                                 Solo ideales a {{ playerCount }}
                             </label>
@@ -590,7 +590,7 @@ const control =
                                                 jugadores
                                             </span>
                                             <span
-                                                class="mt-1 block text-xs font-semibold text-[#5200FF]"
+                                                class="mt-1 block text-xs font-semibold text-brand-ink"
                                                 >{{
                                                     openGame === game.id
                                                         ? 'Ocultar ficha'
@@ -609,7 +609,7 @@ const control =
                                                 selected.includes(game.id)
                                             "
                                             :disabled="form.processing"
-                                            class="size-5 accent-[#5200FF]"
+                                            class="size-5 accent-brand"
                                             @change="toggleGame(game.id)"
                                         />
                                     </label>
@@ -637,7 +637,7 @@ const control =
                                         </p>
                                         <button
                                             type="button"
-                                            class="min-h-11 font-bold text-[#5200FF]"
+                                            class="min-h-11 font-bold text-brand-ink"
                                             @click="loadGameDetail(game)"
                                         >
                                             Reintentar
@@ -662,7 +662,7 @@ const control =
                                                 "
                                                 target="_blank"
                                                 rel="noopener noreferrer"
-                                                class="vote-premium-outline inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-violet-200 px-2.5 font-bold text-[#5200FF]"
+                                                class="vote-premium-outline inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-violet-200 px-2.5 font-bold text-brand-ink"
                                             >
                                                 {{
                                                     externalUrl(
@@ -689,7 +689,7 @@ const control =
                                                 "
                                                 target="_blank"
                                                 rel="noopener noreferrer"
-                                                class="vote-premium-outline inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-violet-200 px-2.5 font-bold text-[#5200FF]"
+                                                class="vote-premium-outline inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-violet-200 px-2.5 font-bold text-brand-ink"
                                             >
                                                 BGG
                                                 <ExternalLink
@@ -705,7 +705,7 @@ const control =
                         <button
                             v-if="filteredGames.length > visibleLimit"
                             type="button"
-                            class="mt-2 min-h-11 text-sm font-bold text-[#5200FF]"
+                            class="mt-2 min-h-11 text-sm font-bold text-brand-ink"
                             @click="visibleLimit += 12"
                         >
                             Mostrar más juegos
@@ -719,7 +719,7 @@ const control =
                             attendanceBusy ||
                             !hasChanges
                         "
-                        class="vote-premium-primary mt-3 min-h-11 w-full rounded-xl bg-[#5200FF] px-4 py-2 text-sm font-bold text-white disabled:opacity-60"
+                        class="vote-premium-primary mt-3 min-h-11 w-full rounded-xl bg-brand px-4 py-2 text-sm font-bold text-white disabled:opacity-60"
                         @click="save"
                     >
                         {{

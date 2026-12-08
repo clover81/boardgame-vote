@@ -757,13 +757,6 @@ html[data-ui-palette='calm-blue'] .catalog-premium .catalog-premium-action {
     background: linear-gradient(120deg, #10464d, #18756f);
 }
 
-html[data-ui-palette='calm-blue']
-    .catalog-premium
-    header
-    [class~='text-[#CCFF00]'] {
-    color: #f6be78;
-}
-
 @media (hover: hover) {
     html[data-ui-palette='calm-blue']
         .catalog-premium
@@ -799,7 +792,7 @@ html[data-ui-palette='calm-blue']
 }
 
 .poll-list-premium
-    .poll-list-status[aria-pressed='true']:not([class~='bg-[#CCFF00]']) {
+    .poll-list-status[aria-pressed='true']:not([class~='bg-highlight']) {
     color: #fff;
     background: linear-gradient(
         120deg,

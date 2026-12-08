@@ -626,7 +626,7 @@ const confirmDeletePlay = () => {
                     <button
                         v-if="hasActiveFilters"
                         type="button"
-                        class="text-sm font-bold text-[#5200FF] hover:underline dark:text-[#CCFF00]"
+                        class="text-sm font-bold text-brand-ink hover:underline dark:text-highlight-ink"
                         @click="clearFilters"
                     >
                         Limpiar filtros
@@ -687,7 +687,7 @@ const confirmDeletePlay = () => {
                                 class="premium-metadata mt-1 text-sm font-semibold"
                             >
                                 <CalendarHeart
-                                    class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-lime-700 dark:text-[#CCFF00]"
+                                    class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-lime-700 dark:text-highlight-ink"
                                     :stroke-width="2.2"
                                     aria-hidden="true"
                                 />
@@ -708,7 +708,7 @@ const confirmDeletePlay = () => {
                                 class="mt-2 text-sm font-semibold break-words text-violet-700 dark:text-violet-300"
                             >
                                 <BuildingComplexPlus
-                                    class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-[#6D28D9] dark:text-[#CCFF00]"
+                                    class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-brand-ink-strong dark:text-highlight-ink"
                                     :stroke-width="2"
                                     aria-hidden="true"
                                 />
@@ -775,10 +775,10 @@ const confirmDeletePlay = () => {
                         class="premium-divider mx-3 border-t sm:mx-4"
                     >
                         <summary
-                            class="cursor-pointer py-3 text-sm font-semibold text-zinc-600 hover:text-[#5200FF] dark:text-zinc-300 dark:hover:text-[#CCFF00]"
+                            class="cursor-pointer py-3 text-sm font-semibold text-zinc-600 hover:text-brand-ink dark:text-zinc-300 dark:hover:text-highlight-ink"
                         >
                             <NotebookPen
-                                class="mr-1 inline-block size-4 align-[-0.14em] text-[#5200FF] dark:text-[#CCFF00]"
+                                class="mr-1 inline-block size-4 align-[-0.14em] text-brand-ink dark:text-highlight-ink"
                                 aria-hidden="true"
                             />
                             Ver notas de la partida
@@ -796,7 +796,7 @@ const confirmDeletePlay = () => {
                         <Link
                             :href="`/games/${play.game.id}?from=history`"
                             @click="rememberPlay($event, play.id)"
-                            class="font-bold text-[#5200FF] hover:underline dark:text-[#CCFF00]"
+                            class="font-bold text-brand-ink hover:underline dark:text-highlight-ink"
                         >
                             Ver ficha →
                         </Link>
@@ -808,7 +808,7 @@ const confirmDeletePlay = () => {
                             <span
                                 class="inline-flex items-center justify-center gap-1.5"
                                 ><PencilSparklesIcon
-                                    class="h-4 w-4 shrink-0 text-violet-500 dark:text-[#CCFF00]"
+                                    class="h-4 w-4 shrink-0 text-violet-500 dark:text-highlight-ink"
                                 />Editar</span
                             >
                         </Link>
@@ -842,7 +842,7 @@ const confirmDeletePlay = () => {
 
                 <button
                     type="button"
-                    class="mt-4 font-bold text-[#5200FF] hover:underline dark:text-[#CCFF00]"
+                    class="mt-4 font-bold text-brand-ink hover:underline dark:text-highlight-ink"
                     @click="clearFilters"
                 >
                     Limpiar filtros

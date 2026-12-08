@@ -316,7 +316,7 @@ const submit = () => {
                 :href="
                     meetup_return_url ?? `/polls/${poll.id}${pollReturnQuery}`
                 "
-                class="text-sm font-semibold text-[#5200FF] hover:underline dark:text-[#CCFF00]"
+                class="text-sm font-semibold text-brand-ink hover:underline dark:text-highlight-ink"
             >
                 {{
                     meetup_return_url
@@ -357,7 +357,7 @@ const submit = () => {
                         }}
                     </p>
 
-                    <p class="font-black text-[#5200FF] dark:text-violet-300">
+                    <p class="font-black text-brand-ink dark:text-violet-300">
                         <PlayingCardsFanIcon
                             class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-violet-600 dark:text-violet-300"
                             aria-hidden="true"
@@ -406,7 +406,7 @@ const submit = () => {
                                 class="group flex min-w-0 items-center gap-3 rounded-2xl border-2 p-3 text-left shadow-sm transition-[transform,border-color,box-shadow,background-color] duration-200 focus-visible:ring-4 focus-visible:ring-violet-400/40 focus-visible:outline-none enabled:hover:-translate-y-0.5 enabled:hover:border-violet-500 enabled:hover:shadow-[0_12px_26px_rgba(82,0,255,0.14)] disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transform-none motion-reduce:transition-none sm:gap-4 sm:p-4"
                                 :class="
                                     isGameSelected(candidate.game.id)
-                                        ? 'border-[#5200FF] bg-violet-50 ring-2 ring-[#5200FF]/30 dark:bg-violet-950/30'
+                                        ? 'border-brand bg-violet-50 ring-2 ring-brand/30 dark:bg-violet-950/30'
                                         : 'border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900'
                                 "
                                 :aria-pressed="
@@ -461,7 +461,7 @@ const submit = () => {
 
                                     <span
                                         v-if="isGameSelected(candidate.game.id)"
-                                        class="mt-2 inline-flex rounded-full bg-[#5200FF] px-2.5 py-1 text-xs font-bold text-white"
+                                        class="mt-2 inline-flex rounded-full bg-brand px-2.5 py-1 text-xs font-bold text-white"
                                     >
                                         ✓ Seleccionado
                                     </span>
@@ -482,10 +482,10 @@ const submit = () => {
 
                                     <span
                                         v-if="candidate.planned_expansion_id"
-                                        class="mt-2 block text-sm font-semibold text-[#5200FF] dark:text-violet-300"
+                                        class="mt-2 block text-sm font-semibold text-brand-ink dark:text-violet-300"
                                     >
                                         <BuildingComplexPlus
-                                            class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-[#6D28D9] dark:text-[#CCFF00]"
+                                            class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-brand-ink-strong dark:text-highlight-ink"
                                             :stroke-width="2"
                                             aria-hidden="true"
                                         />
@@ -654,7 +654,7 @@ const submit = () => {
                             />
 
                             <div
-                                class="flex min-h-14 items-center justify-between gap-3 rounded-xl border-2 border-zinc-200 p-4 font-semibold transition-[transform,border-color,background-color,box-shadow] duration-200 peer-checked:border-[#5200FF] peer-checked:bg-violet-50 peer-checked:ring-2 peer-checked:ring-[#5200FF]/20 peer-focus-visible:ring-4 peer-focus-visible:ring-violet-400/40 hover:-translate-y-0.5 hover:border-violet-400 hover:shadow-[0_8px_20px_rgba(82,0,255,0.10)] motion-reduce:transform-none motion-reduce:transition-none dark:border-zinc-800 dark:peer-checked:bg-violet-950/30"
+                                class="flex min-h-14 items-center justify-between gap-3 rounded-xl border-2 border-zinc-200 p-4 font-semibold transition-[transform,border-color,background-color,box-shadow] duration-200 peer-checked:border-brand peer-checked:bg-violet-50 peer-checked:ring-2 peer-checked:ring-brand/20 peer-focus-visible:ring-4 peer-focus-visible:ring-violet-400/40 hover:-translate-y-0.5 hover:border-violet-400 hover:shadow-[0_8px_20px_rgba(82,0,255,0.10)] motion-reduce:transform-none motion-reduce:transition-none dark:border-zinc-800 dark:peer-checked:bg-violet-950/30"
                             >
                                 <span
                                     :class="playerNameColor(participant.name)"
@@ -673,7 +673,7 @@ const submit = () => {
                                         form.player_ids.includes(participant.id)
                                     "
                                     aria-hidden="true"
-                                    class="shrink-0 rounded-full bg-[#5200FF] px-2 py-0.5 text-xs font-bold text-white"
+                                    class="shrink-0 rounded-full bg-brand px-2 py-0.5 text-xs font-bold text-white"
                                     >✓</span
                                 >
                             </div>
@@ -800,7 +800,7 @@ const submit = () => {
                         form.game_ids.length === 0 ||
                         form.player_ids.length === 0
                     "
-                    class="play-premium-submit w-full rounded-2xl bg-[#5200FF] px-6 py-4 text-lg font-black text-white shadow-[0_12px_28px_rgba(82,0,255,0.18)] transition-[background-color,transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:bg-[#4100cc] hover:shadow-[0_14px_32px_rgba(82,0,255,0.28)] focus-visible:ring-4 focus-visible:ring-violet-400/40 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0 motion-reduce:transform-none motion-reduce:transition-none"
+                    class="play-premium-submit w-full rounded-2xl bg-brand px-6 py-4 text-lg font-black text-white shadow-[0_12px_28px_rgba(82,0,255,0.18)] transition-[background-color,transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:bg-brand-hover hover:shadow-[0_14px_32px_rgba(82,0,255,0.28)] focus-visible:ring-4 focus-visible:ring-violet-400/40 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0 motion-reduce:transform-none motion-reduce:transition-none"
                 >
                     {{
                         form.processing

@@ -319,7 +319,7 @@ const copyPersonalLink = async () => {
                 <div class="p-4 sm:p-7">
                     <div class="flex items-center gap-3">
                         <span
-                            class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#CCFF00] text-[#5200FF] sm:size-11"
+                            class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-highlight text-brand-ink sm:size-11"
                         >
                             <CalendarHeart class="size-6" aria-hidden="true" />
                         </span>
@@ -332,7 +332,7 @@ const copyPersonalLink = async () => {
                     </div>
 
                     <p
-                        class="mt-4 text-lg font-bold wrap-anywhere text-[#CCFF00]"
+                        class="mt-4 text-lg font-bold wrap-anywhere text-highlight-ink"
                     >
                         ¡Hola, {{ ownResponse.display_name }}!
                     </p>
@@ -360,7 +360,7 @@ const copyPersonalLink = async () => {
                 class="vote-premium-panel mt-4 rounded-2xl border bg-white p-6 text-center"
             >
                 <span
-                    class="mx-auto flex size-14 items-center justify-center rounded-2xl bg-violet-50 text-[#5200FF]"
+                    class="mx-auto flex size-14 items-center justify-center rounded-2xl bg-violet-50 text-brand-ink"
                     aria-hidden="true"
                 >
                     <Hourglass class="size-7" />
@@ -407,7 +407,7 @@ const copyPersonalLink = async () => {
                     >
                         <component
                             :is="activity.icon"
-                            class="size-5 shrink-0 text-[#5200FF]"
+                            class="size-5 shrink-0 text-brand-ink"
                             aria-hidden="true"
                         />
                         <div class="min-w-0">
@@ -463,7 +463,7 @@ const copyPersonalLink = async () => {
                 >
                     <div class="text-center">
                         <span
-                            class="mx-auto flex size-12 items-center justify-center rounded-full bg-[#e6f99a] text-[#5200FF]"
+                            class="mx-auto flex size-12 items-center justify-center rounded-full bg-[#e6f99a] text-brand-ink"
                             :class="{ 'meetup-saved-pop': justSaved }"
                         >
                             <CheckCircle2 class="size-7" aria-hidden="true" />
@@ -485,7 +485,7 @@ const copyPersonalLink = async () => {
                         >
                             <component
                                 :is="activity.icon"
-                                class="size-5 shrink-0 text-[#5200FF]"
+                                class="size-5 shrink-0 text-brand-ink"
                                 aria-hidden="true"
                             />
                             <div class="min-w-0 flex-1">
@@ -516,7 +516,7 @@ const copyPersonalLink = async () => {
                         v-if="meetup.accepting_responses"
                         ref="editResponseButton"
                         type="button"
-                        class="vote-premium-primary mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#5200FF] px-4 py-3 font-bold text-white"
+                        class="vote-premium-primary mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand px-4 py-3 font-bold text-white"
                         @click="startEditing"
                     >
                         <Pencil class="size-4" aria-hidden="true" />
@@ -610,7 +610,7 @@ const copyPersonalLink = async () => {
 
                             <div class="flex items-center gap-3">
                                 <span
-                                    class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-violet-100 text-[#5200FF] sm:size-10"
+                                    class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-violet-100 text-brand-ink sm:size-10"
                                 >
                                     <component
                                         :is="activity.icon"
@@ -666,7 +666,7 @@ const copyPersonalLink = async () => {
                             for="meetup-comment"
                         >
                             <MessageSquare
-                                class="size-5 text-[#5200FF]"
+                                class="size-5 text-brand-ink"
                                 aria-hidden="true"
                             />
                             ¿Algo que quieras comentar?
@@ -704,7 +704,7 @@ const copyPersonalLink = async () => {
                             refreshingProgress ||
                             proposalsBusy
                         "
-                        class="vote-premium-primary flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-[#5200FF] px-4 py-3 font-black text-white disabled:bg-zinc-300 disabled:text-zinc-700"
+                        class="vote-premium-primary flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-brand px-4 py-3 font-black text-white disabled:bg-zinc-300 disabled:text-zinc-700"
                     >
                         <CheckCircle2 class="size-5" aria-hidden="true" />
                         {{
@@ -720,7 +720,7 @@ const copyPersonalLink = async () => {
                         v-if="hasResponded"
                         type="button"
                         :disabled="form.processing"
-                        class="min-h-11 w-full rounded-xl border border-violet-200 bg-white px-4 font-bold text-[#5200FF] disabled:opacity-50"
+                        class="min-h-11 w-full rounded-xl border border-violet-200 bg-white px-4 font-bold text-brand-ink disabled:opacity-50"
                         @click="cancelEditing"
                     >
                         Cancelar cambios
@@ -753,7 +753,7 @@ const copyPersonalLink = async () => {
                         :href="googleCalendarUrl"
                         target="_blank"
                         rel="noopener noreferrer"
-                        class="vote-premium-outline flex min-h-11 items-center justify-center gap-2 rounded-xl border border-violet-200 bg-white px-4 py-2.5 text-center text-sm font-bold text-[#5200FF]"
+                        class="vote-premium-outline flex min-h-11 items-center justify-center gap-2 rounded-xl border border-violet-200 bg-white px-4 py-2.5 text-center text-sm font-bold text-brand-ink"
                     >
                         <CalendarPlus
                             class="size-5 shrink-0"
@@ -763,7 +763,7 @@ const copyPersonalLink = async () => {
                     </a>
                     <a
                         :href="calendarUrl"
-                        class="vote-premium-outline flex min-h-11 items-center justify-center rounded-xl border border-violet-200 bg-white px-4 py-2.5 text-center text-sm font-bold text-[#5200FF]"
+                        class="vote-premium-outline flex min-h-11 items-center justify-center rounded-xl border border-violet-200 bg-white px-4 py-2.5 text-center text-sm font-bold text-brand-ink"
                     >
                         Descargar para otros calendarios
                     </a>
@@ -785,7 +785,7 @@ const copyPersonalLink = async () => {
                         </h2>
                         <button
                             type="button"
-                            class="min-h-11 rounded-lg px-2 text-sm font-bold text-[#5200FF] hover:underline disabled:opacity-60"
+                            class="min-h-11 rounded-lg px-2 text-sm font-bold text-brand-ink hover:underline disabled:opacity-60"
                             :disabled="
                                 refreshingProgress ||
                                 proposalsBusy ||
@@ -873,7 +873,7 @@ const copyPersonalLink = async () => {
                     <template #refresh>
                         <button
                             type="button"
-                            class="vote-premium-outline inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-violet-200 px-2.5 text-sm font-bold text-[#5200FF] disabled:opacity-60"
+                            class="vote-premium-outline inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-violet-200 px-2.5 text-sm font-bold text-brand-ink disabled:opacity-60"
                             :disabled="
                                 refreshingProgress ||
                                 proposalsBusy ||
@@ -909,7 +909,7 @@ const copyPersonalLink = async () => {
                     class="vote-premium-panel mt-3 rounded-xl border bg-white p-3"
                 >
                     <summary
-                        class="min-h-11 cursor-pointer py-3 text-sm font-bold text-[#5200FF]"
+                        class="min-h-11 cursor-pointer py-3 text-sm font-bold text-brand-ink"
                     >
                         Guardar o recuperar mi enlace personal
                     </summary>
@@ -920,7 +920,7 @@ const copyPersonalLink = async () => {
 
                     <button
                         type="button"
-                        class="vote-premium-outline mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-violet-200 px-3 text-sm font-bold text-[#5200FF]"
+                        class="vote-premium-outline mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-violet-200 px-3 text-sm font-bold text-brand-ink"
                         @click="copyPersonalLink"
                     >
                         <Copy class="size-4" aria-hidden="true" />

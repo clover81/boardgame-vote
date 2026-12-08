@@ -130,7 +130,7 @@ const formatDate = (date: string | null): string => {
 
             <Link
                 href="/players"
-                class="text-sm font-semibold text-[#5200FF] hover:underline dark:text-[#CCFF00]"
+                class="text-sm font-semibold text-brand-ink hover:underline dark:text-highlight-ink"
             >
                 ← Volver a jugadores
             </Link>
@@ -167,7 +167,7 @@ const formatDate = (date: string | null): string => {
                                 class="mt-2 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold"
                                 :class="
                                     player.is_active
-                                        ? 'bg-lime-200 text-lime-950 dark:bg-[#CCFF00] dark:text-black'
+                                        ? 'bg-lime-200 text-lime-950 dark:bg-highlight dark:text-black'
                                         : 'bg-zinc-200 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300'
                                 "
                             >
@@ -258,7 +258,7 @@ const formatDate = (date: string | null): string => {
                 <!-- JUEGOS MÁS JUGADOS -->
 
                 <section class="premium-panel rounded-2xl p-4 sm:p-6">
-                    <p class="font-semibold text-[#5200FF]">PREFERENCIAS</p>
+                    <p class="font-semibold text-brand-ink">PREFERENCIAS</p>
 
                     <h2 class="premium-heading mt-1 text-xl font-bold">
                         Juegos más jugados
@@ -286,11 +286,11 @@ const formatDate = (date: string | null): string => {
                             class="group flex min-w-0 items-center gap-3 rounded-xl border border-zinc-200 bg-zinc-50 p-3 dark:border-zinc-800 dark:bg-zinc-900"
                             :class="
                                 game.can_view &&
-                                'transition-all duration-200 hover:border-violet-400 hover:shadow-md hover:shadow-violet-500/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] motion-safe:hover:-translate-y-0.5 dark:hover:border-violet-500'
+                                'transition-all duration-200 hover:border-violet-400 hover:shadow-md hover:shadow-violet-500/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand motion-safe:hover:-translate-y-0.5 dark:hover:border-violet-500'
                             "
                         >
                             <div
-                                class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#5200FF] font-black text-white"
+                                class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand font-black text-white"
                             >
                                 {{ index + 1 }}
                             </div>
@@ -372,7 +372,7 @@ const formatDate = (date: string | null): string => {
                             class="group flex min-w-0 items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-zinc-50 p-3.5 dark:border-zinc-800 dark:bg-zinc-900"
                             :class="
                                 otherPlayer.can_view &&
-                                'transition-all duration-200 hover:border-violet-400 hover:shadow-md hover:shadow-violet-500/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] motion-safe:hover:-translate-y-0.5 dark:hover:border-violet-500'
+                                'transition-all duration-200 hover:border-violet-400 hover:shadow-md hover:shadow-violet-500/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand motion-safe:hover:-translate-y-0.5 dark:hover:border-violet-500'
                             "
                         >
                             <div class="flex min-w-0 items-center gap-3">
@@ -420,7 +420,7 @@ const formatDate = (date: string | null): string => {
             <!-- HISTORIAL -->
             <section class="premium-panel mt-6 rounded-2xl p-4 sm:p-6">
                 <p
-                    class="text-xs font-extrabold tracking-wide text-[#5200FF] uppercase dark:text-violet-400"
+                    class="text-xs font-extrabold tracking-wide text-brand-ink uppercase dark:text-violet-400"
                 >
                     HISTORIAL
                 </p>
@@ -465,7 +465,7 @@ const formatDate = (date: string | null): string => {
                                         )
                                     "
                                     :href="`/games/${play.game.id}?player_return=${player.id}`"
-                                    class="block text-base font-bold break-words text-zinc-900 hover:text-[#5200FF] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] dark:text-zinc-100 dark:hover:text-violet-300"
+                                    class="block text-base font-bold break-words text-zinc-900 hover:text-brand-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:text-zinc-100 dark:hover:text-violet-300"
                                     >{{ play.game.name }}</Link
                                 >
                                 <p
@@ -476,10 +476,10 @@ const formatDate = (date: string | null): string => {
                                 </p>
                                 <p
                                     v-if="play.expansion"
-                                    class="mt-1 flex items-start gap-1.5 text-xs font-semibold text-[#5200FF] dark:text-violet-300"
+                                    class="mt-1 flex items-start gap-1.5 text-xs font-semibold text-brand-ink dark:text-violet-300"
                                 >
                                     <BuildingComplexPlus
-                                        class="mt-0.5 h-4 w-4 shrink-0 text-[#6D28D9] dark:text-[#CCFF00]"
+                                        class="mt-0.5 h-4 w-4 shrink-0 text-brand-ink-strong dark:text-highlight-ink"
                                         :stroke-width="2"
                                         aria-hidden="true"
                                     />
@@ -491,7 +491,7 @@ const formatDate = (date: string | null): string => {
                                     class="mt-1.5 flex items-center gap-1.5 text-xs text-zinc-600 dark:text-zinc-400"
                                 >
                                     <CalendarHeart
-                                        class="h-4 w-4 shrink-0 text-lime-700 dark:text-[#CCFF00]"
+                                        class="h-4 w-4 shrink-0 text-lime-700 dark:text-highlight-ink"
                                         :stroke-width="2.2"
                                         aria-hidden="true"
                                     />
@@ -527,10 +527,10 @@ const formatDate = (date: string | null): string => {
                             class="mt-3 border-t border-zinc-200 dark:border-zinc-800"
                         >
                             <summary
-                                class="min-h-11 cursor-pointer rounded-sm py-3 text-sm font-semibold text-zinc-600 hover:text-[#5200FF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] dark:text-zinc-300 dark:hover:text-[#CCFF00] dark:focus-visible:outline-[#CCFF00]"
+                                class="min-h-11 cursor-pointer rounded-sm py-3 text-sm font-semibold text-zinc-600 hover:text-brand-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:text-zinc-300 dark:hover:text-highlight-ink dark:focus-visible:outline-highlight"
                             >
                                 <NotebookPen
-                                    class="mr-1 inline-block size-4 align-[-0.14em] text-[#5200FF] dark:text-[#CCFF00]"
+                                    class="mr-1 inline-block size-4 align-[-0.14em] text-brand-ink dark:text-highlight-ink"
                                     aria-hidden="true"
                                 />
                                 Ver notas de la partida

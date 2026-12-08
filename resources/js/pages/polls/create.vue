@@ -1126,7 +1126,7 @@ const submit = () => {
                           ? `/polls/${parentPoll.id}${pollBackQuery}`
                           : returnUrl
                 "
-                class="text-sm font-semibold text-[#5200FF] hover:underline dark:text-[#CCFF00]"
+                class="text-sm font-semibold text-brand-ink hover:underline dark:text-highlight-ink"
             >
                 {{
                     meetupSource
@@ -1228,7 +1228,7 @@ const submit = () => {
                             class="shrink-0 rounded-full px-1.5 py-2 transition hover:opacity-80 sm:px-3"
                             :class="
                                 form.collection_ids.length
-                                    ? 'bg-violet-100 text-[#5200FF] dark:bg-violet-950 dark:text-violet-200'
+                                    ? 'bg-violet-100 text-brand-ink dark:bg-violet-950 dark:text-violet-200'
                                     : 'bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-300'
                             "
                         >
@@ -1247,7 +1247,7 @@ const submit = () => {
                             class="shrink-0 rounded-full px-1.5 py-2 transition hover:opacity-80 sm:px-3"
                             :class="
                                 playerCount >= 2
-                                    ? 'bg-violet-100 text-[#5200FF] dark:bg-violet-950 dark:text-violet-200'
+                                    ? 'bg-violet-100 text-brand-ink dark:bg-violet-950 dark:text-violet-200'
                                     : 'bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-300'
                             "
                         >
@@ -1269,7 +1269,7 @@ const submit = () => {
                             class="shrink-0 rounded-full px-1.5 py-2 transition hover:opacity-80 sm:px-3"
                             :class="
                                 form.candidate_ids.length
-                                    ? 'bg-violet-100 text-[#5200FF] dark:bg-violet-950 dark:text-violet-200'
+                                    ? 'bg-violet-100 text-brand-ink dark:bg-violet-950 dark:text-violet-200'
                                     : 'bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-300'
                             "
                         >
@@ -1279,7 +1279,7 @@ const submit = () => {
                     </div>
                     <a
                         href="#poll-review"
-                        class="shrink-0 rounded-lg bg-violet-100 px-2 py-2 whitespace-nowrap text-[#5200FF] hover:bg-violet-200 dark:bg-zinc-800 dark:text-[#CCFF00] dark:hover:bg-zinc-700"
+                        class="shrink-0 rounded-lg bg-violet-100 px-2 py-2 whitespace-nowrap text-brand-ink hover:bg-violet-200 dark:bg-zinc-800 dark:text-highlight-ink dark:hover:bg-zinc-700"
                     >
                         Revisar ↓
                     </a>
@@ -1301,7 +1301,9 @@ const submit = () => {
                         v-if="parentPoll"
                         class="mb-5 rounded-xl border border-violet-200 bg-violet-50 p-4 dark:border-violet-900 dark:bg-violet-950/20"
                     >
-                        <p class="font-bold text-[#5200FF] dark:text-[#CCFF00]">
+                        <p
+                            class="font-bold text-brand-ink dark:text-highlight-ink"
+                        >
                             Juego 2 de 2
                         </p>
                         <p
@@ -1334,7 +1336,7 @@ const submit = () => {
                                 class="flex min-h-14 min-w-0 cursor-pointer items-center justify-center gap-2 rounded-xl border px-2 py-3 transition-colors focus-within:ring-2 focus-within:ring-violet-400 sm:min-h-16 sm:gap-3 sm:p-4"
                                 :class="
                                     !form.create_second_game
-                                        ? 'border-[#5200FF] bg-violet-50 dark:bg-violet-950/30'
+                                        ? 'border-brand bg-violet-50 dark:bg-violet-950/30'
                                         : 'border-zinc-300 dark:border-zinc-700'
                                 "
                             >
@@ -1342,7 +1344,7 @@ const submit = () => {
                                     v-model="form.create_second_game"
                                     type="radio"
                                     :value="false"
-                                    class="size-5 accent-[#5200FF]"
+                                    class="size-5 accent-brand"
                                 />
                                 <span class="font-bold">1 juego</span>
                             </label>
@@ -1350,7 +1352,7 @@ const submit = () => {
                                 class="flex min-h-14 min-w-0 cursor-pointer items-center justify-center gap-2 rounded-xl border px-2 py-3 transition-colors focus-within:ring-2 focus-within:ring-violet-400 sm:min-h-16 sm:gap-3 sm:p-4"
                                 :class="
                                     form.create_second_game
-                                        ? 'border-[#5200FF] bg-violet-50 dark:bg-violet-950/30'
+                                        ? 'border-brand bg-violet-50 dark:bg-violet-950/30'
                                         : 'border-zinc-300 dark:border-zinc-700'
                                 "
                             >
@@ -1358,7 +1360,7 @@ const submit = () => {
                                     v-model="form.create_second_game"
                                     type="radio"
                                     :value="true"
-                                    class="size-5 accent-[#5200FF]"
+                                    class="size-5 accent-brand"
                                 />
                                 <span class="font-bold">2 juegos</span>
                             </label>
@@ -1428,7 +1430,7 @@ const submit = () => {
                         </select>
 
                         <p
-                            class="mt-3 text-sm font-semibold text-[#5200FF] dark:text-[#CCFF00]"
+                            class="mt-3 text-sm font-semibold text-brand-ink dark:text-highlight-ink"
                             role="status"
                         >
                             {{
@@ -1495,7 +1497,7 @@ const submit = () => {
                             />
 
                             <div
-                                class="rounded-xl border border-zinc-200 bg-white p-3 transition peer-checked:border-[#5200FF] peer-checked:bg-violet-50 peer-focus-visible:ring-2 peer-focus-visible:ring-violet-500 sm:p-4 dark:border-zinc-800 dark:bg-zinc-900 dark:peer-checked:bg-violet-950/30"
+                                class="rounded-xl border border-zinc-200 bg-white p-3 transition peer-checked:border-brand peer-checked:bg-violet-50 peer-focus-visible:ring-2 peer-focus-visible:ring-violet-500 sm:p-4 dark:border-zinc-800 dark:bg-zinc-900 dark:peer-checked:bg-violet-950/30"
                             >
                                 <div
                                     class="flex items-center justify-between gap-3"
@@ -1508,7 +1510,7 @@ const submit = () => {
 
                                     <span
                                         v-if="collection.is_default"
-                                        class="rounded-full bg-[#CCFF00] px-2 py-1 text-xs font-bold text-black"
+                                        class="rounded-full bg-highlight px-2 py-1 text-xs font-bold text-black"
                                     >
                                         Principal
                                     </span>
@@ -1533,7 +1535,7 @@ const submit = () => {
                                                 collection.id,
                                             )
                                         "
-                                        class="ml-1 inline-flex items-center rounded-full bg-[#CCFF00] px-2 py-0.5 text-xs font-bold text-black"
+                                        class="ml-1 inline-flex items-center rounded-full bg-highlight px-2 py-0.5 text-xs font-bold text-black"
                                     >
                                         ✓ Seleccionada
                                     </span>
@@ -1616,10 +1618,10 @@ const submit = () => {
                             type="button"
                             @click="togglePlayer(player.id)"
                             :aria-pressed="isPlayerSelected(player.id)"
-                            class="box-border flex h-full min-h-14 w-full min-w-0 items-center justify-between gap-1.5 rounded-xl border-2 px-2 py-2 text-left transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CCFF00] sm:h-16"
+                            class="box-border flex h-full min-h-14 w-full min-w-0 items-center justify-between gap-1.5 rounded-xl border-2 px-2 py-2 text-left transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-highlight sm:h-16"
                             :class="
                                 isPlayerSelected(player.id)
-                                    ? 'border-[#5200FF] bg-[#5200FF]/15 dark:bg-[#5200FF]/20'
+                                    ? 'border-brand bg-brand/15 dark:bg-brand/20'
                                     : 'border-zinc-200 bg-zinc-50 hover:border-zinc-400 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-zinc-600'
                             "
                         >
@@ -1642,7 +1644,7 @@ const submit = () => {
                             <!-- Mantener el espacio del check también al deseleccionar -->
                             <span
                                 aria-hidden="true"
-                                class="flex size-5 shrink-0 items-center justify-center rounded-full bg-[#CCFF00] text-xs font-black text-black transition-opacity duration-150 sm:size-6"
+                                class="flex size-5 shrink-0 items-center justify-center rounded-full bg-highlight text-xs font-black text-black transition-opacity duration-150 sm:size-6"
                                 :class="
                                     isPlayerSelected(player.id)
                                         ? 'opacity-100'
@@ -1656,7 +1658,7 @@ const submit = () => {
 
                     <div
                         v-if="playerCount"
-                        class="mt-5 inline-flex rounded-full bg-[#CCFF00] px-4 py-2 font-bold text-black"
+                        class="mt-5 inline-flex rounded-full bg-highlight px-4 py-2 font-bold text-black"
                     >
                         <UsersRound
                             class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-black"
@@ -1796,7 +1798,7 @@ const submit = () => {
                                 <input
                                     v-model="suggestedOnly"
                                     type="checkbox"
-                                    class="size-4 accent-[#5200FF]"
+                                    class="size-4 accent-brand"
                                 />
                                 Solo juegos sugeridos
                             </label>
@@ -1851,7 +1853,7 @@ const submit = () => {
                         type="button"
                         :aria-expanded="showAdvancedFilters"
                         aria-controls="poll-advanced-filters"
-                        class="mt-3 flex w-full items-center justify-between rounded-xl border border-zinc-200 bg-zinc-50 px-4 py-3 text-left text-sm font-bold text-[#5200FF] sm:hidden dark:border-zinc-700 dark:bg-zinc-900 dark:text-[#CCFF00]"
+                        class="mt-3 flex w-full items-center justify-between rounded-xl border border-zinc-200 bg-zinc-50 px-4 py-3 text-left text-sm font-bold text-brand-ink sm:hidden dark:border-zinc-700 dark:bg-zinc-900 dark:text-highlight-ink"
                         @click="showAdvancedFilters = !showAdvancedFilters"
                     >
                         <span
@@ -1949,7 +1951,7 @@ const submit = () => {
                         <button
                             v-if="hasActiveGameFilters"
                             type="button"
-                            class="mt-3 text-sm font-semibold text-[#5200FF] hover:underline dark:text-[#CCFF00]"
+                            class="mt-3 text-sm font-semibold text-brand-ink hover:underline dark:text-highlight-ink"
                             @click="clearGameFilters"
                         >
                             Limpiar filtros
@@ -1998,7 +2000,7 @@ const submit = () => {
                         class="mt-3 flex items-center gap-2 text-sm text-zinc-600 dark:text-zinc-300"
                     >
                         <span
-                            class="h-4 w-4 animate-spin rounded-full border-2 border-[#5200FF] border-t-transparent"
+                            class="h-4 w-4 animate-spin rounded-full border-2 border-brand border-t-transparent"
                             aria-hidden="true"
                         ></span>
                         Calculando sugerencias para el grupo...
@@ -2038,7 +2040,7 @@ const submit = () => {
                     >
                         <p class="text-sm text-zinc-500 dark:text-zinc-400">
                             <span
-                                class="font-black text-[#5200FF] dark:text-[#CCFF00]"
+                                class="font-black text-brand-ink dark:text-highlight-ink"
                             >
                                 {{ form.candidate_ids.length }}
                             </span>
@@ -2110,7 +2112,7 @@ const submit = () => {
                         </p>
                         <button
                             type="button"
-                            class="mt-2 text-sm font-bold text-[#5200FF] hover:underline dark:text-[#CCFF00]"
+                            class="mt-2 text-sm font-bold text-brand-ink hover:underline dark:text-highlight-ink"
                             @click="clearGameFilters"
                         >
                             Limpiar filtros
@@ -2144,7 +2146,7 @@ const submit = () => {
                             class="group relative flex min-w-0 items-start self-start overflow-hidden rounded-2xl border-2 shadow-sm transition-all duration-200 focus-within:ring-2 focus-within:ring-violet-500/30 hover:border-violet-400 hover:shadow-lg hover:shadow-violet-500/10 motion-safe:hover:-translate-y-0.5 dark:hover:border-violet-400"
                             :class="
                                 form.candidate_ids.includes(game.id)
-                                    ? 'border-[#5200FF] bg-violet-50/60 shadow-lg ring-2 shadow-violet-500/15 ring-[#5200FF]/40 dark:border-violet-400 dark:bg-violet-950/20 dark:ring-violet-400/30'
+                                    ? 'border-brand bg-violet-50/60 shadow-lg ring-2 shadow-violet-500/15 ring-brand/40 dark:border-violet-400 dark:bg-violet-950/20 dark:ring-violet-400/30'
                                     : 'border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900'
                             "
                         >
@@ -2184,7 +2186,7 @@ const submit = () => {
                                         type="checkbox"
                                         :value="game.id"
                                         @change="revealCandidateOptions"
-                                        class="h-5 w-5 accent-[#5200FF]"
+                                        class="h-5 w-5 accent-brand"
                                     />
 
                                     <span
@@ -2215,7 +2217,7 @@ const submit = () => {
 
                                 <span
                                     v-if="form.candidate_ids.includes(game.id)"
-                                    class="mt-2 inline-flex items-center gap-1 rounded-full bg-[#5200FF] px-2.5 py-1 text-xs font-bold text-white shadow-sm shadow-violet-500/30 dark:bg-violet-400 dark:text-zinc-950"
+                                    class="mt-2 inline-flex items-center gap-1 rounded-full bg-brand px-2.5 py-1 text-xs font-bold text-white shadow-sm shadow-violet-500/30 dark:bg-violet-400 dark:text-zinc-950"
                                 >
                                     <span aria-hidden="true">✓</span>
                                     Seleccionado
@@ -2228,7 +2230,7 @@ const submit = () => {
                                 >
                                     <span>
                                         <UsersRound
-                                            class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-[#6D28D9] dark:text-[#C4B5FD]"
+                                            class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-brand-ink-strong dark:text-brand-ink-soft"
                                             :stroke-width="2.2"
                                             role="img"
                                             aria-label="Jugadores"
@@ -2240,7 +2242,7 @@ const submit = () => {
 
                                     <span v-if="game.min_playtime">
                                         <HourglassCog
-                                            class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-[#1D4ED8] dark:text-[#CCFF00]"
+                                            class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-[#1D4ED8] dark:text-highlight-ink"
                                             :stroke-width="2.2"
                                             role="img"
                                             aria-label="Duración"
@@ -2289,7 +2291,7 @@ const submit = () => {
 
                                     <div v-else class="space-y-1 text-sm">
                                         <p
-                                            class="font-bold text-[#5200FF] dark:text-[#CCFF00]"
+                                            class="font-bold text-brand-ink dark:text-highlight-ink"
                                         >
                                             <PlayingCardsFanIcon
                                                 class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-violet-600 dark:text-violet-300"
@@ -2308,7 +2310,7 @@ const submit = () => {
                                             class="text-zinc-500 dark:text-zinc-400"
                                         >
                                             <CalendarHeart
-                                                class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-lime-700 dark:text-[#CCFF00]"
+                                                class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-lime-700 dark:text-highlight-ink"
                                                 :stroke-width="2.2"
                                                 aria-hidden="true"
                                             />
@@ -2334,7 +2336,7 @@ const submit = () => {
                                     <div v-if="game.expansions.length">
                                         <label class="text-sm font-semibold">
                                             <BuildingComplexPlus
-                                                class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-[#6D28D9] dark:text-[#CCFF00]"
+                                                class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-brand-ink-strong dark:text-highlight-ink"
                                                 :stroke-width="2"
                                                 aria-hidden="true"
                                             />
@@ -2397,7 +2399,7 @@ const submit = () => {
                                         class="group rounded-xl border border-zinc-200 bg-zinc-50/70 dark:border-zinc-700 dark:bg-zinc-800/40"
                                     >
                                         <summary
-                                            class="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3 py-2 text-sm font-semibold text-zinc-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] dark:text-zinc-100 [&::-webkit-details-marker]:hidden"
+                                            class="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3 py-2 text-sm font-semibold text-zinc-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:text-zinc-100 [&::-webkit-details-marker]:hidden"
                                         >
                                             <span
                                                 >Información para esta partida
@@ -2453,7 +2455,7 @@ const submit = () => {
                     >
                         <button
                             type="button"
-                            class="min-h-11 rounded-xl border border-violet-400/50 px-5 py-2.5 text-sm font-bold text-[#5200FF] transition hover:bg-violet-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] dark:text-[#CCFF00] dark:hover:bg-violet-950/30"
+                            class="min-h-11 rounded-xl border border-violet-400/50 px-5 py-2.5 text-sm font-bold text-brand-ink transition hover:bg-violet-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:text-highlight-ink dark:hover:bg-violet-950/30"
                             @click="idealVisibleLimit += GAMES_PER_BATCH"
                         >
                             Mostrar más juegos (quedan
@@ -2496,7 +2498,7 @@ const submit = () => {
                             v-if="idealGames.length && !hasActiveGameFilters"
                             type="button"
                             :aria-expanded="showOtherGames"
-                            class="font-bold text-[#5200FF] hover:underline dark:text-[#CCFF00]"
+                            class="font-bold text-brand-ink hover:underline dark:text-highlight-ink"
                             @click="showOtherGames = !showOtherGames"
                         >
                             {{
@@ -2530,7 +2532,7 @@ const submit = () => {
                                 class="group relative self-start rounded-2xl border-2 p-4 shadow-sm transition-all duration-200 focus-within:ring-2 focus-within:ring-violet-500/30 hover:border-violet-400 hover:shadow-lg hover:shadow-violet-500/10 motion-safe:hover:-translate-y-0.5 dark:hover:border-violet-400"
                                 :class="
                                     form.candidate_ids.includes(game.id)
-                                        ? 'border-[#5200FF] bg-violet-50/60 shadow-lg ring-2 shadow-violet-500/15 ring-[#5200FF]/40 dark:border-violet-400 dark:bg-violet-950/20 dark:ring-violet-400/30'
+                                        ? 'border-brand bg-violet-50/60 shadow-lg ring-2 shadow-violet-500/15 ring-brand/40 dark:border-violet-400 dark:bg-violet-950/20 dark:ring-violet-400/30'
                                         : 'border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900'
                                 "
                             >
@@ -2542,7 +2544,7 @@ const submit = () => {
                                         type="checkbox"
                                         :value="game.id"
                                         @change="revealCandidateOptions"
-                                        class="mt-1 h-5 w-5 shrink-0 accent-[#5200FF]"
+                                        class="mt-1 h-5 w-5 shrink-0 accent-brand"
                                     />
 
                                     <div
@@ -2581,7 +2583,7 @@ const submit = () => {
                                                     game.id,
                                                 )
                                             "
-                                            class="mt-2 inline-flex items-center gap-1 rounded-full bg-[#5200FF] px-2.5 py-1 text-xs font-bold text-white shadow-sm shadow-violet-500/30 dark:bg-violet-400 dark:text-zinc-950"
+                                            class="mt-2 inline-flex items-center gap-1 rounded-full bg-brand px-2.5 py-1 text-xs font-bold text-white shadow-sm shadow-violet-500/30 dark:bg-violet-400 dark:text-zinc-950"
                                         >
                                             <span aria-hidden="true">✓</span>
                                             Seleccionado
@@ -2592,7 +2594,7 @@ const submit = () => {
                                         >
                                             <span>
                                                 <UsersRound
-                                                    class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-[#6D28D9] dark:text-[#C4B5FD]"
+                                                    class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-brand-ink-strong dark:text-brand-ink-soft"
                                                     :stroke-width="2.2"
                                                     role="img"
                                                     aria-label="Jugadores"
@@ -2604,7 +2606,7 @@ const submit = () => {
 
                                             <span v-if="game.min_playtime">
                                                 <HourglassCog
-                                                    class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-[#1D4ED8] dark:text-[#CCFF00]"
+                                                    class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-[#1D4ED8] dark:text-highlight-ink"
                                                     :stroke-width="2.2"
                                                     role="img"
                                                     aria-label="Duración"
@@ -2644,7 +2646,7 @@ const submit = () => {
                                                 class="space-y-1 text-sm"
                                             >
                                                 <p
-                                                    class="font-bold text-[#5200FF] dark:text-[#CCFF00]"
+                                                    class="font-bold text-brand-ink dark:text-highlight-ink"
                                                 >
                                                     <PlayingCardsFanIcon
                                                         class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-violet-600 dark:text-violet-300"
@@ -2663,7 +2665,7 @@ const submit = () => {
                                                     class="text-zinc-500 dark:text-zinc-400"
                                                 >
                                                     <CalendarHeart
-                                                        class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-lime-700 dark:text-[#CCFF00]"
+                                                        class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-lime-700 dark:text-highlight-ink"
                                                         :stroke-width="2.2"
                                                         aria-hidden="true"
                                                     />
@@ -2708,7 +2710,7 @@ const submit = () => {
                                     <div v-if="game.expansions.length">
                                         <label class="text-sm font-semibold">
                                             <BuildingComplexPlus
-                                                class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-[#6D28D9] dark:text-[#CCFF00]"
+                                                class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-brand-ink-strong dark:text-highlight-ink"
                                                 :stroke-width="2"
                                                 aria-hidden="true"
                                             />
@@ -2748,7 +2750,7 @@ const submit = () => {
                                         class="group rounded-xl border border-zinc-200 bg-zinc-50/70 dark:border-zinc-700 dark:bg-zinc-800/40"
                                     >
                                         <summary
-                                            class="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3 py-2 text-sm font-semibold text-zinc-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] dark:text-zinc-100 [&::-webkit-details-marker]:hidden"
+                                            class="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3 py-2 text-sm font-semibold text-zinc-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:text-zinc-100 [&::-webkit-details-marker]:hidden"
                                         >
                                             <span
                                                 >Información para esta partida
@@ -2803,7 +2805,7 @@ const submit = () => {
                         >
                             <button
                                 type="button"
-                                class="min-h-11 rounded-xl border border-violet-400/50 px-5 py-2.5 text-sm font-bold text-[#5200FF] transition hover:bg-violet-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] dark:text-[#CCFF00] dark:hover:bg-violet-950/30"
+                                class="min-h-11 rounded-xl border border-violet-400/50 px-5 py-2.5 text-sm font-bold text-brand-ink transition hover:bg-violet-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:text-highlight-ink dark:hover:bg-violet-950/30"
                                 @click="otherVisibleLimit += GAMES_PER_BATCH"
                             >
                                 Mostrar más compatibles (quedan
@@ -2860,7 +2862,7 @@ const submit = () => {
                     <!-- RESUMEN -->
 
                     <p
-                        class="mt-4 text-sm font-semibold text-[#5200FF] dark:text-[#CCFF00]"
+                        class="mt-4 text-sm font-semibold text-brand-ink dark:text-highlight-ink"
                     >
                         {{
                             parentPoll
@@ -2895,7 +2897,7 @@ const submit = () => {
                                 <span
                                     v-for="collection in selectedCollections"
                                     :key="collection.id"
-                                    class="rounded-full bg-violet-100 px-3 py-1 text-sm font-bold text-[#5200FF] dark:bg-violet-950/40 dark:text-violet-300"
+                                    class="rounded-full bg-violet-100 px-3 py-1 text-sm font-bold text-brand-ink dark:bg-violet-950/40 dark:text-violet-300"
                                 >
                                     {{ collection.name }}
                                 </span>
@@ -2957,7 +2959,7 @@ const submit = () => {
                                 class="mt-2 text-3xl font-black"
                                 :class="
                                     form.candidate_ids.length >= 1
-                                        ? 'text-[#5200FF] dark:text-[#CCFF00]'
+                                        ? 'text-brand-ink dark:text-highlight-ink'
                                         : 'text-red-500'
                                 "
                             >
@@ -3016,10 +3018,10 @@ const submit = () => {
 
                                     <p
                                         v-if="selectedExpansionName(game)"
-                                        class="truncate text-xs font-semibold text-[#5200FF] dark:text-violet-300"
+                                        class="truncate text-xs font-semibold text-brand-ink dark:text-violet-300"
                                     >
                                         <BuildingComplexPlus
-                                            class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-[#6D28D9] dark:text-[#CCFF00]"
+                                            class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-brand-ink-strong dark:text-highlight-ink"
                                             :stroke-width="2"
                                             aria-hidden="true"
                                         />
@@ -3060,7 +3062,7 @@ const submit = () => {
                             >
                                 <a
                                     :href="issue.href"
-                                    class="font-medium underline underline-offset-4 hover:text-[#5200FF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] dark:hover:text-[#CCFF00]"
+                                    class="font-medium underline underline-offset-4 hover:text-brand-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:hover:text-highlight-ink"
                                 >
                                     {{ issue.message }}
                                 </a>

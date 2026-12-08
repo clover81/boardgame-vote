@@ -23,7 +23,7 @@ const nameColor = (name: string, color: string | null) =>
             id="journey-plays-heading"
             class="flex items-center gap-2 text-lg font-black"
         >
-            <Dices class="size-5 text-[#5200FF]" aria-hidden="true" />
+            <Dices class="size-5 text-brand-ink" aria-hidden="true" />
             Así fue la partida
         </h2>
 
@@ -47,7 +47,7 @@ const nameColor = (name: string, color: string | null) =>
                     />
                     <div
                         v-else
-                        class="flex size-16 shrink-0 items-center justify-center rounded-xl bg-white text-[#5200FF]"
+                        class="flex size-16 shrink-0 items-center justify-center rounded-xl bg-white text-brand-ink"
                         aria-hidden="true"
                     >
                         <Dices class="size-7" />
@@ -82,13 +82,13 @@ const nameColor = (name: string, color: string | null) =>
                         class="inline-flex min-h-8 items-center gap-1 rounded-full border px-2.5 text-sm font-bold"
                         :class="
                             player.is_winner
-                                ? 'border-[#CCFF00] bg-[#f4ffcc]'
+                                ? 'border-highlight bg-[#f4ffcc]'
                                 : 'border-zinc-200 bg-white'
                         "
                     >
                         <Crown
                             v-if="player.is_winner"
-                            class="size-4 text-[#5200FF]"
+                            class="size-4 text-brand-ink"
                             aria-label="Ganador"
                         />
                         <span :class="nameColor(player.name, player.color)">

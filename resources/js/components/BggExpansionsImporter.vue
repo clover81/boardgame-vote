@@ -141,7 +141,7 @@ const markImageBroken = (id: number) => {
         >
             <div>
                 <p
-                    class="text-xs font-black tracking-wider text-[#5200FF] uppercase dark:text-[#CCFF00]"
+                    class="text-xs font-black tracking-wider text-brand-ink uppercase dark:text-highlight-ink"
                 >
                     BOARDGAMEGEEK
                 </p>
@@ -181,14 +181,14 @@ const markImageBroken = (id: number) => {
             <a
                 v-if="isEditingGame"
                 href="#bgg-link-title"
-                class="ml-1 font-bold text-[#5200FF] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] dark:text-[#CCFF00]"
+                class="ml-1 font-bold text-brand-ink underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:text-highlight-ink"
             >
                 Ir a vincular juego con BGG
             </a>
             <Link
                 v-else
                 :href="editGameUrl"
-                class="ml-1 font-bold text-[#5200FF] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] dark:text-[#CCFF00]"
+                class="ml-1 font-bold text-brand-ink underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:text-highlight-ink"
             >
                 Vincular juego con BGG
             </Link>
@@ -253,7 +253,7 @@ const markImageBroken = (id: number) => {
                         :href="expansion.bgg_url"
                         target="_blank"
                         rel="noopener noreferrer"
-                        class="mt-2 inline-block text-xs font-bold text-[#5200FF] hover:underline dark:text-[#CCFF00]"
+                        class="mt-2 inline-block text-xs font-bold text-brand-ink hover:underline dark:text-highlight-ink"
                     >
                         Ver en BGG
                         <ChainIcon
@@ -274,7 +274,7 @@ const markImageBroken = (id: number) => {
                             :disabled="
                                 loading || importingId !== null || disabled
                             "
-                            class="rounded-lg bg-[#CCFF00] px-3 py-2 text-sm font-black text-black transition hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-40 sm:px-4"
+                            class="rounded-lg bg-highlight px-3 py-2 text-sm font-black text-black transition hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-40 sm:px-4"
                             @click="importExpansion(expansion, $event)"
                         >
                             {{

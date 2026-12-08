@@ -67,7 +67,7 @@ const mainNavItems = computed<NavItem[]>(() => [
     <Sidebar
         collapsible="icon"
         variant="inset"
-        class="border-r border-[#5200FF]/10 dark:border-[#CCFF00]/10"
+        class="border-r border-brand/10 dark:border-highlight/10"
     >
         <SidebarHeader
             class="clover-premium nav-premium-header gap-4 px-3 pt-4 pb-4"
@@ -77,10 +77,10 @@ const mainNavItems = computed<NavItem[]>(() => [
                     <SidebarMenuButton size="lg" as-child>
                         <Link href="/games" @click="closeMobileSidebar">
                             <div
-                                class="clover-brand nav-premium-brand flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#5200FF]"
+                                class="clover-brand nav-premium-brand flex size-9 shrink-0 items-center justify-center rounded-xl bg-brand"
                             >
                                 <Dices
-                                    class="palette-sidebar-primary-icon size-5 text-[#CCFF00]"
+                                    class="palette-sidebar-primary-icon size-5 text-highlight-ink"
                                 />
                             </div>
 
@@ -104,11 +104,11 @@ const mainNavItems = computed<NavItem[]>(() => [
                     <SidebarMenuButton
                         as-child
                         tooltip="Crear votación"
-                        class="clover-primary nav-premium-primary h-11 rounded-xl bg-[#5200FF] px-3 font-bold text-white hover:bg-[#4200D0] hover:text-white active:bg-[#4200D0] active:text-white"
+                        class="clover-primary nav-premium-primary h-11 rounded-xl bg-brand px-3 font-bold text-white hover:bg-brand-hover hover:text-white active:bg-brand-hover active:text-white"
                     >
                         <Link href="/polls/create" @click="closeMobileSidebar">
                             <Vote
-                                class="palette-sidebar-primary-icon size-4 text-[#CCFF00]"
+                                class="palette-sidebar-primary-icon size-4 text-highlight-ink"
                             />
                             <span>Crear votación</span>
                         </Link>

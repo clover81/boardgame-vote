@@ -182,7 +182,7 @@ const toggleVoting = () => {
             id="journey-organizer-heading"
             class="premium-heading flex items-center gap-2 text-lg font-black"
         >
-            <Route class="size-5 text-[#5200FF]" aria-hidden="true" />
+            <Route class="size-5 text-brand-ink" aria-hidden="true" />
             Lo que ven tus invitados
         </h2>
         <p class="premium-metadata mt-1 text-sm">
@@ -199,7 +199,7 @@ const toggleVoting = () => {
             <Link
                 v-if="nextStep.href && nextStep.label"
                 :href="nextStep.href"
-                class="mt-2.5 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#5200FF] px-4 py-2 text-sm font-bold text-white hover:bg-[#4200D0] sm:w-auto"
+                class="mt-2.5 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand px-4 py-2 text-sm font-bold text-white hover:bg-brand-hover sm:w-auto"
             >
                 {{ nextStep.label }}
                 <ArrowRight class="size-4" aria-hidden="true" />
@@ -244,7 +244,7 @@ const toggleVoting = () => {
         >
             <input
                 type="checkbox"
-                class="mt-0.5 size-5 shrink-0 accent-[#5200FF]"
+                class="mt-0.5 size-5 shrink-0 accent-brand"
                 :checked="meetup.skip_voting"
                 :disabled="
                     votingForm.processing ||

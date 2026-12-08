@@ -29,7 +29,7 @@ const options: Array<{ label: string; value: TeamResult | null }> = [
                 class="flex min-h-11 min-w-0 cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-sm font-semibold"
                 :class="
                     result === option.value
-                        ? 'border-violet-400 bg-violet-50 text-[#5200FF] dark:border-violet-600 dark:bg-violet-950 dark:text-violet-200'
+                        ? 'border-violet-400 bg-violet-50 text-brand-ink dark:border-violet-600 dark:bg-violet-950 dark:text-violet-200'
                         : 'border-zinc-200 dark:border-zinc-700'
                 "
             >
@@ -38,7 +38,7 @@ const options: Array<{ label: string; value: TeamResult | null }> = [
                     type="radio"
                     :name="group"
                     :value="option.value"
-                    class="size-4 shrink-0 accent-[#5200FF] dark:accent-[#CCFF00]"
+                    class="size-4 shrink-0 accent-brand dark:accent-highlight"
                 />
                 <span class="min-w-0 wrap-anywhere">{{ option.label }}</span>
             </label>

@@ -1,0 +1,62 @@
+/*
+ * Tokens de marca de Clover.
+ *
+ * Toda la interfaz usa estas variables a través de utilidades de Tailwind
+ * (bg-brand, text-brand-ink, ring-highlight…) en lugar de colores
+ * hexadecimales escritos en cada componente. Cambiar de paleta es cambiar
+ * los valores de este archivo.
+ *
+ * - brand:           acciones y superficies principales (fondos, bordes, anillos).
+ * - brand-hover:     estado hover/active de las acciones principales.
+ * - brand-ink:       texto y iconos del color de marca sobre fondo claro.
+ * - brand-ink-strong: variante más sobria para textos secundarios de marca.
+ * - brand-ink-soft:  texto de marca sobre superficies oscuras.
+ * - highlight:       acento (fondos, bordes, anillos, contornos de foco).
+ * - highlight-ink:   texto e iconos del acento.
+ */
+
+:root {
+    --brand: #5200ff;
+    --brand-hover: #4100cc;
+    --brand-ink: #5200ff;
+    --brand-ink-strong: #6d28d9;
+    --brand-ink-soft: #c4b5fd;
+    --highlight: #ccff00;
+    --highlight-ink: #ccff00;
+}
+
+/*
+ * Paleta Petróleo & Albaricoque: acciones en petróleo con texto blanco y
+ * acentos en albaricoque. El texto del acento se oscurece sobre fondos claros
+ * para mantener el contraste.
+ */
+html[data-ui-palette='calm-blue'] {
+    --brand: #14656b;
+    --brand-hover: color-mix(in srgb, #14656b 86%, black);
+    --brand-ink: #14656b;
+    --brand-ink-strong: #14656b;
+    --brand-ink-soft: #a9e5d7;
+    --highlight: #f6be78;
+    --highlight-ink: #915015;
+}
+
+/* En modo oscuro, los textos de marca usan los tonos claros. */
+html.dark[data-ui-palette='calm-blue'] {
+    --brand-ink: #a9e5d7;
+    --brand-ink-strong: #a9e5d7;
+    --highlight-ink: #f6be78;
+}
+
+/*
+ * El catálogo público usa fondo claro aunque la cuenta tenga tema oscuro:
+ * ahí se mantiene el tono petróleo para que los textos sigan siendo legibles.
+ */
+html.dark[data-ui-palette='calm-blue'] .catalog-public-light {
+    --brand-ink: #14656b;
+    --brand-ink-strong: #14656b;
+}
+
+/* Cabecera del catálogo: el acento va sobre fotografía oscura. */
+html[data-ui-palette='calm-blue'] .catalog-premium header {
+    --highlight-ink: #f6be78;
+}

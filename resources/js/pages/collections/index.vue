@@ -1140,7 +1140,7 @@ watch(
                     <button
                         type="submit"
                         :disabled="form.processing"
-                        class="rounded-xl bg-[#CCFF00] px-5 py-3 font-bold text-black transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] disabled:opacity-50 dark:focus-visible:outline-[#CCFF00]"
+                        class="rounded-xl bg-highlight px-5 py-3 font-bold text-black transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-50 dark:focus-visible:outline-highlight"
                     >
                         {{ form.processing ? 'Creando...' : 'Crear' }}
                     </button>
@@ -1494,7 +1494,7 @@ watch(
                         type="button"
                         :aria-expanded="bggPanelOpen"
                         aria-controls="bgg-panel-content"
-                        class="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-700 transition-colors hover:border-[#5200FF] hover:text-[#5200FF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] dark:border-zinc-700 dark:text-zinc-200"
+                        class="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-700 transition-colors hover:border-brand hover:text-brand-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:border-zinc-700 dark:text-zinc-200"
                         @click="bggPanelOpen = !bggPanelOpen"
                     >
                         {{
@@ -2061,7 +2061,7 @@ watch(
                                 class="rounded-lg px-4 py-2 text-sm font-bold"
                                 :class="
                                     bggTab === 'games'
-                                        ? 'bg-[#5200FF] text-white'
+                                        ? 'bg-brand text-white'
                                         : 'bg-zinc-100 text-zinc-700'
                                 "
                                 :aria-pressed="bggTab === 'games'"
@@ -2075,7 +2075,7 @@ watch(
                                 class="rounded-lg px-4 py-2 text-sm font-bold"
                                 :class="
                                     bggTab === 'expansions'
-                                        ? 'bg-[#5200FF] text-white'
+                                        ? 'bg-brand text-white'
                                         : 'bg-zinc-100 text-zinc-700'
                                 "
                                 :aria-pressed="bggTab === 'expansions'"
@@ -2096,7 +2096,7 @@ watch(
                                     ? 'Juegos de BGG'
                                     : 'Expansiones de BGG'
                             "
-                            class="mt-4 max-h-96 overflow-y-auto rounded-xl border border-zinc-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] dark:border-zinc-700"
+                            class="mt-4 max-h-96 overflow-y-auto rounded-xl border border-zinc-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:border-zinc-700"
                         >
                             <p
                                 v-if="!bggPreviewItems.length"
@@ -2477,7 +2477,7 @@ watch(
                     <button
                         type="button"
                         :disabled="bggChangesBlocked"
-                        class="rounded-xl bg-[#5200FF] px-5 py-3 font-bold text-white transition hover:bg-[#4000cc] disabled:cursor-not-allowed disabled:opacity-50"
+                        class="rounded-xl bg-brand px-5 py-3 font-bold text-white transition hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50"
                         @click="removeSelectedBggGame"
                     >
                         Sí, quitar juego
@@ -2493,7 +2493,7 @@ watch(
                         aria-hidden="true"
                     >
                         <BuildingComplexPlus
-                            class="inline-block size-6 shrink-0 align-[-0.15em] text-[#6D28D9] dark:text-[#CCFF00]"
+                            class="inline-block size-6 shrink-0 align-[-0.15em] text-brand-ink-strong dark:text-highlight-ink"
                             :stroke-width="2"
                             aria-hidden="true"
                         />
@@ -2537,7 +2537,7 @@ watch(
                     <button
                         type="button"
                         :disabled="bggChangesBlocked"
-                        class="rounded-xl bg-[#5200FF] px-5 py-3 font-bold text-white transition hover:bg-[#4000cc] disabled:cursor-not-allowed disabled:opacity-50"
+                        class="rounded-xl bg-brand px-5 py-3 font-bold text-white transition hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50"
                         @click="removeSelectedBggExpansion"
                     >
                         Sí, quitar expansión
@@ -2581,7 +2581,7 @@ watch(
                         type="text"
                         readonly
                         :value="fallbackCatalogUrl"
-                        class="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-4 py-3 text-sm text-zinc-800 outline-none focus:border-[#5200FF] dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
+                        class="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-4 py-3 text-sm text-zinc-800 outline-none focus:border-brand dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
                         @focus="selectCatalogLink"
                     />
 
@@ -2594,7 +2594,7 @@ watch(
                 <DialogFooter class="mt-4">
                     <button
                         type="button"
-                        class="rounded-xl bg-[#5200FF] px-6 py-3 font-bold text-white transition hover:bg-[#4000cc]"
+                        class="rounded-xl bg-brand px-6 py-3 font-bold text-white transition hover:bg-brand-hover"
                         @click="copyLinkDialogOpen = false"
                     >
                         Entendido
