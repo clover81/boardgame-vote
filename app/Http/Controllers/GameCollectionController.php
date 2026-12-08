@@ -165,39 +165,36 @@ class GameCollectionController extends Controller
         Request $request,
         GameCollection $collection
     ): RedirectResponse {
-        abort_unless(
-            $collection->created_by ===
-                $request->user()->id,
-            403
-        );
+        $ownerId = (int) $request->user()->id;
 
-        DB::transaction(
-            function () use (
-                $request,
-                $collection
-            ) {
-                /*
-                 * Quitamos la marca de las demás.
-                 */
-                GameCollection::query()
-                    ->where(
-                        'created_by',
-                        $request
-                            ->user()
-                            ->id
-                    )
-                    ->update([
-                        'is_default' => false,
-                    ]);
+        abort_unless((int) $collection->created_by === $ownerId, 403);
 
-                /*
-                 * Marcamos esta.
-                 */
-                $collection->update([
-                    'is_default' => true,
-                ]);
+        DB::transaction(function () use ($ownerId, $collection) {
+            // Serializar los cambios de colección predeterminada
+            // y las eliminaciones del mismo propietario.
+            $owner = DB::table('users')
+                ->where('id', $ownerId)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($owner !== null, 403);
+
+            // El modelo recibido por la ruta puede estar desactualizado.
+            $current = GameCollection::query()
+                ->where('created_by', $ownerId)
+                ->lockForUpdate()
+                ->findOrFail($collection->id);
+
+            GameCollection::query()
+                ->where('created_by', $ownerId)
+                ->where('id', '<>', $current->id)
+                ->where('is_default', true)
+                ->update(['is_default' => false]);
+
+            if (! $current->is_default) {
+                $current->update(['is_default' => true]);
             }
-        );
+        }, 3);
 
         return back()->with(
             'success',
@@ -215,53 +212,45 @@ class GameCollectionController extends Controller
         Request $request,
         GameCollection $collection
     ): RedirectResponse {
-        abort_unless(
-            $collection->created_by ===
-                $request->user()->id,
-            403
-        );
+        $ownerId = (int) $request->user()->id;
 
-        /*
-         * No permitimos borrar la colección
-         * predeterminada.
-         */
-        if (
-            $collection->is_default
-        ) {
-            return back()->withErrors([
-                'collection' => 'No puedes eliminar la colección predeterminada. Marca primero otra colección como predeterminada.',
-            ]);
-        }
+        abort_unless((int) $collection->created_by === $ownerId, 403);
 
-        /*
-         * Al borrar la colección se eliminan
-         * solo sus vínculos con los juegos.
-         *
-         * Los juegos NO se eliminan.
-         */
-        // Evitar eliminar una colección mientras BGG la sincroniza.
-        // La comprobación y el borrado se realizan bajo bloqueo.
-        $deleted = DB::transaction(function () use ($collection): bool {
+        $error = DB::transaction(function () use ($ownerId, $collection): ?string {
+            // Mantener el mismo orden de bloqueo que makeDefault().
+            $owner = DB::table('users')
+                ->where('id', $ownerId)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($owner !== null, 403);
+
             $current = GameCollection::query()
+                ->where('created_by', $ownerId)
                 ->lockForUpdate()
                 ->findOrFail($collection->id);
+
+            // Comprobar el estado actual bajo bloqueo.
+            if ($current->is_default) {
+                return 'No puedes eliminar la colección predeterminada. Marca primero otra colección como predeterminada.';
+            }
 
             if (in_array(
                 $current->bgg_sync_status,
                 ['pending', 'running'],
                 true
             )) {
-                return false;
+                return 'No puedes eliminar esta colección mientras se sincroniza con BGG. Espera a que termine.';
             }
 
             $current->delete();
 
-            return true;
-        });
+            return null;
+        }, 3);
 
-        if (! $deleted) {
+        if ($error !== null) {
             return back()->withErrors([
-                'collection' => 'No puedes eliminar esta colección mientras se sincroniza con BGG. Espera a que termine.',
+                'collection' => $error,
             ]);
         }
 
