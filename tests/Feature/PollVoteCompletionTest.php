@@ -3,6 +3,8 @@
 use App\Models\Game;
 use App\Models\Poll;
 use App\Models\User;
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 
 test('poll completion requires the expected vote positions', function ($candidateCount, $positions, $completed, $rankingSlots = null) {
@@ -32,11 +34,21 @@ test('poll completion requires the expected vote positions', function ($candidat
     }
 
     foreach ($positions as $index => $position) {
-        $participant->votes()->create([
+        $attributes = [
             'poll_id' => $poll->id,
             'poll_candidate_id' => $candidates[$index]->id,
             'position' => $position,
-        ]);
+        ];
+
+        // SQLite permite simular datos históricos inválidos. En MySQL
+        // la nueva restricción debe rechazar la cuarta preferencia.
+        if ($position > 3 && DB::connection()->getDriverName() === 'mysql') {
+            expect(fn () => $participant->votes()->create($attributes))->toThrow(QueryException::class);
+
+            continue;
+        }
+
+        $participant->votes()->create($attributes);
     }
     $pendingParticipant = $poll->participants()->create(['display_name' => 'Pendiente']);
     $requiredPositions = min($rankingSlots ?? 2, $candidateCount);
