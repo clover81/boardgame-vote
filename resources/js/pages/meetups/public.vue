@@ -292,7 +292,7 @@ const copyPersonalLink = async () => {
 </script>
 
 <template>
-    <Head title="Partidas · Clover" />
+    <Head title="Quedadas · Clover" />
 
     <main class="clover-vote-premium meetup-public min-h-screen text-zinc-900">
         <div
@@ -324,7 +324,7 @@ const copyPersonalLink = async () => {
                             <CalendarHeart class="size-6" aria-hidden="true" />
                         </span>
                         <div>
-                            <p class="font-bold">Partidas · Clover</p>
+                            <p class="font-bold">Quedadas · Clover</p>
                             <p class="text-xs text-violet-100">
                                 Invitación personal
                             </p>
@@ -430,7 +430,7 @@ const copyPersonalLink = async () => {
                     role="status"
                     class="mt-4 rounded-2xl border border-red-200 bg-red-50 p-4 text-red-900"
                 >
-                    <h2 class="text-lg font-black">Partida cancelada</h2>
+                    <h2 class="text-lg font-black">Quedada cancelada</h2>
                     <p class="mt-2 text-sm leading-6">
                         El organizador ha cancelado esta reunión. Ya no se
                         admiten nuevas respuestas.
@@ -529,7 +529,7 @@ const copyPersonalLink = async () => {
                     >
                         {{
                             meetup.status === 'cancelled'
-                                ? 'La partida está cancelada.'
+                                ? 'La quedada está cancelada.'
                                 : 'Las confirmaciones están cerradas.'
                         }}
                     </p>

@@ -369,7 +369,7 @@ const confirmedGuests = (activity: Activity) =>
                 href="/meetups"
                 class="premium-metadata text-sm font-bold hover:underline"
             >
-                ← Volver a partidas organizadas
+                ← Volver a quedadas
             </Link>
 
             <MeetupHero
@@ -395,7 +395,7 @@ const confirmedGuests = (activity: Activity) =>
 
             <section
                 class="premium-panel mt-3 rounded-2xl p-4 sm:p-6"
-                aria-label="Detalles de la partida"
+                aria-label="Detalles de la quedada"
             >
                 <div class="space-y-2 text-sm">
                     <p class="flex items-center gap-2">
@@ -440,9 +440,9 @@ const confirmedGuests = (activity: Activity) =>
                 <p class="premium-metadata mt-3 text-xs" role="status">
                     {{
                         meetup.status === 'cancelled'
-                            ? 'Avisos por correo suspendidos: partida cancelada.'
+                            ? 'Avisos por correo suspendidos: quedada cancelada.'
                             : !meetup.notify_by_email
-                              ? 'Avisos por correo desactivados para esta partida.'
+                              ? 'Avisos por correo desactivados para esta quedada.'
                               : !meetup.mail_notifications_available
                                 ? 'Avisos por correo solicitados, pero el envío no está habilitado en el servidor.'
                                 : 'Avisos por correo habilitados.'
@@ -460,7 +460,7 @@ const confirmedGuests = (activity: Activity) =>
                     class="premium-outline flex min-h-11 items-center justify-center gap-2 rounded-xl px-2 py-2.5 text-sm font-bold"
                 >
                     <Pencil class="size-4 shrink-0" aria-hidden="true" />
-                    Editar partida
+                    Editar quedada
                 </Link>
 
                 <Link
@@ -691,7 +691,7 @@ const confirmedGuests = (activity: Activity) =>
                     v-if="meetup.opening_issue === 'past'"
                     class="premium-metadata mt-3 text-sm"
                 >
-                    Ya ha pasado la fecha de esta partida.
+                    Ya ha pasado la fecha de esta quedada.
                 </p>
                 <p
                     v-else-if="
@@ -723,66 +723,66 @@ const confirmedGuests = (activity: Activity) =>
                     antes de abrir las confirmaciones.
                 </p>
 
-                <details
-                    v-if="meetup.status !== 'cancelled'"
-                    class="premium-divider mt-4 border-t pt-2"
-                >
+                <!-- Acciones destructivas agrupadas para no tocarlas sin querer. -->
+                <details class="premium-divider mt-4 border-t pt-2">
                     <summary
                         class="premium-metadata min-h-11 cursor-pointer py-3 text-sm font-semibold"
                     >
                         Otras opciones
                     </summary>
 
-                    <button
-                        v-if="!cancelConfirmation"
-                        type="button"
-                        class="min-h-11 w-full rounded-xl border border-red-300 px-3 text-sm font-bold text-red-700 dark:border-red-900 dark:text-red-300"
-                        @click="cancelConfirmation = true"
-                    >
-                        Cancelar partida
-                    </button>
-
-                    <div
-                        v-else
-                        class="rounded-xl border border-red-200 bg-red-50 p-3 dark:border-red-900 dark:bg-red-950/30"
-                    >
-                        <p
-                            class="text-sm font-semibold text-red-800 dark:text-red-200"
+                    <template v-if="meetup.status !== 'cancelled'">
+                        <button
+                            v-if="!cancelConfirmation"
+                            type="button"
+                            class="min-h-11 w-full rounded-xl border border-red-300 px-3 text-sm font-bold text-red-700 dark:border-red-900 dark:text-red-300"
+                            @click="cancelConfirmation = true"
                         >
-                            La reunión quedará cancelada y no admitirá nuevas
-                            respuestas. Se conservará su historial. Si ya hay
-                            votaciones asociadas, deberás gestionarlas por
-                            separado.
-                        </p>
+                            Cancelar quedada
+                        </button>
 
-                        <div class="mt-3 grid grid-cols-2 gap-2">
-                            <button
-                                type="button"
-                                :disabled="statusForm.processing"
-                                class="premium-outline min-h-11 rounded-xl text-sm font-bold"
-                                @click="cancelConfirmation = false"
+                        <div
+                            v-else
+                            class="rounded-xl border border-red-200 bg-red-50 p-3 dark:border-red-900 dark:bg-red-950/30"
+                        >
+                            <p
+                                class="text-sm font-semibold text-red-800 dark:text-red-200"
                             >
-                                Volver
-                            </button>
+                                La reunión quedará cancelada y no admitirá
+                                nuevas respuestas. Se conservará su historial.
+                                Si ya hay votaciones asociadas, deberás
+                                gestionarlas por separado.
+                            </p>
 
-                            <button
-                                type="button"
-                                :disabled="statusForm.processing"
-                                class="min-h-11 rounded-xl bg-red-700 px-2 text-sm font-bold text-white disabled:opacity-50"
-                                @click="changeStatus('cancel')"
-                            >
-                                Confirmar
-                            </button>
+                            <div class="mt-3 grid grid-cols-2 gap-2">
+                                <button
+                                    type="button"
+                                    :disabled="statusForm.processing"
+                                    class="premium-outline min-h-11 rounded-xl text-sm font-bold"
+                                    @click="cancelConfirmation = false"
+                                >
+                                    Volver
+                                </button>
+
+                                <button
+                                    type="button"
+                                    :disabled="statusForm.processing"
+                                    class="min-h-11 rounded-xl bg-red-700 px-2 text-sm font-bold text-white disabled:opacity-50"
+                                    @click="changeStatus('cancel')"
+                                >
+                                    Confirmar
+                                </button>
+                            </div>
                         </div>
+                    </template>
+
+                    <div class="mt-2">
+                        <MeetupDeleteDialog
+                            :meetup-id="meetup.id"
+                            :meetup-name="meetup.name"
+                        />
                     </div>
                 </details>
-
-                <div class="premium-divider mt-4 border-t pt-4">
-                    <MeetupDeleteDialog
-                        :meetup-id="meetup.id"
-                        :meetup-name="meetup.name"
-                    />
-                </div>
 
                 <p
                     v-if="statusForm.errors.status"
@@ -1360,7 +1360,7 @@ const confirmedGuests = (activity: Activity) =>
                         </template>
                         <p v-else class="premium-metadata text-xs">
                             No se pueden preparar nuevas votaciones para esta
-                            partida.
+                            quedada.
                         </p>
                     </article>
                 </div>

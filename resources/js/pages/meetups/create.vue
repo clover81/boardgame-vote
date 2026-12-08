@@ -59,7 +59,7 @@ onMounted(() => {
 });
 
 const form = useForm({
-    name: 'Partida de juegos',
+    name: 'Quedada de juegos',
     starts_on: props.today,
     first_game_time: '',
     has_second_game: true,
@@ -110,10 +110,10 @@ const protectedIds = computed(() => props.protectedPlayerIds ?? []);
 
 const title = computed(() =>
     props.editingId
-        ? 'Editar partida'
+        ? 'Editar quedada'
         : props.duplicating
-          ? 'Duplicar partida'
-          : 'Organizar partida',
+          ? 'Duplicar quedada'
+          : 'Nueva quedada',
 );
 
 const backUrl = computed(() => {
@@ -221,7 +221,7 @@ const selectedDateLabel = computed(() =>
                 :href="backUrl"
                 class="premium-metadata text-sm font-bold hover:underline"
             >
-                ← Volver a partidas organizadas
+                ← Volver a quedadas
             </Link>
 
             <MeetupHero
@@ -249,7 +249,7 @@ const selectedDateLabel = computed(() =>
                     </h2>
 
                     <label class="block text-sm font-semibold">
-                        Nombre de la partida
+                        Nombre de la quedada
                         <input
                             v-model="form.name"
                             required
@@ -293,7 +293,7 @@ const selectedDateLabel = computed(() =>
                         </div>
 
                         <label class="block text-sm font-semibold">
-                            Fecha de la partida
+                            Fecha de la quedada
 
                             <input
                                 v-model="form.starts_on"
@@ -611,7 +611,7 @@ const selectedDateLabel = computed(() =>
 
                 <AlertError
                     v-if="form.hasErrors || connectionError"
-                    title="Revisa los datos de la partida"
+                    title="Revisa los datos de la quedada"
                     :errors="[
                         ...Object.values(form.errors),
                         ...(connectionError ? [connectionError] : []),
@@ -635,7 +635,7 @@ const selectedDateLabel = computed(() =>
                             ? 'Guardando...'
                             : editingId
                               ? 'Guardar cambios'
-                              : 'Crear partida'
+                              : 'Crear quedada'
                     }}
                 </button>
 
@@ -643,7 +643,7 @@ const selectedDateLabel = computed(() =>
                     {{
                         editingId
                             ? 'Se conservarán los enlaces y las respuestas existentes.'
-                            : 'La partida se guardará como borrador.'
+                            : 'La quedada se guardará como borrador.'
                     }}
                 </p>
             </form>

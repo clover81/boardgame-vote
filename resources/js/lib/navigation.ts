@@ -26,7 +26,7 @@ export function navGroups(canAccessGroup: boolean): NavGroup[] {
             label: 'Organizar',
             items: [
                 {
-                    title: 'Organizar partidas',
+                    title: 'Quedadas',
                     href: '/meetups',
                     icon: CalendarHeart,
                 },

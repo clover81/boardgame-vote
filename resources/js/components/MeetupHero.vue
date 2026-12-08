@@ -21,7 +21,7 @@ defineProps<{
                 class="meetup-hero-kicker flex items-center gap-2 text-xs font-bold tracking-wide"
             >
                 <CalendarHeart class="size-4 shrink-0" aria-hidden="true" />
-                Partidas · Clover
+                Quedadas · Clover
             </p>
             <h1
                 class="mt-2 text-2xl font-black tracking-tight wrap-anywhere sm:text-3xl"

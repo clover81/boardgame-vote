@@ -68,7 +68,7 @@ final class MeetupCalendar
         }
 
         $lines[] = '';
-        $lines[] = 'Organizado con Partidas Clover.';
+        $lines[] = 'Organizado con Clover.';
 
         return implode("\n", $lines);
     }

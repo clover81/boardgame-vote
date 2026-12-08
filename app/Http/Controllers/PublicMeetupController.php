@@ -295,7 +295,7 @@ class PublicMeetupController extends Controller
             ]));
         } catch (HttpExceptionInterface $exception) {
             if ($exception->getStatusCode() === 409) {
-                return redirect()->to($url)->with('error', 'La partida ya no admite respuestas.');
+                return redirect()->to($url)->with('error', 'La quedada ya no admite respuestas.');
             }
             throw $exception;
         }

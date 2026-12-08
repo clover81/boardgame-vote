@@ -923,7 +923,7 @@ class PollController extends Controller
 
                         if (! empty($validated['create_second_game'])) {
                             throw ValidationException::withMessages([
-                                'meetup_id' => 'Prepara cada votación desde Organizar partidas.',
+                                'meetup_id' => 'Prepara cada votación desde su quedada.',
                             ]);
                         }
 

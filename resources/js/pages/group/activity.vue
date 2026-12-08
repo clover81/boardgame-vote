@@ -135,7 +135,7 @@ const answerDetails = (answer: Answer) => {
 </script>
 
 <template>
-    <Head title="Próximas partidas · Nuestro grupo" />
+    <Head title="Próximas quedadas · Nuestro grupo" />
 
     <div
         class="clover-premium mx-auto box-border w-full max-w-7xl min-w-0 px-4 pt-4 pb-24 sm:px-6 sm:pt-6"
@@ -172,13 +172,13 @@ const answerDetails = (answer: Answer) => {
             </p>
 
             <h1 class="mt-1.5 text-2xl font-black tracking-tight sm:text-4xl">
-                Próximas partidas
+                Próximas quedadas
             </h1>
 
             <p class="mt-1.5 text-sm leading-5 sm:leading-6">
                 {{
                     ownerOverview
-                        ? 'Tus partidas organizadas y los juegos que hemos elegido.'
+                        ? 'Tus quedadas y los juegos que hemos elegido.'
                         : 'Las invitaciones y los juegos que hemos elegido.'
                 }}
             </p>
@@ -196,18 +196,18 @@ const answerDetails = (answer: Answer) => {
                     <CalendarHeart class="size-5 shrink-0" />
                     {{
                         ownerOverview
-                            ? 'Próximas partidas organizadas'
+                            ? 'Tus próximas quedadas'
                             : groupView.is_owner
-                              ? `Próximas partidas de ${playerName}`
-                              : 'Mis próximas partidas'
+                              ? `Próximas quedadas de ${playerName}`
+                              : 'Mis próximas quedadas'
                     }}
                 </h2>
 
                 <p class="premium-metadata mt-2 text-sm leading-5">
                     {{
                         ownerOverview
-                            ? 'Todas las partidas organizadas desde hoy.'
-                            : 'Las próximas diez partidas con invitación.'
+                            ? 'Todas tus quedadas desde hoy.'
+                            : 'Las próximas diez quedadas con invitación.'
                     }}
                 </p>
 
@@ -379,8 +379,8 @@ const answerDetails = (answer: Answer) => {
 
                     {{
                         ownerOverview
-                            ? 'No tienes próximas partidas organizadas.'
-                            : 'No hay próximas partidas pendientes.'
+                            ? 'No tienes próximas quedadas.'
+                            : 'No hay próximas quedadas pendientes.'
                     }}
                 </div>
             </section>

@@ -46,7 +46,7 @@ class MeetupStatusController extends Controller
         }, 3);
 
         return redirect()->route('meetups.index')
-            ->with('success', 'Partida organizada eliminada definitivamente.');
+            ->with('success', 'Quedada eliminada definitivamente.');
     }
 
     public function open(Request $request, Meetup $meetup): RedirectResponse
@@ -81,7 +81,7 @@ class MeetupStatusController extends Controller
         });
 
         return redirect()->route('meetups.show', $meetup)
-            ->with('success', 'Partida abierta para recibir respuestas.');
+            ->with('success', 'Quedada abierta para recibir respuestas.');
     }
 
     public function close(Request $request, Meetup $meetup): RedirectResponse
@@ -132,7 +132,7 @@ class MeetupStatusController extends Controller
 
         return redirect()
             ->route('meetups.show', $meetup)
-            ->with('success', 'Partida cancelada.');
+            ->with('success', 'Quedada cancelada.');
     }
 
     /**

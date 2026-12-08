@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Partidas Clover</title>
+    <title>Quedadas · Clover</title>
 </head>
 <body style="margin:0;padding:16px;background:#f5f2fa;font-family:Arial,sans-serif;color:#21132f;">
 
@@ -20,7 +20,7 @@
             🎲 JUEGOS DE MESA
         </p>
         <h1 style="margin:8px 0 0;font-size:23px;">
-            Partidas · Clover
+            Quedadas · Clover
         </h1>
     </td>
 </tr>

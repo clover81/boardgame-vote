@@ -85,7 +85,7 @@ class MeetupCalendarController extends Controller
 
         return response($content, 200, [
             'Content-Type' => 'text/calendar; charset=UTF-8',
-            'Content-Disposition' => 'attachment; filename="clover-partida-'.$meetup->id.'.ics"',
+            'Content-Disposition' => 'attachment; filename="clover-quedada-'.$meetup->id.'.ics"',
             'Cache-Control' => 'private, no-store',
             'Referrer-Policy' => 'no-referrer',
             'X-Robots-Tag' => 'noindex, nofollow',
