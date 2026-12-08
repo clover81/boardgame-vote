@@ -69,6 +69,8 @@ test('games with invalid BGG player ranges are reported without creating a game'
     'missing maximum' => [2, null],
     'zero players' => [0, 0],
     'reversed range' => [4, 2],
+    'maximum above MySQL capacity' => [2, 256],
+    'both above MySQL capacity' => [256, 256],
 ]);
 
 test('games without BGG suggestions import without ideal player counts', function ($suggestions) {
@@ -169,3 +171,34 @@ test('reutiliza la consulta BGG en varios lotes sin repetir juegos', function ()
 
     expect($this->collection->games()->count())->toBe(2);
 });
+
+test('collection import normalizes optional numeric data before saving', function ($min, $max, $weight, $expectedMin, $expectedMax, $expectedWeight) {
+    $this->mock(BggCollectionService::class)->shouldNotReceive('preview');
+    $this->mock(BggService::class)->shouldReceive('game')
+        ->once()->with(100)->andReturn([
+            ...$this->details,
+            'min_playtime' => $min,
+            'max_playtime' => $max,
+            'complexity' => $weight,
+        ]);
+
+    $result = app(BggCollectionImporter::class)->importGames($this->collection, 1, [
+        'games' => [['bgg_id' => 100, 'name' => 'Juego']],
+    ]);
+
+    $game = Game::sole();
+
+    expect($result['errors'])->toBe([])
+        ->and($result['imported'])->toHaveCount(1)
+        ->and($game->min_playtime)->toBe($expectedMin)
+        ->and($game->max_playtime)->toBe($expectedMax)
+        ->and($game->complexity)->toBe($expectedWeight)
+        ->and($this->collection->games()->count())->toBe(1);
+})->with([
+    'maximum outside storage range' => [30, 65536, 2.735, 30, null, '2.74'],
+    'minimum outside storage range' => [65536, 60, 6.0, null, 60, null],
+    'reversed range' => [90, 45, 0.0, null, null, null],
+    'valid storage limits' => [1, 65535, 5.0, 1, 65535, '5.00'],
+    'unknown duration and difficulty' => [null, null, null, null, null, null],
+    'negative and zero duration' => [-1, 0, 0.5, null, null, null],
+]);

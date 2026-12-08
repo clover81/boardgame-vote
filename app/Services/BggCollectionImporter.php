@@ -141,7 +141,7 @@ class BggCollectionImporter
                 $minPlayers = filter_var($details['min_players'] ?? null, FILTER_VALIDATE_INT);
                 $maxPlayers = filter_var($details['max_players'] ?? null, FILTER_VALIDATE_INT);
 
-                if ($minPlayers === false || $maxPlayers === false || $minPlayers < 1 || $maxPlayers < $minPlayers) {
+                if ($minPlayers === false || $maxPlayers === false || $minPlayers < 1 || $maxPlayers < $minPlayers || $maxPlayers > 255) {
                     $result['errors'][] = [
                         'bgg_id' => $bggId,
                         'name' => $item['name'],
@@ -152,12 +152,20 @@ class BggCollectionImporter
                     continue;
                 }
 
+                $playtime = BggGameNumbers::playtimeRange(
+                    $details['min_playtime'] ?? null,
+                    $details['max_playtime'] ?? null
+                );
+                $complexity = BggGameNumbers::complexity($details['complexity'] ?? null);
+
                 $game = DB::transaction(function () use (
                     $collection,
                     $bggId,
                     $details,
                     $minPlayers,
                     $maxPlayers,
+                    $playtime,
+                    $complexity,
                     $name,
                     $description
                 ) {
@@ -169,9 +177,9 @@ class BggCollectionImporter
                             'image_url' => $details['image_url'] ?? null,
                             'min_players' => $minPlayers,
                             'max_players' => $maxPlayers,
-                            'min_playtime' => $details['min_playtime'] ?? null,
-                            'max_playtime' => $details['max_playtime'] ?? null,
-                            'complexity' => $details['complexity'] ?? null,
+                            'min_playtime' => $playtime['min_playtime'],
+                            'max_playtime' => $playtime['max_playtime'],
+                            'complexity' => $complexity,
                             'game_modes' => [],
                             'short_description' => $description !== ''
                               ? Str::limit($description, 240)

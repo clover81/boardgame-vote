@@ -261,7 +261,7 @@ class BggService
         );
 
         if (isset($game['complexity'])) {
-            $game['complexity'] = $this->normalizeComplexity((float) $game['complexity']);
+            $game['complexity'] = BggGameNumbers::complexity($game['complexity']);
         }
 
         return $this->normalizePlaytime($game);
@@ -397,14 +397,9 @@ class BggService
 
     private function gameComplexity(SimpleXMLElement $item): ?float
     {
-        $value = (float) (string) ($item->statistics->ratings->averageweight['value'] ?? '');
-
-        return $this->normalizeComplexity($value);
-    }
-
-    private function normalizeComplexity(float $value): ?float
-    {
-        return $value >= 1 && $value <= 5 ? round($value, 2) : null;
+        return BggGameNumbers::complexity(
+            (string) ($item->statistics->ratings->averageweight['value'] ?? '')
+        );
     }
 
     /**
@@ -413,18 +408,21 @@ class BggService
      */
     private function normalizePlaytime(array $game): array
     {
-        foreach (['min_playtime', 'max_playtime', 'playing_time'] as $key) {
-            if (isset($game[$key]) && $game[$key] <= 0) {
-                $game[$key] = null;
-            }
+        $range = BggGameNumbers::playtimeRange(
+            $game['min_playtime'] ?? null,
+            $game['max_playtime'] ?? null
+        );
+
+        if (isset($game['min_playtime'])) {
+            $game['min_playtime'] = $range['min_playtime'];
         }
 
-        if (
-            isset($game['min_playtime'], $game['max_playtime'])
-            && $game['min_playtime'] > $game['max_playtime']
-        ) {
-            $game['min_playtime'] = null;
-            $game['max_playtime'] = null;
+        if (isset($game['max_playtime'])) {
+            $game['max_playtime'] = $range['max_playtime'];
+        }
+
+        if (isset($game['playing_time'])) {
+            $game['playing_time'] = BggGameNumbers::playtime($game['playing_time']);
         }
 
         return $game;
@@ -442,9 +440,9 @@ class BggService
 
         $value = (string) $node['value'];
 
-        return $value !== ''
-          ? (int) $value
-          : null;
+        $parsed = filter_var($value, FILTER_VALIDATE_INT);
+
+        return $parsed === false ? null : $parsed;
     }
 
     private function nullableString(
@@ -721,37 +719,13 @@ class BggService
                     ? $image
                     : null,
 
-            'min_players' => isset(
-                $item->minplayers['value']
-            )
-                    ? (int)
-                        $item
-                            ->minplayers['value']
-                    : null,
+            'min_players' => $this->attributeInt($item->minplayers ?? null),
 
-            'max_players' => isset(
-                $item->maxplayers['value']
-            )
-                    ? (int)
-                        $item
-                            ->maxplayers['value']
-                    : null,
+            'max_players' => $this->attributeInt($item->maxplayers ?? null),
 
-            'min_playtime' => isset(
-                $item->minplaytime['value']
-            )
-                    ? (int)
-                        $item
-                            ->minplaytime['value']
-                    : null,
+            'min_playtime' => $this->attributeInt($item->minplaytime ?? null),
 
-            'max_playtime' => isset(
-                $item->maxplaytime['value']
-            )
-                    ? (int)
-                        $item
-                            ->maxplaytime['value']
-                    : null,
+            'max_playtime' => $this->attributeInt($item->maxplaytime ?? null),
 
             'complexity' => $complexity,
 

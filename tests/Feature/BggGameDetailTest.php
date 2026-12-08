@@ -173,4 +173,32 @@ test('BGG detail normalizes difficulty and playtime from fresh XML', function ($
     'rated with a valid range' => ['2.547', 2.55, 45, 60, 45, 60],
     'maximum only' => ['0', null, 0, 60, null, 60],
     'reversed range' => ['0', null, 90, 45, null, null],
+    'oversized maximum' => ['2.5', 2.5, 45, 65536, 45, null],
+    'oversized minimum' => ['6', null, 65536, 90, null, 90],
+    'valid storage limits' => ['4.5', 4.5, 1, 65535, 1, 65535],
+    'malformed numeric values' => ['2.5oops', null, '45oops', 60, null, 60],
 ]);
+
+test('cached oversized durations are normalized without a new BGG request', function () {
+    config(['services.bgg.token' => 'test']);
+    Http::preventStrayRequests();
+    Http::fake();
+
+    $cached = $this->bggGame + [
+        'min_playtime' => 65536,
+        'max_playtime' => 90,
+        'playing_time' => 65536,
+        'complexity' => 5.1,
+    ];
+    Cache::put('bgg-game-v2-371942', $cached, now()->addHour());
+
+    $game = app(BggService::class)->game(371942);
+
+    expect($game['min_playtime'])->toBeNull()
+        ->and($game['max_playtime'])->toBe(90)
+        ->and($game['playing_time'])->toBeNull()
+        ->and($game['complexity'])->toBeNull();
+
+    expect(Cache::get('bgg-game-v2-371942'))->toBe($cached);
+    Http::assertNothingSent();
+});
