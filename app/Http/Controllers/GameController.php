@@ -373,12 +373,12 @@ class GameController extends Controller
 
                 'image_url' => ['nullable', 'url'],
 
-                'min_players' => ['required', 'integer', 'min:1'],
-                'max_players' => ['required', 'integer', 'gte:min_players'],
+                'min_players' => ['required', 'integer', 'min:1', 'max:255'],
+                'max_players' => ['required', 'integer', 'min:1', 'max:255', 'gte:min_players'],
 
-                'min_playtime' => ['nullable', 'integer', 'min:1'],
+                'min_playtime' => ['nullable', 'integer', 'min:1', 'max:65535'],
                 'max_playtime' => [
-                    'nullable', 'integer', 'min:1',
+                    'nullable', 'integer', 'min:1', 'max:65535',
                     ...($request->filled('min_playtime') ? ['gte:min_playtime'] : []),
                 ],
 
@@ -1032,12 +1032,12 @@ class GameController extends Controller
 
             'image_url' => ['nullable', 'url'],
 
-            'min_players' => ['required', 'integer', 'min:1'],
-            'max_players' => ['required', 'integer', 'gte:min_players'],
+            'min_players' => ['required', 'integer', 'min:1', 'max:255'],
+            'max_players' => ['required', 'integer', 'min:1', 'max:255', 'gte:min_players'],
 
-            'min_playtime' => ['nullable', 'integer', 'min:1'],
+            'min_playtime' => ['nullable', 'integer', 'min:1', 'max:65535'],
             'max_playtime' => [
-                'nullable', 'integer', 'min:1',
+                'nullable', 'integer', 'min:1', 'max:65535',
                 ...($request->filled('min_playtime') ? ['gte:min_playtime'] : []),
             ],
 
