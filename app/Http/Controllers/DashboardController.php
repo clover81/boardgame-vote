@@ -2,14 +2,19 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Meetup;
 use App\Models\Play;
 use App\Models\Poll;
+use App\Support\MeetupJourney;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class DashboardController extends Controller
 {
+    private const TIMEZONE = 'Europe/Madrid';
+
     public function index(Request $request): Response
     {
         $userId = $request->user()->id;
@@ -74,11 +79,18 @@ class DashboardController extends Controller
                     ->map(fn ($player) => [
                         'id' => $player->id,
                         'name' => $player->name,
+                        'color' => $player->color,
+                        'is_winner' => (bool) data_get($player, 'pivot.is_winner'),
                     ])
                     ->values(),
             ]);
 
+        [$nextMeetup, $upcomingMeetups] = $this->upcomingMeetups($userId);
+
         return Inertia::render('Dashboard', [
+            'today' => now(self::TIMEZONE)->toDateString(),
+            'nextMeetup' => $nextMeetup,
+            'upcomingMeetups' => $upcomingMeetups,
             'summary' => [
                 'open_polls_count' => $openPollsCount,
                 'pending_plays_count' => $pendingPlaysCount,
@@ -87,5 +99,77 @@ class DashboardController extends Controller
             'pendingPlays' => $pendingPlays,
             'recentPlays' => $recentPlays,
         ]);
+    }
+
+    /**
+     * Próxima quedada con todo lo necesario para mostrar su fase y el
+     * siguiente paso del organizador, y las siguientes en una lista corta.
+     *
+     * @return array{0: array<string, mixed>|null, 1: list<array<string, mixed>>}
+     */
+    private function upcomingMeetups(int $userId): array
+    {
+        $meetups = Meetup::query()
+            ->where('created_by', $userId)
+            ->whereIn('status', ['draft', 'open', 'closed'])
+            ->whereDate('starts_on', '>=', now(self::TIMEZONE)->toDateString())
+            ->withCount([
+                'invitations',
+                'invitations as responded_count' => fn (Builder $query) => $query->whereNotNull('responded_at'),
+                'invitations as attending_count' => fn (Builder $query) => $query
+                    ->whereNotNull('responded_at')
+                    ->where('first_game', 'yes'),
+            ])
+            ->orderBy('starts_on')
+            ->orderBy('id')
+            ->take(4)
+            ->get();
+
+        $summary = fn (Meetup $meetup) => [
+            'id' => $meetup->id,
+            'name' => $meetup->name,
+            'starts_on' => $meetup->starts_on->toDateString(),
+            'first_game_time' => $meetup->first_game_time,
+            'status' => $meetup->status,
+            'invitations_count' => (int) $meetup->getAttribute('invitations_count'),
+            'responded_count' => (int) $meetup->getAttribute('responded_count'),
+            'attending_count' => (int) $meetup->getAttribute('attending_count'),
+        ];
+
+        $next = $meetups->first();
+
+        if (! $next) {
+            return [null, []];
+        }
+
+        $polls = Poll::query()
+            ->where('created_by', $userId)
+            ->where('meetup_id', $next->id)
+            ->whereNull('tie_break_for_poll_id')
+            ->orderBy('meetup_slot')
+            ->withExists('plays as has_registered_play')
+            ->get(['id', 'status', 'meetup_slot'])
+            ->map(fn (Poll $poll) => [
+                'id' => $poll->id,
+                'status' => $poll->status,
+                'meetup_slot' => $poll->meetup_slot,
+                'has_registered_play' => (bool) $poll->getAttribute('has_registered_play'),
+            ])
+            ->values()
+            ->all();
+
+        return [
+            [
+                ...$summary($next),
+                'has_second_game' => $next->has_second_game,
+                'skip_voting' => $next->skip_voting,
+                'can_edit' => true,
+                'polls' => $polls,
+                'journey' => in_array($next->status, ['open', 'closed'], true)
+                    ? MeetupJourney::forOrganizer($next)->toArray()
+                    : null,
+            ],
+            array_values($meetups->slice(1)->map($summary)->all()),
+        ];
     }
 }

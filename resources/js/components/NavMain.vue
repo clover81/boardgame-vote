@@ -30,10 +30,11 @@ const activeSection = computed(() => sectionForPath(props.groups, page.url));
 <template>
     <SidebarGroup
         v-for="group in groups"
-        :key="group.label"
+        :key="group.label ?? group.items[0]?.title"
         class="clover-premium nav-premium-group px-2 py-1"
     >
         <SidebarGroupLabel
+            v-if="group.label"
             class="px-3 text-[10px] font-bold tracking-[0.18em] text-brand-ink/70 uppercase dark:text-highlight-ink/70"
         >
             {{ group.label }}

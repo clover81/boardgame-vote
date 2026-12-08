@@ -111,7 +111,7 @@ Route::prefix('join/{token}')
             ->name('players.account.register');
     });
 
-Route::redirect('/', '/games')
+Route::redirect('/', '/dashboard')
     ->name('home');
 
 /*

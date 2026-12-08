@@ -14,6 +14,7 @@ export type NavItem = {
 };
 
 export type NavGroup = {
-    label: string;
+    /** Sin etiqueta, el grupo se muestra como accesos sueltos. */
+    label?: string;
     items: NavItem[];
 };

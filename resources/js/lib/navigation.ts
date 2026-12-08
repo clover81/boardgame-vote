@@ -3,6 +3,7 @@ import {
     CalendarHeart,
     Gamepad2,
     HeartHandshake,
+    House,
     History,
     LibraryBig,
     Users,
@@ -18,6 +19,9 @@ import type { NavGroup, NavItem } from '@/types';
  */
 export function navGroups(canAccessGroup: boolean): NavGroup[] {
     return [
+        {
+            items: [{ title: 'Inicio', href: '/dashboard', icon: House }],
+        },
         {
             label: 'Organizar',
             items: [

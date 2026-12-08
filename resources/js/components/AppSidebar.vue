@@ -44,7 +44,7 @@ const groups = computed(() => navGroups(page.props.can_access_group === true));
             <SidebarMenu>
                 <SidebarMenuItem>
                     <SidebarMenuButton size="lg" as-child>
-                        <Link href="/games" @click="closeMobileSidebar">
+                        <Link href="/dashboard" @click="closeMobileSidebar">
                             <div
                                 class="clover-brand nav-premium-brand flex size-9 shrink-0 items-center justify-center rounded-xl bg-brand"
                             >
