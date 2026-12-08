@@ -436,35 +436,7 @@ class GameController extends Controller
             ])->withInput();
         }
 
-        // Mantener una modalidad principal para las pantallas antiguas.
-        // Si la anterior sigue seleccionada, la conservamos.
         $idealPlayerCounts = $validated['ideal_player_counts'] ?? [];
-
-        if (! $globalFieldsReadOnly) {
-            $modes = $validated['game_modes'];
-
-            $validated['game_mode'] = in_array(
-                $game->game_mode,
-                $modes,
-                true
-            )
-                ? $game->game_mode
-                : ($modes[0] ?? null);
-        }
-
-        /*
-        |--------------------------------------------------------------------------
-        | Proteger las descripciones modificadas manualmente
-        |--------------------------------------------------------------------------
-        */
-
-        if (
-            array_key_exists('short_description', $validated)
-            && (string) $validated['short_description']
-                !== (string) $game->short_description
-        ) {
-            $validated['description_source'] = 'manual';
-        }
 
         unset($validated['ideal_player_counts'], $validated['collection_ids']);
 
@@ -474,11 +446,47 @@ class GameController extends Controller
             $idealPlayerCounts,
             $userId,
             $ownedCollectionIds,
-            $globalFieldsReadOnly
+            $globalFieldsReadOnly,
+            $request
         ) {
+            // No confiar en permisos ni datos leídos antes de adquirir el bloqueo.
+            $game = Game::query()->lockForUpdate()->findOrFail($game->id);
+            $this->authorizeGame($request, $game);
+
+            // Una ficha que pasó a ser compartida no puede recibir cambios globales.
+            abort_if(
+                ! $globalFieldsReadOnly
+                && ! $request->user()->canEditSharedCatalog()
+                && $this->hasForeignGameReferences($game, $userId),
+                403
+            );
+
+            $currentOwnedCollectionIds = GameCollection::query()
+                ->where('created_by', $userId)
+                ->whereIn('id', $ownedCollectionIds)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->pluck('id');
+
+            if ($currentOwnedCollectionIds->count() !== $ownedCollectionIds->count()) {
+                throw ValidationException::withMessages([
+                    'collection_ids' => 'Alguna colección seleccionada no te pertenece.',
+                ]);
+            }
+
             if (! $globalFieldsReadOnly) {
-                // Releer bajo bloqueo para no guardar ideales contra un rango obsoleto.
-                $game = Game::query()->lockForUpdate()->findOrFail($game->id);
+                $modes = $validated['game_modes'];
+                $validated['game_mode'] = in_array($game->game_mode, $modes, true)
+                    ? $game->game_mode
+                    : ($modes[0] ?? null);
+
+                if (
+                    array_key_exists('short_description', $validated)
+                    && (string) $validated['short_description'] !== (string) $game->short_description
+                ) {
+                    $validated['description_source'] = 'manual';
+                }
+
                 $game->update($validated);
             }
 
@@ -515,7 +523,7 @@ class GameController extends Controller
                     ]);
                 }
             }
-        });
+        }, 3);
 
         $returnUrl = $this->gamePollReturnUrl($request, $game);
 

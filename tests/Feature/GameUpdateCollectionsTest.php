@@ -7,6 +7,7 @@ use App\Models\Play;
 use App\Models\Player;
 use App\Models\Poll;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
@@ -667,3 +668,66 @@ test('a shared game without ideal recommendations can update its collections', f
         ])
         ->and($this->game->fresh()->idealPlayerCounts)->toHaveCount(0);
 });
+
+test('game updates recheck permissions and selected collections after validation', function (string $change) {
+    if ($change !== 'shared access removed') {
+        $this->game->collections()->detach($this->foreignCollection);
+    }
+
+    $selected = $this->ownedCollections[2];
+    $changed = false;
+
+    // Simular un cambio ocurrido después de comprobar las colecciones seleccionadas,
+    // antes de adquirir el bloqueo de la ficha.
+    DB::listen(function ($query) use ($change, $selected, &$changed) {
+        $sql = strtolower(str_replace(['`', '"'], '', $query->sql));
+
+        if (
+            $changed
+            || ! str_starts_with($sql, 'select id from game_collections')
+            || ! str_contains($sql, 'created_by')
+            || ! str_contains($sql, ' in (')
+        ) {
+            return;
+        }
+
+        $changed = true;
+
+        if ($change === 'now shared') {
+            $this->game->collections()->attach($this->foreignCollection);
+        } elseif ($change === 'selected collection removed') {
+            $selected->delete();
+        } else {
+            $this->game->collections()->detach($this->ownedCollections->pluck('id'));
+        }
+    });
+
+    $response = $this->actingAs($this->user)
+        ->from(route('games.edit', $this->game))
+        ->put(route('games.update', $this->game), [
+            ...$this->payload,
+            'collection_ids' => [$selected->id],
+        ]);
+
+    expect($changed)->toBeTrue();
+
+    if ($change === 'selected collection removed') {
+        $response->assertRedirect(route('games.edit', $this->game))
+            ->assertSessionHasErrors('collection_ids');
+    } else {
+        $response->assertForbidden();
+    }
+
+    expect($this->game->fresh()->name)->toBe('The White Castle')
+        ->and($this->game->idealPlayerCounts()->pluck('player_count')->all())->toBe([2]);
+
+    $this->assertDatabaseMissing('game_collection_game', [
+        'game_id' => $this->game->id,
+        'game_collection_id' => $selected->id,
+    ]);
+})->with([
+    'now shared',
+    'exclusive access removed',
+    'shared access removed',
+    'selected collection removed',
+]);
