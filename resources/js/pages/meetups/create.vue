@@ -94,6 +94,16 @@ const requiresScheduleConfirmation = computed(
         (props.hasResponses || !!form.errors.confirm_schedule_change),
 );
 
+/** Qué falta para poder guardar; se muestra junto al botón fijo del móvil. */
+const submitHint = computed((): string | null => {
+    if (!form.name.trim()) return 'Ponle un nombre a la quedada.';
+    if (!form.starts_on) return 'Elige el día.';
+    if (!form.player_ids.length) return 'Invita al menos a una persona.';
+    if (requiresScheduleConfirmation.value && !form.confirm_schedule_change)
+        return 'Confirma que avisarás del cambio de horario.';
+    return null;
+});
+
 watch(
     () => [
         form.starts_on,
@@ -467,7 +477,12 @@ const selectedDateLabel = computed(() =>
                         <span
                             class="premium-ideal rounded-full px-3 py-1.5 text-xs font-bold"
                         >
-                            {{ form.player_ids.length }} seleccionados
+                            {{ form.player_ids.length }}
+                            {{
+                                form.player_ids.length === 1
+                                    ? 'seleccionado'
+                                    : 'seleccionados'
+                            }}
                         </span>
                         <button
                             type="button"
@@ -618,26 +633,31 @@ const selectedDateLabel = computed(() =>
                     ]"
                 />
 
-                <button
-                    type="submit"
-                    :disabled="
-                        form.processing ||
-                        !form.name.trim() ||
-                        !form.starts_on ||
-                        !form.player_ids.length ||
-                        (requiresScheduleConfirmation &&
-                            !form.confirm_schedule_change)
-                    "
-                    class="premium-primary min-h-12 w-full rounded-xl px-5 py-3 font-black disabled:cursor-not-allowed disabled:opacity-40"
+                <!-- En móvil el botón queda siempre a mano sobre la barra inferior. -->
+                <div
+                    class="sticky bottom-[calc(var(--bottom-nav-offset,0px)+0.5rem)] z-20 -mx-1 rounded-3xl bg-background/90 p-1 backdrop-blur-md sm:static sm:mx-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none"
                 >
-                    {{
-                        form.processing
-                            ? 'Guardando...'
-                            : editingId
-                              ? 'Guardar cambios'
-                              : 'Crear quedada'
-                    }}
-                </button>
+                    <p
+                        v-if="submitHint && !form.processing"
+                        aria-live="polite"
+                        class="premium-metadata mb-2 px-2 text-sm sm:px-0"
+                    >
+                        {{ submitHint }}
+                    </p>
+                    <button
+                        type="submit"
+                        :disabled="form.processing || submitHint !== null"
+                        class="premium-primary min-h-12 w-full rounded-xl px-5 py-3 font-black disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                        {{
+                            form.processing
+                                ? 'Guardando...'
+                                : editingId
+                                  ? 'Guardar cambios'
+                                  : 'Crear quedada'
+                        }}
+                    </button>
+                </div>
 
                 <p class="premium-metadata text-center text-sm">
                     {{
@@ -652,6 +672,7 @@ const selectedDateLabel = computed(() =>
         <ScrollToTopProgress
             :remember-position="false"
             compact-on-mobile
+            hide-on-mobile
             hide-near-bottom
             :hide-near-bottom-distance="96"
         />
