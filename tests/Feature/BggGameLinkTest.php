@@ -279,3 +279,48 @@ test('foreign historical references prevent BGG game linking', function ($histor
     'partida ajena' => 'play',
     'votacion ajena' => 'poll',
 ]);
+
+test('direct BGG linking preserves a coherent playtime range', function (
+    ?int $localMin,
+    ?int $localMax,
+    int $incomingMin,
+    int $incomingMax,
+    ?int $expectedMin,
+    ?int $expectedMax
+) {
+    $this->game->update([
+        'min_playtime' => $localMin,
+        'max_playtime' => $localMax,
+    ]);
+
+    $data = array_replace($this->data, [
+        'min_playtime' => $incomingMin,
+        'max_playtime' => $incomingMax,
+    ]);
+
+    $this->mock(BggService::class)
+        ->shouldReceive('gameForLink')
+        ->once()
+        ->with(371942)
+        ->andReturn($data);
+
+    $this->actingAs($this->user)
+        ->post($this->linkUrl)
+        ->assertSessionHasNoErrors()
+        ->assertRedirect($this->returnUrl);
+
+    $game = $this->game->fresh();
+
+    expect($game->bgg_id)->toBe(371942)
+        ->and($game->min_playtime)->toBe($expectedMin)
+        ->and($game->max_playtime)->toBe($expectedMax);
+
+    $this->assertDatabaseCount('games', 1);
+})->with([
+    'incompatible maximum' => [90, null, 30, 60, 90, null],
+    'incompatible minimum' => [null, 45, 60, 90, null, 45],
+    'compatible maximum' => [90, null, 30, 120, 90, 120],
+    'compatible minimum' => [null, 45, 30, 90, 30, 45],
+    'both missing' => [null, null, 30, 60, 30, 60],
+    'both preserved' => [30, 45, 60, 90, 30, 45],
+]);

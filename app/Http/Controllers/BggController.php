@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Expansion;
 use App\Models\Game;
+use App\Services\BggGameNumbers;
 use App\Services\BggService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -422,23 +423,12 @@ class BggController extends Controller
                         $data['max_players'];
                 }
 
-                if (
-                    $game->min_playtime === null
-                    &&
-                    $data['min_playtime'] !== null
-                ) {
-                    $game->min_playtime =
-                        $data['min_playtime'];
-                }
-
-                if (
-                    $game->max_playtime === null
-                    &&
-                    $data['max_playtime'] !== null
-                ) {
-                    $game->max_playtime =
-                        $data['max_playtime'];
-                }
+                $game->fill(BggGameNumbers::mergePlaytime(
+                    $game->min_playtime,
+                    $game->max_playtime,
+                    $data['min_playtime'],
+                    $data['max_playtime']
+                ));
 
                 if (
                     $game->complexity === null

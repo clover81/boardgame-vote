@@ -475,3 +475,49 @@ test('foreign historical references prevent automatic BGG linking of a manual ga
     'partida ajena' => 'play',
     'votacion ajena' => 'poll',
 ]);
+
+test('linking a manual game preserves a coherent playtime range', function (
+    ?int $localMin,
+    ?int $localMax,
+    int $incomingMin,
+    int $incomingMax,
+    ?int $expectedMin,
+    ?int $expectedMax
+) {
+    $game = Game::create([
+        'name' => 'The White Castle',
+        'min_players' => 2,
+        'max_players' => 4,
+        'min_playtime' => $localMin,
+        'max_playtime' => $localMax,
+        'game_mode' => 'competitive',
+    ]);
+
+    $game->collections()->attach($this->collection);
+
+    $payload = array_replace($this->payload, [
+        'bgg_id' => 371942,
+        'min_playtime' => $incomingMin,
+        'max_playtime' => $incomingMax,
+    ]);
+
+    $this->actingAs($this->user)
+        ->post(route('games.store'), $payload)
+        ->assertSessionHasNoErrors()
+        ->assertRedirect(route('games.show', $game));
+
+    $game->refresh();
+
+    expect($game->bgg_id)->toBe(371942)
+        ->and($game->min_playtime)->toBe($expectedMin)
+        ->and($game->max_playtime)->toBe($expectedMax);
+
+    $this->assertDatabaseCount('games', 1);
+})->with([
+    'incompatible maximum' => [90, null, 30, 60, 90, null],
+    'incompatible minimum' => [null, 45, 60, 90, null, 45],
+    'compatible maximum' => [90, null, 30, 120, 90, 120],
+    'compatible minimum' => [null, 45, 30, 90, 30, 45],
+    'both missing' => [null, null, 30, 60, 30, 60],
+    'both preserved' => [30, 45, 60, 90, 30, 45],
+]);

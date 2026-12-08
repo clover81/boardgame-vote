@@ -30,6 +30,40 @@ final class BggGameNumbers
         return ['min_playtime' => $min, 'max_playtime' => $max];
     }
 
+    /** @return array{min_playtime: int|null, max_playtime: int|null} */
+    public static function mergePlaytime(
+        ?int $currentMin,
+        ?int $currentMax,
+        mixed $incomingMin,
+        mixed $incomingMax
+    ): array {
+        $incoming = self::playtimeRange($incomingMin, $incomingMax);
+
+        $min = $incoming['min_playtime'];
+        $max = $incoming['max_playtime'];
+
+        if (
+            $currentMin === null
+            && $min !== null
+            && ($currentMax === null || $min <= $currentMax)
+        ) {
+            $currentMin = $min;
+        }
+
+        if (
+            $currentMax === null
+            && $max !== null
+            && ($currentMin === null || $max >= $currentMin)
+        ) {
+            $currentMax = $max;
+        }
+
+        return [
+            'min_playtime' => $currentMin,
+            'max_playtime' => $currentMax,
+        ];
+    }
+
     public static function complexity(mixed $value): ?float
     {
         if (! is_numeric($value)) {

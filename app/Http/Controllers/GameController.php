@@ -7,6 +7,7 @@ use App\Models\Game;
 use App\Models\GameCollection;
 use App\Models\Player;
 use App\Models\Poll;
+use App\Services\BggGameNumbers;
 use App\Services\BggService;
 use App\Support\PollReturn;
 use Illuminate\Http\RedirectResponse;
@@ -1224,11 +1225,18 @@ class GameController extends Controller
                         }
                     }
 
-                    foreach (['min_players', 'max_players', 'min_playtime', 'max_playtime', 'complexity'] as $field) {
+                    foreach (['min_players', 'max_players', 'complexity'] as $field) {
                         if ($legacyGame->{$field} === null) {
                             $legacyGame->{$field} = $validated[$field] ?? null;
                         }
                     }
+
+                    $legacyGame->fill(BggGameNumbers::mergePlaytime(
+                        $legacyGame->min_playtime,
+                        $legacyGame->max_playtime,
+                        $validated['min_playtime'] ?? null,
+                        $validated['max_playtime'] ?? null
+                    ));
 
                     $legacyGame->save();
 
