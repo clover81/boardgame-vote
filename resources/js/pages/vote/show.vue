@@ -25,13 +25,14 @@ import {
 
 import PlayingCardsFanIcon from '@/components/icons/PlayingCardsFanIcon.vue';
 
-import { computed, nextTick, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 
 import { Head, router, useForm } from '@inertiajs/vue3';
 
 import AlertError from '@/components/AlertError.vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 import VoteCelebration from '@/components/VoteCelebration.vue';
+import VoteProgressDock from '@/components/VoteProgressDock.vue';
 import MeetupJourney from '@/components/MeetupJourney.vue';
 import type { MeetupJourney as Journey } from '@/types/meetup-journey';
 import { normalizeSearchText } from '@/lib/search-text';
@@ -444,6 +445,44 @@ const voteButtonLabel = computed(() => {
     }
     return 'Revisa tus elecciones';
 });
+
+/*
+|--------------------------------------------------------------------------
+| Progreso flotante del voto
+|--------------------------------------------------------------------------
+| En listas largas el botón de confirmar queda al final. Mientras no se vea,
+| un aviso fijo abajo recuerda cuántas opciones faltan y lleva a confirmar.
+*/
+
+const confirmationInView = ref(false);
+let confirmationObserver: IntersectionObserver | null = null;
+
+watch(confirmationPanel, (panel) => {
+    confirmationObserver?.disconnect();
+    confirmationObserver = null;
+    confirmationInView.value = false;
+
+    if (!panel || typeof IntersectionObserver === 'undefined') return;
+
+    confirmationObserver = new IntersectionObserver(([entry]) => {
+        confirmationInView.value = entry?.isIntersecting ?? false;
+    });
+    confirmationObserver.observe(panel);
+});
+
+onBeforeUnmount(() => confirmationObserver?.disconnect());
+
+const showVoteDock = computed(
+    () =>
+        confirmationPanel.value !== null &&
+        !confirmationInView.value &&
+        selectedVoteCount.value > 0 &&
+        !form.processing,
+);
+
+const voteDockHint = computed(() =>
+    canSubmit.value ? '¡Listo! Confirma tu voto' : voteButtonLabel.value,
+);
 
 /*
 |--------------------------------------------------------------------------
@@ -2875,7 +2914,16 @@ const myChoiceLabel = (candidateId: number): string | null => {
         <ScrollToTopProgress
             :remember-position="false"
             :hide-near-bottom="poll.status === 'open' && !voteSaved"
+            :hide-on-mobile="showVoteDock"
             compact-on-mobile
+        />
+        <VoteProgressDock
+            :visible="showVoteDock"
+            :selected="selectedVoteCount"
+            :required="requiredVoteCount"
+            :complete="canSubmit"
+            :hint="voteDockHint"
+            @review="goToConfirmation"
         />
     </main>
 </template>
