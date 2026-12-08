@@ -202,3 +202,21 @@ test('cached oversized durations are normalized without a new BGG request', func
     expect(Cache::get('bgg-game-v2-371942'))->toBe($cached);
     Http::assertNothingSent();
 });
+
+test('BGG detail exposes only valid ideal counts for the manual form', function (int $min, int $max, array $suggestions, array $expected) {
+    $this->mock(BggService::class)->shouldReceive('game')
+        ->once()->with(371942)->andReturn([
+            ...$this->bggGame,
+            'min_players' => $min,
+            'max_players' => $max,
+            'suggested_ideal_player_counts' => $suggestions,
+        ]);
+
+    $this->actingAs($this->user)->getJson(route('games.bgg.show', 371942))
+        ->assertOk()
+        ->assertJsonPath('game.suggested_ideal_player_counts', $expected);
+})->with([
+    'supported range' => [2, 4, [1, 2, '3', 3, 4, 5, '3+', true], [2, 3, 4]],
+    'upper limit' => [1, 25, [20, 21, 25], [20]],
+    'invalid range' => [5, 2, [2, 3], []],
+]);

@@ -120,7 +120,7 @@ class Game extends Model
         $idealPlayerCounts = $this->idealPlayerCounts
             ->pluck('player_count')
             ->map(fn ($count) => (int) $count)
-            ->filter(fn (int $count) => $count >= $min && $count <= $max)
+            ->filter(fn (int $count) => $count >= $min && $count <= $max && $count <= 20)
             ->sort()
             ->all();
 

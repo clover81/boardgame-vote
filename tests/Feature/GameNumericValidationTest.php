@@ -1,8 +1,11 @@
 <?php
 
+use App\Http\Controllers\GameController;
 use App\Models\Game;
 use App\Models\GameCollection;
 use App\Models\User;
+use Illuminate\Http\Request;
+use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
     $this->user = User::factory()->create();
@@ -153,4 +156,71 @@ test('editar un juego admite los límites numéricos válidos', function () {
         'min_playtime' => 65535,
         'max_playtime' => 65535,
     ]);
+});
+
+test('catalog hides inconsistent historic ideal counts without deleting them', function (int $maximum, int $invalid) {
+    $this->game->update(['max_players' => $maximum]);
+    $this->game->idealPlayerCounts()->createMany([
+        ['player_count' => 3],
+        ['player_count' => $invalid],
+    ]);
+
+    $this->get(route('games.index', ['players' => $invalid]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->component('games/index')->has('games', 0));
+
+    $this->get(route('games.index', ['players' => 3]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->component('games/index')
+            ->has('games', 1)
+            ->where('games.0.ideal_player_counts', [3]));
+
+    $this->get(route('games.show', $this->game))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->component('games/show')
+            ->where('game.ideal_player_counts', [3]));
+
+    $this->assertDatabaseHas('game_ideal_player_counts', [
+        'game_id' => $this->game->id,
+        'player_count' => $invalid,
+    ]);
+})->with([
+    'outside the supported range' => [4, 5],
+    'above the ideal limit' => [25, 21],
+]);
+
+test('editing a stale game uses the submitted range for its new ideal counts', function () {
+    $this->game->idealPlayerCounts()->create(['player_count' => 2]);
+
+    // Simular un cambio entre la carga del modelo y la escritura.
+    Game::query()->whereKey($this->game->id)->update(['max_players' => 2]);
+
+    $request = Request::create('/games/'.$this->game->id, 'PUT', [
+        ...$this->payload,
+        'ideal_player_counts' => [4],
+    ]);
+    $request->setUserResolver(fn () => $this->user);
+
+    app(GameController::class)->update($request, $this->game);
+
+    $game = $this->game->fresh();
+    expect($game->max_players)->toBe(4)
+        ->and($game->idealPlayerCounts()->pluck('player_count')->all())->toBe([4]);
+});
+
+test('reducing the supported range replaces ideal counts with the submitted valid selection', function () {
+    $this->game->idealPlayerCounts()->createMany([
+        ['player_count' => 2],
+        ['player_count' => 4],
+    ]);
+
+    $this->put(route('games.update', $this->game), [
+        ...$this->payload,
+        'max_players' => 3,
+        'ideal_player_counts' => [2],
+    ])->assertSessionHasNoErrors()->assertRedirect();
+
+    $game = $this->game->fresh();
+    expect($game->max_players)->toBe(3)
+        ->and($game->idealPlayerCounts()->pluck('player_count')->all())->toBe([2]);
 });

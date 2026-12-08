@@ -285,19 +285,26 @@ const invalidIdealPlayers = computed(() => {
     const min = Number(form.min_players);
     const max = Number(form.max_players);
 
-    if (
-        !Number.isInteger(min) ||
-        !Number.isInteger(max) ||
-        min < 1 ||
-        max < min
-    ) {
-        return [];
-    }
+    const validRange =
+        Number.isInteger(min) &&
+        Number.isInteger(max) &&
+        min >= 1 &&
+        max >= min;
 
     return form.ideal_player_counts.filter(
-        (number) => number < min || number > max,
+        (number) =>
+            !Number.isInteger(number) ||
+            number < 1 ||
+            number > 20 ||
+            (validRange && (number < min || number > max)),
     );
 });
+
+const removeInvalidIdealPlayers = () => {
+    form.ideal_player_counts = form.ideal_player_counts.filter(
+        (number) => !invalidIdealPlayers.value.includes(number),
+    );
+};
 
 const saveError = ref<HTMLDivElement | null>(null);
 const saveConnectionError = ref('');
@@ -715,10 +722,19 @@ const confirmDeleteGame = () => {
                             class="mt-2 text-sm font-semibold text-amber-700 dark:text-amber-300"
                         >
                             Revisa los números ideales
-                            {{ invalidIdealPlayers.join(', ') }}. Deben estar
-                            entre {{ form.min_players }} y
-                            {{ form.max_players }}.
+                            {{ invalidIdealPlayers.join(', ') }}. Deben ser
+                            enteros entre 1 y 20 y estar dentro del rango de
+                            jugadores del juego.
                         </p>
+
+                        <button
+                            v-if="invalidIdealPlayers.length"
+                            type="button"
+                            class="mt-2 text-sm font-semibold underline"
+                            @click="removeInvalidIdealPlayers"
+                        >
+                            Quitar números ideales no válidos
+                        </button>
 
                         <div class="mt-3 flex flex-wrap gap-2">
                             <label

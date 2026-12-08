@@ -205,6 +205,15 @@ class BggController extends Controller
         try {
             $game = $bgg->game($bggId);
 
+            if (array_key_exists('suggested_ideal_player_counts', $game)) {
+                $min = (int) ($game['min_players'] ?? 0);
+                $max = (int) ($game['max_players'] ?? 0);
+
+                $game['suggested_ideal_player_counts'] = $min >= 1 && $max >= $min && $max <= 255
+                    ? BggGameNumbers::idealPlayerCounts($game['suggested_ideal_player_counts'], $min, $max)
+                    : [];
+            }
+
             /*
                    * Nos sirve para avisar en la interfaz
                    * si este juego ya existe en nuestra BD.

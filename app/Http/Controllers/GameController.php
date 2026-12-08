@@ -107,12 +107,7 @@ class GameController extends Controller
 
                     'youtube_url' => $game->youtube_url,
 
-                    'ideal_player_counts' => $game
-                        ->idealPlayerCounts
-                        ->pluck(
-                            'player_count'
-                        )
-                        ->values(),
+                    'ideal_player_counts' => $game->catalogPlayerRange()['ideal_player_counts'],
 
                     'expansions' => $game
                         ->expansions
@@ -482,6 +477,8 @@ class GameController extends Controller
             $globalFieldsReadOnly
         ) {
             if (! $globalFieldsReadOnly) {
+                // Releer bajo bloqueo para no guardar ideales contra un rango obsoleto.
+                $game = Game::query()->lockForUpdate()->findOrFail($game->id);
                 $game->update($validated);
             }
 
@@ -651,7 +648,11 @@ class GameController extends Controller
                     ->where('game_collections.id', $collectionId)
                     ->where('game_collections.created_by', $userId)))
             ->when($playerCount, fn ($query, $players) => $query
+                ->where('games.min_players', '>=', 1)
+                ->where('games.min_players', '<=', $players)
+                ->where('games.max_players', '>=', $players)
                 ->whereHas('idealPlayerCounts', fn ($ideal) => $ideal
+                    ->whereBetween('player_count', [1, 20])
                     ->where('player_count', $players)))
             ->when($durationLimit, fn ($query, $minutes) => $query
                 ->where(fn ($duration) => $duration
@@ -788,9 +789,7 @@ class GameController extends Controller
                     ?? ($game->game_mode ? [$game->game_mode] : []),
                 'short_description' => $game->short_description,
                 'bgg_id' => $game->bgg_id,
-                'ideal_player_counts' => $game->idealPlayerCounts
-                    ->pluck('player_count')
-                    ->values(),
+                'ideal_player_counts' => $game->catalogPlayerRange()['ideal_player_counts'],
                 'collections' => $game->collections
                     ->map(fn ($collection) => [
                         'id' => $collection->id,
