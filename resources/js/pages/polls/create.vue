@@ -10,6 +10,7 @@ import {
     UsersRound,
     HourglassCog,
     BrainCog,
+    Plus,
 } from '@lucide/vue';
 import PlayingCardsFanIcon from '@/components/icons/PlayingCardsFanIcon.vue';
 
@@ -763,9 +764,43 @@ const sortGames = (games: Game[]): Game[] => {
     });
 };
 
-const sortedIdealGames = computed(() => sortGames(idealGames.value));
+// Al revisar las sugerencias, primero los juegos que más invitados proponen.
+const proposalCount = (game: Game): number =>
+    gameSuggestions.value[game.id]?.length ?? 0;
 
-const sortedOtherGames = computed(() => sortGames(otherGames.value));
+const sortForReview = (games: Game[]): Game[] => {
+    const sorted = sortGames(games);
+
+    if (!suggestedOnly.value) return sorted;
+
+    return sorted
+        .map((game, index) => ({ game, index }))
+        .sort(
+            (a, b) =>
+                proposalCount(b.game) - proposalCount(a.game) ||
+                a.index - b.index,
+        )
+        .map(({ game }) => game);
+};
+
+const sortedIdealGames = computed(() => sortForReview(idealGames.value));
+
+const sortedOtherGames = computed(() => sortForReview(otherGames.value));
+
+// Sugerencias compatibles con los jugadores elegidos que aún no son candidatas.
+const pendingProposedGames = computed(() =>
+    [...idealGames.value, ...otherGames.value].filter(
+        (game) =>
+            proposalCount(game) > 0 && !form.candidate_ids.includes(game.id),
+    ),
+);
+
+const addProposedGames = () => {
+    form.candidate_ids = [
+        ...form.candidate_ids,
+        ...pendingProposedGames.value.map((game) => game.id),
+    ];
+};
 
 /*
 |--------------------------------------------------------------------------
@@ -1803,6 +1838,23 @@ const submit = () => {
                                 Solo juegos sugeridos
                             </label>
                             <button
+                                v-if="pendingProposedGames.length"
+                                type="button"
+                                :disabled="form.processing"
+                                class="premium-secondary inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-sm font-bold disabled:opacity-50"
+                                @click="addProposedGames"
+                            >
+                                <Plus
+                                    class="size-4 shrink-0"
+                                    aria-hidden="true"
+                                />
+                                {{
+                                    pendingProposedGames.length === 1
+                                        ? 'Añadir el sugerido'
+                                        : `Añadir los ${pendingProposedGames.length} sugeridos`
+                                }}
+                            </button>
+                            <button
                                 type="button"
                                 :disabled="
                                     refreshingProposals || form.processing
@@ -2198,10 +2250,21 @@ const submit = () => {
 
                                 <p
                                     v-if="gameSuggestions[game.id]?.length"
-                                    class="mt-2 rounded-lg bg-violet-50 px-2.5 py-1.5 text-xs font-semibold wrap-anywhere text-violet-900 dark:bg-violet-950/40 dark:text-violet-200"
+                                    class="mt-2 flex items-start gap-2 rounded-lg bg-violet-50 px-2.5 py-1.5 text-xs font-semibold wrap-anywhere text-violet-900 dark:bg-violet-950/40 dark:text-violet-200"
                                 >
-                                    Propuesto por
-                                    {{ gameSuggestions[game.id].join(', ') }}
+                                    <span
+                                        class="shrink-0 rounded-full bg-violet-600 px-1.5 py-0.5 text-[11px] leading-none font-black text-white tabular-nums dark:bg-violet-300 dark:text-violet-950"
+                                        :aria-label="`${gameSuggestions[game.id].length} ${gameSuggestions[game.id].length === 1 ? 'propuesta' : 'propuestas'}`"
+                                        >{{
+                                            gameSuggestions[game.id].length
+                                        }}</span
+                                    >
+                                    <span>
+                                        Propuesto por
+                                        {{
+                                            gameSuggestions[game.id].join(', ')
+                                        }}
+                                    </span>
                                 </p>
 
                                 <p
@@ -2683,10 +2746,21 @@ const submit = () => {
 
                                 <p
                                     v-if="gameSuggestions[game.id]?.length"
-                                    class="mt-2 rounded-lg bg-violet-50 px-2.5 py-1.5 text-xs font-semibold wrap-anywhere text-violet-900 dark:bg-violet-950/40 dark:text-violet-200"
+                                    class="mt-2 flex items-start gap-2 rounded-lg bg-violet-50 px-2.5 py-1.5 text-xs font-semibold wrap-anywhere text-violet-900 dark:bg-violet-950/40 dark:text-violet-200"
                                 >
-                                    Propuesto por
-                                    {{ gameSuggestions[game.id].join(', ') }}
+                                    <span
+                                        class="shrink-0 rounded-full bg-violet-600 px-1.5 py-0.5 text-[11px] leading-none font-black text-white tabular-nums dark:bg-violet-300 dark:text-violet-950"
+                                        :aria-label="`${gameSuggestions[game.id].length} ${gameSuggestions[game.id].length === 1 ? 'propuesta' : 'propuestas'}`"
+                                        >{{
+                                            gameSuggestions[game.id].length
+                                        }}</span
+                                    >
+                                    <span>
+                                        Propuesto por
+                                        {{
+                                            gameSuggestions[game.id].join(', ')
+                                        }}
+                                    </span>
                                 </p>
 
                                 <p
