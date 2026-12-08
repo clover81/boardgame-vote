@@ -449,12 +449,12 @@ const formatGameMode = (modes: string[], maxPlayers: number): string => {
                         <div
                             v-for="collection in collections"
                             :key="collection.id"
-                            class="premium-pill max-w-full rounded-xl px-3 py-2 text-xs wrap-anywhere"
+                            class="premium-pill flex max-w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-xl px-3 py-1.5 text-xs wrap-anywhere"
                         >
                             <p class="font-bold">{{ collection.name }}</p>
                             <button
                                 type="button"
-                                class="mt-1 underline underline-offset-2 disabled:cursor-wait disabled:opacity-50"
+                                class="inline-flex min-h-8 items-center underline underline-offset-2 disabled:cursor-wait disabled:opacity-50"
                                 :aria-label="`Quitar ${game.name} de ${collection.name}`"
                                 :disabled="removingCollectionId !== null"
                                 @click="detachCollection(collection)"
@@ -462,17 +462,18 @@ const formatGameMode = (modes: string[], maxPlayers: number): string => {
                                 {{
                                     removingCollectionId === collection.id
                                         ? 'Quitando…'
-                                        : 'Quitar de esta colección'
+                                        : 'Quitar'
                                 }}
                             </button>
                         </div>
                     </div>
                 </div>
 
-                <div class="flex flex-wrap gap-2">
+                <!-- En móvil: la acción principal a lo ancho y las otras dos debajo. -->
+                <div class="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
                     <Link
                         :href="registerPlayUrl"
-                        class="premium-primary inline-flex min-h-11 items-center justify-center rounded-xl px-3 py-2.5 text-center text-sm font-bold sm:px-5 sm:py-3 sm:text-base"
+                        class="premium-primary col-span-2 inline-flex min-h-11 items-center justify-center rounded-xl px-3 py-2.5 text-center text-sm font-bold sm:px-5 sm:py-3 sm:text-base"
                     >
                         <PlayingCardsFanIcon
                             class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-current"
@@ -495,6 +496,7 @@ const formatGameMode = (modes: string[], maxPlayers: number): string => {
 
                     <Link
                         :href="gameEditUrl"
+                        :class="{ 'col-span-2': !game.is_active }"
                         class="premium-outline inline-flex min-h-11 items-center justify-center rounded-xl px-3 py-2.5 text-center text-sm font-bold sm:px-5 sm:py-3 sm:text-base"
                     >
                         <span
@@ -523,13 +525,13 @@ const formatGameMode = (modes: string[], maxPlayers: number): string => {
                         v-if="game.image_url && !coverHasError"
                         :src="game.image_url"
                         :alt="game.name"
-                        class="premium-cover aspect-square w-full object-contain p-3 sm:p-4 md:aspect-[3/4]"
+                        class="premium-cover aspect-square max-h-72 w-full object-contain p-3 sm:max-h-none sm:p-4 md:aspect-[3/4]"
                         @error="coverHasError = true"
                     />
 
                     <div
                         v-else
-                        class="premium-cover flex aspect-square items-center justify-center text-5xl md:aspect-[3/4]"
+                        class="premium-cover flex h-28 items-center justify-center text-5xl sm:aspect-square sm:h-auto md:aspect-[3/4]"
                     >
                         <PlayingCardsFanIcon
                             class="mr-1 inline-block size-12 shrink-0 align-[-0.14em] text-violet-600 dark:text-violet-300"
@@ -799,13 +801,6 @@ const formatGameMode = (modes: string[], maxPlayers: number): string => {
                     </p>
                 </div>
 
-                <!-- Importación de BGG disponible sin entrar en Editar juego -->
-                <BggExpansionsImporter
-                    class="mt-6"
-                    :game-id="game.id"
-                    :bgg-id="game.bgg_id"
-                />
-
                 <!-- LISTADO -->
 
                 <div
@@ -1012,7 +1007,7 @@ const formatGameMode = (modes: string[], maxPlayers: number): string => {
 
                 <div
                     v-else
-                    class="premium-panel premium-metadata mt-4 rounded-2xl border-dashed p-4 text-center text-sm sm:p-6"
+                    class="premium-panel premium-metadata mt-6 rounded-2xl border-dashed p-4 text-center text-sm sm:p-6"
                 >
                     Este juego todavía no tiene expansiones registradas.
                 </div>
@@ -1020,6 +1015,13 @@ const formatGameMode = (modes: string[], maxPlayers: number): string => {
                 <!-- ============================================== -->
                 <!-- AÑADIR EXPANSIÓN                              -->
                 <!-- ============================================== -->
+
+                <!-- Primero lo que ya hay; después, las formas de añadir más. -->
+                <BggExpansionsImporter
+                    class="mt-6"
+                    :game-id="game.id"
+                    :bgg-id="game.bgg_id"
+                />
 
                 <div class="mt-6">
                     <button
