@@ -13,6 +13,7 @@ import {
     CalendarPlus,
     RefreshCw,
     Hourglass,
+    Download,
 } from '@lucide/vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 import AlertError from '@/components/AlertError.vue';
@@ -747,25 +748,32 @@ const copyPersonalLink = async () => {
 
                 <div
                     v-if="googleCalendarUrl && calendarUrl"
-                    class="mt-3 grid gap-2 sm:grid-cols-2"
+                    class="mt-3 grid grid-cols-2 gap-2"
                 >
                     <a
                         :href="googleCalendarUrl"
                         target="_blank"
                         rel="noopener noreferrer"
-                        class="vote-premium-outline flex min-h-11 items-center justify-center gap-2 rounded-xl border border-violet-200 bg-white px-4 py-2.5 text-center text-sm font-bold text-brand-ink"
+                        class="vote-premium-outline flex min-h-11 items-center justify-center gap-2 rounded-xl border border-brand/20 bg-white px-2 py-2.5 text-center text-sm leading-tight font-bold text-brand-ink"
                     >
                         <CalendarPlus
                             class="size-5 shrink-0"
                             aria-hidden="true"
                         />
-                        Añadir a Google Calendar
+                        <span class="sm:hidden">Google Calendar</span
+                        ><span class="max-sm:hidden"
+                            >Añadir a Google Calendar</span
+                        >
                     </a>
                     <a
                         :href="calendarUrl"
-                        class="vote-premium-outline flex min-h-11 items-center justify-center rounded-xl border border-violet-200 bg-white px-4 py-2.5 text-center text-sm font-bold text-brand-ink"
+                        class="vote-premium-outline flex min-h-11 items-center justify-center gap-2 rounded-xl border border-brand/20 bg-white px-2 py-2.5 text-center text-sm leading-tight font-bold text-brand-ink"
                     >
-                        Descargar para otros calendarios
+                        <Download class="size-5 shrink-0" aria-hidden="true" />
+                        <span class="sm:hidden">Otros calendarios</span
+                        ><span class="max-sm:hidden"
+                            >Descargar para otros calendarios</span
+                        >
                     </a>
                 </div>
 
