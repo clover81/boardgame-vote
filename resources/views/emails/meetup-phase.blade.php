@@ -50,6 +50,27 @@
             </tr>
         </table>
 
+        @if ($calendar ?? null)
+            <table role="presentation" width="100%" cellspacing="0" cellpadding="0"
+                   style="margin-top:12px;border:1px solid #e4dcef;border-radius:12px;">
+                <tr>
+                    <td style="padding:14px 16px;">
+                        <p style="margin:0;font-size:14px;font-weight:bold;color:#2a1f33;">
+                            📆 Guárdala en tu calendario
+                        </p>
+                        <p style="margin:6px 0 0;font-size:14px;line-height:1.7;">
+                            <a href="{{ $calendar['googleUrl'] }}" style="color:#5530a8;font-weight:bold;">Google Calendar</a>
+                            &nbsp;·&nbsp;
+                            <a href="{{ $calendar['icsUrl'] }}" style="color:#5530a8;font-weight:bold;">iPhone y otros</a>
+                        </p>
+                        <p style="margin:6px 0 0;font-size:12px;line-height:1.5;color:#64596e;">
+                            También va adjunta como archivo de calendario.
+                        </p>
+                    </td>
+                </tr>
+            </table>
+        @endif
+
         @if ($unsubscribeUrl ?? null)
             <p style="margin:14px 0 0;font-size:13px;line-height:1.6;color:#64596e;">
                 Es tu enlace personal de la quedada: no hace falta iniciar sesión.

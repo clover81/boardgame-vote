@@ -8,6 +8,7 @@ use App\Models\Poll;
 use App\Models\User;
 use App\Notifications\MeetupPhaseChanged;
 use App\Services\MeetupGuestNotifier;
+use Carbon\CarbonImmutable;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
@@ -109,6 +110,57 @@ test('opening a meetup emails guests with an address, never the organizer or uns
             && str_contains($notification->unsubscribeUrl, '/avisos/baja/'.$this->ana->id)
             && $mail->subject === 'Clover · Te invitan a Sábado de juegos';
     });
+});
+
+test('the invitation email carries the meetup as a calendar event', function () {
+    $this->meetup->update(['first_game_time' => '17:00', 'has_dinner' => true, 'dinner_time' => '21:00']);
+
+    $this->actingAs($this->owner)->patch(route('meetups.open', $this->meetup))->assertRedirect();
+
+    Notification::assertSentTo(new AnonymousNotifiable, MeetupPhaseChanged::class, function (MeetupPhaseChanged $notification) {
+        $mail = $notification->toMail(new AnonymousNotifiable);
+        $attachment = $mail->rawAttachments[0] ?? null;
+        $html = (string) $mail->render();
+
+        return $attachment !== null
+            && $attachment['name'] === 'clover-quedada-'.$this->meetup->id.'.ics'
+            && str_starts_with($attachment['options']['mime'], 'text/calendar')
+            && str_contains($attachment['data'], 'SUMMARY:Sábado de juegos')
+            && str_contains($attachment['data'], 'METHOD:PUBLISH')
+            && str_contains(str_replace("\r\n ", '', $attachment['data']), '/voy/')
+            && str_contains($html, 'Guárdala en tu calendario')
+            && str_contains($html, 'calendar.google.com');
+    });
+});
+
+test('the calendar event uses the meetup as it is when the email goes out', function () {
+    $this->actingAs($this->owner)->patch(route('meetups.open', $this->meetup))->assertRedirect();
+
+    $this->meetup->update(['first_game_time' => '18:30']);
+
+    Notification::assertSentTo(new AnonymousNotifiable, MeetupPhaseChanged::class, function (MeetupPhaseChanged $notification) {
+        $data = $notification->toMail(new AnonymousNotifiable)->rawAttachments[0]['data'];
+        $start = CarbonImmutable::parse($this->meetup->starts_on->toDateString().' 18:30', 'Europe/Madrid')->utc();
+
+        return str_contains($data, 'DTSTART:'.$start->format('Ymd\THis\Z'));
+    });
+});
+
+test('other phase emails and cancelled meetups carry no calendar event', function () {
+    $this->actingAs($this->owner)->patch(route('meetups.open', $this->meetup))->assertRedirect();
+    $this->meetup->update(['status' => 'cancelled']);
+
+    Notification::assertSentTo(new AnonymousNotifiable, MeetupPhaseChanged::class, function (MeetupPhaseChanged $notification) {
+        $mail = $notification->toMail(new AnonymousNotifiable);
+
+        return $mail->rawAttachments === [] && ! str_contains((string) $mail->render(), 'Guárdala en tu calendario');
+    });
+
+    Notification::fake();
+    app(MeetupGuestNotifier::class)->meetupCancelled($this->meetup->fresh());
+
+    Notification::assertSentTo(new AnonymousNotifiable, MeetupPhaseChanged::class,
+        fn (MeetupPhaseChanged $notification) => $notification->calendarInvitationId === null);
 });
 
 test('reopening confirmations does not invite again', function () {
