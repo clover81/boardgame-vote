@@ -550,7 +550,7 @@ const confirmDeleteGame = () => {
                         <label for="bgg-link-query" class="sr-only"
                             >Nombre, URL o ID de BGG</label
                         >
-                        <div class="flex flex-col gap-3 sm:flex-row">
+                        <div class="flex gap-2 sm:gap-3">
                             <input
                                 id="bgg-link-query"
                                 v-model="bggQuery"
@@ -566,13 +566,16 @@ const confirmDeleteGame = () => {
                                     bggLinkingId !== null ||
                                     !bggQuery.trim()
                                 "
-                                class="premium-primary min-h-11 rounded-xl px-5 py-3 font-bold disabled:cursor-not-allowed disabled:opacity-40"
+                                class="premium-primary min-h-11 shrink-0 rounded-xl px-4 py-3 font-bold disabled:cursor-not-allowed disabled:opacity-40 sm:px-5"
                             >
-                                {{
-                                    bggSearching
-                                        ? 'Buscando...'
-                                        : 'Buscar en BGG'
-                                }}
+                                <template v-if="bggSearching"
+                                    >Buscando...</template
+                                >
+                                <template v-else
+                                    >Buscar<span class="max-[25rem]:hidden">
+                                        en BGG</span
+                                    ></template
+                                >
                             </button>
                         </div>
                     </form>
@@ -812,6 +815,7 @@ const confirmDeleteGame = () => {
 
                         <input
                             id="edit-game-complexity"
+                            aria-describedby="edit-game-complexity-hint"
                             v-model.number="form.complexity"
                             type="number"
                             min="1"
@@ -819,6 +823,13 @@ const confirmDeleteGame = () => {
                             step="0.01"
                             class="premium-control min-h-11 w-full rounded-xl px-3 py-3 sm:px-4"
                         />
+                        <p
+                            id="edit-game-complexity-hint"
+                            class="mt-1.5 text-sm text-zinc-500 dark:text-zinc-400"
+                        >
+                            De 1 (ligero) a 5 (muy exigente), como en
+                            BoardGameGeek.
+                        </p>
                         <InputError :message="form.errors.complexity" />
                     </div>
 
@@ -881,11 +892,15 @@ const confirmDeleteGame = () => {
                     </fieldset>
 
                     <div>
-                        <label class="mb-2 block font-semibold">
+                        <label
+                            for="edit-game-description"
+                            class="mb-2 block font-semibold"
+                        >
                             Descripción corta
                         </label>
 
                         <textarea
+                            id="edit-game-description"
                             v-model="form.short_description"
                             rows="4"
                             class="premium-control min-h-11 w-full rounded-xl px-3 py-3 sm:px-4"
@@ -893,11 +908,15 @@ const confirmDeleteGame = () => {
                     </div>
 
                     <div>
-                        <label class="mb-2 block font-semibold">
+                        <label
+                            for="edit-game-additional"
+                            class="mb-2 block font-semibold"
+                        >
                             Información adicional
                         </label>
 
                         <textarea
+                            id="edit-game-additional"
                             v-model="form.additional_information"
                             rows="3"
                             class="premium-control min-h-11 w-full rounded-xl px-3 py-3 sm:px-4"
@@ -960,19 +979,47 @@ const confirmDeleteGame = () => {
                             </div>
                         </div>
 
-                        <input
-                            v-model="form.bgg_url"
-                            type="url"
-                            placeholder="BoardGameGeek"
-                            class="premium-control min-h-11 w-full rounded-xl px-3 py-3 sm:px-4"
-                        />
+                        <div class="grid gap-4 sm:grid-cols-2">
+                            <div class="min-w-0">
+                                <label
+                                    for="edit-game-bgg-url"
+                                    class="mb-1 block text-sm font-semibold"
+                                >
+                                    Enlace de BoardGameGeek
+                                </label>
+                                <input
+                                    id="edit-game-bgg-url"
+                                    v-model="form.bgg_url"
+                                    type="url"
+                                    inputmode="url"
+                                    autocomplete="off"
+                                    placeholder="https://boardgamegeek.com/…"
+                                    class="premium-control min-h-11 w-full rounded-xl px-3 py-3 sm:px-4"
+                                />
+                                <InputError :message="form.errors.bgg_url" />
+                            </div>
 
-                        <input
-                            v-model="form.youtube_url"
-                            type="url"
-                            placeholder="Tutorial de YouTube"
-                            class="premium-control min-h-11 w-full rounded-xl px-3 py-3 sm:px-4"
-                        />
+                            <div class="min-w-0">
+                                <label
+                                    for="edit-game-youtube-url"
+                                    class="mb-1 block text-sm font-semibold"
+                                >
+                                    Tutorial de YouTube
+                                </label>
+                                <input
+                                    id="edit-game-youtube-url"
+                                    v-model="form.youtube_url"
+                                    type="url"
+                                    inputmode="url"
+                                    autocomplete="off"
+                                    placeholder="https://youtube.com/…"
+                                    class="premium-control min-h-11 w-full rounded-xl px-3 py-3 sm:px-4"
+                                />
+                                <InputError
+                                    :message="form.errors.youtube_url"
+                                />
+                            </div>
+                        </div>
                     </div>
                 </fieldset>
 
@@ -1006,24 +1053,28 @@ const confirmDeleteGame = () => {
                     {{ form.processing ? 'Guardando los cambios…' : '' }}
                 </p>
 
-                <button
-                    type="submit"
-                    :disabled="
-                        form.processing ||
-                        deleting ||
-                        removingCollectionId !== null ||
-                        bggLinkingId !== null
-                    "
-                    class="premium-primary min-h-12 w-full rounded-xl px-6 py-3 font-bold disabled:cursor-not-allowed disabled:opacity-50"
+                <div
+                    class="sticky bottom-[calc(var(--bottom-nav-offset,0px)+0.5rem)] z-20 -mx-1 rounded-3xl bg-background/90 p-1 backdrop-blur-md sm:static sm:mx-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none"
                 >
-                    {{
-                        form.processing
-                            ? 'Guardando...'
-                            : globalFieldsReadOnly
-                              ? 'Guardar colecciones'
-                              : 'Guardar cambios'
-                    }}
-                </button>
+                    <button
+                        type="submit"
+                        :disabled="
+                            form.processing ||
+                            deleting ||
+                            removingCollectionId !== null ||
+                            bggLinkingId !== null
+                        "
+                        class="premium-primary min-h-12 w-full rounded-2xl px-6 py-3.5 font-black disabled:cursor-not-allowed disabled:opacity-50 sm:rounded-xl sm:py-3"
+                    >
+                        {{
+                            form.processing
+                                ? 'Guardando...'
+                                : globalFieldsReadOnly
+                                  ? 'Guardar colecciones'
+                                  : 'Guardar cambios'
+                        }}
+                    </button>
+                </div>
             </form>
 
             <BggExpansionsImporter
@@ -1168,7 +1219,7 @@ const confirmDeleteGame = () => {
                                         <span
                                             class="inline-flex items-center justify-center gap-1.5"
                                             ><PencilSparklesIcon
-                                                class="h-4 w-4 shrink-0 text-violet-500 dark:text-highlight-ink"
+                                                class="h-4 w-4 shrink-0 text-brand-ink dark:text-highlight-ink"
                                             />Editar</span
                                         >
                                     </button>
@@ -1310,7 +1361,7 @@ const confirmDeleteGame = () => {
             >
                 <h2
                     id="current-collections-title"
-                    class="font-black text-brand-ink dark:text-violet-300"
+                    class="font-black text-brand-ink dark:text-highlight-ink"
                 >
                     COLECCIONES
                 </h2>
@@ -1336,7 +1387,7 @@ const confirmDeleteGame = () => {
                                 removingCollectionId !== null ||
                                 bggLinkingId !== null
                             "
-                            class="shrink-0 rounded-xl border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-700 transition hover:border-violet-500 hover:text-violet-700 disabled:cursor-not-allowed disabled:opacity-40 dark:border-zinc-700 dark:text-zinc-200 dark:hover:text-violet-300"
+                            class="shrink-0 rounded-xl border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-700 transition hover:border-brand hover:text-brand-ink disabled:cursor-not-allowed disabled:opacity-40 dark:border-zinc-700 dark:text-zinc-200 dark:hover:text-highlight-ink"
                             @click="detachCollection(collection)"
                         >
                             {{
@@ -1522,6 +1573,10 @@ const confirmDeleteGame = () => {
                 </DialogFooter>
             </DialogContent>
         </Dialog>
-        <ScrollToTopProgress :remember-position="false" compact-on-mobile />
+        <ScrollToTopProgress
+            :remember-position="false"
+            compact-on-mobile
+            hide-on-mobile
+        />
     </AppLayout>
 </template>
