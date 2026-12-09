@@ -50,6 +50,54 @@ export const playerColorOptions = [
         swatch: 'bg-red-500',
         text: 'text-red-700 dark:text-red-300',
     },
+    {
+        id: 'indigo',
+        label: 'Índigo',
+        swatch: 'bg-[#4f46e5]',
+        text: 'text-[#4338ca] dark:text-[#a5b4fc]',
+    },
+    {
+        id: 'sky',
+        label: 'Celeste',
+        swatch: 'bg-[#38bdf8]',
+        text: 'text-[#0277bd] dark:text-[#7dd3fc]',
+    },
+    {
+        id: 'cyan',
+        label: 'Cian',
+        swatch: 'bg-[#06b6d4]',
+        text: 'text-[#0e7490] dark:text-[#67e8f9]',
+    },
+    {
+        id: 'lime',
+        label: 'Lima',
+        swatch: 'bg-[#84cc16]',
+        text: 'text-[#4d7c0f] dark:text-[#bef264]',
+    },
+    {
+        id: 'brown',
+        label: 'Marrón',
+        swatch: 'bg-[#8b5a2b]',
+        text: 'text-[#6b4423] dark:text-[#d6a77a]',
+    },
+    {
+        id: 'maroon',
+        label: 'Granate',
+        swatch: 'bg-[#9f1239]',
+        text: 'text-[#881337] dark:text-[#fda4af]',
+    },
+    {
+        id: 'fuchsia',
+        label: 'Fucsia',
+        swatch: 'bg-[#d946ef]',
+        text: 'text-[#a21caf] dark:text-[#f0abfc]',
+    },
+    {
+        id: 'coral',
+        label: 'Coral',
+        swatch: 'bg-[#f97362]',
+        text: 'text-[#c23a2a] dark:text-[#fdab9f]',
+    },
 ] as const;
 
 // Tonalidad original del meeple; no debe confundirse con el color
@@ -63,6 +111,14 @@ const meepleColors: Record<string, string> = {
     green: 'text-green-500',
     orange: 'text-orange-500',
     red: 'text-red-500',
+    indigo: 'text-[#4f46e5] dark:text-[#818cf8]',
+    sky: 'text-[#38bdf8]',
+    cyan: 'text-[#06b6d4]',
+    lime: 'text-[#84cc16]',
+    brown: 'text-[#8b5a2b] dark:text-[#b07a45]',
+    maroon: 'text-[#9f1239] dark:text-[#e11d48]',
+    fuchsia: 'text-[#d946ef]',
+    coral: 'text-[#f97362]',
 };
 
 const fallbackNames: Record<string, string> = {
@@ -101,6 +157,11 @@ export function playerNameColor(
         playerColorOptions.find((option) => option.id === color)?.text ??
         'text-zinc-700 dark:text-zinc-200'
     );
+}
+
+/** Color del meeple para un id de color concreto (selector de colores). */
+export function meepleColorFor(colorId: string): string {
+    return meepleColors[colorId] ?? 'text-zinc-500';
 }
 
 export function playerMeepleColor(
