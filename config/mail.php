@@ -20,6 +20,10 @@ return [
 
     'meetup_notifications' => env('MAIL_MEETUP_NOTIFICATIONS', false),
 
+    // Avisos a los invitados en cada fase de la quedada. Por defecto sigue
+    // al interruptor de los avisos de quedadas del organizador.
+    'guest_notifications' => env('MAIL_GUEST_NOTIFICATIONS', env('MAIL_MEETUP_NOTIFICATIONS', false)),
+
     /*
     |--------------------------------------------------------------------------
     | Mailer Configurations

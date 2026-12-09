@@ -1,0 +1,110 @@
+<?php
+
+use App\Models\Player;
+use App\Models\User;
+use App\Support\PhoneNumber;
+use Inertia\Testing\AssertableInertia as Assert;
+
+beforeEach(function () {
+    $this->withoutVite();
+    $this->owner = User::factory()->create();
+});
+
+test('phone numbers are normalized for whatsapp', function (string $input, ?string $expected) {
+    expect(PhoneNumber::normalize($input))->toBe($expected);
+})->with([
+    'spanish mobile' => ['600 111 222', '+34600111222'],
+    'with dashes' => ['600-11-12-22', '+34600111222'],
+    'international' => ['+351 912 345 678', '+351912345678'],
+    'double zero prefix' => ['0034 600111222', '+34600111222'],
+    'empty' => ['', null],
+    'letters' => ['llámame', null],
+    'too short' => ['12345', null],
+]);
+
+test('the organizer can save a contact email and phone', function () {
+    $this->actingAs($this->owner)->post(route('players.store'), [
+        'name' => 'Ana',
+        'contact_email' => ' Ana@Example.com ',
+        'contact_phone' => '600 111 222',
+    ])->assertSessionHasNoErrors();
+
+    $player = Player::where('name', 'Ana')->firstOrFail();
+
+    expect($player->contact_email)->toBe('ana@example.com')
+        ->and($player->contact_phone)->toBe('+34600111222');
+});
+
+test('invalid contact details are rejected', function () {
+    $this->actingAs($this->owner)->post(route('players.store'), [
+        'name' => 'Ana',
+        'contact_email' => 'no-es-un-correo',
+        'contact_phone' => 'llámame',
+    ])->assertSessionHasErrors(['contact_email', 'contact_phone']);
+});
+
+test('the edit form shows the contact and whether the player unsubscribed', function () {
+    $player = Player::create([
+        'created_by' => $this->owner->id,
+        'name' => 'Ana',
+        'contact_email' => 'ana@example.com',
+        'contact_phone' => '+34600111222',
+        'email_unsubscribed_at' => now(),
+    ]);
+
+    $this->actingAs($this->owner)->get(route('players.edit', $player))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('player.contact_email', 'ana@example.com')
+            ->where('player.contact_phone', '+34600111222')
+            ->where('player.email_unsubscribed', true));
+});
+
+test('a new email address receives notices again, the same one keeps the opt-out', function () {
+    $player = Player::create([
+        'created_by' => $this->owner->id,
+        'name' => 'Ana',
+        'contact_email' => 'ana@example.com',
+        'email_unsubscribed_at' => now(),
+    ]);
+
+    $this->actingAs($this->owner)->patch(route('players.update', $player), [
+        'name' => 'Ana',
+        'contact_email' => 'ana@example.com',
+    ])->assertSessionHasNoErrors();
+    expect($player->fresh()->email_unsubscribed_at)->not->toBeNull();
+
+    $this->actingAs($this->owner)->patch(route('players.update', $player), [
+        'name' => 'Ana',
+        'contact_email' => 'ana.nueva@example.com',
+    ])->assertSessionHasNoErrors();
+    expect($player->fresh()->email_unsubscribed_at)->toBeNull();
+});
+
+test('updating without contact fields keeps the saved contact', function () {
+    $player = Player::create([
+        'created_by' => $this->owner->id,
+        'name' => 'Ana',
+        'contact_email' => 'ana@example.com',
+        'contact_phone' => '+34600111222',
+    ]);
+
+    $this->actingAs($this->owner)->patch(route('players.update', $player), ['name' => 'Ana María'])
+        ->assertSessionHasNoErrors();
+
+    expect($player->fresh()->only(['name', 'contact_email', 'contact_phone']))->toBe([
+        'name' => 'Ana María',
+        'contact_email' => 'ana@example.com',
+        'contact_phone' => '+34600111222',
+    ]);
+});
+
+test('contact details never leak when a player is serialized', function () {
+    $player = Player::create([
+        'created_by' => $this->owner->id,
+        'name' => 'Ana',
+        'contact_email' => 'ana@example.com',
+        'contact_phone' => '+34600111222',
+    ]);
+
+    expect($player->toArray())->not->toHaveKeys(['contact_email', 'contact_phone', 'email_unsubscribed_at']);
+});

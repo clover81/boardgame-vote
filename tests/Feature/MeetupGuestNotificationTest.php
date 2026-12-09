@@ -1,0 +1,258 @@
+<?php
+
+use App\Models\Game;
+use App\Models\GameCollection;
+use App\Models\Meetup;
+use App\Models\Player;
+use App\Models\Poll;
+use App\Models\User;
+use App\Notifications\MeetupPhaseChanged;
+use App\Services\MeetupGuestNotifier;
+use Illuminate\Notifications\AnonymousNotifiable;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Str;
+use Inertia\Testing\AssertableInertia as Assert;
+
+beforeEach(function () {
+    $this->withoutVite();
+    config(['mail.guest_notifications' => true, 'mail.default' => 'smtp']);
+    Notification::fake();
+
+    $this->owner = User::factory()->create();
+
+    $player = fn (string $name, array $attributes = []) => Player::create([
+        'created_by' => $this->owner->id,
+        'name' => $name,
+        'is_active' => true,
+        ...$attributes,
+    ]);
+
+    $this->ana = $player('Ana', ['contact_email' => 'ana@example.com']);
+    $this->miki = $player('Miki', ['contact_phone' => '+34600111222']);
+    $this->dani = $player('Dani', ['contact_email' => 'dani@example.com', 'email_unsubscribed_at' => now()]);
+    $this->me = $player('Yo', ['contact_email' => 'yo@example.com']);
+    $this->owner->forceFill(['profile_player_id' => $this->me->id])->save();
+
+    $this->meetup = Meetup::create([
+        'created_by' => $this->owner->id,
+        'name' => 'Sábado de juegos',
+        'starts_on' => now('Europe/Madrid')->addDays(3)->toDateString(),
+        'status' => 'draft',
+    ]);
+
+    foreach ([$this->ana, $this->miki, $this->dani, $this->me] as $guest) {
+        $this->meetup->invitations()->create(['player_id' => $guest->id, 'display_name' => $guest->name]);
+    }
+
+    $this->games = collect(['Azul', 'Cascadia'])->map(fn ($name) => Game::create([
+        'name' => $name,
+        'min_players' => 1,
+        'max_players' => 4,
+        'game_mode' => 'competitive',
+        'is_active' => true,
+    ]));
+});
+
+/** @return list<string> */
+function notifiedEmails(): array
+{
+    $emails = [];
+    Notification::assertSentTo(
+        new AnonymousNotifiable,
+        MeetupPhaseChanged::class,
+        function (MeetupPhaseChanged $notification, array $channels, AnonymousNotifiable $notifiable) use (&$emails) {
+            $emails[] = $notifiable->routes['mail'];
+
+            return true;
+        }
+    );
+
+    sort($emails);
+
+    return $emails;
+}
+
+function guestPoll(Meetup $meetup, array $players, array $games, string $status = 'draft'): Poll
+{
+    $poll = Poll::create([
+        'created_by' => $meetup->created_by,
+        'name' => $meetup->name.' · Juego 1',
+        'token' => Str::upper(Str::random(10)),
+        'status' => $status,
+        'single_choice' => true,
+        'ranking_slots' => 1,
+        'meetup_id' => $meetup->id,
+        'meetup_slot' => 1,
+    ]);
+
+    foreach ($players as $player) {
+        $poll->participants()->create(['player_id' => $player->id, 'display_name' => $player->name]);
+    }
+
+    foreach ($games as $game) {
+        $poll->candidates()->create(['game_id' => $game->id]);
+    }
+
+    return $poll;
+}
+
+test('opening a meetup emails guests with an address, never the organizer or unsubscribed guests', function () {
+    $this->actingAs($this->owner)->patch(route('meetups.open', $this->meetup))->assertRedirect();
+
+    expect(notifiedEmails())->toBe(['ana@example.com']);
+
+    Notification::assertSentTo(new AnonymousNotifiable, MeetupPhaseChanged::class, function (MeetupPhaseChanged $notification) {
+        $mail = $notification->toMail(new AnonymousNotifiable);
+
+        return $notification->heading === '¿Te apuntas a Sábado de juegos?'
+            && str_contains($notification->actionUrl, '/invitation/'.$this->meetup->fresh()->public_token)
+            && str_contains($notification->unsubscribeUrl, '/avisos/baja/'.$this->ana->id)
+            && $mail->subject === 'Clover · Te invitan a Sábado de juegos';
+    });
+});
+
+test('reopening confirmations does not invite again', function () {
+    $this->meetup->update(['status' => 'closed']);
+
+    $this->actingAs($this->owner)->patch(route('meetups.open', $this->meetup))->assertRedirect();
+
+    Notification::assertNothingSent();
+});
+
+test('nothing is sent when guest notifications are switched off', function () {
+    config(['mail.guest_notifications' => false]);
+
+    $this->actingAs($this->owner)->patch(route('meetups.open', $this->meetup))->assertRedirect();
+
+    Notification::assertNothingSent();
+});
+
+test('cancelling a published meetup tells the guests', function () {
+    $this->meetup->update(['status' => 'open']);
+
+    $this->actingAs($this->owner)->patch(route('meetups.cancel', $this->meetup))->assertRedirect();
+
+    Notification::assertSentTo(new AnonymousNotifiable, MeetupPhaseChanged::class,
+        fn (MeetupPhaseChanged $notification) => $notification->heading === 'Sábado de juegos queda cancelada');
+});
+
+test('opening the vote emails the poll participants with their voting link', function () {
+    $this->meetup->update(['status' => 'closed']);
+    $poll = guestPoll($this->meetup, [$this->ana, $this->miki], $this->games->all());
+
+    $this->actingAs($this->owner)->patch(route('polls.open', $poll))->assertRedirect();
+
+    expect(notifiedEmails())->toBe(['ana@example.com']);
+    Notification::assertSentTo(new AnonymousNotifiable, MeetupPhaseChanged::class,
+        fn (MeetupPhaseChanged $notification) => str_contains($notification->actionUrl, 'fase=votacion'));
+});
+
+test('a guest who is not in the poll does not get the voting email', function () {
+    $this->meetup->update(['status' => 'closed']);
+    $poll = guestPoll($this->meetup, [$this->miki, $this->me], $this->games->all());
+
+    $this->actingAs($this->owner)->patch(route('polls.open', $poll))->assertRedirect();
+
+    Notification::assertNothingSent();
+});
+
+test('closing the vote announces the winning game', function () {
+    $this->meetup->update(['status' => 'closed']);
+    $poll = guestPoll($this->meetup, [$this->ana, $this->miki], $this->games->all(), 'open');
+    $participant = $poll->participants()->where('player_id', $this->ana->id)->first();
+    $participant->votes()->create([
+        'poll_id' => $poll->id,
+        'poll_candidate_id' => $poll->candidates()->where('game_id', $this->games[1]->id)->value('id'),
+        'position' => 1,
+    ]);
+
+    $this->actingAs($this->owner)->patch(route('polls.close', $poll))->assertRedirect();
+
+    Notification::assertSentTo(new AnonymousNotifiable, MeetupPhaseChanged::class,
+        fn (MeetupPhaseChanged $notification) => $notification->heading === 'Jugaremos a Cascadia'
+            && str_contains($notification->actionUrl, 'fase=resultado'));
+});
+
+test('registering the play tells the invited players who won', function () {
+    $this->meetup->update(['status' => 'closed']);
+    $poll = guestPoll($this->meetup, [$this->ana, $this->miki], $this->games->all(), 'closed');
+    GameCollection::create(['created_by' => $this->owner->id, 'name' => 'Mi colección'])
+        ->games()->attach($this->games->pluck('id')->all());
+
+    $this->actingAs($this->owner)->post(route('plays.store'), [
+        'poll_id' => $poll->id,
+        'game_ids' => [$this->games[0]->id],
+        'player_ids' => [$this->ana->id, $this->miki->id],
+        'winner_player_ids' => [$this->games[0]->id => [$this->miki->id]],
+        'played_at' => $this->meetup->starts_on->toDateString(),
+    ])->assertSessionHasNoErrors();
+
+    expect(notifiedEmails())->toBe(['ana@example.com']);
+    Notification::assertSentTo(new AnonymousNotifiable, MeetupPhaseChanged::class,
+        fn (MeetupPhaseChanged $notification) => $notification->lines === ['Azul: ganó Miki.']
+            && str_contains($notification->actionUrl, 'fase=partida'));
+});
+
+test('a queued email is dropped if the address changed or the guest unsubscribed meanwhile', function () {
+    $notification = new MeetupPhaseChanged(
+        playerId: $this->ana->id,
+        email: 'ana@example.com',
+        subject: 's', eyebrow: 'e', heading: 'h', meetupLine: 'm', lines: [],
+        actionLabel: 'a', actionUrl: 'https://example.com', unsubscribeUrl: 'https://example.com',
+    );
+    $notifiable = (new AnonymousNotifiable)->route('mail', 'ana@example.com');
+
+    expect($notification->shouldSend($notifiable, 'mail'))->toBeTrue();
+
+    $this->ana->update(['email_unsubscribed_at' => now()]);
+    expect($notification->shouldSend($notifiable, 'mail'))->toBeFalse();
+
+    $this->ana->update(['email_unsubscribed_at' => null, 'contact_email' => 'nueva@example.com']);
+    expect($notification->shouldSend($notifiable, 'mail'))->toBeFalse();
+});
+
+test('the unsubscribe link asks for confirmation before unsubscribing', function () {
+    $url = MeetupGuestNotifier::unsubscribeUrl($this->ana->id, 'ana@example.com');
+
+    $this->get($url)->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->component('notifications/unsubscribe')
+        ->where('status', 'subscribed')
+        ->where('playerName', 'Ana'));
+
+    expect($this->ana->fresh()->email_unsubscribed_at)->toBeNull();
+
+    $this->post($url)->assertRedirect($url);
+
+    expect($this->ana->fresh()->email_unsubscribed_at)->not->toBeNull();
+    $this->get($url)->assertInertia(fn (Assert $page) => $page->where('status', 'unsubscribed'));
+});
+
+test('an unsubscribe link for an old address does nothing', function () {
+    $url = MeetupGuestNotifier::unsubscribeUrl($this->ana->id, 'antigua@example.com');
+
+    $this->get($url)->assertOk()->assertInertia(fn (Assert $page) => $page->where('status', 'stale'));
+    $this->post($url)->assertRedirect();
+
+    expect($this->ana->fresh()->email_unsubscribed_at)->toBeNull();
+});
+
+test('unsubscribe links must be signed', function () {
+    $this->get('/avisos/baja/'.$this->ana->id.'?email=x')->assertForbidden();
+    $this->post('/avisos/baja/'.$this->ana->id.'?email=x')->assertForbidden();
+});
+
+test('the organizer sees which guests get emails and their whatsapp number', function () {
+    $this->meetup->update(['status' => 'open']);
+
+    $this->actingAs($this->owner)->get(route('meetups.show', $this->meetup))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('invitations', fn ($invitations) => collect($invitations)->keyBy('display_name')->map(
+                fn ($guest) => [$guest['email_alerts'], $guest['whatsapp_phone']]
+            )->all() === [
+                'Ana' => [true, null],
+                'Dani' => [false, null],
+                'Miki' => [false, '34600111222'],
+                'Yo' => [true, null],
+            ]));
+});

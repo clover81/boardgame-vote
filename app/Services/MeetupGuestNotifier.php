@@ -1,0 +1,319 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Meetup;
+use App\Models\MeetupInvitation;
+use App\Models\Play;
+use App\Models\Poll;
+use App\Models\User;
+use App\Notifications\MeetupPhaseChanged;
+use App\Support\MeetupJourney;
+use App\Support\PollDecision;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\URL;
+
+/**
+ * Avisa por correo a los invitados de una quedada cada vez que pasa de fase,
+ * con su enlace personal para seguir sin depender de que alguien les escriba.
+ *
+ * Solo reciben aviso los jugadores con correo guardado por el organizador
+ * que no se hayan dado de baja; nunca el propio organizador. Los envíos se
+ * encolan al confirmarse la transacción y un fallo nunca rompe la acción.
+ */
+final class MeetupGuestNotifier
+{
+    /** La quedada se ha abierto: toca confirmar asistencia. */
+    public function meetupOpened(Meetup $meetup): void
+    {
+        $this->send($meetup, $this->recipients($meetup), fn (MeetupInvitation $guest) => [
+            'subject' => "Clover · Te invitan a {$meetup->name}",
+            'eyebrow' => '📅 NUEVA QUEDADA',
+            'heading' => "¿Te apuntas a {$meetup->name}?",
+            'lines' => ['Confirma si vienes y propón a qué te apetece jugar.'],
+            'action' => 'Confirmar asistencia',
+            'url' => MeetupJourney::phaseUrl($meetup, $guest, 'attendance'),
+        ]);
+    }
+
+    public function meetupCancelled(Meetup $meetup): void
+    {
+        $this->send($meetup, $this->recipients($meetup), fn (MeetupInvitation $guest) => [
+            'subject' => "Clover · {$meetup->name} se cancela",
+            'eyebrow' => '❌ QUEDADA CANCELADA',
+            'heading' => "{$meetup->name} queda cancelada",
+            'lines' => ['El organizador ha cancelado la quedada. ¡Otra vez será!'],
+            'action' => 'Ver la quedada',
+            'url' => MeetupJourney::phaseUrl($meetup, $guest),
+        ]);
+    }
+
+    /** Se abre la votación de un turno (o su desempate). */
+    public function pollOpened(Poll $poll): void
+    {
+        [$meetup, $slot] = $this->meetupFor($poll);
+        if ($meetup === null) {
+            return;
+        }
+
+        $tieBreak = $poll->tie_break_for_poll_id !== null;
+        $turn = $this->turnLabel($meetup, $slot);
+
+        $this->send($meetup, $this->pollRecipients($meetup, $poll), fn (MeetupInvitation $guest) => [
+            'subject' => $tieBreak
+                ? "Clover · Desempate en {$meetup->name}"
+                : "Clover · Ya puedes votar en {$meetup->name}",
+            'eyebrow' => $tieBreak ? '⚖️ DESEMPATE' : '🗳️ VOTACIÓN ABIERTA',
+            'heading' => $tieBreak
+                ? 'Hay empate: vota en el desempate'
+                : '¡Ya puedes votar a qué jugamos!',
+            'lines' => [$tieBreak
+                ? "Varios juegos han empatado{$turn}. Elige tu favorito para decidirlo."
+                : "Ordena los juegos que más te apetecen{$turn}."],
+            'action' => 'Votar ahora',
+            'url' => MeetupJourney::phaseUrl($meetup, $guest, 'voting', $slot),
+        ]);
+    }
+
+    /**
+     * Se cierra una votación, su desempate o se sortea el ganador: se avisa
+     * del resultado final, o de que hay empate pendiente de resolver.
+     */
+    public function pollDecided(Poll $poll): void
+    {
+        [$meetup, $slot] = $this->meetupFor($poll);
+        if ($meetup === null) {
+            return;
+        }
+
+        $original = $poll->tie_break_for_poll_id !== null ? $poll->originalPoll : $poll;
+        if ($original === null) {
+            return;
+        }
+
+        $original->load('candidates.game:id,name');
+        $decision = PollDecision::resolve($original, PollDecision::voteCounts($original->candidates->modelKeys()));
+        $winner = $original->candidates->find($decision['winner_id'])?->game?->name;
+
+        // Un empate de la votación principal se resolverá con un desempate,
+        // que avisará al abrirse: no hace falta un correo intermedio.
+        if ($winner === null && $poll->tie_break_for_poll_id === null) {
+            return;
+        }
+
+        $turn = $this->turnLabel($meetup, $slot);
+
+        $this->send($meetup, $this->pollRecipients($meetup, $original), fn (MeetupInvitation $guest) => [
+            'subject' => $winner !== null
+                ? "Clover · Ya hay juego para {$meetup->name}"
+                : "Clover · Sigue el empate en {$meetup->name}",
+            'eyebrow' => '🏆 RESULTADO',
+            'heading' => $winner !== null
+                ? "Jugaremos a {$winner}"
+                : 'El desempate también ha quedado igualado',
+            'lines' => [$winner !== null
+                ? "Ha ganado la votación{$turn}. Mira la clasificación completa."
+                : 'El organizador lo decidirá por sorteo. Te avisaremos con el resultado.'],
+            'action' => 'Ver el resultado',
+            'url' => MeetupJourney::phaseUrl($meetup, $guest, 'result', $slot),
+        ]);
+    }
+
+    /**
+     * Partidas recién registradas. Se avisa a los jugadores de la partida
+     * que estaban invitados a la quedada.
+     *
+     * @param  EloquentCollection<int, Play>  $plays
+     */
+    public function playsRecorded(EloquentCollection $plays): void
+    {
+        $plays->loadMissing(['game:id,name', 'players:id,name', 'poll.originalPoll']);
+
+        $plays->toBase()
+            ->groupBy(fn (Play $play) => $this->meetupForPlay($play)->id ?? 0)
+            ->filter(fn (Collection $group, int|string $meetupId) => (int) $meetupId !== 0)
+            ->each(function (Collection $meetupPlays): void {
+                /** @var Play $first */
+                $first = $meetupPlays->first();
+                $meetup = $this->meetupForPlay($first);
+                if ($meetup === null) {
+                    return;
+                }
+
+                $playerIds = $meetupPlays->flatMap(fn (Play $play) => $play->players->modelKeys())->unique();
+                $recipients = $this->recipients($meetup)
+                    ->filter(fn (MeetupInvitation $guest) => $playerIds->contains($guest->player_id));
+
+                $lines = array_values($meetupPlays->map(fn (Play $play) => $this->playSummary($play))->all());
+                $slot = $first->poll !== null ? MeetupJourney::slotForPoll($meetup, $first->poll) : null;
+
+                $this->send($meetup, $recipients, fn (MeetupInvitation $guest) => [
+                    'subject' => "Clover · Partida registrada en {$meetup->name}",
+                    'eyebrow' => '🎲 PARTIDA REGISTRADA',
+                    'heading' => '¡Ya está apuntada la partida!',
+                    'lines' => $lines,
+                    'action' => 'Ver la partida',
+                    'url' => MeetupJourney::phaseUrl($meetup, $guest, 'play', $slot),
+                ]);
+            });
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Destinatarios y envío
+    |--------------------------------------------------------------------------
+    */
+
+    /** @return Collection<int, MeetupInvitation> */
+    private function recipients(Meetup $meetup): Collection
+    {
+        $organizerPlayerId = User::query()->whereKey($meetup->created_by)->value('profile_player_id');
+
+        return $meetup->invitations()
+            ->whereNotNull('player_id')
+            ->with('player')
+            ->orderBy('id')
+            ->get()
+            ->filter(fn (MeetupInvitation $guest) => $guest->player !== null
+                && (int) $guest->player->created_by === (int) $meetup->created_by
+                && (int) $guest->player_id !== (int) $organizerPlayerId
+                && $guest->player->notifiableEmail() !== null)
+            ->unique(fn (MeetupInvitation $guest) => $guest->player?->notifiableEmail())
+            ->values();
+    }
+
+    /** @return Collection<int, MeetupInvitation> */
+    private function pollRecipients(Meetup $meetup, Poll $poll): Collection
+    {
+        $playerIds = $poll->participants()->whereNotNull('player_id')->pluck('player_id')->map(fn ($id) => (int) $id);
+
+        return $this->recipients($meetup)->filter(fn (MeetupInvitation $guest) => $playerIds->contains((int) $guest->player_id));
+    }
+
+    /**
+     * @param  Collection<int, MeetupInvitation>  $recipients
+     * @param  \Closure(MeetupInvitation): array{subject: string, eyebrow: string, heading: string, lines: list<string>, action: string, url: string}  $message
+     */
+    private function send(Meetup $meetup, Collection $recipients, \Closure $message): void
+    {
+        if (! MeetupPhaseChanged::enabled() || $meetup->status === 'draft' || $recipients->isEmpty()) {
+            return;
+        }
+
+        $meetupLine = $meetup->name.' · '.ucfirst($meetup->starts_on->settings(['locale' => 'es'])->isoFormat('dddd D [de] MMMM'));
+
+        foreach ($recipients as $guest) {
+            $email = (string) $guest->player?->notifiableEmail();
+            $content = $message($guest);
+
+            $notification = new MeetupPhaseChanged(
+                playerId: (int) $guest->player_id,
+                email: $email,
+                subject: $content['subject'],
+                eyebrow: $content['eyebrow'],
+                heading: $content['heading'],
+                meetupLine: $meetupLine,
+                lines: $content['lines'],
+                actionLabel: $content['action'],
+                actionUrl: $content['url'],
+                unsubscribeUrl: self::unsubscribeUrl((int) $guest->player_id, $email),
+            );
+
+            DB::afterCommit(fn () => rescue(
+                fn () => Notification::route('mail', $email)->notify($notification)
+            ));
+        }
+    }
+
+    /**
+     * Enlace firmado de baja. Lleva una huella del correo para que un enlace
+     * antiguo no dé de baja una dirección nueva.
+     */
+    public static function unsubscribeUrl(int $playerId, string $email): string
+    {
+        return URL::signedRoute('player-notifications.unsubscribe', [
+            'player' => $playerId,
+            'email' => self::emailFingerprint($email),
+        ]);
+    }
+
+    public static function emailFingerprint(string $email): string
+    {
+        return substr(hash_hmac('sha256', 'clover-unsubscribe:'.mb_strtolower($email), (string) config('app.key')), 0, 20);
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Utilidades
+    |--------------------------------------------------------------------------
+    */
+
+    /** @return array{0: Meetup|null, 1: 1|2|null} */
+    private function meetupFor(Poll $poll): array
+    {
+        $original = $poll->tie_break_for_poll_id !== null ? $poll->originalPoll : $poll;
+        $meetup = $original?->meetup;
+
+        if ($meetup === null || in_array($meetup->status, ['draft', 'cancelled'], true)) {
+            return [null, null];
+        }
+
+        $slot = MeetupJourney::slotForPoll($meetup, $poll);
+
+        return $slot === null ? [null, null] : [$meetup, $slot];
+    }
+
+    private function meetupForPlay(Play $play): ?Meetup
+    {
+        if ($play->poll !== null) {
+            [$meetup] = $this->meetupFor($play->poll);
+
+            return $meetup;
+        }
+
+        // Quedadas sin votación: la partida del organizador ese mismo día.
+        return Meetup::query()
+            ->where('created_by', $play->created_by)
+            ->where('skip_voting', true)
+            ->whereIn('status', ['open', 'closed'])
+            ->whereDate('starts_on', $play->played_at)
+            ->orderBy('id')
+            ->first();
+    }
+
+    private function turnLabel(Meetup $meetup, ?int $slot): string
+    {
+        if (! $meetup->has_second_game || $slot === null) {
+            return '';
+        }
+
+        return $slot === 1 ? ' de la 1.ª partida' : ' de la 2.ª partida';
+    }
+
+    private function playSummary(Play $play): string
+    {
+        $game = $play->game->name ?? 'La partida';
+
+        if ($play->team_result === 'won') {
+            return "{$game}: ¡ganasteis todos juntos!";
+        }
+
+        if ($play->team_result === 'lost') {
+            return "{$game}: esta vez ganó el juego.";
+        }
+
+        $winners = $play->players
+            ->filter(fn ($player) => (bool) $player->pivot->is_winner)
+            ->pluck('name')
+            ->values();
+
+        return match ($winners->count()) {
+            0 => "{$game}: partida registrada.",
+            1 => "{$game}: ganó {$winners->first()}.",
+            default => "{$game}: ganaron ".$winners->slice(0, -1)->implode(', ').' y '.$winners->last().'.',
+        };
+    }
+}

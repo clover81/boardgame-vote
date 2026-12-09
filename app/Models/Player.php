@@ -13,6 +13,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
  * @property int|null $created_by
  * @property string $name
  * @property bool $is_active
+ * @property string|null $contact_email
+ * @property string|null $contact_phone
+ * @property CarbonInterface|null $email_unsubscribed_at
  * @property CarbonInterface|null $created_at
  * @property CarbonInterface|null $updated_at
  * @property-read User|null $creator
@@ -29,7 +32,21 @@ class Player extends Model
         'created_by',
         'name',
         'color',
+        'contact_email',
+        'contact_phone',
+        'email_unsubscribed_at',
         'is_active',
+    ];
+
+    /**
+     * El contacto es privado del organizador: nunca viaja al serializar un
+     * jugador (por ejemplo, en páginas que ven otros miembros del grupo).
+     * Quien lo necesite lo pide de forma explícita con only().
+     */
+    protected $hidden = [
+        'contact_email',
+        'contact_phone',
+        'email_unsubscribed_at',
     ];
 
     /** @return array<string, string> */
@@ -38,7 +55,16 @@ class Player extends Model
         return [
             'created_by' => 'integer',
             'is_active' => 'boolean',
+            'email_unsubscribed_at' => 'datetime',
         ];
+    }
+
+    /** Correo al que se pueden enviar avisos ahora mismo, si lo hay. */
+    public function notifiableEmail(): ?string
+    {
+        return $this->contact_email !== null && $this->email_unsubscribed_at === null
+            ? $this->contact_email
+            : null;
     }
 
     /** @return BelongsTo<User, $this> */

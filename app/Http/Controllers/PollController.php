@@ -9,6 +9,7 @@ use App\Models\Meetup;
 use App\Models\MeetupInvitation;
 use App\Models\Player;
 use App\Models\Poll;
+use App\Services\MeetupGuestNotifier;
 use App\Support\MeetupGameSuggestions;
 use App\Support\MeetupPollAttendance;
 use App\Support\PollDecision;
@@ -2075,6 +2076,7 @@ class PollController extends Controller
             }
 
             $current->update(['status' => 'open']);
+            rescue(fn () => app(MeetupGuestNotifier::class)->pollOpened($current));
 
             return redirect()->route('polls.show', $this->pollReturnParameters($current))
                 ->with('success', 'Votación abierta correctamente.');
@@ -2425,6 +2427,7 @@ class PollController extends Controller
             }
 
             $current->update(['status' => 'closed']);
+            rescue(fn () => app(MeetupGuestNotifier::class)->pollDecided($current));
 
             return redirect()
                 ->route(

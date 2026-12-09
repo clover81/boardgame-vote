@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Poll;
+use App\Services\MeetupGuestNotifier;
 use App\Support\PollDecision;
 use App\Support\PollReturn;
 use App\Support\PollTieBreakOutcome;
@@ -146,6 +147,7 @@ class PollTieBreakController extends Controller
                 'tie_break_draw_winner_game_id' => $chosen['game_id'],
                 'tie_break_drawn_at' => now(),
             ]);
+            rescue(fn () => app(MeetupGuestNotifier::class)->pollDecided($original));
 
             return redirect()->route('polls.show', ['poll' => $original, ...PollReturn::query(request()->query('back'))])
                 ->with('success', 'Sorteo realizado y ganador registrado.');

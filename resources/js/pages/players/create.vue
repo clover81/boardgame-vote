@@ -4,11 +4,14 @@ import { nextTick, ref } from 'vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import InputError from '@/components/InputError.vue';
 import PlayerColorPicker from '@/components/PlayerColorPicker.vue';
+import PlayerContactFields from '@/components/PlayerContactFields.vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 
 const form = useForm({
     name: '',
     color: 'violet',
+    contact_email: '',
+    contact_phone: '',
 });
 
 const nameInput = ref<HTMLInputElement | null>(null);
@@ -88,6 +91,12 @@ const submit = () => {
                     <PlayerColorPicker v-model="form.color" />
                     <InputError :message="form.errors.color" />
                 </div>
+                <PlayerContactFields
+                    v-model:email="form.contact_email"
+                    v-model:phone="form.contact_phone"
+                    id-prefix="create-player"
+                    :errors="form.errors"
+                />
 
                 <button
                     type="submit"

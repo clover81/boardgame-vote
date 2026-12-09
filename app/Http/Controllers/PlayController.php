@@ -8,9 +8,11 @@ use App\Models\Meetup;
 use App\Models\Play;
 use App\Models\Player;
 use App\Models\Poll;
+use App\Services\MeetupGuestNotifier;
 use App\Support\PollDecision;
 use App\Support\PollReturn;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -665,6 +667,9 @@ class PlayController extends Controller
                 ? (int) $validated['poll_id']
                 : null;
 
+        /** @var list<Play> $createdPlays */
+        $createdPlays = [];
+
         try {
             $registered = DB::transaction(function () use (
                 $userId,
@@ -674,7 +679,8 @@ class PlayController extends Controller
                 $playerIds,
                 $winnerGroups,
                 $teamResults,
-                $submissionKey
+                $submissionKey,
+                &$createdPlays
             ): bool {
                 if ($pollId) {
                     $poll = Poll::query()
@@ -736,6 +742,8 @@ class PlayController extends Controller
                             $winnerGroups[$gameId] ?? []
                         )
                     );
+
+                    $createdPlays[] = $play;
                 }
 
                 return true;
@@ -749,6 +757,10 @@ class PlayController extends Controller
             }
 
             throw $exception;
+        }
+
+        if ($registered && $createdPlays !== []) {
+            rescue(fn () => app(MeetupGuestNotifier::class)->playsRecorded(new EloquentCollection($createdPlays)));
         }
 
         if (! $registered) {
