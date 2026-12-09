@@ -1,12 +1,11 @@
 <script setup lang="ts">
+import { vReveal } from '@/lib/reveal-on-scroll';
 import YoutubeLogoIcon from '@/components/icons/YoutubeLogoIcon.vue';
 import {
     ChevronDown,
     Link as ChainIcon,
     UsersRound,
     HourglassCog,
-    Swords,
-    BrainCog,
 } from '@lucide/vue';
 import PlayingCardsFanIcon from '@/components/icons/PlayingCardsFanIcon.vue';
 import { Trophy, Dices, Layers3 } from '@lucide/vue';
@@ -716,11 +715,6 @@ const externalUrl = (url: string | null): string | undefined => {
     return safeUrl;
 };
 
-const complexityFormatter = new Intl.NumberFormat('es-ES', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-});
-
 // Tutorial guardado o búsqueda en YouTube en español.
 const tutorialUrl = (game: Game): string =>
     externalUrl(game.youtube_url) ??
@@ -1202,211 +1196,117 @@ const tutorialUrl = (game: Game): string =>
 
             <div
                 v-if="filteredGames.length"
-                class="grid gap-4 min-[480px]:grid-cols-2 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4"
+                class="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4 xl:grid-cols-5"
             >
-                <article
+                <div
                     v-for="(game, index) in sortedGames"
                     :key="game.id"
-                    class="catalog-premium-card group relative flex h-full flex-row overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm transition duration-300 hover:border-brand hover:shadow-xl motion-safe:hover:-translate-y-1 motion-reduce:transition-none min-[480px]:flex-col min-[480px]:rounded-3xl"
+                    v-reveal
+                    class="min-w-0"
                 >
-                    <!-- Enlace que permite abrir la ficha pulsando
-                         sobre cualquier zona libre de la tarjeta -->
-                    <Link
-                        :id="`catalog-card-link-${game.id}`"
-                        :href="gameDetailsUrl(game.id)"
-                        :aria-label="`Ver ficha de ${game.name}`"
-                        :on-before="() => beforeOpeningCatalogCard(game.id)"
-                        @click="rememberCatalogCard($event, game.id)"
-                        class="absolute inset-0 z-10 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-brand min-[480px]:rounded-3xl"
-                    />
-
-                    <!-- PORTADA DEL JUEGO -->
-                    <div
-                        class="catalog-premium-cover relative flex min-h-32 w-24 shrink-0 items-center justify-center self-stretch overflow-hidden p-2 min-[480px]:h-40 min-[480px]:min-h-0 min-[480px]:w-auto min-[480px]:p-4 sm:aspect-square sm:h-auto sm:p-6"
+                    <article
+                        class="catalog-premium-card group relative flex h-full flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm transition duration-300 hover:border-brand hover:shadow-xl motion-safe:hover:-translate-y-1 motion-reduce:transition-none sm:rounded-3xl"
                     >
-                        <img
-                            v-if="
-                                game.image_url &&
-                                brokenCoverUrls.get(game.id) !== game.image_url
-                            "
-                            :src="game.image_url"
-                            @error="markCoverAsBroken(game)"
-                            :alt="`Portada de ${game.name}`"
-                            :loading="index === 0 ? 'eager' : 'lazy'"
-                            :fetchpriority="index === 0 ? 'high' : 'auto'"
-                            decoding="async"
-                            class="h-full w-full object-contain drop-shadow-xl transition-transform duration-500 motion-safe:group-hover:scale-105 motion-reduce:transition-none"
+                        <!-- Toda la tarjeta abre la ficha del juego. -->
+                        <Link
+                            :id="`catalog-card-link-${game.id}`"
+                            :href="gameDetailsUrl(game.id)"
+                            :aria-label="`Ver ficha de ${game.name}`"
+                            :on-before="() => beforeOpeningCatalogCard(game.id)"
+                            @click="rememberCatalogCard($event, game.id)"
+                            class="absolute inset-0 z-10 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-brand sm:rounded-3xl"
                         />
 
+                        <!-- PORTADA: la protagonista de la tarjeta. -->
                         <div
-                            v-else
-                            class="flex flex-col items-center gap-2 text-zinc-600"
+                            class="catalog-premium-cover relative flex aspect-square items-center justify-center overflow-hidden p-2.5 sm:p-4"
                         >
-                            <span class="text-5xl"
-                                ><PlayingCardsFanIcon
-                                    class="inline-block size-8 shrink-0 align-[-0.14em] text-brand-ink min-[480px]:mr-1 min-[480px]:size-12"
-                                    aria-hidden="true"
-                            /></span>
-                            <span
-                                class="text-sm font-medium max-[479px]:sr-only"
+                            <img
+                                v-if="
+                                    game.image_url &&
+                                    brokenCoverUrls.get(game.id) !==
+                                        game.image_url
+                                "
+                                :src="game.image_url"
+                                @error="markCoverAsBroken(game)"
+                                :alt="`Portada de ${game.name}`"
+                                :loading="index < 4 ? 'eager' : 'lazy'"
+                                :fetchpriority="index === 0 ? 'high' : 'auto'"
+                                decoding="async"
+                                class="reveal-media h-full w-full object-contain drop-shadow-[0_10px_14px_rgba(0,0,0,0.22)] transition-transform duration-500 motion-safe:group-hover:scale-105 motion-reduce:transition-none"
+                            />
+
+                            <div
+                                v-else
+                                class="flex flex-col items-center gap-2 text-zinc-600"
                             >
-                                Sin portada disponible
+                                <PlayingCardsFanIcon
+                                    class="size-10 shrink-0 text-brand-ink sm:size-12"
+                                    aria-hidden="true"
+                                />
+                                <span class="text-xs font-medium sm:text-sm">
+                                    Sin portada
+                                </span>
+                            </div>
+
+                            <span
+                                v-if="
+                                    catalogGameModes(game).includes(
+                                        'cooperative',
+                                    )
+                                "
+                                class="absolute bottom-2 left-2 rounded-full bg-blue-100/95 px-2 py-0.5 text-[11px] font-bold text-blue-800 shadow-sm"
+                            >
+                                Cooperativo
                             </span>
                         </div>
-                    </div>
 
-                    <div
-                        class="flex min-w-0 flex-1 flex-col p-3 min-[480px]:p-4 sm:p-5"
-                    >
-                        <div class="sm:min-h-14">
+                        <div class="flex min-w-0 flex-1 flex-col p-2.5 sm:p-4">
                             <h3
-                                class="line-clamp-2 text-base leading-snug font-black tracking-tight break-words min-[480px]:line-clamp-3 min-[480px]:text-lg sm:line-clamp-2 sm:text-xl"
+                                class="line-clamp-2 text-sm leading-snug font-black tracking-tight break-words sm:text-base"
                                 :title="game.name"
                             >
                                 {{ game.name }}
                             </h3>
-                        </div>
 
-                        <!-- Los jugadores ideales no ocultan la portada. -->
-                        <div
-                            v-if="game.ideal_player_counts.length"
-                            class="mt-2"
-                        >
-                            <span
-                                class="inline-flex max-w-full items-center gap-1.5 rounded-full bg-brand/10 px-2.5 py-1 text-xs font-bold text-brand-ink min-[480px]:px-3 min-[480px]:py-1.5"
+                            <p
+                                class="mt-auto flex flex-wrap items-center gap-x-2.5 gap-y-0.5 pt-1.5 text-xs font-semibold text-zinc-700 sm:text-sm"
                             >
-                                <UsersRound
-                                    class="size-3.5 shrink-0"
-                                    aria-hidden="true"
-                                />
-                                Ideal: {{ game.ideal_player_counts.join(', ') }}
-                                {{
-                                    game.ideal_player_counts.length === 1 &&
-                                    game.ideal_player_counts[0] === 1
-                                        ? 'jugador'
-                                        : 'jugadores'
-                                }}
-                            </span>
-                        </div>
-
-                        <div
-                            class="mt-2 flex flex-wrap items-center gap-1.5 min-[480px]:mt-3 min-[480px]:gap-2"
-                        >
-                            <span
-                                v-for="mode in catalogGameModes(game)"
-                                :key="mode"
-                                class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-bold sm:px-3 sm:py-1.5"
-                                :class="{
-                                    'bg-blue-100 text-blue-800':
-                                        mode === 'cooperative',
-                                    'bg-orange-100 text-orange-800':
-                                        mode === 'competitive',
-                                    'bg-purple-100 text-purple-800':
-                                        mode === 'semi_cooperative',
-                                    'bg-zinc-100 text-zinc-600':
-                                        mode === 'solo' ||
-                                        mode === 'unclassified',
-                                }"
-                            >
-                                <Swords
-                                    v-if="mode === 'competitive'"
-                                    class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-orange-700"
-                                    :stroke-width="2.2"
-                                    aria-hidden="true"
-                                />
-                                {{ gameModeLabels[mode] ?? mode }}
-                            </span>
-
-                            <template v-if="game.collections.length">
                                 <span
-                                    v-for="(
-                                        collection, index
-                                    ) in game.collections"
-                                    :key="collection.id"
-                                    class="inline-block max-w-full min-w-0 rounded-xl bg-brand/10 px-2.5 py-1 text-xs font-bold wrap-anywhere text-brand-ink"
-                                    :class="
-                                        index >= 2
-                                            ? 'hidden sm:inline-block'
-                                            : ''
-                                    "
+                                    class="inline-flex items-center gap-1 whitespace-nowrap"
                                 >
-                                    {{ collection.name }}
+                                    <UsersRound
+                                        class="size-3.5 shrink-0 text-brand-ink-strong sm:size-4"
+                                        :stroke-width="2.2"
+                                        aria-hidden="true"
+                                    />
+                                    <span class="sr-only">Jugadores:</span>
+                                    {{
+                                        game.min_players === null ||
+                                        game.max_players === null
+                                            ? '—'
+                                            : game.min_players ===
+                                                game.max_players
+                                              ? game.min_players
+                                              : `${game.min_players}–${game.max_players}`
+                                    }}
                                 </span>
-
-                                <!-- Resumen de colecciones adicionales en móvil -->
                                 <span
-                                    v-if="game.collections.length > 2"
-                                    class="rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-bold text-zinc-600 sm:hidden"
+                                    class="inline-flex items-center gap-1 whitespace-nowrap"
                                 >
-                                    +{{ game.collections.length - 2 }}
-                                    más
+                                    <HourglassCog
+                                        class="size-3.5 shrink-0 text-[#1D4ED8] sm:size-4"
+                                        :stroke-width="2.2"
+                                        aria-hidden="true"
+                                    />
+                                    <span class="sr-only">Duración:</span>
+                                    {{ formatCatalogPlaytime(game) }}
                                 </span>
-                            </template>
-                        </div>
+                            </p>
 
-                        <div
-                            class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-zinc-100 pt-2 text-sm font-semibold text-zinc-800 min-[480px]:mt-3 min-[480px]:gap-x-4 min-[480px]:gap-y-2 min-[480px]:pt-3 sm:pt-4"
-                        >
-                            <span
-                                class="inline-flex items-center gap-1.5 whitespace-nowrap"
-                            >
-                                <UsersRound
-                                    class="size-4 shrink-0 text-brand-ink-strong"
-                                    :stroke-width="2.2"
-                                    aria-hidden="true"
-                                />
-                                <span class="sr-only">Jugadores:</span>
-                                {{
-                                    game.min_players === null ||
-                                    game.max_players === null
-                                        ? 'Sin datos'
-                                        : game.min_players === game.max_players
-                                          ? game.min_players
-                                          : `${game.min_players}–${game.max_players}`
-                                }}
-                            </span>
-                            <span
-                                class="inline-flex items-center gap-1.5 whitespace-nowrap"
-                            >
-                                <HourglassCog
-                                    class="size-4 shrink-0 text-[#1D4ED8]"
-                                    :stroke-width="2.2"
-                                    aria-hidden="true"
-                                />
-                                <span class="sr-only">Duración:</span>
-                                {{ formatCatalogPlaytime(game) }}
-                            </span>
-                            <span
-                                v-if="game.complexity !== null"
-                                class="inline-flex items-center gap-1.5 whitespace-nowrap"
-                                title="Dificultad sobre 5"
-                            >
-                                <BrainCog
-                                    class="size-4 shrink-0 text-pink-600"
-                                    :stroke-width="2"
-                                    aria-hidden="true"
-                                />
-                                <span class="sr-only">Dificultad:</span>
-                                {{
-                                    complexityFormatter.format(
-                                        Number(game.complexity),
-                                    )
-                                }}/5
-                            </span>
-                        </div>
-
-                        <p
-                            v-if="game.short_description"
-                            class="mt-3 line-clamp-2 text-sm leading-relaxed text-zinc-600 max-[479px]:hidden sm:mt-4 sm:line-clamp-3"
-                        >
-                            {{ game.short_description }}
-                        </p>
-
-                        <!-- El Link superpuesto ya abre la ficha al pulsar cualquier zona libre. -->
-                        <div class="mt-auto pt-1 min-[480px]:pt-4 sm:pt-5">
-                            <!-- Enlaces externos independientes de la ficha de nuestra aplicación. -->
+                            <!-- Enlaces externos: quedan por encima del enlace a la ficha. -->
                             <div
-                                class="pointer-events-none relative z-20 flex flex-wrap items-center justify-start gap-x-5 gap-y-1 min-[480px]:mb-2 min-[480px]:justify-center"
+                                class="relative z-20 mt-2 flex items-center gap-1 border-t border-zinc-100 pt-1"
                             >
                                 <a
                                     v-if="externalUrl(game.bgg_url)"
@@ -1414,48 +1314,31 @@ const tutorialUrl = (game: Game): string =>
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     :aria-label="`Consultar ${game.name} en BoardGameGeek (nueva pestaña)`"
-                                    class="pointer-events-auto inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-brand-ink underline-offset-4 transition-colors hover:text-brand-hover hover:underline focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                                    class="inline-flex min-h-10 flex-1 items-center justify-center gap-1 rounded-lg text-xs font-bold text-brand-ink transition-colors hover:bg-brand/10 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand sm:text-sm"
                                 >
                                     BGG
-                                    <ChainIcon
-                                        class="size-4 shrink-0"
-                                        aria-hidden="true"
-                                    />
-                                </a>
-
-                                <a
-                                    :href="tutorialUrl(game)"
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    :aria-label="`${externalUrl(game.youtube_url) ? 'Ver tutorial' : 'Buscar tutorial'} de ${game.name} (nueva pestaña)`"
-                                    class="pointer-events-auto inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-brand-ink underline-offset-4 transition-colors hover:text-brand-hover hover:underline focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-                                >
-                                    <YoutubeLogoIcon
-                                        class="size-4 shrink-0"
-                                        aria-hidden="true"
-                                    />
-                                    {{
-                                        externalUrl(game.youtube_url)
-                                            ? 'Ver tutorial'
-                                            : 'Buscar tutorial'
-                                    }}
                                     <ChainIcon
                                         class="size-3.5 shrink-0"
                                         aria-hidden="true"
                                     />
                                 </a>
-                            </div>
-
-                            <div
-                                aria-hidden="true"
-                                class="catalog-premium-action pointer-events-none hidden min-h-11 items-center justify-center gap-2 rounded-xl bg-brand px-3 py-2.5 text-center text-sm font-extrabold text-white shadow-sm transition-all duration-200 group-focus-within:ring-2 group-focus-within:ring-brand group-focus-within:ring-offset-2 group-hover:bg-brand-hover group-hover:shadow-lg motion-reduce:transition-none min-[480px]:flex"
-                            >
-                                Ver ficha del juego
-                                <span aria-hidden="true">→</span>
+                                <a
+                                    :href="tutorialUrl(game)"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    :aria-label="`${externalUrl(game.youtube_url) ? 'Ver tutorial' : 'Buscar tutorial'} de ${game.name} (nueva pestaña)`"
+                                    class="inline-flex min-h-10 flex-1 items-center justify-center gap-1 rounded-lg text-xs font-bold text-brand-ink transition-colors hover:bg-brand/10 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand sm:text-sm"
+                                >
+                                    <YoutubeLogoIcon
+                                        class="size-4 shrink-0"
+                                        aria-hidden="true"
+                                    />
+                                    Tutorial
+                                </a>
                             </div>
                         </div>
-                    </div>
-                </article>
+                    </article>
+                </div>
             </div>
 
             <div
