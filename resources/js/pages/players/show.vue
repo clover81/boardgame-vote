@@ -130,7 +130,7 @@ const formatDate = (date: string | null): string => {
 
             <Link
                 href="/players"
-                class="text-sm font-semibold text-brand-ink hover:underline dark:text-highlight-ink"
+                class="-my-3 inline-block py-3 text-sm font-semibold text-brand-ink hover:underline dark:text-highlight-ink"
             >
                 ← Volver a jugadores
             </Link>

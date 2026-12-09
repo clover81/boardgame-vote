@@ -799,14 +799,14 @@ const confirmDeletePlay = () => {
                         <Link
                             :href="`/games/${play.game.id}?from=history`"
                             @click="rememberPlay($event, play.id)"
-                            class="font-bold text-brand-ink hover:underline dark:text-highlight-ink"
+                            class="-my-2 inline-flex min-h-11 items-center font-bold text-brand-ink hover:underline dark:text-highlight-ink"
                         >
                             Ver ficha →
                         </Link>
                         <Link
                             :href="`/plays/${play.id}/edit`"
                             @click="rememberPlay($event, play.id)"
-                            class="font-semibold text-zinc-600 hover:underline dark:text-zinc-300"
+                            class="-my-2 inline-flex min-h-11 items-center font-semibold text-zinc-600 hover:underline dark:text-zinc-300"
                         >
                             <span
                                 class="inline-flex items-center justify-center gap-1.5"

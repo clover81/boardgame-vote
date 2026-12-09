@@ -1161,7 +1161,7 @@ const submit = () => {
                           ? `/polls/${parentPoll.id}${pollBackQuery}`
                           : returnUrl
                 "
-                class="text-sm font-semibold text-brand-ink hover:underline dark:text-highlight-ink"
+                class="-my-3 inline-block py-3 text-sm font-semibold text-brand-ink hover:underline dark:text-highlight-ink"
             >
                 {{
                     meetupSource
@@ -1260,7 +1260,7 @@ const submit = () => {
                     >
                         <a
                             href="#poll-collections"
-                            class="shrink-0 rounded-full px-1.5 py-2 transition hover:opacity-80 sm:px-3"
+                            class="shrink-0 rounded-full px-1.5 py-3 transition hover:opacity-80 sm:px-3"
                             :class="
                                 form.collection_ids.length
                                     ? 'bg-violet-100 text-brand-ink dark:bg-violet-950 dark:text-violet-200'
@@ -1279,7 +1279,7 @@ const submit = () => {
                         </a>
                         <a
                             href="#poll-players"
-                            class="shrink-0 rounded-full px-1.5 py-2 transition hover:opacity-80 sm:px-3"
+                            class="shrink-0 rounded-full px-1.5 py-3 transition hover:opacity-80 sm:px-3"
                             :class="
                                 playerCount >= 2
                                     ? 'bg-violet-100 text-brand-ink dark:bg-violet-950 dark:text-violet-200'
@@ -1301,7 +1301,7 @@ const submit = () => {
                                     ? '#poll-candidates'
                                     : '#poll-players'
                             "
-                            class="shrink-0 rounded-full px-1.5 py-2 transition hover:opacity-80 sm:px-3"
+                            class="shrink-0 rounded-full px-1.5 py-3 transition hover:opacity-80 sm:px-3"
                             :class="
                                 form.candidate_ids.length
                                     ? 'bg-violet-100 text-brand-ink dark:bg-violet-950 dark:text-violet-200'
@@ -1314,7 +1314,7 @@ const submit = () => {
                     </div>
                     <a
                         href="#poll-review"
-                        class="shrink-0 rounded-lg bg-violet-100 px-2 py-2 whitespace-nowrap text-brand-ink hover:bg-violet-200 dark:bg-zinc-800 dark:text-highlight-ink dark:hover:bg-zinc-700"
+                        class="shrink-0 rounded-lg bg-violet-100 px-2 py-3 whitespace-nowrap text-brand-ink hover:bg-violet-200 dark:bg-zinc-800 dark:text-highlight-ink dark:hover:bg-zinc-700"
                     >
                         Revisar ↓
                     </a>

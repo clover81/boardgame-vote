@@ -368,7 +368,7 @@ const confirmedGuests = (activity: Activity) =>
         >
             <Link
                 href="/meetups"
-                class="premium-metadata text-sm font-bold hover:underline"
+                class="premium-metadata -my-3 inline-block py-3 text-sm font-bold hover:underline"
             >
                 ← Volver a quedadas
             </Link>

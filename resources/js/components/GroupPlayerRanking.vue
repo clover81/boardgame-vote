@@ -129,7 +129,7 @@ const metricLabel = computed(() =>
                                     "
                                     :href="`/group/statistics?preview_player_id=${player.id}`"
                                     :aria-label="`Consultar estadísticas de ${player.name}`"
-                                    class="inline-flex min-h-9 items-center underline decoration-1 underline-offset-4 hover:decoration-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+                                    class="inline-flex min-h-10 min-w-10 items-center underline decoration-1 underline-offset-4 hover:decoration-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
                                 >
                                     {{ player.name }}
                                 </Link>
