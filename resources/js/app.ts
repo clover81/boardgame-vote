@@ -42,13 +42,20 @@ void createInertiaApp({
     },
 });
 
-// La paleta se recalcula al navegar sin recargar (incluido entrar y salir).
-// La primera carga ya llega marcada desde la vista Blade.
-router.on('navigate', (event) => {
-    const palette = event.detail.page.props.ui_palette;
+// La paleta se recalcula al navegar sin recargar (incluido entrar y salir)
+// y tras guardar un formulario que se queda en la misma pantalla, como
+// Ajustes → Apariencia. La primera carga ya llega marcada desde la vista Blade.
+const applyPalette = (palette: unknown) => {
     document.documentElement.dataset.uiPalette =
         palette === 'calm-blue' ? 'calm-blue' : 'original';
-});
+};
+
+router.on('navigate', (event) =>
+    applyPalette(event.detail.page.props.ui_palette),
+);
+router.on('success', (event) =>
+    applyPalette(event.detail.page.props.ui_palette),
+);
 
 // This will set light / dark mode on page load...
 initializeTheme();
