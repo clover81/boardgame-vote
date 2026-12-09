@@ -773,7 +773,9 @@ const submit = () => {
                             <h3 class="leading-tight font-black break-words">
                                 {{ result.name }}
                             </h3>
-                            <p class="mt-1 text-xs text-zinc-500">
+                            <p
+                                class="mt-1 text-xs text-zinc-500 dark:text-zinc-400"
+                            >
                                 BGG #{{ result.bgg_id }}
                                 <template v-if="result.year">
                                     · {{ result.year }}</template
@@ -859,7 +861,9 @@ const submit = () => {
                                         {{ selectedBggGame.name }}
                                     </h3>
 
-                                    <p class="mt-1 text-sm text-zinc-500">
+                                    <p
+                                        class="mt-1 text-sm text-zinc-500 dark:text-zinc-400"
+                                    >
                                         BGG #{{ selectedBggGame.bgg_id }}
 
                                         <template
@@ -888,7 +892,9 @@ const submit = () => {
                                 <div
                                     class="rounded-xl bg-white p-3 dark:bg-zinc-950"
                                 >
-                                    <p class="text-xs text-zinc-500">
+                                    <p
+                                        class="text-xs text-zinc-500 dark:text-zinc-400"
+                                    >
                                         Jugadores
                                     </p>
 
@@ -902,7 +908,9 @@ const submit = () => {
                                 <div
                                     class="rounded-xl bg-white p-3 dark:bg-zinc-950"
                                 >
-                                    <p class="text-xs text-zinc-500">
+                                    <p
+                                        class="text-xs text-zinc-500 dark:text-zinc-400"
+                                    >
                                         Duración
                                     </p>
 
@@ -914,7 +922,9 @@ const submit = () => {
                                 <div
                                     class="rounded-xl bg-white p-3 dark:bg-zinc-950"
                                 >
-                                    <p class="text-xs text-zinc-500">
+                                    <p
+                                        class="text-xs text-zinc-500 dark:text-zinc-400"
+                                    >
                                         Complejidad
                                     </p>
 
@@ -935,7 +945,9 @@ const submit = () => {
                                 <div
                                     class="rounded-xl bg-white p-3 dark:bg-zinc-950"
                                 >
-                                    <p class="text-xs text-zinc-500">
+                                    <p
+                                        class="text-xs text-zinc-500 dark:text-zinc-400"
+                                    >
                                         Ideal BGG
                                     </p>
 
@@ -1024,7 +1036,7 @@ const submit = () => {
                         !bggResults.length &&
                         !bggError
                     "
-                    class="mt-5 rounded-xl bg-zinc-100 p-5 text-center text-sm text-zinc-500 dark:bg-zinc-900"
+                    class="mt-5 rounded-xl bg-zinc-100 p-5 text-center text-sm text-zinc-500 dark:bg-zinc-900 dark:text-zinc-400"
                 >
                     No se han encontrado resultados.
                 </div>
@@ -1160,7 +1172,9 @@ const submit = () => {
                         </div>
 
                         <div class="flex-1">
-                            <p class="font-black text-[#FF6B00]">
+                            <p
+                                class="font-black text-orange-700 dark:text-orange-400"
+                            >
                                 ✓ YA ESTÁ EN EL CATÁLOGO
                             </p>
 
@@ -1189,7 +1203,9 @@ const submit = () => {
                                 "
                                 class="mt-4"
                             >
-                                <p class="text-sm font-bold text-zinc-500">
+                                <p
+                                    class="text-sm font-bold text-zinc-500 dark:text-zinc-400"
+                                >
                                     Actualmente está en:
                                 </p>
 
@@ -1300,7 +1316,7 @@ const submit = () => {
                         {{ bggDescription }}
                     </p>
 
-                    <p class="mt-3 text-xs text-zinc-500">
+                    <p class="mt-3 text-xs text-zinc-500 dark:text-zinc-400">
                         La descripción de BGG puede estar en inglés. Tu
                         descripción corta en español sigue siendo editable
                         manualmente.
@@ -1511,7 +1527,9 @@ const submit = () => {
                     <div>
                         <h2 class="font-semibold">Número ideal de jugadores</h2>
 
-                        <p class="mt-1 text-sm text-zinc-500">
+                        <p
+                            class="mt-1 text-sm text-zinc-500 dark:text-zinc-400"
+                        >
                             Puedes seleccionar varios.
                         </p>
 

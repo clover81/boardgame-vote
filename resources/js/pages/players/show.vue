@@ -363,7 +363,7 @@ const formatDate = (date: string | null): string => {
                 <!-- COMPAÑEROS -->
                 <section class="premium-panel rounded-2xl p-4 sm:p-6">
                     <p
-                        class="text-xs font-extrabold tracking-wide text-[#FF6B00] uppercase"
+                        class="text-xs font-extrabold tracking-wide text-orange-700 uppercase dark:text-orange-400"
                     >
                         GRUPO
                     </p>

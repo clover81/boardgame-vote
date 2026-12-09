@@ -693,7 +693,10 @@ const formatGameMode = (modes: string[], maxPlayers: number): string => {
                             </span>
                         </div>
 
-                        <p v-else class="mt-3 text-sm text-zinc-500">
+                        <p
+                            v-else
+                            class="mt-3 text-sm text-zinc-500 dark:text-zinc-400"
+                        >
                             No se han indicado jugadores ideales.
                         </p>
                     </div>
@@ -796,7 +799,7 @@ const formatGameMode = (modes: string[], maxPlayers: number): string => {
                         Expansiones del juego
                     </h2>
 
-                    <p class="mt-2 text-sm text-zinc-500">
+                    <p class="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
                         Las expansiones pertenecen al juego base. En las
                         votaciones seguirá apareciendo solamente el juego base.
                     </p>
@@ -1156,7 +1159,7 @@ const formatGameMode = (modes: string[], maxPlayers: number): string => {
                         Partidas jugadas
                     </h2>
 
-                    <p class="mt-2 text-sm text-zinc-500">
+                    <p class="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
                         Consulta las partidas registradas de este juego.
                     </p>
                 </div>
@@ -1177,7 +1180,9 @@ const formatGameMode = (modes: string[], maxPlayers: number): string => {
 
                     <div class="grid gap-4 sm:grid-cols-2">
                         <div class="premium-panel rounded-2xl p-4 sm:p-6">
-                            <p class="text-sm font-semibold text-zinc-500">
+                            <p
+                                class="text-sm font-semibold text-zinc-500 dark:text-zinc-400"
+                            >
                                 Partidas registradas
                             </p>
 
@@ -1187,7 +1192,9 @@ const formatGameMode = (modes: string[], maxPlayers: number): string => {
                         </div>
 
                         <div class="premium-panel rounded-2xl p-4 sm:p-6">
-                            <p class="text-sm font-semibold text-zinc-500">
+                            <p
+                                class="text-sm font-semibold text-zinc-500 dark:text-zinc-400"
+                            >
                                 Última partida
                             </p>
 
@@ -1242,7 +1249,7 @@ const formatGameMode = (modes: string[], maxPlayers: number): string => {
 
                                             <span
                                                 v-else
-                                                class="rounded-full bg-zinc-100 px-3 py-1 text-sm text-zinc-500 dark:bg-zinc-900"
+                                                class="rounded-full bg-zinc-100 px-3 py-1 text-sm text-zinc-500 dark:bg-zinc-900 dark:text-zinc-400"
                                             >
                                                 Sin expansión
                                             </span>
@@ -1279,7 +1286,7 @@ const formatGameMode = (modes: string[], maxPlayers: number): string => {
 
                                 <div class="mt-5">
                                     <p
-                                        class="text-sm font-semibold text-zinc-500"
+                                        class="text-sm font-semibold text-zinc-500 dark:text-zinc-400"
                                     >
                                         Participantes
                                     </p>

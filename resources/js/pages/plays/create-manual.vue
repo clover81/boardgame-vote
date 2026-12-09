@@ -507,7 +507,9 @@ const submit = () => {
                         >
                             Expansión jugada
 
-                            <span class="font-normal text-zinc-500">
+                            <span
+                                class="font-normal text-zinc-500 dark:text-zinc-400"
+                            >
                                 (opcional)
                             </span>
                         </label>
@@ -533,7 +535,7 @@ const submit = () => {
 
                         <p
                             v-if="form.game_id && !availableExpansions.length"
-                            class="mt-2 text-xs text-zinc-500"
+                            class="mt-2 text-xs text-zinc-500 dark:text-zinc-400"
                         >
                             Este juego no tiene expansiones activas.
                         </p>

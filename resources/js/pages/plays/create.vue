@@ -547,7 +547,7 @@ const submit = () => {
 
                     <p
                         v-if="!selectedGames.length"
-                        class="mt-3 text-sm text-zinc-500"
+                        class="mt-3 text-sm text-zinc-500 dark:text-zinc-400"
                     >
                         Selecciona un juego para elegir su expansión.
                     </p>
@@ -563,7 +563,9 @@ const submit = () => {
                         >
                             {{ game.name }}
 
-                            <span class="font-normal text-zinc-500">
+                            <span
+                                class="font-normal text-zinc-500 dark:text-zinc-400"
+                            >
                                 (opcional)
                             </span>
                         </label>
@@ -587,7 +589,7 @@ const submit = () => {
 
                         <p
                             v-if="!game.expansions.length"
-                            class="mt-2 text-xs text-zinc-500"
+                            class="mt-2 text-xs text-zinc-500 dark:text-zinc-400"
                         >
                             Este juego no tiene expansiones activas.
                         </p>
