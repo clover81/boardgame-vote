@@ -716,7 +716,7 @@ const submit = () => {
 
                 <p
                     v-if="bggError"
-                    class="mt-3 text-sm font-semibold text-red-500"
+                    class="mt-3 text-sm font-semibold text-red-700 dark:text-red-400"
                 >
                     {{ bggError }}
                 </p>
@@ -1137,7 +1137,7 @@ const submit = () => {
 
                     <p
                         v-if="bggImportError"
-                        class="mt-3 text-sm font-semibold text-red-500"
+                        class="mt-3 text-sm font-semibold text-red-700 dark:text-red-400"
                     >
                         {{ bggImportError }}
                     </p>

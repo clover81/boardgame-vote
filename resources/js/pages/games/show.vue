@@ -1068,7 +1068,7 @@ const formatGameMode = (modes: string[], maxPlayers: number): string => {
 
                             <p
                                 v-if="expansionForm.errors.name"
-                                class="mt-2 text-sm text-red-500"
+                                class="mt-2 text-sm text-red-700 dark:text-red-400"
                             >
                                 {{ expansionForm.errors.name }}
                             </p>

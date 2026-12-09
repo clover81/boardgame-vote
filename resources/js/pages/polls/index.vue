@@ -781,7 +781,7 @@ const confirmPollDeletion = () => {
                     }}
                 </p>
 
-                <p class="mt-2 text-sm text-zinc-500">
+                <p class="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
                     {{
                         hasNoPolls
                             ? 'Crea tu primera votación para elegir a qué jugar.'

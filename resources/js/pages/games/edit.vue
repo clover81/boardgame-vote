@@ -1232,7 +1232,7 @@ const confirmDeleteGame = () => {
                                         v-if="!sharedGame"
                                         :disabled="expansionForm.processing"
                                         type="button"
-                                        class="rounded-lg border border-red-500 px-3 py-2 text-sm font-bold text-red-500"
+                                        class="rounded-lg border border-red-500 px-3 py-2 text-sm font-bold text-red-700 dark:text-red-400"
                                         @click="deleteExpansion(expansion)"
                                     >
                                         Eliminar
@@ -1433,7 +1433,7 @@ const confirmDeleteGame = () => {
                 <p
                     v-if="deleteError"
                     role="alert"
-                    class="mt-3 text-sm font-semibold text-red-500"
+                    class="mt-3 text-sm font-semibold text-red-700 dark:text-red-400"
                 >
                     {{ deleteError }}
                 </p>
