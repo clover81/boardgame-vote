@@ -283,20 +283,20 @@ const formatDate = (date: string | null): string => {
                                     ? `/games/${game.id}?player_return=${player.id}`
                                     : undefined
                             "
-                            class="group flex min-w-0 items-center gap-3 rounded-xl border border-zinc-200 bg-zinc-50 p-3 dark:border-zinc-800 dark:bg-zinc-900"
+                            class="group flex min-w-0 items-center gap-2.5 rounded-xl border border-zinc-200 bg-zinc-50 p-3 sm:gap-3 dark:border-zinc-800 dark:bg-zinc-900"
                             :class="
                                 game.can_view &&
                                 'transition-all duration-200 hover:border-violet-400 hover:shadow-md hover:shadow-violet-500/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand motion-safe:hover:-translate-y-0.5 dark:hover:border-violet-500'
                             "
                         >
                             <div
-                                class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand font-black text-white"
+                                class="flex size-7 shrink-0 items-center justify-center rounded-full bg-brand text-sm font-black text-white sm:size-8 sm:text-base"
                             >
                                 {{ index + 1 }}
                             </div>
 
                             <div
-                                class="h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-zinc-100 dark:bg-zinc-800"
+                                class="size-12 shrink-0 overflow-hidden rounded-lg bg-zinc-100 sm:size-14 dark:bg-zinc-800"
                             >
                                 <img
                                     v-if="game.image_url"
@@ -318,20 +318,29 @@ const formatDate = (date: string | null): string => {
 
                             <div class="min-w-0 flex-1">
                                 <p
-                                    class="truncate font-bold text-zinc-900 dark:text-zinc-100"
+                                    class="line-clamp-2 leading-snug font-bold break-words text-zinc-900 dark:text-zinc-100"
                                 >
                                     {{ game.name }}
                                 </p>
 
                                 <p
-                                    class="mt-1 text-sm text-zinc-500 dark:text-zinc-400"
+                                    class="mt-1 text-xs text-zinc-500 sm:text-sm dark:text-zinc-400"
                                 >
+                                    <span class="sm:hidden"
+                                        >{{ game.plays_count }}
+                                        {{
+                                            game.plays_count === 1
+                                                ? 'partida'
+                                                : 'partidas'
+                                        }}
+                                        ·
+                                    </span>
                                     Última:
                                     {{ formatDate(game.last_played_at) }}
                                 </p>
                             </div>
 
-                            <div class="text-right">
+                            <div class="hidden shrink-0 text-right sm:block">
                                 <p class="premium-heading text-xl font-black">
                                     {{ game.plays_count }}
                                 </p>
