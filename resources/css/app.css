@@ -278,3 +278,29 @@ html[data-ui-palette='original']
         --bottom-nav-offset: calc(4rem + env(safe-area-inset-bottom));
     }
 }
+
+/* Aparición suave al entrar en pantalla (v-reveal). Solo se aplica si la
+   persona no ha pedido reducir animaciones: la directiva añade la clase. */
+@layer components {
+    .reveal-on-scroll {
+        opacity: 0;
+        transform: translateY(18px) scale(0.97);
+        transition:
+            opacity 0.55s cubic-bezier(0.2, 0.7, 0.2, 1),
+            transform 0.65s cubic-bezier(0.2, 0.7, 0.2, 1);
+    }
+
+    .reveal-on-scroll .reveal-media {
+        filter: blur(6px);
+        transition: filter 0.7s ease-out;
+    }
+
+    .reveal-on-scroll.is-revealed {
+        opacity: 1;
+        transform: none;
+    }
+
+    .reveal-on-scroll.is-revealed .reveal-media {
+        filter: none;
+    }
+}
