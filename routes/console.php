@@ -26,3 +26,9 @@ Schedule::call(function () {
             ) === 0;
     })
     ->withoutOverlapping(10);
+
+// Recordatorio 4 horas antes de que venza el plazo para confirmar asistencia.
+Schedule::command('meetups:send-reminders')
+    ->name('recordatorios-quedadas')
+    ->everyTenMinutes()
+    ->withoutOverlapping(10);
