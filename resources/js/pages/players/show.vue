@@ -180,7 +180,7 @@ const formatDate = (date: string | null): string => {
                         </div>
                     </div>
                     <div
-                        class="flex flex-col gap-2 sm:flex-row sm:items-center"
+                        class="grid grid-cols-[auto_1fr] gap-2 sm:flex sm:items-center"
                     >
                         <Link
                             :href="`/players/${player.id}/edit`"
@@ -190,14 +190,18 @@ const formatDate = (date: string | null): string => {
                                 class="h-4 w-4 shrink-0"
                                 aria-hidden="true"
                             />
-                            Editar jugador
+                            <span
+                                >Editar<span class="max-[25rem]:sr-only">
+                                    jugador</span
+                                ></span
+                            >
                         </Link>
                         <Link
                             :href="`/plays/create?player_id=${player.id}&back=%2Fplayers%2F${player.id}`"
-                            class="premium-primary inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold"
+                            class="premium-primary inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-sm font-bold whitespace-nowrap sm:px-5"
                         >
                             <PlayingCardsFanIcon
-                                class="h-4 w-4 shrink-0 text-white"
+                                class="h-4 w-4 shrink-0 text-white max-[22.5rem]:hidden"
                                 aria-hidden="true"
                             />
                             Registrar partida
@@ -206,47 +210,45 @@ const formatDate = (date: string | null): string => {
                 </div>
             </header>
 
-            <PlayerAccountPanel
-                :key="player.id"
-                :player="player"
-                :account-link="accountLink"
-            />
-
             <!-- ESTADÍSTICAS -->
 
-            <section class="mt-5 grid gap-3 sm:grid-cols-3">
-                <div class="premium-panel rounded-2xl p-4 sm:p-6">
+            <section
+                class="premium-panel mt-5 grid grid-cols-3 divide-x divide-zinc-200 rounded-2xl py-4 text-center sm:py-6 dark:divide-zinc-800"
+                aria-label="Resumen del jugador"
+            >
+                <div class="min-w-0 px-2">
                     <p
-                        class="text-sm font-bold tracking-wide text-zinc-500 uppercase dark:text-zinc-400"
+                        class="text-xs font-bold tracking-wide text-zinc-500 uppercase sm:text-sm dark:text-zinc-400"
                     >
                         Partidas
                     </p>
-
-                    <p class="premium-heading mt-2 text-4xl font-black">
+                    <p
+                        class="premium-heading mt-1 text-3xl font-black sm:mt-2 sm:text-4xl"
+                    >
                         {{ stats.total_plays }}
                     </p>
                 </div>
-
-                <div class="premium-panel rounded-2xl p-4 sm:p-6">
+                <div class="min-w-0 px-2">
                     <p
-                        class="text-sm font-bold tracking-wide text-zinc-500 uppercase dark:text-zinc-400"
+                        class="text-xs font-bold tracking-wide text-zinc-500 uppercase sm:text-sm dark:text-zinc-400"
                     >
-                        Juegos distintos
+                        Juegos<span class="max-sm:sr-only"> distintos</span>
                     </p>
-
-                    <p class="premium-heading mt-2 text-4xl font-black">
+                    <p
+                        class="premium-heading mt-1 text-3xl font-black sm:mt-2 sm:text-4xl"
+                    >
                         {{ stats.unique_games }}
                     </p>
                 </div>
-
-                <div class="premium-panel rounded-2xl p-4 sm:p-6">
+                <div class="flex min-w-0 flex-col px-2">
                     <p
-                        class="text-sm font-bold tracking-wide text-zinc-500 uppercase dark:text-zinc-400"
+                        class="text-xs font-bold tracking-wide text-zinc-500 uppercase sm:text-sm dark:text-zinc-400"
                     >
-                        Última partida
+                        Última<span class="max-sm:sr-only"> partida</span>
                     </p>
-
-                    <p class="premium-heading mt-3 text-xl font-black">
+                    <p
+                        class="premium-heading flex flex-1 items-center justify-center text-sm leading-tight font-black sm:mt-2 sm:text-xl"
+                    >
                         {{ formatDate(stats.last_played_at) }}
                     </p>
                 </div>
@@ -561,6 +563,13 @@ const formatDate = (date: string | null): string => {
                     </p>
                 </div>
             </section>
+
+            <!-- CUENTA: se usa pocas veces, por eso va al final -->
+            <PlayerAccountPanel
+                :key="player.id"
+                :player="player"
+                :account-link="accountLink"
+            />
         </div>
         <ScrollToTopProgress
             :remember-position="false"
