@@ -4,16 +4,26 @@ import { nextTick, ref } from 'vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import InputError from '@/components/InputError.vue';
 import PlayerColorPicker from '@/components/PlayerColorPicker.vue';
+import PlayerContactFields from '@/components/PlayerContactFields.vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 
 const props = defineProps<{
-    player: { id: number; name: string; color: string | null };
+    player: {
+        id: number;
+        name: string;
+        color: string | null;
+        contact_email: string | null;
+        contact_phone: string | null;
+        email_unsubscribed: boolean;
+    };
 }>();
 
 const form = useForm({
     name: props.player.name,
     // Sin color asignado se deja sin marcar: guardar no debe asignar uno.
     color: props.player.color as string | null,
+    contact_email: props.player.contact_email ?? '',
+    contact_phone: props.player.contact_phone ?? '',
 });
 
 const nameInput = ref<HTMLInputElement | null>(null);
@@ -51,8 +61,8 @@ const submit = () => {
                 Editar jugador
             </h1>
             <p class="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
-                Cambia el nombre o el color sin perder sus partidas ni sus
-                votaciones.
+                Cambia el nombre, el color o el contacto sin perder sus partidas
+                ni sus votaciones.
             </p>
 
             <form
@@ -88,6 +98,13 @@ const submit = () => {
                     <PlayerColorPicker v-model="form.color" />
                     <InputError :message="form.errors.color" />
                 </div>
+                <PlayerContactFields
+                    v-model:email="form.contact_email"
+                    v-model:phone="form.contact_phone"
+                    id-prefix="edit-player"
+                    :errors="form.errors"
+                    :email-unsubscribed="player.email_unsubscribed"
+                />
                 <button
                     type="submit"
                     :disabled="form.processing || !form.name.trim()"

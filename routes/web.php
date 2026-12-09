@@ -19,6 +19,7 @@ use App\Http\Controllers\PlayController;
 use App\Http\Controllers\PlayerAccountLinkController;
 use App\Http\Controllers\PlayerController;
 use App\Http\Controllers\PlayerInvitationController;
+use App\Http\Controllers\PlayerNotificationController;
 use App\Http\Controllers\PollController;
 use App\Http\Controllers\PollTieBreakController;
 use App\Http\Controllers\PublicCatalogController;
@@ -39,6 +40,16 @@ Route::get('/voy/{invitation}/{code}', [PublicMeetupController::class, 'redirect
     ->whereNumber('invitation')->where('code', '[A-Za-z0-9_-]{43}')
     ->middleware(ProtectPublicVote::class)
     ->name('meetups.public.guest.short');
+
+// Baja de los avisos por correo de las quedadas (enlace firmado del correo).
+Route::middleware(['signed', 'throttle:20,1'])->group(function () {
+    Route::get('/avisos/baja/{player}', [PlayerNotificationController::class, 'show'])
+        ->whereNumber('player')
+        ->name('player-notifications.unsubscribe');
+    Route::post('/avisos/baja/{player}', [PlayerNotificationController::class, 'destroy'])
+        ->whereNumber('player')
+        ->name('player-notifications.unsubscribe.confirm');
+});
 
 Route::prefix('invitation/{token}')
     ->where(['token' => '[a-f0-9]{64}'])

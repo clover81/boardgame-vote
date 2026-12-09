@@ -11,6 +11,7 @@ use App\Support\MeetupGameSuggestions;
 use App\Support\MeetupJourney;
 use App\Support\MeetupPersonalLink;
 use App\Support\MeetupPollAttendance;
+use App\Support\PhoneNumber;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
@@ -161,6 +162,14 @@ class MeetupController extends Controller
             ->map(fn ($id) => (int) $id)
             ->all();
 
+        // Contacto privado de cada invitado (solo lo ve el organizador):
+        // teléfono para abrir su chat y si recibe los avisos por correo.
+        $contacts = Player::query()
+            ->where('created_by', $request->user()->id)
+            ->whereIn('id', $invitations->pluck('player_id')->filter()->all())
+            ->get(['id', 'created_by', 'contact_email', 'contact_phone', 'email_unsubscribed_at'])
+            ->keyBy('id');
+
         $availableInvitations = $invitations->filter(fn ($guest) => in_array($guest->player_id, $availablePlayerIds, true)
         );
 
@@ -252,6 +261,8 @@ class MeetupController extends Controller
                     'share_url' => in_array($meetup->status, ['open', 'closed'], true)
                         ? MeetupPersonalLink::shortUrl($meetup, $invitation)
                         : null,
+                    'whatsapp_phone' => PhoneNumber::forWhatsApp($contacts->get($invitation->player_id)?->contact_phone),
+                    'email_alerts' => $contacts->get($invitation->player_id)?->notifiableEmail() !== null,
                     'available_for_poll' => in_array(
                         $invitation->player_id,
                         $availablePlayerIds,

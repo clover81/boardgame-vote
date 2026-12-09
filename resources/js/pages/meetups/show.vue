@@ -17,6 +17,7 @@ import {
     UserPlus,
     RefreshCw,
     Download,
+    Mail,
 } from '@lucide/vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import MeetupHero from '@/components/MeetupHero.vue';
@@ -44,6 +45,8 @@ interface Invitation {
     available_for_poll: boolean;
     personal_url: string | null;
     share_url: string | null;
+    whatsapp_phone: string | null;
+    email_alerts: boolean;
 }
 
 const props = defineProps<{
@@ -249,22 +252,61 @@ const whatsappUrl = (guest: Invitation) => {
         schedule.push(`\u{1F374} Cena: ${shortTime(meetup.dinner_time)}`);
     }
 
-    const message = [
-        `¡Hola, ${guest.display_name}!`,
-        `*${meetup.name}*`,
-        date,
-        '',
-        ...schedule,
-        '',
-        guest.responded_at
-            ? 'Consulta o actualiza tu asistencia aquí:'
-            : 'Confirma tu asistencia aquí:',
-        guest.share_url,
-        '',
-        'Guárdalo: con este mismo enlace votarás y verás el resultado.',
-    ].join('\n');
+    const phase = guestPhase.value;
+    const phaseLines: Record<Exclude<typeof phase, 'attendance'>, string> = {
+        voting: `🗳️ ¡Ya puedes votar a qué jugamos en *${meetup.name}*!`,
+        result: `🏆 ¡Ya tenemos juego para *${meetup.name}*! Mira el resultado:`,
+        play: `🎲 Ya está registrada la partida de *${meetup.name}*. ¡Mira quién ganó!`,
+    };
 
-    return 'https://wa.me/?text=' + encodeURIComponent(message);
+    const message =
+        phase === 'attendance'
+            ? [
+                  `¡Hola, ${guest.display_name}!`,
+                  `*${meetup.name}*`,
+                  date,
+                  '',
+                  ...schedule,
+                  '',
+                  guest.responded_at
+                      ? 'Consulta o actualiza tu asistencia aquí:'
+                      : 'Confirma tu asistencia aquí:',
+                  guest.share_url,
+                  '',
+                  'Guárdalo: con este mismo enlace votarás y verás el resultado.',
+              ].join('\n')
+            : [
+                  `¡Hola, ${guest.display_name}!`,
+                  phaseLines[phase],
+                  guest.share_url,
+              ].join('\n');
+
+    // Con teléfono guardado se abre directamente su chat; sin él, WhatsApp
+    // deja elegir el contacto.
+    const chat = guest.whatsapp_phone ? guest.whatsapp_phone : '';
+
+    return `https://wa.me/${chat}?text=${encodeURIComponent(message)}`;
+};
+
+// Fase que toca avisar a cada invitado: la actual del recorrido.
+const guestPhase = computed(() => props.journey?.current ?? 'attendance');
+
+const shareLabel = (guest: Invitation) => {
+    if (guestPhase.value !== 'attendance') return 'Avisar';
+
+    return guest.responded_at ? 'Reenviar' : 'WhatsApp';
+};
+
+const shareAriaLabel = (guest: Invitation) => {
+    const target = guest.whatsapp_phone
+        ? `al chat de ${guest.display_name}`
+        : `a ${guest.display_name}`;
+
+    if (guestPhase.value !== 'attendance') {
+        return `Avisar por WhatsApp ${target} de la fase actual`;
+    }
+
+    return `${guest.responded_at ? 'Reenviar' : 'Enviar'} invitación por WhatsApp ${target}`;
 };
 
 const copyInvitation = async (guest: Invitation) => {
@@ -888,6 +930,16 @@ const confirmedGuests = (activity: Activity) =>
                                 <span class="min-w-0 wrap-anywhere">{{
                                     guest.display_name
                                 }}</span>
+                                <span
+                                    v-if="guest.email_alerts"
+                                    class="inline-flex shrink-0 text-zinc-500 dark:text-zinc-400"
+                                    title="Recibe los avisos por correo"
+                                >
+                                    <Mail class="size-4" aria-hidden="true" />
+                                    <span class="sr-only"
+                                        >(recibe los avisos por correo)</span
+                                    >
+                                </span>
                             </p>
 
                             <span
@@ -942,7 +994,8 @@ const confirmedGuests = (activity: Activity) =>
                             <template
                                 v-if="
                                     guest.share_url &&
-                                    meetup.accepting_responses
+                                    (meetup.accepting_responses ||
+                                        guestPhase !== 'attendance')
                                 "
                                 #share
                             >
@@ -950,7 +1003,7 @@ const confirmedGuests = (activity: Activity) =>
                                     :href="whatsappUrl(guest)"
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    :aria-label="`${guest.responded_at ? 'Reenviar' : 'Enviar'} invitación por WhatsApp a ${guest.display_name}`"
+                                    :aria-label="shareAriaLabel(guest)"
                                     class="flex min-h-11 min-w-24 flex-1 items-center justify-center gap-1.5 rounded-xl px-2 text-center text-xs font-bold"
                                     :class="
                                         guest.responded_at
@@ -962,11 +1015,7 @@ const confirmedGuests = (activity: Activity) =>
                                         class="size-4 shrink-0"
                                         aria-hidden="true"
                                     />
-                                    {{
-                                        guest.responded_at
-                                            ? 'Reenviar'
-                                            : 'WhatsApp'
-                                    }}
+                                    {{ shareLabel(guest) }}
                                 </a>
                                 <button
                                     type="button"

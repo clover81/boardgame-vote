@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Meetup;
 use App\Models\Poll;
+use App\Services\MeetupGuestNotifier;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -77,7 +78,13 @@ class MeetupStatusController extends Controller
                 ])->redirectTo(route('meetups.show', $meetup));
             }
 
+            $wasDraft = $locked->status === 'draft';
             $locked->update(['status' => 'open']);
+
+            // Reabrir las confirmaciones no vuelve a invitar a nadie.
+            if ($wasDraft) {
+                rescue(fn () => app(MeetupGuestNotifier::class)->meetupOpened($locked));
+            }
         });
 
         return redirect()->route('meetups.show', $meetup)
@@ -126,7 +133,12 @@ class MeetupStatusController extends Controller
                 ->firstOrFail();
 
             if ($locked->status !== 'cancelled') {
+                $wasPublished = $locked->status !== 'draft';
                 $locked->update(['status' => 'cancelled']);
+
+                if ($wasPublished) {
+                    rescue(fn () => app(MeetupGuestNotifier::class)->meetupCancelled($locked));
+                }
             }
         });
 

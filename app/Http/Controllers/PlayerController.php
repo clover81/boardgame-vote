@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Play;
 use App\Models\Player;
 use App\Models\User;
+use App\Support\PhoneNumber;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -212,12 +213,14 @@ class PlayerController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'color' => ['nullable', Rule::in(Player::COLORS)],
+            ...$this->contactRules(),
         ]);
 
         Player::create([
             'created_by' => $request->user()->id,
             'name' => $validated['name'],
             'color' => $validated['color'] ?? 'violet',
+            ...$this->contactAttributes($validated),
             'is_active' => true,
         ]);
 
@@ -231,7 +234,10 @@ class PlayerController extends Controller
         abort_unless($player->created_by === $request->user()->id, 403);
 
         return Inertia::render('players/edit', [
-            'player' => $player->only(['id', 'name', 'color']),
+            'player' => [
+                ...$player->only(['id', 'name', 'color', 'contact_email', 'contact_phone']),
+                'email_unsubscribed' => $player->email_unsubscribed_at !== null,
+            ],
         ]);
     }
 
@@ -242,15 +248,59 @@ class PlayerController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'color' => ['sometimes', 'nullable', Rule::in(Player::COLORS)],
+            ...$this->contactRules(),
         ]);
+
+        $contact = $this->contactAttributes($validated);
+
+        // Un correo nuevo vuelve a recibir avisos; el mismo correo respeta
+        // la baja que pidió su dueño.
+        if (array_key_exists('contact_email', $contact)
+            && $contact['contact_email'] !== $player->contact_email) {
+            $contact['email_unsubscribed_at'] = null;
+        }
 
         $player->update([
             'name' => $validated['name'],
             'color' => $validated['color'] ?? $player->color,
+            ...$contact,
         ]);
 
         return redirect()->route('players.index')
             ->with('success', 'Jugador actualizado correctamente.');
+    }
+
+    /** @return array<string, list<mixed>> */
+    private function contactRules(): array
+    {
+        return [
+            'contact_email' => ['sometimes', 'nullable', 'string', 'email', 'max:255'],
+            'contact_phone' => ['sometimes', 'nullable', 'string', 'max:32', function (string $attribute, mixed $value, \Closure $fail): void {
+                if (is_string($value) && trim($value) !== '' && PhoneNumber::normalize($value) === null) {
+                    $fail('Escribe un teléfono válido, con prefijo si no es español (por ejemplo, +34 600 111 222).');
+                }
+            }],
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $validated
+     * @return array<string, string|null>
+     */
+    private function contactAttributes(array $validated): array
+    {
+        $contact = [];
+
+        if (array_key_exists('contact_email', $validated)) {
+            $email = trim((string) $validated['contact_email']);
+            $contact['contact_email'] = $email === '' ? null : mb_strtolower($email);
+        }
+
+        if (array_key_exists('contact_phone', $validated)) {
+            $contact['contact_phone'] = PhoneNumber::normalize($validated['contact_phone']);
+        }
+
+        return $contact;
     }
 
     public function toggle(Request $request, Player $player): RedirectResponse
