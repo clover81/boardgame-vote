@@ -2126,60 +2126,42 @@ const myChoiceLabel = (candidateId: number): string | null => {
             <template v-if="poll.status === 'open' && !voteSaved">
                 <!-- PARTICIPANTE -->
 
-                <div
-                    ref="voteEditor"
-                    tabindex="-1"
-                    class="vote-premium-panel mb-4 flex items-center justify-between rounded-xl border bg-white px-4 py-3 shadow-sm"
-                >
-                    <div class="min-w-0">
-                        <p class="text-sm text-zinc-500">Estás votando como</p>
-
-                        <p
-                            :class="[
-                                'mt-1 flex min-w-0 items-center gap-2 font-bold',
-                                publicPlayerNameColor(
-                                    selectedParticipant?.display_name ?? '',
-                                    selectedParticipant?.color,
-                                ),
-                            ]"
-                        >
-                            <MeepleIcon
-                                :class="[
-                                    'size-4 shrink-0',
-                                    playerMeepleColor(
-                                        selectedParticipant?.display_name,
-                                        selectedParticipant?.color,
-                                    ),
-                                ]"
-                                aria-hidden="true"
-                            />
-                            <span class="min-w-0 wrap-anywhere">{{
-                                selectedParticipant?.display_name
-                            }}</span>
-                        </p>
-
-                        <p
-                            v-if="hasPreviousVote"
-                            class="mt-1 text-xs font-semibold text-orange-600"
-                        >
-                            {{
-                                needsSecondChoice
-                                    ? 'Tus votos anteriores siguen guardados hasta que confirmes los cambios.'
-                                    : 'Tu voto anterior sigue guardado hasta que confirmes los cambios.'
-                            }}
-                        </p>
-                    </div>
-                </div>
-
                 <!-- Los participantes son comunes a todos los candidatos.
                      Su historial individual sigue en el desplegable de cada juego. -->
                 <section
-                    v-if="poll.participants.length"
+                    ref="voteEditor"
+                    tabindex="-1"
                     aria-label="Jugadores de esta votación"
                     class="vote-premium-panel mb-4 rounded-xl border bg-white p-3 shadow-sm sm:p-4"
                 >
+                    <p class="text-sm text-zinc-600">
+                        Votas como
+                        <strong
+                            :class="
+                                publicPlayerNameColor(
+                                    selectedParticipant?.display_name ?? '',
+                                    selectedParticipant?.color,
+                                )
+                            "
+                            class="wrap-anywhere"
+                            >{{ selectedParticipant?.display_name }}</strong
+                        >
+                    </p>
+
                     <p
-                        class="text-xs font-bold tracking-wide text-zinc-600 uppercase"
+                        v-if="hasPreviousVote"
+                        class="mt-1 text-xs font-semibold text-orange-600"
+                    >
+                        {{
+                            needsSecondChoice
+                                ? 'Tus votos anteriores siguen guardados hasta que confirmes los cambios.'
+                                : 'Tu voto anterior sigue guardado hasta que confirmes los cambios.'
+                        }}
+                    </p>
+
+                    <p
+                        v-if="poll.participants.length"
+                        class="mt-3 text-xs font-bold tracking-wide text-zinc-600 uppercase"
                     >
                         <UsersRound
                             class="mr-1 inline-block size-4 align-[-0.15em] text-brand-ink"
@@ -2189,11 +2171,19 @@ const myChoiceLabel = (candidateId: number): string | null => {
                         Jugadores de hoy ({{ poll.participants.length }})
                     </p>
 
-                    <div class="mt-2 flex flex-wrap gap-1.5">
+                    <div
+                        v-if="poll.participants.length"
+                        class="mt-2 flex flex-wrap gap-1.5"
+                    >
                         <span
                             v-for="participant in poll.participants"
                             :key="participant.id"
-                            class="max-w-full rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-semibold break-words text-zinc-700"
+                            class="max-w-full rounded-full px-2.5 py-1 text-xs font-semibold break-words text-zinc-700"
+                            :class="
+                                participant.id === currentParticipantId
+                                    ? 'bg-white ring-2 ring-brand/30'
+                                    : 'bg-zinc-100'
+                            "
                         >
                             <span
                                 :class="[
