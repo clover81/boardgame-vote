@@ -451,7 +451,7 @@ const quickLinks = [
                 </article>
             </section>
 
-            <div class="grid gap-8 lg:grid-cols-5">
+            <div class="grid grid-cols-1 gap-8 lg:grid-cols-5">
                 <div class="space-y-8 lg:col-span-3">
                     <!-- EN MARCHA -->
                     <section aria-labelledby="tasks-heading">
