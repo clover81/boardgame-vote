@@ -855,14 +855,8 @@ const formatDate = (date: string | null): string => {
                                         : 'Sin clasificar'
                                 }}
                             </span>
-                        </div>
 
-                        <!-- COLECCIONES -->
-
-                        <div
-                            v-if="game.collections.length"
-                            class="mt-2 flex flex-wrap gap-1.5 sm:mt-3"
-                        >
+                            <!-- Colecciones, en la misma fila que las modalidades. -->
                             <span
                                 v-for="collection in game.collections"
                                 :key="collection.id"
@@ -945,14 +939,14 @@ const formatDate = (date: string | null): string => {
                         <!-- HISTORIAL -->
 
                         <div
-                            class="premium-divider mt-3 flex min-h-9 items-center border-t pt-2.5 sm:mt-4 sm:min-h-10 sm:pt-3"
+                            class="premium-divider mt-3 flex min-h-9 items-center gap-2 border-t pt-2.5 sm:mt-4 sm:min-h-10 sm:pt-3"
                         >
                             <p
                                 v-if="game.total_plays === 0"
-                                class="text-xs font-medium text-zinc-500 dark:text-zinc-400"
+                                class="min-w-0 flex-1 text-xs font-medium text-zinc-500 dark:text-zinc-400"
                             >
                                 <PlayingCardsFanIcon
-                                    class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-violet-600 dark:text-violet-300"
+                                    class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-brand-ink dark:text-highlight-ink"
                                     aria-hidden="true"
                                 />
                                 Sin partidas registradas
@@ -960,13 +954,13 @@ const formatDate = (date: string | null): string => {
 
                             <div
                                 v-else
-                                class="flex w-full flex-wrap items-center justify-between gap-2 text-sm"
+                                class="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-0.5 text-sm @min-[32rem]/games:justify-between"
                             >
                                 <p
                                     class="font-bold text-brand-ink dark:text-highlight-ink"
                                 >
                                     <PlayingCardsFanIcon
-                                        class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-violet-600 dark:text-violet-300"
+                                        class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-brand-ink dark:text-highlight-ink"
                                         aria-hidden="true"
                                     />
                                     {{ game.total_plays }}
@@ -977,17 +971,32 @@ const formatDate = (date: string | null): string => {
                                     }}
                                 </p>
 
-                                <p class="text-zinc-500">
+                                <p class="text-xs text-zinc-500 sm:text-sm">
                                     Última:
                                     {{ formatDate(game.last_played_at) }}
                                 </p>
                             </div>
+
+                            <!-- En móvil, editar va en esta fila para no añadir otra. -->
+                            <Link
+                                :href="`/games/${game.id}/edit?back=${encodeURIComponent(gamesReturnUrl)}`"
+                                @click="rememberPrivateGame($event, game.id)"
+                                @start="cancelScheduledFilters"
+                                class="premium-outline -my-1 inline-flex size-10 shrink-0 items-center justify-center rounded-xl @min-[32rem]/games:hidden"
+                                :aria-label="`Editar ${game.name}`"
+                                title="Editar"
+                            >
+                                <PencilSparklesIcon
+                                    class="size-4 shrink-0 text-brand-ink dark:text-highlight-ink"
+                                    aria-hidden="true"
+                                />
+                            </Link>
                         </div>
 
                         <!-- ACCIONES -->
 
                         <div
-                            class="mt-auto flex justify-end gap-2 pt-3 sm:pt-5"
+                            class="mt-auto hidden justify-end gap-2 pt-3 sm:pt-5 @min-[32rem]/games:flex"
                         >
                             <!-- En móvil la portada y el título ya abren la ficha. -->
                             <Link
@@ -1009,7 +1018,7 @@ const formatDate = (date: string | null): string => {
                                 <span
                                     class="inline-flex items-center justify-center gap-1.5"
                                     ><PencilSparklesIcon
-                                        class="h-4 w-4 shrink-0 text-violet-500 dark:text-highlight-ink"
+                                        class="h-4 w-4 shrink-0 text-brand-ink dark:text-highlight-ink"
                                     />Editar</span
                                 >
                             </Link>
