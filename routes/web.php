@@ -519,6 +519,11 @@ Route::middleware(Authenticate::class)->group(function () {
         [PollController::class, 'close']
     )->name('polls.close');
 
+    Route::patch(
+        '/polls/{poll}/deadline',
+        [PollController::class, 'updateDeadline']
+    )->name('polls.deadline');
+
     Route::get(
         '/polls/{poll}/register-play',
         [PlayController::class, 'createFromPoll']

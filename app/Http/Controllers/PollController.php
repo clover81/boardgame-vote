@@ -10,11 +10,13 @@ use App\Models\MeetupInvitation;
 use App\Models\Player;
 use App\Models\Poll;
 use App\Services\MeetupGuestNotifier;
+use App\Support\DeadlineLabel;
 use App\Support\MeetupGameSuggestions;
 use App\Support\MeetupPollAttendance;
 use App\Support\PollDecision;
 use App\Support\PollReturn;
 use App\Support\PollTieBreakOutcome;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
@@ -30,6 +32,8 @@ use Inertia\Response;
 
 class PollController extends Controller
 {
+    private const DEADLINE_TIMEZONE = 'Europe/Madrid';
+
     /*
     |--------------------------------------------------------------------------
     | LISTADO DE VOTACIONES
@@ -1359,6 +1363,14 @@ class PollController extends Controller
 
                     'status' => $poll->status,
 
+                    // Plazo para votar, en hora de Madrid para el formulario.
+                    'voting_deadline' => $poll->voting_deadline_at
+                        ?->setTimezone(self::DEADLINE_TIMEZONE)
+                        ->format('Y-m-d\TH:i'),
+                    'voting_deadline_label' => $poll->voting_deadline_at !== null
+                        ? DeadlineLabel::for($poll->voting_deadline_at)
+                        : null,
+
                     'is_second_game' => $poll->parent_poll_id !== null,
                     'session_position' => $meetupPosition
                         ?? ($poll->parent_poll_id !== null ? 2 : ($linkedPoll !== null ? 1 : null)),
@@ -2386,6 +2398,54 @@ class PollController extends Controller
     | CERRAR VOTACIÓN
     |--------------------------------------------------------------------------
     */
+
+    /**
+     * Pone, cambia o quita el plazo para votar. Al vencer, la votación se
+     * cierra sola si hay algún voto completo.
+     */
+    public function updateDeadline(Request $request, Poll $poll): RedirectResponse
+    {
+        abort_unless((int) $poll->created_by === (int) $request->user()->id, 403);
+
+        $validated = $request->validate([
+            'voting_deadline_at' => ['nullable', 'date_format:Y-m-d\TH:i'],
+        ], [
+            'voting_deadline_at.date_format' => 'Indica el día y la hora del plazo.',
+        ]);
+
+        $deadline = null;
+        if (! empty($validated['voting_deadline_at'])) {
+            $deadline = CarbonImmutable::createFromFormat(
+                '!Y-m-d\TH:i',
+                $validated['voting_deadline_at'],
+                self::DEADLINE_TIMEZONE
+            );
+
+            if ($deadline === null || $deadline->lessThanOrEqualTo(now()->addMinutes(5))) {
+                throw ValidationException::withMessages([
+                    'voting_deadline_at' => 'El plazo tiene que ser dentro de al menos 5 minutos.',
+                ]);
+            }
+
+            $deadline = $deadline->utc();
+        }
+
+        DB::transaction(function () use ($poll, $deadline): void {
+            $current = Poll::query()->whereKey($poll->id)->lockForUpdate()->firstOrFail();
+
+            if (! in_array($current->status, ['draft', 'open'], true)) {
+                throw ValidationException::withMessages([
+                    'voting_deadline_at' => 'La votación ya está cerrada.',
+                ]);
+            }
+
+            $current->update(['voting_deadline_at' => $deadline]);
+        });
+
+        return back()->with('success', $deadline === null
+            ? 'Plazo para votar quitado.'
+            : 'Plazo para votar guardado.');
+    }
 
     public function close(Poll $poll): RedirectResponse
     {

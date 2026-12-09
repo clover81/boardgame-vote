@@ -8,6 +8,7 @@ use App\Models\Play;
 use App\Models\Poll;
 use App\Models\User;
 use App\Notifications\MeetupPhaseChanged;
+use App\Support\DeadlineLabel;
 use App\Support\MeetupJourney;
 use App\Support\PollDecision;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
@@ -66,20 +67,9 @@ final class MeetupGuestNotifier
     /** «hoy a las 21:00», «mañana a las 9:30» o «el viernes 12 a las 21:00». */
     public static function deadlineLabel(Meetup $meetup): string
     {
-        $timezone = $meetup->timezone ?: 'Europe/Madrid';
-        $deadline = $meetup->response_deadline_at?->setTimezone($timezone)->settings(['locale' => 'es']);
-        if ($deadline === null) {
-            return '';
-        }
-
-        $today = now($timezone)->startOfDay();
-        $time = 'a las '.$deadline->format('G:i');
-
-        return match (true) {
-            $deadline->isSameDay($today) => "hoy {$time}",
-            $deadline->isSameDay($today->addDay()) => "mañana {$time}",
-            default => 'el '.$deadline->isoFormat('dddd D').' '.$time,
-        };
+        return $meetup->response_deadline_at === null
+            ? ''
+            : DeadlineLabel::for($meetup->response_deadline_at, $meetup->timezone ?: 'Europe/Madrid');
     }
 
     public function meetupCancelled(Meetup $meetup): void
@@ -105,6 +95,14 @@ final class MeetupGuestNotifier
         $tieBreak = $poll->tie_break_for_poll_id !== null;
         $turn = $this->turnLabel($meetup, $slot);
 
+        $lines = [$tieBreak
+            ? "Varios juegos han empatado{$turn}. Elige tu favorito para decidirlo."
+            : "Ordena los juegos que más te apetecen{$turn}."];
+
+        if ($poll->voting_deadline_at !== null) {
+            $lines[] = 'Tienes hasta '.DeadlineLabel::for($poll->voting_deadline_at, $meetup->timezone ?: 'Europe/Madrid').'.';
+        }
+
         $this->send($meetup, $this->pollRecipients($meetup, $poll), fn (MeetupInvitation $guest) => [
             'subject' => $tieBreak
                 ? "Clover · Desempate en {$meetup->name}"
@@ -113,9 +111,35 @@ final class MeetupGuestNotifier
             'heading' => $tieBreak
                 ? 'Hay empate: vota en el desempate'
                 : '¡Ya puedes votar a qué jugamos!',
-            'lines' => [$tieBreak
-                ? "Varios juegos han empatado{$turn}. Elige tu favorito para decidirlo."
-                : "Ordena los juegos que más te apetecen{$turn}."],
+            'lines' => $lines,
+            'action' => 'Votar ahora',
+            'url' => MeetupJourney::phaseUrl($meetup, $guest, 'voting', $slot),
+        ]);
+    }
+
+    /**
+     * Recordatorio a quien aún no ha completado su voto cuando el plazo de la
+     * votación está a punto de vencer.
+     */
+    public function votingReminder(Poll $poll): void
+    {
+        [$meetup, $slot] = $this->meetupFor($poll);
+        if ($meetup === null || $poll->voting_deadline_at === null || $poll->status !== 'open') {
+            return;
+        }
+
+        $required = $poll->requiredVoteCount($poll->candidates()->count());
+        $voted = $poll->participants()->withCompletedVote($required)->pluck('player_id')->filter()->map(fn ($id) => (int) $id);
+
+        $pending = $this->pollRecipients($meetup, $poll)
+            ->reject(fn (MeetupInvitation $guest) => $voted->contains((int) $guest->player_id));
+        $deadline = DeadlineLabel::for($poll->voting_deadline_at, $meetup->timezone ?: 'Europe/Madrid');
+
+        $this->send($meetup, $pending, fn (MeetupInvitation $guest) => [
+            'subject' => "Clover · Último aviso para votar en {$meetup->name}",
+            'eyebrow' => '⏰ QUEDA POCO',
+            'heading' => 'Aún no has votado',
+            'lines' => ["La votación se cierra {$deadline}. Si no votas, se decidirá sin tu voto."],
             'action' => 'Votar ahora',
             'url' => MeetupJourney::phaseUrl($meetup, $guest, 'voting', $slot),
         ]);

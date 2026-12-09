@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PollDeadlineControl from '@/components/PollDeadlineControl.vue';
 import { getPollBackPath } from '@/lib/poll-return';
 import { gameSearchTerms, matchesGameName } from '@/lib/search-text';
 import PencilSparklesIcon from '@/components/icons/PencilSparklesIcon.vue';
@@ -170,6 +171,8 @@ interface Poll {
     token: string;
 
     status: 'draft' | 'open' | 'closed';
+    voting_deadline: string | null;
+    voting_deadline_label: string | null;
 
     has_clear_winner: boolean;
     can_create_tie_break: boolean;
@@ -1700,6 +1703,12 @@ const modeLabel = (mode: string): string => {
                             personal de cada jugador.
                         </p>
 
+                        <PollDeadlineControl
+                            :poll-id="poll.id"
+                            :deadline="poll.voting_deadline"
+                            :deadline-label="poll.voting_deadline_label"
+                        />
+
                         <button
                             type="button"
                             :disabled="!canOpenPoll || openingPoll"
@@ -2001,6 +2010,13 @@ const modeLabel = (mode: string): string => {
                                 </div>
                             </div>
                         </div>
+
+                        <!-- PLAZO -->
+                        <PollDeadlineControl
+                            :poll-id="poll.id"
+                            :deadline="poll.voting_deadline"
+                            :deadline-label="poll.voting_deadline_label"
+                        />
 
                         <!-- CERRAR -->
 
