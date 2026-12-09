@@ -736,7 +736,7 @@ const tutorialUrl = (game: Game): string =>
             <!-- CRÉDITOS DE ICONOS - CLOVER -->
             <a
                 href="/creditos-iconos.html"
-                class="ml-2 inline-block font-semibold text-brand-ink underline-offset-4 hover:underline focus-visible:underline"
+                class="-my-3 ml-2 inline-block py-3 font-semibold text-brand-ink underline-offset-4 hover:underline focus-visible:underline"
                 >Créditos de iconos</a
             >
         </footer>
