@@ -1,11 +1,10 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
 import { Head, Link, usePage } from '@inertiajs/vue3';
-import { CalendarPlus, UsersRound, Utensils } from '@lucide/vue';
+import { CalendarPlus, ChevronRight, UsersRound, Utensils } from '@lucide/vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import MeetupHero from '@/components/MeetupHero.vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
-import MeetupDeleteDialog from '@/components/MeetupDeleteDialog.vue';
 import { meetupDisplayStatus, meetupStatusLabels } from '@/lib/meetup-status';
 
 interface Meetup {
@@ -96,6 +95,14 @@ const datePart = (date: string, part: 'day' | 'month') =>
         timeZone: 'UTC',
     }).format(new Date(date + 'T12:00:00Z'));
 
+const weekday = (date: string) => {
+    const formatted = new Intl.DateTimeFormat('es-ES', {
+        weekday: 'long',
+        timeZone: 'UTC',
+    }).format(new Date(date + 'T12:00:00Z'));
+    return formatted.charAt(0).toUpperCase() + formatted.slice(1);
+};
+
 const fullDate = (date: string) => {
     const formatted = new Intl.DateTimeFormat('es-ES', {
         dateStyle: 'full',
@@ -164,10 +171,11 @@ const progress = (meetup: Meetup) =>
                 v-if="visibleMeetups.length"
                 class="mt-4 grid gap-3 lg:grid-cols-2"
             >
-                <article
+                <Link
                     v-for="meetup in visibleMeetups"
                     :key="meetup.id"
-                    class="premium-card flex min-w-0 flex-col gap-2.5 rounded-2xl p-3 sm:p-4"
+                    :href="`/meetups/${meetup.id}`"
+                    class="premium-card group flex min-w-0 flex-col gap-2.5 rounded-2xl p-3 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:p-4"
                 >
                     <div class="flex items-start gap-3">
                         <div
@@ -185,14 +193,18 @@ const progress = (meetup: Meetup) =>
 
                         <div class="min-w-0 flex-1">
                             <h2
-                                class="premium-heading text-lg font-black wrap-anywhere"
+                                class="premium-heading line-clamp-2 text-lg leading-snug font-black wrap-anywhere"
                             >
                                 {{ meetup.name }}
                             </h2>
-                            <p class="premium-metadata mt-1 text-xs">
-                                {{ fullDate(meetup.starts_on) }}
-                            </p>
-                            <p class="premium-metadata mt-1 text-sm">
+                            <p class="premium-metadata mt-0.5 text-sm">
+                                <span class="sr-only"
+                                    >{{ fullDate(meetup.starts_on) }} ·
+                                </span>
+                                <span aria-hidden="true">{{
+                                    weekday(meetup.starts_on)
+                                }}</span>
+                                ·
                                 {{
                                     meetup.has_second_game
                                         ? '2 partidas'
@@ -200,22 +212,32 @@ const progress = (meetup: Meetup) =>
                                 }}
                                 <span v-if="meetup.has_dinner"> · Cena</span>
                             </p>
-                            <span
-                                class="meetup-status mt-2 inline-flex rounded-full px-3 py-1 text-xs font-bold"
-                                :data-status="meetup.displayStatus"
+                            <div
+                                class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1"
                             >
-                                {{
-                                    meetupStatusLabels[meetup.displayStatus] ??
-                                    meetup.displayStatus
-                                }}
-                            </span>
-                            <span
-                                v-if="meetup.starts_on < today"
-                                class="premium-metadata ml-2 text-xs"
-                            >
-                                Pasada
-                            </span>
+                                <span
+                                    class="meetup-status inline-flex rounded-full px-3 py-1 text-xs font-bold"
+                                    :data-status="meetup.displayStatus"
+                                >
+                                    {{
+                                        meetupStatusLabels[
+                                            meetup.displayStatus
+                                        ] ?? meetup.displayStatus
+                                    }}
+                                </span>
+                                <span
+                                    v-if="meetup.starts_on < today"
+                                    class="premium-metadata text-xs"
+                                >
+                                    Pasada
+                                </span>
+                            </div>
                         </div>
+
+                        <ChevronRight
+                            class="premium-metadata mt-1 size-5 shrink-0 transition-transform group-hover:translate-x-0.5"
+                            aria-hidden="true"
+                        />
                     </div>
 
                     <div
@@ -235,7 +257,7 @@ const progress = (meetup: Meetup) =>
                     </div>
 
                     <div
-                        class="premium-pill h-2 overflow-hidden rounded-full"
+                        class="premium-pill h-1.5 overflow-hidden rounded-full"
                         role="progressbar"
                         :aria-label="`Respuestas de ${meetup.name}`"
                         :aria-valuenow="Math.round(progress(meetup))"
@@ -247,21 +269,7 @@ const progress = (meetup: Meetup) =>
                             :style="{ width: progress(meetup) + '%' }"
                         />
                     </div>
-
-                    <div class="mt-auto flex min-w-0 items-center gap-2 pt-1">
-                        <Link
-                            :href="`/meetups/${meetup.id}`"
-                            class="premium-outline inline-flex min-h-11 min-w-0 flex-1 items-center justify-center rounded-xl px-3 py-2 text-sm font-bold"
-                        >
-                            Ver quedada →
-                        </Link>
-                        <MeetupDeleteDialog
-                            :meetup-id="meetup.id"
-                            :meetup-name="meetup.name"
-                            compact
-                        />
-                    </div>
-                </article>
+                </Link>
             </div>
 
             <section

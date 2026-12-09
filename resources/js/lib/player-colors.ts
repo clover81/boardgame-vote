@@ -3,8 +3,10 @@ export const playerColorOptions = [
     {
         id: 'violet',
         label: 'Morado',
-        swatch: 'bg-violet-500',
-        text: 'text-violet-700 dark:text-violet-300',
+        // Tonos fijos: la paleta Calm Blue reasigna las familias violet y
+        // purple de Tailwind, y el morado acabaría pareciendo turquesa.
+        swatch: 'bg-[#8b5cf6]',
+        text: 'text-[#6d28d9] dark:text-[#c4b5fd]',
     },
     {
         id: 'pink',
@@ -53,7 +55,7 @@ export const playerColorOptions = [
 // Tonalidad original del meeple; no debe confundirse con el color
 // más oscuro del texto, que se usa para asegurar legibilidad.
 const meepleColors: Record<string, string> = {
-    violet: 'text-violet-500',
+    violet: 'text-[#8b5cf6]',
     pink: 'text-pink-500',
     yellow: 'player-color-yellow text-yellow-400',
     teal: 'text-teal-400',

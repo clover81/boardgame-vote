@@ -18,10 +18,10 @@ const emit = defineEmits<{
             <label
                 v-for="option in playerColorOptions"
                 :key="option.id"
-                class="relative flex min-h-16 min-w-0 cursor-pointer items-center gap-1.5 rounded-xl border bg-white px-2 py-3 transition focus-within:ring-2 focus-within:ring-violet-400 hover:border-violet-400 sm:gap-2 sm:px-3 dark:bg-zinc-900"
+                class="relative flex min-h-16 min-w-0 cursor-pointer items-center gap-1.5 rounded-xl border bg-white px-2 py-3 transition focus-within:ring-2 focus-within:ring-brand/50 hover:border-brand/60 sm:gap-2 sm:px-3 dark:bg-zinc-900"
                 :class="
                     props.modelValue === option.id
-                        ? 'border-violet-500 bg-violet-50 ring-2 ring-violet-500/30 dark:bg-violet-950/30'
+                        ? 'border-brand bg-brand/5 ring-2 ring-brand/30 dark:bg-brand/15'
                         : 'border-zinc-300 dark:border-zinc-700'
                 "
             >
@@ -44,7 +44,7 @@ const emit = defineEmits<{
                 >
                 <span
                     v-if="props.modelValue === option.id"
-                    class="ml-auto shrink-0 text-xs font-bold text-violet-700 sm:text-sm dark:text-lime-300"
+                    class="ml-auto shrink-0 text-xs font-bold text-brand-ink sm:text-sm dark:text-highlight-ink"
                     aria-hidden="true"
                     >✓</span
                 >
