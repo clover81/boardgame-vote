@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue';
 import GroupPlayerRanking from '@/components/GroupPlayerRanking.vue';
 import GroupNavigation from '@/components/GroupNavigation.vue';
+import GroupHero from '@/components/GroupHero.vue';
 import GroupCatalogCover from '@/components/GroupCatalogCover.vue';
 import { Link } from '@inertiajs/vue3';
 import { UsersRound, Dices, LibraryBig, Trophy, History } from '@lucide/vue';
@@ -94,48 +95,12 @@ const formatDate = (date: string) =>
 </script>
 
 <template>
-    <section class="mt-5 min-w-0 space-y-4 sm:space-y-6">
-        <header
-            class="relative isolate overflow-hidden rounded-2xl p-4 text-white shadow-sm sm:p-6"
-            style="background: var(--premium-start)"
-        >
-            <img
-                src="/images/catalog-shelf-comic.webp"
-                alt=""
-                aria-hidden="true"
-                class="pointer-events-none absolute inset-y-0 right-0 -z-10 h-full w-[55%] object-cover"
-            />
-
-            <div
-                aria-hidden="true"
-                class="pointer-events-none absolute inset-0 -z-10"
-                style="
-                    background: linear-gradient(
-                        90deg,
-                        var(--premium-start) 30%,
-                        transparent 100%
-                    );
-                "
-            />
-
-            <div class="relative max-w-[85%]">
-                <p
-                    class="flex items-center gap-2 text-xs font-bold"
-                    style="color: var(--premium-ideal-start)"
-                >
-                    <UsersRound class="size-4" aria-hidden="true" />
-                    Nuestro grupo · Clover
-                </p>
-
-                <h1 class="mt-2 text-2xl font-black tracking-tight sm:text-3xl">
-                    Estadísticas del grupo
-                </h1>
-
-                <p class="mt-2 text-sm leading-6 text-white">
-                    Todas nuestras partidas, en un mismo lugar.
-                </p>
-            </div>
-        </header>
+    <section class="min-w-0 space-y-4 sm:space-y-6">
+        <GroupHero
+            title="Estadísticas del grupo"
+            subtitle="Todas nuestras partidas, en un mismo lugar."
+            :icon="UsersRound"
+        />
 
         <GroupNavigation active="statistics" :group-view="groupView" />
 

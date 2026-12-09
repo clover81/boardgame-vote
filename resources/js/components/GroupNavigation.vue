@@ -18,7 +18,7 @@ const items = [
     },
     {
         id: 'activity',
-        label: 'Próximas partidas',
+        label: 'Quedadas',
         href: '/group/activity',
         icon: CalendarHeart,
     },
@@ -48,15 +48,15 @@ const changeView = (event: Event) => {
             :href="groupHref(item.href, groupView)"
             :aria-current="active === item.id ? 'page' : undefined"
             :class="active === item.id ? 'premium-primary' : 'premium-outline'"
-            class="flex min-h-14 min-w-0 flex-col items-center justify-center gap-1.5 rounded-xl px-1 py-2 text-center text-xs leading-tight font-bold sm:min-h-12 sm:flex-row sm:gap-2 sm:px-3 sm:text-sm"
+            class="flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-xl px-1.5 py-2 text-center text-xs leading-tight font-bold sm:min-h-12 sm:gap-2 sm:px-3 sm:text-sm"
         >
             <component
                 :is="item.icon"
-                class="size-5 shrink-0"
+                class="size-4 shrink-0 sm:size-5"
                 aria-hidden="true"
             />
 
-            <span class="min-w-0">
+            <span class="min-w-0 truncate">
                 {{ item.label }}
             </span>
         </Link>
@@ -65,19 +65,20 @@ const changeView = (event: Event) => {
         v-if="groupView?.is_owner"
         class="premium-panel mt-2 rounded-xl p-2.5 sm:p-4"
     >
-        <div
-            class="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3"
-        >
-            <div class="min-w-0">
+        <div class="flex items-center justify-between gap-2.5 sm:gap-3">
+            <div class="min-w-0 shrink-0 sm:shrink">
                 <label
                     for="group-view-player"
                     class="premium-heading text-xs font-bold sm:text-sm"
                 >
-                    {{
-                        groupView.preview_player_id
-                            ? 'Vista previa · solo lectura'
-                            : 'Ver grupo como'
-                    }}
+                    <template v-if="groupView.preview_player_id">
+                        Vista previa<span class="max-sm:hidden">
+                            · solo lectura</span
+                        >
+                    </template>
+                    <template v-else>
+                        Ver<span class="max-sm:hidden"> grupo</span> como
+                    </template>
                 </label>
                 <p class="premium-metadata mt-1 hidden text-xs sm:block">
                     {{
@@ -90,7 +91,7 @@ const changeView = (event: Event) => {
             <select
                 id="group-view-player"
                 :value="groupView.preview_player_id ?? ''"
-                class="premium-control min-h-11 w-full min-w-0 rounded-xl border px-3 text-sm sm:w-auto sm:max-w-[60%]"
+                class="premium-control min-h-11 w-full min-w-0 flex-1 rounded-xl border px-3 text-sm sm:w-auto sm:max-w-[60%] sm:flex-none"
                 @change="changeView"
             >
                 <option value="">Organizador · grupo completo</option>

@@ -16,6 +16,7 @@ import {
 import MeepleIcon from '@/components/icons/MeepleIcon.vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 import GroupNavigation from '@/components/GroupNavigation.vue';
+import GroupHero from '@/components/GroupHero.vue';
 import GroupCatalogCover from '@/components/GroupCatalogCover.vue';
 
 import { playerNameColor, playerMeepleColor } from '@/lib/player-colors';
@@ -175,49 +176,11 @@ const markBroken = (id: number) => {
     <div
         class="clover-premium history-premium mx-auto box-border w-full max-w-7xl min-w-0 px-4 pt-4 pb-24 sm:px-6 sm:pt-6"
     >
-        <header
-            class="relative isolate overflow-hidden rounded-2xl p-4 text-white sm:p-7"
-            style="background: var(--premium-start)"
-        >
-            <img
-                src="/images/catalog-shelf-comic.webp"
-                alt=""
-                aria-hidden="true"
-                class="pointer-events-none absolute inset-y-0 right-0 -z-10 h-full w-[55%] object-cover"
-            />
-
-            <div
-                aria-hidden="true"
-                class="pointer-events-none absolute inset-0 -z-10"
-                style="
-                    background: linear-gradient(
-                        90deg,
-                        var(--premium-start) 30%,
-                        transparent 100%
-                    );
-                "
-            />
-
-            <div class="relative max-w-[85%]">
-                <p
-                    class="flex items-center gap-2 text-xs font-bold"
-                    style="color: var(--premium-ideal-start)"
-                >
-                    <UsersRound class="size-4" aria-hidden="true" />
-                    Clover · Nuestro grupo
-                </p>
-
-                <h1
-                    class="mt-1.5 text-2xl font-black tracking-tight sm:text-4xl"
-                >
-                    Nuestro grupo
-                </h1>
-
-                <p class="mt-1.5 text-sm leading-5 sm:leading-6">
-                    Revive las partidas que hemos compartido.
-                </p>
-            </div>
-        </header>
+        <GroupHero
+            title="Nuestro grupo"
+            subtitle="Revive las partidas que hemos compartido."
+            :icon="UsersRound"
+        />
 
         <div class="mt-4">
             <GroupNavigation active="history" :group-view="groupView" />
@@ -447,7 +410,7 @@ const markBroken = (id: number) => {
                         </p>
 
                         <h3
-                            class="premium-heading mt-1 text-lg font-black wrap-anywhere"
+                            class="premium-heading mt-1 text-lg leading-snug font-black wrap-anywhere"
                         >
                             {{ play.game.name }}
                         </h3>

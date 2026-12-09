@@ -16,6 +16,7 @@ import {
 } from '@lucide/vue';
 
 import GroupNavigation from '@/components/GroupNavigation.vue';
+import GroupHero from '@/components/GroupHero.vue';
 import GroupCatalogCover from '@/components/GroupCatalogCover.vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 import { meetupDisplayStatus, meetupStatusLabels } from '@/lib/meetup-status';
@@ -140,49 +141,15 @@ const answerDetails = (answer: Answer) => {
     <div
         class="clover-premium mx-auto box-border w-full max-w-7xl min-w-0 px-4 pt-4 pb-24 sm:px-6 sm:pt-6"
     >
-        <header
-            class="relative isolate overflow-hidden rounded-2xl p-4 text-white sm:p-7"
-            style="background: var(--premium-start)"
-        >
-            <img
-                src="/images/catalog-shelf-comic.webp"
-                alt=""
-                aria-hidden="true"
-                class="pointer-events-none absolute inset-y-0 right-0 -z-10 h-full w-[55%] object-cover object-[center_40%]"
-            />
-
-            <div
-                aria-hidden="true"
-                class="pointer-events-none absolute inset-0 -z-10"
-                style="
-                    background: linear-gradient(
-                        90deg,
-                        var(--premium-start) 30%,
-                        transparent 100%
-                    );
-                "
-            />
-
-            <p
-                class="flex items-center gap-2 text-xs font-bold"
-                style="color: var(--premium-ideal-start)"
-            >
-                <CalendarHeart class="size-4" aria-hidden="true" />
-                Nuestro grupo · Clover
-            </p>
-
-            <h1 class="mt-1.5 text-2xl font-black tracking-tight sm:text-4xl">
-                Próximas quedadas
-            </h1>
-
-            <p class="mt-1.5 text-sm leading-5 sm:leading-6">
-                {{
-                    ownerOverview
-                        ? 'Tus quedadas y los juegos que hemos elegido.'
-                        : 'Las invitaciones y los juegos que hemos elegido.'
-                }}
-            </p>
-        </header>
+        <GroupHero
+            title="Próximas quedadas"
+            :subtitle="
+                ownerOverview
+                    ? 'Tus quedadas y los juegos que hemos elegido.'
+                    : 'Las invitaciones y los juegos que hemos elegido.'
+            "
+            :icon="CalendarHeart"
+        />
 
         <div class="mt-4">
             <GroupNavigation active="activity" :group-view="groupView" />
