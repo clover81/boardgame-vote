@@ -2,7 +2,6 @@
 import { Link } from '@inertiajs/vue3';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 import { Button } from '@/components/ui/button';
-import { Separator } from '@/components/ui/separator';
 import { useCurrentUrl } from '@/composables/useCurrentUrl';
 import { toUrl } from '@/lib/utils';
 import { edit as editAppearance } from '@/routes/appearance';
@@ -31,15 +30,16 @@ const { isCurrentOrParentUrl } = useCurrentUrl();
 <template>
     <div class="mx-auto w-full max-w-7xl px-4 pt-6 pb-24 sm:px-6">
         <h1
-            class="mb-8 text-2xl font-bold text-zinc-900 sm:text-3xl dark:text-zinc-100"
+            class="mb-4 text-2xl font-black tracking-tight text-zinc-900 sm:mb-8 sm:text-3xl dark:text-zinc-100"
         >
             Ajustes
         </h1>
 
         <div class="flex flex-col lg:flex-row lg:space-x-12">
             <aside class="w-full max-w-xl lg:w-48">
+                <!-- En móvil, pestañas en una fila; en escritorio, menú lateral. -->
                 <nav
-                    class="flex flex-col space-y-1 space-x-0"
+                    class="grid grid-cols-3 gap-1 rounded-xl bg-muted p-1 lg:flex lg:flex-col lg:gap-1 lg:bg-transparent lg:p-0"
                     aria-label="Ajustes"
                 >
                     <Button
@@ -47,20 +47,33 @@ const { isCurrentOrParentUrl } = useCurrentUrl();
                         :key="toUrl(item.href)"
                         variant="ghost"
                         :class="[
-                            'w-full justify-start',
-                            { 'bg-muted': isCurrentOrParentUrl(item.href) },
+                            'h-10 w-full min-w-0 justify-center gap-1.5 px-2 lg:h-9 lg:justify-start lg:px-3',
+                            isCurrentOrParentUrl(item.href)
+                                ? 'bg-background font-bold text-brand-ink shadow-xs lg:bg-muted dark:text-highlight-ink'
+                                : 'text-muted-foreground lg:text-foreground',
                         ]"
                         as-child
                     >
-                        <Link :href="item.href">
-                            <component :is="item.icon" class="h-4 w-4" />
+                        <Link
+                            :href="item.href"
+                            :aria-current="
+                                isCurrentOrParentUrl(item.href)
+                                    ? 'page'
+                                    : undefined
+                            "
+                        >
+                            <component
+                                :is="item.icon"
+                                class="h-4 w-4 shrink-0"
+                                aria-hidden="true"
+                            />
                             {{ item.title }}
                         </Link>
                     </Button>
                 </nav>
             </aside>
 
-            <Separator class="my-6 lg:hidden" />
+            <div class="h-6 lg:hidden" aria-hidden="true" />
 
             <div class="flex-1 md:max-w-2xl">
                 <section class="max-w-xl space-y-12">
