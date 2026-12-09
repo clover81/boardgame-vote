@@ -7,6 +7,7 @@ use App\Models\MeetupInvitation;
 use App\Models\Play;
 use App\Models\Poll;
 use App\Models\PollParticipant;
+use App\Services\GuestPushSender;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
 
@@ -430,6 +431,15 @@ final class MeetupJourney
                     'url' => $guest ? self::phaseUrl($this->meetup, $guest, $this->phase, $slot['slot']) : null,
                 ], $this->slots)
                 : [],
+            // Notificaciones en el móvil: solo para invitados con jugador y en
+            // quedadas que aún pueden avanzar.
+            'push' => $guest && $guest->player_id !== null && GuestPushSender::enabled()
+                && in_array($this->meetup->status, ['open', 'closed'], true)
+                ? [
+                    'public_key' => GuestPushSender::publicKey(),
+                    'url' => route('meetups.public.guest.push.store', self::routeParams($this->meetup, $guest), false),
+                ]
+                : null,
         ];
     }
 

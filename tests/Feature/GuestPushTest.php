@@ -1,0 +1,207 @@
+<?php
+
+use App\Jobs\SendGuestPush;
+use App\Models\Meetup;
+use App\Models\Player;
+use App\Models\PushSubscription;
+use App\Models\User;
+use App\Notifications\MeetupPhaseChanged;
+use App\Services\GuestPushSender;
+use App\Support\MeetupJourney;
+use GuzzleHttp\Psr7\Request as Psr7Request;
+use GuzzleHttp\Psr7\Response as Psr7Response;
+use Illuminate\Notifications\AnonymousNotifiable;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Queue;
+use Minishlink\WebPush\MessageSentReport;
+use Minishlink\WebPush\VAPID;
+use Minishlink\WebPush\WebPush;
+
+beforeEach(function () {
+    $this->withoutVite();
+    $keys = VAPID::createVapidKeys();
+    config([
+        'mail.guest_notifications' => true,
+        'mail.default' => 'smtp',
+        'services.webpush.public_key' => $keys['publicKey'],
+        'services.webpush.private_key' => $keys['privateKey'],
+        'services.webpush.subject' => 'https://example.com',
+    ]);
+    Notification::fake();
+    Queue::fake();
+
+    $this->owner = User::factory()->create();
+    $this->ana = Player::create(['created_by' => $this->owner->id, 'name' => 'Ana', 'contact_email' => 'ana@example.com', 'is_active' => true]);
+    $this->miki = Player::create(['created_by' => $this->owner->id, 'name' => 'Miki', 'is_active' => true]);
+
+    $this->meetup = Meetup::create([
+        'created_by' => $this->owner->id,
+        'name' => 'Sábado de juegos',
+        'starts_on' => now('Europe/Madrid')->addDays(3)->toDateString(),
+        'status' => 'draft',
+    ]);
+    $this->anaInvite = $this->meetup->invitations()->create(['player_id' => $this->ana->id, 'display_name' => 'Ana']);
+    $this->mikiInvite = $this->meetup->invitations()->create(['player_id' => $this->miki->id, 'display_name' => 'Miki']);
+
+    $this->pushUrl = fn ($invite) => route('meetups.public.guest.push.store', MeetupJourney::routeParams($this->meetup->fresh(), $invite));
+    $this->subscription = fn (string $endpoint = 'https://fcm.googleapis.com/fcm/send/abc123') => [
+        'endpoint' => $endpoint,
+        'keys' => ['p256dh' => 'BPublicKeyFromTheBrowser', 'auth' => 'AuthSecret'],
+        'contentEncoding' => 'aes128gcm',
+    ];
+    $this->subscribe = fn (Player $player, string $endpoint = 'https://fcm.googleapis.com/fcm/send/abc123') => PushSubscription::create([
+        'player_id' => $player->id,
+        'endpoint' => $endpoint,
+        'endpoint_hash' => PushSubscription::hashEndpoint($endpoint),
+        'public_key' => 'key',
+        'auth_token' => 'auth',
+    ]);
+});
+
+test('a guest can turn on phone notifications from their personal link', function () {
+    $this->meetup->update(['status' => 'open']);
+
+    $this->postJson(($this->pushUrl)($this->mikiInvite), ($this->subscription)())->assertOk();
+
+    expect(PushSubscription::sole())
+        ->player_id->toBe($this->miki->id)
+        ->endpoint->toBe('https://fcm.googleapis.com/fcm/send/abc123');
+});
+
+test('the same phone moves to the last player who turned it on', function () {
+    $this->meetup->update(['status' => 'open']);
+
+    $this->postJson(($this->pushUrl)($this->mikiInvite), ($this->subscription)())->assertOk();
+    $this->postJson(($this->pushUrl)($this->anaInvite), ($this->subscription)())->assertOk();
+
+    expect(PushSubscription::count())->toBe(1)
+        ->and(PushSubscription::sole()->player_id)->toBe($this->ana->id);
+});
+
+test('only browser push services are accepted as destinations', function (string $endpoint) {
+    $this->meetup->update(['status' => 'open']);
+
+    $this->postJson(($this->pushUrl)($this->mikiInvite), ($this->subscription)($endpoint))
+        ->assertUnprocessable()->assertJsonValidationErrors('endpoint');
+
+    expect(PushSubscription::count())->toBe(0);
+})->with([
+    'internal address' => ['https://127.0.0.1/hook'],
+    'plain http' => ['http://fcm.googleapis.com/fcm/send/x'],
+    'look-alike domain' => ['https://fcm.googleapis.com.evil.test/x'],
+    'other site' => ['https://example.com/push'],
+]);
+
+test('push cannot be turned on with a wrong link or when it is not configured', function () {
+    $this->meetup->update(['status' => 'open']);
+    $params = MeetupJourney::routeParams($this->meetup, $this->mikiInvite);
+
+    $this->postJson(route('meetups.public.guest.push.store', [...$params, 'credential' => str_repeat('0', 64)]), ($this->subscription)())
+        ->assertNotFound();
+
+    config(['services.webpush.private_key' => null]);
+    $this->postJson(($this->pushUrl)($this->mikiInvite), ($this->subscription)())->assertNotFound();
+});
+
+test('a guest can turn notifications off, only for their own phone', function () {
+    $this->meetup->update(['status' => 'open']);
+    ($this->subscribe)($this->miki);
+    ($this->subscribe)($this->ana, 'https://fcm.googleapis.com/fcm/send/ana');
+
+    $this->deleteJson(route('meetups.public.guest.push.destroy', MeetupJourney::routeParams($this->meetup, $this->mikiInvite)), [
+        'endpoint' => 'https://fcm.googleapis.com/fcm/send/ana',
+    ])->assertOk();
+    expect(PushSubscription::count())->toBe(2);
+
+    $this->deleteJson(route('meetups.public.guest.push.destroy', MeetupJourney::routeParams($this->meetup, $this->mikiInvite)), [
+        'endpoint' => 'https://fcm.googleapis.com/fcm/send/abc123',
+    ])->assertOk();
+    expect(PushSubscription::pluck('player_id')->all())->toBe([$this->ana->id]);
+});
+
+test('the guest page offers notifications only when they are configured', function () {
+    $this->meetup->update(['status' => 'open']);
+    $journey = fn () => MeetupJourney::forGuest($this->meetup->fresh(), $this->mikiInvite)->toArray();
+
+    expect($journey()['push'])->toMatchArray(['public_key' => config('services.webpush.public_key')]);
+
+    config(['services.webpush.public_key' => null]);
+    expect($journey()['push'])->toBeNull();
+});
+
+test('guests with notifications get a push instead of the email, with the email as fallback', function () {
+    ($this->subscribe)($this->ana);
+    ($this->subscribe)($this->miki, 'https://fcm.googleapis.com/fcm/send/miki');
+
+    $this->actingAs($this->owner)->patch(route('meetups.open', $this->meetup))->assertRedirect();
+
+    Notification::assertNothingSent();
+    Queue::assertPushed(SendGuestPush::class, 2);
+    Queue::assertPushed(SendGuestPush::class, fn (SendGuestPush $job) => $job->playerId === $this->ana->id
+        && $job->payload['title'] === '¿Te apuntas a Sábado de juegos?'
+        && str_contains($job->payload['url'], '/invitation/')
+        && $job->fallback?->email === 'ana@example.com');
+    // Miki no tiene correo: sin respaldo.
+    Queue::assertPushed(SendGuestPush::class, fn (SendGuestPush $job) => $job->playerId === $this->miki->id && $job->fallback === null);
+});
+
+test('without notifications configured, guests keep getting the email', function () {
+    ($this->subscribe)($this->ana);
+    config(['services.webpush.private_key' => null]);
+
+    $this->actingAs($this->owner)->patch(route('meetups.open', $this->meetup))->assertRedirect();
+
+    Queue::assertNothingPushed();
+    Notification::assertSentTo(new AnonymousNotifiable, MeetupPhaseChanged::class);
+});
+
+test('the push job falls back to the email when no phone receives it', function () {
+    $fallback = new MeetupPhaseChanged(
+        playerId: $this->ana->id, email: 'ana@example.com', subject: 'S', eyebrow: 'E', heading: 'H',
+        meetupLine: 'M', lines: ['L'], actionLabel: 'A', actionUrl: 'https://example.com', unsubscribeUrl: 'https://example.com/baja',
+    );
+    $job = new SendGuestPush($this->ana->id, ['title' => 'H', 'body' => 'B', 'url' => '/', 'tag' => 't'], $fallback);
+
+    $job->handle(Mockery::mock(GuestPushSender::class, ['send' => true]));
+    Notification::assertNothingSent();
+
+    $job->handle(Mockery::mock(GuestPushSender::class, ['send' => false]));
+    Notification::assertSentTo(new AnonymousNotifiable, MeetupPhaseChanged::class);
+});
+
+test('the sender forgets phones that no longer accept notifications', function () {
+    ($this->subscribe)($this->ana, 'https://fcm.googleapis.com/fcm/send/gone');
+    ($this->subscribe)($this->ana, 'https://fcm.googleapis.com/fcm/send/ok');
+
+    $client = Mockery::mock(WebPush::class);
+    $client->shouldReceive('sendOneNotification')->andReturnUsing(function ($subscription) {
+        $endpoint = $subscription->getEndpoint();
+        $gone = str_ends_with($endpoint, 'gone');
+
+        return new MessageSentReport(new Psr7Request('POST', $endpoint), new Psr7Response($gone ? 410 : 201), ! $gone);
+    });
+
+    $sender = new class($client) extends GuestPushSender
+    {
+        public function __construct(private WebPush $fake) {}
+
+        protected function client(): WebPush
+        {
+            return $this->fake;
+        }
+    };
+
+    expect($sender->send($this->ana->id, ['title' => 'H', 'body' => 'B', 'url' => '/', 'tag' => 't']))->toBeTrue()
+        ->and(PushSubscription::pluck('endpoint')->all())->toBe(['https://fcm.googleapis.com/fcm/send/ok'])
+        ->and(PushSubscription::sole()->last_delivered_at)->not->toBeNull();
+});
+
+test('the organizer sees who gets notifications on the phone', function () {
+    $this->meetup->update(['status' => 'open']);
+    ($this->subscribe)($this->miki);
+
+    $this->actingAs($this->owner)->get(route('meetups.show', $this->meetup))
+        ->assertInertia(fn ($page) => $page
+            ->where('invitations.0.push_alerts', false)
+            ->where('invitations.1.push_alerts', true));
+});

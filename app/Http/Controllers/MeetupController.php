@@ -7,6 +7,7 @@ use App\Models\Player;
 use App\Models\Poll;
 use App\Notifications\MeetupPhaseChanged;
 use App\Notifications\MeetupResponseReceived;
+use App\Services\GuestPushSender;
 use App\Support\MeetupCalendar;
 use App\Support\MeetupGameSuggestions;
 use App\Support\MeetupJourney;
@@ -168,6 +169,7 @@ class MeetupController extends Controller
         $contacts = Player::query()
             ->where('created_by', $request->user()->id)
             ->whereIn('id', $invitations->pluck('player_id')->filter()->all())
+            ->withCount('pushSubscriptions')
             ->get(['id', 'created_by', 'contact_email', 'contact_phone', 'email_unsubscribed_at'])
             ->keyBy('id');
 
@@ -226,7 +228,7 @@ class MeetupController extends Controller
                     ?->setTimezone($meetup->timezone)
                     ->format('d/m/Y H:i'),
                 'attendance_reminder_sent' => $meetup->attendance_reminder_sent_at !== null,
-                'guest_notifications_available' => MeetupPhaseChanged::enabled(),
+                'guest_notifications_available' => MeetupPhaseChanged::enabled() || GuestPushSender::enabled(),
             ],
             // Fases que ven los invitados en su enlace personal.
             'journey' => fn () => in_array($meetup->status, ['open', 'closed', 'cancelled'], true)
@@ -266,6 +268,8 @@ class MeetupController extends Controller
                         : null,
                     'whatsapp_phone' => PhoneNumber::forWhatsApp($contacts->get($invitation->player_id)?->contact_phone),
                     'email_alerts' => $contacts->get($invitation->player_id)?->notifiableEmail() !== null,
+                    'push_alerts' => GuestPushSender::enabled()
+                        && (int) ($contacts->get($invitation->player_id)->push_subscriptions_count ?? 0) > 0,
                     'available_for_poll' => in_array(
                         $invitation->player_id,
                         $availablePlayerIds,

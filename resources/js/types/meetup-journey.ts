@@ -32,6 +32,8 @@ export interface MeetupJourney {
     home_url: string | null;
     steps: JourneyStep[];
     games: JourneyGame[];
+    /** Notificaciones en el móvil, solo en el enlace personal. */
+    push?: { public_key: string; url: string } | null;
 }
 
 export interface JourneyPlayPlayer {
