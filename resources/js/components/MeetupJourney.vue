@@ -23,6 +23,11 @@ const props = withDefaults(
         journey: MeetupJourney;
         /** Intervalo de comprobación de fases nuevas (ms). */
         pollInterval?: number;
+        /**
+         * Dentro del panel del organizador, que sigue el tema claro u oscuro.
+         * La página del invitado es siempre clara y no lo usa.
+         */
+        themed?: boolean;
     }>(),
     { pollInterval: 20000 },
 );
@@ -151,6 +156,7 @@ const openLatest = () => {
     <nav
         aria-label="Fases de la quedada"
         class="vote-premium-panel rounded-2xl border bg-white p-3 sm:p-4"
+        :class="{ 'dark:border-zinc-800 dark:bg-zinc-900/60': themed }"
     >
         <ol class="grid grid-cols-4 gap-1">
             <li
@@ -163,9 +169,15 @@ const openLatest = () => {
                     v-if="index > 0"
                     aria-hidden="true"
                     class="absolute top-6 right-1/2 z-0 h-0.5 w-full -translate-y-1/2"
-                    :class="
-                        step.status === 'locked' ? 'bg-zinc-200' : 'bg-brand/45'
-                    "
+                    :class="[
+                        step.status === 'locked'
+                            ? 'bg-zinc-200'
+                            : 'bg-brand/45',
+                        {
+                            'dark:bg-zinc-700':
+                                themed && step.status === 'locked',
+                        },
+                    ]"
                 />
 
                 <component
@@ -191,6 +203,12 @@ const openLatest = () => {
                                 step.status === 'skipped',
                             'ring-4 ring-highlight/80':
                                 journey.phase === step.key,
+                            'dark:bg-brand/20 dark:text-brand-ink-soft':
+                                themed && step.status === 'done',
+                            'dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-500':
+                                themed && step.status === 'locked',
+                            'dark:border-zinc-600 dark:bg-transparent':
+                                themed && step.status === 'skipped',
                         }"
                     >
                         <Check
@@ -230,7 +248,9 @@ const openLatest = () => {
                                 : step.status === 'locked' ||
                                     step.status === 'skipped'
                                   ? 'text-zinc-400'
-                                  : 'text-zinc-700'
+                                  : themed
+                                    ? 'text-zinc-700 dark:text-zinc-300'
+                                    : 'text-zinc-700'
                         "
                     >
                         {{ step.label }}
@@ -241,6 +261,7 @@ const openLatest = () => {
 
         <p
             class="mt-2 border-t border-zinc-100 pt-2.5 text-center text-sm font-semibold text-zinc-700"
+            :class="{ 'dark:border-zinc-800 dark:text-zinc-200': themed }"
         >
             {{ headline }}
         </p>
@@ -259,11 +280,15 @@ const openLatest = () => {
                 :href="game.url ?? undefined"
                 preserve-scroll
                 class="flex min-h-11 min-w-0 flex-col items-center justify-center rounded-xl border px-2 py-1.5 text-center transition"
-                :class="
+                :class="[
                     journey.slot === game.slot
                         ? 'border-brand bg-brand text-white'
-                        : 'border-violet-200 bg-white text-brand-ink hover:bg-violet-50'
-                "
+                        : 'border-violet-200 bg-white text-brand-ink hover:bg-violet-50',
+                    {
+                        'dark:border-zinc-700 dark:bg-zinc-900 dark:text-brand-ink-soft dark:hover:bg-zinc-800':
+                            themed && journey.slot !== game.slot,
+                    },
+                ]"
                 :aria-current="journey.slot === game.slot ? 'true' : undefined"
             >
                 <span class="text-sm font-black">{{ game.label }}</span>

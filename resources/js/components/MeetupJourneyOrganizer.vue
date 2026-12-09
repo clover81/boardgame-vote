@@ -102,7 +102,7 @@ const toggleVoting = () => {
             desbloquean solas a medida que avanzas.
         </p>
 
-        <MeetupJourney :journey="journey" class="mt-3" />
+        <MeetupJourney :journey="journey" themed class="mt-3" />
 
         <div
             class="mt-3 rounded-xl border border-violet-200 bg-violet-50/70 p-3 dark:border-violet-900 dark:bg-violet-950/40"
