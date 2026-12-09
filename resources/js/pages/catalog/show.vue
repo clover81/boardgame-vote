@@ -367,7 +367,7 @@ const tutorialUrl = (game: Game): string =>
                         <span
                             v-for="collection in game.collections"
                             :key="collection.id"
-                            class="max-w-full min-w-0 rounded-xl bg-violet-100 px-3 py-1.5 text-xs font-bold wrap-anywhere text-violet-700"
+                            class="max-w-full min-w-0 rounded-xl bg-brand/10 px-3 py-1.5 text-xs font-bold wrap-anywhere text-brand-ink"
                         >
                             {{ collection.name }}
                         </span>
@@ -505,7 +505,7 @@ const tutorialUrl = (game: Game): string =>
                             :href="externalUrl(game.bgg_url)"
                             target="_blank"
                             rel="noopener noreferrer"
-                            class="inline-flex min-h-11 min-w-0 flex-1 items-center justify-center rounded-xl border border-violet-200 bg-violet-50 px-3 py-2.5 text-center text-sm font-bold text-brand-ink transition hover:bg-violet-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:flex-none sm:px-5"
+                            class="inline-flex min-h-11 min-w-0 flex-1 items-center justify-center rounded-xl border border-brand/20 bg-brand/5 px-3 py-2.5 text-center text-sm font-bold text-brand-ink transition hover:bg-brand/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:flex-none sm:px-5"
                         >
                             Ver en BGG
                             <ChainIcon
@@ -518,7 +518,7 @@ const tutorialUrl = (game: Game): string =>
                             :href="tutorialUrl(game)"
                             target="_blank"
                             rel="noopener noreferrer"
-                            class="inline-flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl border border-violet-200 bg-white px-3 py-2.5 text-center text-sm font-bold text-brand-ink transition-all duration-200 hover:bg-[#f1ebff] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand motion-reduce:transform-none sm:flex-none sm:px-5"
+                            class="inline-flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl border border-brand/20 bg-white px-3 py-2.5 text-center text-sm font-bold text-brand-ink transition-all duration-200 hover:bg-brand/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand motion-reduce:transform-none sm:flex-none sm:px-5"
                         >
                             <YoutubeLogoIcon
                                 class="size-4 shrink-0"
@@ -579,7 +579,7 @@ const tutorialUrl = (game: Game): string =>
                     <button
                         v-if="descriptionIsClipped || showFullDescription"
                         type="button"
-                        class="mt-4 inline-flex min-h-11 items-center rounded-xl bg-violet-50 px-4 py-2 text-sm font-bold text-brand-ink transition hover:bg-violet-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                        class="mt-4 inline-flex min-h-11 items-center rounded-xl bg-brand/5 px-4 py-2 text-sm font-bold text-brand-ink transition hover:bg-brand/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                         :aria-expanded="showFullDescription"
                         aria-controls="catalog-game-description"
                         @click="toggleDescription"
@@ -653,7 +653,7 @@ const tutorialUrl = (game: Game): string =>
                             >
                                 <span class="text-5xl"
                                     ><PlayingCardsFanIcon
-                                        class="mr-1 inline-block size-12 shrink-0 align-[-0.14em] text-violet-700"
+                                        class="mr-1 inline-block size-12 shrink-0 align-[-0.14em] text-brand-ink"
                                         aria-hidden="true"
                                 /></span>
                                 <span class="text-xs">Sin portada</span>
@@ -697,7 +697,7 @@ const tutorialUrl = (game: Game): string =>
                                     :aria-label="`Ver tutorial: ${expansion.name}`"
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    class="inline-flex min-h-11 min-w-0 flex-1 basis-28 items-center justify-center gap-1 rounded-xl border-2 border-brand bg-white px-2 py-2 text-center text-xs font-bold text-brand-ink transition-all duration-200 hover:bg-[#f1ebff] hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand motion-safe:hover:-translate-y-0.5 motion-reduce:transform-none sm:min-w-[125px] sm:gap-1.5 sm:px-3 sm:text-sm"
+                                    class="inline-flex min-h-11 min-w-0 flex-1 basis-28 items-center justify-center gap-1 rounded-xl border-2 border-brand bg-white px-2 py-2 text-center text-xs font-bold text-brand-ink transition-all duration-200 hover:bg-brand/5 hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand motion-safe:hover:-translate-y-0.5 motion-reduce:transform-none sm:min-w-[125px] sm:gap-1.5 sm:px-3 sm:text-sm"
                                 >
                                     <YoutubeLogoIcon
                                         class="size-4 shrink-0"
