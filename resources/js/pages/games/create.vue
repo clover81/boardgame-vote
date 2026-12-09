@@ -694,10 +694,11 @@ const submit = () => {
                     </p>
                 </div>
 
-                <div class="mt-5 flex flex-col gap-3 sm:flex-row">
+                <div class="mt-5 flex gap-2 sm:gap-3">
                     <input
                         v-model="bggQuery"
                         type="search"
+                        aria-label="Nombre del juego en BoardGameGeek"
                         placeholder="Ej. The White Castle"
                         class="premium-control min-h-11 min-w-0 flex-1 rounded-xl px-4 py-3"
                         @keydown.enter.prevent="searchBgg"
@@ -706,7 +707,7 @@ const submit = () => {
                     <button
                         type="button"
                         :disabled="bggBusy || bggQuery.trim().length < 2"
-                        class="premium-primary min-h-11 rounded-xl px-5 py-3 font-bold disabled:cursor-not-allowed disabled:opacity-40"
+                        class="premium-primary min-h-11 shrink-0 rounded-xl px-4 py-3 font-bold disabled:cursor-not-allowed disabled:opacity-40 sm:px-5"
                         @click="searchBgg"
                     >
                         {{ bggSearching ? 'Buscando...' : 'Buscar' }}
@@ -732,7 +733,7 @@ const submit = () => {
                         class="flex min-w-0 gap-3 rounded-2xl border border-zinc-200 p-3 transition-colors sm:gap-4 sm:p-4 dark:border-zinc-800"
                         :class="
                             selectedBggId === result.bgg_id
-                                ? 'border-brand bg-violet-50 dark:bg-violet-950/20'
+                                ? 'border-brand bg-brand/5 dark:bg-brand/15'
                                 : 'hover:border-brand'
                         "
                     >
@@ -762,7 +763,7 @@ const submit = () => {
                                 aria-label="Sin portada"
                             >
                                 <PlayingCardsFanIcon
-                                    class="size-9 text-violet-600 dark:text-violet-300"
+                                    class="size-9 text-brand-ink dark:text-highlight-ink"
                                     aria-hidden="true"
                                 />
                             </div>
@@ -835,7 +836,7 @@ const submit = () => {
 
                             <span v-else class="text-4xl">
                                 <PlayingCardsFanIcon
-                                    class="mr-1 inline-block size-10 shrink-0 align-[-0.14em] text-violet-600 dark:text-violet-300"
+                                    class="mr-1 inline-block size-10 shrink-0 align-[-0.14em] text-brand-ink dark:text-highlight-ink"
                                     aria-hidden="true"
                                 />
                             </span>
@@ -973,7 +974,7 @@ const submit = () => {
                                 "
                                 type="button"
                                 :disabled="bggExpansionsLoading || bggBusy"
-                                class="mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-brand px-4 py-2.5 text-sm font-bold text-brand-ink transition hover:bg-violet-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-50 sm:mr-3 sm:w-auto dark:border-highlight/70 dark:bg-zinc-900 dark:text-highlight-ink dark:hover:bg-violet-950 dark:focus-visible:outline-highlight"
+                                class="mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-brand px-4 py-2.5 text-sm font-bold text-brand-ink transition hover:bg-brand/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-50 sm:mr-3 sm:w-auto dark:border-highlight/70 dark:bg-zinc-900 dark:text-highlight-ink dark:hover:bg-brand/20 dark:focus-visible:outline-highlight"
                                 @click="loadSelectedBggExpansions"
                             >
                                 {{
@@ -1102,19 +1103,20 @@ const submit = () => {
                         O pegar URL / ID
                     </p>
 
-                    <div class="mt-3 flex flex-col gap-3 sm:flex-row">
+                    <div class="mt-3 flex gap-2 sm:gap-3">
                         <input
                             v-model="bggUrl"
                             type="text"
+                            aria-label="URL o ID de BoardGameGeek"
                             class="premium-control min-h-11 min-w-0 flex-1 rounded-xl px-4 py-3"
-                            placeholder="URL de BGG o ID 371942"
+                            placeholder="URL o ID de BGG"
                             @keyup.enter.prevent="importFromBgg"
                         />
 
                         <button
                             type="button"
                             :disabled="bggBusy"
-                            class="premium-outline min-h-11 rounded-xl px-5 py-3 font-bold disabled:opacity-50"
+                            class="premium-outline min-h-11 shrink-0 rounded-xl px-4 py-3 font-bold disabled:opacity-50 sm:px-5"
                             @click="importFromBgg"
                         >
                             {{ importingBgg ? 'Importando...' : 'Importar' }}
@@ -1151,7 +1153,7 @@ const submit = () => {
                                 class="flex h-full items-center justify-center text-3xl"
                             >
                                 <PlayingCardsFanIcon
-                                    class="mr-1 inline-block size-8 shrink-0 align-[-0.14em] text-violet-600 dark:text-violet-300"
+                                    class="mr-1 inline-block size-8 shrink-0 align-[-0.14em] text-brand-ink dark:text-highlight-ink"
                                     aria-hidden="true"
                                 />
                             </div>
@@ -1229,7 +1231,7 @@ const submit = () => {
                                 />
 
                                 <div
-                                    class="rounded-xl border border-zinc-200 bg-white p-4 font-semibold transition peer-checked:border-brand peer-checked:bg-violet-50 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand dark:border-zinc-800 dark:bg-zinc-900 dark:peer-checked:bg-violet-950/30"
+                                    class="rounded-xl border border-zinc-200 bg-white p-4 font-semibold transition peer-checked:border-brand peer-checked:bg-brand/5 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand dark:border-zinc-800 dark:bg-zinc-900 dark:peer-checked:bg-brand/15"
                                 >
                                     {{ collection.name }}
                                 </div>
@@ -1343,7 +1345,7 @@ const submit = () => {
                                 />
 
                                 <div
-                                    class="rounded-xl border border-zinc-200 bg-white p-4 transition peer-checked:border-brand peer-checked:bg-violet-50 peer-checked:ring-1 peer-checked:ring-brand peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand dark:border-zinc-800 dark:bg-zinc-900 dark:peer-checked:bg-violet-950/30"
+                                    class="rounded-xl border border-zinc-200 bg-white p-4 transition peer-checked:border-brand peer-checked:bg-brand/5 peer-checked:ring-1 peer-checked:ring-brand peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand dark:border-zinc-800 dark:bg-zinc-900 dark:peer-checked:bg-brand/15"
                                 >
                                     <div class="flex gap-3">
                                         <div class="text-xl">
@@ -1627,6 +1629,7 @@ const submit = () => {
 
                         <input
                             id="create-game-complexity"
+                            aria-describedby="create-game-complexity-hint"
                             v-model.number="form.complexity"
                             type="number"
                             min="1"
@@ -1635,6 +1638,13 @@ const submit = () => {
                             class="premium-control min-h-11 w-full rounded-xl px-3 py-3 sm:px-4"
                             placeholder="Ej: 2.82"
                         />
+                        <p
+                            id="create-game-complexity-hint"
+                            class="mt-1.5 text-sm text-zinc-500 dark:text-zinc-400"
+                        >
+                            De 1 (ligero) a 5 (muy exigente), como en
+                            BoardGameGeek.
+                        </p>
                         <InputError :message="form.errors.complexity" />
                     </div>
 
@@ -1703,11 +1713,15 @@ const submit = () => {
                     <!-- Descripción -->
 
                     <div>
-                        <label class="mb-2 block font-semibold">
+                        <label
+                            for="create-game-description"
+                            class="mb-2 block font-semibold"
+                        >
                             Descripción corta
                         </label>
 
                         <textarea
+                            id="create-game-description"
                             v-model="form.short_description"
                             rows="4"
                             class="premium-control min-h-11 w-full rounded-xl px-3 py-3 sm:px-4"
@@ -1718,11 +1732,15 @@ const submit = () => {
                     <!-- Información adicional -->
 
                     <div>
-                        <label class="mb-2 block font-semibold">
+                        <label
+                            for="create-game-additional"
+                            class="mb-2 block font-semibold"
+                        >
                             Información adicional
                         </label>
 
                         <textarea
+                            id="create-game-additional"
                             v-model="form.additional_information"
                             rows="3"
                             class="premium-control min-h-11 w-full rounded-xl px-3 py-3 sm:px-4"
@@ -1788,19 +1806,47 @@ const submit = () => {
                             </div>
                         </div>
 
-                        <input
-                            v-model="form.bgg_url"
-                            type="url"
-                            placeholder="Enlace de BoardGameGeek"
-                            class="premium-control min-h-11 w-full rounded-xl px-3 py-3 sm:px-4"
-                        />
+                        <div class="grid gap-4 sm:grid-cols-2">
+                            <div class="min-w-0">
+                                <label
+                                    for="create-game-bgg-url"
+                                    class="mb-1 block text-sm font-semibold"
+                                >
+                                    Enlace de BoardGameGeek
+                                </label>
+                                <input
+                                    id="create-game-bgg-url"
+                                    v-model="form.bgg_url"
+                                    type="url"
+                                    inputmode="url"
+                                    autocomplete="off"
+                                    placeholder="https://boardgamegeek.com/…"
+                                    class="premium-control min-h-11 w-full rounded-xl px-3 py-3 sm:px-4"
+                                />
+                                <InputError :message="form.errors.bgg_url" />
+                            </div>
 
-                        <input
-                            v-model="form.youtube_url"
-                            type="url"
-                            placeholder="Tutorial de YouTube"
-                            class="premium-control min-h-11 w-full rounded-xl px-3 py-3 sm:px-4"
-                        />
+                            <div class="min-w-0">
+                                <label
+                                    for="create-game-youtube-url"
+                                    class="mb-1 block text-sm font-semibold"
+                                >
+                                    Tutorial de YouTube
+                                </label>
+                                <input
+                                    id="create-game-youtube-url"
+                                    v-model="form.youtube_url"
+                                    type="url"
+                                    inputmode="url"
+                                    autocomplete="off"
+                                    placeholder="https://youtube.com/…"
+                                    class="premium-control min-h-11 w-full rounded-xl px-3 py-3 sm:px-4"
+                                />
+                                <InputError
+                                    :message="form.errors.youtube_url"
+                                />
+                            </div>
+                        </div>
                     </div>
                 </template>
 
@@ -1847,29 +1893,34 @@ const submit = () => {
                     {{ form.processing ? 'Guardando el juego…' : '' }}
                 </p>
 
-                <button
+                <div
                     v-if="!alreadyInAllCollections"
-                    type="submit"
-                    :disabled="
-                        bggBusy ||
-                        (existingBggGame !== null &&
-                            !collectionsToAttach.length)
-                    "
-                    class="premium-primary min-h-12 w-full rounded-xl px-6 py-3 font-bold disabled:cursor-not-allowed disabled:opacity-50"
+                    class="sticky bottom-[calc(var(--bottom-nav-offset,0px)+0.5rem)] z-20 -mx-1 rounded-3xl bg-background/90 p-1 backdrop-blur-md sm:static sm:mx-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none"
                 >
-                    {{
-                        form.processing
-                            ? 'Guardando...'
-                            : existingBggGame
-                              ? 'Añadir a mis colecciones'
-                              : 'Guardar juego'
-                    }}
-                </button>
+                    <button
+                        type="submit"
+                        :disabled="
+                            bggBusy ||
+                            (existingBggGame !== null &&
+                                !collectionsToAttach.length)
+                        "
+                        class="premium-primary min-h-12 w-full rounded-2xl px-6 py-3.5 font-black disabled:cursor-not-allowed disabled:opacity-50 sm:rounded-xl sm:py-3"
+                    >
+                        {{
+                            form.processing
+                                ? 'Guardando...'
+                                : existingBggGame
+                                  ? 'Añadir a mis colecciones'
+                                  : 'Guardar juego'
+                        }}
+                    </button>
+                </div>
             </form>
         </div>
         <ScrollToTopProgress
             :remember-position="false"
             compact-on-mobile
+            hide-on-mobile
             hide-near-bottom
             :hide-near-bottom-distance="96"
         />
