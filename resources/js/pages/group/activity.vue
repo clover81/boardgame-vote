@@ -13,6 +13,8 @@ import {
     CircleHelp,
     CircleX,
     Timer,
+    Scale,
+    CircleSlash,
 } from '@lucide/vue';
 
 import GroupNavigation from '@/components/GroupNavigation.vue';
@@ -64,6 +66,33 @@ const ownerOverview = computed(
         props.groupView.is_owner && props.groupView.preview_player_id === null,
 );
 const brokenImages = ref<number[]>([]);
+
+const statusTones: Record<string, string> = {
+    open: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200',
+    draft: 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200',
+    expired:
+        'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200',
+    cancelled: 'bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-200',
+};
+const neutralTone =
+    'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300';
+
+const displayStatus = (meetup: UpcomingMeetup): string =>
+    ownerOverview.value
+        ? meetupDisplayStatus(meetup.status ?? '', meetup.accepts_responses)
+        : meetup.accepts_responses
+          ? 'open'
+          : 'closed';
+
+const statusLabel = (meetup: UpcomingMeetup): string =>
+    ownerOverview.value
+        ? (meetupStatusLabels[displayStatus(meetup)] ?? '')
+        : meetup.accepts_responses
+          ? 'Confirmación abierta'
+          : 'Confirmación cerrada';
+
+const statusTone = (meetup: UpcomingMeetup): string =>
+    statusTones[displayStatus(meetup)] ?? neutralTone;
 
 const markBroken = (id: number) => {
     if (!brokenImages.value.includes(id)) {
@@ -209,22 +238,12 @@ const answerDetails = (answer: Answer) => {
                                     {{ formatDate(meetup.starts_on) }}
                                 </p>
 
-                                <p
-                                    class="premium-metadata mt-2 text-xs font-semibold"
+                                <span
+                                    class="mt-2 inline-flex rounded-full px-2.5 py-0.5 text-xs font-bold"
+                                    :class="statusTone(meetup)"
                                 >
-                                    {{
-                                        ownerOverview
-                                            ? meetupStatusLabels[
-                                                  meetupDisplayStatus(
-                                                      meetup.status ?? '',
-                                                      meetup.accepts_responses,
-                                                  )
-                                              ]
-                                            : meetup.accepts_responses
-                                              ? 'Confirmación abierta'
-                                              : 'Confirmación cerrada'
-                                    }}
-                                </p>
+                                    {{ statusLabel(meetup) }}
+                                </span>
                             </div>
                         </div>
 
@@ -377,9 +396,7 @@ const answerDetails = (answer: Answer) => {
                         :key="poll.id"
                         class="premium-card min-w-0 rounded-xl p-3 sm:p-4"
                     >
-                        <p
-                            class="premium-metadata text-xs font-semibold wrap-anywhere"
-                        >
+                        <p class="text-sm font-bold wrap-anywhere">
                             {{ poll.name }}
                         </p>
 
@@ -441,16 +458,26 @@ const answerDetails = (answer: Answer) => {
                             </div>
                         </div>
 
-                        <div
+                        <p
                             v-else
-                            class="premium-metadata mt-3 rounded-lg border border-border p-3 text-sm"
+                            class="mt-3 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold"
+                            :class="
+                                poll.is_tied
+                                    ? 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200'
+                                    : 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300'
+                            "
                         >
+                            <component
+                                :is="poll.is_tied ? Scale : CircleSlash"
+                                class="size-3.5 shrink-0"
+                                aria-hidden="true"
+                            />
                             {{
                                 poll.is_tied
                                     ? 'Empate pendiente de resolver'
                                     : 'Sin ganador registrado'
                             }}
-                        </div>
+                        </p>
                     </article>
                 </div>
 
