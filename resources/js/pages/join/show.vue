@@ -109,7 +109,7 @@ const accept = () => {
                 />
 
                 <div
-                    class="relative z-10 flex min-h-52 flex-col justify-between p-5 sm:min-h-64 sm:p-8"
+                    class="relative z-10 flex min-h-44 flex-col justify-between p-5 sm:min-h-64 sm:p-8"
                 >
                     <div class="flex items-center gap-3">
                         <span
@@ -145,60 +145,55 @@ const accept = () => {
                 </div>
             </header>
 
-            <section
-                class="premium-panel mt-4 flex min-w-0 items-center gap-4 rounded-2xl p-4 sm:p-5"
-            >
-                <div
-                    class="premium-pill flex size-14 shrink-0 items-center justify-center rounded-xl"
-                >
-                    <MeepleIcon
-                        :class="[
-                            'size-9',
-                            playerMeepleColor(
-                                invitation.player_name,
-                                invitation.player_color,
-                            ),
-                        ]"
-                        aria-hidden="true"
-                    />
-                </div>
-
-                <div class="min-w-0">
-                    <p class="premium-metadata text-xs font-semibold">
-                        Tu jugador en el grupo
-                    </p>
-
-                    <h2
-                        class="mt-1 text-xl font-black wrap-anywhere"
-                        :class="
-                            playerNameColor(
-                                invitation.player_name,
-                                invitation.player_color,
-                            )
-                        "
+            <section class="premium-panel mt-4 rounded-2xl p-4 sm:p-5">
+                <div class="flex min-w-0 items-center gap-4">
+                    <div
+                        class="premium-pill flex size-14 shrink-0 items-center justify-center rounded-xl"
                     >
-                        {{ invitation.player_name }}
-                    </h2>
-                </div>
-            </section>
+                        <MeepleIcon
+                            :class="[
+                                'size-9',
+                                playerMeepleColor(
+                                    invitation.player_name,
+                                    invitation.player_color,
+                                ),
+                            ]"
+                            aria-hidden="true"
+                        />
+                    </div>
 
-            <section
-                v-if="invitation.share_statistics"
-                class="premium-panel mt-3 rounded-2xl p-4"
-            >
-                <div class="flex items-start gap-3">
-                    <UsersRound class="premium-heading size-6 shrink-0" />
-                    <div>
-                        <h2 class="premium-heading text-sm font-bold">
-                            Nuestro grupo
-                        </h2>
-
-                        <p class="premium-metadata mt-1 text-sm leading-6">
-                            Consulta nuestras partidas, tus estadísticas
-                            personales y los juegos que más jugamos.
+                    <div class="min-w-0">
+                        <p class="premium-metadata text-xs font-semibold">
+                            Tu jugador en el grupo
                         </p>
+
+                        <h2
+                            class="mt-1 text-xl font-black wrap-anywhere"
+                            :class="
+                                playerNameColor(
+                                    invitation.player_name,
+                                    invitation.player_color,
+                                )
+                            "
+                        >
+                            {{ invitation.player_name }}
+                        </h2>
                     </div>
                 </div>
+
+                <p
+                    v-if="invitation.share_statistics"
+                    class="premium-metadata mt-3 flex items-start gap-2 border-t border-border pt-3 text-sm leading-6"
+                >
+                    <UsersRound
+                        class="premium-heading mt-0.5 size-5 shrink-0"
+                        aria-hidden="true"
+                    />
+                    <span>
+                        Con tu cuenta verás nuestras partidas, tus estadísticas
+                        personales y los juegos que más jugamos.
+                    </span>
+                </p>
             </section>
 
             <section class="premium-panel mt-4 rounded-2xl p-4 sm:p-6">
