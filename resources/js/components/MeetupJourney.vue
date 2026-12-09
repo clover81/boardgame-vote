@@ -11,6 +11,7 @@ import {
     Vote,
 } from '@lucide/vue';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import PushOptIn from '@/components/PushOptIn.vue';
 import type {
     JourneyPhase,
     JourneySlotState,
@@ -306,6 +307,12 @@ const openLatest = () => {
                 </span>
             </component>
         </div>
+
+        <PushOptIn
+            v-if="journey.push && !themed"
+            :public-key="journey.push.public_key"
+            :url="journey.push.url"
+        />
     </nav>
 
     <!-- Aviso de fase nueva -->

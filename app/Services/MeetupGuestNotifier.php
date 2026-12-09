@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Jobs\SendGuestPush;
 use App\Models\Meetup;
 use App\Models\MeetupInvitation;
 use App\Models\Play;
@@ -241,16 +242,18 @@ final class MeetupGuestNotifier
     {
         $organizerPlayerId = User::query()->whereKey($meetup->created_by)->value('profile_player_id');
 
+        $pushEnabled = GuestPushSender::enabled();
+
         return $meetup->invitations()
             ->whereNotNull('player_id')
-            ->with('player')
+            ->with(['player' => fn ($query) => $query->withCount('pushSubscriptions')])
             ->orderBy('id')
             ->get()
             ->filter(fn (MeetupInvitation $guest) => $guest->player !== null
                 && (int) $guest->player->created_by === (int) $meetup->created_by
                 && (int) $guest->player_id !== (int) $organizerPlayerId
-                && $guest->player->notifiableEmail() !== null)
-            ->unique(fn (MeetupInvitation $guest) => $guest->player?->notifiableEmail())
+                && ($guest->player->notifiableEmail() !== null || ($pushEnabled && self::hasPush($guest))))
+            ->unique(fn (MeetupInvitation $guest) => $guest->player?->notifiableEmail() ?? 'player:'.$guest->player_id)
             ->values();
     }
 
@@ -268,7 +271,10 @@ final class MeetupGuestNotifier
      */
     private function send(Meetup $meetup, Collection $recipients, \Closure $message): void
     {
-        if (! MeetupPhaseChanged::enabled() || $meetup->status === 'draft' || $recipients->isEmpty()) {
+        $mailEnabled = MeetupPhaseChanged::enabled();
+        $pushEnabled = GuestPushSender::enabled();
+
+        if ((! $mailEnabled && ! $pushEnabled) || $meetup->status === 'draft' || $recipients->isEmpty()) {
             return;
         }
 
@@ -278,7 +284,7 @@ final class MeetupGuestNotifier
             $email = (string) $guest->player?->notifiableEmail();
             $content = $message($guest);
 
-            $notification = new MeetupPhaseChanged(
+            $notification = $email === '' ? null : new MeetupPhaseChanged(
                 playerId: (int) $guest->player_id,
                 email: $email,
                 subject: $content['subject'],
@@ -292,10 +298,32 @@ final class MeetupGuestNotifier
                 calendarInvitationId: ($content['calendar'] ?? false) ? (int) $guest->id : null,
             );
 
-            DB::afterCommit(fn () => rescue(
-                fn () => Notification::route('mail', $email)->notify($notification)
-            ));
+            // Con notificaciones activas en el móvil no se duplica con el
+            // correo: este solo sale si la notificación no llega.
+            if ($pushEnabled && self::hasPush($guest)) {
+                $push = new SendGuestPush((int) $guest->player_id, [
+                    'title' => $content['heading'],
+                    'body' => $meetup->name.' · '.($content['lines'][0] ?? ''),
+                    'url' => $content['url'],
+                    'tag' => 'meetup-'.$meetup->id,
+                ], $mailEnabled ? $notification : null);
+
+                DB::afterCommit(fn () => rescue(fn () => dispatch($push)));
+
+                continue;
+            }
+
+            if ($mailEnabled && $notification !== null) {
+                DB::afterCommit(fn () => rescue(
+                    fn () => Notification::route('mail', $email)->notify($notification)
+                ));
+            }
         }
+    }
+
+    private static function hasPush(MeetupInvitation $guest): bool
+    {
+        return (int) ($guest->player->push_subscriptions_count ?? 0) > 0;
     }
 
     /**

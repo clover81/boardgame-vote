@@ -17,6 +17,7 @@ import {
     UserPlus,
     RefreshCw,
     Download,
+    BellRing,
     Mail,
 } from '@lucide/vue';
 import AppLayout from '@/layouts/AppLayout.vue';
@@ -47,6 +48,7 @@ interface Invitation {
     share_url: string | null;
     whatsapp_phone: string | null;
     email_alerts: boolean;
+    push_alerts: boolean;
 }
 
 const props = defineProps<{
@@ -291,7 +293,10 @@ const whatsappUrl = (guest: Invitation) => {
 };
 
 const guestsWithEmail = computed(
-    () => props.invitations.filter((guest) => guest.email_alerts).length,
+    () =>
+        props.invitations.filter(
+            (guest) => guest.email_alerts || guest.push_alerts,
+        ).length,
 );
 
 // Fase que toca avisar a cada invitado: la actual del recorrido.
@@ -951,7 +956,20 @@ const confirmedGuests = (activity: Activity) =>
                                     guest.display_name
                                 }}</span>
                                 <span
-                                    v-if="guest.email_alerts"
+                                    v-if="guest.push_alerts"
+                                    class="inline-flex shrink-0 text-zinc-500 dark:text-zinc-400"
+                                    title="Recibe los avisos en el móvil"
+                                >
+                                    <BellRing
+                                        class="size-4"
+                                        aria-hidden="true"
+                                    />
+                                    <span class="sr-only"
+                                        >(recibe los avisos en el móvil)</span
+                                    >
+                                </span>
+                                <span
+                                    v-else-if="guest.email_alerts"
                                     class="inline-flex shrink-0 text-zinc-500 dark:text-zinc-400"
                                     title="Recibe los avisos por correo"
                                 >

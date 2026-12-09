@@ -11,6 +11,7 @@ use App\Http\Controllers\GameController;
 use App\Http\Controllers\GroupActivityController;
 use App\Http\Controllers\GroupHistoryController;
 use App\Http\Controllers\GroupStatisticsController;
+use App\Http\Controllers\GuestPushController;
 use App\Http\Controllers\MeetupCalendarController;
 use App\Http\Controllers\MeetupController;
 use App\Http\Controllers\MeetupGuestController;
@@ -85,6 +86,16 @@ Route::prefix('invitation/{token}')
             ->whereNumber(['invitation', 'poll'])->where('credential', '[a-f0-9]{64}')
             ->middleware('throttle:public-vote-write')
             ->name('meetups.public.guest.vote');
+
+        Route::post('/guest/{invitation}/{credential}/push', [GuestPushController::class, 'store'])
+            ->whereNumber('invitation')->where('credential', '[a-f0-9]{64}')
+            ->middleware('throttle:public-meetup-write')
+            ->name('meetups.public.guest.push.store');
+
+        Route::delete('/guest/{invitation}/{credential}/push', [GuestPushController::class, 'destroy'])
+            ->whereNumber('invitation')->where('credential', '[a-f0-9]{64}')
+            ->middleware('throttle:public-meetup-write')
+            ->name('meetups.public.guest.push.destroy');
 
         Route::get('/guest/{invitation}/{credential}/calendar', [MeetupCalendarController::class, 'personalDownload'])
             ->whereNumber('invitation')->where('credential', '[a-f0-9]{64}')

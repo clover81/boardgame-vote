@@ -2,6 +2,14 @@
 
 return [
 
+    // Notificaciones en el móvil (Web Push). Las claves se generan una vez
+    // con `php artisan push:vapid-keys`.
+    'webpush' => [
+        'public_key' => env('VAPID_PUBLIC_KEY'),
+        'private_key' => env('VAPID_PRIVATE_KEY'),
+        'subject' => env('VAPID_SUBJECT', env('APP_URL', 'http://localhost')),
+    ],
+
     'bgg' => [
         'token' => env('BGG_API_TOKEN'),
         'collection_username' => env('BGG_COLLECTION_USERNAME'),
