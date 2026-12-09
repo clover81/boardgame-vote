@@ -81,6 +81,10 @@ const { isCurrentOrParentUrl } = useCurrentUrl();
                 </section>
             </div>
         </div>
-        <ScrollToTopProgress :remember-position="false" />
+        <ScrollToTopProgress
+            :remember-position="false"
+            compact-on-mobile
+            hide-near-bottom
+        />
     </div>
 </template>

@@ -85,14 +85,6 @@ const save = () => {
                               : 'Aplicar interfaz'
                     }}
                 </button>
-
-                <p
-                    v-if="form.recentlySuccessful"
-                    role="status"
-                    class="text-sm font-semibold text-emerald-700 dark:text-emerald-400"
-                >
-                    Interfaz guardada correctamente.
-                </p>
             </form>
         </section>
 
