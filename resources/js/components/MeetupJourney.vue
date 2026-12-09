@@ -247,7 +247,9 @@ const openLatest = () => {
                                 ? 'text-brand-ink'
                                 : step.status === 'locked' ||
                                     step.status === 'skipped'
-                                  ? 'text-zinc-400'
+                                  ? themed
+                                      ? 'text-zinc-500 dark:text-zinc-400'
+                                      : 'text-zinc-500'
                                   : themed
                                     ? 'text-zinc-700 dark:text-zinc-300'
                                     : 'text-zinc-700'

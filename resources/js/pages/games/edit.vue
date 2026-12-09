@@ -521,7 +521,7 @@ const confirmDeleteGame = () => {
                     <p class="font-bold text-green-700 dark:text-green-300">
                         ✓ Juego vinculado con BGG
                     </p>
-                    <p class="mt-1 text-sm text-zinc-500">
+                    <p class="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
                         BGG #{{ game.bgg_id }}
                     </p>
                     <a
@@ -540,7 +540,7 @@ const confirmDeleteGame = () => {
                 </div>
 
                 <template v-else-if="!globalFieldsReadOnly">
-                    <p class="mt-3 text-sm text-zinc-500">
+                    <p class="mt-3 text-sm text-zinc-500 dark:text-zinc-400">
                         Este juego fue creado manualmente. Puedes buscarlo por
                         nombre, pegar una URL de BGG o escribir directamente su
                         ID.
@@ -580,7 +580,7 @@ const confirmDeleteGame = () => {
                         </div>
                     </form>
 
-                    <p class="mt-3 text-xs text-zinc-500">
+                    <p class="mt-3 text-xs text-zinc-500 dark:text-zinc-400">
                         Al vincularlo se conserva tu juego actual. Solo se
                         rellenarán los datos que estén vacíos.
                     </p>
@@ -611,7 +611,9 @@ const confirmDeleteGame = () => {
                         >
                             <div class="min-w-0">
                                 <h3 class="font-black">{{ result.name }}</h3>
-                                <p class="mt-1 text-sm text-zinc-500">
+                                <p
+                                    class="mt-1 text-sm text-zinc-500 dark:text-zinc-400"
+                                >
                                     BGG #{{ result.id
                                     }}<span v-if="result.year_published">
                                         · {{ result.year_published }}</span
@@ -715,7 +717,9 @@ const confirmDeleteGame = () => {
                     <div>
                         <h2 class="font-semibold">Número ideal de jugadores</h2>
 
-                        <p class="mt-1 text-sm text-zinc-500">
+                        <p
+                            class="mt-1 text-sm text-zinc-500 dark:text-zinc-400"
+                        >
                             Puedes seleccionar varios.
                         </p>
 
@@ -1097,14 +1101,14 @@ const confirmDeleteGame = () => {
                         Expansiones guardadas
                     </h2>
 
-                    <p class="mt-2 text-sm text-zinc-500">
+                    <p class="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
                         Expansiones disponibles para votaciones y partidas.
                     </p>
                 </div>
 
                 <div
                     v-if="!game.expansions.length"
-                    class="mt-5 rounded-xl border border-dashed border-zinc-300 p-6 text-center text-sm text-zinc-500 dark:border-zinc-700"
+                    class="mt-5 rounded-xl border border-dashed border-zinc-300 p-6 text-center text-sm text-zinc-500 dark:border-zinc-700 dark:text-zinc-400"
                 >
                     Este juego todavía no tiene expansiones guardadas.
                 </div>
@@ -1175,7 +1179,7 @@ const confirmDeleteGame = () => {
 
                                 <p
                                     v-if="expansion.notes"
-                                    class="mt-2 text-sm text-zinc-500"
+                                    class="mt-2 text-sm text-zinc-500 dark:text-zinc-400"
                                 >
                                     {{ expansion.notes }}
                                 </p>

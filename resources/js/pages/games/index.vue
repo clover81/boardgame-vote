@@ -971,7 +971,9 @@ const formatDate = (date: string | null): string => {
                                     }}
                                 </p>
 
-                                <p class="text-xs text-zinc-500 sm:text-sm">
+                                <p
+                                    class="text-xs text-zinc-500 sm:text-sm dark:text-zinc-400"
+                                >
                                     Última:
                                     {{ formatDate(game.last_played_at) }}
                                 </p>

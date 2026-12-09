@@ -264,7 +264,7 @@ const quickLinks = [
                             >
                                 {{ whenLabel(nextMeetup.starts_on) }}
                             </span>
-                            <span class="text-white/70">Próxima quedada</span>
+                            <span class="text-white/90">Próxima quedada</span>
                             <span
                                 v-if="nextMeetup.status === 'draft'"
                                 class="rounded-full bg-white/15 px-2.5 py-1"
@@ -281,7 +281,7 @@ const quickLinks = [
                         </h2>
 
                         <p
-                            class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-white/80"
+                            class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-white/95"
                         >
                             <span
                                 class="inline-flex items-center gap-1.5 first-letter:uppercase"
@@ -314,7 +314,9 @@ const quickLinks = [
                                     {{ nextMeetup.invitations_count }} han
                                     respondido
                                 </span>
-                                <span class="font-bold text-highlight">
+                                <span
+                                    class="shrink-0 rounded-full bg-highlight px-2.5 py-0.5 text-xs font-bold text-black"
+                                >
                                     {{ nextMeetup.attending_count }}
                                     {{
                                         nextMeetup.attending_count === 1
@@ -372,7 +374,7 @@ const quickLinks = [
                                     :class="
                                         step.status === 'current'
                                             ? 'font-bold text-white'
-                                            : 'text-white/65'
+                                            : 'text-white/90'
                                     "
                                 >
                                     <component
@@ -393,7 +395,7 @@ const quickLinks = [
                             class="mt-6 rounded-2xl bg-black/15 p-4 ring-1 ring-white/10"
                         >
                             <p
-                                class="text-xs font-bold tracking-wide text-white/60 uppercase"
+                                class="text-xs font-bold tracking-wide text-white/90 uppercase"
                             >
                                 Siguiente paso
                             </p>
@@ -640,6 +642,7 @@ const quickLinks = [
                                     </p>
                                     <div
                                         class="mt-1.5 flex items-center -space-x-1.5"
+                                        role="img"
                                         :aria-label="
                                             play.players
                                                 .map((player) => player.name)

@@ -44,14 +44,19 @@ const toggleWinner = (id: number) => {
     >
         <h2 class="text-xl font-bold text-zinc-900 dark:text-zinc-100">
             {{ heading }}
-            <span class="text-sm font-normal text-zinc-500">(opcional)</span>
+            <span class="text-sm font-normal text-zinc-500 dark:text-zinc-400"
+                >(opcional)</span
+            >
         </h2>
 
         <p class="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
             Marca uno o varios si hubo empate, o déjalo en blanco.
         </p>
 
-        <p v-if="!availablePlayers.length" class="mt-4 text-sm text-zinc-500">
+        <p
+            v-if="!availablePlayers.length"
+            class="mt-4 text-sm text-zinc-500 dark:text-zinc-400"
+        >
             Primero selecciona quién participó en la partida.
         </p>
 

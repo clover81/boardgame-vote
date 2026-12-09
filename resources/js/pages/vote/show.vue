@@ -2321,7 +2321,7 @@ const myChoiceLabel = (candidateId: number): string | null => {
                                 />
                                 <span
                                     v-else
-                                    class="text-center text-xs text-zinc-500"
+                                    class="text-center text-xs text-zinc-600"
                                     ><PlayingCardsFanIcon
                                         class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-violet-700"
                                         aria-hidden="true"

@@ -50,7 +50,7 @@ const { isCurrentOrParentUrl } = useCurrentUrl();
                             'h-10 w-full min-w-0 justify-center gap-1.5 px-2 lg:h-9 lg:justify-start lg:px-3',
                             isCurrentOrParentUrl(item.href)
                                 ? 'bg-background font-bold text-brand-ink shadow-xs lg:bg-muted dark:text-highlight-ink'
-                                : 'text-muted-foreground lg:text-foreground',
+                                : 'text-zinc-700 lg:text-foreground dark:text-zinc-300',
                         ]"
                         as-child
                     >
