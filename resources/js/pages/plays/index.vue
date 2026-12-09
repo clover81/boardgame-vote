@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { shortExpansionName } from '@/lib/expansion-name';
 import PencilSparklesIcon from '@/components/icons/PencilSparklesIcon.vue';
 import { playerNameColor } from '@/lib/player-colors';
 import { gameSearchTerms, normalizeSearchText } from '@/lib/search-text';
@@ -715,7 +716,12 @@ const confirmDeletePlay = () => {
                                     :stroke-width="2"
                                     aria-hidden="true"
                                 />
-                                {{ play.expansion.name }}
+                                {{
+                                    shortExpansionName(
+                                        play.game.name,
+                                        play.expansion.name,
+                                    )
+                                }}
                             </p>
                         </div>
 

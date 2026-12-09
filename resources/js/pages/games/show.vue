@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { shortExpansionName } from '@/lib/expansion-name';
 import PencilSparklesIcon from '@/components/icons/PencilSparklesIcon.vue';
 import MeepleIcon from '@/components/icons/MeepleIcon.vue';
 import { playerNameColor } from '@/lib/player-colors';
@@ -1244,7 +1245,12 @@ const formatGameMode = (modes: string[], maxPlayers: number): string => {
                                                     :stroke-width="2"
                                                     aria-hidden="true"
                                                 />
-                                                {{ play.expansion.name }}
+                                                {{
+                                                    shortExpansionName(
+                                                        game.name,
+                                                        play.expansion.name,
+                                                    )
+                                                }}
                                             </span>
 
                                             <span

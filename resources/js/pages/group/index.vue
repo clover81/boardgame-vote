@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { shortExpansionName } from '@/lib/expansion-name';
 import { ref, watch, computed } from 'vue';
 import type { GroupView } from '@/types/group-statistics';
 import { Head, Link, router } from '@inertiajs/vue3';
@@ -419,7 +420,13 @@ const markBroken = (id: number) => {
                             v-if="play.expansion"
                             class="premium-metadata mt-1 text-xs wrap-anywhere"
                         >
-                            + {{ play.expansion.name }}
+                            +
+                            {{
+                                shortExpansionName(
+                                    play.game.name,
+                                    play.expansion.name,
+                                )
+                            }}
                         </p>
 
                         <span

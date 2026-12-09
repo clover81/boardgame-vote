@@ -75,6 +75,7 @@ test('dashboard shows actionable counts and limits previews to the latest five',
             'poll_id' => $day === 1 ? $registeredPoll->id : null,
             'expansion_id' => $day === 7 ? $expansion->id : null,
             'played_at' => sprintf('2026-10-%02d', $day),
+            'team_result' => $day === 6 ? 'won' : null,
         ]);
         if ($day === 7) {
             $play->players()->attach($player);
@@ -102,10 +103,12 @@ test('dashboard shows actionable counts and limits previews to the latest five',
             ->has('recentPlays', 5)
             ->where('recentPlays.0.id', $plays->last()->id)
             ->where('recentPlays.0.played_at', '2026-10-07')
+            ->where('recentPlays.0.team_result', null)
             ->where('recentPlays.0.game', ['id' => $game->id, 'name' => 'White Castle', 'image_url' => null])
             ->where('recentPlays.0.expansion', ['id' => $expansion->id, 'name' => 'Matcha'])
             ->where('recentPlays.0.players', [['id' => $player->id, 'name' => 'Ana', 'color' => $player->color, 'is_winner' => false]])
             ->where('recentPlays.1.expansion', null)
+            ->where('recentPlays.1.team_result', 'won')
             ->where('recentPlays.1.players', [])
         );
 

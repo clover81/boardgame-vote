@@ -5,7 +5,14 @@ import GroupNavigation from '@/components/GroupNavigation.vue';
 import GroupHero from '@/components/GroupHero.vue';
 import GroupCatalogCover from '@/components/GroupCatalogCover.vue';
 import { Link } from '@inertiajs/vue3';
-import { UsersRound, Dices, LibraryBig, Trophy, History } from '@lucide/vue';
+import {
+    UsersRound,
+    Dices,
+    LibraryBig,
+    Trophy,
+    History,
+    CircleX,
+} from '@lucide/vue';
 
 import MeepleIcon from '@/components/icons/MeepleIcon.vue';
 import { playerNameColor, playerMeepleColor } from '@/lib/player-colors';
@@ -333,7 +340,31 @@ const formatDate = (date: string) =>
                             </p>
 
                             <span
-                                v-if="play.is_winner"
+                                v-if="play.team_result"
+                                class="mt-2 inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-bold"
+                                :class="
+                                    play.team_result === 'won'
+                                        ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200'
+                                        : 'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200'
+                                "
+                            >
+                                <component
+                                    :is="
+                                        play.team_result === 'won'
+                                            ? Trophy
+                                            : CircleX
+                                    "
+                                    class="size-3.5"
+                                    aria-hidden="true"
+                                />
+                                {{
+                                    play.team_result === 'won'
+                                        ? 'Victoria del equipo'
+                                        : 'Derrota del equipo'
+                                }}
+                            </span>
+                            <span
+                                v-else-if="play.is_winner"
                                 class="premium-ideal mt-2 inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-bold"
                             >
                                 <Trophy class="size-3.5" aria-hidden="true" />

@@ -125,6 +125,7 @@ class GroupStatisticsService
                 'game_id' => $play->game_id,
                 'game_name' => $play->game->name,
                 'image_url' => $play->game->image_url,
+                'team_result' => $play->team_result,
                 'is_winner' => $player !== null && $play->team_result === null
                     && (bool) $play->players->first()?->pivot->is_winner,
             ])

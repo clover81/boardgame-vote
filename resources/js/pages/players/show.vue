@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { shortExpansionName } from '@/lib/expansion-name';
 import { BuildingComplexPlus } from '@lucide/vue';
 import PlayingCardsFanIcon from '@/components/icons/PlayingCardsFanIcon.vue';
 import PencilSparklesIcon from '@/components/icons/PencilSparklesIcon.vue';
@@ -495,7 +496,10 @@ const formatDate = (date: string | null): string => {
                                         aria-hidden="true"
                                     />
                                     <span class="min-w-0 break-words">{{
-                                        play.expansion.name
+                                        shortExpansionName(
+                                            play.game.name,
+                                            play.expansion.name,
+                                        )
                                     }}</span>
                                 </p>
                                 <p
