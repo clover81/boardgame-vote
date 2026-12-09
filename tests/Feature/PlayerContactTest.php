@@ -59,6 +59,27 @@ test('the edit form shows the contact and whether the player unsubscribed', func
             ->where('player.email_unsubscribed', true));
 });
 
+test('the edit form offers the email of the linked account', function () {
+    $player = Player::create(['created_by' => $this->owner->id, 'name' => 'Miki']);
+    User::factory()->create(['email' => 'Miki@Example.com', 'profile_player_id' => $player->id]);
+
+    $this->actingAs($this->owner)->get(route('players.edit', $player))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('player.contact_email', null)
+            ->where('player.account_email', 'miki@example.com'));
+});
+
+test('an unverified or missing linked account offers no email', function () {
+    $player = Player::create(['created_by' => $this->owner->id, 'name' => 'Miki']);
+    $other = Player::create(['created_by' => $this->owner->id, 'name' => 'Dani']);
+    User::factory()->unverified()->create(['profile_player_id' => $player->id]);
+
+    foreach ([$player, $other] as $candidate) {
+        $this->actingAs($this->owner)->get(route('players.edit', $candidate))
+            ->assertInertia(fn (Assert $page) => $page->where('player.account_email', null));
+    }
+});
+
 test('a new email address receives notices again, the same one keeps the opt-out', function () {
     $player = Player::create([
         'created_by' => $this->owner->id,
