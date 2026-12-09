@@ -183,9 +183,24 @@ const togglePlayer = (player: Player) => {
             <!-- Sin jugadores -->
             <div
                 v-else
-                class="rounded-2xl border border-dashed p-10 text-center text-zinc-500"
+                class="rounded-2xl border border-dashed border-zinc-300 px-5 py-8 text-center dark:border-zinc-700"
             >
-                Todavía no hay jugadores registrados.
+                <p class="text-lg font-black text-zinc-900 dark:text-zinc-100">
+                    Aún no hay jugadores
+                </p>
+                <p
+                    class="mx-auto mt-2 max-w-sm text-sm leading-6 text-zinc-600 dark:text-zinc-400"
+                >
+                    Añade a las personas con las que soléis jugar. Así podrás
+                    invitarlas a las quedadas y apuntar quién juega cada
+                    partida.
+                </p>
+                <Link
+                    href="/players/create"
+                    class="premium-primary mt-5 inline-flex min-h-11 items-center justify-center rounded-xl px-5 text-sm font-bold"
+                >
+                    + Añadir el primer jugador
+                </Link>
             </div>
         </div>
         <ScrollToTopProgress

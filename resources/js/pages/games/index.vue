@@ -1076,9 +1076,24 @@ const formatDate = (date: string | null): string => {
                 v-else-if="filterStatus === 'idle'"
                 id="games-results"
                 tabindex="-1"
-                class="scroll-mt-4 rounded-2xl border border-dashed border-zinc-300 p-10 text-center text-zinc-500 dark:border-zinc-700 dark:text-zinc-400"
+                class="scroll-mt-4 rounded-2xl border border-dashed border-zinc-300 px-5 py-8 text-center dark:border-zinc-700"
             >
-                Todavía no hay juegos en tus colecciones.
+                <p class="text-lg font-black text-zinc-900 dark:text-zinc-100">
+                    Tu colección está vacía
+                </p>
+                <p
+                    class="mx-auto mt-2 max-w-sm text-sm leading-6 text-zinc-600 dark:text-zinc-400"
+                >
+                    Añade los juegos que tenéis. Puedes buscarlos en
+                    BoardGameGeek para traer la portada, los jugadores y la
+                    duración.
+                </p>
+                <Link
+                    :href="`/games/create?back=${encodeURIComponent(gamesReturnUrl)}${selectedCollectionId === null ? '' : `&collection_id=${selectedCollectionId}`}`"
+                    class="premium-primary mt-5 inline-flex min-h-11 items-center justify-center rounded-xl px-5 text-sm font-bold"
+                >
+                    + Añadir el primer juego
+                </Link>
             </div>
 
             <ScrollToTopProgress
