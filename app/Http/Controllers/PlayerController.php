@@ -9,6 +9,7 @@ use App\Support\PhoneNumber;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -237,8 +238,21 @@ class PlayerController extends Controller
             'player' => [
                 ...$player->only(['id', 'name', 'color', 'contact_email', 'contact_phone']),
                 'email_unsubscribed' => $player->email_unsubscribed_at !== null,
+                // Correo de la cuenta vinculada: es el que el organizador
+                // escribió al invitarle, así que no revela nada nuevo.
+                'account_email' => $this->linkedAccountEmail($player),
             ],
         ]);
+    }
+
+    private function linkedAccountEmail(Player $player): ?string
+    {
+        $email = User::query()
+            ->where('profile_player_id', $player->id)
+            ->whereNotNull('email_verified_at')
+            ->value('email');
+
+        return is_string($email) ? Str::lower($email) : null;
     }
 
     public function update(Request $request, Player $player): RedirectResponse

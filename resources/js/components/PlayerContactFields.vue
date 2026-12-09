@@ -1,15 +1,34 @@
 <script setup lang="ts">
-import { Mail, MessageCircle } from '@lucide/vue';
+import { Mail, MessageCircle, UserCheck } from '@lucide/vue';
+import { computed } from 'vue';
 import InputError from '@/components/InputError.vue';
 
-defineProps<{
+const props = defineProps<{
     idPrefix: string;
     errors: { contact_email?: string; contact_phone?: string };
     emailUnsubscribed?: boolean;
+    accountEmail?: string | null;
+    accountEmailUnsaved?: boolean;
 }>();
 
 const email = defineModel<string>('email', { required: true });
 const phone = defineModel<string>('phone', { required: true });
+
+const usesAccountEmail = computed(
+    () =>
+        Boolean(props.accountEmail) &&
+        email.value.trim().toLowerCase() === props.accountEmail,
+);
+
+const emailDescribedBy = computed(() => {
+    const ids = [
+        props.errors.contact_email && `${props.idPrefix}-email-error`,
+        props.emailUnsubscribed && `${props.idPrefix}-email-unsubscribed`,
+        usesAccountEmail.value && `${props.idPrefix}-email-account`,
+    ].filter(Boolean);
+
+    return ids.length ? ids.join(' ') : undefined;
+});
 </script>
 
 <template>
@@ -43,15 +62,22 @@ const phone = defineModel<string>('phone', { required: true });
                 maxlength="255"
                 placeholder="nombre@correo.com"
                 :aria-invalid="Boolean(errors.contact_email)"
-                :aria-describedby="
-                    errors.contact_email
-                        ? `${idPrefix}-email-error`
-                        : emailUnsubscribed
-                          ? `${idPrefix}-email-unsubscribed`
-                          : undefined
-                "
+                :aria-describedby="emailDescribedBy"
                 class="premium-control min-h-11 w-full rounded-xl px-4 py-3"
             />
+            <p
+                v-if="usesAccountEmail"
+                :id="`${idPrefix}-email-account`"
+                class="mt-2 flex items-start gap-2 rounded-xl bg-emerald-50 px-3 py-2 text-sm text-emerald-900 dark:bg-emerald-500/10 dark:text-emerald-200"
+            >
+                <UserCheck class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                <span>
+                    Es el correo de su cuenta en Clover.
+                    <template v-if="accountEmailUnsaved">
+                        Guarda los cambios para que le lleguen los avisos.
+                    </template>
+                </span>
+            </p>
             <p
                 v-if="emailUnsubscribed"
                 :id="`${idPrefix}-email-unsubscribed`"
