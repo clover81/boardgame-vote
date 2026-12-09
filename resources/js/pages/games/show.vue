@@ -425,7 +425,7 @@ const formatGameMode = (modes: string[], maxPlayers: number): string => {
 
             <Link
                 :href="gameBackLink.href"
-                class="text-sm font-semibold text-[#5200FF] hover:underline dark:text-[#CCFF00]"
+                class="text-sm font-semibold text-brand-ink hover:underline dark:text-highlight-ink"
             >
                 ← {{ gameBackLink.label }}
             </Link>
@@ -449,12 +449,12 @@ const formatGameMode = (modes: string[], maxPlayers: number): string => {
                         <div
                             v-for="collection in collections"
                             :key="collection.id"
-                            class="premium-pill max-w-full rounded-xl px-3 py-2 text-xs wrap-anywhere"
+                            class="premium-pill flex max-w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-xl px-3 py-1.5 text-xs wrap-anywhere"
                         >
                             <p class="font-bold">{{ collection.name }}</p>
                             <button
                                 type="button"
-                                class="mt-1 underline underline-offset-2 disabled:cursor-wait disabled:opacity-50"
+                                class="inline-flex min-h-8 items-center underline underline-offset-2 disabled:cursor-wait disabled:opacity-50"
                                 :aria-label="`Quitar ${game.name} de ${collection.name}`"
                                 :disabled="removingCollectionId !== null"
                                 @click="detachCollection(collection)"
@@ -462,17 +462,18 @@ const formatGameMode = (modes: string[], maxPlayers: number): string => {
                                 {{
                                     removingCollectionId === collection.id
                                         ? 'Quitando…'
-                                        : 'Quitar de esta colección'
+                                        : 'Quitar'
                                 }}
                             </button>
                         </div>
                     </div>
                 </div>
 
-                <div class="flex flex-wrap gap-2">
+                <!-- En móvil: la acción principal a lo ancho y las otras dos debajo. -->
+                <div class="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
                     <Link
                         :href="registerPlayUrl"
-                        class="premium-primary inline-flex min-h-11 items-center justify-center rounded-xl px-3 py-2.5 text-center text-sm font-bold sm:px-5 sm:py-3 sm:text-base"
+                        class="premium-primary col-span-2 inline-flex min-h-11 items-center justify-center rounded-xl px-3 py-2.5 text-center text-sm font-bold sm:px-5 sm:py-3 sm:text-base"
                     >
                         <PlayingCardsFanIcon
                             class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-current"
@@ -495,12 +496,13 @@ const formatGameMode = (modes: string[], maxPlayers: number): string => {
 
                     <Link
                         :href="gameEditUrl"
+                        :class="{ 'col-span-2': !game.is_active }"
                         class="premium-outline inline-flex min-h-11 items-center justify-center rounded-xl px-3 py-2.5 text-center text-sm font-bold sm:px-5 sm:py-3 sm:text-base"
                     >
                         <span
                             class="inline-flex items-center justify-center gap-1.5"
                             ><PencilSparklesIcon
-                                class="h-4 w-4 shrink-0 text-violet-500 dark:text-[#CCFF00]"
+                                class="h-4 w-4 shrink-0 text-violet-500 dark:text-highlight-ink"
                             />Editar</span
                         >
                     </Link>
@@ -523,13 +525,13 @@ const formatGameMode = (modes: string[], maxPlayers: number): string => {
                         v-if="game.image_url && !coverHasError"
                         :src="game.image_url"
                         :alt="game.name"
-                        class="premium-cover aspect-square w-full object-contain p-3 sm:p-4 md:aspect-[3/4]"
+                        class="premium-cover aspect-square max-h-72 w-full object-contain p-3 sm:max-h-none sm:p-4 md:aspect-[3/4]"
                         @error="coverHasError = true"
                     />
 
                     <div
                         v-else
-                        class="premium-cover flex aspect-square items-center justify-center text-5xl md:aspect-[3/4]"
+                        class="premium-cover flex h-28 items-center justify-center text-5xl sm:aspect-square sm:h-auto md:aspect-[3/4]"
                     >
                         <PlayingCardsFanIcon
                             class="mr-1 inline-block size-12 shrink-0 align-[-0.14em] text-violet-600 dark:text-violet-300"
@@ -557,7 +559,7 @@ const formatGameMode = (modes: string[], maxPlayers: number): string => {
                                 class="premium-heading mt-1 text-base font-black wrap-anywhere sm:text-lg"
                             >
                                 <UsersRound
-                                    class="mr-1 inline-block size-5 shrink-0 align-[-0.15em] text-[#6D28D9] dark:text-[#C4B5FD]"
+                                    class="mr-1 inline-block size-5 shrink-0 align-[-0.15em] text-brand-ink-strong dark:text-brand-ink-soft"
                                     :stroke-width="2.2"
                                     role="img"
                                     aria-label="Jugadores"
@@ -583,7 +585,7 @@ const formatGameMode = (modes: string[], maxPlayers: number): string => {
                                 class="premium-heading mt-1 text-base font-black wrap-anywhere sm:text-lg"
                             >
                                 <HourglassCog
-                                    class="mr-1 inline-block size-5 shrink-0 align-[-0.15em] text-[#1D4ED8] dark:text-[#CCFF00]"
+                                    class="mr-1 inline-block size-5 shrink-0 align-[-0.15em] text-[#1D4ED8] dark:text-highlight-ink"
                                     :stroke-width="2.2"
                                     role="img"
                                     aria-label="Duración"
@@ -704,7 +706,7 @@ const formatGameMode = (modes: string[], maxPlayers: number): string => {
                             :href="game.bgg_url"
                             target="_blank"
                             rel="noopener noreferrer"
-                            class="text-sm font-bold text-[#5200FF] hover:underline dark:text-[#CCFF00]"
+                            class="text-sm font-bold text-brand-ink hover:underline dark:text-highlight-ink"
                         >
                             BoardGameGeek
                             <ChainIcon
@@ -718,7 +720,7 @@ const formatGameMode = (modes: string[], maxPlayers: number): string => {
                             :href="game.youtube_url"
                             target="_blank"
                             rel="noopener noreferrer"
-                            class="text-sm font-bold text-[#5200FF] hover:underline dark:text-[#CCFF00]"
+                            class="text-sm font-bold text-brand-ink hover:underline dark:text-highlight-ink"
                         >
                             Tutorial YouTube
                             <ChainIcon
@@ -786,7 +788,7 @@ const formatGameMode = (modes: string[], maxPlayers: number): string => {
 
                     <h2 class="mt-1 text-2xl font-bold">
                         <BuildingComplexPlus
-                            class="mr-1 inline-block size-6 shrink-0 align-[-0.15em] text-[#6D28D9] dark:text-[#CCFF00]"
+                            class="mr-1 inline-block size-6 shrink-0 align-[-0.15em] text-brand-ink-strong dark:text-highlight-ink"
                             :stroke-width="2"
                             aria-hidden="true"
                         />
@@ -798,13 +800,6 @@ const formatGameMode = (modes: string[], maxPlayers: number): string => {
                         votaciones seguirá apareciendo solamente el juego base.
                     </p>
                 </div>
-
-                <!-- Importación de BGG disponible sin entrar en Editar juego -->
-                <BggExpansionsImporter
-                    class="mt-6"
-                    :game-id="game.id"
-                    :bgg-id="game.bgg_id"
-                />
 
                 <!-- LISTADO -->
 
@@ -846,7 +841,7 @@ const formatGameMode = (modes: string[], maxPlayers: number): string => {
                             >
                                 <span class="text-4xl"
                                     ><BuildingComplexPlus
-                                        class="inline-block size-10 shrink-0 align-[-0.15em] text-[#6D28D9] dark:text-[#CCFF00]"
+                                        class="inline-block size-10 shrink-0 align-[-0.15em] text-brand-ink-strong dark:text-highlight-ink"
                                         :stroke-width="2"
                                         aria-hidden="true"
                                 /></span>
@@ -858,7 +853,7 @@ const formatGameMode = (modes: string[], maxPlayers: number): string => {
                             <div class="p-5">
                                 <h3 class="text-lg font-bold">
                                     <BuildingComplexPlus
-                                        class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-[#6D28D9] dark:text-[#CCFF00]"
+                                        class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-brand-ink-strong dark:text-highlight-ink"
                                         :stroke-width="2"
                                         aria-hidden="true"
                                     />
@@ -886,7 +881,7 @@ const formatGameMode = (modes: string[], maxPlayers: number): string => {
                                         :href="expansion.bgg_url"
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        class="text-sm font-semibold text-[#5200FF] hover:underline dark:text-[#CCFF00]"
+                                        class="text-sm font-semibold text-brand-ink hover:underline dark:text-highlight-ink"
                                     >
                                         BGG
                                         <ChainIcon
@@ -900,7 +895,7 @@ const formatGameMode = (modes: string[], maxPlayers: number): string => {
                                         :href="expansion.youtube_url"
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        class="text-sm font-semibold text-[#5200FF] hover:underline dark:text-[#CCFF00]"
+                                        class="text-sm font-semibold text-brand-ink hover:underline dark:text-highlight-ink"
                                     >
                                         Tutorial
                                         <ChainIcon
@@ -917,7 +912,7 @@ const formatGameMode = (modes: string[], maxPlayers: number): string => {
                                 >
                                     <button
                                         type="button"
-                                        class="text-sm font-semibold text-[#5200FF] hover:underline dark:text-[#CCFF00]"
+                                        class="text-sm font-semibold text-brand-ink hover:underline dark:text-highlight-ink"
                                         @click="
                                             startEditingExpansion(expansion)
                                         "
@@ -925,7 +920,7 @@ const formatGameMode = (modes: string[], maxPlayers: number): string => {
                                         <span
                                             class="inline-flex items-center justify-center gap-1.5"
                                             ><PencilSparklesIcon
-                                                class="h-4 w-4 shrink-0 text-violet-500 dark:text-[#CCFF00]"
+                                                class="h-4 w-4 shrink-0 text-violet-500 dark:text-highlight-ink"
                                             />Editar</span
                                         >
                                     </button>
@@ -993,7 +988,7 @@ const formatGameMode = (modes: string[], maxPlayers: number): string => {
                                 <button
                                     type="submit"
                                     :disabled="editExpansionForm.processing"
-                                    class="rounded-xl bg-[#5200FF] px-4 py-2 font-bold text-white disabled:opacity-50"
+                                    class="rounded-xl bg-brand px-4 py-2 font-bold text-white disabled:opacity-50"
                                 >
                                     Guardar
                                 </button>
@@ -1012,7 +1007,7 @@ const formatGameMode = (modes: string[], maxPlayers: number): string => {
 
                 <div
                     v-else
-                    class="premium-panel premium-metadata mt-4 rounded-2xl border-dashed p-4 text-center text-sm sm:p-6"
+                    class="premium-panel premium-metadata mt-6 rounded-2xl border-dashed p-4 text-center text-sm sm:p-6"
                 >
                     Este juego todavía no tiene expansiones registradas.
                 </div>
@@ -1021,12 +1016,19 @@ const formatGameMode = (modes: string[], maxPlayers: number): string => {
                 <!-- AÑADIR EXPANSIÓN                              -->
                 <!-- ============================================== -->
 
+                <!-- Primero lo que ya hay; después, las formas de añadir más. -->
+                <BggExpansionsImporter
+                    class="mt-6"
+                    :game-id="game.id"
+                    :bgg-id="game.bgg_id"
+                />
+
                 <div class="mt-6">
                     <button
                         type="button"
                         :aria-expanded="manualExpansionOpen"
                         aria-controls="manual-expansion-form"
-                        class="rounded-xl border border-zinc-300 px-5 py-3 text-sm font-bold text-zinc-800 transition hover:border-[#5200FF] hover:text-[#5200FF] dark:border-zinc-700 dark:text-zinc-200 dark:hover:text-[#CCFF00]"
+                        class="rounded-xl border border-zinc-300 px-5 py-3 text-sm font-bold text-zinc-800 transition hover:border-brand hover:text-brand-ink dark:border-zinc-700 dark:text-zinc-200 dark:hover:text-highlight-ink"
                         @click="manualExpansionOpen = !manualExpansionOpen"
                     >
                         {{
@@ -1120,7 +1122,7 @@ const formatGameMode = (modes: string[], maxPlayers: number): string => {
                     <button
                         type="submit"
                         :disabled="expansionForm.processing"
-                        class="mt-5 rounded-xl bg-[#5200FF] px-5 py-3 font-bold text-white transition hover:opacity-90 disabled:opacity-50"
+                        class="mt-5 rounded-xl bg-brand px-5 py-3 font-bold text-white transition hover:opacity-90 disabled:opacity-50"
                     >
                         {{
                             expansionForm.processing
@@ -1215,7 +1217,7 @@ const formatGameMode = (modes: string[], maxPlayers: number): string => {
                                     <div>
                                         <h4 class="text-lg font-bold">
                                             <CalendarHeart
-                                                class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-lime-700 dark:text-[#CCFF00]"
+                                                class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-lime-700 dark:text-highlight-ink"
                                                 :stroke-width="2.2"
                                                 aria-hidden="true"
                                             />
@@ -1225,10 +1227,10 @@ const formatGameMode = (modes: string[], maxPlayers: number): string => {
                                         <div class="mt-3 flex flex-wrap gap-2">
                                             <span
                                                 v-if="play.expansion"
-                                                class="rounded-full bg-[#5200FF]/10 px-3 py-1 text-sm font-bold text-[#5200FF] dark:bg-[#CCFF00]/10 dark:text-[#CCFF00]"
+                                                class="rounded-full bg-brand/10 px-3 py-1 text-sm font-bold text-brand-ink dark:bg-highlight/10 dark:text-highlight-ink"
                                             >
                                                 <BuildingComplexPlus
-                                                    class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-[#6D28D9] dark:text-[#CCFF00]"
+                                                    class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-brand-ink-strong dark:text-highlight-ink"
                                                     :stroke-width="2"
                                                     aria-hidden="true"
                                                 />
@@ -1246,7 +1248,7 @@ const formatGameMode = (modes: string[], maxPlayers: number): string => {
 
                                     <div class="flex items-center gap-2">
                                         <span
-                                            class="rounded-full bg-[#CCFF00] px-3 py-1 text-xs font-bold text-black"
+                                            class="rounded-full bg-highlight px-3 py-1 text-xs font-bold text-black"
                                         >
                                             {{ play.players.length }}
                                             {{
@@ -1263,7 +1265,7 @@ const formatGameMode = (modes: string[], maxPlayers: number): string => {
                                             <span
                                                 class="inline-flex items-center justify-center gap-1.5"
                                                 ><PencilSparklesIcon
-                                                    class="h-4 w-4 shrink-0 text-violet-500 dark:text-[#CCFF00]"
+                                                    class="h-4 w-4 shrink-0 text-violet-500 dark:text-highlight-ink"
                                                 />Editar</span
                                             >
                                         </Link>
@@ -1318,7 +1320,7 @@ const formatGameMode = (modes: string[], maxPlayers: number): string => {
                                         class="inline-flex items-center gap-2 text-sm font-bold"
                                     >
                                         <NotebookPen
-                                            class="h-4 w-4 shrink-0 text-[#5200FF] dark:text-[#CCFF00]"
+                                            class="h-4 w-4 shrink-0 text-brand-ink dark:text-highlight-ink"
                                             aria-hidden="true"
                                         />
                                         Notas
@@ -1346,7 +1348,7 @@ const formatGameMode = (modes: string[], maxPlayers: number): string => {
                                 preserve-scroll
                                 preserve-state
                                 :on-success="focusGameHistory"
-                                class="inline-flex min-h-11 items-center rounded-xl border px-4 font-semibold text-[#5200FF] hover:underline dark:border-zinc-700 dark:text-[#CCFF00]"
+                                class="inline-flex min-h-11 items-center rounded-xl border px-4 font-semibold text-brand-ink hover:underline dark:border-zinc-700 dark:text-highlight-ink"
                                 >Anterior</Link
                             >
                             <span
@@ -1364,7 +1366,7 @@ const formatGameMode = (modes: string[], maxPlayers: number): string => {
                                 preserve-scroll
                                 preserve-state
                                 :on-success="focusGameHistory"
-                                class="inline-flex min-h-11 items-center rounded-xl border px-4 font-semibold text-[#5200FF] hover:underline dark:border-zinc-700 dark:text-[#CCFF00]"
+                                class="inline-flex min-h-11 items-center rounded-xl border px-4 font-semibold text-brand-ink hover:underline dark:border-zinc-700 dark:text-highlight-ink"
                                 >Siguiente</Link
                             >
                         </nav>
@@ -1384,7 +1386,7 @@ const formatGameMode = (modes: string[], maxPlayers: number): string => {
                         aria-hidden="true"
                     >
                         <BuildingComplexPlus
-                            class="inline-block size-6 shrink-0 align-[-0.15em] text-[#6D28D9] dark:text-[#CCFF00]"
+                            class="inline-block size-6 shrink-0 align-[-0.15em] text-brand-ink-strong dark:text-highlight-ink"
                             :stroke-width="2"
                             aria-hidden="true"
                         />

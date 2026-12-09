@@ -2,6 +2,7 @@
 
 use App\Models\Game;
 use App\Models\GameCollection;
+use App\Models\Meetup;
 use App\Models\Play;
 use App\Models\Player;
 use App\Models\Poll;
@@ -103,7 +104,7 @@ test('dashboard shows actionable counts and limits previews to the latest five',
             ->where('recentPlays.0.played_at', '2026-10-07')
             ->where('recentPlays.0.game', ['id' => $game->id, 'name' => 'White Castle', 'image_url' => null])
             ->where('recentPlays.0.expansion', ['id' => $expansion->id, 'name' => 'Matcha'])
-            ->where('recentPlays.0.players', [['id' => $player->id, 'name' => 'Ana']])
+            ->where('recentPlays.0.players', [['id' => $player->id, 'name' => 'Ana', 'color' => $player->color, 'is_winner' => false]])
             ->where('recentPlays.1.expansion', null)
             ->where('recentPlays.1.players', [])
         );
@@ -135,4 +136,74 @@ test('an account without records receives an empty dashboard despite another use
             ->where('pendingPlays', [])
             ->where('recentPlays', [])
         );
+});
+
+test('dashboard highlights the next meetup with its phase and lists the following ones', function () {
+    $this->withoutVite();
+    $owner = User::factory()->create();
+    $other = User::factory()->create();
+    $today = now('Europe/Madrid')->startOfDay();
+
+    $make = fn (User $user, string $name, int $days, string $status) => Meetup::create([
+        'created_by' => $user->id,
+        'name' => $name,
+        'starts_on' => $today->copy()->addDays($days)->toDateString(),
+        'status' => $status,
+    ]);
+
+    $make($owner, 'Ya pasó', -2, 'open');
+    $make($owner, 'Cancelada', 1, 'cancelled');
+    $make($other, 'De otra cuenta', 0, 'open');
+    $next = $make($owner, 'Viernes de juegos', 2, 'open');
+    $make($owner, 'Borrador lejano', 20, 'draft');
+    $make($owner, 'Sábado', 9, 'closed');
+
+    $player = Player::create(['created_by' => $owner->id, 'name' => 'Ana', 'is_active' => true]);
+    $next->invitations()->create([
+        'player_id' => $player->id,
+        'display_name' => 'Ana',
+        'first_game' => 'yes',
+        'responded_at' => now(),
+    ]);
+    $next->invitations()->create(['display_name' => 'Miki']);
+
+    $poll = Poll::create([
+        'created_by' => $owner->id,
+        'name' => 'Viernes · Juego 1',
+        'token' => 'DASHMEETUP1',
+        'status' => 'open',
+        'meetup_id' => $next->id,
+        'meetup_slot' => 1,
+    ]);
+
+    $this->actingAs($owner)
+        ->get(route('dashboard'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('Dashboard')
+            ->where('today', $today->toDateString())
+            ->where('nextMeetup.id', $next->id)
+            ->where('nextMeetup.invitations_count', 2)
+            ->where('nextMeetup.responded_count', 1)
+            ->where('nextMeetup.attending_count', 1)
+            ->where('nextMeetup.polls', [[
+                'id' => $poll->id,
+                'status' => 'open',
+                'meetup_slot' => 1,
+                'has_registered_play' => false,
+            ]])
+            ->where('nextMeetup.journey.current', 'voting')
+            ->has('upcomingMeetups', 2)
+            ->where('upcomingMeetups.0.name', 'Sábado')
+            ->where('upcomingMeetups.1.name', 'Borrador lejano'));
+});
+
+test('dashboard has no next meetup when nothing is planned', function () {
+    $this->withoutVite();
+
+    $this->actingAs(User::factory()->create())
+        ->get(route('dashboard'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('nextMeetup', null)
+            ->where('upcomingMeetups', []));
 });

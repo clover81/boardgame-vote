@@ -15,22 +15,22 @@ defineProps<{
     >
         <div
             aria-hidden="true"
-            class="pointer-events-none absolute top-12 -right-24 size-72 rounded-full bg-[#5200FF]/10 blur-3xl dark:bg-[#5200FF]/20"
+            class="pointer-events-none absolute top-12 -right-24 size-72 rounded-full bg-brand/10 blur-3xl dark:bg-brand/20"
         />
         <div
             aria-hidden="true"
-            class="pointer-events-none absolute -bottom-28 -left-24 size-72 rounded-full bg-[#5200FF]/10 blur-3xl dark:bg-[#5200FF]/20"
+            class="pointer-events-none absolute -bottom-28 -left-24 size-72 rounded-full bg-brand/10 blur-3xl dark:bg-brand/20"
         />
 
         <div class="relative z-10 w-full max-w-md">
             <Link
                 :href="home()"
-                class="mx-auto flex w-fit items-center gap-3 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#5200FF]"
+                class="mx-auto flex w-fit items-center gap-3 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand"
             >
                 <span
-                    class="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-[#5200FF] shadow-lg shadow-[#5200FF]/15"
+                    class="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-brand shadow-lg shadow-brand/15"
                 >
-                    <RollingDicesIcon class="size-8 text-[#CCFF00]" />
+                    <RollingDicesIcon class="size-8 text-highlight-ink" />
                 </span>
                 <span class="flex flex-col">
                     <span
@@ -38,7 +38,7 @@ defineProps<{
                         >Juegos de mesa</span
                     >
                     <span
-                        class="text-xs font-bold tracking-[0.2em] text-[#5200FF] uppercase dark:text-[#CCFF00]"
+                        class="text-xs font-bold tracking-[0.2em] text-brand-ink uppercase dark:text-highlight-ink"
                         >Clover</span
                     >
                 </span>

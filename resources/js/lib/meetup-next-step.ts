@@ -1,0 +1,114 @@
+import type { MeetupJourney } from '@/types/meetup-journey';
+
+export interface NextStepMeetup {
+    id: number;
+    status: string;
+    has_second_game: boolean;
+    skip_voting: boolean;
+    can_edit: boolean;
+}
+
+export interface NextStepPoll {
+    id: number;
+    status: string;
+    meetup_slot: number;
+    has_registered_play: boolean;
+}
+
+export interface MeetupNextStep {
+    text: string;
+    label?: string;
+    href?: string;
+}
+
+/**
+ * Qué le toca hacer al organizador para que la quedada avance a la
+ * siguiente fase. Lo usan el panel de la quedada y la pantalla de inicio.
+ */
+export function meetupNextStep(
+    meetup: NextStepMeetup,
+    polls: NextStepPoll[],
+    journey: MeetupJourney | null,
+): MeetupNextStep {
+    if (meetup.status === 'cancelled') {
+        return { text: 'La quedada está cancelada.' };
+    }
+
+    if (meetup.status === 'draft' || !journey) {
+        return {
+            text: 'La quedada está en borrador. Ábrela para enviar el enlace personal a cada invitado.',
+            label: 'Revisar y abrir quedada',
+            href: `/meetups/${meetup.id}`,
+        };
+    }
+
+    const status = (key: MeetupJourney['current']) =>
+        journey.steps.find((step) => step.key === key)?.status;
+    const slots = meetup.has_second_game ? [1, 2] : [1];
+    const pollFor = (slot: number) =>
+        polls.find((poll) => poll.meetup_slot === slot);
+    const gameLabel = (slot: number) =>
+        meetup.has_second_game ? ` del juego ${slot}` : '';
+
+    if (meetup.skip_voting) {
+        return status('play') === 'done'
+            ? { text: '¡Quedada completada! Los invitados ya ven la partida.' }
+            : {
+                  text: 'Sin votación: cuando juguéis, registra la partida de ese día y aparecerá en el enlace de todos.',
+                  label: 'Registrar partida',
+                  href: '/plays/create',
+              };
+    }
+
+    for (const slot of slots) {
+        const poll = pollFor(slot);
+
+        if (poll?.status === 'open') {
+            return {
+                text: `Votación${gameLabel(slot)} abierta. Ciérrala cuando hayan votado y todos verán el resultado.`,
+                label: 'Ver votación',
+                href: `/polls/${poll.id}?from=meetup`,
+            };
+        }
+    }
+
+    for (const slot of slots) {
+        const poll = pollFor(slot);
+
+        if (!poll) {
+            if (status('attendance') === 'current') {
+                return {
+                    text: 'Los invitados están confirmando y proponiendo juegos. Cuando quieras, prepara la votación revisando sus sugerencias.',
+                    label: 'Ver sugerencias y preparar votación',
+                    href: meetup.can_edit
+                        ? `/polls/create?meetup_id=${meetup.id}&meetup_slot=${slot}&propuestas=1#poll-candidates`
+                        : undefined,
+                };
+            }
+
+            return {
+                text: `Siguiente paso: preparar la votación${gameLabel(slot)}. Verás las sugerencias de cada invitado y tú decides los juegos.`,
+                label: 'Preparar votación',
+                href: `/polls/create?meetup_id=${meetup.id}&meetup_slot=${slot}&propuestas=1#poll-candidates`,
+            };
+        }
+
+        if (poll.status === 'draft') {
+            return {
+                text: `La votación${gameLabel(slot)} está en borrador. Ábrela y aparecerá en el enlace de cada invitado.`,
+                label: 'Revisar y abrir votación',
+                href: `/polls/${poll.id}?from=meetup&propuestas=1#candidatos`,
+            };
+        }
+
+        if (poll.status === 'closed' && !poll.has_registered_play) {
+            return {
+                text: `Ya hay juego elegido${gameLabel(slot)}. Después de jugar, registra la partida para cerrar el recorrido.`,
+                label: 'Registrar partida',
+                href: `/polls/${poll.id}/register-play`,
+            };
+        }
+    }
+
+    return { text: '¡Quedada completada! Los invitados ya ven cómo fue.' };
+}

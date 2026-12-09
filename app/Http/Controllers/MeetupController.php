@@ -8,6 +8,7 @@ use App\Models\Poll;
 use App\Notifications\MeetupResponseReceived;
 use App\Support\MeetupCalendar;
 use App\Support\MeetupGameSuggestions;
+use App\Support\MeetupJourney;
 use App\Support\MeetupPersonalLink;
 use App\Support\MeetupPollAttendance;
 use Carbon\CarbonImmutable;
@@ -138,7 +139,7 @@ class MeetupController extends Controller
 
         return redirect()
             ->route('meetups.show', $meetup)
-            ->with('success', 'Partida guardada correctamente.');
+            ->with('success', 'Quedada guardada correctamente.');
     }
 
     public function show(Request $request, Meetup $meetup): Response
@@ -209,11 +210,15 @@ class MeetupController extends Controller
                     ? $meetup->openingIssue($invitations->isNotEmpty())
                     : null,
                 'can_edit' => $canEdit,
+                'skip_voting' => $meetup->skip_voting,
                 'google_calendar_url' => $canEdit ? MeetupCalendar::googleUrl($meetup) : null,
                 'response_deadline' => $meetup->response_deadline_at
                     ?->setTimezone($meetup->timezone)
                     ->format('d/m/Y H:i'),
             ],
+            // Fases que ven los invitados en su enlace personal.
+            'journey' => fn () => in_array($meetup->status, ['open', 'closed', 'cancelled'], true)
+                ? MeetupJourney::forOrganizer($meetup)->toArray() : null,
             'gameProposals' => fn () => in_array($meetup->status, ['open', 'closed'], true)
                 ? MeetupGameSuggestions::overview($meetup) : [],
             'meetupPolls' => Poll::query()
@@ -345,7 +350,7 @@ class MeetupController extends Controller
                 || $deadline->toDateString() > $validated['starts_on']
             ) {
                 throw ValidationException::withMessages([
-                    'response_deadline_at' => 'El plazo debe ser futuro y no posterior al día de la partida.',
+                    'response_deadline_at' => 'El plazo debe ser futuro y no posterior al día de la quedada.',
                 ]);
             }
 
@@ -514,7 +519,7 @@ class MeetupController extends Controller
                 )
             ) {
                 throw ValidationException::withMessages([
-                    'has_second_game' => 'No se pueden cambiar las actividades de una partida con confirmaciones abiertas o respuestas registradas.',
+                    'has_second_game' => 'No se pueden cambiar las actividades de una quedada con confirmaciones abiertas o respuestas registradas.',
                 ]);
             }
 
@@ -611,6 +616,6 @@ class MeetupController extends Controller
                 ->with('meetup_attendance_updated', $meetup->id);
         }
 
-        return redirect()->to($next)->with('success', 'Partida actualizada.');
+        return redirect()->to($next)->with('success', 'Quedada actualizada.');
     }
 }

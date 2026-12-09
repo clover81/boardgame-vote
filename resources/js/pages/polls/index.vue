@@ -3,7 +3,7 @@ import { useListFilters } from '@/composables/useListFilters';
 import { rememberListCard, restoreListCard } from '@/lib/list-card-return';
 import PlayingCardsFanIcon from '@/components/icons/PlayingCardsFanIcon.vue';
 import { CalendarHeart } from '@lucide/vue';
-import { UsersRound } from '@lucide/vue';
+import { Trash2, UsersRound } from '@lucide/vue';
 import { computed, nextTick, ref } from 'vue';
 
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
@@ -247,6 +247,17 @@ const canConfirmDeletion = computed(
             deletionConfirmation.value === 'ELIMINAR'),
 );
 
+/** Acciones además de la principal; si no hay ninguna, la principal ocupa toda la fila. */
+const secondaryActionCount = (poll: Poll): number =>
+    [
+        poll.can_prepare_second_game || poll.prepare_second_meetup_game_url,
+        poll.tie_break_for_poll_id !== null,
+        poll.linked_poll_id,
+        poll.status === 'closed' &&
+            !poll.has_registered_play &&
+            poll.tie_break_for_poll_id === null,
+    ].filter(Boolean).length;
+
 const requestPollDeletion = (poll: Poll) => {
     if (deletingPollId.value !== null || poll.delete_block_reason !== null) {
         return;
@@ -336,15 +347,15 @@ const confirmPollDeletion = () => {
             </div>
 
             <div
-                class="poll-list-tabs mt-4 grid grid-cols-2 gap-1.5 rounded-2xl p-1.5 sm:mt-6 sm:flex sm:flex-wrap"
+                class="poll-list-tabs -mx-1 mt-4 flex [scrollbar-width:none] gap-1.5 overflow-x-auto rounded-2xl p-1.5 sm:mx-0 sm:mt-6 sm:flex-wrap sm:overflow-visible"
             >
                 <button
                     type="button"
                     :aria-pressed="statusFilter === 'all'"
-                    class="poll-list-status flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-sm font-bold whitespace-nowrap transition-colors duration-200 hover:ring-2 hover:ring-violet-300/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] sm:px-4 dark:hover:ring-violet-500/60"
+                    class="poll-list-status flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-sm font-bold whitespace-nowrap transition-colors duration-200 hover:ring-2 hover:ring-violet-300/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:px-4 dark:hover:ring-violet-500/60"
                     :class="
                         statusFilter === 'all'
-                            ? 'bg-[#5200FF] text-white'
+                            ? 'bg-brand text-white'
                             : 'bg-zinc-100 dark:bg-zinc-900'
                     "
                     @click="selectStatus('all')"
@@ -356,10 +367,10 @@ const confirmPollDeletion = () => {
                 <button
                     type="button"
                     :aria-pressed="statusFilter === 'draft'"
-                    class="poll-list-status flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-sm font-bold whitespace-nowrap transition-colors duration-200 hover:ring-2 hover:ring-violet-300/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] sm:px-4 dark:hover:ring-violet-500/60"
+                    class="poll-list-status flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-sm font-bold whitespace-nowrap transition-colors duration-200 hover:ring-2 hover:ring-violet-300/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:px-4 dark:hover:ring-violet-500/60"
                     :class="
                         statusFilter === 'draft'
-                            ? 'bg-[#5200FF] text-white'
+                            ? 'bg-brand text-white'
                             : 'bg-zinc-100 dark:bg-zinc-900'
                     "
                     @click="selectStatus('draft')"
@@ -373,10 +384,10 @@ const confirmPollDeletion = () => {
                 <button
                     type="button"
                     :aria-pressed="statusFilter === 'open'"
-                    class="poll-list-status flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-sm font-bold whitespace-nowrap transition-colors duration-200 hover:ring-2 hover:ring-violet-300/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] sm:px-4 dark:hover:ring-violet-500/60"
+                    class="poll-list-status flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-sm font-bold whitespace-nowrap transition-colors duration-200 hover:ring-2 hover:ring-violet-300/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:px-4 dark:hover:ring-violet-500/60"
                     :class="
                         statusFilter === 'open'
-                            ? 'bg-[#CCFF00] text-black'
+                            ? 'bg-highlight text-black'
                             : 'bg-zinc-100 dark:bg-zinc-900'
                     "
                     @click="selectStatus('open')"
@@ -390,10 +401,10 @@ const confirmPollDeletion = () => {
                 <button
                     type="button"
                     :aria-pressed="statusFilter === 'closed'"
-                    class="poll-list-status flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-sm font-bold whitespace-nowrap transition-colors duration-200 hover:ring-2 hover:ring-violet-300/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] sm:px-4 dark:hover:ring-violet-500/60"
+                    class="poll-list-status flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-sm font-bold whitespace-nowrap transition-colors duration-200 hover:ring-2 hover:ring-violet-300/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:px-4 dark:hover:ring-violet-500/60"
                     :class="
                         statusFilter === 'closed'
-                            ? 'bg-[#5200FF] text-white'
+                            ? 'bg-brand text-white'
                             : 'bg-zinc-100 dark:bg-zinc-900'
                     "
                     @click="selectStatus('closed')"
@@ -410,13 +421,13 @@ const confirmPollDeletion = () => {
             <!-- ================================================== -->
 
             <section class="premium-panel mt-3 rounded-2xl p-3 sm:mt-4 sm:p-5">
-                <div class="grid gap-3 md:grid-cols-2">
+                <div class="grid gap-2 sm:gap-3 md:grid-cols-2">
                     <!-- BUSCAR -->
 
                     <div>
                         <label
                             for="poll-search"
-                            class="text-sm font-bold text-zinc-800 dark:text-zinc-200"
+                            class="text-sm font-bold text-zinc-800 max-sm:sr-only dark:text-zinc-200"
                         >
                             Buscar
                         </label>
@@ -425,8 +436,8 @@ const confirmPollDeletion = () => {
                             id="poll-search"
                             v-model="search"
                             type="search"
-                            class="premium-control mt-1 min-h-11 w-full rounded-xl px-3 py-2.5"
-                            placeholder="Nombre de la votación..."
+                            class="premium-control min-h-11 w-full rounded-xl px-3 py-2.5 sm:mt-1"
+                            placeholder="Buscar votación…"
                             @input="scheduleFilters(350)"
                         />
                     </div>
@@ -436,7 +447,7 @@ const confirmPollDeletion = () => {
                     <div>
                         <label
                             for="poll-collection"
-                            class="text-sm font-bold text-zinc-800 dark:text-zinc-200"
+                            class="text-sm font-bold text-zinc-800 max-sm:sr-only dark:text-zinc-200"
                         >
                             Colección
                         </label>
@@ -445,7 +456,7 @@ const confirmPollDeletion = () => {
                             id="poll-collection"
                             @change="applyFilters"
                             v-model="collectionId"
-                            class="premium-control mt-1 min-h-11 w-full rounded-xl px-3 py-2.5"
+                            class="premium-control min-h-11 w-full rounded-xl px-3 py-2.5 sm:mt-1"
                         >
                             <option :value="null">Todas las colecciones</option>
 
@@ -461,7 +472,7 @@ const confirmPollDeletion = () => {
                 </div>
 
                 <div
-                    class="premium-divider mt-3 flex items-center justify-between border-t pt-2"
+                    class="premium-divider mt-2 flex min-h-8 items-center justify-between border-t pt-2 sm:mt-3"
                 >
                     <p
                         role="status"
@@ -483,7 +494,7 @@ const confirmPollDeletion = () => {
                     <button
                         v-if="hasActiveFilters"
                         type="button"
-                        class="text-sm font-bold text-[#5200FF] hover:underline dark:text-[#CCFF00]"
+                        class="text-sm font-bold text-brand-ink hover:underline dark:text-highlight-ink"
                         @click="clearFilters"
                     >
                         Limpiar filtros
@@ -528,25 +539,43 @@ const confirmPollDeletion = () => {
                     <div
                         class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-5"
                     >
-                        <div>
+                        <div class="min-w-0">
                             <div class="flex flex-wrap items-center gap-2">
-                                <h2
-                                    class="premium-heading min-w-0 basis-full text-lg font-black tracking-tight sm:text-xl"
-                                >
-                                    <Link
-                                        :id="`poll-card-link-${poll.id}`"
-                                        @start="cancelScheduledFilters"
-                                        @click="rememberPoll($event, poll.id)"
-                                        :href="
-                                            withPollListReturn(
-                                                `/polls/${poll.id}`,
-                                            )
-                                        "
-                                        class="inline-block max-w-full rounded break-words text-zinc-900 transition-colors duration-200 hover:text-[#5200FF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] dark:text-zinc-100 dark:hover:text-violet-300"
+                                <div class="flex basis-full items-start gap-2">
+                                    <h2
+                                        class="premium-heading min-w-0 flex-1 text-lg font-black tracking-tight sm:text-xl"
                                     >
-                                        {{ poll.name }}
-                                    </Link>
-                                </h2>
+                                        <Link
+                                            :id="`poll-card-link-${poll.id}`"
+                                            @start="cancelScheduledFilters"
+                                            @click="
+                                                rememberPoll($event, poll.id)
+                                            "
+                                            :href="
+                                                withPollListReturn(
+                                                    `/polls/${poll.id}`,
+                                                )
+                                            "
+                                            class="inline-block max-w-full rounded break-words text-zinc-900 transition-colors duration-200 hover:text-brand-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:text-zinc-100 dark:hover:text-violet-300"
+                                        >
+                                            {{ poll.name }}
+                                        </Link>
+                                    </h2>
+                                    <button
+                                        v-if="poll.delete_block_reason === null"
+                                        type="button"
+                                        :disabled="deletingPollId !== null"
+                                        :aria-label="`Eliminar votación ${poll.name}`"
+                                        title="Eliminar votación"
+                                        class="-mt-1.5 -mr-2 inline-flex size-11 shrink-0 items-center justify-center rounded-xl text-zinc-400 transition hover:bg-red-50 hover:text-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-500 disabled:opacity-50 dark:hover:bg-red-950/40 dark:hover:text-red-300"
+                                        @click="requestPollDeletion(poll)"
+                                    >
+                                        <Trash2
+                                            class="size-4.5"
+                                            aria-hidden="true"
+                                        />
+                                    </button>
+                                </div>
 
                                 <span
                                     v-if="poll.tie_break_for_poll_id !== null"
@@ -557,7 +586,7 @@ const confirmPollDeletion = () => {
 
                                 <span
                                     v-if="poll.session_position"
-                                    class="rounded-full border border-violet-200 bg-violet-50 px-3 py-1 text-xs font-black text-[#5200FF] dark:border-violet-800 dark:bg-violet-950/40 dark:text-violet-200"
+                                    class="rounded-full border border-violet-200 bg-violet-50 px-3 py-1 text-xs font-black text-brand-ink dark:border-violet-800 dark:bg-violet-950/40 dark:text-violet-200"
                                 >
                                     Juego {{ poll.session_position }} de 2
                                 </span>
@@ -578,7 +607,7 @@ const confirmPollDeletion = () => {
                                         'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300':
                                             poll.status === 'draft',
 
-                                        'bg-[#CCFF00] text-black':
+                                        'bg-highlight text-black':
                                             poll.status === 'open',
 
                                         'bg-purple-100 text-purple-700 dark:bg-purple-950/40 dark:text-purple-300':
@@ -601,7 +630,7 @@ const confirmPollDeletion = () => {
                             >
                                 <span>
                                     <UsersRound
-                                        class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-[#6D28D9] dark:text-[#C4B5FD]"
+                                        class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-brand-ink-strong dark:text-brand-ink-soft"
                                         :stroke-width="2.2"
                                         role="img"
                                         aria-label="Jugadores"
@@ -625,7 +654,7 @@ const confirmPollDeletion = () => {
 
                                 <span class="inline-flex items-center gap-1.5">
                                     <CalendarHeart
-                                        class="size-4 shrink-0 text-lime-700 dark:text-[#CCFF00]"
+                                        class="size-4 shrink-0 text-lime-700 dark:text-highlight-ink"
                                         :stroke-width="2.2"
                                         aria-hidden="true"
                                     />
@@ -643,7 +672,12 @@ const confirmPollDeletion = () => {
                                 @start="cancelScheduledFilters"
                                 @click="rememberPoll($event, poll.id)"
                                 :href="withPollListReturn(`/polls/${poll.id}`)"
-                                class="premium-primary inline-flex min-h-11 items-center justify-center rounded-xl px-4 py-2.5 text-center text-sm font-bold max-sm:col-span-2"
+                                class="premium-primary inline-flex min-h-11 items-center justify-center rounded-xl px-4 py-2.5 text-center text-sm font-bold"
+                                :class="
+                                    secondaryActionCount(poll) === 1
+                                        ? ''
+                                        : 'max-sm:col-span-2'
+                                "
                             >
                                 {{
                                     poll.status === 'closed'
@@ -667,7 +701,7 @@ const confirmPollDeletion = () => {
                                         `/polls/create?parent_poll_id=${poll.id}`,
                                     )
                                 "
-                                class="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#CCFF00] px-2 py-2.5 text-center text-sm font-black text-black transition hover:bg-lime-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] sm:px-4"
+                                class="inline-flex min-h-11 items-center justify-center rounded-xl bg-highlight px-2 py-2.5 text-center text-sm font-black text-black transition hover:bg-lime-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:px-4"
                             >
                                 Preparar segunda votación
                             </Link>
@@ -681,7 +715,7 @@ const confirmPollDeletion = () => {
                                         `/polls/${poll.tie_break_for_poll_id}`,
                                     )
                                 "
-                                class="inline-flex min-h-11 items-center justify-center rounded-xl border border-violet-300 px-2 py-2.5 text-center text-sm font-bold text-[#5200FF] hover:bg-violet-50 sm:px-4 dark:border-violet-700 dark:text-violet-300"
+                                class="inline-flex min-h-11 items-center justify-center rounded-xl border border-violet-300 px-2 py-2.5 text-center text-sm font-bold text-brand-ink hover:bg-violet-50 sm:px-4 dark:border-violet-700 dark:text-violet-300"
                             >
                                 Ver votación original
                             </Link>
@@ -695,7 +729,7 @@ const confirmPollDeletion = () => {
                                         `/polls/${poll.linked_poll_id}`,
                                     )
                                 "
-                                class="premium-outline poll-list-linked inline-flex min-h-11 flex-row flex-wrap items-center justify-center gap-1 rounded-xl border border-violet-300 px-2 py-2.5 text-center text-sm font-bold text-[#5200FF] transition hover:bg-violet-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] sm:px-4 dark:border-violet-700 dark:text-violet-300 dark:hover:bg-violet-950"
+                                class="premium-outline poll-list-linked inline-flex min-h-11 flex-row flex-wrap items-center justify-center gap-1 rounded-xl border border-violet-300 px-2 py-2.5 text-center text-sm font-bold text-brand-ink transition hover:bg-violet-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:px-4 dark:border-violet-700 dark:text-violet-300 dark:hover:bg-violet-950"
                             >
                                 <span>{{
                                     poll.session_position === 1
@@ -724,30 +758,10 @@ const confirmPollDeletion = () => {
                                         `/polls/${poll.id}/register-play`,
                                     )
                                 "
-                                class="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#CCFF00] px-2 py-2.5 text-center text-sm font-black text-black transition-all duration-200 hover:bg-lime-300 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] sm:px-4"
+                                class="inline-flex min-h-11 items-center justify-center rounded-xl bg-highlight px-2 py-2.5 text-center text-sm font-black text-black transition-all duration-200 hover:bg-lime-300 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:px-4"
                             >
                                 <span>Registrar partida</span>
                             </Link>
-
-                            <div
-                                class="col-span-2 flex flex-col items-start gap-1 border-t border-zinc-200 pt-1 sm:max-w-sm sm:border-0 sm:pt-0 dark:border-zinc-800"
-                            >
-                                <button
-                                    v-if="poll.delete_block_reason === null"
-                                    type="button"
-                                    :disabled="deletingPollId !== null"
-                                    class="inline-flex min-h-11 items-center justify-center rounded-lg px-2 py-2 text-sm font-semibold text-red-700 underline-offset-4 transition hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-500 disabled:opacity-50 dark:text-red-300"
-                                    @click="requestPollDeletion(poll)"
-                                >
-                                    Eliminar votación
-                                </button>
-                                <p
-                                    v-else
-                                    class="premium-metadata text-xs leading-5"
-                                >
-                                    {{ poll.delete_block_reason }}
-                                </p>
-                            </div>
                         </div>
                     </div>
                 </article>

@@ -113,14 +113,14 @@ const accept = () => {
                 >
                     <div class="flex items-center gap-3">
                         <span
-                            class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#CCFF00] text-[#5200FF]"
+                            class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-highlight text-brand-ink"
                         >
                             <RollingDicesIcon class="size-8" />
                         </span>
                         <div>
                             <p class="font-black">Juegos de mesa</p>
                             <p
-                                class="text-xs font-bold tracking-widest text-[#CCFF00]"
+                                class="text-xs font-bold tracking-widest text-highlight-ink"
                             >
                                 CLOVER
                             </p>
@@ -128,7 +128,7 @@ const accept = () => {
                     </div>
 
                     <div class="mt-8">
-                        <p class="text-sm font-bold text-[#CCFF00]">
+                        <p class="text-sm font-bold text-highlight-ink">
                             Tu invitación personal
                         </p>
 

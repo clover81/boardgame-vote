@@ -37,7 +37,7 @@ const submit = () => {
         >
             <Link
                 href="/players"
-                class="text-sm font-semibold text-[#5200FF] hover:underline dark:text-[#CCFF00]"
+                class="text-sm font-semibold text-brand-ink hover:underline dark:text-highlight-ink"
             >
                 ← Volver a jugadores
             </Link>

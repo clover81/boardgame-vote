@@ -666,7 +666,7 @@ const submit = () => {
             <div class="mb-6">
                 <Link
                     :href="backToGames"
-                    class="text-sm font-medium text-[#5200FF] hover:underline dark:text-[#CCFF00]"
+                    class="text-sm font-medium text-brand-ink hover:underline dark:text-highlight-ink"
                 >
                     ← Volver a la colección
                 </Link>
@@ -681,7 +681,7 @@ const submit = () => {
             <section class="premium-panel rounded-3xl p-4 sm:p-6">
                 <div>
                     <p
-                        class="font-black tracking-wide text-[#5200FF] uppercase dark:text-[#CCFF00]"
+                        class="font-black tracking-wide text-brand-ink uppercase dark:text-highlight-ink"
                     >
                         BOARDGAMEGEEK
                     </p>
@@ -732,8 +732,8 @@ const submit = () => {
                         class="flex min-w-0 gap-3 rounded-2xl border border-zinc-200 p-3 transition-colors sm:gap-4 sm:p-4 dark:border-zinc-800"
                         :class="
                             selectedBggId === result.bgg_id
-                                ? 'border-[#5200FF] bg-violet-50 dark:bg-violet-950/20'
-                                : 'hover:border-[#5200FF]'
+                                ? 'border-brand bg-violet-50 dark:bg-violet-950/20'
+                                : 'hover:border-brand'
                         "
                     >
                         <div
@@ -782,7 +782,7 @@ const submit = () => {
                                 :href="result.bgg_url"
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                class="mt-2 inline-block text-xs font-bold text-[#5200FF] hover:underline dark:text-[#CCFF00]"
+                                class="mt-2 inline-block text-xs font-bold text-brand-ink hover:underline dark:text-highlight-ink"
                             >
                                 Ver en BGG
                                 <ChainIcon
@@ -798,7 +798,7 @@ const submit = () => {
                                         selectedBggGame?.bgg_id ===
                                             result.bgg_id
                                     "
-                                    class="rounded-lg bg-[#CCFF00] px-3 py-2 text-sm font-black text-black transition enabled:hover:opacity-80 disabled:opacity-60 sm:px-4"
+                                    class="rounded-lg bg-highlight px-3 py-2 text-sm font-black text-black transition enabled:hover:opacity-80 disabled:opacity-60 sm:px-4"
                                     @click="loadBggGame(result)"
                                 >
                                     {{
@@ -849,7 +849,7 @@ const submit = () => {
                             >
                                 <div>
                                     <p
-                                        class="text-xs font-black tracking-wide text-[#5200FF] uppercase dark:text-[#CCFF00]"
+                                        class="text-xs font-black tracking-wide text-brand-ink uppercase dark:text-highlight-ink"
                                     >
                                         Juego seleccionado
                                     </p>
@@ -873,7 +873,7 @@ const submit = () => {
                                 </div>
 
                                 <span
-                                    class="w-fit rounded-full bg-[#CCFF00] px-3 py-1 text-xs font-black text-black"
+                                    class="w-fit rounded-full bg-highlight px-3 py-1 text-xs font-black text-black"
                                 >
                                     BGG
                                 </span>
@@ -949,7 +949,7 @@ const submit = () => {
                                         <span
                                             v-for="number in selectedBggGame.suggested_ideal_player_counts"
                                             :key="number"
-                                            class="flex h-7 min-w-7 items-center justify-center rounded-full bg-[#CCFF00] px-2 text-sm font-black text-black"
+                                            class="flex h-7 min-w-7 items-center justify-center rounded-full bg-highlight px-2 text-sm font-black text-black"
                                         >
                                             {{ number }}
                                         </span>
@@ -973,7 +973,7 @@ const submit = () => {
                                 "
                                 type="button"
                                 :disabled="bggExpansionsLoading || bggBusy"
-                                class="mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-[#5200FF] px-4 py-2.5 text-sm font-bold text-[#5200FF] transition hover:bg-violet-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] disabled:opacity-50 sm:mr-3 sm:w-auto dark:border-[#CCFF00]/70 dark:bg-zinc-900 dark:text-[#CCFF00] dark:hover:bg-violet-950 dark:focus-visible:outline-[#CCFF00]"
+                                class="mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-brand px-4 py-2.5 text-sm font-bold text-brand-ink transition hover:bg-violet-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-50 sm:mr-3 sm:w-auto dark:border-highlight/70 dark:bg-zinc-900 dark:text-highlight-ink dark:hover:bg-violet-950 dark:focus-visible:outline-highlight"
                                 @click="loadSelectedBggExpansions"
                             >
                                 {{
@@ -1006,7 +1006,7 @@ const submit = () => {
                             <button
                                 v-if="!existingBggGame && !legacyBggGame"
                                 type="button"
-                                class="mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-[#5200FF] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#4000cc] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] sm:w-auto"
+                                class="mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-brand px-5 py-2.5 text-sm font-bold text-white transition hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:w-auto"
                                 @click="goToGameForm"
                             >
                                 Continuar: revisar y guardar ↓
@@ -1050,7 +1050,7 @@ const submit = () => {
                 <button
                     v-if="!selectedBggGame"
                     type="button"
-                    class="mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-[#5200FF] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#4000cc] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] sm:w-auto"
+                    class="mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-brand px-5 py-2.5 text-sm font-bold text-white transition hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:w-auto"
                     @click="goToGameForm"
                 >
                     Continuar: revisar y guardar ↓
@@ -1195,7 +1195,7 @@ const submit = () => {
                                     <span
                                         v-for="collection in existingImportedBggGame.collections"
                                         :key="collection.id"
-                                        class="rounded-full bg-[#CCFF00] px-3 py-1 text-sm font-bold text-black"
+                                        class="rounded-full bg-highlight px-3 py-1 text-sm font-bold text-black"
                                     >
                                         ✓
                                         {{ collection.name }}
@@ -1229,7 +1229,7 @@ const submit = () => {
                                 />
 
                                 <div
-                                    class="rounded-xl border border-zinc-200 bg-white p-4 font-semibold transition peer-checked:border-[#5200FF] peer-checked:bg-violet-50 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#5200FF] dark:border-zinc-800 dark:bg-zinc-900 dark:peer-checked:bg-violet-950/30"
+                                    class="rounded-xl border border-zinc-200 bg-white p-4 font-semibold transition peer-checked:border-brand peer-checked:bg-violet-50 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand dark:border-zinc-800 dark:bg-zinc-900 dark:peer-checked:bg-violet-950/30"
                                 >
                                     {{ collection.name }}
                                 </div>
@@ -1255,7 +1255,7 @@ const submit = () => {
                                 existingGameForm.processing ||
                                 existingGameForm.collection_ids.length === 0
                             "
-                            class="mt-5 rounded-xl bg-[#5200FF] px-5 py-3 font-bold text-white transition hover:opacity-90 disabled:opacity-40"
+                            class="mt-5 rounded-xl bg-brand px-5 py-3 font-bold text-white transition hover:opacity-90 disabled:opacity-40"
                             @click="addExistingToCollections"
                         >
                             {{
@@ -1278,7 +1278,7 @@ const submit = () => {
                     <Link
                         v-if="existingImportedBggGame.collection_ids.length > 0"
                         :href="`/games/${existingImportedBggGame.id}${gameListReturnQuery}`"
-                        class="mt-5 inline-block font-bold text-[#5200FF] hover:underline dark:text-[#CCFF00]"
+                        class="mt-5 inline-block font-bold text-brand-ink hover:underline dark:text-highlight-ink"
                     >
                         Ver ficha del juego →
                     </Link>
@@ -1315,7 +1315,7 @@ const submit = () => {
                     >
                         <p class="font-bold text-zinc-900 dark:text-zinc-100">
                             <BuildingComplexPlus
-                                class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-[#6D28D9] dark:text-[#CCFF00]"
+                                class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-brand-ink-strong dark:text-highlight-ink"
                                 :stroke-width="2"
                                 aria-hidden="true"
                             />
@@ -1343,12 +1343,12 @@ const submit = () => {
                                 />
 
                                 <div
-                                    class="rounded-xl border border-zinc-200 bg-white p-4 transition peer-checked:border-[#5200FF] peer-checked:bg-violet-50 peer-checked:ring-1 peer-checked:ring-[#5200FF] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#5200FF] dark:border-zinc-800 dark:bg-zinc-900 dark:peer-checked:bg-violet-950/30"
+                                    class="rounded-xl border border-zinc-200 bg-white p-4 transition peer-checked:border-brand peer-checked:bg-violet-50 peer-checked:ring-1 peer-checked:ring-brand peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand dark:border-zinc-800 dark:bg-zinc-900 dark:peer-checked:bg-violet-950/30"
                                 >
                                     <div class="flex gap-3">
                                         <div class="text-xl">
                                             <BuildingComplexPlus
-                                                class="inline-block size-5 shrink-0 align-[-0.15em] text-[#6D28D9] dark:text-[#CCFF00]"
+                                                class="inline-block size-5 shrink-0 align-[-0.15em] text-brand-ink-strong dark:text-highlight-ink"
                                                 :stroke-width="2"
                                                 aria-hidden="true"
                                             />
@@ -1376,7 +1376,7 @@ const submit = () => {
                                             form.bgg_expansion_ids.includes(
                                                 expansion.bgg_id,
                                             )
-                                                ? 'text-[#5200FF] dark:text-[#CCFF00]'
+                                                ? 'text-brand-ink dark:text-highlight-ink'
                                                 : 'text-zinc-400'
                                         "
                                     >
@@ -1547,7 +1547,7 @@ const submit = () => {
                                 />
 
                                 <span
-                                    class="flex h-11 w-11 items-center justify-center rounded-full border font-semibold peer-checked:border-[#CCFF00] peer-checked:bg-[#CCFF00] peer-checked:text-black"
+                                    class="flex h-11 w-11 items-center justify-center rounded-full border font-semibold peer-checked:border-highlight peer-checked:bg-highlight peer-checked:text-black"
                                 >
                                     {{ number }}
                                 </span>
@@ -1654,7 +1654,7 @@ const submit = () => {
                                         v-model="form.game_modes"
                                         type="checkbox"
                                         value="competitive"
-                                        class="h-5 w-5 accent-[#5200FF]"
+                                        class="h-5 w-5 accent-brand"
                                     />
                                     <span
                                         ><Swords
@@ -1671,7 +1671,7 @@ const submit = () => {
                                         v-model="form.game_modes"
                                         type="checkbox"
                                         value="cooperative"
-                                        class="h-5 w-5 accent-[#5200FF]"
+                                        class="h-5 w-5 accent-brand"
                                     />
                                     <span>Cooperativo</span>
                                 </label>
@@ -1683,7 +1683,7 @@ const submit = () => {
                                         v-model="form.game_modes"
                                         type="checkbox"
                                         value="semi_cooperative"
-                                        class="h-5 w-5 accent-[#5200FF]"
+                                        class="h-5 w-5 accent-brand"
                                     />
                                     <span>Semicooperativo</span>
                                 </label>
@@ -1811,7 +1811,7 @@ const submit = () => {
                     <p>Este juego ya está en todas tus colecciones.</p>
                     <Link
                         :href="`/games/${existingBggGame.id}${gameListReturnQuery}`"
-                        class="mt-2 inline-flex min-h-11 items-center font-bold text-[#5200FF] hover:underline dark:text-[#CCFF00]"
+                        class="mt-2 inline-flex min-h-11 items-center font-bold text-brand-ink hover:underline dark:text-highlight-ink"
                     >
                         Ver ficha del juego →
                     </Link>

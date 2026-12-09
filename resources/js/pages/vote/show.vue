@@ -25,13 +25,16 @@ import {
 
 import PlayingCardsFanIcon from '@/components/icons/PlayingCardsFanIcon.vue';
 
-import { computed, nextTick, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 
 import { Head, router, useForm } from '@inertiajs/vue3';
 
 import AlertError from '@/components/AlertError.vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 import VoteCelebration from '@/components/VoteCelebration.vue';
+import VoteProgressDock from '@/components/VoteProgressDock.vue';
+import MeetupJourney from '@/components/MeetupJourney.vue';
+import type { MeetupJourney as Journey } from '@/types/meetup-journey';
 import { normalizeSearchText } from '@/lib/search-text';
 
 /*
@@ -189,6 +192,10 @@ const props = defineProps<{
     linkedSession: LinkedSession | null;
     currentParticipantId: number | null;
     voteToken: string | null;
+    /** Recorrido de la quedada cuando se vota desde su enlace personal. */
+    journey?: Journey | null;
+    /** Dirección de voto propia del enlace de la quedada. */
+    voteUrl?: string | null;
 }>();
 
 // La votación pública usa siempre fondo claro, aunque la aplicación esté en modo oscuro.
@@ -441,6 +448,44 @@ const voteButtonLabel = computed(() => {
 
 /*
 |--------------------------------------------------------------------------
+| Progreso flotante del voto
+|--------------------------------------------------------------------------
+| En listas largas el botón de confirmar queda al final. Mientras no se vea,
+| un aviso fijo abajo recuerda cuántas opciones faltan y lleva a confirmar.
+*/
+
+const confirmationInView = ref(false);
+let confirmationObserver: IntersectionObserver | null = null;
+
+watch(confirmationPanel, (panel) => {
+    confirmationObserver?.disconnect();
+    confirmationObserver = null;
+    confirmationInView.value = false;
+
+    if (!panel || typeof IntersectionObserver === 'undefined') return;
+
+    confirmationObserver = new IntersectionObserver(([entry]) => {
+        confirmationInView.value = entry?.isIntersecting ?? false;
+    });
+    confirmationObserver.observe(panel);
+});
+
+onBeforeUnmount(() => confirmationObserver?.disconnect());
+
+const showVoteDock = computed(
+    () =>
+        confirmationPanel.value !== null &&
+        !confirmationInView.value &&
+        selectedVoteCount.value > 0 &&
+        !form.processing,
+);
+
+const voteDockHint = computed(() =>
+    canSubmit.value ? '¡Listo! Confirma tu voto' : voteButtonLabel.value,
+);
+
+/*
+|--------------------------------------------------------------------------
 | Recuperar voto anterior
 |--------------------------------------------------------------------------
 */
@@ -583,7 +628,7 @@ const refreshVoteStatus = () => {
     resultStatus.value = 'idle';
 
     router.reload({
-        only: ['poll', 'results', 'linkedSession'],
+        only: ['poll', 'results', 'linkedSession', 'journey'],
 
         onSuccess: async () => {
             await nextTick();
@@ -635,7 +680,7 @@ const submit = () => {
         ...data,
         single_choice: props.poll.single_choice,
         ranking_slots: requiredVoteCount.value,
-    })).post(`/vote/${props.poll.token}/${props.voteToken}`, {
+    })).post(props.voteUrl ?? `/vote/${props.poll.token}/${props.voteToken}`, {
         preserveScroll: true,
         onError: async () => {
             await nextTick();
@@ -873,7 +918,7 @@ const myChoiceLabel = (candidateId: number): string | null => {
                         class="inline-flex w-fit max-w-full items-center gap-2.5 rounded-xl bg-[#190c30]/85 pr-3 sm:bg-transparent sm:pr-0"
                     >
                         <span
-                            class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#CCFF00] text-[#5200FF] sm:size-11"
+                            class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-highlight text-brand-ink sm:size-11"
                             aria-hidden="true"
                         >
                             <Trophy
@@ -915,7 +960,7 @@ const myChoiceLabel = (candidateId: number): string | null => {
                         </div>
 
                         <h1
-                            class="border-l-[3px] border-[#CCFF00] pl-3 text-[clamp(1.65rem,4.8vw,2.75rem)] leading-[1.06] font-black tracking-tight wrap-anywhere text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.7)] sm:pl-4"
+                            class="border-l-[3px] border-highlight pl-3 text-[clamp(1.65rem,4.8vw,2.75rem)] leading-[1.06] font-black tracking-tight wrap-anywhere text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.7)] sm:pl-4"
                         >
                             {{ poll.name }}
                         </h1>
@@ -957,6 +1002,8 @@ const myChoiceLabel = (candidateId: number): string | null => {
                     </div>
                 </div>
             </header>
+
+            <MeetupJourney v-if="journey" :journey="journey" class="mt-3" />
         </div>
 
         <div class="mx-auto max-w-5xl px-4 pt-6 pb-24 sm:pt-8">
@@ -992,7 +1039,7 @@ const myChoiceLabel = (candidateId: number): string | null => {
             <button
                 v-if="poll.status === 'draft'"
                 type="button"
-                class="vote-premium-primary inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-[#5200FF] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#4100cc] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] sm:w-auto"
+                class="vote-premium-primary inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-brand px-4 py-2.5 text-sm font-bold text-white transition hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:w-auto"
                 @click="refreshVoteStatus"
             >
                 Actualizar estado
@@ -1016,7 +1063,7 @@ const myChoiceLabel = (candidateId: number): string | null => {
                 <a
                     v-if="!featuredWinnerName"
                     href="#session-games"
-                    class="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl border border-violet-200 bg-white px-4 py-2.5 text-sm font-bold text-[#5200FF] shadow-sm hover:bg-violet-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF]"
+                    class="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl border border-violet-200 bg-white px-4 py-2.5 text-sm font-bold text-brand-ink shadow-sm hover:bg-violet-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                 >
                     <YoutubeLogoIcon
                         class="size-5 shrink-0"
@@ -1079,10 +1126,10 @@ const myChoiceLabel = (candidateId: number): string | null => {
                         class="overflow-hidden rounded-2xl border border-lime-200 bg-[#F7FAED] p-4 text-zinc-900 shadow-sm sm:p-5"
                     >
                         <span
-                            class="inline-flex items-center gap-1.5 rounded-full bg-[#CCFF00] px-3 py-1.5 text-xs font-black text-zinc-950"
+                            class="inline-flex items-center gap-1.5 rounded-full bg-highlight px-3 py-1.5 text-xs font-black text-zinc-950"
                         >
                             <Trophy
-                                class="size-4 shrink-0 text-[#5200FF]"
+                                class="size-4 shrink-0 text-brand-ink"
                                 :stroke-width="2.2"
                                 aria-hidden="true"
                             />
@@ -1133,7 +1180,7 @@ const myChoiceLabel = (candidateId: number): string | null => {
                                 </h3>
                                 <p
                                     v-if="winningCandidate?.expansion"
-                                    class="mt-1 text-sm font-semibold wrap-anywhere text-[#5200FF]"
+                                    class="mt-1 text-sm font-semibold wrap-anywhere text-brand-ink"
                                 >
                                     Con expansión ·
                                     {{ winningCandidate.expansion.name }}
@@ -1199,7 +1246,7 @@ const myChoiceLabel = (candidateId: number): string | null => {
                                         class="inline-flex items-center gap-1.5"
                                     >
                                         <UsersRound
-                                            class="size-4 text-[#5200FF]"
+                                            class="size-4 text-brand-ink"
                                             aria-hidden="true"
                                         />
                                         {{ formatPlayerRange(winningGame) }}
@@ -1241,7 +1288,7 @@ const myChoiceLabel = (candidateId: number): string | null => {
                                 :href="tutorialUrl(winningGame)"
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                class="vote-premium-primary inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#5200FF] px-4 py-3 text-center text-sm font-bold text-white shadow-sm transition-colors hover:bg-[#4100CC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF]"
+                                class="vote-premium-primary inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-brand px-4 py-3 text-center text-sm font-bold text-white shadow-sm transition-colors hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                             >
                                 <YoutubeLogoIcon
                                     class="size-5 shrink-0"
@@ -1256,7 +1303,7 @@ const myChoiceLabel = (candidateId: number): string | null => {
 
                             <a
                                 href="#session-games"
-                                class="inline-flex min-h-11 items-center justify-center rounded-xl px-3 py-2 text-center text-sm font-bold text-[#5200FF] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF]"
+                                class="inline-flex min-h-11 items-center justify-center rounded-xl px-3 py-2 text-center text-sm font-bold text-brand-ink underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                             >
                                 Ver todos los juegos
                                 <span class="ml-2" aria-hidden="true">↓</span>
@@ -1309,7 +1356,7 @@ const myChoiceLabel = (candidateId: number): string | null => {
                     class="group/classification mt-7"
                 >
                     <summary
-                        class="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-white px-4 py-3 font-bold text-[#5200FF] shadow-sm hover:bg-violet-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] [&::-webkit-details-marker]:hidden"
+                        class="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-white px-4 py-3 font-bold text-brand-ink shadow-sm hover:bg-violet-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand [&::-webkit-details-marker]:hidden"
                     >
                         <span class="inline-flex min-w-0 items-center gap-2">
                             <Medal
@@ -1355,7 +1402,7 @@ const myChoiceLabel = (candidateId: number): string | null => {
                             <div
                                 class="flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-black sm:size-14 sm:text-xl"
                                 :class="{
-                                    'bg-[#CCFF00] text-black': result.is_winner,
+                                    'bg-highlight text-black': result.is_winner,
 
                                     'bg-orange-100 text-orange-800':
                                         result.is_top_tie,
@@ -1369,7 +1416,7 @@ const myChoiceLabel = (candidateId: number): string | null => {
                                         >Primera posición, ganador</span
                                     >
                                     <Medal
-                                        class="inline-block size-4 text-[#5200FF]"
+                                        class="inline-block size-4 text-brand-ink"
                                         :stroke-width="2"
                                         aria-hidden="true"
                                     />
@@ -1380,7 +1427,7 @@ const myChoiceLabel = (candidateId: number): string | null => {
                                         >Empate en primera posición</span
                                     >
                                     <CircleStar
-                                        class="inline-block size-4 text-[#5200FF]"
+                                        class="inline-block size-4 text-brand-ink"
                                         :stroke-width="2"
                                         aria-hidden="true"
                                     />
@@ -1430,10 +1477,10 @@ const myChoiceLabel = (candidateId: number): string | null => {
 
                                 <p
                                     v-if="resultExpansion(result.candidate_id)"
-                                    class="mt-1 text-sm font-bold text-[#5200FF]"
+                                    class="mt-1 text-sm font-bold text-brand-ink"
                                 >
                                     <BuildingComplexPlus
-                                        class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-[#6D28D9]"
+                                        class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-brand-ink-strong"
                                         :stroke-width="2"
                                         aria-hidden="true"
                                     />
@@ -1480,7 +1527,7 @@ const myChoiceLabel = (candidateId: number): string | null => {
 
                             <div class="shrink-0 text-right">
                                 <p
-                                    class="text-xl font-black text-[#5200FF] sm:text-3xl"
+                                    class="text-xl font-black text-brand-ink sm:text-3xl"
                                 >
                                     {{ result.points }}
                                 </p>
@@ -1512,7 +1559,7 @@ const myChoiceLabel = (candidateId: number): string | null => {
                     class="mx-auto flex h-14 w-14 items-center justify-center rounded-full border border-lime-200 bg-lime-100"
                 >
                     <span
-                        class="text-3xl font-bold text-[#5200FF]"
+                        class="text-3xl font-bold text-brand-ink"
                         aria-hidden="true"
                     >
                         ✓
@@ -1600,7 +1647,7 @@ const myChoiceLabel = (candidateId: number): string | null => {
                 <div class="mt-6 grid gap-3">
                     <button
                         type="button"
-                        class="vote-premium-primary flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#5200FF] px-4 py-3 text-center font-bold text-white hover:bg-[#4100cc] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] disabled:cursor-wait disabled:opacity-70"
+                        class="vote-premium-primary flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand px-4 py-3 text-center font-bold text-white hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-wait disabled:opacity-70"
                         :disabled="checkingResults"
                         :aria-busy="checkingResults"
                         @click="refreshVoteStatus"
@@ -1658,7 +1705,7 @@ const myChoiceLabel = (candidateId: number): string | null => {
 
                     <a
                         href="#session-games"
-                        class="vote-premium-outline flex min-h-12 items-center justify-center gap-2 rounded-xl border border-violet-200 bg-white px-4 py-3 text-center font-bold text-[#5200FF] hover:bg-violet-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF]"
+                        class="vote-premium-outline flex min-h-12 items-center justify-center gap-2 rounded-xl border border-violet-200 bg-white px-4 py-3 text-center font-bold text-brand-ink hover:bg-violet-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                     >
                         <YoutubeLogoIcon
                             class="size-5 shrink-0"
@@ -1669,7 +1716,7 @@ const myChoiceLabel = (candidateId: number): string | null => {
 
                     <button
                         type="button"
-                        class="vote-premium-outline rounded-xl border border-zinc-300 px-4 py-3 font-bold transition-[border-color,color,box-shadow] duration-200 hover:border-violet-500 hover:text-[#5200FF] focus-visible:ring-2 focus-visible:ring-[#5200FF] focus-visible:ring-offset-2 focus-visible:outline-none"
+                        class="vote-premium-outline rounded-xl border border-zinc-300 px-4 py-3 font-bold transition-[border-color,color,box-shadow] duration-200 hover:border-violet-500 hover:text-brand-ink focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:outline-none"
                         :disabled="checkingResults"
                         @click="editVote"
                     >
@@ -1713,7 +1760,7 @@ const myChoiceLabel = (candidateId: number): string | null => {
                     <a
                         v-if="linkedSession?.candidates.length"
                         href="#linked-session-games"
-                        class="mt-3 inline-flex min-h-11 max-w-full items-center gap-2 rounded-xl border border-violet-200 bg-white px-3 py-2 text-sm font-bold text-[#5200FF] hover:bg-violet-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF]"
+                        class="mt-3 inline-flex min-h-11 max-w-full items-center gap-2 rounded-xl border border-violet-200 bg-white px-3 py-2 text-sm font-bold text-brand-ink hover:bg-violet-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                     >
                         Ver juegos y tutoriales del juego
                         {{ linkedSession.session_position }}
@@ -1728,7 +1775,7 @@ const myChoiceLabel = (candidateId: number): string | null => {
                         class="flex min-w-0 flex-col rounded-2xl border-2 bg-white p-4 shadow-sm"
                         :class="
                             candidate.id === sessionWinnerCandidateId
-                                ? 'border-[#9BCB00] ring-1 ring-[#CCFF00]'
+                                ? 'border-[#9BCB00] ring-1 ring-highlight'
                                 : 'border-zinc-200'
                         "
                     >
@@ -1760,10 +1807,10 @@ const myChoiceLabel = (candidateId: number): string | null => {
                                         candidate.id ===
                                         sessionWinnerCandidateId
                                     "
-                                    class="mb-2 inline-flex max-w-full items-center gap-1.5 rounded-full bg-[#CCFF00] px-2.5 py-1 text-xs font-black text-zinc-950"
+                                    class="mb-2 inline-flex max-w-full items-center gap-1.5 rounded-full bg-highlight px-2.5 py-1 text-xs font-black text-zinc-950"
                                 >
                                     <Trophy
-                                        class="size-4 shrink-0 text-[#5200FF]"
+                                        class="size-4 shrink-0 text-brand-ink"
                                         :stroke-width="2.2"
                                         aria-hidden="true"
                                     />
@@ -1785,7 +1832,7 @@ const myChoiceLabel = (candidateId: number): string | null => {
 
                                 <p
                                     v-if="myChoiceLabel(candidate.id)"
-                                    class="mb-1 text-xs font-bold text-[#5200FF]"
+                                    class="mb-1 text-xs font-bold text-brand-ink"
                                 >
                                     <SquareStar
                                         class="mr-1 inline-block size-4 align-[-0.15em]"
@@ -1808,7 +1855,7 @@ const myChoiceLabel = (candidateId: number): string | null => {
                                         class="inline-flex items-center gap-1"
                                     >
                                         <UsersRound
-                                            class="size-3.5 text-[#5200FF]"
+                                            class="size-3.5 text-brand-ink"
                                             aria-hidden="true"
                                         />
                                         {{ formatPlayerRange(candidate.game) }}
@@ -1830,7 +1877,7 @@ const myChoiceLabel = (candidateId: number): string | null => {
 
                                 <p
                                     v-if="candidate.expansion"
-                                    class="mt-1 text-xs font-semibold text-[#5200FF]"
+                                    class="mt-1 text-xs font-semibold text-brand-ink"
                                 >
                                     Con expansión:
                                     {{ candidate.expansion.name }}
@@ -1860,7 +1907,7 @@ const myChoiceLabel = (candidateId: number): string | null => {
                                 :aria-label="`${externalUrl(candidate.game.youtube_url) ? 'Ver tutorial' : 'Buscar tutorial'} de ${candidate.game.name}`"
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                class="vote-premium-primary inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-[#5200FF] px-3 py-2.5 text-center text-sm font-bold text-white hover:bg-[#4100cc] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF]"
+                                class="vote-premium-primary inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-brand px-3 py-2.5 text-center text-sm font-bold text-white hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                             >
                                 <YoutubeLogoIcon
                                     class="size-5 shrink-0"
@@ -1879,7 +1926,7 @@ const myChoiceLabel = (candidateId: number): string | null => {
                                 :aria-label="`Ver BGG de ${candidate.game.name}`"
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                class="vote-premium-outline inline-flex min-h-11 items-center justify-center gap-1 rounded-xl border border-zinc-300 px-3 text-sm font-bold text-[#5200FF] hover:bg-violet-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF]"
+                                class="vote-premium-outline inline-flex min-h-11 items-center justify-center gap-1 rounded-xl border border-zinc-300 px-3 text-sm font-bold text-brand-ink hover:bg-violet-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                             >
                                 BGG
                                 <ChainIcon
@@ -1896,7 +1943,7 @@ const myChoiceLabel = (candidateId: number): string | null => {
                 >
                     <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
                         <p
-                            class="text-xs font-bold tracking-wide text-[#5200FF] uppercase"
+                            class="text-xs font-bold tracking-wide text-brand-ink uppercase"
                         >
                             Juego {{ linkedSession.session_position }} de 2
                         </p>
@@ -1934,7 +1981,7 @@ const myChoiceLabel = (candidateId: number): string | null => {
                             class="flex min-w-0 flex-col rounded-2xl border bg-white p-3 shadow-sm"
                             :class="
                                 candidate.is_winner
-                                    ? 'border-[#9BCB00] ring-1 ring-[#CCFF00]'
+                                    ? 'border-[#9BCB00] ring-1 ring-highlight'
                                     : 'border-zinc-200'
                             "
                         >
@@ -1965,10 +2012,10 @@ const myChoiceLabel = (candidateId: number): string | null => {
                                 <div class="min-w-0 flex-1">
                                     <p
                                         v-if="candidate.is_winner"
-                                        class="mb-2 inline-flex max-w-full items-center gap-1.5 rounded-full bg-[#CCFF00] px-2.5 py-1 text-xs font-black text-zinc-950"
+                                        class="mb-2 inline-flex max-w-full items-center gap-1.5 rounded-full bg-highlight px-2.5 py-1 text-xs font-black text-zinc-950"
                                     >
                                         <Trophy
-                                            class="size-4 shrink-0 text-[#5200FF]"
+                                            class="size-4 shrink-0 text-brand-ink"
                                             :stroke-width="2.2"
                                             aria-hidden="true"
                                         />
@@ -1986,7 +2033,7 @@ const myChoiceLabel = (candidateId: number): string | null => {
                                             class="inline-flex items-center gap-1"
                                         >
                                             <UsersRound
-                                                class="size-3.5 text-[#5200FF]"
+                                                class="size-3.5 text-brand-ink"
                                                 aria-hidden="true"
                                             />
                                             {{
@@ -2011,7 +2058,7 @@ const myChoiceLabel = (candidateId: number): string | null => {
                                     </div>
                                     <p
                                         v-if="candidate.expansion_name"
-                                        class="mt-1 text-xs font-semibold text-[#5200FF]"
+                                        class="mt-1 text-xs font-semibold text-brand-ink"
                                     >
                                         Con expansión:
                                         {{ candidate.expansion_name }}
@@ -2040,7 +2087,7 @@ const myChoiceLabel = (candidateId: number): string | null => {
                                     :aria-label="`${externalUrl(candidate.game.youtube_url) ? 'Ver tutorial' : 'Buscar tutorial'} de ${candidate.game.name}`"
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    class="vote-premium-primary inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-[#5200FF] px-3 py-2.5 text-center text-sm font-bold text-white hover:bg-[#4100cc] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF]"
+                                    class="vote-premium-primary inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-brand px-3 py-2.5 text-center text-sm font-bold text-white hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                                 >
                                     <YoutubeLogoIcon
                                         class="size-5 shrink-0"
@@ -2058,7 +2105,7 @@ const myChoiceLabel = (candidateId: number): string | null => {
                                     :aria-label="`Ver BGG de ${candidate.game.name}`"
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    class="vote-premium-outline inline-flex min-h-11 items-center justify-center gap-1 rounded-xl border border-zinc-300 px-3 text-sm font-bold text-[#5200FF] hover:bg-violet-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF]"
+                                    class="vote-premium-outline inline-flex min-h-11 items-center justify-center gap-1 rounded-xl border border-zinc-300 px-3 text-sm font-bold text-brand-ink hover:bg-violet-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                                 >
                                     BGG
                                     <ChainIcon
@@ -2135,7 +2182,7 @@ const myChoiceLabel = (candidateId: number): string | null => {
                         class="text-xs font-bold tracking-wide text-zinc-600 uppercase"
                     >
                         <UsersRound
-                            class="mr-1 inline-block size-4 align-[-0.15em] text-[#5200FF]"
+                            class="mr-1 inline-block size-4 align-[-0.15em] text-brand-ink"
                             :stroke-width="2.2"
                             aria-hidden="true"
                         />
@@ -2194,7 +2241,7 @@ const myChoiceLabel = (candidateId: number): string | null => {
                         ref="candidateSearchInput"
                         v-model="candidateSearch"
                         type="search"
-                        class="mt-2 w-full rounded-xl border border-zinc-300 px-3 py-2.5 focus-visible:outline-2 focus-visible:outline-[#5200FF]"
+                        class="mt-2 w-full rounded-xl border border-zinc-300 px-3 py-2.5 focus-visible:outline-2 focus-visible:outline-brand"
                         placeholder="Nombre del juego…"
                     />
                     <p role="status" class="mt-2 text-sm text-zinc-600">
@@ -2209,7 +2256,7 @@ const myChoiceLabel = (candidateId: number): string | null => {
                     <button
                         v-if="!visibleCandidates.length"
                         type="button"
-                        class="mt-2 min-h-11 rounded-lg px-2 text-sm font-bold text-[#5200FF] hover:underline focus-visible:outline-2 focus-visible:outline-[#5200FF]"
+                        class="mt-2 min-h-11 rounded-lg px-2 text-sm font-bold text-brand-ink hover:underline focus-visible:outline-2 focus-visible:outline-brand"
                         @click="clearCandidateSearch"
                     >
                         Mostrar todos los juegos
@@ -2218,7 +2265,7 @@ const myChoiceLabel = (candidateId: number): string | null => {
                         v-if="showSearchConfirmation"
                         type="button"
                         aria-controls="vote-confirmation"
-                        class="mt-2 inline-flex min-h-11 items-center gap-2 rounded-xl border border-violet-200 bg-violet-50 px-3 py-2 text-sm font-bold text-[#5200FF] hover:bg-violet-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF]"
+                        class="mt-2 inline-flex min-h-11 items-center gap-2 rounded-xl border border-violet-200 bg-violet-50 px-3 py-2 text-sm font-bold text-brand-ink hover:bg-violet-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                         @click="goToConfirmation"
                     >
                         Ver resumen y confirmar
@@ -2239,7 +2286,7 @@ const myChoiceLabel = (candidateId: number): string | null => {
                     <select
                         id="vote-candidate-sort"
                         v-model="candidateSort"
-                        class="min-h-11 rounded-xl border border-zinc-300 bg-white px-3 py-2 text-sm font-semibold text-zinc-900 focus-visible:outline-2 focus-visible:outline-[#5200FF]"
+                        class="min-h-11 rounded-xl border border-zinc-300 bg-white px-3 py-2 text-sm font-semibold text-zinc-900 focus-visible:outline-2 focus-visible:outline-brand"
                     >
                         <option value="name">Nombre (A–Z)</option>
                         <option value="name_desc">Nombre (Z–A)</option>
@@ -2252,7 +2299,7 @@ const myChoiceLabel = (candidateId: number): string | null => {
                         :key="candidate.id"
                         class="group flex min-w-0 flex-col overflow-hidden rounded-2xl border-2 bg-white shadow-sm transition-[border-color,box-shadow,transform] duration-200 hover:shadow-[0_12px_30px_rgba(82,0,255,0.12)] motion-safe:hover:-translate-y-0.5"
                         :class="{
-                            'border-[#7aa600] ring-2 ring-[#CCFF00]/70':
+                            'border-[#7aa600] ring-2 ring-highlight/70':
                                 form.first_candidate_id === candidate.id,
                             'border-[#FF6B00] ring-2 ring-[#FF6B00]/30':
                                 form.second_candidate_id === candidate.id,
@@ -2300,7 +2347,7 @@ const myChoiceLabel = (candidateId: number): string | null => {
                                             form.first_candidate_id ===
                                             candidate.id
                                         "
-                                        class="inline-block rounded-full bg-[#CCFF00] px-2.5 py-1 text-xs font-black text-black"
+                                        class="inline-block rounded-full bg-highlight px-2.5 py-1 text-xs font-black text-black"
                                     >
                                         {{
                                             needsSecondChoice
@@ -2339,7 +2386,7 @@ const myChoiceLabel = (candidateId: number): string | null => {
                                 >
                                     <span
                                         ><UsersRound
-                                            class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-[#6D28D9]"
+                                            class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-brand-ink-strong"
                                             :stroke-width="2.2"
                                             role="img"
                                             aria-label="Jugadores"
@@ -2425,7 +2472,7 @@ const myChoiceLabel = (candidateId: number): string | null => {
                             class="mx-3 mb-3 rounded-lg bg-violet-50 px-3 py-2 text-sm text-violet-900 sm:mx-4"
                         >
                             <BuildingComplexPlus
-                                class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-[#6D28D9]"
+                                class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-brand-ink-strong"
                                 :stroke-width="2"
                                 aria-hidden="true"
                             />
@@ -2441,7 +2488,7 @@ const myChoiceLabel = (candidateId: number): string | null => {
                                 class="mb-1 flex items-center gap-1.5 font-bold text-zinc-900"
                             >
                                 <NotebookPen
-                                    class="size-4 shrink-0 text-[#5200FF]"
+                                    class="size-4 shrink-0 text-brand-ink"
                                     aria-hidden="true"
                                 />
                                 Para esta partida
@@ -2470,10 +2517,10 @@ const myChoiceLabel = (candidateId: number): string | null => {
                                 :aria-pressed="
                                     form.first_candidate_id === candidate.id
                                 "
-                                class="min-h-14 rounded-xl border-2 px-2 py-3 text-center text-sm font-bold transition-[background-color,border-color,box-shadow,transform] duration-200 focus-visible:ring-2 focus-visible:ring-[#5200FF] focus-visible:ring-offset-2 focus-visible:outline-none enabled:hover:shadow-sm disabled:cursor-wait disabled:opacity-75 motion-safe:enabled:hover:-translate-y-0.5 motion-safe:enabled:active:scale-[0.98] sm:text-base"
+                                class="min-h-14 rounded-xl border-2 px-2 py-3 text-center text-sm font-bold transition-[background-color,border-color,box-shadow,transform] duration-200 focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:outline-none enabled:hover:shadow-sm disabled:cursor-wait disabled:opacity-75 motion-safe:enabled:hover:-translate-y-0.5 motion-safe:enabled:active:scale-[0.98] sm:text-base"
                                 :class="
                                     form.first_candidate_id === candidate.id
-                                        ? 'border-[#9bcb00] bg-[#CCFF00] text-black'
+                                        ? 'border-[#9bcb00] bg-highlight text-black'
                                         : 'border-zinc-200 bg-white text-zinc-900 enabled:hover:border-[#9bcb00] enabled:hover:bg-lime-50'
                                 "
                                 @click="selectFirst(candidate.id)"
@@ -2503,7 +2550,7 @@ const myChoiceLabel = (candidateId: number): string | null => {
                                 :aria-pressed="
                                     form.second_candidate_id === candidate.id
                                 "
-                                class="min-h-14 rounded-xl border-2 px-2 py-3 text-center text-sm font-bold transition-[background-color,border-color,box-shadow,transform] duration-200 focus-visible:ring-2 focus-visible:ring-[#5200FF] focus-visible:ring-offset-2 focus-visible:outline-none enabled:hover:shadow-sm disabled:cursor-wait disabled:opacity-75 motion-safe:enabled:hover:-translate-y-0.5 motion-safe:enabled:active:scale-[0.98] sm:text-base"
+                                class="min-h-14 rounded-xl border-2 px-2 py-3 text-center text-sm font-bold transition-[background-color,border-color,box-shadow,transform] duration-200 focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:outline-none enabled:hover:shadow-sm disabled:cursor-wait disabled:opacity-75 motion-safe:enabled:hover:-translate-y-0.5 motion-safe:enabled:active:scale-[0.98] sm:text-base"
                                 :class="
                                     form.second_candidate_id === candidate.id
                                         ? 'border-[#FF6B00] bg-orange-100 text-orange-950'
@@ -2567,7 +2614,7 @@ const myChoiceLabel = (candidateId: number): string | null => {
                             <button
                                 type="button"
                                 aria-controls="vote-confirmation"
-                                class="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-violet-200 bg-violet-50 px-3 py-2.5 text-sm font-bold text-[#5200FF] transition hover:bg-violet-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF]"
+                                class="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-violet-200 bg-violet-50 px-3 py-2.5 text-sm font-bold text-brand-ink transition hover:bg-violet-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                                 @click="goToConfirmation"
                             >
                                 Ver resumen y confirmar
@@ -2580,7 +2627,7 @@ const myChoiceLabel = (candidateId: number): string | null => {
                             class="group border-t border-zinc-200 bg-zinc-50/70"
                         >
                             <summary
-                                class="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-sm font-semibold text-[#5200FF] [&::-webkit-details-marker]:hidden"
+                                class="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-sm font-semibold text-brand-ink [&::-webkit-details-marker]:hidden"
                             >
                                 Ver descripción e historial
                                 <span class="sr-only"
@@ -2706,7 +2753,7 @@ const myChoiceLabel = (candidateId: number): string | null => {
                                         "
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        class="font-bold text-[#5200FF] underline-offset-2 hover:underline"
+                                        class="font-bold text-brand-ink underline-offset-2 hover:underline"
                                         >BGG
                                         <ChainIcon
                                             class="ml-1 inline-block h-4 w-4 shrink-0 align-[-0.15em]"
@@ -2725,7 +2772,7 @@ const myChoiceLabel = (candidateId: number): string | null => {
                                         "
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        class="inline-flex items-center justify-center gap-1.5 font-bold text-[#5200FF] underline-offset-2 hover:underline"
+                                        class="inline-flex items-center justify-center gap-1.5 font-bold text-brand-ink underline-offset-2 hover:underline"
                                         ><YoutubeLogoIcon
                                             class="size-4 shrink-0"
                                             aria-hidden="true"
@@ -2826,7 +2873,7 @@ const myChoiceLabel = (candidateId: number): string | null => {
                     <button
                         type="button"
                         :disabled="!canSubmit || form.processing"
-                        class="vote-premium-primary w-full rounded-xl bg-[#5200FF] px-4 py-3 text-base font-black text-white transition-[background-color,box-shadow,transform] duration-200 hover:bg-[#4100cc] hover:shadow-lg hover:shadow-violet-500/20 focus-visible:ring-4 focus-visible:ring-[#5200FF]/40 focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:bg-zinc-100 disabled:text-zinc-700 disabled:shadow-none disabled:hover:bg-zinc-100 motion-safe:active:scale-[0.99] sm:py-3.5"
+                        class="vote-premium-primary w-full rounded-xl bg-brand px-4 py-3 text-base font-black text-white transition-[background-color,box-shadow,transform] duration-200 hover:bg-brand-hover hover:shadow-lg hover:shadow-violet-500/20 focus-visible:ring-4 focus-visible:ring-brand/40 focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:bg-zinc-100 disabled:text-zinc-700 disabled:shadow-none disabled:hover:bg-zinc-100 motion-safe:active:scale-[0.99] sm:py-3.5"
                         @click="submit"
                     >
                         <span class="sm:hidden">
@@ -2856,7 +2903,7 @@ const myChoiceLabel = (candidateId: number): string | null => {
                         v-if="hasPreviousVote"
                         type="button"
                         :disabled="form.processing"
-                        class="mt-2 w-full rounded-xl px-4 py-2 text-sm font-semibold text-[#5200FF] hover:underline disabled:opacity-50"
+                        class="mt-2 w-full rounded-xl px-4 py-2 text-sm font-semibold text-brand-ink hover:underline disabled:opacity-50"
                         @click="cancelVoteEdit"
                     >
                         Cancelar cambios
@@ -2867,7 +2914,16 @@ const myChoiceLabel = (candidateId: number): string | null => {
         <ScrollToTopProgress
             :remember-position="false"
             :hide-near-bottom="poll.status === 'open' && !voteSaved"
+            :hide-on-mobile="showVoteDock"
             compact-on-mobile
+        />
+        <VoteProgressDock
+            :visible="showVoteDock"
+            :selected="selectedVoteCount"
+            :required="requiredVoteCount"
+            :complete="canSubmit"
+            :hint="voteDockHint"
+            @review="goToConfirmation"
         />
     </main>
 </template>

@@ -200,7 +200,7 @@ const counters = [
                                             `played-${game.id}`,
                                         )
                                     "
-                                    class="rounded-sm font-bold wrap-anywhere text-zinc-900 hover:text-[#5200FF] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] dark:text-zinc-100 dark:hover:text-[#CCFF00] dark:focus-visible:outline-[#CCFF00]"
+                                    class="rounded-sm font-bold wrap-anywhere text-zinc-900 hover:text-brand-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:text-zinc-100 dark:hover:text-highlight-ink dark:focus-visible:outline-highlight"
                                     >{{ game.name }}</Link
                                 >
                                 <p
@@ -301,7 +301,7 @@ const counters = [
                                             `candidate-${game.id}`,
                                         )
                                     "
-                                    class="rounded-sm font-bold wrap-anywhere text-zinc-900 hover:text-[#5200FF] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] dark:text-zinc-100 dark:hover:text-[#CCFF00] dark:focus-visible:outline-[#CCFF00]"
+                                    class="rounded-sm font-bold wrap-anywhere text-zinc-900 hover:text-brand-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:text-zinc-100 dark:hover:text-highlight-ink dark:focus-visible:outline-highlight"
                                     >{{ game.name }}</Link
                                 >
                                 <p
@@ -322,7 +322,7 @@ const counters = [
                                                 `poll-${game.id}`,
                                             )
                                         "
-                                        class="font-semibold text-[#5200FF] hover:underline dark:text-[#CCFF00]"
+                                        class="font-semibold text-brand-ink hover:underline dark:text-highlight-ink"
                                         :aria-label="`Ver última votación de ${game.name}`"
                                         >Ver votación</Link
                                     >
@@ -337,7 +337,7 @@ const counters = [
                                         )
                                     "
                                     :aria-label="`Volver a proponer ${game.name}`"
-                                    class="inline-flex min-h-11 items-center text-sm font-bold text-[#5200FF] hover:underline dark:text-[#CCFF00]"
+                                    class="inline-flex min-h-11 items-center text-sm font-bold text-brand-ink hover:underline dark:text-highlight-ink"
                                 >
                                     Volver a proponer
                                 </Link>

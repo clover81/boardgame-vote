@@ -214,7 +214,7 @@ test('el propietario puede descargar el calendario privado', function () {
     $this->actingAs($this->owner)
         ->get($this->privateUrl)
         ->assertOk()
-        ->assertDownload('clover-partida-'.$this->meetup->id.'.ics')
+        ->assertDownload('clover-quedada-'.$this->meetup->id.'.ics')
         ->assertSee('DTEND:20261205T213000Z', false);
 });
 

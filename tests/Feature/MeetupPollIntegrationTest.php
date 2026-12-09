@@ -386,21 +386,30 @@ test('la segunda partida puede prepararse independientemente cuando la primera y
         ]);
         $voteTokens[$position] = $participant->vote_token;
 
+        // El enlace de voto clásico lleva a la misma votación dentro del
+        // enlace personal de la quedada.
         $this->get($personalUrls[$position])
+            ->assertRedirectContains('/invitation/'.$this->meetup->public_token.'/guest/');
+
+        $this->followingRedirects()->get($personalUrls[$position])
             ->assertInertia(fn (Assert $page) => $page
+                ->component('vote/show')
+                ->where('poll.id', $poll->id)
                 ->where('poll.session_position', $position)
                 ->where('linkedSession', null)
+                ->where('journey.phase', 'voting')
+                ->where('journey.slot', $position)
             );
     }
 
     $first->update(['status' => 'closed']);
-    $this->get($personalUrls[1])
+    $this->followingRedirects()->get($personalUrls[1])
         ->assertInertia(fn (Assert $page) => $page->where('linkedSession', null));
 
     $second->update(['status' => 'closed']);
     foreach ([1 => $second, 2 => $first] as $position => $other) {
         $otherPosition = $other->meetup_slot;
-        $this->get($personalUrls[$position])
+        $this->followingRedirects()->get($personalUrls[$position])
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->where('linkedSession.session_position', $otherPosition)
@@ -412,7 +421,7 @@ test('la segunda partida puede prepararse independientemente cuando la primera y
     }
 
     $firstGameOnly = $first->participants()->where('player_id', $this->players[1]->id)->firstOrFail();
-    $this->get(route('vote.participant.show', [$first->token, $firstGameOnly->vote_token]))
+    $this->followingRedirects()->get(route('vote.participant.show', [$first->token, $firstGameOnly->vote_token]))
         ->assertInertia(fn (Assert $page) => $page->where('linkedSession', null));
 });
 

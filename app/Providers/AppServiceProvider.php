@@ -33,6 +33,12 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(30)->by((string) $request->ip());
         });
 
+        // Consultas periódicas del enlace personal para detectar fases nuevas.
+        // Un grupo entero puede compartir la misma IP (misma wifi).
+        RateLimiter::for('public-meetup-read', function (Request $request) {
+            return Limit::perMinute(120)->by((string) $request->ip());
+        });
+
         RateLimiter::for('public-vote-write', function (Request $request) {
             return Limit::perMinute(60)->by((string) $request->ip());
         });

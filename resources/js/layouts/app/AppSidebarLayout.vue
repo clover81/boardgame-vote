@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppBottomNav from '@/components/AppBottomNav.vue';
 import AppContent from '@/components/AppContent.vue';
 import AppShell from '@/components/AppShell.vue';
 import AppSidebar from '@/components/AppSidebar.vue';
@@ -18,10 +19,18 @@ withDefaults(defineProps<Props>(), {
 <template>
     <AppShell variant="sidebar">
         <AppSidebar />
-        <AppContent variant="sidebar" class="min-w-0 overflow-x-clip">
+        <AppContent
+            variant="sidebar"
+            class="min-w-0 overflow-x-clip pb-[var(--bottom-nav-offset,0px)]"
+        >
             <AppSidebarHeader :breadcrumbs="breadcrumbs" />
             <slot />
         </AppContent>
-        <Toaster />
+        <AppBottomNav />
+        <Toaster
+            :mobile-offset="{
+                bottom: 'calc(var(--bottom-nav-offset, 0px) + 16px)',
+            }"
+        />
     </AppShell>
 </template>

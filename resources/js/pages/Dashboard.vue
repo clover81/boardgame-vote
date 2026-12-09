@@ -1,10 +1,32 @@
 <script setup lang="ts">
-import { BuildingComplexPlus, Vote } from '@lucide/vue';
+import { Head, Link, usePage } from '@inertiajs/vue3';
+import {
+    ArrowRight,
+    BarChart3,
+    CalendarClock,
+    CalendarHeart,
+    CalendarPlus,
+    Check,
+    ChevronRight,
+    Clock,
+    Crown,
+    Gamepad2,
+    History,
+    Lock,
+    PartyPopper,
+    Redo2,
+    UsersRound,
+    Vote,
+} from '@lucide/vue';
+import { computed } from 'vue';
 import PlayingCardsFanIcon from '@/components/icons/PlayingCardsFanIcon.vue';
-import { UsersRound } from '@lucide/vue';
-import { Head, Link } from '@inertiajs/vue3';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
+import { meetupNextStep } from '@/lib/meetup-next-step';
+import type { NextStepPoll } from '@/lib/meetup-next-step';
+import { meetupStatusLabels } from '@/lib/meetup-status';
+import { playerColorOptions } from '@/lib/player-colors';
+import type { MeetupJourney, JourneyStep } from '@/types/meetup-journey';
 
 interface Summary {
     open_polls_count: number;
@@ -14,7 +36,6 @@ interface Summary {
 interface OpenPoll {
     id: number;
     name: string;
-
     participants_count: number;
     candidates_count: number;
 }
@@ -24,356 +45,739 @@ interface PendingPlay {
     name: string;
 }
 
-interface Player {
-    id: number;
-    name: string;
-}
-
 interface RecentPlay {
     id: number;
     played_at: string;
-
-    game: {
+    game: { id: number; name: string; image_url: string | null };
+    expansion: { id: number; name: string } | null;
+    players: {
         id: number;
         name: string;
-        image_url: string | null;
-    };
-
-    expansion: {
-        id: number;
-        name: string;
-    } | null;
-
-    players: Player[];
+        color: string | null;
+        is_winner: boolean;
+    }[];
 }
 
-defineProps<{
-    summary: Summary;
+interface MeetupSummary {
+    id: number;
+    name: string;
+    starts_on: string;
+    first_game_time: string | null;
+    status: string;
+    invitations_count: number;
+    responded_count: number;
+    attending_count: number;
+}
 
-    openPolls: OpenPoll[];
+interface NextMeetup extends MeetupSummary {
+    has_second_game: boolean;
+    skip_voting: boolean;
+    can_edit: boolean;
+    polls: NextStepPoll[];
+    journey: MeetupJourney | null;
+}
 
-    pendingPlays: PendingPlay[];
+const props = withDefaults(
+    defineProps<{
+        summary: Summary;
+        openPolls: OpenPoll[];
+        pendingPlays: PendingPlay[];
+        recentPlays: RecentPlay[];
+        today?: string;
+        nextMeetup?: NextMeetup | null;
+        upcomingMeetups?: MeetupSummary[];
+    }>(),
+    {
+        today: () => new Date().toISOString().slice(0, 10),
+        nextMeetup: null,
+        upcomingMeetups: () => [],
+    },
+);
 
-    recentPlays: RecentPlay[];
-}>();
+const page = usePage();
 
-const formatDate = (date: string): string => {
-    return new Intl.DateTimeFormat('es-ES', {
+const firstName = computed(
+    () => page.props.auth?.user?.name?.trim().split(/\s+/)[0] ?? '',
+);
+
+/*
+|--------------------------------------------------------------------------
+| Fechas
+|--------------------------------------------------------------------------
+*/
+
+const asDate = (date: string) => new Date(`${date}T12:00:00`);
+
+const todayLabel = computed(() =>
+    new Intl.DateTimeFormat('es-ES', {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+    }).format(asDate(props.today)),
+);
+
+const longDate = (date: string) =>
+    new Intl.DateTimeFormat('es-ES', {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+    }).format(asDate(date));
+
+const shortDate = (date: string) =>
+    new Intl.DateTimeFormat('es-ES', {
         day: 'numeric',
         month: 'short',
-        year: 'numeric',
-    }).format(new Date(`${date}T12:00:00`));
+    }).format(asDate(date));
+
+const dayTile = (date: string) => ({
+    day: asDate(date).getDate(),
+    month: new Intl.DateTimeFormat('es-ES', { month: 'short' })
+        .format(asDate(date))
+        .replace('.', ''),
+});
+
+const daysUntil = (date: string) =>
+    Math.round(
+        (asDate(date).getTime() - asDate(props.today).getTime()) / 86_400_000,
+    );
+
+const whenLabel = (date: string) => {
+    const days = daysUntil(date);
+
+    if (days <= 0) return 'Hoy';
+    if (days === 1) return 'Mañana';
+    if (days < 7) return `En ${days} días`;
+
+    return `El ${shortDate(date)}`;
 };
+
+/*
+|--------------------------------------------------------------------------
+| Próxima quedada
+|--------------------------------------------------------------------------
+*/
+
+const nextStep = computed(() =>
+    props.nextMeetup
+        ? meetupNextStep(
+              props.nextMeetup,
+              props.nextMeetup.polls,
+              props.nextMeetup.journey,
+          )
+        : null,
+);
+
+const responseRate = computed(() => {
+    const meetup = props.nextMeetup;
+
+    if (!meetup || meetup.invitations_count === 0) return 0;
+
+    return Math.round(
+        (meetup.responded_count / meetup.invitations_count) * 100,
+    );
+});
+
+const stepIcon = (step: JourneyStep) => {
+    if (step.status === 'done') return Check;
+    if (step.status === 'skipped') return Redo2;
+    if (step.status === 'locked') return Lock;
+
+    return null;
+};
+
+/*
+|--------------------------------------------------------------------------
+| Pendientes: lo que necesita al organizador
+|--------------------------------------------------------------------------
+*/
+
+const hasTasks = computed(
+    () => props.pendingPlays.length > 0 || props.openPolls.length > 0,
+);
+
+const playerSwatch = (color: string | null) =>
+    playerColorOptions.find((option) => option.id === color)?.swatch ??
+    'bg-zinc-400';
+
+const winners = (play: RecentPlay) =>
+    play.players.filter((player) => player.is_winner);
+
+const quickLinks = [
+    { label: 'Registrar partida', href: '/plays/create', icon: History },
+    { label: 'Nueva votación', href: '/polls/create', icon: Vote },
+    { label: 'Mi colección', href: '/games', icon: Gamepad2 },
+    { label: 'Estadísticas', href: '/statistics', icon: BarChart3 },
+];
 </script>
 
 <template>
     <Head title="Inicio" />
 
     <AppLayout>
-        <div class="mx-auto w-full max-w-7xl px-4 pt-6 pb-24 sm:px-6">
-            <!-- CABECERA -->
-
-            <h1
-                class="text-2xl font-bold text-zinc-900 sm:text-3xl dark:text-zinc-100"
-            >
-                ¿A qué jugamos?
-            </h1>
-
-            <!-- ACCIONES PRINCIPALES -->
-
-            <div class="mt-8 grid gap-4 sm:grid-cols-3">
-                <Link
-                    href="/polls/create"
-                    class="rounded-2xl bg-[#5200FF] p-6 text-white transition hover:opacity-90"
-                >
-                    <Vote
-                        class="size-8 text-white"
-                        :stroke-width="2"
-                        aria-hidden="true"
-                    />
-
-                    <p class="mt-3 text-lg font-black">Nueva votación</p>
-
-                    <p class="mt-1 text-sm text-violet-100">
-                        Elige jugadores y candidatos.
-                    </p>
-                </Link>
-
-                <Link
-                    href="/games"
-                    class="rounded-2xl border border-zinc-200 bg-white p-6 transition hover:border-[#5200FF] dark:border-zinc-800 dark:bg-zinc-950"
-                >
-                    <p class="text-3xl">
-                        <PlayingCardsFanIcon
-                            class="mr-1 inline-block size-8 shrink-0 align-[-0.14em] text-violet-600 dark:text-violet-300"
-                            aria-hidden="true"
-                        />
-                    </p>
-
-                    <p class="mt-3 text-lg font-black">Mi colección</p>
-
-                    <p class="mt-1 text-sm text-zinc-500">
-                        Consulta y gestiona tus juegos.
-                    </p>
-                </Link>
-
-                <Link
-                    href="/plays/create"
-                    class="rounded-2xl border border-zinc-200 bg-white p-6 transition hover:border-[#5200FF] dark:border-zinc-800 dark:bg-zinc-950"
-                >
-                    <p class="text-3xl">
-                        <PlayingCardsFanIcon
-                            class="inline-block size-8 shrink-0 align-[-0.15em] text-violet-600 dark:text-violet-300"
-                            aria-hidden="true"
-                        />
-                    </p>
-
-                    <p class="mt-3 text-lg font-black">Registrar partida</p>
-
-                    <p class="mt-1 text-sm text-zinc-500">
-                        Anota lo que habéis jugado.
-                    </p>
-                </Link>
-            </div>
-
-            <!-- RESUMEN -->
-
-            <div class="mt-8 grid grid-cols-2 gap-3">
-                <Link
-                    href="/polls"
-                    class="rounded-2xl bg-zinc-100 p-5 transition hover:ring-2 hover:ring-[#5200FF]/20 dark:bg-zinc-900"
-                >
+        <div
+            class="mx-auto w-full max-w-5xl space-y-8 px-4 pt-6 pb-24 sm:px-6 sm:pt-8"
+        >
+            <!-- SALUDO -->
+            <header class="flex flex-wrap items-end justify-between gap-4">
+                <div class="min-w-0">
                     <p
-                        class="text-3xl font-black text-[#5200FF] dark:text-[#CCFF00]"
+                        class="text-sm font-semibold text-muted-foreground first-letter:uppercase"
                     >
-                        {{ summary.open_polls_count }}
+                        {{ todayLabel }}
                     </p>
-                    <p class="mt-1 text-sm text-zinc-600 dark:text-zinc-300">
-                        Votaciones abiertas
-                    </p>
-                </Link>
-
-                <Link
-                    href="/polls"
-                    class="rounded-2xl bg-zinc-100 p-5 transition hover:ring-2 hover:ring-[#5200FF]/20 dark:bg-zinc-900"
-                >
-                    <p class="text-3xl font-black text-[#FF6B00]">
-                        {{ summary.pending_plays_count }}
-                    </p>
-                    <p class="mt-1 text-sm text-zinc-600 dark:text-zinc-300">
-                        Pendientes de registrar
-                    </p>
-                </Link>
-            </div>
-
-            <!-- PENDIENTES -->
-
-            <section v-if="pendingPlays.length" class="mt-10">
-                <div class="flex items-center justify-between gap-3">
-                    <div>
-                        <h2 class="text-xl font-black">Pendientes</h2>
-
-                        <p class="mt-1 text-sm text-zinc-500">
-                            Votaciones cerradas sin partida registrada.
-                        </p>
-                    </div>
-
-                    <Link
-                        href="/polls"
-                        class="text-sm font-bold text-[#5200FF] dark:text-[#CCFF00]"
+                    <h1
+                        class="mt-1 text-3xl font-black tracking-tight text-foreground sm:text-4xl"
                     >
-                        Ver todas →
-                    </Link>
+                        Hola{{ firstName ? `, ${firstName}` : '' }}
+                    </h1>
+                    <p class="mt-1 text-base text-muted-foreground">
+                        ¿A qué jugamos?
+                    </p>
                 </div>
 
-                <div class="mt-4 space-y-3">
-                    <article
-                        v-for="poll in pendingPlays"
-                        :key="poll.id"
-                        class="flex flex-col gap-3 rounded-2xl border border-orange-200 bg-orange-50 p-5 sm:flex-row sm:items-center sm:justify-between dark:border-orange-900 dark:bg-orange-950/20"
-                    >
-                        <div>
-                            <p class="font-black">
-                                {{ poll.name }}
-                            </p>
+                <Link
+                    href="/meetups/create"
+                    class="clover-primary hidden h-11 items-center gap-2 rounded-xl bg-brand px-4 text-sm font-bold text-white shadow-sm transition hover:bg-brand-hover sm:inline-flex"
+                >
+                    <CalendarPlus class="size-4 text-highlight" />
+                    Nueva quedada
+                </Link>
+            </header>
 
-                            <p class="mt-1 text-sm text-zinc-500">
-                                La votación ha terminado.
-                            </p>
+            <!-- PRÓXIMA QUEDADA -->
+            <section aria-labelledby="next-meetup-heading">
+                <article
+                    v-if="nextMeetup"
+                    class="relative overflow-hidden rounded-3xl bg-brand p-5 text-white shadow-lg sm:p-7"
+                >
+                    <div
+                        class="pointer-events-none absolute -top-24 -right-20 size-64 rounded-full bg-white/10 blur-2xl"
+                        aria-hidden="true"
+                    ></div>
+
+                    <div class="relative">
+                        <div
+                            class="flex flex-wrap items-center gap-2 text-xs font-bold tracking-wide uppercase"
+                        >
+                            <span
+                                class="rounded-full bg-highlight px-2.5 py-1 text-black"
+                            >
+                                {{ whenLabel(nextMeetup.starts_on) }}
+                            </span>
+                            <span class="text-white/70">Próxima quedada</span>
+                            <span
+                                v-if="nextMeetup.status === 'draft'"
+                                class="rounded-full bg-white/15 px-2.5 py-1"
+                            >
+                                {{ meetupStatusLabels.draft }}
+                            </span>
                         </div>
 
-                        <Link
-                            :href="`/polls/${poll.id}/register-play`"
-                            class="rounded-xl bg-[#CCFF00] px-4 py-2.5 text-center text-sm font-black text-black"
+                        <h2
+                            id="next-meetup-heading"
+                            class="mt-3 text-2xl leading-tight font-black sm:text-3xl"
                         >
-                            <PlayingCardsFanIcon
-                                class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-violet-600 dark:text-violet-300"
-                                aria-hidden="true"
-                            />
-                            Registrar partida
-                        </Link>
-                    </article>
-                </div>
-            </section>
+                            {{ nextMeetup.name }}
+                        </h2>
 
-            <!-- DOS COLUMNAS -->
-
-            <div class="mt-10 grid gap-8 lg:grid-cols-2">
-                <!-- ABIERTAS -->
-
-                <section>
-                    <div class="flex items-center justify-between">
-                        <h2 class="text-xl font-black">Votaciones abiertas</h2>
-
-                        <Link
-                            href="/polls"
-                            class="text-sm font-bold text-[#5200FF] dark:text-[#CCFF00]"
+                        <p
+                            class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-white/80"
                         >
-                            Ver todas →
-                        </Link>
-                    </div>
+                            <span
+                                class="inline-flex items-center gap-1.5 first-letter:uppercase"
+                            >
+                                <CalendarClock class="size-4" />
+                                {{ longDate(nextMeetup.starts_on) }}
+                            </span>
+                            <span
+                                v-if="nextMeetup.first_game_time"
+                                class="inline-flex items-center gap-1.5"
+                            >
+                                <Clock class="size-4" />
+                                {{ nextMeetup.first_game_time.slice(0, 5) }}
+                            </span>
+                        </p>
 
-                    <div v-if="openPolls.length" class="mt-4 space-y-3">
-                        <article
-                            v-for="poll in openPolls"
-                            :key="poll.id"
-                            class="rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-950"
-                        >
-                            <div class="flex items-start justify-between gap-3">
-                                <div>
-                                    <p class="font-black">
-                                        {{ poll.name }}
-                                    </p>
-
-                                    <p class="mt-2 text-sm text-zinc-500">
-                                        <UsersRound
-                                            class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-[#6D28D9] dark:text-[#C4B5FD]"
-                                            :stroke-width="2.2"
-                                            role="img"
-                                            aria-label="Jugadores"
-                                        />
-                                        {{ poll.participants_count }}
-
-                                        ·
-                                        <PlayingCardsFanIcon
-                                            class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-violet-600 dark:text-violet-300"
-                                            aria-hidden="true"
-                                        />
-                                        {{ poll.candidates_count }}
-                                    </p>
-                                </div>
-
-                                <span
-                                    class="rounded-full bg-[#CCFF00] px-2.5 py-1 text-xs font-black text-black"
-                                >
-                                    Abierta
-                                </span>
-                            </div>
-
-                            <div class="mt-4 flex flex-wrap gap-2">
-                                <Link
-                                    :href="`/polls/${poll.id}`"
-                                    class="rounded-lg bg-[#5200FF] px-3 py-2 text-sm font-bold text-white"
-                                >
-                                    Gestionar
-                                </Link>
-                            </div>
-                        </article>
-                    </div>
-
-                    <div
-                        v-else
-                        class="mt-4 rounded-2xl border border-dashed border-zinc-300 p-6 text-center text-sm text-zinc-500 dark:border-zinc-700"
-                    >
-                        No tienes votaciones abiertas.
-                    </div>
-                </section>
-
-                <!-- PARTIDAS RECIENTES -->
-
-                <section>
-                    <div class="flex items-center justify-between">
-                        <h2 class="text-xl font-black">Últimas partidas</h2>
-
-                        <Link
-                            href="/plays"
-                            class="text-sm font-bold text-[#5200FF] dark:text-[#CCFF00]"
-                        >
-                            Ver historial →
-                        </Link>
-                    </div>
-
-                    <div v-if="recentPlays.length" class="mt-4 space-y-3">
-                        <article
-                            v-for="play in recentPlays"
-                            :key="play.id"
-                            class="flex gap-4 rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-950"
+                        <!-- Asistencia -->
+                        <div
+                            v-if="nextMeetup.invitations_count > 0"
+                            class="mt-5"
                         >
                             <div
-                                class="h-20 w-16 shrink-0 overflow-hidden rounded-lg bg-zinc-100 dark:bg-zinc-900"
+                                class="flex items-center justify-between gap-3 text-sm"
                             >
-                                <img
-                                    v-if="play.game.image_url"
-                                    :src="play.game.image_url"
-                                    :alt="play.game.name"
-                                    class="h-full w-full object-contain"
-                                />
-
-                                <div
-                                    v-else
-                                    class="flex h-full items-center justify-center"
+                                <span
+                                    class="inline-flex items-center gap-1.5 font-semibold"
                                 >
+                                    <UsersRound class="size-4" />
+                                    {{ nextMeetup.responded_count }} de
+                                    {{ nextMeetup.invitations_count }} han
+                                    respondido
+                                </span>
+                                <span class="font-bold text-highlight">
+                                    {{ nextMeetup.attending_count }}
+                                    {{
+                                        nextMeetup.attending_count === 1
+                                            ? 'viene'
+                                            : 'vienen'
+                                    }}
+                                </span>
+                            </div>
+                            <div
+                                class="mt-2 h-2 overflow-hidden rounded-full bg-white/15"
+                                role="progressbar"
+                                :aria-valuenow="responseRate"
+                                aria-valuemin="0"
+                                aria-valuemax="100"
+                                aria-label="Respuestas recibidas"
+                            >
+                                <div
+                                    class="h-full rounded-full bg-highlight transition-[width]"
+                                    :style="{ width: `${responseRate}%` }"
+                                ></div>
+                            </div>
+                        </div>
+
+                        <!-- Fases -->
+                        <ol
+                            v-if="nextMeetup.journey"
+                            class="mt-6 grid grid-cols-4 gap-1.5"
+                            aria-label="Fases de la quedada"
+                        >
+                            <li
+                                v-for="step in nextMeetup.journey.steps"
+                                :key="step.key"
+                                class="min-w-0"
+                                :aria-current="
+                                    step.status === 'current'
+                                        ? 'step'
+                                        : undefined
+                                "
+                            >
+                                <div
+                                    class="h-1.5 rounded-full"
+                                    :class="{
+                                        'bg-highlight':
+                                            step.status === 'done' ||
+                                            step.status === 'current',
+                                        'bg-white/20':
+                                            step.status === 'locked' ||
+                                            step.status === 'skipped',
+                                        'animate-pulse motion-reduce:animate-none':
+                                            step.status === 'current',
+                                    }"
+                                ></div>
+                                <p
+                                    class="mt-2 flex items-center gap-1 truncate text-xs"
+                                    :class="
+                                        step.status === 'current'
+                                            ? 'font-bold text-white'
+                                            : 'text-white/65'
+                                    "
+                                >
+                                    <component
+                                        :is="stepIcon(step)"
+                                        v-if="stepIcon(step)"
+                                        class="size-3 shrink-0"
+                                    />
+                                    <span class="truncate">{{
+                                        step.label
+                                    }}</span>
+                                </p>
+                            </li>
+                        </ol>
+
+                        <!-- Siguiente paso -->
+                        <div
+                            v-if="nextStep"
+                            class="mt-6 rounded-2xl bg-black/15 p-4 ring-1 ring-white/10"
+                        >
+                            <p
+                                class="text-xs font-bold tracking-wide text-white/60 uppercase"
+                            >
+                                Siguiente paso
+                            </p>
+                            <p class="mt-1 text-sm leading-relaxed">
+                                {{ nextStep.text }}
+                            </p>
+                            <div
+                                class="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap"
+                            >
+                                <Link
+                                    v-if="nextStep.href && nextStep.label"
+                                    :href="nextStep.href"
+                                    class="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-highlight px-4 text-sm font-black text-black transition hover:brightness-95"
+                                >
+                                    {{ nextStep.label }}
+                                    <ArrowRight class="size-4" />
+                                </Link>
+                                <Link
+                                    :href="`/meetups/${nextMeetup.id}`"
+                                    class="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-white/10 px-4 text-sm font-bold text-white ring-1 ring-white/20 transition hover:bg-white/20"
+                                >
+                                    Abrir quedada
+                                </Link>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+
+                <article
+                    v-else
+                    class="flex flex-col items-center rounded-3xl border border-dashed border-brand/30 bg-brand/5 px-6 py-10 text-center dark:border-highlight/25 dark:bg-highlight/5"
+                >
+                    <span
+                        class="flex size-14 items-center justify-center rounded-2xl bg-brand text-highlight"
+                    >
+                        <CalendarHeart class="size-7" />
+                    </span>
+                    <h2
+                        id="next-meetup-heading"
+                        class="mt-4 text-xl font-black text-foreground"
+                    >
+                        No hay ninguna quedada a la vista
+                    </h2>
+                    <p class="mt-1 max-w-sm text-sm text-muted-foreground">
+                        Elige fecha e invita al grupo. Cada uno recibirá su
+                        enlace para confirmar, proponer juegos y votar.
+                    </p>
+                    <Link
+                        href="/meetups/create"
+                        class="clover-primary mt-5 inline-flex h-11 items-center gap-2 rounded-xl bg-brand px-5 text-sm font-bold text-white transition hover:bg-brand-hover"
+                    >
+                        <CalendarPlus class="size-4 text-highlight" />
+                        Organizar quedada
+                    </Link>
+                </article>
+            </section>
+
+            <div class="grid gap-8 lg:grid-cols-5">
+                <div class="space-y-8 lg:col-span-3">
+                    <!-- EN MARCHA -->
+                    <section aria-labelledby="tasks-heading">
+                        <div class="flex items-baseline justify-between gap-3">
+                            <h2
+                                id="tasks-heading"
+                                class="text-lg font-black text-foreground"
+                            >
+                                En marcha
+                            </h2>
+                            <Link
+                                href="/polls"
+                                class="text-sm font-bold text-brand-ink dark:text-highlight-ink"
+                            >
+                                Votaciones
+                            </Link>
+                        </div>
+
+                        <ul
+                            v-if="hasTasks"
+                            class="mt-3 divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card"
+                        >
+                            <li
+                                v-for="poll in pendingPlays"
+                                :key="`p${poll.id}`"
+                            >
+                                <Link
+                                    :href="`/polls/${poll.id}/register-play`"
+                                    class="flex items-center gap-3 p-4 transition hover:bg-muted/60"
+                                >
+                                    <span
+                                        class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-orange-100 text-orange-700 dark:bg-orange-500/15 dark:text-orange-300"
+                                    >
+                                        <PlayingCardsFanIcon class="size-5" />
+                                    </span>
+                                    <span class="min-w-0 flex-1">
+                                        <span
+                                            class="block truncate font-bold text-foreground"
+                                        >
+                                            {{ poll.name }}
+                                        </span>
+                                        <span
+                                            class="block text-sm text-muted-foreground"
+                                        >
+                                            Votación cerrada · registra la
+                                            partida
+                                        </span>
+                                    </span>
+                                    <ChevronRight
+                                        class="size-4 shrink-0 text-muted-foreground"
+                                    />
+                                </Link>
+                            </li>
+                            <li v-for="poll in openPolls" :key="`o${poll.id}`">
+                                <Link
+                                    :href="`/polls/${poll.id}`"
+                                    class="flex items-center gap-3 p-4 transition hover:bg-muted/60"
+                                >
+                                    <span
+                                        class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand/10 text-brand-ink dark:bg-highlight/15 dark:text-highlight-ink"
+                                    >
+                                        <Vote class="size-5" />
+                                    </span>
+                                    <span class="min-w-0 flex-1">
+                                        <span
+                                            class="block truncate font-bold text-foreground"
+                                        >
+                                            {{ poll.name }}
+                                        </span>
+                                        <span
+                                            class="block text-sm text-muted-foreground"
+                                        >
+                                            Votación abierta ·
+                                            {{ poll.participants_count }}
+                                            jugadores ·
+                                            {{ poll.candidates_count }} juegos
+                                        </span>
+                                    </span>
+                                    <ChevronRight
+                                        class="size-4 shrink-0 text-muted-foreground"
+                                    />
+                                </Link>
+                            </li>
+                        </ul>
+
+                        <p
+                            v-else
+                            class="mt-3 flex items-center gap-3 rounded-2xl border border-border bg-card p-4 text-sm text-muted-foreground"
+                        >
+                            <PartyPopper
+                                class="size-5 shrink-0 text-brand-ink dark:text-highlight-ink"
+                            />
+                            Todo al día: no hay votaciones abiertas ni partidas
+                            por registrar.
+                        </p>
+
+                        <p
+                            v-if="
+                                summary.open_polls_count > openPolls.length ||
+                                summary.pending_plays_count >
+                                    pendingPlays.length
+                            "
+                            class="mt-2 text-xs text-muted-foreground"
+                        >
+                            Mostrando las más recientes.
+                            {{ summary.open_polls_count }} abiertas y
+                            {{ summary.pending_plays_count }} por registrar en
+                            total.
+                        </p>
+                    </section>
+
+                    <!-- ÚLTIMAS PARTIDAS -->
+                    <section aria-labelledby="plays-heading">
+                        <div class="flex items-baseline justify-between gap-3">
+                            <h2
+                                id="plays-heading"
+                                class="text-lg font-black text-foreground"
+                            >
+                                Últimas partidas
+                            </h2>
+                            <Link
+                                href="/plays"
+                                class="text-sm font-bold text-brand-ink dark:text-highlight-ink"
+                            >
+                                Historial
+                            </Link>
+                        </div>
+
+                        <ul v-if="recentPlays.length" class="mt-3 space-y-2">
+                            <li
+                                v-for="play in recentPlays"
+                                :key="play.id"
+                                class="flex gap-3 rounded-2xl border border-border bg-card p-3"
+                            >
+                                <div
+                                    class="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-muted"
+                                >
+                                    <img
+                                        v-if="play.game.image_url"
+                                        :src="play.game.image_url"
+                                        :alt="play.game.name"
+                                        loading="lazy"
+                                        class="h-full w-full object-cover"
+                                    />
                                     <PlayingCardsFanIcon
-                                        class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-violet-600 dark:text-violet-300"
+                                        v-else
+                                        class="size-6 text-muted-foreground"
                                         aria-hidden="true"
                                     />
                                 </div>
-                            </div>
+                                <div class="min-w-0 flex-1">
+                                    <div
+                                        class="flex items-start justify-between gap-2"
+                                    >
+                                        <Link
+                                            :href="`/games/${play.game.id}`"
+                                            class="truncate font-bold text-foreground hover:text-brand-ink dark:hover:text-highlight-ink"
+                                        >
+                                            {{ play.game.name }}
+                                        </Link>
+                                        <span
+                                            class="shrink-0 text-xs text-muted-foreground"
+                                        >
+                                            {{ shortDate(play.played_at) }}
+                                        </span>
+                                    </div>
+                                    <p
+                                        v-if="play.expansion"
+                                        class="truncate text-xs font-semibold text-brand-ink dark:text-highlight-ink"
+                                    >
+                                        + {{ play.expansion.name }}
+                                    </p>
+                                    <p
+                                        v-if="winners(play).length"
+                                        class="mt-1 flex items-center gap-1 truncate text-sm font-semibold text-foreground"
+                                    >
+                                        <Crown
+                                            class="size-4 shrink-0 text-amber-500"
+                                            aria-label="Ganó"
+                                        />
+                                        {{
+                                            winners(play)
+                                                .map((player) => player.name)
+                                                .join(', ')
+                                        }}
+                                    </p>
+                                    <div
+                                        class="mt-1.5 flex items-center -space-x-1.5"
+                                        :aria-label="
+                                            play.players
+                                                .map((player) => player.name)
+                                                .join(', ')
+                                        "
+                                    >
+                                        <span
+                                            v-for="player in play.players.slice(
+                                                0,
+                                                6,
+                                            )"
+                                            :key="player.id"
+                                            :title="player.name"
+                                            class="flex size-6 items-center justify-center rounded-full text-[10px] font-black text-white ring-2 ring-card"
+                                            :class="playerSwatch(player.color)"
+                                            aria-hidden="true"
+                                        >
+                                            {{ player.name.charAt(0) }}
+                                        </span>
+                                        <span
+                                            v-if="play.players.length > 6"
+                                            class="flex size-6 items-center justify-center rounded-full bg-muted text-[10px] font-bold text-muted-foreground ring-2 ring-card"
+                                            aria-hidden="true"
+                                        >
+                                            +{{ play.players.length - 6 }}
+                                        </span>
+                                    </div>
+                                </div>
+                            </li>
+                        </ul>
 
-                            <div class="min-w-0">
-                                <Link
-                                    :href="`/games/${play.game.id}`"
-                                    class="font-black hover:text-[#5200FF]"
-                                >
-                                    {{ play.game.name }}
-                                </Link>
+                        <p
+                            v-else
+                            class="mt-3 rounded-2xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground"
+                        >
+                            Todavía no has registrado partidas.
+                        </p>
+                    </section>
+                </div>
 
-                                <p
-                                    v-if="play.expansion"
-                                    class="mt-1 text-sm font-semibold text-[#5200FF] dark:text-[#CCFF00]"
-                                >
-                                    <BuildingComplexPlus
-                                        class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-[#6D28D9] dark:text-[#CCFF00]"
-                                        :stroke-width="2"
-                                        aria-hidden="true"
-                                    />
-                                    {{ play.expansion.name }}
-                                </p>
-
-                                <p class="mt-1 text-sm text-zinc-500">
-                                    {{ formatDate(play.played_at) }}
-                                </p>
-
-                                <p class="mt-1 truncate text-xs text-zinc-400">
-                                    {{
-                                        play.players
-                                            .map((player) => player.name)
-                                            .join(' · ')
-                                    }}
-                                </p>
-                            </div>
-                        </article>
-                    </div>
-
-                    <div
-                        v-else
-                        class="mt-4 rounded-2xl border border-dashed border-zinc-300 p-6 text-center text-sm text-zinc-500 dark:border-zinc-700"
+                <aside class="space-y-8 lg:col-span-2">
+                    <!-- MÁS QUEDADAS -->
+                    <section
+                        v-if="upcomingMeetups.length"
+                        aria-labelledby="upcoming-heading"
                     >
-                        Todavía no has registrado partidas.
-                    </div>
-                </section>
+                        <div class="flex items-baseline justify-between gap-3">
+                            <h2
+                                id="upcoming-heading"
+                                class="text-lg font-black text-foreground"
+                            >
+                                Después
+                            </h2>
+                            <Link
+                                href="/meetups"
+                                class="text-sm font-bold text-brand-ink dark:text-highlight-ink"
+                            >
+                                Quedadas
+                            </Link>
+                        </div>
+                        <ul class="mt-3 space-y-2">
+                            <li
+                                v-for="meetup in upcomingMeetups"
+                                :key="meetup.id"
+                            >
+                                <Link
+                                    :href="`/meetups/${meetup.id}`"
+                                    class="flex items-center gap-3 rounded-2xl border border-border bg-card p-3 transition hover:border-brand/40 dark:hover:border-highlight/40"
+                                >
+                                    <span
+                                        class="flex size-12 shrink-0 flex-col items-center justify-center rounded-xl bg-brand/10 leading-none text-brand-ink dark:bg-highlight/10 dark:text-highlight-ink"
+                                    >
+                                        <span
+                                            class="text-[10px] font-bold uppercase"
+                                        >
+                                            {{
+                                                dayTile(meetup.starts_on).month
+                                            }}
+                                        </span>
+                                        <span class="text-lg font-black">
+                                            {{ dayTile(meetup.starts_on).day }}
+                                        </span>
+                                    </span>
+                                    <span class="min-w-0 flex-1">
+                                        <span
+                                            class="block truncate font-bold text-foreground"
+                                        >
+                                            {{ meetup.name }}
+                                        </span>
+                                        <span
+                                            class="block text-xs text-muted-foreground"
+                                        >
+                                            {{
+                                                meetupStatusLabels[
+                                                    meetup.status
+                                                ] ?? meetup.status
+                                            }}
+                                            · {{ meetup.responded_count }}/{{
+                                                meetup.invitations_count
+                                            }}
+                                            respuestas
+                                        </span>
+                                    </span>
+                                    <ChevronRight
+                                        class="size-4 shrink-0 text-muted-foreground"
+                                    />
+                                </Link>
+                            </li>
+                        </ul>
+                    </section>
+
+                    <!-- ATAJOS -->
+                    <section aria-labelledby="shortcuts-heading">
+                        <h2
+                            id="shortcuts-heading"
+                            class="text-lg font-black text-foreground"
+                        >
+                            Atajos
+                        </h2>
+                        <div class="mt-3 grid grid-cols-2 gap-2">
+                            <Link
+                                v-for="link in quickLinks"
+                                :key="link.href"
+                                :href="link.href"
+                                class="flex flex-col gap-2 rounded-2xl border border-border bg-card p-4 text-sm font-bold text-foreground transition hover:border-brand/40 dark:hover:border-highlight/40"
+                            >
+                                <component
+                                    :is="link.icon"
+                                    class="size-5 text-brand-ink dark:text-highlight-ink"
+                                />
+                                {{ link.label }}
+                            </Link>
+                        </div>
+                    </section>
+                </aside>
             </div>
         </div>
+
         <ScrollToTopProgress :remember-position="false" />
     </AppLayout>
 </template>

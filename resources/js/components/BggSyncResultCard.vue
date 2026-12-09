@@ -54,7 +54,7 @@ const advice = (reason: string): string => {
 <template>
     <details class="premium-card group min-w-0 rounded-xl">
         <summary
-            class="flex min-w-0 cursor-pointer list-none items-center justify-between gap-2 p-3 focus-visible:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF] sm:p-4 dark:focus-visible:outline-[#CCFF00] [&::-webkit-details-marker]:hidden"
+            class="flex min-w-0 cursor-pointer list-none items-center justify-between gap-2 p-3 focus-visible:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:p-4 dark:focus-visible:outline-highlight [&::-webkit-details-marker]:hidden"
         >
             <component
                 :is="

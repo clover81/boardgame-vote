@@ -31,7 +31,7 @@ const selectedCollections = computed({
         class="rounded-2xl border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-950"
     >
         <div>
-            <p class="font-semibold text-[#5200FF]">COLECCIONES</p>
+            <p class="font-semibold text-brand-ink">COLECCIONES</p>
 
             <h2 class="mt-1 text-xl font-bold text-zinc-900 dark:text-zinc-100">
                 ¿Dónde estará este juego?
@@ -56,7 +56,7 @@ const selectedCollections = computed({
                 />
 
                 <div
-                    class="rounded-xl border border-zinc-200 bg-white p-4 transition peer-checked:border-[#5200FF] peer-checked:bg-violet-50 peer-checked:ring-1 peer-checked:ring-[#5200FF] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#5200FF] dark:border-zinc-800 dark:bg-zinc-900 dark:peer-checked:bg-violet-950/30"
+                    class="rounded-xl border border-zinc-200 bg-white p-4 transition peer-checked:border-brand peer-checked:bg-violet-50 peer-checked:ring-1 peer-checked:ring-brand peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand dark:border-zinc-800 dark:bg-zinc-900 dark:peer-checked:bg-violet-950/30"
                 >
                     <div class="flex items-center justify-between gap-3">
                         <span
@@ -67,7 +67,7 @@ const selectedCollections = computed({
 
                         <span
                             v-if="collection.is_default"
-                            class="rounded-full bg-[#CCFF00] px-2 py-1 text-xs font-bold text-black"
+                            class="rounded-full bg-highlight px-2 py-1 text-xs font-bold text-black"
                         >
                             Principal
                         </span>

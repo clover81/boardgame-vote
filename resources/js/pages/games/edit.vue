@@ -471,7 +471,7 @@ const confirmDeleteGame = () => {
             <div class="mb-6">
                 <Link
                     :href="gameBackLink.href"
-                    class="text-sm font-medium text-[#5200FF] hover:underline dark:text-[#CCFF00]"
+                    class="text-sm font-medium text-brand-ink hover:underline dark:text-highlight-ink"
                 >
                     ← {{ gameBackLink.label }}
                 </Link>
@@ -506,7 +506,7 @@ const confirmDeleteGame = () => {
                 class="premium-panel mt-5 mb-5 rounded-2xl p-4 sm:mt-6 sm:mb-6 sm:p-6"
             >
                 <p
-                    class="text-xs font-black tracking-wider text-[#5200FF] uppercase dark:text-[#CCFF00]"
+                    class="text-xs font-black tracking-wider text-brand-ink uppercase dark:text-highlight-ink"
                 >
                     BOARDGAMEGEEK
                 </p>
@@ -529,7 +529,7 @@ const confirmDeleteGame = () => {
                         :href="game.bgg_url"
                         target="_blank"
                         rel="noopener noreferrer"
-                        class="mt-3 inline-block text-sm font-bold text-[#5200FF] hover:underline dark:text-[#CCFF00]"
+                        class="mt-3 inline-block text-sm font-bold text-brand-ink hover:underline dark:text-highlight-ink"
                     >
                         Ver en BoardGameGeek
                         <ChainIcon
@@ -604,7 +604,7 @@ const confirmDeleteGame = () => {
                         <article
                             v-for="result in bggResults"
                             :key="result.id"
-                            class="flex flex-col gap-4 rounded-xl border border-zinc-200 p-4 transition-all duration-200 focus-within:border-[#5200FF] focus-within:ring-4 focus-within:ring-[#5200FF]/20 hover:-translate-y-0.5 hover:border-[#5200FF] hover:shadow-md motion-reduce:transform-none sm:flex-row sm:items-center sm:justify-between dark:border-zinc-800"
+                            class="flex flex-col gap-4 rounded-xl border border-zinc-200 p-4 transition-all duration-200 focus-within:border-brand focus-within:ring-4 focus-within:ring-brand/20 hover:-translate-y-0.5 hover:border-brand hover:shadow-md motion-reduce:transform-none sm:flex-row sm:items-center sm:justify-between dark:border-zinc-800"
                         >
                             <div class="min-w-0">
                                 <h3 class="font-black">{{ result.name }}</h3>
@@ -623,7 +623,7 @@ const confirmDeleteGame = () => {
                                     deleting ||
                                     removingCollectionId !== null
                                 "
-                                class="shrink-0 rounded-xl bg-[#CCFF00] px-4 py-2.5 font-black text-black disabled:cursor-not-allowed disabled:opacity-40"
+                                class="shrink-0 rounded-xl bg-highlight px-4 py-2.5 font-black text-black disabled:cursor-not-allowed disabled:opacity-40"
                                 @click="linkWithBgg(result)"
                             >
                                 {{
@@ -750,7 +750,7 @@ const confirmDeleteGame = () => {
                                 />
 
                                 <span
-                                    class="flex h-11 w-11 items-center justify-center rounded-full border font-semibold peer-checked:border-[#CCFF00] peer-checked:bg-[#CCFF00] peer-checked:text-black"
+                                    class="flex h-11 w-11 items-center justify-center rounded-full border font-semibold peer-checked:border-highlight peer-checked:bg-highlight peer-checked:text-black"
                                 >
                                     {{ number }}
                                 </span>
@@ -835,7 +835,7 @@ const confirmDeleteGame = () => {
                                     v-model="form.game_modes"
                                     type="checkbox"
                                     value="competitive"
-                                    class="h-5 w-5 accent-[#5200FF]"
+                                    class="h-5 w-5 accent-brand"
                                 />
                                 <span
                                     ><Swords
@@ -852,7 +852,7 @@ const confirmDeleteGame = () => {
                                     v-model="form.game_modes"
                                     type="checkbox"
                                     value="cooperative"
-                                    class="h-5 w-5 accent-[#5200FF]"
+                                    class="h-5 w-5 accent-brand"
                                 />
                                 <span>Cooperativo</span>
                             </label>
@@ -864,7 +864,7 @@ const confirmDeleteGame = () => {
                                     v-model="form.game_modes"
                                     type="checkbox"
                                     value="semi_cooperative"
-                                    class="h-5 w-5 accent-[#5200FF]"
+                                    class="h-5 w-5 accent-brand"
                                 />
                                 <span>Semicooperativo</span>
                             </label>
@@ -1037,7 +1037,7 @@ const confirmDeleteGame = () => {
             <section class="premium-panel mt-8 rounded-2xl p-4 sm:p-6">
                 <div>
                     <p
-                        class="text-xs font-black tracking-wide text-[#5200FF] uppercase dark:text-[#CCFF00]"
+                        class="text-xs font-black tracking-wide text-brand-ink uppercase dark:text-highlight-ink"
                     >
                         MI JUEGO
                     </p>
@@ -1094,7 +1094,7 @@ const confirmDeleteGame = () => {
                                     class="flex h-full items-center justify-center text-2xl"
                                 >
                                     <BuildingComplexPlus
-                                        class="inline-block size-6 shrink-0 align-[-0.15em] text-[#6D28D9] dark:text-[#CCFF00]"
+                                        class="inline-block size-6 shrink-0 align-[-0.15em] text-brand-ink-strong dark:text-highlight-ink"
                                         :stroke-width="2"
                                         aria-hidden="true"
                                     />
@@ -1109,7 +1109,7 @@ const confirmDeleteGame = () => {
 
                                     <span
                                         v-if="expansion.bgg_id"
-                                        class="rounded-full bg-[#CCFF00] px-2 py-1 text-xs font-black text-black"
+                                        class="rounded-full bg-highlight px-2 py-1 text-xs font-black text-black"
                                     >
                                         BGG
                                     </span>
@@ -1162,13 +1162,13 @@ const confirmDeleteGame = () => {
                                         v-if="!globalFieldsReadOnly"
                                         :disabled="expansionForm.processing"
                                         type="button"
-                                        class="rounded-lg bg-[#5200FF] px-3 py-2 text-sm font-bold text-white"
+                                        class="rounded-lg bg-brand px-3 py-2 text-sm font-bold text-white"
                                         @click="editExpansion(expansion)"
                                     >
                                         <span
                                             class="inline-flex items-center justify-center gap-1.5"
                                             ><PencilSparklesIcon
-                                                class="h-4 w-4 shrink-0 text-violet-500 dark:text-[#CCFF00]"
+                                                class="h-4 w-4 shrink-0 text-violet-500 dark:text-highlight-ink"
                                             />Editar</span
                                         >
                                     </button>
@@ -1285,7 +1285,7 @@ const confirmDeleteGame = () => {
                                 <button
                                     type="submit"
                                     :disabled="expansionForm.processing"
-                                    class="rounded-xl bg-[#5200FF] px-5 py-3 font-bold text-white disabled:opacity-50"
+                                    class="rounded-xl bg-brand px-5 py-3 font-bold text-white disabled:opacity-50"
                                 >
                                     Guardar expansión
                                 </button>
@@ -1310,7 +1310,7 @@ const confirmDeleteGame = () => {
             >
                 <h2
                     id="current-collections-title"
-                    class="font-black text-[#5200FF] dark:text-violet-300"
+                    class="font-black text-brand-ink dark:text-violet-300"
                 >
                     COLECCIONES
                 </h2>
@@ -1464,7 +1464,7 @@ const confirmDeleteGame = () => {
                         aria-hidden="true"
                     >
                         <BuildingComplexPlus
-                            class="inline-block size-6 shrink-0 align-[-0.15em] text-[#6D28D9] dark:text-[#CCFF00]"
+                            class="inline-block size-6 shrink-0 align-[-0.15em] text-brand-ink-strong dark:text-highlight-ink"
                             :stroke-width="2"
                             aria-hidden="true"
                         />

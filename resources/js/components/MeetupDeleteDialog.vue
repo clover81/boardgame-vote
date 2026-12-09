@@ -84,7 +84,7 @@ const remove = () => {
                     class="flex items-center gap-2 text-red-700 dark:text-red-300"
                 >
                     <Trash2 class="size-5 shrink-0" aria-hidden="true" />
-                    Eliminar partida organizada
+                    Eliminar quedada
                 </DialogTitle>
                 <DialogDescription class="text-left break-words">
                     Se eliminarán la organización, las invitaciones y las

@@ -1,0 +1,566 @@
+<?php
+
+namespace App\Support;
+
+use App\Models\Meetup;
+use App\Models\MeetupInvitation;
+use App\Models\Play;
+use App\Models\Poll;
+use App\Models\PollParticipant;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
+use Illuminate\Support\Collection;
+
+/**
+ * Recorrido completo de una quedada desde un único enlace personal:
+ * asistencia → votación → resultado → partida.
+ *
+ * Las fases no se guardan: se deducen del estado real de la quedada, de sus
+ * votaciones (una por turno de juego, con su posible desempate) y de las
+ * partidas registradas. Así el organizador solo tiene que seguir usando la
+ * aplicación como siempre y el enlace del invitado avanza solo.
+ *
+ * @phpstan-type Phase 'attendance'|'voting'|'result'|'play'
+ * @phpstan-type StepStatus 'current'|'done'|'locked'|'skipped'
+ * @phpstan-type SlotState 'pending'|'voting'|'result'|'played'|'skipped'
+ * @phpstan-type Slot array{
+ *     slot: 1|2,
+ *     state: SlotState,
+ *     poll: Poll|null,
+ *     original: Poll|null,
+ *     participant: PollParticipant|null
+ * }
+ */
+final class MeetupJourney
+{
+    /** @var list<Phase> */
+    public const PHASES = ['attendance', 'voting', 'result', 'play'];
+
+    /** Nombres de fase legibles en la URL compartida. */
+    private const QUERY_NAMES = [
+        'attendance' => 'asistencia',
+        'voting' => 'votacion',
+        'result' => 'resultado',
+        'play' => 'partida',
+    ];
+
+    private const LABELS = [
+        'attendance' => 'Asistencia',
+        'voting' => 'Votación',
+        'result' => 'Resultado',
+        'play' => 'Partida',
+    ];
+
+    /**
+     * @param  list<Slot>  $slots
+     * @param  array<Phase, StepStatus>  $statuses
+     * @param  Phase  $phase
+     * @param  Phase  $current
+     * @param  1|2  $slot
+     * @param  EloquentCollection<int, Play>  $plays
+     */
+    private function __construct(
+        public readonly Meetup $meetup,
+        public readonly ?MeetupInvitation $guest,
+        public readonly array $slots,
+        public readonly array $statuses,
+        public readonly string $phase,
+        public readonly string $current,
+        public readonly int $slot,
+        public readonly EloquentCollection $plays,
+    ) {}
+
+    /*
+    |--------------------------------------------------------------------------
+    | Construcción
+    |--------------------------------------------------------------------------
+    */
+
+    public static function forGuest(
+        Meetup $meetup,
+        MeetupInvitation $guest,
+        mixed $requestedPhase = null,
+        mixed $requestedSlot = null
+    ): self {
+        return self::build($meetup, $guest, $requestedPhase, $requestedSlot);
+    }
+
+    public static function forOrganizer(Meetup $meetup): self
+    {
+        return self::build($meetup, null, null, null);
+    }
+
+    private static function build(
+        Meetup $meetup,
+        ?MeetupInvitation $guest,
+        mixed $requestedPhase,
+        mixed $requestedSlot
+    ): self {
+        $slotNumbers = self::slotNumbers($meetup);
+        $polls = $meetup->skip_voting ? collect() : self::slotPolls($meetup);
+        $plays = self::plays($meetup, $polls);
+        $playedPollIds = $plays->pluck('poll_id')->filter()->map(fn ($id) => (int) $id)->values()->all();
+
+        $slots = array_map(
+            fn (int $slot) => self::slotState($meetup, $slot, $polls->get($slot), $guest, $playedPollIds, $plays),
+            $slotNumbers
+        );
+
+        $statuses = self::statuses($meetup, $slots);
+        $current = self::currentPhase($statuses);
+
+        // Por defecto se abre lo que el invitado tiene pendiente: una votación
+        // abierta en la que participa va antes que el resultado de otro turno.
+        $pendingVote = array_filter($slots, fn (array $slot) => $slot['state'] === 'voting' && $slot['participant'] !== null);
+        $default = $pendingVote !== [] ? 'voting' : $current;
+
+        $phase = self::phaseFromQuery($requestedPhase);
+        if ($phase === null || in_array($statuses[$phase], ['locked', 'skipped'], true)) {
+            $phase = $default;
+        }
+
+        $slot = self::selectSlot($slots, $phase, $requestedSlot);
+
+        return new self($meetup, $guest, $slots, $statuses, $phase, $current, $slot, $plays);
+    }
+
+    /** @return list<1|2> */
+    public static function slotNumbers(Meetup $meetup): array
+    {
+        return $meetup->has_second_game ? [1, 2] : [1];
+    }
+
+    /**
+     * Votación principal de cada turno, creada por el organizador.
+     *
+     * @return Collection<int, Poll>
+     */
+    private static function slotPolls(Meetup $meetup): Collection
+    {
+        return Poll::query()
+            ->where('meetup_id', $meetup->id)
+            ->where('created_by', $meetup->created_by)
+            ->whereIn('meetup_slot', self::slotNumbers($meetup))
+            ->with('tieBreakPoll')
+            ->get()
+            ->keyBy(fn (Poll $poll) => (int) $poll->meetup_slot);
+    }
+
+    /**
+     * Partidas registradas desde las votaciones de la quedada. Si la quedada
+     * no tiene votación, se usan las partidas del organizador de ese día que
+     * no proceden de ninguna votación.
+     *
+     * @param  Collection<int, Poll>  $polls
+     * @return EloquentCollection<int, Play>
+     */
+    private static function plays(Meetup $meetup, Collection $polls): EloquentCollection
+    {
+        $query = Play::query()->where('created_by', $meetup->created_by);
+
+        if ($meetup->skip_voting) {
+            $query->whereNull('poll_id')
+                ->whereDate('played_at', $meetup->starts_on->toDateString());
+        } else {
+            $pollIds = $polls
+                ->flatMap(fn (Poll $poll) => array_filter([$poll->id, $poll->tieBreakPoll?->id]))
+                ->values()
+                ->all();
+
+            if ($pollIds === []) {
+                return new EloquentCollection;
+            }
+
+            $query->whereIn('poll_id', $pollIds);
+        }
+
+        return $query->orderBy('id')->get();
+    }
+
+    /**
+     * @param  1|2  $slot
+     * @param  array<int, int>  $playedPollIds
+     * @param  EloquentCollection<int, Play>  $plays
+     * @return Slot
+     */
+    private static function slotState(
+        Meetup $meetup,
+        int $slot,
+        ?Poll $poll,
+        ?MeetupInvitation $guest,
+        array $playedPollIds,
+        EloquentCollection $plays
+    ): array {
+        $empty = ['slot' => $slot, 'poll' => null, 'original' => null, 'participant' => null];
+
+        if ($meetup->skip_voting) {
+            return [...$empty, 'state' => $plays->isNotEmpty() ? 'played' : 'skipped'];
+        }
+
+        if ($poll === null || ! in_array($poll->status, ['open', 'closed'], true)) {
+            return [...$empty, 'state' => 'pending'];
+        }
+
+        $round = $poll->tieBreakPoll;
+        $display = $poll->status === 'closed' && $round?->status === 'open' ? $round : $poll;
+
+        $state = match (true) {
+            $display->status === 'open' => 'voting',
+            in_array((int) $poll->id, $playedPollIds, true)
+                || ($round !== null && in_array((int) $round->id, $playedPollIds, true)) => 'played',
+            default => 'result',
+        };
+
+        return [
+            'slot' => $slot,
+            'state' => $state,
+            'poll' => $display,
+            'original' => $poll,
+            'participant' => self::participantFor($display, $guest),
+        ];
+    }
+
+    private static function participantFor(Poll $poll, ?MeetupInvitation $guest): ?PollParticipant
+    {
+        if ($guest?->player_id === null) {
+            return null;
+        }
+
+        return $poll->participants()
+            ->where('player_id', $guest->player_id)
+            ->orderBy('id')
+            ->first();
+    }
+
+    /**
+     * @param  list<Slot>  $slots
+     * @return array<Phase, StepStatus>
+     */
+    private static function statuses(Meetup $meetup, array $slots): array
+    {
+        $states = array_column($slots, 'state');
+        $has = fn (string $state) => in_array($state, $states, true);
+
+        if ($meetup->status === 'cancelled') {
+            return ['attendance' => 'current', 'voting' => 'locked', 'result' => 'locked', 'play' => 'locked'];
+        }
+
+        $attendanceOpen = $meetup->acceptsResponses()
+            && ! $has('voting') && ! $has('result') && ! $has('played');
+
+        if ($meetup->skip_voting) {
+            return [
+                'attendance' => $attendanceOpen ? 'current' : 'done',
+                'voting' => 'skipped',
+                'result' => 'skipped',
+                'play' => $has('played') ? 'done' : 'locked',
+            ];
+        }
+
+        return [
+            'attendance' => $attendanceOpen ? 'current' : 'done',
+            'voting' => match (true) {
+                $has('voting') => 'current',
+                $has('result') || $has('played') => 'done',
+                default => 'locked',
+            },
+            'result' => match (true) {
+                $has('result') => 'current',
+                $has('played') => 'done',
+                default => 'locked',
+            },
+            'play' => $has('played') ? 'done' : 'locked',
+        ];
+    }
+
+    /**
+     * Fase más avanzada a la que ha llegado la quedada.
+     *
+     * @param  array<Phase, StepStatus>  $statuses
+     * @return Phase
+     */
+    private static function currentPhase(array $statuses): string
+    {
+        foreach (array_reverse(self::PHASES) as $phase) {
+            if (in_array($statuses[$phase], ['current', 'done'], true)) {
+                return $phase;
+            }
+        }
+
+        return 'attendance';
+    }
+
+    /** @return Phase|null */
+    private static function phaseFromQuery(mixed $value): ?string
+    {
+        if (! is_string($value)) {
+            return null;
+        }
+
+        $phase = array_search($value, self::QUERY_NAMES, true);
+
+        return is_string($phase) ? $phase : null;
+    }
+
+    /**
+     * @param  list<Slot>  $slots
+     * @param  Phase  $phase
+     * @return 1|2
+     */
+    private static function selectSlot(array $slots, string $phase, mixed $requested): int
+    {
+        $numbers = array_column($slots, 'slot');
+        $requested = is_numeric($requested) ? (int) $requested : null;
+
+        if ($requested !== null && in_array($requested, $numbers, true)) {
+            return $requested;
+        }
+
+        $wanted = match ($phase) {
+            'voting' => ['voting', 'result', 'played'],
+            'result' => ['result', 'played'],
+            'play' => ['played'],
+            default => [],
+        };
+
+        foreach ($wanted as $state) {
+            foreach ($slots as $slot) {
+                if ($slot['state'] === $state) {
+                    return $slot['slot'];
+                }
+            }
+        }
+
+        return $numbers[0];
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Consulta
+    |--------------------------------------------------------------------------
+    */
+
+    /** @return Slot */
+    public function selectedSlot(): array
+    {
+        foreach ($this->slots as $slot) {
+            if ($slot['slot'] === $this->slot) {
+                return $slot;
+            }
+        }
+
+        return $this->slots[0];
+    }
+
+    /**
+     * Qué debe mostrar el enlace personal en la fase elegida.
+     *
+     * @return 'attendance'|'poll'|'results'|'waiting'|'play'
+     */
+    public function view(): string
+    {
+        if ($this->phase === 'attendance') {
+            return 'attendance';
+        }
+
+        if ($this->phase === 'play') {
+            return 'play';
+        }
+
+        $slot = $this->selectedSlot();
+
+        if ($slot['poll'] === null || $slot['state'] === 'pending') {
+            return 'waiting';
+        }
+
+        if ($slot['participant'] !== null) {
+            return 'poll';
+        }
+
+        // Quien no participa (por ejemplo, porque no venía) puede consultar el
+        // resultado final, pero no la votación mientras sigue abierta.
+        return $slot['original']?->status === 'closed' && $slot['state'] !== 'voting'
+            ? 'results'
+            : 'waiting';
+    }
+
+    /** Huella del estado: cambia cuando se desbloquea o avanza una fase. */
+    public function signature(): string
+    {
+        return hash('sha256', json_encode([
+            $this->statuses,
+            array_map(fn (array $slot) => [
+                $slot['slot'],
+                $slot['state'],
+                $slot['poll']?->id,
+                $slot['poll']?->status,
+            ], $this->slots),
+            $this->meetup->status,
+        ], JSON_THROW_ON_ERROR));
+    }
+
+    /**
+     * Datos de la línea de fases para la página pública.
+     *
+     * @return array<string, mixed>
+     */
+    public function toArray(): array
+    {
+        $guest = $this->guest;
+
+        return [
+            'phase' => $this->phase,
+            'current' => $this->current,
+            'slot' => $this->slot,
+            'signature' => $this->signature(),
+            'status_url' => $guest ? route('meetups.public.guest.journey', self::routeParams($this->meetup, $guest), false) : null,
+            'home_url' => $guest ? self::phaseUrl($this->meetup, $guest) : null,
+            'steps' => array_map(fn (string $phase) => [
+                'key' => $phase,
+                'label' => self::LABELS[$phase],
+                'status' => $this->statuses[$phase],
+                'url' => $guest && ! in_array($this->statuses[$phase], ['locked', 'skipped'], true)
+                    ? self::phaseUrl($this->meetup, $guest, $phase)
+                    : null,
+            ], self::PHASES),
+            'games' => count($this->slots) > 1
+                ? array_map(fn (array $slot) => [
+                    'slot' => $slot['slot'],
+                    'label' => 'Juego '.$slot['slot'],
+                    'state' => $slot['state'],
+                    'url' => $guest ? self::phaseUrl($this->meetup, $guest, $this->phase, $slot['slot']) : null,
+                ], $this->slots)
+                : [],
+        ];
+    }
+
+    /**
+     * Partidas registradas que se muestran en la fase final.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function playsForSelectedSlot(): array
+    {
+        $plays = $this->plays;
+
+        if (! $this->meetup->skip_voting) {
+            $slot = $this->selectedSlot();
+            $ids = array_filter([$slot['original']?->id, $slot['original']?->tieBreakPoll?->id]);
+            $plays = $plays->filter(fn (Play $play) => in_array((int) $play->poll_id, array_map('intval', $ids), true));
+        }
+
+        $plays->load(['game:id,name,image_url', 'expansion:id,name', 'players:id,name,color']);
+
+        return array_values($plays->map(fn (Play $play) => [
+            'id' => $play->id,
+            'played_at' => $play->played_at->toDateString(),
+            'team_result' => $play->team_result,
+            'game' => [
+                'name' => $play->game->name,
+                'image_url' => $play->game->image_url,
+            ],
+            'expansion_name' => $play->expansion?->name,
+            'players' => $play->players
+                ->sortByDesc(fn ($player) => (bool) $player->pivot->is_winner)
+                ->map(fn ($player) => [
+                    'name' => $player->name,
+                    'color' => $player->color,
+                    'is_winner' => (bool) $player->pivot->is_winner,
+                ])
+                ->values()
+                ->all(),
+        ])->all());
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Enlaces
+    |--------------------------------------------------------------------------
+    */
+
+    /** @return array{token: string, invitation: int, credential: string} */
+    public static function routeParams(Meetup $meetup, MeetupInvitation $guest): array
+    {
+        return [
+            'token' => $meetup->public_token,
+            'invitation' => $guest->id,
+            'credential' => MeetupPersonalLink::credential($meetup, $guest),
+        ];
+    }
+
+    /** @param  Phase|null  $phase */
+    public static function phaseUrl(
+        Meetup $meetup,
+        MeetupInvitation $guest,
+        ?string $phase = null,
+        ?int $slot = null
+    ): string {
+        $query = array_filter([
+            'fase' => $phase !== null ? self::QUERY_NAMES[$phase] : null,
+            'juego' => $slot !== null && $meetup->has_second_game ? $slot : null,
+        ]);
+
+        $url = MeetupPersonalLink::url($meetup, $guest);
+
+        return $query === [] ? $url : $url.'?'.http_build_query($query);
+    }
+
+    /**
+     * Turno de la quedada al que pertenece una votación (o su desempate).
+     *
+     * @return 1|2|null
+     */
+    public static function slotForPoll(Meetup $meetup, Poll $poll): ?int
+    {
+        if ($meetup->skip_voting) {
+            return null;
+        }
+
+        $original = $poll->tie_break_for_poll_id !== null ? $poll->originalPoll : $poll;
+
+        if (
+            $original === null
+            || (int) $original->meetup_id !== (int) $meetup->id
+            || (int) $original->created_by !== (int) $meetup->created_by
+            || (int) $poll->created_by !== (int) $meetup->created_by
+        ) {
+            return null;
+        }
+
+        $slot = (int) $original->meetup_slot;
+
+        return in_array($slot, self::slotNumbers($meetup), true) ? $slot : null;
+    }
+
+    /**
+     * Enlace personal de la quedada equivalente a un enlace de voto clásico.
+     */
+    public static function urlForPollParticipant(Poll $poll, PollParticipant $participant): ?string
+    {
+        if ($participant->player_id === null) {
+            return null;
+        }
+
+        $original = $poll->tie_break_for_poll_id !== null ? $poll->originalPoll : $poll;
+        $meetup = $original?->meetup;
+
+        if ($meetup === null || $meetup->status === 'draft') {
+            return null;
+        }
+
+        $slot = self::slotForPoll($meetup, $poll);
+        if ($slot === null) {
+            return null;
+        }
+
+        $guest = $meetup->invitations()
+            ->where('player_id', $participant->player_id)
+            ->orderBy('id')
+            ->first();
+
+        if ($guest === null) {
+            return null;
+        }
+
+        return self::phaseUrl($meetup, $guest, $poll->status === 'closed' ? 'result' : 'voting', $slot);
+    }
+}

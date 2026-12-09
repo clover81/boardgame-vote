@@ -49,7 +49,7 @@ function chooseAppearance(value: Appearance) {
                         :aria-label="`Apariencia: ${activeLabel}`"
                     >
                         <SunMoon
-                            class="size-4 text-[#CCFF00]"
+                            class="size-4 text-highlight-ink"
                             aria-hidden="true"
                         />
                     </SidebarMenuButton>
@@ -72,7 +72,7 @@ function chooseAppearance(value: Appearance) {
                         <span>{{ option.label }}</span>
                         <Check
                             v-if="appearance === option.value"
-                            class="ml-auto size-4 text-[#5200FF] dark:text-[#CCFF00]"
+                            class="ml-auto size-4 text-brand-ink dark:text-highlight-ink"
                             aria-hidden="true"
                         />
                     </DropdownMenuItem>
@@ -87,7 +87,7 @@ function chooseAppearance(value: Appearance) {
             class="mb-2 flex items-center gap-2 px-1 text-xs font-semibold text-sidebar-foreground"
         >
             <SunMoon
-                class="size-4 text-[#5200FF] dark:text-[#CCFF00]"
+                class="size-4 text-brand-ink dark:text-highlight-ink"
                 aria-hidden="true"
             />
             <span>Apariencia</span>
@@ -103,10 +103,10 @@ function chooseAppearance(value: Appearance) {
                 type="button"
                 :title="option.label"
                 :aria-pressed="appearance === option.value"
-                class="flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-lg px-1 py-2 text-[11px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF]"
+                class="flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-lg px-1 py-2 text-[11px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                 :class="
                     appearance === option.value
-                        ? 'bg-[#5200FF] text-white shadow-sm'
+                        ? 'bg-brand text-white shadow-sm'
                         : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'
                 "
                 @click="chooseAppearance(option.value)"

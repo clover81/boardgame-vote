@@ -4,7 +4,7 @@ import { playerNameColor } from '@/lib/player-colors';
 import { gameSearchTerms, normalizeSearchText } from '@/lib/search-text';
 import { rememberListCard, restoreListCard } from '@/lib/list-card-return';
 import MeepleIcon from '@/components/icons/MeepleIcon.vue';
-import { BuildingComplexPlus } from '@lucide/vue';
+import { BuildingComplexPlus, Trash2 } from '@lucide/vue';
 import PlayingCardsFanIcon from '@/components/icons/PlayingCardsFanIcon.vue';
 import {
     CalendarHeart,
@@ -419,7 +419,7 @@ const confirmDeletePlay = () => {
                 <!-- PARTIDAS -->
 
                 <div
-                    class="premium-panel history-premium-counter flex min-w-0 flex-col rounded-2xl p-3 sm:p-5"
+                    class="premium-panel history-premium-counter flex min-w-0 flex-col rounded-2xl px-3 py-2.5 sm:p-5"
                 >
                     <p
                         class="text-xs leading-snug font-semibold text-zinc-500 sm:text-sm dark:text-zinc-400"
@@ -428,7 +428,7 @@ const confirmDeletePlay = () => {
                     </p>
 
                     <p
-                        class="premium-heading mt-auto pt-2 text-2xl font-black tabular-nums sm:text-3xl"
+                        class="premium-heading mt-auto pt-1 text-2xl font-black tabular-nums sm:pt-2 sm:text-3xl"
                     >
                         {{ stats.total_plays }}
                     </p>
@@ -437,16 +437,16 @@ const confirmDeletePlay = () => {
                 <!-- JUEGOS -->
 
                 <div
-                    class="premium-panel history-premium-counter flex min-w-0 flex-col rounded-2xl p-3 sm:p-5"
+                    class="premium-panel history-premium-counter flex min-w-0 flex-col rounded-2xl px-3 py-2.5 sm:p-5"
                 >
                     <p
                         class="text-xs leading-snug font-semibold text-zinc-500 sm:text-sm dark:text-zinc-400"
                     >
-                        Juegos distintos
+                        Juegos<span class="max-sm:sr-only"> distintos</span>
                     </p>
 
                     <p
-                        class="premium-heading mt-auto pt-2 text-2xl font-black tabular-nums sm:text-3xl"
+                        class="premium-heading mt-auto pt-1 text-2xl font-black tabular-nums sm:pt-2 sm:text-3xl"
                     >
                         {{ stats.unique_games }}
                     </p>
@@ -455,16 +455,16 @@ const confirmDeletePlay = () => {
                 <!-- JUGADORES -->
 
                 <div
-                    class="premium-panel history-premium-counter flex min-w-0 flex-col rounded-2xl p-3 sm:p-5"
+                    class="premium-panel history-premium-counter flex min-w-0 flex-col rounded-2xl px-3 py-2.5 sm:p-5"
                 >
                     <p
                         class="text-xs leading-snug font-semibold text-zinc-500 sm:text-sm dark:text-zinc-400"
                     >
-                        Jugadores distintos
+                        Jugadores<span class="max-sm:sr-only"> distintos</span>
                     </p>
 
                     <p
-                        class="premium-heading mt-auto pt-2 text-2xl font-black tabular-nums sm:text-3xl"
+                        class="premium-heading mt-auto pt-1 text-2xl font-black tabular-nums sm:pt-2 sm:text-3xl"
                     >
                         {{ stats.unique_players }}
                     </p>
@@ -484,7 +484,7 @@ const confirmDeletePlay = () => {
                 <div>
                     <label
                         for="history-search"
-                        class="text-sm font-bold text-zinc-800 dark:text-zinc-200"
+                        class="text-sm font-bold text-zinc-800 max-sm:sr-only dark:text-zinc-200"
                     >
                         Buscar
                     </label>
@@ -493,8 +493,8 @@ const confirmDeletePlay = () => {
                         id="history-search"
                         v-model="search"
                         type="search"
-                        class="premium-control mt-2 min-h-11 w-full rounded-xl px-3 py-2.5"
-                        placeholder="Juego, expansión, jugador, votación o nota..."
+                        class="premium-control min-h-11 w-full rounded-xl px-3 py-2.5 sm:mt-2"
+                        placeholder="Buscar juego, jugador, nota…"
                     />
                 </div>
 
@@ -626,7 +626,7 @@ const confirmDeletePlay = () => {
                     <button
                         v-if="hasActiveFilters"
                         type="button"
-                        class="text-sm font-bold text-[#5200FF] hover:underline dark:text-[#CCFF00]"
+                        class="text-sm font-bold text-brand-ink hover:underline dark:text-highlight-ink"
                         @click="clearFilters"
                     >
                         Limpiar filtros
@@ -664,13 +664,16 @@ const confirmDeletePlay = () => {
                             />
                             <div
                                 v-else
-                                class="flex min-h-28 items-center justify-center text-center text-xs text-zinc-500 dark:text-zinc-400"
+                                class="flex min-h-20 items-center justify-center text-center text-xs text-zinc-500 @min-[38rem]/history:min-h-28 dark:text-zinc-400"
                             >
                                 <PlayingCardsFanIcon
-                                    class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-violet-600 dark:text-violet-300"
+                                    class="inline-block size-5 shrink-0 align-[-0.14em] text-violet-600 @min-[38rem]/history:mr-1 @min-[38rem]/history:size-4 dark:text-violet-300"
                                     aria-hidden="true"
                                 />
-                                Sin portada
+                                <span
+                                    class="sr-only @min-[38rem]/history:not-sr-only"
+                                    >Sin portada</span
+                                >
                             </div>
                         </div>
 
@@ -687,7 +690,7 @@ const confirmDeletePlay = () => {
                                 class="premium-metadata mt-1 text-sm font-semibold"
                             >
                                 <CalendarHeart
-                                    class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-lime-700 dark:text-[#CCFF00]"
+                                    class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-lime-700 dark:text-highlight-ink"
                                     :stroke-width="2.2"
                                     aria-hidden="true"
                                 />
@@ -708,7 +711,7 @@ const confirmDeletePlay = () => {
                                 class="mt-2 text-sm font-semibold break-words text-violet-700 dark:text-violet-300"
                             >
                                 <BuildingComplexPlus
-                                    class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-[#6D28D9] dark:text-[#CCFF00]"
+                                    class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-brand-ink-strong dark:text-highlight-ink"
                                     :stroke-width="2"
                                     aria-hidden="true"
                                 />
@@ -775,10 +778,10 @@ const confirmDeletePlay = () => {
                         class="premium-divider mx-3 border-t sm:mx-4"
                     >
                         <summary
-                            class="cursor-pointer py-3 text-sm font-semibold text-zinc-600 hover:text-[#5200FF] dark:text-zinc-300 dark:hover:text-[#CCFF00]"
+                            class="cursor-pointer py-3 text-sm font-semibold text-zinc-600 hover:text-brand-ink dark:text-zinc-300 dark:hover:text-highlight-ink"
                         >
                             <NotebookPen
-                                class="mr-1 inline-block size-4 align-[-0.14em] text-[#5200FF] dark:text-[#CCFF00]"
+                                class="mr-1 inline-block size-4 align-[-0.14em] text-brand-ink dark:text-highlight-ink"
                                 aria-hidden="true"
                             />
                             Ver notas de la partida
@@ -796,7 +799,7 @@ const confirmDeletePlay = () => {
                         <Link
                             :href="`/games/${play.game.id}?from=history`"
                             @click="rememberPlay($event, play.id)"
-                            class="font-bold text-[#5200FF] hover:underline dark:text-[#CCFF00]"
+                            class="font-bold text-brand-ink hover:underline dark:text-highlight-ink"
                         >
                             Ver ficha →
                         </Link>
@@ -808,16 +811,20 @@ const confirmDeletePlay = () => {
                             <span
                                 class="inline-flex items-center justify-center gap-1.5"
                                 ><PencilSparklesIcon
-                                    class="h-4 w-4 shrink-0 text-violet-500 dark:text-[#CCFF00]"
+                                    class="h-4 w-4 shrink-0 text-violet-500 dark:text-highlight-ink"
                                 />Editar</span
                             >
                         </Link>
                         <button
                             type="button"
-                            class="ml-auto font-semibold text-red-600 hover:underline dark:text-red-400"
+                            class="-my-2 ml-auto inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 font-semibold text-zinc-500 hover:bg-red-50 hover:text-red-700 dark:text-zinc-400 dark:hover:bg-red-950/40 dark:hover:text-red-300"
                             :aria-label="`Eliminar partida de ${play.game.name} del ${formatDate(play.played_at)}`"
                             @click="deletePlay(play, $event)"
                         >
+                            <Trash2
+                                class="size-4 shrink-0"
+                                aria-hidden="true"
+                            />
                             Eliminar
                         </button>
                     </div>
@@ -842,7 +849,7 @@ const confirmDeletePlay = () => {
 
                 <button
                     type="button"
-                    class="mt-4 font-bold text-[#5200FF] hover:underline dark:text-[#CCFF00]"
+                    class="mt-4 font-bold text-brand-ink hover:underline dark:text-highlight-ink"
                     @click="clearFilters"
                 >
                     Limpiar filtros

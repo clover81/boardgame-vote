@@ -4,11 +4,15 @@ namespace App\Http\Controllers;
 
 use App\Models\Game;
 use App\Models\Meetup;
+use App\Models\Poll;
 use App\Services\GroupStatisticsService;
 use App\Services\MeetupResponseService;
+use App\Services\PublicPollVote;
 use App\Support\MeetupCalendar;
 use App\Support\MeetupGameSuggestions;
+use App\Support\MeetupJourney;
 use App\Support\MeetupPersonalLink;
+use App\Support\PublicPollPage;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -59,7 +63,33 @@ class PublicMeetupController extends Controller
             && $player->created_by === $meetup->created_by;
         $eligibleSlots = MeetupGameSuggestions::eligibleSlots($meetup, $guest);
 
+        // Un único enlace para toda la quedada: la fase visible depende de lo
+        // que el organizador haya desbloqueado (o de la fase que se consulte).
+        $journey = MeetupJourney::forGuest($meetup, $guest, $request->query('fase'), $request->query('juego'));
+        $view = $journey->view();
+        $slot = $journey->selectedSlot();
+
+        if ($view === 'poll' && $slot['poll'] !== null && $slot['participant'] !== null) {
+            return PublicPollPage::forParticipant($slot['poll'], $slot['participant'])->with([
+                'journey' => $journey->toArray(),
+                'voteUrl' => route('meetups.public.guest.vote', [...$params, 'poll' => $slot['poll']->id], false),
+            ]);
+        }
+
+        if ($view === 'results' && $slot['original'] !== null) {
+            return PublicPollPage::sharedResults($slot['original'])->with([
+                'journey' => $journey->toArray(),
+            ]);
+        }
+
         return Inertia::render('meetups/public', [
+            'journey' => $journey->toArray(),
+            'journeyView' => [
+                'mode' => $view,
+                'slot' => $journey->slot,
+                'waiting' => $view === 'waiting' ? $this->waitingReason($journey) : null,
+                'plays' => $view === 'play' ? $journey->playsForSelectedSlot() : [],
+            ],
             'meetup' => [
                 'name' => $meetup->name,
                 'starts_on' => $meetup->starts_on->toDateString(),
@@ -113,6 +143,68 @@ class PublicMeetupController extends Controller
             'personalLink' => MeetupPersonalLink::url($meetup, $guest),
             'groupReturnUrl' => $canReturnToGroup ? route('group.activity', [], false) : null,
         ]);
+    }
+
+    public function journeyStatus(string $token, int $invitation, string $credential): JsonResponse
+    {
+        [$meetup, $guest] = MeetupPersonalLink::find($token, $invitation, $credential);
+        $journey = MeetupJourney::forGuest($meetup, $guest);
+
+        return response()->json([
+            'signature' => $journey->signature(),
+            'current' => $journey->current,
+        ])->header('Cache-Control', 'no-store');
+    }
+
+    public function vote(
+        Request $request,
+        string $token,
+        int $invitation,
+        string $credential,
+        int $poll,
+        PublicPollVote $votes
+    ): RedirectResponse {
+        [$meetup, $guest] = MeetupPersonalLink::find($token, $invitation, $credential);
+
+        return DB::transaction(function () use ($request, $meetup, $guest, $poll, $votes): RedirectResponse {
+            $locked = Poll::query()->lockForUpdate()->findOrFail($poll);
+            $slot = MeetupJourney::slotForPoll($meetup, $locked);
+            abort_if($slot === null || $guest->player_id === null, 404);
+
+            // El participante se deduce de la invitación. Como en el enlace
+            // clásico, cualquier participant_id enviado por el formulario se ignora.
+            $participant = $locked->participants()
+                ->where('player_id', $guest->player_id)
+                ->orderBy('id')
+                ->first();
+            abort_if($participant === null, 404);
+
+            return $votes->record(
+                $request,
+                $locked,
+                $participant,
+                MeetupJourney::phaseUrl($meetup, $guest, 'voting', $slot)
+            );
+        });
+    }
+
+    /** @return array{title: string, text: string} */
+    private function waitingReason(MeetupJourney $journey): array
+    {
+        $slot = $journey->selectedSlot();
+        $game = $journey->meetup->has_second_game ? ' del juego '.$slot['slot'] : '';
+
+        if ($slot['state'] === 'pending') {
+            return [
+                'title' => 'Votación'.$game.' en preparación',
+                'text' => 'El organizador está eligiendo los juegos candidatos. Cuando abra la votación aparecerá aquí mismo, en este enlace.',
+            ];
+        }
+
+        return [
+            'title' => 'Votación'.$game.' en marcha',
+            'text' => 'Están votando quienes juegan esta partida. Cuando se cierre podrás ver aquí el resultado.',
+        ];
     }
 
     public function suggestionGame(string $token, int $invitation, string $credential, int $game): JsonResponse
@@ -203,7 +295,7 @@ class PublicMeetupController extends Controller
             ]));
         } catch (HttpExceptionInterface $exception) {
             if ($exception->getStatusCode() === 409) {
-                return redirect()->to($url)->with('error', 'La partida ya no admite respuestas.');
+                return redirect()->to($url)->with('error', 'La quedada ya no admite respuestas.');
             }
             throw $exception;
         }

@@ -12,3 +12,9 @@ export type NavItem = {
     icon?: LucideIcon;
     isActive?: boolean;
 };
+
+export type NavGroup = {
+    /** Sin etiqueta, el grupo se muestra como accesos sueltos. */
+    label?: string;
+    items: NavItem[];
+};

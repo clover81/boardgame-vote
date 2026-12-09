@@ -62,10 +62,10 @@ const toggleWinner = (id: number) => {
                 :key="player.id"
                 type="button"
                 :aria-pressed="modelValue.includes(player.id)"
-                class="flex min-h-12 items-center justify-between gap-3 rounded-xl border-2 px-3 py-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5200FF]"
+                class="flex min-h-12 items-center justify-between gap-3 rounded-xl border-2 px-3 py-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                 :class="
                     modelValue.includes(player.id)
-                        ? 'border-[#5200FF] bg-violet-50 text-[#5200FF] dark:border-[#CCFF00] dark:bg-violet-950/30 dark:text-[#CCFF00]'
+                        ? 'border-brand bg-violet-50 text-brand-ink dark:border-highlight dark:bg-violet-950/30 dark:text-highlight-ink'
                         : 'border-zinc-200 bg-white text-zinc-800 hover:border-violet-400 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100'
                 "
                 @click="toggleWinner(player.id)"

@@ -114,14 +114,14 @@ const progress = (meetup: Meetup) =>
 </script>
 
 <template>
-    <Head title="Partidas organizadas" />
+    <Head title="Quedadas" />
 
     <AppLayout>
         <div
             class="clover-premium meetup-premium mx-auto box-border w-full max-w-7xl min-w-0 px-4 pt-4 pb-24 sm:px-6 sm:pt-6"
         >
             <MeetupHero
-                title="Partidas organizadas"
+                title="Quedadas"
                 subtitle="Organiza tu próxima sesión de juegos."
                 compact
             />
@@ -132,14 +132,14 @@ const progress = (meetup: Meetup) =>
                     class="premium-primary inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-5 py-3 font-bold sm:w-auto"
                 >
                     <CalendarPlus class="size-5 shrink-0" aria-hidden="true" />
-                    Organizar partida
+                    Nueva quedada
                 </Link>
             </div>
 
             <div
                 v-if="meetups.length"
                 role="group"
-                aria-label="Filtrar partidas organizadas"
+                aria-label="Filtrar quedadas"
                 class="premium-panel mt-3 grid grid-cols-3 gap-1.5 rounded-2xl p-1.5 sm:gap-2 sm:p-2"
             >
                 <button
@@ -253,7 +253,7 @@ const progress = (meetup: Meetup) =>
                             :href="`/meetups/${meetup.id}`"
                             class="premium-outline inline-flex min-h-11 min-w-0 flex-1 items-center justify-center rounded-xl px-3 py-2 text-sm font-bold"
                         >
-                            Ver partida →
+                            Ver quedada →
                         </Link>
                         <MeetupDeleteDialog
                             :meetup-id="meetup.id"
@@ -271,8 +271,8 @@ const progress = (meetup: Meetup) =>
                 <p class="premium-heading font-bold">
                     {{
                         filter === 'upcoming'
-                            ? 'No tienes próximas partidas'
-                            : 'Todavía no hay partidas en el historial'
+                            ? 'No tienes próximas quedadas'
+                            : 'Todavía no hay quedadas en el historial'
                     }}
                 </p>
                 <button
@@ -293,7 +293,7 @@ const progress = (meetup: Meetup) =>
                     aria-hidden="true"
                 />
                 <h2 class="premium-heading mt-3 text-lg font-bold">
-                    Tu próxima partida empieza aquí
+                    Tu próxima quedada empieza aquí
                 </h2>
                 <p class="premium-metadata mt-2 text-sm">
                     Invita a tus amigos y reúne sus confirmaciones en un mismo

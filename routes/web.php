@@ -65,6 +65,16 @@ Route::prefix('invitation/{token}')
             ->whereNumber(['invitation', 'game'])->where('credential', '[a-f0-9]{64}')
             ->name('meetups.public.guest.suggestion-game');
 
+        Route::get('/guest/{invitation}/{credential}/journey', [PublicMeetupController::class, 'journeyStatus'])
+            ->whereNumber('invitation')->where('credential', '[a-f0-9]{64}')
+            ->middleware('throttle:public-meetup-read')
+            ->name('meetups.public.guest.journey');
+
+        Route::post('/guest/{invitation}/{credential}/polls/{poll}/vote', [PublicMeetupController::class, 'vote'])
+            ->whereNumber(['invitation', 'poll'])->where('credential', '[a-f0-9]{64}')
+            ->middleware('throttle:public-vote-write')
+            ->name('meetups.public.guest.vote');
+
         Route::get('/guest/{invitation}/{credential}/calendar', [MeetupCalendarController::class, 'personalDownload'])
             ->whereNumber('invitation')->where('credential', '[a-f0-9]{64}')
             ->name('meetups.public.guest.calendar');
@@ -101,7 +111,7 @@ Route::prefix('join/{token}')
             ->name('players.account.register');
     });
 
-Route::redirect('/', '/games')
+Route::redirect('/', '/dashboard')
     ->name('home');
 
 /*
@@ -168,6 +178,9 @@ Route::middleware(Authenticate::class)->group(function () {
     Route::patch('/meetups/{meetup}/cancel', [MeetupStatusController::class, 'cancel'])
         ->whereNumber('meetup')
         ->name('meetups.cancel');
+    Route::patch('/meetups/{meetup}/voting', [MeetupStatusController::class, 'voting'])
+        ->whereNumber('meetup')
+        ->name('meetups.voting');
 
     Route::delete('/meetups/{meetup}', [MeetupStatusController::class, 'destroy'])
         ->whereNumber('meetup')

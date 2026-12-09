@@ -269,7 +269,7 @@ const submit = () => {
         >
             <Link
                 :href="pollReturn?.url ?? gameReturn ?? '/plays'"
-                class="text-sm font-semibold text-[#5200FF] hover:underline dark:text-[#CCFF00]"
+                class="text-sm font-semibold text-brand-ink hover:underline dark:text-highlight-ink"
             >
                 {{
                     pollReturn
@@ -316,7 +316,7 @@ const submit = () => {
                             type="button"
                             :aria-expanded="isGamePickerOpen"
                             aria-controls="edit-play-game-picker"
-                            class="rounded-xl border border-[#5200FF] px-4 py-2 text-sm font-bold text-[#5200FF] transition hover:bg-violet-50 focus-visible:ring-2 focus-visible:ring-[#5200FF] focus-visible:outline-none dark:text-[#CCFF00] dark:hover:bg-violet-950/30"
+                            class="rounded-xl border border-brand px-4 py-2 text-sm font-bold text-brand-ink transition hover:bg-violet-50 focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none dark:text-highlight-ink dark:hover:bg-violet-950/30"
                             @click="toggleGamePicker"
                         >
                             {{
@@ -355,7 +355,7 @@ const submit = () => {
                         </div>
                         <div class="min-w-0 flex-1">
                             <p
-                                class="mb-1 text-xs font-bold tracking-wide text-violet-600 uppercase dark:text-[#CCFF00]"
+                                class="mb-1 text-xs font-bold tracking-wide text-violet-600 uppercase dark:text-highlight-ink"
                             >
                                 Juego seleccionado
                             </p>
@@ -425,7 +425,7 @@ const submit = () => {
                                     @change="finishGameSelection"
                                 />
                                 <span
-                                    class="flex h-full min-w-0 items-center gap-3 rounded-xl border border-zinc-200 bg-white p-2.5 transition-all duration-200 peer-checked:border-[#5200FF] peer-checked:ring-2 peer-checked:ring-[#5200FF] peer-focus-visible:ring-2 peer-focus-visible:ring-[#5200FF] peer-focus-visible:outline-none hover:-translate-y-0.5 hover:border-violet-500 hover:shadow-[0_6px_20px_rgba(82,0,255,0.12)] motion-reduce:transition-none dark:border-zinc-800 dark:bg-zinc-900"
+                                    class="flex h-full min-w-0 items-center gap-3 rounded-xl border border-zinc-200 bg-white p-2.5 transition-all duration-200 peer-checked:border-brand peer-checked:ring-2 peer-checked:ring-brand peer-focus-visible:ring-2 peer-focus-visible:ring-brand peer-focus-visible:outline-none hover:-translate-y-0.5 hover:border-violet-500 hover:shadow-[0_6px_20px_rgba(82,0,255,0.12)] motion-reduce:transition-none dark:border-zinc-800 dark:bg-zinc-900"
                                 >
                                     <span
                                         class="flex h-20 w-14 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-zinc-100 p-1 dark:bg-zinc-800"
@@ -470,7 +470,7 @@ const submit = () => {
                         <button
                             v-if="matchingGames.length > displayedGames.length"
                             type="button"
-                            class="mt-4 w-full rounded-xl border border-violet-500 px-4 py-3 text-sm font-bold text-violet-700 transition hover:bg-violet-50 focus-visible:ring-2 focus-visible:ring-[#5200FF] focus-visible:outline-none dark:text-violet-300 dark:hover:bg-violet-950/30"
+                            class="mt-4 w-full rounded-xl border border-violet-500 px-4 py-3 text-sm font-bold text-violet-700 transition hover:bg-violet-50 focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none dark:text-violet-300 dark:hover:bg-violet-950/30"
                             @click="showMoreGames"
                         >
                             Mostrar más juegos ({{
@@ -494,7 +494,7 @@ const submit = () => {
                     >
                         <h2 class="text-xl font-bold">
                             <BuildingComplexPlus
-                                class="mr-1 inline-block size-5 shrink-0 align-[-0.15em] text-[#6D28D9] dark:text-[#CCFF00]"
+                                class="mr-1 inline-block size-5 shrink-0 align-[-0.15em] text-brand-ink-strong dark:text-highlight-ink"
                                 :stroke-width="2"
                                 aria-hidden="true"
                             />
@@ -517,7 +517,7 @@ const submit = () => {
                                 />
 
                                 <div
-                                    class="rounded-xl border border-zinc-200 p-4 font-semibold transition peer-checked:border-[#5200FF] peer-checked:bg-violet-50 dark:border-zinc-800 dark:peer-checked:bg-violet-950/30"
+                                    class="rounded-xl border border-zinc-200 p-4 font-semibold transition peer-checked:border-brand peer-checked:bg-violet-50 dark:border-zinc-800 dark:peer-checked:bg-violet-950/30"
                                 >
                                     <PlayingCardsFanIcon
                                         class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-violet-600 dark:text-violet-300"
@@ -540,10 +540,10 @@ const submit = () => {
                                 />
 
                                 <div
-                                    class="rounded-xl border border-zinc-200 p-4 font-semibold transition peer-checked:border-[#5200FF] peer-checked:bg-violet-50 dark:border-zinc-800 dark:peer-checked:bg-violet-950/30"
+                                    class="rounded-xl border border-zinc-200 p-4 font-semibold transition peer-checked:border-brand peer-checked:bg-violet-50 dark:border-zinc-800 dark:peer-checked:bg-violet-950/30"
                                 >
                                     <BuildingComplexPlus
-                                        class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-[#6D28D9] dark:text-[#CCFF00]"
+                                        class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-brand-ink-strong dark:text-highlight-ink"
                                         :stroke-width="2"
                                         aria-hidden="true"
                                     />
@@ -599,7 +599,7 @@ const submit = () => {
                             />
 
                             <div
-                                class="flex min-h-12 items-center justify-between gap-2 rounded-xl border border-zinc-200 bg-zinc-50 px-3.5 py-2.5 font-semibold text-zinc-900 transition-all duration-200 peer-checked:border-violet-500 peer-checked:bg-violet-50 peer-checked:ring-2 peer-checked:ring-violet-400/40 peer-focus-visible:ring-2 peer-focus-visible:ring-[#5200FF] hover:-translate-y-0.5 hover:border-violet-400 hover:shadow-sm motion-reduce:transition-none dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100 dark:peer-checked:border-violet-400 dark:peer-checked:bg-violet-950/30 dark:hover:border-violet-400"
+                                class="flex min-h-12 items-center justify-between gap-2 rounded-xl border border-zinc-200 bg-zinc-50 px-3.5 py-2.5 font-semibold text-zinc-900 transition-all duration-200 peer-checked:border-violet-500 peer-checked:bg-violet-50 peer-checked:ring-2 peer-checked:ring-violet-400/40 peer-focus-visible:ring-2 peer-focus-visible:ring-brand hover:-translate-y-0.5 hover:border-violet-400 hover:shadow-sm motion-reduce:transition-none dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100 dark:peer-checked:border-violet-400 dark:peer-checked:bg-violet-950/30 dark:hover:border-violet-400"
                             >
                                 <span
                                     :class="[
@@ -612,7 +612,7 @@ const submit = () => {
                                 >
                                 <svg
                                     v-if="form.player_ids.includes(player.id)"
-                                    class="ml-auto h-4 w-4 shrink-0 text-[#5200FF] dark:text-[#CCFF00]"
+                                    class="ml-auto h-4 w-4 shrink-0 text-brand-ink dark:text-highlight-ink"
                                     viewBox="0 0 24 24"
                                     fill="none"
                                     stroke="currentColor"
@@ -716,7 +716,7 @@ const submit = () => {
                         !selectedGame ||
                         form.player_ids.length === 0
                     "
-                    class="play-premium-submit w-full rounded-xl bg-[#5200FF] px-6 py-4 text-lg font-bold text-white transition hover:opacity-90 disabled:opacity-50"
+                    class="play-premium-submit w-full rounded-xl bg-brand px-6 py-4 text-lg font-bold text-white transition hover:opacity-90 disabled:opacity-50"
                 >
                     {{ form.processing ? 'Guardando...' : 'Guardar cambios' }}
                 </button>
