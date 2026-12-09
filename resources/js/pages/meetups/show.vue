@@ -16,6 +16,7 @@ import {
     CalendarPlus,
     UserPlus,
     RefreshCw,
+    Download,
 } from '@lucide/vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import MeetupHero from '@/components/MeetupHero.vue';
@@ -474,22 +475,27 @@ const confirmedGuests = (activity: Activity) =>
 
             <div
                 v-if="meetup.google_calendar_url"
-                class="mt-2 grid gap-2 sm:grid-cols-2"
+                class="mt-2 grid grid-cols-2 gap-2"
             >
                 <a
                     :href="meetup.google_calendar_url"
                     target="_blank"
                     rel="noopener noreferrer"
-                    class="premium-outline flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-center text-sm font-bold"
+                    class="premium-outline flex min-h-11 items-center justify-center gap-2 rounded-xl px-2 py-2.5 text-center text-sm leading-tight font-bold"
                 >
                     <CalendarPlus class="size-5 shrink-0" aria-hidden="true" />
-                    Añadir a Google Calendar
+                    <span class="sm:hidden">Google Calendar</span
+                    ><span class="max-sm:hidden">Añadir a Google Calendar</span>
                 </a>
                 <a
                     :href="`/meetups/${meetup.id}/calendar`"
-                    class="premium-outline flex min-h-11 items-center justify-center rounded-xl px-3 py-2.5 text-center text-sm font-bold"
+                    class="premium-outline flex min-h-11 items-center justify-center gap-2 rounded-xl px-2 py-2.5 text-center text-sm leading-tight font-bold"
                 >
-                    Descargar para otros calendarios
+                    <Download class="size-5 shrink-0" aria-hidden="true" />
+                    <span class="sm:hidden">Otros calendarios</span
+                    ><span class="max-sm:hidden"
+                        >Descargar para otros calendarios</span
+                    >
                 </a>
             </div>
 
