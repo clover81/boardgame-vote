@@ -185,6 +185,30 @@ const lightSwatches = new Set([
     'coral',
 ]);
 
+/**
+ * Fondo del círculo con la inicial. Es el mismo color del jugador salvo en
+ * los tonos medios donde el texto blanco no llega al contraste mínimo
+ * (4,5:1): ahí se usa un tono algo más oscuro de la misma familia.
+ */
+const avatarSwatches: Record<string, string> = {
+    violet: 'bg-[#7c3aed]',
+    pink: 'bg-[#db2777]',
+    red: 'bg-[#dc2626]',
+    blue: 'bg-[#2563eb]',
+    fuchsia: 'bg-[#c026d3]',
+};
+
+export function avatarSwatchFor(colorId: string | null): string {
+    if (colorId !== null && colorId in avatarSwatches) {
+        return avatarSwatches[colorId];
+    }
+
+    return (
+        playerColorOptions.find((option) => option.id === colorId)?.swatch ??
+        'bg-zinc-500'
+    );
+}
+
 /** Color de texto para escribir encima del círculo de un jugador. */
 export function swatchTextFor(colorId: string | null): string {
     return colorId !== null && lightSwatches.has(colorId)

@@ -834,6 +834,8 @@ const formatGameMode = (modes: string[], maxPlayers: number): string => {
                                     :key="expansion.image_url"
                                     :src="expansion.image_url"
                                     :alt="expansion.name"
+                                    loading="lazy"
+                                    decoding="async"
                                     class="h-full w-full object-contain"
                                     @error="
                                         brokenExpansionCovers[expansion.id] =

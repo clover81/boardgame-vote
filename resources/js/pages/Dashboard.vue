@@ -28,7 +28,7 @@ import { meetupNextStep } from '@/lib/meetup-next-step';
 import type { NextStepPoll } from '@/lib/meetup-next-step';
 import { meetupStatusLabels } from '@/lib/meetup-status';
 import { shortExpansionName } from '@/lib/expansion-name';
-import { playerColorOptions, swatchTextFor } from '@/lib/player-colors';
+import { avatarSwatchFor, swatchTextFor } from '@/lib/player-colors';
 import type { MeetupJourney, JourneyStep } from '@/types/meetup-journey';
 
 interface Summary {
@@ -199,12 +199,8 @@ const hasTasks = computed(
     () => props.pendingPlays.length > 0 || props.openPolls.length > 0,
 );
 
-const playerSwatch = (color: string | null) =>
-    playerColorOptions.find((option) => option.id === color)?.swatch ??
-    'bg-zinc-500';
-
 const playerAvatarClass = (color: string | null) =>
-    `${playerSwatch(color)} ${swatchTextFor(color)}`;
+    `${avatarSwatchFor(color)} ${swatchTextFor(color)}`;
 
 const winners = (play: RecentPlay) =>
     play.players.filter((player) => player.is_winner);
