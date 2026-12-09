@@ -21,6 +21,7 @@ import {
     SquareStar,
     Clock,
     LoaderCircle,
+    AlarmClock,
 } from '@lucide/vue';
 
 import PlayingCardsFanIcon from '@/components/icons/PlayingCardsFanIcon.vue';
@@ -140,6 +141,7 @@ interface Poll {
     session_position: 1 | 2 | null;
 
     status: 'draft' | 'open' | 'closed';
+    voting_deadline_label?: string | null;
 
     has_clear_winner: boolean;
     tie_break_outcome: {
@@ -998,6 +1000,13 @@ const myChoiceLabel = (candidateId: number): string | null => {
                             <template v-else>
                                 La votación ha terminado.
                             </template>
+                        </p>
+                        <p
+                            v-if="poll.voting_deadline_label"
+                            class="mt-2 ml-[15px] inline-flex items-center gap-1.5 rounded-full bg-black/45 px-3 py-1 text-xs font-bold text-white sm:ml-[19px] sm:text-sm"
+                        >
+                            <AlarmClock class="size-4" aria-hidden="true" />
+                            Se cierra {{ poll.voting_deadline_label }}
                         </p>
                     </div>
                 </div>

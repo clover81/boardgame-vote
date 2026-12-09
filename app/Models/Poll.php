@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -11,6 +12,9 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * @property-read Play|null $play
+ * @property CarbonInterface|null $voting_deadline_at
+ * @property CarbonInterface|null $voting_reminder_sent_at
+ * @property CarbonInterface|null $voting_deadline_notified_at
  */
 class Poll extends Model
 {
@@ -29,6 +33,7 @@ class Poll extends Model
         'planned_second_game',
         'meetup_id',
         'meetup_slot',
+        'voting_deadline_at',
     ];
 
     protected $casts = [
@@ -41,7 +46,21 @@ class Poll extends Model
         'planned_second_game' => 'boolean',
         'meetup_id' => 'integer',
         'meetup_slot' => 'integer',
+        'voting_deadline_at' => 'datetime',
+        'voting_reminder_sent_at' => 'datetime',
+        'voting_deadline_notified_at' => 'datetime',
     ];
+
+    protected static function booted(): void
+    {
+        // Con un plazo nuevo se vuelve a recordar y a avisar si hace falta.
+        static::saving(function (Poll $poll) {
+            if ($poll->exists && $poll->isDirty('voting_deadline_at')) {
+                $poll->voting_reminder_sent_at = null;
+                $poll->voting_deadline_notified_at = null;
+            }
+        });
+    }
 
     public static function suggestedRankingSlots(
         int $participantCount,

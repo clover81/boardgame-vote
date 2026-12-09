@@ -32,3 +32,9 @@ Schedule::command('meetups:send-reminders')
     ->name('recordatorios-quedadas')
     ->everyTenMinutes()
     ->withoutOverlapping(10);
+
+// Plazos de votación: recordatorio 4 horas antes y cierre al vencer.
+Schedule::command('polls:process-deadlines')
+    ->name('plazos-votaciones')
+    ->everyFiveMinutes()
+    ->withoutOverlapping(10);

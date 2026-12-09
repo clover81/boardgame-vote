@@ -50,15 +50,21 @@
             </tr>
         </table>
 
-        <p style="margin:14px 0 0;font-size:13px;line-height:1.6;color:#64596e;">
-            Es tu enlace personal de la quedada: no hace falta iniciar sesión.
-            No lo reenvíes, porque con él se responde en tu nombre.
-        </p>
+        @if ($unsubscribeUrl ?? null)
+            <p style="margin:14px 0 0;font-size:13px;line-height:1.6;color:#64596e;">
+                Es tu enlace personal de la quedada: no hace falta iniciar sesión.
+                No lo reenvíes, porque con él se responde en tu nombre.
+            </p>
 
-        <p style="margin:22px 0 0;font-size:12px;line-height:1.6;color:#64596e;">
-            Te llega porque el organizador ha guardado este correo para avisarte.
-            <a href="{{ $unsubscribeUrl }}" style="color:#5530a8;">No quiero recibir más avisos</a>.
-        </p>
+            <p style="margin:22px 0 0;font-size:12px;line-height:1.6;color:#64596e;">
+                Te llega porque el organizador ha guardado este correo para avisarte.
+                <a href="{{ $unsubscribeUrl }}" style="color:#5530a8;">No quiero recibir más avisos</a>.
+            </p>
+        @else
+            <p style="margin:22px 0 0;font-size:12px;line-height:1.6;color:#64596e;">
+                Te llega porque eres quien organiza esta votación.
+            </p>
+        @endif
 
     </td>
 </tr>

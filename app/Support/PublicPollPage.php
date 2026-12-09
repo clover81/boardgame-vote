@@ -128,6 +128,10 @@ final class PublicPollPage
 
                     'status' => $poll->status,
 
+                    'voting_deadline_label' => $poll->status === 'open' && $poll->voting_deadline_at !== null
+                        ? DeadlineLabel::for($poll->voting_deadline_at)
+                        : null,
+
                     'session_position' => $meetupPosition
                         ?? ($poll->parent_poll_id !== null ? 2 : ($poll->secondGamePoll()->exists() ? 1 : null)),
 
