@@ -136,6 +136,14 @@ const catalogUrl = computed(() => {
     return query.get('view') === 'filtered' ? `${path}?${query}` : path;
 });
 
+// Respuesta inmediata al volver: el botón cambia nada más pulsarlo,
+// aunque la red tarde un poco en traer el catálogo.
+const returningToCatalog = ref(false);
+const returnHandlers = {
+    onStart: () => (returningToCatalog.value = true),
+    onFinish: () => (returningToCatalog.value = false),
+};
+
 const sharePending = ref(false);
 const shareMessage = ref('');
 const manualShareUrl = ref('');
@@ -243,7 +251,8 @@ const tutorialUrl = (game: Game): string =>
             >
                 <Link
                     :href="catalogUrl"
-                    class="inline-flex min-h-11 items-center gap-2 rounded-lg text-sm font-semibold text-zinc-300 transition hover:text-highlight-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-highlight"
+                    v-bind="returnHandlers"
+                    class="inline-flex min-h-11 items-center gap-2 rounded-lg text-sm font-semibold text-zinc-300 transition hover:text-highlight-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-highlight active:opacity-70"
                 >
                     ← Volver al catálogo
                 </Link>
@@ -719,9 +728,20 @@ const tutorialUrl = (game: Game): string =>
             <div class="mt-12 text-center">
                 <Link
                     :href="catalogUrl"
-                    class="catalog-premium-action inline-flex min-h-11 items-center justify-center rounded-xl bg-[#181424] px-7 py-3 font-bold text-white transition hover:bg-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                    v-bind="returnHandlers"
+                    :aria-busy="returningToCatalog"
+                    class="catalog-premium-action inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#181424] px-7 py-3 font-bold text-white transition hover:bg-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand active:scale-[0.97] motion-reduce:transition-none"
+                    :class="{ 'bg-brand': returningToCatalog }"
                 >
-                    ← Seguir explorando juegos
+                    <span
+                        v-if="returningToCatalog"
+                        class="size-4 animate-spin rounded-full border-2 border-white/40 border-t-white motion-reduce:animate-none"
+                        aria-hidden="true"
+                    />
+                    <template v-if="returningToCatalog"
+                        >Cargando catálogo…</template
+                    >
+                    <template v-else>← Seguir explorando juegos</template>
                 </Link>
             </div>
         </main>

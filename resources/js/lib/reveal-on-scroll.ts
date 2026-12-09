@@ -5,12 +5,20 @@ import type { Directive } from 'vue';
  * pantalla. Si varios entran a la vez (por ejemplo, una fila de la
  * cuadrícula), salen escalonados.
  *
+ * Lo que ya está en pantalla al llegar (o justo después, cuando se
+ * recupera la posición al volver de una ficha) se muestra directamente:
+ * el efecto queda para lo que se va descubriendo al bajar.
+ *
  * No hace nada si el navegador no tiene IntersectionObserver o si la
  * persona ha pedido reducir las animaciones: el elemento se ve sin más.
  */
 
-const STAGGER_MS = 70;
-const MAX_STAGGER_MS = 280;
+const STAGGER_MS = 60;
+const MAX_STAGGER_MS = 240;
+// Margen tras montar en el que lo visible se muestra sin animar.
+const ARRIVAL_WINDOW_MS = 400;
+
+const mountedAt = new WeakMap<Element, number>();
 
 let observer: IntersectionObserver | null = null;
 
@@ -25,7 +33,7 @@ const show = (element: HTMLElement, delay: number): void => {
     // Quita el retraso al terminar para que no afecte a otros efectos.
     window.setTimeout(() => {
         element.style.transitionDelay = '';
-    }, delay + 700);
+    }, delay + 550);
 };
 
 const getObserver = (): IntersectionObserver => {
@@ -41,12 +49,25 @@ const getObserver = (): IntersectionObserver => {
                     return ra.top - rb.top || ra.left - rb.left;
                 });
 
-            visible.forEach((element, order) => {
+            let order = 0;
+
+            visible.forEach((element) => {
                 observer?.unobserve(element);
+                const age =
+                    performance.now() - (mountedAt.get(element) ?? -Infinity);
+
+                if (age < ARRIVAL_WINDOW_MS) {
+                    element.classList.remove('reveal-on-scroll');
+
+                    return;
+                }
+
                 show(element, Math.min(order * STAGGER_MS, MAX_STAGGER_MS));
+                order++;
             });
         },
-        { rootMargin: '0px 0px -8% 0px', threshold: 0.12 },
+        // Empieza en cuanto la tarjeta asoma, sin dejar huecos al deslizar.
+        { rootMargin: '0px 0px -2% 0px', threshold: 0.02 },
     );
 
     return observer;
@@ -61,9 +82,21 @@ export const vReveal: Directive<HTMLElement> = {
         element.classList.add('reveal-on-scroll');
     },
     mounted(element) {
-        if (element.classList.contains('reveal-on-scroll')) {
-            getObserver().observe(element);
+        if (!element.classList.contains('reveal-on-scroll')) {
+            return;
         }
+
+        // Ya visible al montar: se queda tal cual, sin pasar por invisible.
+        const rect = element.getBoundingClientRect();
+
+        if (rect.top < window.innerHeight && rect.bottom > 0) {
+            element.classList.remove('reveal-on-scroll');
+
+            return;
+        }
+
+        mountedAt.set(element, performance.now());
+        getObserver().observe(element);
     },
     beforeUnmount(element) {
         observer?.unobserve(element);

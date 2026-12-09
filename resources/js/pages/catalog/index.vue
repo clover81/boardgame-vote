@@ -530,6 +530,7 @@ watch(
 );
 
 onBeforeUnmount(() => {
+    stopOpeningListener();
     if (catalogUrlTimer !== null) clearTimeout(catalogUrlTimer);
 });
 
@@ -677,13 +678,34 @@ const beforeOpeningCatalogCard = (gameId: number) => {
 const catalogCardReturnKey = () =>
     `catalog-card-return:${window.location.pathname}`;
 
-const rememberCatalogCard = (event: MouseEvent, gameId: number) =>
-    rememberListCard(
+// Ficha que se está abriendo: la tarjeta responde al instante mientras
+// llega la página, para que no parezca que el toque no ha hecho nada.
+const openingGameId = ref<number | null>(null);
+const stopOpeningListener = router.on('finish', () => {
+    openingGameId.value = null;
+});
+
+const markOpeningCard = (event: MouseEvent, gameId: number) => {
+    const opensElsewhere =
+        event.button !== 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey;
+
+    if (!opensElsewhere) openingGameId.value = gameId;
+};
+
+const rememberCatalogCard = (event: MouseEvent, gameId: number) => {
+    markOpeningCard(event, gameId);
+
+    return rememberListCard(
         catalogCardReturnKey(),
         catalogViewQuery.value,
         event,
         gameId,
     );
+};
 
 const restoreCatalogCard = () =>
     restoreListCard(
@@ -1212,7 +1234,12 @@ const tutorialUrl = (game: Game): string =>
                     class="min-w-0"
                 >
                     <article
-                        class="catalog-premium-card group relative flex h-full flex-col overflow-hidden rounded-3xl border border-zinc-200 bg-white shadow-sm transition duration-300 hover:border-brand hover:shadow-xl motion-safe:hover:-translate-y-1 motion-reduce:transition-none"
+                        class="catalog-premium-card group relative flex h-full flex-col overflow-hidden rounded-3xl border border-zinc-200 bg-white shadow-sm transition duration-300 hover:border-brand hover:shadow-xl motion-safe:hover:-translate-y-1 motion-safe:has-[>a:active]:scale-[0.98] motion-reduce:transition-none"
+                        :class="{
+                            'border-brand motion-safe:scale-[0.98]':
+                                openingGameId === game.id,
+                        }"
+                        :aria-busy="openingGameId === game.id"
                     >
                         <!-- Enlace que permite abrir la ficha pulsando
                          sobre cualquier zona libre de la tarjeta -->
@@ -1229,6 +1256,15 @@ const tutorialUrl = (game: Game): string =>
                         <div
                             class="catalog-premium-cover relative flex aspect-[4/3] items-center justify-center overflow-hidden p-4 min-[480px]:aspect-square sm:p-6"
                         >
+                            <span
+                                v-if="openingGameId === game.id"
+                                class="absolute inset-0 z-[5] grid place-items-center bg-white/45 backdrop-blur-[2px] dark:bg-black/30"
+                                aria-hidden="true"
+                            >
+                                <span
+                                    class="size-9 animate-spin rounded-full border-[3px] border-brand/25 border-t-brand motion-reduce:animate-none"
+                                />
+                            </span>
                             <img
                                 v-if="
                                     game.image_url &&
