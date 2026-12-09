@@ -871,7 +871,7 @@ const tutorialUrl = (game: Game): string =>
 
                     <button
                         type="button"
-                        class="inline-flex min-h-11 items-center gap-2 rounded-xl border border-brand/20 bg-[#f0ebff] px-3 py-2 text-sm font-bold text-brand-ink transition hover:bg-[#e5dcff] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand md:hidden"
+                        class="inline-flex min-h-11 items-center gap-2 rounded-xl border border-brand/20 bg-brand/10 px-3 py-2 text-sm font-bold text-brand-ink transition hover:bg-brand/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand md:hidden"
                         :aria-expanded="showAdvancedFilters"
                         aria-controls="catalog-filter-fields"
                         @click="showAdvancedFilters = !showAdvancedFilters"
@@ -1123,7 +1123,7 @@ const tutorialUrl = (game: Game): string =>
                     :key="chip.key"
                     type="button"
                     :aria-label="`Quitar filtro ${chip.label}`"
-                    class="inline-flex min-h-11 max-w-full min-w-0 items-center gap-2 rounded-full bg-violet-100 px-3 py-2 text-xs font-bold text-violet-800 transition hover:bg-violet-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600"
+                    class="inline-flex min-h-11 max-w-full min-w-0 items-center gap-2 rounded-full bg-brand/10 px-3 py-2 text-xs font-bold text-brand-ink transition hover:bg-brand/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                     @click="removeFilter(chip.key, $event)"
                 >
                     <span class="max-w-xs min-w-0 text-left wrap-break-word">
@@ -1207,7 +1207,7 @@ const tutorialUrl = (game: Game): string =>
                 <article
                     v-for="(game, index) in sortedGames"
                     :key="game.id"
-                    class="catalog-premium-card group relative flex h-full flex-col overflow-hidden rounded-3xl border border-zinc-200 bg-white shadow-sm transition duration-300 hover:border-brand hover:shadow-xl motion-safe:hover:-translate-y-1 motion-reduce:transition-none"
+                    class="catalog-premium-card group relative flex h-full flex-row overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm transition duration-300 hover:border-brand hover:shadow-xl motion-safe:hover:-translate-y-1 motion-reduce:transition-none min-[480px]:flex-col min-[480px]:rounded-3xl"
                 >
                     <!-- Enlace que permite abrir la ficha pulsando
                          sobre cualquier zona libre de la tarjeta -->
@@ -1217,12 +1217,12 @@ const tutorialUrl = (game: Game): string =>
                         :aria-label="`Ver ficha de ${game.name}`"
                         :on-before="() => beforeOpeningCatalogCard(game.id)"
                         @click="rememberCatalogCard($event, game.id)"
-                        class="absolute inset-0 z-10 rounded-3xl focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-brand"
+                        class="absolute inset-0 z-10 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-brand min-[480px]:rounded-3xl"
                     />
 
                     <!-- PORTADA DEL JUEGO -->
                     <div
-                        class="catalog-premium-cover relative flex h-40 items-center justify-center overflow-hidden p-4 sm:aspect-square sm:h-auto sm:p-6"
+                        class="catalog-premium-cover relative flex min-h-32 w-24 shrink-0 items-center justify-center self-stretch overflow-hidden p-2 min-[480px]:h-40 min-[480px]:min-h-0 min-[480px]:w-auto min-[480px]:p-4 sm:aspect-square sm:h-auto sm:p-6"
                     >
                         <img
                             v-if="
@@ -1244,19 +1244,23 @@ const tutorialUrl = (game: Game): string =>
                         >
                             <span class="text-5xl"
                                 ><PlayingCardsFanIcon
-                                    class="mr-1 inline-block size-12 shrink-0 align-[-0.14em] text-violet-700"
+                                    class="inline-block size-8 shrink-0 align-[-0.14em] text-brand-ink min-[480px]:mr-1 min-[480px]:size-12"
                                     aria-hidden="true"
                             /></span>
-                            <span class="text-sm font-medium">
+                            <span
+                                class="text-sm font-medium max-[479px]:sr-only"
+                            >
                                 Sin portada disponible
                             </span>
                         </div>
                     </div>
 
-                    <div class="flex flex-1 flex-col p-4 sm:p-5">
+                    <div
+                        class="flex min-w-0 flex-1 flex-col p-3 min-[480px]:p-4 sm:p-5"
+                    >
                         <div class="sm:min-h-14">
                             <h3
-                                class="line-clamp-3 text-lg leading-snug font-black tracking-tight break-words sm:line-clamp-2 sm:text-xl"
+                                class="line-clamp-2 text-base leading-snug font-black tracking-tight break-words min-[480px]:line-clamp-3 min-[480px]:text-lg sm:line-clamp-2 sm:text-xl"
                                 :title="game.name"
                             >
                                 {{ game.name }}
@@ -1269,7 +1273,7 @@ const tutorialUrl = (game: Game): string =>
                             class="mt-2"
                         >
                             <span
-                                class="inline-flex max-w-full items-center gap-1.5 rounded-full bg-[#f0ebff] px-3 py-1.5 text-xs font-bold text-brand-ink"
+                                class="inline-flex max-w-full items-center gap-1.5 rounded-full bg-brand/10 px-2.5 py-1 text-xs font-bold text-brand-ink min-[480px]:px-3 min-[480px]:py-1.5"
                             >
                                 <UsersRound
                                     class="size-3.5 shrink-0"
@@ -1285,7 +1289,9 @@ const tutorialUrl = (game: Game): string =>
                             </span>
                         </div>
 
-                        <div class="mt-3 flex flex-wrap items-center gap-2">
+                        <div
+                            class="mt-2 flex flex-wrap items-center gap-1.5 min-[480px]:mt-3 min-[480px]:gap-2"
+                        >
                             <span
                                 v-for="mode in catalogGameModes(game)"
                                 :key="mode"
@@ -1317,7 +1323,7 @@ const tutorialUrl = (game: Game): string =>
                                         collection, index
                                     ) in game.collections"
                                     :key="collection.id"
-                                    class="inline-block max-w-full min-w-0 rounded-xl bg-violet-50 px-2.5 py-1 text-xs font-bold wrap-anywhere text-violet-700"
+                                    class="inline-block max-w-full min-w-0 rounded-xl bg-brand/10 px-2.5 py-1 text-xs font-bold wrap-anywhere text-brand-ink"
                                     :class="
                                         index >= 2
                                             ? 'hidden sm:inline-block'
@@ -1339,7 +1345,7 @@ const tutorialUrl = (game: Game): string =>
                         </div>
 
                         <div
-                            class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-zinc-100 pt-3 text-sm font-semibold text-zinc-800 sm:pt-4"
+                            class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-zinc-100 pt-2 text-sm font-semibold text-zinc-800 min-[480px]:mt-3 min-[480px]:gap-x-4 min-[480px]:gap-y-2 min-[480px]:pt-3 sm:pt-4"
                         >
                             <span
                                 class="inline-flex items-center gap-1.5 whitespace-nowrap"
@@ -1391,16 +1397,16 @@ const tutorialUrl = (game: Game): string =>
 
                         <p
                             v-if="game.short_description"
-                            class="mt-3 line-clamp-2 text-sm leading-relaxed text-zinc-600 sm:mt-4 sm:line-clamp-3"
+                            class="mt-3 line-clamp-2 text-sm leading-relaxed text-zinc-600 max-[479px]:hidden sm:mt-4 sm:line-clamp-3"
                         >
                             {{ game.short_description }}
                         </p>
 
                         <!-- El Link superpuesto ya abre la ficha al pulsar cualquier zona libre. -->
-                        <div class="mt-auto pt-4 sm:pt-5">
+                        <div class="mt-auto pt-1 min-[480px]:pt-4 sm:pt-5">
                             <!-- Enlaces externos independientes de la ficha de nuestra aplicación. -->
                             <div
-                                class="pointer-events-none relative z-20 mb-2 flex flex-wrap items-center justify-center gap-x-5 gap-y-1"
+                                class="pointer-events-none relative z-20 flex flex-wrap items-center justify-start gap-x-5 gap-y-1 min-[480px]:mb-2 min-[480px]:justify-center"
                             >
                                 <a
                                     v-if="externalUrl(game.bgg_url)"
@@ -1442,7 +1448,7 @@ const tutorialUrl = (game: Game): string =>
 
                             <div
                                 aria-hidden="true"
-                                class="catalog-premium-action pointer-events-none flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand px-3 py-2.5 text-center text-sm font-extrabold text-white shadow-sm transition-all duration-200 group-focus-within:ring-2 group-focus-within:ring-brand group-focus-within:ring-offset-2 group-hover:bg-brand-hover group-hover:shadow-lg motion-reduce:transition-none"
+                                class="catalog-premium-action pointer-events-none hidden min-h-11 items-center justify-center gap-2 rounded-xl bg-brand px-3 py-2.5 text-center text-sm font-extrabold text-white shadow-sm transition-all duration-200 group-focus-within:ring-2 group-focus-within:ring-brand group-focus-within:ring-offset-2 group-hover:bg-brand-hover group-hover:shadow-lg motion-reduce:transition-none min-[480px]:flex"
                             >
                                 Ver ficha del juego
                                 <span aria-hidden="true">→</span>
@@ -1458,7 +1464,7 @@ const tutorialUrl = (game: Game): string =>
             >
                 <p class="text-4xl">
                     <PlayingCardsFanIcon
-                        class="mr-1 inline-block size-10 shrink-0 align-[-0.14em] text-violet-700"
+                        class="mr-1 inline-block size-10 shrink-0 align-[-0.14em] text-brand-ink"
                         aria-hidden="true"
                     />
                 </p>
@@ -1476,7 +1482,7 @@ const tutorialUrl = (game: Game): string =>
                 <button
                     v-if="games.length && hasFilters"
                     type="button"
-                    class="mt-5 min-h-11 rounded-xl px-4 font-bold text-brand-ink hover:bg-violet-50 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                    class="mt-5 min-h-11 rounded-xl px-4 font-bold text-brand-ink hover:bg-brand/5 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                     @click="clearFilters"
                 >
                     Mostrar todos
