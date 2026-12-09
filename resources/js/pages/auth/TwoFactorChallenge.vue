@@ -82,7 +82,10 @@ const toggleRecoveryMode = (clearErrors: () => void): void => {
                     </div>
                     <InputError :message="errors.code" />
                 </div>
-                <Button type="submit" class="w-full" :disabled="processing"
+                <Button
+                    type="submit"
+                    class="h-12 w-full rounded-xl bg-brand text-sm font-extrabold text-white hover:bg-brand-hover hover:text-white focus-visible:ring-brand/35 disabled:cursor-not-allowed disabled:opacity-50"
+                    :disabled="processing"
                     >Continuar</Button
                 >
                 <div class="text-center text-sm text-muted-foreground">
@@ -113,7 +116,10 @@ const toggleRecoveryMode = (clearErrors: () => void): void => {
                     required
                 />
                 <InputError :message="errors.recovery_code" />
-                <Button type="submit" class="w-full" :disabled="processing"
+                <Button
+                    type="submit"
+                    class="h-12 w-full rounded-xl bg-brand text-sm font-extrabold text-white hover:bg-brand-hover hover:text-white focus-visible:ring-brand/35 disabled:cursor-not-allowed disabled:opacity-50"
+                    :disabled="processing"
                     >Continuar</Button
                 >
 

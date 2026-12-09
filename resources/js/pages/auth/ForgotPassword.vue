@@ -49,7 +49,7 @@ defineProps<{
 
             <div class="my-6 flex items-center justify-start">
                 <Button
-                    class="w-full"
+                    class="h-12 w-full rounded-xl bg-brand text-sm font-extrabold text-white hover:bg-brand-hover hover:text-white focus-visible:ring-brand/35 disabled:cursor-not-allowed disabled:opacity-50"
                     :disabled="processing"
                     data-test="email-password-reset-link-button"
                 >
