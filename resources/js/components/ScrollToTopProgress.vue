@@ -235,7 +235,7 @@ onBeforeUnmount(() => {
                         ? 'right-2 bottom-3 h-11 w-11 sm:right-2 sm:bottom-4'
                         : props.compactOnMobile
                           ? 'right-2 bottom-3 h-11 w-11 sm:right-2 sm:bottom-8 sm:h-14 sm:w-14'
-                          : 'right-2 bottom-6 h-14 w-14 sm:right-2 sm:bottom-8',
+                          : 'right-2 bottom-3 h-11 w-11 sm:right-2 sm:bottom-8 sm:h-14 sm:w-14',
                 ]"
                 @click="scrollToTop"
             >
@@ -278,7 +278,7 @@ onBeforeUnmount(() => {
                             ? 'relative h-5 w-5'
                             : props.compactOnMobile
                               ? 'relative h-5 w-5 sm:h-6 sm:w-6'
-                              : 'relative h-6 w-6'
+                              : 'relative h-5 w-5 sm:h-6 sm:w-6'
                     "
                     fill="none"
                     stroke="currentColor"
