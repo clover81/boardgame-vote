@@ -101,5 +101,16 @@ const user = computed(() => page.props.auth.user);
         </Form>
     </div>
 
-    <DeleteUser />
+    <!-- Acciones destructivas agrupadas para no tocarlas sin querer. -->
+    <details class="mt-10 border-t pt-2">
+        <summary
+            class="min-h-11 cursor-pointer py-3 text-sm font-semibold text-muted-foreground"
+        >
+            Otras opciones
+        </summary>
+
+        <div class="pt-2">
+            <DeleteUser />
+        </div>
+    </details>
 </template>
