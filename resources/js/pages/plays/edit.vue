@@ -2,8 +2,6 @@
 import { playerNameColor } from '@/lib/player-colors';
 import { gameSearchTerms, matchesGameName } from '@/lib/search-text';
 import MeepleIcon from '@/components/icons/MeepleIcon.vue';
-import { BuildingComplexPlus } from '@lucide/vue';
-import PlayingCardsFanIcon from '@/components/icons/PlayingCardsFanIcon.vue';
 import { computed, nextTick, watch, ref } from 'vue';
 
 import { Head, Link, useForm } from '@inertiajs/vue3';
@@ -487,85 +485,56 @@ const submit = () => {
                 <!-- EXPANSIÓN                                          -->
                 <!-- ================================================== -->
 
-                <div class="grid gap-5 lg:grid-cols-[1.2fr_1fr]">
-                    <section
-                        v-if="selectedGame"
-                        class="premium-panel rounded-2xl p-4 sm:p-5"
-                    >
-                        <h2 class="text-xl font-bold">
-                            <BuildingComplexPlus
-                                class="mr-1 inline-block size-5 shrink-0 align-[-0.15em] text-brand-ink-strong dark:text-highlight-ink"
-                                :stroke-width="2"
-                                aria-hidden="true"
-                            />
-                            Expansión
-                        </h2>
-
-                        <p
-                            class="mt-1 text-sm text-zinc-500 dark:text-zinc-400"
+                <!-- Expansión y fecha comparten bloque para acortar el formulario. -->
+                <section
+                    class="premium-panel grid gap-5 rounded-2xl p-4 sm:grid-cols-2 sm:p-5"
+                >
+                    <div class="min-w-0">
+                        <label
+                            for="edit-play-expansion"
+                            class="block text-sm font-bold"
                         >
-                            Expansión utilizada en esta partida.
-                        </p>
+                            Expansión jugada
 
-                        <div class="mt-5 grid gap-3 sm:grid-cols-2">
-                            <label class="cursor-pointer">
-                                <input
-                                    v-model="form.expansion_id"
-                                    type="radio"
-                                    :value="null"
-                                    class="peer sr-only"
-                                />
+                            <span class="font-normal text-zinc-500">
+                                (opcional)
+                            </span>
+                        </label>
 
-                                <div
-                                    class="rounded-xl border border-zinc-200 p-4 font-semibold transition peer-checked:border-brand peer-checked:bg-violet-50 dark:border-zinc-800 dark:peer-checked:bg-violet-950/30"
-                                >
-                                    <PlayingCardsFanIcon
-                                        class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-violet-600 dark:text-violet-300"
-                                        aria-hidden="true"
-                                    />
-                                    Sin expansión
-                                </div>
-                            </label>
+                        <select
+                            id="edit-play-expansion"
+                            v-model="form.expansion_id"
+                            :disabled="
+                                !selectedGame || !availableExpansions.length
+                            "
+                            class="premium-control mt-2 min-h-11 w-full min-w-0 rounded-xl px-3 py-3 disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                            <option :value="null">Sin expansión</option>
 
-                            <label
+                            <option
                                 v-for="expansion in availableExpansions"
                                 :key="expansion.id"
-                                class="cursor-pointer"
+                                :value="expansion.id"
                             >
-                                <input
-                                    v-model="form.expansion_id"
-                                    type="radio"
-                                    :value="expansion.id"
-                                    class="peer sr-only"
-                                />
-
-                                <div
-                                    class="rounded-xl border border-zinc-200 p-4 font-semibold transition peer-checked:border-brand peer-checked:bg-violet-50 dark:border-zinc-800 dark:peer-checked:bg-violet-950/30"
-                                >
-                                    <BuildingComplexPlus
-                                        class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-brand-ink-strong dark:text-highlight-ink"
-                                        :stroke-width="2"
-                                        aria-hidden="true"
-                                    />
-                                    {{ expansion.name }}
-                                </div>
-                            </label>
-                        </div>
+                                {{ expansion.name }}
+                            </option>
+                        </select>
 
                         <p
-                            v-if="availableExpansions.length === 0"
-                            class="mt-4 text-sm text-zinc-500"
+                            v-if="selectedGame && !availableExpansions.length"
+                            class="mt-2 text-xs text-zinc-500"
                         >
                             Este juego no tiene expansiones registradas.
                         </p>
 
                         <InputError :message="form.errors.expansion_id" />
-                    </section>
+                    </div>
 
-                    <!-- FECHA -->
-
-                    <section class="premium-panel rounded-2xl p-4 sm:p-5">
-                        <label for="edit-play-date" class="font-bold">
+                    <div class="min-w-0">
+                        <label
+                            for="edit-play-date"
+                            class="block text-sm font-bold"
+                        >
                             Fecha de la partida
                         </label>
 
@@ -573,19 +542,21 @@ const submit = () => {
                             id="edit-play-date"
                             v-model="form.played_at"
                             type="date"
-                            class="premium-control mt-3 min-h-11 w-full min-w-0 rounded-xl px-3 py-3 [color-scheme:light] dark:[color-scheme:dark]"
+                            class="premium-control mt-2 min-h-11 w-full min-w-0 rounded-xl px-3 py-3 [color-scheme:light] dark:[color-scheme:dark]"
                         />
 
                         <InputError :message="form.errors.played_at" />
-                    </section>
-                </div>
+                    </div>
+                </section>
 
                 <!-- PARTICIPANTES -->
 
                 <section class="premium-panel rounded-2xl p-4 sm:p-5">
-                    <h2 class="text-xl font-bold">Participantes</h2>
+                    <h2 class="text-xl font-bold">¿Quién jugó?</h2>
 
-                    <div class="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                    <div
+                        class="mt-4 grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-3"
+                    >
                         <label
                             v-for="player in players"
                             :key="player.id"
@@ -599,16 +570,18 @@ const submit = () => {
                             />
 
                             <div
-                                class="flex min-h-12 items-center justify-between gap-2 rounded-xl border border-zinc-200 bg-zinc-50 px-3.5 py-2.5 font-semibold text-zinc-900 transition-all duration-200 peer-checked:border-violet-500 peer-checked:bg-violet-50 peer-checked:ring-2 peer-checked:ring-violet-400/40 peer-focus-visible:ring-2 peer-focus-visible:ring-brand hover:-translate-y-0.5 hover:border-violet-400 hover:shadow-sm motion-reduce:transition-none dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100 dark:peer-checked:border-violet-400 dark:peer-checked:bg-violet-950/30 dark:hover:border-violet-400"
+                                class="flex h-full min-h-12 items-center justify-between gap-2 rounded-xl border border-zinc-200 bg-zinc-50 px-3.5 py-2.5 font-semibold text-zinc-900 transition-all duration-200 peer-checked:border-violet-500 peer-checked:bg-violet-50 peer-checked:ring-2 peer-checked:ring-violet-400/40 peer-focus-visible:ring-2 peer-focus-visible:ring-brand hover:-translate-y-0.5 hover:border-violet-400 hover:shadow-sm motion-reduce:transition-none dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100 dark:peer-checked:border-violet-400 dark:peer-checked:bg-violet-950/30 dark:hover:border-violet-400"
                             >
-                                <span
-                                    :class="[
-                                        'inline-flex items-center gap-1.5',
-                                        playerNameColor(player.name),
-                                    ]"
-                                    ><MeepleIcon
-                                        class="h-3.5 w-3.5 shrink-0"
-                                    />{{ player.name }}</span
+                                <span class="min-w-0 break-words"
+                                    ><span
+                                        :class="[
+                                            'inline-flex items-center gap-1.5',
+                                            playerNameColor(player.name),
+                                        ]"
+                                        ><MeepleIcon
+                                            class="h-3.5 w-3.5 shrink-0"
+                                        />{{ player.name }}</span
+                                    ></span
                                 >
                                 <svg
                                     v-if="form.player_ids.includes(player.id)"
@@ -693,38 +666,46 @@ const submit = () => {
                     {{ form.processing ? 'Guardando la partida…' : '' }}
                 </p>
 
-                <p
-                    v-if="
-                        !form.processing &&
-                        (!selectedGame || form.player_ids.length === 0)
-                    "
-                    aria-live="polite"
-                    class="text-sm text-zinc-600 dark:text-zinc-400"
+                <!-- En móvil el botón queda siempre a mano sobre la barra inferior. -->
+                <div
+                    class="sticky bottom-[calc(var(--bottom-nav-offset,0px)+0.5rem)] z-20 -mx-1 rounded-3xl bg-background/90 p-1 backdrop-blur-md sm:static sm:mx-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none"
                 >
-                    <span v-if="!selectedGame" class="block">
-                        Selecciona un juego disponible en tus colecciones.
-                    </span>
-                    <span v-if="form.player_ids.length === 0" class="block">
-                        Selecciona al menos un participante.
-                    </span>
-                </p>
+                    <p
+                        v-if="
+                            !form.processing &&
+                            (!selectedGame || form.player_ids.length === 0)
+                        "
+                        aria-live="polite"
+                        class="mb-2 px-2 text-sm text-zinc-600 sm:mb-3 sm:px-0 dark:text-zinc-400"
+                    >
+                        <span v-if="!selectedGame" class="block">
+                            Selecciona un juego disponible en tus colecciones.
+                        </span>
+                        <span v-if="form.player_ids.length === 0" class="block">
+                            Selecciona al menos un participante.
+                        </span>
+                    </p>
 
-                <button
-                    type="submit"
-                    :disabled="
-                        form.processing ||
-                        !selectedGame ||
-                        form.player_ids.length === 0
-                    "
-                    class="play-premium-submit w-full rounded-xl bg-brand px-6 py-4 text-lg font-bold text-white transition hover:opacity-90 disabled:opacity-50"
-                >
-                    {{ form.processing ? 'Guardando...' : 'Guardar cambios' }}
-                </button>
+                    <button
+                        type="submit"
+                        :disabled="
+                            form.processing ||
+                            !selectedGame ||
+                            form.player_ids.length === 0
+                        "
+                        class="play-premium-submit w-full rounded-2xl bg-brand px-6 py-3.5 text-lg font-black text-white transition hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50 sm:py-4"
+                    >
+                        {{
+                            form.processing ? 'Guardando...' : 'Guardar cambios'
+                        }}
+                    </button>
+                </div>
             </form>
         </div>
         <ScrollToTopProgress
             :remember-position="false"
             compact-on-mobile
+            hide-on-mobile
             hide-near-bottom
             :hide-near-bottom-distance="96"
         />

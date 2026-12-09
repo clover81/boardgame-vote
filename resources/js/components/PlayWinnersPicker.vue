@@ -40,7 +40,7 @@ const toggleWinner = (id: number) => {
 
 <template>
     <section
-        class="rounded-2xl border border-zinc-200 bg-white p-5 sm:p-6 dark:border-zinc-800 dark:bg-zinc-950"
+        class="rounded-2xl border border-zinc-200 bg-white p-4 sm:p-6 dark:border-zinc-800 dark:bg-zinc-950"
     >
         <h2 class="text-xl font-bold text-zinc-900 dark:text-zinc-100">
             {{ heading }}
@@ -48,21 +48,20 @@ const toggleWinner = (id: number) => {
         </h2>
 
         <p class="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
-            Puedes marcar uno o varios ganadores si hubo empate. Si prefieres no
-            indicarlo, déjalos sin marcar.
+            Marca uno o varios si hubo empate, o déjalo en blanco.
         </p>
 
         <p v-if="!availablePlayers.length" class="mt-4 text-sm text-zinc-500">
             Primero selecciona quién participó en la partida.
         </p>
 
-        <div v-else class="mt-4 grid gap-2 sm:grid-cols-2">
+        <div v-else class="mt-4 grid grid-cols-2 gap-2">
             <button
                 v-for="player in availablePlayers"
                 :key="player.id"
                 type="button"
                 :aria-pressed="modelValue.includes(player.id)"
-                class="flex min-h-12 items-center justify-between gap-3 rounded-xl border-2 px-3 py-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                class="flex h-full min-h-12 items-center justify-between gap-2 rounded-xl border-2 px-3 py-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:gap-3"
                 :class="
                     modelValue.includes(player.id)
                         ? 'border-brand bg-violet-50 text-brand-ink dark:border-highlight dark:bg-violet-950/30 dark:text-highlight-ink'
@@ -84,7 +83,9 @@ const toggleWinner = (id: number) => {
                         player.name
                     }}</span>
                 </span>
-                <span class="shrink-0 text-xs font-bold">
+                <!-- En móvil, dos columnas: el trofeo y el borde ya indican
+                     el estado, y aria-pressed lo anuncia. -->
+                <span class="shrink-0 text-xs font-bold max-sm:sr-only">
                     {{ modelValue.includes(player.id) ? 'Ganador' : 'Marcar' }}
                 </span>
             </button>
