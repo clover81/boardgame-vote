@@ -20,7 +20,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
  */
 class Player extends Model
 {
-    public const COLORS = ['violet', 'pink', 'yellow', 'teal', 'blue', 'green', 'orange', 'red'];
+    public const COLORS = [
+        'violet', 'pink', 'yellow', 'teal', 'blue', 'green', 'orange', 'red',
+        'indigo', 'sky', 'cyan', 'lime', 'brown', 'maroon', 'fuchsia', 'coral',
+    ];
 
     protected $fillable = [
         'created_by',
