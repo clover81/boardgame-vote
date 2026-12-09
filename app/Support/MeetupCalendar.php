@@ -29,7 +29,53 @@ final class MeetupCalendar
         ];
     }
 
-    public static function googleUrl(Meetup $meetup): string
+    /**
+     * Archivo iCalendar de la quedada. El UID es estable, así que volver a
+     * importarlo actualiza el evento en lugar de duplicarlo.
+     */
+    public static function ics(Meetup $meetup, ?string $link = null): string
+    {
+        $range = self::timedRange($meetup);
+
+        $lines = [
+            'BEGIN:VCALENDAR',
+            'VERSION:2.0',
+            'PRODID:-//Clover//Partidas//ES',
+            'CALSCALE:GREGORIAN',
+            'METHOD:PUBLISH',
+            'BEGIN:VEVENT',
+            'UID:'.hash('sha256', (string) $meetup->public_token).'@clover',
+            'DTSTAMP:'.($meetup->updated_at ?? now())->copy()->utc()->format('Ymd\THis\Z'),
+            'SUMMARY:'.self::escape($meetup->name),
+        ];
+
+        if ($range !== null) {
+            $lines[] = 'DTSTART:'.$range['start']->utc()->format('Ymd\THis\Z');
+            $lines[] = 'DTEND:'.$range['end']->utc()->format('Ymd\THis\Z');
+        } else {
+            // Si no conocemos la hora, crear un evento de día completo.
+            $lines[] = 'DTSTART;VALUE=DATE:'.$meetup->starts_on->format('Ymd');
+            $lines[] = 'DTEND;VALUE=DATE:'.$meetup->starts_on->copy()->addDay()->format('Ymd');
+        }
+
+        $lines[] = 'DESCRIPTION:'.self::escape(self::description($meetup, $link));
+
+        if ($link !== null) {
+            $lines[] = 'URL:'.$link;
+        }
+
+        $lines[] = 'END:VEVENT';
+        $lines[] = 'END:VCALENDAR';
+
+        return implode("\r\n", array_map(self::foldLine(...), $lines))."\r\n";
+    }
+
+    public static function filename(Meetup $meetup): string
+    {
+        return 'clover-quedada-'.$meetup->id.'.ics';
+    }
+
+    public static function googleUrl(Meetup $meetup, ?string $link = null): string
     {
         $range = self::timedRange($meetup);
         $timeZones = [];
@@ -46,11 +92,11 @@ final class MeetupCalendar
             'text' => $meetup->name,
             'dates' => $dates,
             ...$timeZones,
-            'details' => self::description($meetup),
+            'details' => self::description($meetup, $link),
         ], '', '&', PHP_QUERY_RFC3986);
     }
 
-    public static function description(Meetup $meetup): string
+    public static function description(Meetup $meetup, ?string $link = null): string
     {
         $lines = ['Primera partida: '.self::timeLabel($meetup->first_game_time)];
 
@@ -65,6 +111,11 @@ final class MeetupCalendar
         if ($meetup->description) {
             $lines[] = '';
             $lines[] = $meetup->description;
+        }
+
+        if ($link !== null) {
+            $lines[] = '';
+            $lines[] = 'Tu enlace: '.$link;
         }
 
         $lines[] = '';
@@ -85,5 +136,32 @@ final class MeetupCalendar
     private static function timeLabel(?string $time): string
     {
         return $time ? substr($time, 0, 5).' h' : 'Por concretar';
+    }
+
+    private static function escape(string $value): string
+    {
+        return str_replace(
+            ['\\', "\r\n", "\r", "\n", ';', ','],
+            ['\\\\', '\\n', '\\n', '\\n', '\\;', '\\,'],
+            $value
+        );
+    }
+
+    // Respetar UTF-8 y el límite de 75 bytes por línea de iCalendar.
+    private static function foldLine(string $line): string
+    {
+        $parts = [];
+        $limit = 75;
+
+        while (strlen($line) > $limit) {
+            $part = mb_strcut($line, 0, $limit, 'UTF-8');
+            $parts[] = $part;
+            $line = substr($line, strlen($part));
+            $limit = 74;
+        }
+
+        $parts[] = $line;
+
+        return implode("\r\n ", $parts);
     }
 }

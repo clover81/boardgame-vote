@@ -37,6 +37,7 @@ final class MeetupGuestNotifier
             'lines' => ['Confirma si vienes y propón a qué te apetece jugar.'],
             'action' => 'Confirmar asistencia',
             'url' => MeetupJourney::phaseUrl($meetup, $guest, 'attendance'),
+            'calendar' => true,
         ]);
     }
 
@@ -262,7 +263,7 @@ final class MeetupGuestNotifier
 
     /**
      * @param  Collection<int, MeetupInvitation>  $recipients
-     * @param  \Closure(MeetupInvitation): array{subject: string, eyebrow: string, heading: string, lines: list<string>, action: string, url: string}  $message
+     * @param  \Closure(MeetupInvitation): array{subject: string, eyebrow: string, heading: string, lines: list<string>, action: string, url: string, calendar?: bool}  $message
      */
     private function send(Meetup $meetup, Collection $recipients, \Closure $message): void
     {
@@ -287,6 +288,7 @@ final class MeetupGuestNotifier
                 actionLabel: $content['action'],
                 actionUrl: $content['url'],
                 unsubscribeUrl: self::unsubscribeUrl((int) $guest->player_id, $email),
+                calendarInvitationId: ($content['calendar'] ?? false) ? (int) $guest->id : null,
             );
 
             DB::afterCommit(fn () => rescue(

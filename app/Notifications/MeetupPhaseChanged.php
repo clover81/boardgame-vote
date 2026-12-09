@@ -2,7 +2,11 @@
 
 namespace App\Notifications;
 
+use App\Models\Meetup;
+use App\Models\MeetupInvitation;
 use App\Models\Player;
+use App\Support\MeetupCalendar;
+use App\Support\MeetupPersonalLink;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -36,7 +40,10 @@ class MeetupPhaseChanged extends Notification implements ShouldBeEncrypted, Shou
             && ! in_array(config('mail.default'), [null, 'log', 'array'], true);
     }
 
-    /** @param list<string> $lines */
+    /**
+     * @param  list<string>  $lines
+     * @param  int|null  $calendarInvitationId  Invitación cuyo evento de calendario se adjunta.
+     */
     public function __construct(
         public readonly int $playerId,
         public readonly string $email,
@@ -48,6 +55,7 @@ class MeetupPhaseChanged extends Notification implements ShouldBeEncrypted, Shou
         public readonly string $actionLabel,
         public readonly string $actionUrl,
         public readonly string $unsubscribeUrl,
+        public readonly ?int $calendarInvitationId = null,
     ) {}
 
     /** @return list<'mail'> */
@@ -67,7 +75,9 @@ class MeetupPhaseChanged extends Notification implements ShouldBeEncrypted, Shou
 
     public function toMail(object $notifiable): MailMessage
     {
-        return (new MailMessage)
+        $calendar = $this->calendar();
+
+        $message = (new MailMessage)
             ->subject($this->subject)
             ->view('emails.meetup-phase', [
                 'eyebrow' => $this->eyebrow,
@@ -77,9 +87,55 @@ class MeetupPhaseChanged extends Notification implements ShouldBeEncrypted, Shou
                 'actionLabel' => $this->actionLabel,
                 'actionUrl' => $this->actionUrl,
                 'unsubscribeUrl' => $this->unsubscribeUrl,
+                'calendar' => $calendar === null ? null : [
+                    'googleUrl' => $calendar['googleUrl'],
+                    'icsUrl' => $calendar['icsUrl'],
+                ],
             ])
             ->withSymfonyMessage(function (Email $message): void {
                 $message->getHeaders()->addTextHeader('List-Unsubscribe', '<'.$this->unsubscribeUrl.'>');
             });
+
+        if ($calendar !== null) {
+            $message->attachData($calendar['ics'], $calendar['filename'], [
+                'mime' => 'text/calendar; charset=UTF-8; method=PUBLISH',
+            ]);
+        }
+
+        return $message;
+    }
+
+    /**
+     * Se genera al enviar, no al encolar, para que lleve la fecha y las horas
+     * vigentes aunque el organizador las haya cambiado mientras tanto.
+     *
+     * @return array{ics: string, filename: string, googleUrl: string, icsUrl: string}|null
+     */
+    private function calendar(): ?array
+    {
+        if ($this->calendarInvitationId === null) {
+            return null;
+        }
+
+        $guest = MeetupInvitation::query()->with('meetup')->find($this->calendarInvitationId);
+        $meetup = $guest?->meetup;
+
+        if (! $guest instanceof MeetupInvitation || ! $meetup instanceof Meetup
+            || ! in_array($meetup->status, ['open', 'closed'], true)) {
+            return null;
+        }
+
+        $link = MeetupPersonalLink::shortUrl($meetup, $guest);
+
+        return [
+            'ics' => MeetupCalendar::ics($meetup, $link),
+            'filename' => MeetupCalendar::filename($meetup),
+            'googleUrl' => MeetupCalendar::googleUrl($meetup, $link),
+            'icsUrl' => route('meetups.public.guest.calendar', [
+                'token' => $meetup->public_token,
+                'invitation' => $guest->id,
+                'credential' => MeetupPersonalLink::credential($meetup, $guest),
+            ]),
+        ];
     }
 }
