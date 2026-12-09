@@ -13,6 +13,7 @@ import {
     Swords,
     BrainCog,
     NotebookPen,
+    Trash2,
 } from '@lucide/vue';
 
 import RollingDicesIcon from '@/components/icons/RollingDicesIcon.vue';
@@ -812,7 +813,10 @@ const formatGameMode = (modes: string[], maxPlayers: number): string => {
                         :key="expansion.id"
                         class="premium-card overflow-hidden rounded-2xl"
                     >
-                        <template v-if="editingExpansionId !== expansion.id">
+                        <div
+                            v-if="editingExpansionId !== expansion.id"
+                            class="flex min-w-0"
+                        >
                             <!-- IMAGEN -->
                             <div
                                 v-if="
@@ -820,7 +824,7 @@ const formatGameMode = (modes: string[], maxPlayers: number): string => {
                                     brokenExpansionCovers[expansion.id] !==
                                         expansion.image_url
                                 "
-                                class="premium-cover flex aspect-[4/3] items-center justify-center p-3"
+                                class="premium-cover flex w-24 shrink-0 items-center justify-center self-stretch p-2 sm:w-32 sm:p-3"
                             >
                                 <img
                                     :key="expansion.image_url"
@@ -837,32 +841,28 @@ const formatGameMode = (modes: string[], maxPlayers: number): string => {
                             <!-- PORTADA ALTERNATIVA -->
                             <div
                                 v-else
-                                class="premium-cover premium-metadata flex aspect-[4/3] flex-col items-center justify-center gap-2"
+                                class="premium-cover premium-metadata flex w-24 shrink-0 flex-col items-center justify-center gap-2 self-stretch sm:w-32"
                             >
-                                <span class="text-4xl"
-                                    ><BuildingComplexPlus
-                                        class="inline-block size-10 shrink-0 align-[-0.15em] text-brand-ink-strong dark:text-highlight-ink"
-                                        :stroke-width="2"
-                                        aria-hidden="true"
-                                /></span>
-                                <span class="text-sm font-medium">
+                                <BuildingComplexPlus
+                                    class="size-8 shrink-0 text-brand-ink-strong dark:text-highlight-ink"
+                                    :stroke-width="2"
+                                    aria-hidden="true"
+                                />
+                                <span class="sr-only">
                                     Sin portada disponible
                                 </span>
                             </div>
 
-                            <div class="p-5">
-                                <h3 class="text-lg font-bold">
-                                    <BuildingComplexPlus
-                                        class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-brand-ink-strong dark:text-highlight-ink"
-                                        :stroke-width="2"
-                                        aria-hidden="true"
-                                    />
+                            <div class="flex min-w-0 flex-1 flex-col p-4">
+                                <h3
+                                    class="text-base leading-snug font-bold break-words sm:text-lg"
+                                >
                                     {{ expansion.name }}
                                 </h3>
 
                                 <p
                                     v-if="expansion.notes"
-                                    class="mt-3 text-sm leading-6 whitespace-pre-line text-zinc-600 dark:text-zinc-300"
+                                    class="mt-2 line-clamp-3 text-sm leading-6 whitespace-pre-line text-zinc-600 dark:text-zinc-300"
                                 >
                                     {{ expansion.notes }}
                                 </p>
@@ -874,7 +874,7 @@ const formatGameMode = (modes: string[], maxPlayers: number): string => {
                                         expansion.bgg_url ||
                                         expansion.youtube_url
                                     "
-                                    class="mt-4 flex flex-wrap gap-4"
+                                    class="mt-2 flex flex-wrap gap-4"
                                 >
                                     <a
                                         v-if="expansion.bgg_url"
@@ -907,12 +907,10 @@ const formatGameMode = (modes: string[], maxPlayers: number): string => {
 
                                 <!-- ACCIONES -->
 
-                                <div
-                                    class="mt-5 flex gap-5 border-t pt-4 dark:border-zinc-800"
-                                >
+                                <div class="mt-auto flex gap-4 pt-2">
                                     <button
                                         type="button"
-                                        class="text-sm font-semibold text-brand-ink hover:underline dark:text-highlight-ink"
+                                        class="inline-flex min-h-11 items-center text-sm font-semibold text-brand-ink hover:underline dark:text-highlight-ink"
                                         @click="
                                             startEditingExpansion(expansion)
                                         "
@@ -920,21 +918,26 @@ const formatGameMode = (modes: string[], maxPlayers: number): string => {
                                         <span
                                             class="inline-flex items-center justify-center gap-1.5"
                                             ><PencilSparklesIcon
-                                                class="h-4 w-4 shrink-0 text-violet-500 dark:text-highlight-ink"
+                                                class="h-4 w-4 shrink-0"
                                             />Editar</span
                                         >
                                     </button>
 
                                     <button
                                         type="button"
-                                        class="text-sm font-semibold text-red-600 hover:underline dark:text-red-400"
+                                        class="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-red-600 hover:underline dark:text-red-400"
+                                        :aria-label="`Eliminar ${expansion.name}`"
                                         @click="deleteExpansion(expansion)"
                                     >
-                                        🗑️ Eliminar
+                                        <Trash2
+                                            class="size-4 shrink-0"
+                                            aria-hidden="true"
+                                        />
+                                        Eliminar
                                     </button>
                                 </div>
                             </div>
-                        </template>
+                        </div>
 
                         <!-- ====================================== -->
                         <!-- EDITAR EXPANSIÓN                       -->
