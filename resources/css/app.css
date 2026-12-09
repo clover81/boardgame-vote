@@ -183,6 +183,17 @@
     body {
         @apply bg-background text-foreground;
     }
+
+    /*
+     * Una rejilla sin columnas declaradas crea una columna implícita "auto"
+     * que crece con su contenido: un nombre largo truncado la ensanchaba más
+     * que la pantalla y recortaba las tarjetas en móvil. Con minmax(0, 1fr)
+     * la columna nunca supera a su contenedor. Al estar en la capa base,
+     * cualquier grid-cols-* (también sm:, lg:...) la sigue sustituyendo.
+     */
+    .grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
 }
 
 html[data-ui-palette='original'] {
