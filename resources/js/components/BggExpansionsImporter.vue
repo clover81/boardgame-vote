@@ -228,6 +228,8 @@ const markImageBroken = (id: number) => {
                         "
                         :src="expansion.image_url"
                         :alt="expansion.name"
+                        loading="lazy"
+                        decoding="async"
                         class="h-full w-full object-contain p-1"
                         @error="markImageBroken(expansion.bgg_id)"
                     />
