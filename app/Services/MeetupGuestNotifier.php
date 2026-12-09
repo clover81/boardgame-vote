@@ -184,7 +184,7 @@ final class MeetupGuestNotifier
                 ? '¿A qué jugaremos? 🥁'
                 : 'El desempate también ha quedado igualado',
             'lines' => [$winner !== null
-                ? "La votación{$turn} ya tiene ganador. Entra para descubrirlo… ¡y no se lo cuentes a nadie!"
+                ? "La votación{$turn} ya tiene ganador. Entra para descubrirlo… ¿será el que tú querías? 😉"
                 : 'El organizador lo decidirá por sorteo. Te avisaremos con el resultado.'],
             'action' => $winner !== null ? 'Descubrir el ganador' : 'Ver el resultado',
             'url' => MeetupJourney::phaseUrl($meetup, $guest, 'result', $slot),
