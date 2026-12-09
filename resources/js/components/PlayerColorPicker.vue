@@ -2,7 +2,7 @@
 import MeepleIcon from '@/components/icons/MeepleIcon.vue';
 import { playerColorOptions } from '@/lib/player-colors';
 
-const props = defineProps<{ modelValue: string }>();
+const props = defineProps<{ modelValue: string | null }>();
 const emit = defineEmits<{
     (event: 'update:modelValue', color: string): void;
 }>();
@@ -13,6 +13,9 @@ const emit = defineEmits<{
         <legend class="mb-1 text-sm font-bold">Color del jugador</legend>
         <p class="mb-3 text-xs text-zinc-500 dark:text-zinc-400">
             Identificarás a cada participante por su meeple y su color.
+            <template v-if="props.modelValue === null">
+                Todavía no tiene ninguno: elige uno si quieres.
+            </template>
         </p>
         <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
             <label

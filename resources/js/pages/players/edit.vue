@@ -12,7 +12,8 @@ const props = defineProps<{
 
 const form = useForm({
     name: props.player.name,
-    color: props.player.color ?? 'violet',
+    // Sin color asignado se deja sin marcar: guardar no debe asignar uno.
+    color: props.player.color as string | null,
 });
 
 const nameInput = ref<HTMLInputElement | null>(null);
