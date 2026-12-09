@@ -471,7 +471,7 @@ const confirmDeleteGame = () => {
             <div class="mb-6">
                 <Link
                     :href="gameBackLink.href"
-                    class="text-sm font-medium text-brand-ink hover:underline dark:text-highlight-ink"
+                    class="-my-3 inline-block py-3 text-sm font-medium text-brand-ink hover:underline dark:text-highlight-ink"
                 >
                     ← {{ gameBackLink.label }}
                 </Link>

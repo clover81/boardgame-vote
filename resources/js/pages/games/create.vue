@@ -666,7 +666,7 @@ const submit = () => {
             <div class="mb-6">
                 <Link
                     :href="backToGames"
-                    class="text-sm font-medium text-brand-ink hover:underline dark:text-highlight-ink"
+                    class="-my-3 inline-block py-3 text-sm font-medium text-brand-ink hover:underline dark:text-highlight-ink"
                 >
                     ← Volver a la colección
                 </Link>

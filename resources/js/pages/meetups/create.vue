@@ -229,7 +229,7 @@ const selectedDateLabel = computed(() =>
         >
             <Link
                 :href="backUrl"
-                class="premium-metadata text-sm font-bold hover:underline"
+                class="premium-metadata -my-3 inline-block py-3 text-sm font-bold hover:underline"
             >
                 ← Volver a quedadas
             </Link>
@@ -585,7 +585,7 @@ const selectedDateLabel = computed(() =>
                     </MeetupOptionalSchedule>
 
                     <label
-                        class="flex cursor-pointer items-start gap-3 text-sm font-medium"
+                        class="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-medium"
                     >
                         <input
                             v-model="form.notify_by_email"

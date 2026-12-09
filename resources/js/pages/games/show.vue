@@ -426,7 +426,7 @@ const formatGameMode = (modes: string[], maxPlayers: number): string => {
 
             <Link
                 :href="gameBackLink.href"
-                class="text-sm font-semibold text-brand-ink hover:underline dark:text-highlight-ink"
+                class="-my-3 inline-block py-3 text-sm font-semibold text-brand-ink hover:underline dark:text-highlight-ink"
             >
                 ← {{ gameBackLink.label }}
             </Link>
@@ -455,7 +455,7 @@ const formatGameMode = (modes: string[], maxPlayers: number): string => {
                             <p class="font-bold">{{ collection.name }}</p>
                             <button
                                 type="button"
-                                class="inline-flex min-h-8 items-center underline underline-offset-2 disabled:cursor-wait disabled:opacity-50"
+                                class="-my-1.5 inline-flex min-h-10 items-center px-1 underline underline-offset-2 disabled:cursor-wait disabled:opacity-50"
                                 :aria-label="`Quitar ${game.name} de ${collection.name}`"
                                 :disabled="removingCollectionId !== null"
                                 @click="detachCollection(collection)"

@@ -466,7 +466,7 @@ const quickLinks = [
                             </h2>
                             <Link
                                 href="/polls"
-                                class="text-sm font-bold text-brand-ink dark:text-highlight-ink"
+                                class="-my-3 inline-block py-3 text-sm font-bold text-brand-ink dark:text-highlight-ink"
                             >
                                 Votaciones
                             </Link>
@@ -576,7 +576,7 @@ const quickLinks = [
                             </h2>
                             <Link
                                 href="/plays"
-                                class="text-sm font-bold text-brand-ink dark:text-highlight-ink"
+                                class="-my-3 inline-block py-3 text-sm font-bold text-brand-ink dark:text-highlight-ink"
                             >
                                 Historial
                             </Link>
@@ -698,7 +698,7 @@ const quickLinks = [
                             </h2>
                             <Link
                                 href="/meetups"
-                                class="text-sm font-bold text-brand-ink dark:text-highlight-ink"
+                                class="-my-3 inline-block py-3 text-sm font-bold text-brand-ink dark:text-highlight-ink"
                             >
                                 Quedadas
                             </Link>
