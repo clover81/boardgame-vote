@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /**
  * @property-read CarbonImmutable|null $response_deadline_at
  * @property-write DateTimeInterface|string|null $response_deadline_at
+ * @property CarbonImmutable|null $attendance_reminder_sent_at
  * @property-read CarbonImmutable $starts_on
  * @property-write DateTimeInterface|string $starts_on
  */
@@ -61,6 +62,7 @@ class Meetup extends Model
             'created_by' => 'integer',
             'starts_on' => 'date',
             'response_deadline_at' => 'datetime',
+            'attendance_reminder_sent_at' => 'datetime',
             'has_second_game' => 'boolean',
             'has_dinner' => 'boolean',
             'skip_voting' => 'boolean',
@@ -70,6 +72,13 @@ class Meetup extends Model
 
     protected static function booted(): void
     {
+        // Con un plazo nuevo se vuelve a recordar a quien siga sin responder.
+        static::saving(function (Meetup $meetup) {
+            if ($meetup->exists && $meetup->isDirty('response_deadline_at')) {
+                $meetup->attendance_reminder_sent_at = null;
+            }
+        });
+
         static::creating(function (Meetup $meetup) {
             if (! $meetup->public_token) {
                 $meetup->public_token = bin2hex(random_bytes(32));

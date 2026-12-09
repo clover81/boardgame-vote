@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Meetup;
 use App\Models\Player;
 use App\Models\Poll;
+use App\Notifications\MeetupPhaseChanged;
 use App\Notifications\MeetupResponseReceived;
 use App\Support\MeetupCalendar;
 use App\Support\MeetupGameSuggestions;
@@ -224,6 +225,8 @@ class MeetupController extends Controller
                 'response_deadline' => $meetup->response_deadline_at
                     ?->setTimezone($meetup->timezone)
                     ->format('d/m/Y H:i'),
+                'attendance_reminder_sent' => $meetup->attendance_reminder_sent_at !== null,
+                'guest_notifications_available' => MeetupPhaseChanged::enabled(),
             ],
             // Fases que ven los invitados en su enlace personal.
             'journey' => fn () => in_array($meetup->status, ['open', 'closed', 'cancelled'], true)

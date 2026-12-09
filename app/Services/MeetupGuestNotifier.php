@@ -39,6 +39,49 @@ final class MeetupGuestNotifier
         ]);
     }
 
+    /**
+     * Recordatorio a quien aún no ha confirmado cuando el plazo está a punto
+     * de vencer.
+     */
+    public function attendanceReminder(Meetup $meetup): void
+    {
+        if ($meetup->response_deadline_at === null) {
+            return;
+        }
+
+        $pending = $this->recipients($meetup)
+            ->filter(fn (MeetupInvitation $guest) => $guest->responded_at === null);
+        $deadline = self::deadlineLabel($meetup);
+
+        $this->send($meetup, $pending, fn (MeetupInvitation $guest) => [
+            'subject' => "Clover · Último aviso para confirmar {$meetup->name}",
+            'eyebrow' => '⏰ QUEDA POCO',
+            'heading' => "¿Vienes a {$meetup->name}?",
+            'lines' => ["El plazo para confirmar acaba {$deadline} y aún no has respondido."],
+            'action' => 'Confirmar ahora',
+            'url' => MeetupJourney::phaseUrl($meetup, $guest, 'attendance'),
+        ]);
+    }
+
+    /** «hoy a las 21:00», «mañana a las 9:30» o «el viernes 12 a las 21:00». */
+    public static function deadlineLabel(Meetup $meetup): string
+    {
+        $timezone = $meetup->timezone ?: 'Europe/Madrid';
+        $deadline = $meetup->response_deadline_at?->setTimezone($timezone)->settings(['locale' => 'es']);
+        if ($deadline === null) {
+            return '';
+        }
+
+        $today = now($timezone)->startOfDay();
+        $time = 'a las '.$deadline->format('G:i');
+
+        return match (true) {
+            $deadline->isSameDay($today) => "hoy {$time}",
+            $deadline->isSameDay($today->addDay()) => "mañana {$time}",
+            default => 'el '.$deadline->isoFormat('dddd D').' '.$time,
+        };
+    }
+
     public function meetupCancelled(Meetup $meetup): void
     {
         $this->send($meetup, $this->recipients($meetup), fn (MeetupInvitation $guest) => [

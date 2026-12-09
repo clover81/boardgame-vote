@@ -64,6 +64,8 @@ const props = defineProps<{
         notify_by_email: boolean;
         mail_notifications_available: boolean;
         response_deadline: string | null;
+        attendance_reminder_sent: boolean;
+        guest_notifications_available: boolean;
         accepting_responses: boolean;
         attendance_updated: boolean;
         opening_issue: 'past' | 'expired' | 'no_guests' | null;
@@ -288,6 +290,10 @@ const whatsappUrl = (guest: Invitation) => {
     return `https://wa.me/${chat}?text=${encodeURIComponent(message)}`;
 };
 
+const guestsWithEmail = computed(
+    () => props.invitations.filter((guest) => guest.email_alerts).length,
+);
+
 // Fase que toca avisar a cada invitado: la actual del recorrido.
 const guestPhase = computed(() => props.journey?.current ?? 'attendance');
 
@@ -478,6 +484,20 @@ const confirmedGuests = (activity: Activity) =>
                     class="premium-metadata mt-3 text-xs"
                 >
                     Plazo de confirmación · {{ meetup.response_deadline }}
+                    <template
+                        v-if="
+                            meetup.status === 'open' &&
+                            meetup.guest_notifications_available &&
+                            guestsWithEmail > 0
+                        "
+                    >
+                        <br />
+                        {{
+                            meetup.attendance_reminder_sent
+                                ? 'Recordatorio enviado a quien no había respondido.'
+                                : `4 h antes se recordará por correo a quien no haya respondido.`
+                        }}
+                    </template>
                 </p>
 
                 <p class="premium-metadata mt-3 text-xs" role="status">
