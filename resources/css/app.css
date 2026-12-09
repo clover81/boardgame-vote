@@ -286,13 +286,13 @@ html[data-ui-palette='original']
         opacity: 0;
         transform: translateY(18px) scale(0.97);
         transition:
-            opacity 0.55s cubic-bezier(0.2, 0.7, 0.2, 1),
-            transform 0.65s cubic-bezier(0.2, 0.7, 0.2, 1);
+            opacity 0.42s cubic-bezier(0.2, 0.7, 0.2, 1),
+            transform 0.48s cubic-bezier(0.2, 0.7, 0.2, 1);
     }
 
     .reveal-on-scroll .reveal-media {
         filter: blur(6px);
-        transition: filter 0.7s ease-out;
+        transition: filter 0.5s ease-out;
     }
 
     .reveal-on-scroll.is-revealed {
@@ -303,4 +303,17 @@ html[data-ui-palette='original']
     .reveal-on-scroll.is-revealed .reveal-media {
         filter: none;
     }
+}
+
+/* Barra de carga de Inertia con el color de la marca (sigue la paleta) y
+   algo más gruesa para que se vea en el móvil. */
+#nprogress .bar {
+    background: var(--brand) !important;
+    height: 3px !important;
+}
+
+#nprogress .peg {
+    box-shadow:
+        0 0 10px var(--brand),
+        0 0 5px var(--brand) !important;
 }
