@@ -64,7 +64,7 @@ const formatDate = (date: string | null): string => {
 const counters = [
     {
         key: 'games_count',
-        label: 'Juegos activos en colección',
+        label: 'Juegos en tu colección',
         icon: LibraryBig,
         href: '/games',
     },
@@ -107,7 +107,10 @@ const counters = [
                     class="premium-outline inline-flex min-h-11 items-center gap-2 rounded-xl px-3 py-2 text-sm font-bold"
                 >
                     <UsersRound class="size-4 shrink-0" aria-hidden="true" />
-                    Estadísticas del grupo
+                    <span
+                        ><span class="max-sm:hidden">Estadísticas del </span
+                        ><span class="sm:hidden">Del </span>grupo</span
+                    >
                 </Link>
             </header>
 
@@ -138,7 +141,7 @@ const counters = [
                         />
                     </div>
                     <p
-                        class="statistics-counter-label premium-metadata mt-2 text-sm leading-snug font-semibold"
+                        class="statistics-counter-label premium-metadata mt-1 text-xs leading-snug font-semibold sm:mt-2 sm:text-sm"
                     >
                         {{ counter.label }}
                     </p>
@@ -147,35 +150,29 @@ const counters = [
 
             <div class="mt-5 grid gap-4 sm:mt-8 sm:gap-6 lg:grid-cols-2">
                 <section class="premium-panel min-w-0 rounded-2xl p-4 sm:p-6">
-                    <div
-                        class="flex flex-wrap items-center justify-between gap-3"
-                    >
-                        <div>
-                            <h2 class="text-xl font-black">Los más jugados</h2>
-                            <p
-                                class="mt-1 text-sm text-zinc-500 dark:text-zinc-400"
-                            >
-                                Tus 10 juegos con más partidas registradas.
-                            </p>
-                        </div>
+                    <div class="flex items-baseline justify-between gap-3">
+                        <h2 class="text-xl font-black">Los más jugados</h2>
                         <Link
                             href="/plays"
-                            class="premium-outline inline-flex min-h-11 items-center rounded-xl px-3 py-2 text-sm font-bold"
-                            >Ver historial</Link
+                            class="-my-2 inline-flex min-h-11 shrink-0 items-center text-sm font-bold text-brand-ink hover:underline dark:text-highlight-ink"
+                            >Historial</Link
                         >
                     </div>
+                    <p class="text-sm text-zinc-500 dark:text-zinc-400">
+                        Tus 10 juegos con más partidas registradas.
+                    </p>
                     <ol v-if="mostPlayed.length" class="mt-5 space-y-2">
                         <li
                             v-for="(game, index) in mostPlayed"
                             :key="game.id"
-                            class="statistics-premium-row flex items-center gap-3 rounded-xl p-2.5"
+                            class="statistics-premium-row flex items-center gap-2.5 rounded-xl p-2.5 sm:gap-3"
                         >
                             <span
                                 class="premium-pill flex size-7 shrink-0 items-center justify-center rounded-lg text-sm font-black tabular-nums"
                                 >{{ index + 1 }}</span
                             >
                             <div
-                                class="flex h-14 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-zinc-100 dark:bg-zinc-800"
+                                class="flex h-12 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-zinc-100 sm:h-14 sm:w-12 dark:bg-zinc-800"
                             >
                                 <img
                                     v-if="
@@ -200,12 +197,21 @@ const counters = [
                                             `played-${game.id}`,
                                         )
                                     "
-                                    class="rounded-sm font-bold wrap-anywhere text-zinc-900 hover:text-brand-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:text-zinc-100 dark:hover:text-highlight-ink dark:focus-visible:outline-highlight"
+                                    class="line-clamp-2 rounded-sm leading-snug font-bold wrap-anywhere text-zinc-900 hover:text-brand-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:text-zinc-100 dark:hover:text-highlight-ink dark:focus-visible:outline-highlight"
                                     >{{ game.name }}</Link
                                 >
                                 <p
                                     class="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400"
                                 >
+                                    <span class="sm:hidden"
+                                        >{{ game.times_played }}
+                                        {{
+                                            game.times_played === 1
+                                                ? 'partida'
+                                                : 'partidas'
+                                        }}
+                                        ·
+                                    </span>
                                     Última:
                                     {{ formatDate(game.last_played_at) }}
                                 </p>
@@ -223,7 +229,7 @@ const counters = [
                                     />
                                 </div>
                             </div>
-                            <div class="shrink-0 text-right">
+                            <div class="hidden shrink-0 text-right sm:block">
                                 <p
                                     class="premium-heading text-xl font-black tabular-nums"
                                 >
@@ -249,31 +255,27 @@ const counters = [
                 </section>
 
                 <section class="premium-panel min-w-0 rounded-2xl p-4 sm:p-6">
-                    <div
-                        class="flex flex-wrap items-center justify-between gap-3"
-                    >
-                        <div>
-                            <h2 class="text-xl font-black">
-                                Juegos por volver a proponer
-                            </h2>
-                            <p
-                                class="mt-1 text-sm text-zinc-500 dark:text-zinc-400"
-                            >
-                                Candidatos de votaciones resueltas que nunca han
-                                ganado y siguen sin partidas registradas.
-                            </p>
-                        </div>
+                    <div class="flex items-baseline justify-between gap-3">
+                        <h2 class="text-xl font-black">Para repescar</h2>
                         <Link
                             href="/polls/create?back=%2Fstatistics"
-                            class="premium-secondary inline-flex min-h-11 items-center rounded-xl px-3 py-2 text-sm font-bold"
-                            >Nueva votación</Link
+                            aria-label="Nueva votación"
+                            class="-my-2 inline-flex min-h-11 shrink-0 items-center text-sm font-bold text-brand-ink hover:underline dark:text-highlight-ink"
+                            ><span class="min-[25rem]:hidden">Votar</span
+                            ><span class="max-[25rem]:hidden"
+                                >Nueva votación</span
+                            ></Link
                         >
                     </div>
+                    <p class="text-sm text-zinc-500 dark:text-zinc-400">
+                        Candidatos de votaciones resueltas que nunca han ganado
+                        y siguen sin partidas registradas.
+                    </p>
                     <ul v-if="unpickedGames.length" class="mt-5 space-y-2">
                         <li
                             v-for="game in unpickedGames"
                             :key="game.id"
-                            class="statistics-premium-row flex items-center gap-3 rounded-xl p-2.5"
+                            class="statistics-premium-row flex items-center gap-2.5 rounded-xl p-2.5 sm:gap-3"
                         >
                             <div
                                 class="flex h-12 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-zinc-100 dark:bg-zinc-800"
@@ -301,7 +303,7 @@ const counters = [
                                             `candidate-${game.id}`,
                                         )
                                     "
-                                    class="rounded-sm font-bold wrap-anywhere text-zinc-900 hover:text-brand-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:text-zinc-100 dark:hover:text-highlight-ink dark:focus-visible:outline-highlight"
+                                    class="line-clamp-2 rounded-sm leading-snug font-bold wrap-anywhere text-zinc-900 hover:text-brand-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:text-zinc-100 dark:hover:text-highlight-ink dark:focus-visible:outline-highlight"
                                     >{{ game.name }}</Link
                                 >
                                 <p
