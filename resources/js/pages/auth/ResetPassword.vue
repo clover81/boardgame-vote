@@ -80,7 +80,7 @@ const inputEmail = ref(props.email);
 
             <Button
                 type="submit"
-                class="mt-4 w-full"
+                class="mt-4 h-12 w-full rounded-xl bg-brand text-sm font-extrabold text-white hover:bg-brand-hover hover:text-white focus-visible:ring-brand/35 disabled:cursor-not-allowed disabled:opacity-50"
                 :disabled="processing"
                 data-test="reset-password-button"
             >

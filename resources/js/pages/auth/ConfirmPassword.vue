@@ -58,7 +58,7 @@ defineOptions({
             <div class="flex items-center">
                 <Button
                     type="submit"
-                    class="h-11 w-full rounded-xl bg-brand font-bold text-white hover:bg-[#4300d1] hover:text-white focus-visible:ring-brand/35"
+                    class="h-12 w-full rounded-xl bg-brand text-sm font-extrabold text-white hover:bg-brand-hover hover:text-white focus-visible:ring-brand/35 disabled:cursor-not-allowed disabled:opacity-50"
                     :disabled="processing"
                     data-test="confirm-password-button"
                 >
