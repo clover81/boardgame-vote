@@ -5,6 +5,13 @@ import PencilSparklesIcon from '@/components/icons/PencilSparklesIcon.vue';
 import PlayingCardsFanIcon from '@/components/icons/PlayingCardsFanIcon.vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { ref } from 'vue';
+import { MoreHorizontal, UserCheck, UserMinus } from '@lucide/vue';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import AppLayout from '@/layouts/AppLayout.vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 
@@ -76,7 +83,7 @@ const togglePlayer = (player: Player) => {
                 <article
                     v-for="player in players"
                     :key="player.id"
-                    class="premium-card player-premium-card group flex min-w-0 items-center gap-1 rounded-2xl p-2 pr-2.5 transition-[border-color,box-shadow,transform] duration-200 motion-safe:hover:-translate-y-0.5 sm:gap-2 sm:p-3"
+                    class="premium-card player-premium-card group flex min-w-0 items-center gap-1 rounded-2xl p-2 pr-1.5 transition-[border-color,box-shadow,transform] duration-200 motion-safe:hover:-translate-y-0.5 sm:gap-2 sm:p-3"
                 >
                     <Link
                         :href="`/players/${player.id}`"
@@ -125,40 +132,51 @@ const togglePlayer = (player: Player) => {
                         </span>
                     </Link>
 
-                    <Link
-                        :href="`/players/${player.id}/edit`"
-                        :aria-label="`Editar a ${player.name}`"
-                        title="Editar"
-                        class="player-premium-link inline-flex size-11 shrink-0 items-center justify-center rounded-xl hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:hover:bg-zinc-800"
-                    >
-                        <PencilSparklesIcon class="h-5 w-5" />
-                    </Link>
-
-                    <button
-                        type="button"
-                        :disabled="togglingPlayerId !== null"
-                        :aria-busy="togglingPlayerId === player.id"
-                        class="min-h-11 shrink-0 rounded-xl px-2.5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-wait disabled:opacity-60"
-                        :class="
-                            player.is_active
-                                ? 'text-zinc-500 hover:bg-amber-50 hover:text-amber-800 dark:text-zinc-400 dark:hover:bg-amber-950/40 dark:hover:text-amber-200'
-                                : 'border border-violet-200 bg-violet-50 text-brand-ink hover:border-violet-400 hover:bg-violet-100 dark:border-violet-800 dark:bg-violet-950/30 dark:text-violet-200 dark:hover:bg-violet-900/40'
-                        "
-                        :aria-label="
-                            togglingPlayerId === player.id
-                                ? `Actualizando a ${player.name}`
-                                : `${player.is_active ? 'Desactivar' : 'Activar'} a ${player.name}`
-                        "
-                        @click="togglePlayer(player)"
-                    >
-                        {{
-                            togglingPlayerId === player.id
-                                ? 'Actualizando...'
-                                : player.is_active
-                                  ? 'Desactivar'
-                                  : 'Activar'
-                        }}
-                    </button>
+                    <DropdownMenu>
+                        <DropdownMenuTrigger as-child>
+                            <button
+                                type="button"
+                                :disabled="togglingPlayerId !== null"
+                                :aria-busy="togglingPlayerId === player.id"
+                                :aria-label="
+                                    togglingPlayerId === player.id
+                                        ? `Actualizando a ${player.name}`
+                                        : `Opciones de ${player.name}`
+                                "
+                                class="player-premium-link inline-flex size-11 shrink-0 items-center justify-center rounded-xl hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-wait disabled:opacity-60 dark:hover:bg-zinc-800"
+                            >
+                                <MoreHorizontal
+                                    class="size-5"
+                                    aria-hidden="true"
+                                />
+                            </button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" class="w-56">
+                            <DropdownMenuItem as-child>
+                                <Link :href="`/players/${player.id}/edit`">
+                                    <PencilSparklesIcon
+                                        class="size-4"
+                                        aria-hidden="true"
+                                    />
+                                    Editar nombre y color
+                                </Link>
+                            </DropdownMenuItem>
+                            <DropdownMenuItem @select="togglePlayer(player)">
+                                <component
+                                    :is="
+                                        player.is_active ? UserMinus : UserCheck
+                                    "
+                                    class="size-4"
+                                    aria-hidden="true"
+                                />
+                                {{
+                                    player.is_active
+                                        ? 'Desactivar jugador'
+                                        : 'Volver a activar'
+                                }}
+                            </DropdownMenuItem>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
                 </article>
             </div>
 
