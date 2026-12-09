@@ -1264,7 +1264,7 @@ const submit = () => {
                             :class="
                                 form.collection_ids.length
                                     ? 'bg-violet-100 text-brand-ink dark:bg-violet-950 dark:text-violet-200'
-                                    : 'bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-300'
+                                    : 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300'
                             "
                         >
                             <span class="sm:hidden"
@@ -1283,7 +1283,7 @@ const submit = () => {
                             :class="
                                 playerCount >= 2
                                     ? 'bg-violet-100 text-brand-ink dark:bg-violet-950 dark:text-violet-200'
-                                    : 'bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-300'
+                                    : 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300'
                             "
                         >
                             <span class="sm:hidden"
@@ -1305,7 +1305,7 @@ const submit = () => {
                             :class="
                                 form.candidate_ids.length
                                     ? 'bg-violet-100 text-brand-ink dark:bg-violet-950 dark:text-violet-200'
-                                    : 'bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-300'
+                                    : 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300'
                             "
                         >
                             {{ form.candidate_ids.length ? '✓' : '3' }} Juegos ·
@@ -1890,7 +1890,7 @@ const submit = () => {
 
                         <p
                             v-if="hasActiveGameFilters"
-                            class="mt-2 text-sm text-zinc-500"
+                            class="mt-2 text-sm text-zinc-500 dark:text-zinc-400"
                         >
                             {{
                                 visibleIdealGames.length +
@@ -2104,7 +2104,7 @@ const submit = () => {
                             <button
                                 v-if="form.candidate_ids.length"
                                 type="button"
-                                class="text-sm font-semibold text-zinc-500 hover:text-red-500"
+                                class="text-sm font-semibold text-zinc-500 hover:text-red-500 dark:text-zinc-400"
                                 @click="clearCandidates"
                             >
                                 Limpiar
@@ -2405,7 +2405,7 @@ const submit = () => {
                                             />
                                             Expansión prevista
                                             <span
-                                                class="font-normal text-zinc-500"
+                                                class="font-normal text-zinc-500 dark:text-zinc-400"
                                             >
                                                 (opcional)
                                             </span>
@@ -2446,7 +2446,7 @@ const submit = () => {
                                                     `candidate_expansion_ids.${game.id}`
                                                 ]
                                             "
-                                            class="mt-2 text-sm text-red-500"
+                                            class="mt-2 text-sm text-red-700 dark:text-red-400"
                                         >
                                             {{
                                                 form.errors[
@@ -2790,7 +2790,7 @@ const submit = () => {
                                             />
                                             Expansión prevista
                                             <span
-                                                class="font-normal text-zinc-500"
+                                                class="font-normal text-zinc-500 dark:text-zinc-400"
                                             >
                                                 (opcional)
                                             </span>
@@ -2978,7 +2978,7 @@ const submit = () => {
 
                                 <span
                                     v-if="selectedCollections.length === 0"
-                                    class="text-sm text-red-500"
+                                    class="text-sm text-red-700 dark:text-red-400"
                                 >
                                     Falta seleccionar
                                 </span>
@@ -3013,7 +3013,7 @@ const submit = () => {
 
                                 <span
                                     v-if="selectedPlayers.length < 2"
-                                    class="text-sm text-red-500"
+                                    class="text-sm text-red-700 dark:text-red-400"
                                 >
                                     Mínimo 2
                                 </span>
@@ -3040,7 +3040,9 @@ const submit = () => {
                                 {{ form.candidate_ids.length }}
                             </p>
 
-                            <p class="text-sm text-zinc-500">mínimo 1</p>
+                            <p class="text-sm text-zinc-500 dark:text-zinc-400">
+                                mínimo 1
+                            </p>
                         </div>
                     </div>
 

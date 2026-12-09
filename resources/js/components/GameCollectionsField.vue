@@ -91,7 +91,7 @@ const selectedCollections = computed({
             No tienes ninguna colección.
         </div>
 
-        <p v-if="error" class="mt-3 text-sm text-red-500">
+        <p v-if="error" class="mt-3 text-sm text-red-700 dark:text-red-400">
             {{ error }}
         </p>
     </section>

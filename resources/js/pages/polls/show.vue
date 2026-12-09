@@ -1538,7 +1538,10 @@ const modeLabel = (mode: string): string => {
                             </span>
                         </template>
 
-                        <span v-else class="text-sm text-zinc-400">
+                        <span
+                            v-else
+                            class="text-sm text-zinc-500 dark:text-zinc-400"
+                        >
                             Sin colección registrada
                         </span>
                     </div>
@@ -1849,7 +1852,9 @@ const modeLabel = (mode: string): string => {
                                 Enlaces individuales para votar
                             </h3>
 
-                            <p class="mt-1 text-sm text-zinc-500">
+                            <p
+                                class="mt-1 text-sm text-zinc-500 dark:text-zinc-400"
+                            >
                                 Envía a cada jugador únicamente su enlace.
                             </p>
 
@@ -2415,7 +2420,9 @@ const modeLabel = (mode: string): string => {
                                 {{ result.points }}
                             </p>
 
-                            <p class="text-xs font-semibold text-zinc-500">
+                            <p
+                                class="text-xs font-semibold text-zinc-500 dark:text-zinc-400"
+                            >
                                 {{
                                     poll.single_choice ||
                                     poll.ranking_slots === 1
