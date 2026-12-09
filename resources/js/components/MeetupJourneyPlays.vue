@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { shortExpansionName } from '@/lib/expansion-name';
 import { Crown, Dices } from '@lucide/vue';
 import PlayTeamResultBadge from '@/components/PlayTeamResultBadge.vue';
 import { playerNameColor } from '@/lib/player-colors';
@@ -61,7 +62,13 @@ const nameColor = (name: string, color: string | null) =>
                             v-if="play.expansion_name"
                             class="text-xs font-semibold text-zinc-600"
                         >
-                            + {{ play.expansion_name }}
+                            +
+                            {{
+                                shortExpansionName(
+                                    play.game.name,
+                                    play.expansion_name,
+                                )
+                            }}
                         </p>
                         <PlayTeamResultBadge
                             v-if="play.team_result"

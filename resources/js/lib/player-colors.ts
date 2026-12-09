@@ -172,3 +172,22 @@ export function playerMeepleColor(
         meepleColors[resolvePlayerColor(name, savedColor)] ?? 'text-zinc-500'
     );
 }
+
+/** Colores claros en los que una inicial blanca no se lee bien. */
+const lightSwatches = new Set([
+    'yellow',
+    'teal',
+    'green',
+    'orange',
+    'sky',
+    'cyan',
+    'lime',
+    'coral',
+]);
+
+/** Color de texto para escribir encima del círculo de un jugador. */
+export function swatchTextFor(colorId: string | null): string {
+    return colorId !== null && lightSwatches.has(colorId)
+        ? 'text-zinc-900'
+        : 'text-white';
+}

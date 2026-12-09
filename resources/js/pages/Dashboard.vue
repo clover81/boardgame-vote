@@ -11,6 +11,8 @@ import {
     Clock,
     Crown,
     Gamepad2,
+    CircleX,
+    Trophy,
     History,
     Lock,
     PartyPopper,
@@ -25,7 +27,8 @@ import AppLayout from '@/layouts/AppLayout.vue';
 import { meetupNextStep } from '@/lib/meetup-next-step';
 import type { NextStepPoll } from '@/lib/meetup-next-step';
 import { meetupStatusLabels } from '@/lib/meetup-status';
-import { playerColorOptions } from '@/lib/player-colors';
+import { shortExpansionName } from '@/lib/expansion-name';
+import { playerColorOptions, swatchTextFor } from '@/lib/player-colors';
 import type { MeetupJourney, JourneyStep } from '@/types/meetup-journey';
 
 interface Summary {
@@ -48,6 +51,7 @@ interface PendingPlay {
 interface RecentPlay {
     id: number;
     played_at: string;
+    team_result: 'won' | 'lost' | null;
     game: { id: number; name: string; image_url: string | null };
     expansion: { id: number; name: string } | null;
     players: {
@@ -197,10 +201,41 @@ const hasTasks = computed(
 
 const playerSwatch = (color: string | null) =>
     playerColorOptions.find((option) => option.id === color)?.swatch ??
-    'bg-zinc-400';
+    'bg-zinc-500';
+
+const playerAvatarClass = (color: string | null) =>
+    `${playerSwatch(color)} ${swatchTextFor(color)}`;
 
 const winners = (play: RecentPlay) =>
     play.players.filter((player) => player.is_winner);
+
+/** Inicial del nombre, o del nombre y el apellido si los hay ("MF"). */
+const twoLetters = (name: string): string => {
+    const words = name
+        .trim()
+        .split(/[\s-]+/)
+        .filter(Boolean);
+    const first = (words[0] ?? '?').charAt(0).toLocaleUpperCase('es');
+
+    return words.length > 1
+        ? first + words[1].charAt(0).toLocaleUpperCase('es')
+        : first + (words[0] ?? '').charAt(1).toLocaleLowerCase('es');
+};
+
+/**
+ * Inicial de cada jugador en los círculos. Si otro jugador de la misma
+ * partida empieza por la misma letra, se usan dos para distinguirlos.
+ */
+const initials = (play: RecentPlay, name: string): string => {
+    const first = name.trim().charAt(0).toLocaleUpperCase('es');
+    const repeated = play.players.some(
+        (other) =>
+            other.name !== name &&
+            other.name.trim().charAt(0).toLocaleUpperCase('es') === first,
+    );
+
+    return repeated ? twoLetters(name) : first;
+};
 
 const quickLinks = [
     { label: 'Registrar partida', href: '/plays/create', icon: History },
@@ -610,7 +645,7 @@ const quickLinks = [
                                     >
                                         <Link
                                             :href="`/games/${play.game.id}`"
-                                            class="truncate font-bold text-foreground hover:text-brand-ink dark:hover:text-highlight-ink"
+                                            class="line-clamp-2 font-bold text-foreground hover:text-brand-ink dark:hover:text-highlight-ink"
                                         >
                                             {{ play.game.name }}
                                         </Link>
@@ -622,12 +657,43 @@ const quickLinks = [
                                     </div>
                                     <p
                                         v-if="play.expansion"
-                                        class="truncate text-xs font-semibold text-brand-ink dark:text-highlight-ink"
+                                        class="line-clamp-2 text-xs font-semibold text-brand-ink dark:text-highlight-ink"
+                                        :title="play.expansion.name"
                                     >
-                                        + {{ play.expansion.name }}
+                                        +
+                                        {{
+                                            shortExpansionName(
+                                                play.game.name,
+                                                play.expansion.name,
+                                            )
+                                        }}
                                     </p>
                                     <p
-                                        v-if="winners(play).length"
+                                        v-if="play.team_result"
+                                        class="mt-1.5 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold"
+                                        :class="
+                                            play.team_result === 'won'
+                                                ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200'
+                                                : 'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200'
+                                        "
+                                    >
+                                        <component
+                                            :is="
+                                                play.team_result === 'won'
+                                                    ? Trophy
+                                                    : CircleX
+                                            "
+                                            class="size-3.5 shrink-0"
+                                            aria-hidden="true"
+                                        />
+                                        {{
+                                            play.team_result === 'won'
+                                                ? 'Victoria del equipo'
+                                                : 'Derrota del equipo'
+                                        }}
+                                    </p>
+                                    <p
+                                        v-else-if="winners(play).length"
                                         class="mt-1 flex items-center gap-1 truncate text-sm font-semibold text-foreground"
                                     >
                                         <Crown
@@ -641,7 +707,7 @@ const quickLinks = [
                                         }}
                                     </p>
                                     <div
-                                        class="mt-1.5 flex items-center -space-x-1.5"
+                                        class="mt-1.5 flex flex-wrap items-center gap-1"
                                         role="img"
                                         :aria-label="
                                             play.players
@@ -656,15 +722,17 @@ const quickLinks = [
                                             )"
                                             :key="player.id"
                                             :title="player.name"
-                                            class="flex size-6 items-center justify-center rounded-full text-[10px] font-black text-white ring-2 ring-card"
-                                            :class="playerSwatch(player.color)"
+                                            class="flex size-7 items-center justify-center rounded-full text-[11px] font-black"
+                                            :class="
+                                                playerAvatarClass(player.color)
+                                            "
                                             aria-hidden="true"
                                         >
-                                            {{ player.name.charAt(0) }}
+                                            {{ initials(play, player.name) }}
                                         </span>
                                         <span
                                             v-if="play.players.length > 6"
-                                            class="flex size-6 items-center justify-center rounded-full bg-muted text-[10px] font-bold text-muted-foreground ring-2 ring-card"
+                                            class="flex size-7 items-center justify-center rounded-full bg-muted text-[11px] font-bold text-muted-foreground"
                                             aria-hidden="true"
                                         >
                                             +{{ play.players.length - 6 }}

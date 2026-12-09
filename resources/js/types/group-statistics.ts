@@ -23,6 +23,7 @@ export interface GroupStatistics {
         game_name: string;
         image_url: string | null;
         catalog_url?: string | null;
+        team_result: 'won' | 'lost' | null;
         is_winner: boolean;
     }[];
 }
