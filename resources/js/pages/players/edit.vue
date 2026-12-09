@@ -15,7 +15,10 @@ const props = defineProps<{
         contact_email: string | null;
         contact_phone: string | null;
         email_unsubscribed: boolean;
-        account_email: string | null;
+        account_email: {
+            email: string;
+            source: 'account' | 'invitation';
+        } | null;
     };
 }>();
 
@@ -25,7 +28,7 @@ const form = useForm({
     color: props.player.color as string | null,
     // Si tiene cuenta en Clover y aún no hay correo, se propone el de su cuenta.
     contact_email:
-        props.player.contact_email ?? props.player.account_email ?? '',
+        props.player.contact_email ?? props.player.account_email?.email ?? '',
     contact_phone: props.player.contact_phone ?? '',
 });
 
@@ -107,7 +110,8 @@ const submit = () => {
                     id-prefix="edit-player"
                     :errors="form.errors"
                     :email-unsubscribed="player.email_unsubscribed"
-                    :account-email="player.account_email"
+                    :account-email="player.account_email?.email"
+                    :account-email-source="player.account_email?.source"
                     :account-email-unsaved="!player.contact_email"
                 />
                 <button

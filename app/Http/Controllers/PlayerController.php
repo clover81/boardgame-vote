@@ -238,21 +238,36 @@ class PlayerController extends Controller
             'player' => [
                 ...$player->only(['id', 'name', 'color', 'contact_email', 'contact_phone']),
                 'email_unsubscribed' => $player->email_unsubscribed_at !== null,
-                // Correo de la cuenta vinculada: es el que el organizador
-                // escribió al invitarle, así que no revela nada nuevo.
-                'account_email' => $this->linkedAccountEmail($player),
+                'account_email' => $this->knownAccountEmail($player),
             ],
         ]);
     }
 
-    private function linkedAccountEmail(Player $player): ?string
+    /**
+     * Correo conocido de su cuenta en Clover: el de la cuenta vinculada o, si
+     * aún no ha aceptado, el de la invitación. Ambos los escribió el propio
+     * organizador al invitarle, así que no revela nada nuevo.
+     *
+     * @return array{email: string, source: 'account'|'invitation'}|null
+     */
+    private function knownAccountEmail(Player $player): ?array
     {
-        $email = User::query()
+        $account = User::query()
             ->where('profile_player_id', $player->id)
             ->whereNotNull('email_verified_at')
             ->value('email');
 
-        return is_string($email) ? Str::lower($email) : null;
+        if (is_string($account) && $account !== '') {
+            return ['email' => Str::lower($account), 'source' => 'account'];
+        }
+
+        $invited = DB::table('player_account_invitations')
+            ->where('player_id', $player->id)
+            ->value('email');
+
+        return is_string($invited) && $invited !== ''
+            ? ['email' => Str::lower($invited), 'source' => 'invitation']
+            : null;
     }
 
     public function update(Request $request, Player $player): RedirectResponse

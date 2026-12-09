@@ -8,6 +8,7 @@ const props = defineProps<{
     errors: { contact_email?: string; contact_phone?: string };
     emailUnsubscribed?: boolean;
     accountEmail?: string | null;
+    accountEmailSource?: 'account' | 'invitation';
     accountEmailUnsaved?: boolean;
 }>();
 
@@ -72,7 +73,11 @@ const emailDescribedBy = computed(() => {
             >
                 <UserCheck class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
                 <span>
-                    Es el correo de su cuenta en Clover.
+                    {{
+                        accountEmailSource === 'invitation'
+                            ? 'Es el correo al que le invitaste a Clover.'
+                            : 'Es el correo de su cuenta en Clover.'
+                    }}
                     <template v-if="accountEmailUnsaved">
                         Guarda los cambios para que le lleguen los avisos.
                     </template>
