@@ -3,6 +3,7 @@
 use App\Models\Player;
 use App\Models\User;
 use App\Support\PhoneNumber;
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
@@ -66,18 +67,31 @@ test('the edit form offers the email of the linked account', function () {
     $this->actingAs($this->owner)->get(route('players.edit', $player))
         ->assertInertia(fn (Assert $page) => $page
             ->where('player.contact_email', null)
-            ->where('player.account_email', 'miki@example.com'));
+            ->where('player.account_email', ['email' => 'miki@example.com', 'source' => 'account']));
 });
 
-test('an unverified or missing linked account offers no email', function () {
-    $player = Player::create(['created_by' => $this->owner->id, 'name' => 'Miki']);
-    $other = Player::create(['created_by' => $this->owner->id, 'name' => 'Dani']);
+test('without a linked account, the email of the pending invitation is offered', function () {
+    $player = Player::create(['created_by' => $this->owner->id, 'name' => 'Dani']);
     User::factory()->unverified()->create(['profile_player_id' => $player->id]);
+    DB::table('player_account_invitations')->insert([
+        'player_id' => $player->id,
+        'email' => 'dani@example.com',
+        'token_hash' => str_repeat('a', 64),
+        'expires_at' => now()->addDays(7),
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
 
-    foreach ([$player, $other] as $candidate) {
-        $this->actingAs($this->owner)->get(route('players.edit', $candidate))
-            ->assertInertia(fn (Assert $page) => $page->where('player.account_email', null));
-    }
+    $this->actingAs($this->owner)->get(route('players.edit', $player))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('player.account_email', ['email' => 'dani@example.com', 'source' => 'invitation']));
+});
+
+test('a player with no account or invitation offers no email', function () {
+    $player = Player::create(['created_by' => $this->owner->id, 'name' => 'Lucía']);
+
+    $this->actingAs($this->owner)->get(route('players.edit', $player))
+        ->assertInertia(fn (Assert $page) => $page->where('player.account_email', null));
 });
 
 test('a new email address receives notices again, the same one keeps the opt-out', function () {
