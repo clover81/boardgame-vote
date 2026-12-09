@@ -140,7 +140,7 @@ test('an expired poll with votes closes itself and announces the winner', functi
 
     expect($this->poll->fresh()->status)->toBe('closed');
     Notification::assertSentTo(new AnonymousNotifiable, MeetupPhaseChanged::class,
-        fn (MeetupPhaseChanged $notification) => $notification->heading === 'Jugaremos a Cascadia');
+        fn (MeetupPhaseChanged $notification) => $notification->actionLabel === 'Descubrir el ganador');
 });
 
 test('an expired poll without votes stays open and the organizer is told once', function () {

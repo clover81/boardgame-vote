@@ -175,17 +175,18 @@ final class MeetupGuestNotifier
         $turn = $this->turnLabel($meetup, $slot);
 
         $this->send($meetup, $this->pollRecipients($meetup, $original), fn (MeetupInvitation $guest) => [
+            // Sin destripar el ganador: se descubre en la web, con su confeti.
             'subject' => $winner !== null
-                ? "Clover · Ya hay juego para {$meetup->name}"
+                ? "Clover · ¡Ya hay ganador en {$meetup->name}!"
                 : "Clover · Sigue el empate en {$meetup->name}",
             'eyebrow' => '🏆 RESULTADO',
             'heading' => $winner !== null
-                ? "Jugaremos a {$winner}"
+                ? '¿A qué jugaremos? 🥁'
                 : 'El desempate también ha quedado igualado',
             'lines' => [$winner !== null
-                ? "Ha ganado la votación{$turn}. Mira la clasificación completa."
+                ? "La votación{$turn} ya tiene ganador. Entra para descubrirlo… ¡y no se lo cuentes a nadie!"
                 : 'El organizador lo decidirá por sorteo. Te avisaremos con el resultado.'],
-            'action' => 'Ver el resultado',
+            'action' => $winner !== null ? 'Descubrir el ganador' : 'Ver el resultado',
             'url' => MeetupJourney::phaseUrl($meetup, $guest, 'result', $slot),
         ]);
     }

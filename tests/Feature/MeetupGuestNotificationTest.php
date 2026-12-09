@@ -221,8 +221,15 @@ test('closing the vote announces the winning game', function () {
     $this->actingAs($this->owner)->patch(route('polls.close', $poll))->assertRedirect();
 
     Notification::assertSentTo(new AnonymousNotifiable, MeetupPhaseChanged::class,
-        fn (MeetupPhaseChanged $notification) => $notification->heading === 'Jugaremos a Cascadia'
-            && str_contains($notification->actionUrl, 'fase=resultado'));
+        function (MeetupPhaseChanged $notification) {
+            $mail = $notification->toMail(new AnonymousNotifiable);
+            $text = $mail->subject.' '.$notification->heading.' '.implode(' ', $notification->lines).' '.$mail->render();
+
+            // El ganador se descubre en la web, no en el correo.
+            return $notification->actionLabel === 'Descubrir el ganador'
+                && ! str_contains($text, 'Cascadia')
+                && str_contains($notification->actionUrl, 'fase=resultado');
+        });
 });
 
 test('registering the play tells the invited players who won', function () {
