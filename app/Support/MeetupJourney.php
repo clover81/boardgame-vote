@@ -415,6 +415,8 @@ final class MeetupJourney
             'signature' => $this->signature(),
             'status_url' => $guest ? route('meetups.public.guest.journey', self::routeParams($this->meetup, $guest), false) : null,
             'home_url' => $guest ? self::phaseUrl($this->meetup, $guest) : null,
+            // La app instalada desde este enlace vuelve siempre a él.
+            'app_manifest' => $guest ? MeetupPersonalLink::appManifestPath($this->meetup, $guest) : null,
             'steps' => array_map(fn (string $phase) => [
                 'key' => $phase,
                 'label' => self::LABELS[$phase],

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AppLaunchController;
 use App\Http\Controllers\BggController;
 use App\Http\Controllers\BggImportController;
 use App\Http\Controllers\DashboardController;
@@ -36,6 +37,17 @@ use Illuminate\Support\Facades\Route;
 | Rutas públicas
 |--------------------------------------------------------------------------
 */
+
+// Arranque de la app instalada en el móvil.
+Route::get('/app', [AppLaunchController::class, 'start'])->name('app.start');
+Route::middleware([ProtectPublicVote::class, 'throttle:60,1'])->group(function () {
+    Route::get('/app/{invitation}/{code}', [AppLaunchController::class, 'guest'])
+        ->whereNumber('invitation')->where('code', '[A-Za-z0-9_-]{43}')
+        ->name('app.guest');
+    Route::get('/app/{invitation}/{code}/manifest.webmanifest', [AppLaunchController::class, 'manifest'])
+        ->whereNumber('invitation')->where('code', '[A-Za-z0-9_-]{43}')
+        ->name('app.guest.manifest');
+});
 
 Route::get('/voy/{invitation}/{code}', [PublicMeetupController::class, 'redirectGuest'])
     ->whereNumber('invitation')->where('code', '[A-Za-z0-9_-]{43}')

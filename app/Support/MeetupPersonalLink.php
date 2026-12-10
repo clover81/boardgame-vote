@@ -50,6 +50,15 @@ final class MeetupPersonalLink
         ]);
     }
 
+    /** Manifiesto para instalar la app con este enlace como punto de arranque. */
+    public static function appManifestPath(Meetup $meetup, MeetupInvitation $guest): string
+    {
+        return route('app.guest.manifest', [
+            'invitation' => $guest->id,
+            'code' => self::shortCode($meetup, $guest),
+        ], false);
+    }
+
     /** @return array{Meetup, MeetupInvitation} */
     public static function findByShortCode(int $invitation, string $code): array
     {

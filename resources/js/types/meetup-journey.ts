@@ -30,6 +30,7 @@ export interface MeetupJourney {
     signature: string;
     status_url: string | null;
     home_url: string | null;
+    app_manifest?: string | null;
     steps: JourneyStep[];
     games: JourneyGame[];
     /** Notificaciones en el móvil, solo en el enlace personal. */
