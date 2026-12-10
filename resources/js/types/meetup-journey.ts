@@ -33,6 +33,7 @@ export interface MeetupJourney {
     app_manifest?: string | null;
     account_url?: string | null;
     tied?: boolean;
+    guest_name?: string | null;
     steps: JourneyStep[];
     games: JourneyGame[];
     /** Notificaciones en el móvil, solo en el enlace personal. */

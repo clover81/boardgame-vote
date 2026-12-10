@@ -489,6 +489,7 @@ test('el resultado avisa del empate en lugar de dar un juego por elegido', funct
     $this->get(($this->url)($this->guests[0]))
         ->assertInertia(fn (Assert $page) => $page
             ->where('journey.phase', 'result')
+            ->where('journey.guest_name', 'Ana')
             ->where('journey.tied', true));
 
     // El organizador ve que le toca resolver el empate.

@@ -16,6 +16,7 @@ import {
     BrainCog,
     NotebookPen,
     Trophy,
+    CalendarHeart,
     Medal,
     CircleStar,
     SquareStar,
@@ -923,7 +924,13 @@ const myChoiceLabel = (candidateId: number): string | null => {
                             class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-highlight text-brand-ink sm:size-11"
                             aria-hidden="true"
                         >
+                            <CalendarHeart
+                                v-if="journey"
+                                class="size-5 sm:size-6"
+                                :stroke-width="2.2"
+                            />
                             <Trophy
+                                v-else
                                 class="size-5 sm:size-6"
                                 :stroke-width="2.2"
                             />
@@ -933,10 +940,14 @@ const myChoiceLabel = (candidateId: number): string | null => {
                             <p
                                 class="text-sm leading-tight font-black tracking-tight sm:text-base"
                             >
-                                Juegos de mesa
+                                {{
+                                    journey
+                                        ? 'Quedadas · Clover'
+                                        : 'Juegos de mesa'
+                                }}
                             </p>
                             <p class="text-xs font-medium text-zinc-200">
-                                Clover
+                                {{ journey ? 'Invitación personal' : 'Clover' }}
                             </p>
                         </div>
                     </div>
@@ -960,6 +971,13 @@ const myChoiceLabel = (candidateId: number): string | null => {
                                 Cada juego se vota por separado
                             </span>
                         </div>
+
+                        <p
+                            v-if="journey?.guest_name"
+                            class="mb-1 text-lg font-bold wrap-anywhere text-highlight-ink drop-shadow-[0_2px_8px_rgba(0,0,0,0.6)]"
+                        >
+                            ¡Hola, {{ journey.guest_name }}!
+                        </p>
 
                         <h1
                             class="border-l-[3px] border-highlight pl-3 text-[clamp(1.65rem,4.8vw,2.75rem)] leading-[1.06] font-black tracking-tight text-balance wrap-anywhere text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.7)] sm:pl-4"
