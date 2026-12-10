@@ -119,7 +119,6 @@ class MeetupController extends Controller
                         'description' => $validated['description'] ?? null,
                         'response_deadline_at' => $deadline,
                         'notify_by_email' => $validated['notify_by_email'],
-                        'notify_guests' => $validated['notify_guests'] ?? true,
                         'submission_key' => $validated['submission_key'],
                     ]);
 
@@ -250,7 +249,6 @@ class MeetupController extends Controller
                 'description' => $meetup->description,
                 'status' => $meetup->status,
                 'notify_by_email' => $meetup->notify_by_email,
-                'notify_guests' => $meetup->notify_guests,
                 'mail_notifications_available' => MeetupResponseReceived::enabled(),
                 'accepting_responses' => $meetup->acceptsResponses(),
                 'attendance_updated' => $request->session()->get('meetup_attendance_updated') === $meetup->id,
@@ -323,7 +321,7 @@ class MeetupController extends Controller
      *     name: string, starts_on: string, first_game_time?: string|null,
      *     has_second_game: bool|0|1|'0'|'1', second_game_time?: string|null,
      *     has_dinner: bool|0|1|'0'|'1', dinner_time?: string|null, description?: string|null,
-     *     response_deadline_at?: string|null, notify_by_email: bool|0|1|'0'|'1', notify_guests?: bool|0|1|'0'|'1',
+     *     response_deadline_at?: string|null, notify_by_email: bool|0|1|'0'|'1',
      *     submission_key: string, player_ids: array<array-key, int|numeric-string>
      * }, CarbonImmutable|null}
      */
@@ -370,7 +368,6 @@ class MeetupController extends Controller
                 'date_format:Y-m-d\TH:i',
             ],
             'notify_by_email' => ['required', 'boolean'],
-            'notify_guests' => ['sometimes', 'boolean'],
             'submission_key' => ['required', 'uuid'],
             'player_ids' => ['required', 'array', 'min:1', 'max:100'],
             'player_ids.*' => [
@@ -423,7 +420,7 @@ class MeetupController extends Controller
      * @return array{
      *     name: string, starts_on: string, first_game_time: string, has_second_game: bool, second_game_time: string,
      *     has_dinner: bool, dinner_time: string, description: string, response_deadline_at: string,
-     *     notify_by_email: bool, notify_guests: bool, player_ids: array<int, int>
+     *     notify_by_email: bool, player_ids: array<int, int>
      * }
      */
     private function formDefaults(
@@ -448,7 +445,6 @@ class MeetupController extends Controller
                     ?->setTimezone(self::TIMEZONE)
                     ->format('Y-m-d\TH:i') ?? ''),
             'notify_by_email' => $meetup->notify_by_email,
-            'notify_guests' => $meetup->notify_guests,
             'player_ids' => $playerIds,
         ];
     }
@@ -649,7 +645,6 @@ class MeetupController extends Controller
                 'description' => $validated['description'] ?? null,
                 'response_deadline_at' => $deadline,
                 'notify_by_email' => $validated['notify_by_email'],
-                'notify_guests' => $validated['notify_guests'] ?? $locked->notify_guests,
             ]);
 
             foreach ($removed as $guest) {

@@ -274,8 +274,7 @@ final class MeetupGuestNotifier
         $mailEnabled = MeetupPhaseChanged::enabled();
         $pushEnabled = GuestPushSender::enabled();
 
-        if ((! $mailEnabled && ! $pushEnabled) || ! $meetup->notify_guests
-            || $meetup->status === 'draft' || $recipients->isEmpty()) {
+        if ((! $mailEnabled && ! $pushEnabled) || $meetup->status === 'draft' || $recipients->isEmpty()) {
             return;
         }
 
