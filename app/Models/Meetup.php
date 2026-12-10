@@ -39,6 +39,7 @@ class Meetup extends Model
         'response_deadline_at',
         'status',
         'notify_by_email',
+        'notify_guests',
         'submission_key',
     ];
 
@@ -54,6 +55,7 @@ class Meetup extends Model
         'has_dinner' => false,
         'skip_voting' => false,
         'notify_by_email' => true,
+        'notify_guests' => true,
     ];
 
     protected function casts(): array
@@ -67,6 +69,7 @@ class Meetup extends Model
             'has_dinner' => 'boolean',
             'skip_voting' => 'boolean',
             'notify_by_email' => 'boolean',
+            'notify_guests' => 'boolean',
         ];
     }
 

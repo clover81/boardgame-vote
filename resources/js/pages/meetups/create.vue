@@ -27,6 +27,7 @@ interface MeetupFields {
     description: string;
     response_deadline_at: string;
     notify_by_email: boolean;
+    notify_guests: boolean;
     player_ids: number[];
 }
 
@@ -69,6 +70,7 @@ const form = useForm({
     description: '',
     response_deadline_at: '',
     notify_by_email: true,
+    notify_guests: true,
     submission_key: props.submissionKey,
     player_ids: [] as number[],
     ...props.initial,
@@ -593,6 +595,26 @@ const selectedDateLabel = computed(() =>
                             class="meetup-accent mt-0.5 size-5 shrink-0"
                         />
                         Recibir avisos por correo cuando respondan
+                    </label>
+
+                    <label
+                        class="flex min-h-11 cursor-pointer items-start gap-3 text-sm font-medium"
+                    >
+                        <input
+                            v-model="form.notify_guests"
+                            type="checkbox"
+                            class="meetup-accent mt-0.5 size-5 shrink-0"
+                        />
+                        <span>
+                            Avisar a los invitados en cada fase
+                            <span
+                                class="premium-metadata block text-xs font-normal"
+                            >
+                                Por correo o notificación en el móvil:
+                                invitación, votación, resultado, partida y
+                                recordatorios.
+                            </span>
+                        </span>
                     </label>
 
                     <p class="premium-metadata text-xs">
