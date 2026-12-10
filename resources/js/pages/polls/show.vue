@@ -3085,19 +3085,13 @@ const modeLabel = (mode: string): string => {
                                         role="img"
                                         aria-label="Duración"
                                     />
-                                    {{ candidate.game.min_playtime }}
-
-                                    <template
-                                        v-if="
-                                            candidate.game.max_playtime !==
-                                                null &&
-                                            candidate.game.max_playtime !==
-                                                candidate.game.min_playtime
-                                        "
-                                    >
-                                        –{{ candidate.game.max_playtime }}
-                                    </template>
-
+                                    {{
+                                        candidate.game.max_playtime !== null &&
+                                        candidate.game.max_playtime !==
+                                            candidate.game.min_playtime
+                                            ? `${candidate.game.min_playtime}–${candidate.game.max_playtime}`
+                                            : candidate.game.min_playtime
+                                    }}
                                     min
                                 </p>
 

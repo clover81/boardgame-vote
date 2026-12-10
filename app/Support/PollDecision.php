@@ -177,4 +177,17 @@ final class PollDecision
 
         return ['winner_id' => $winnerId, 'is_tied' => $winnerId === null && $hasVotes];
     }
+
+    /** Votación cerrada con votos pero sin ganador: falta desempate o sorteo. */
+    public static function hasUnresolvedTie(Poll $poll): bool
+    {
+        if ($poll->status !== 'closed' || $poll->tie_break_for_poll_id !== null) {
+            return false;
+        }
+
+        $poll->loadMissing(['candidates', 'tieBreakPoll.candidates']);
+        $counts = self::voteCountsWithTieBreaks(new \Illuminate\Database\Eloquent\Collection([$poll]));
+
+        return self::resolve($poll, $counts, tieBreakVoteCounts: $counts)['is_tied'];
+    }
 }

@@ -475,7 +475,7 @@ const answerDetails = (answer: Answer) => {
                             {{
                                 poll.is_tied
                                     ? 'Empate pendiente de resolver'
-                                    : 'Sin ganador registrado'
+                                    : 'Sin ganador en la votación'
                             }}
                         </p>
                     </article>

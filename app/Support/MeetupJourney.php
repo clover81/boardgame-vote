@@ -341,6 +341,14 @@ final class MeetupJourney
     |--------------------------------------------------------------------------
     */
 
+    private function resultTied(): bool
+    {
+        $slot = $this->selectedSlot();
+
+        return $slot['state'] === 'result' && $slot['original'] !== null
+            && PollDecision::hasUnresolvedTie($slot['original']);
+    }
+
     /** @return Slot */
     public function selectedSlot(): array
     {
@@ -416,6 +424,8 @@ final class MeetupJourney
             'signature' => $this->signature(),
             'status_url' => $guest ? route('meetups.public.guest.journey', self::routeParams($this->meetup, $guest), false) : null,
             'home_url' => $guest ? self::phaseUrl($this->meetup, $guest) : null,
+            // Resultado aún sin ganador: empate pendiente de que lo resuelva el organizador.
+            'tied' => $this->resultTied(),
             // La app instalada desde este enlace vuelve siempre a él.
             'app_manifest' => $guest ? MeetupPersonalLink::appManifestPath($this->meetup, $guest) : null,
             'steps' => array_map(fn (string $phase) => [

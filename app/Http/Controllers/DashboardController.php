@@ -6,6 +6,7 @@ use App\Models\Meetup;
 use App\Models\Play;
 use App\Models\Poll;
 use App\Support\MeetupJourney;
+use App\Support\PollDecision;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -149,12 +150,13 @@ class DashboardController extends Controller
             ->whereNull('tie_break_for_poll_id')
             ->orderBy('meetup_slot')
             ->withExists('plays as has_registered_play')
-            ->get(['id', 'status', 'meetup_slot'])
+            ->get(['id', 'status', 'meetup_slot', 'tie_break_for_poll_id'])
             ->map(fn (Poll $poll) => [
                 'id' => $poll->id,
                 'status' => $poll->status,
                 'meetup_slot' => $poll->meetup_slot,
                 'has_registered_play' => (bool) $poll->getAttribute('has_registered_play'),
+                'is_tied' => PollDecision::hasUnresolvedTie($poll),
             ])
             ->values()
             ->all();
