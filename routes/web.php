@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AppLaunchController;
 use App\Http\Controllers\BggController;
 use App\Http\Controllers\BggImportController;
 use App\Http\Controllers\DashboardController;
@@ -11,9 +12,11 @@ use App\Http\Controllers\GameController;
 use App\Http\Controllers\GroupActivityController;
 use App\Http\Controllers\GroupHistoryController;
 use App\Http\Controllers\GroupStatisticsController;
+use App\Http\Controllers\GuestAccountController;
 use App\Http\Controllers\GuestPushController;
 use App\Http\Controllers\MeetupCalendarController;
 use App\Http\Controllers\MeetupController;
+use App\Http\Controllers\MeetupGuestAccountController;
 use App\Http\Controllers\MeetupGuestController;
 use App\Http\Controllers\MeetupStatusController;
 use App\Http\Controllers\PlayController;
@@ -36,6 +39,17 @@ use Illuminate\Support\Facades\Route;
 | Rutas públicas
 |--------------------------------------------------------------------------
 */
+
+// Arranque de la app instalada en el móvil.
+Route::get('/app', [AppLaunchController::class, 'start'])->name('app.start');
+Route::middleware([ProtectPublicVote::class, 'throttle:60,1'])->group(function () {
+    Route::get('/app/{invitation}/{code}', [AppLaunchController::class, 'guest'])
+        ->whereNumber('invitation')->where('code', '[A-Za-z0-9_-]{43}')
+        ->name('app.guest');
+    Route::get('/app/{invitation}/{code}/manifest.webmanifest', [AppLaunchController::class, 'manifest'])
+        ->whereNumber('invitation')->where('code', '[A-Za-z0-9_-]{43}')
+        ->name('app.guest.manifest');
+});
 
 Route::get('/voy/{invitation}/{code}', [PublicMeetupController::class, 'redirectGuest'])
     ->whereNumber('invitation')->where('code', '[A-Za-z0-9_-]{43}')
@@ -86,6 +100,11 @@ Route::prefix('invitation/{token}')
             ->whereNumber(['invitation', 'poll'])->where('credential', '[a-f0-9]{64}')
             ->middleware('throttle:public-vote-write')
             ->name('meetups.public.guest.vote');
+
+        Route::post('/guest/{invitation}/{credential}/account', [GuestAccountController::class, 'store'])
+            ->whereNumber('invitation')->where('credential', '[a-f0-9]{64}')
+            ->middleware('throttle:public-meetup-write')
+            ->name('meetups.public.guest.account');
 
         Route::post('/guest/{invitation}/{credential}/push', [GuestPushController::class, 'store'])
             ->whereNumber('invitation')->where('credential', '[a-f0-9]{64}')
@@ -207,6 +226,11 @@ Route::middleware(Authenticate::class)->group(function () {
     Route::delete('/meetups/{meetup}', [MeetupStatusController::class, 'destroy'])
         ->whereNumber('meetup')
         ->name('meetups.destroy');
+
+    Route::post('/meetups/{meetup}/guests/{invitation}/account-invitation', [MeetupGuestAccountController::class, 'store'])
+        ->whereNumber(['meetup', 'invitation'])
+        ->middleware('throttle:20,1')
+        ->name('meetups.guests.account-invitation');
 
     Route::patch('/meetups/{meetup}/guests/{invitation}', [MeetupGuestController::class, 'update'])
         ->whereNumber(['meetup', 'invitation'])

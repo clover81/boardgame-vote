@@ -100,6 +100,7 @@ class PlayerInvitationController extends Controller
                 'player_color' => $player->color,
                 'share_statistics' => (bool) $invitation->share_statistics,
                 'expires_at' => $invitation->expires_at,
+                'email_hint' => self::maskEmail((string) $invitation->email),
             ],
             'account' => $user ? [
                 'name' => $user->name,
@@ -252,5 +253,13 @@ class PlayerInvitationController extends Controller
                 'success',
                 'Cuenta creada. Comprueba tu correo electrónico.'
             );
+    }
+
+    /** «a•••@example.com»: pista del correo con el que registrarse. */
+    private static function maskEmail(string $email): string
+    {
+        [$local, $domain] = array_pad(explode('@', $email, 2), 2, '');
+
+        return mb_substr($local, 0, 1).'•••@'.$domain;
     }
 }

@@ -11,6 +11,7 @@ import {
     Vote,
 } from '@lucide/vue';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import GuestAccountCta from '@/components/GuestAccountCta.vue';
 import PushOptIn from '@/components/PushOptIn.vue';
 import type {
     JourneyPhase,
@@ -307,6 +308,11 @@ const openLatest = () => {
                 </span>
             </component>
         </div>
+
+        <GuestAccountCta
+            v-if="journey.account_url && journey.phase === 'play' && !themed"
+            :url="journey.account_url"
+        />
 
         <PushOptIn
             v-if="journey.push && !themed"

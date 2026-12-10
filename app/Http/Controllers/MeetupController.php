@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Meetup;
 use App\Models\Player;
 use App\Models\Poll;
+use App\Models\User;
 use App\Notifications\MeetupPhaseChanged;
 use App\Notifications\MeetupResponseReceived;
 use App\Services\GuestPushSender;
@@ -173,6 +174,38 @@ class MeetupController extends Controller
             ->get(['id', 'created_by', 'contact_email', 'contact_phone', 'email_unsubscribed_at'])
             ->keyBy('id');
 
+        // Cuenta en Clover de cada jugador: ya la tiene, invitación pendiente o nada.
+        $playerIds = $contacts->keys()->all();
+        $linkedPlayerIds = User::query()->whereIn('profile_player_id', $playerIds)
+            ->pluck('profile_player_id')->map(fn ($id) => (int) $id)->all();
+        $pendingAccountInvites = DB::table('player_account_invitations')
+            ->whereIn('player_id', $playerIds)
+            ->whereNull('consumed_at')
+            ->where('expires_at', '>', now())
+            ->get(['player_id', 'token_hash', 'email'])
+            ->keyBy('player_id');
+        $accountStatus = fn (?int $playerId): ?string => match (true) {
+            $playerId === null || ! $contacts->has($playerId) => null,
+            in_array($playerId, $linkedPlayerIds, true) => 'linked',
+            $pendingAccountInvites->has($playerId) => 'pending',
+            default => 'none',
+        };
+
+        $accountInvite = $request->session()->get('meetup_account_invitation');
+        $pendingInvite = is_array($accountInvite) && ($accountInvite['meetup_id'] ?? null) === $meetup->id
+            ? $pendingAccountInvites->get((int) ($accountInvite['player_id'] ?? 0))
+            : null;
+        $accountInvite = $pendingInvite !== null
+            && is_string($accountInvite['token'] ?? null)
+            && preg_match('/\A[a-f0-9]{64}\z/', $accountInvite['token']) === 1
+            && hash_equals($pendingInvite->token_hash, hash('sha256', $accountInvite['token']))
+                ? [
+                    'invitation_id' => (int) $accountInvite['invitation_id'],
+                    'url' => url('/join/'.$accountInvite['token']),
+                    'email' => $pendingInvite->email,
+                ]
+                : null;
+
         $availableInvitations = $invitations->filter(fn ($guest) => in_array($guest->player_id, $availablePlayerIds, true)
         );
 
@@ -197,6 +230,7 @@ class MeetupController extends Controller
         $canEdit = $this->canEdit($meetup);
 
         return Inertia::render('meetups/show', [
+            'accountInvite' => $accountInvite,
             'recoveryLink' => $recovery
                 ? [
                     'invitation_id' => $recovery['invitation_id'],
@@ -253,6 +287,7 @@ class MeetupController extends Controller
             'invitations' => $invitations->map(
                 fn ($invitation) => [...$invitation->only([
                     'id',
+                    'player_id',
                     'display_name',
                     'color',
                     'first_game',
@@ -270,6 +305,8 @@ class MeetupController extends Controller
                     'email_alerts' => $contacts->get($invitation->player_id)?->notifiableEmail() !== null,
                     'push_alerts' => GuestPushSender::enabled()
                         && (int) ($contacts->get($invitation->player_id)->push_subscriptions_count ?? 0) > 0,
+                    'account_status' => $accountStatus($invitation->player_id === null ? null : (int) $invitation->player_id),
+                    'can_invite_account' => filled($contacts->get($invitation->player_id)?->contact_email),
                     'available_for_poll' => in_array(
                         $invitation->player_id,
                         $availablePlayerIds,

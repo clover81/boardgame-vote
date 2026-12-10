@@ -27,6 +27,7 @@ const props = defineProps<{
         player_color: string | null;
         share_statistics: boolean;
         expires_at: string;
+        email_hint: string;
     };
     account: {
         name: string;
@@ -256,6 +257,11 @@ const accept = () => {
                                 maxlength="255"
                                 class="premium-control min-h-12 w-full rounded-xl border px-3 text-base"
                             />
+
+                            <p class="text-xs leading-5 text-zinc-600">
+                                Usa el correo de tu invitación:
+                                <strong>{{ invitation.email_hint }}</strong>
+                            </p>
 
                             <InputError :message="form.errors.email" />
                         </div>

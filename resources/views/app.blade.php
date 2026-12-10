@@ -35,7 +35,10 @@
         <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=6">
 
         {{-- Instalable como app en la pantalla de inicio del móvil. --}}
-        <link rel="manifest" href="/site.webmanifest?v=1">
+        @php
+            $appManifest = $page['props']['journey']['app_manifest'] ?? null;
+        @endphp
+        <link rel="manifest" href="{{ is_string($appManifest) ? $appManifest : '/site.webmanifest?v=2' }}">
         <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
         <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)">
         <meta name="mobile-web-app-capable" content="yes">
