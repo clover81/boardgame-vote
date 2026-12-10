@@ -15,6 +15,7 @@ use App\Http\Controllers\GroupStatisticsController;
 use App\Http\Controllers\GuestPushController;
 use App\Http\Controllers\MeetupCalendarController;
 use App\Http\Controllers\MeetupController;
+use App\Http\Controllers\MeetupGuestAccountController;
 use App\Http\Controllers\MeetupGuestController;
 use App\Http\Controllers\MeetupStatusController;
 use App\Http\Controllers\PlayController;
@@ -219,6 +220,11 @@ Route::middleware(Authenticate::class)->group(function () {
     Route::delete('/meetups/{meetup}', [MeetupStatusController::class, 'destroy'])
         ->whereNumber('meetup')
         ->name('meetups.destroy');
+
+    Route::post('/meetups/{meetup}/guests/{invitation}/account-invitation', [MeetupGuestAccountController::class, 'store'])
+        ->whereNumber(['meetup', 'invitation'])
+        ->middleware('throttle:20,1')
+        ->name('meetups.guests.account-invitation');
 
     Route::patch('/meetups/{meetup}/guests/{invitation}', [MeetupGuestController::class, 'update'])
         ->whereNumber(['meetup', 'invitation'])

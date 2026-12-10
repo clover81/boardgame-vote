@@ -22,6 +22,7 @@ import {
 } from '@lucide/vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import MeetupHero from '@/components/MeetupHero.vue';
+import GuestAccountInvite from '@/components/GuestAccountInvite.vue';
 import MeetupGuestEditor from '@/components/MeetupGuestEditor.vue';
 import MeepleIcon from '@/components/icons/MeepleIcon.vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
@@ -49,6 +50,9 @@ interface Invitation {
     whatsapp_phone: string | null;
     email_alerts: boolean;
     push_alerts: boolean;
+    player_id: number | null;
+    account_status: 'linked' | 'pending' | 'none' | null;
+    can_invite_account: boolean;
 }
 
 const props = defineProps<{
@@ -94,6 +98,11 @@ const props = defineProps<{
     recoveryLink: {
         invitation_id: number;
         url: string;
+    } | null;
+    accountInvite: {
+        invitation_id: number;
+        url: string;
+        email: string;
     } | null;
 }>();
 
@@ -1116,6 +1125,16 @@ const confirmedGuests = (activity: Activity) =>
                                 </div>
                             </template>
                         </MeetupGuestEditor>
+
+                        <GuestAccountInvite
+                            :meetup-id="meetup.id"
+                            :guest="guest"
+                            :invite="
+                                accountInvite?.invitation_id === guest.id
+                                    ? accountInvite
+                                    : null
+                            "
+                        />
                     </article>
                 </div>
             </section>
