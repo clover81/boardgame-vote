@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Http\Controllers\GuestAccountController;
 use App\Models\Meetup;
 use App\Models\MeetupInvitation;
 use App\Models\Play;
@@ -433,6 +434,11 @@ final class MeetupJourney
                     'url' => $guest ? self::phaseUrl($this->meetup, $guest, $this->phase, $slot['slot']) : null,
                 ], $this->slots)
                 : [],
+            // Invitación a crear cuenta cuando ya se ha jugado la partida.
+            'account_url' => $guest && $this->statuses['play'] === 'done'
+                && GuestAccountController::invitablePlayer($guest->player_id, (int) $this->meetup->created_by) !== null
+                ? route('meetups.public.guest.account', self::routeParams($this->meetup, $guest), false)
+                : null,
             // Notificaciones en el móvil: solo para invitados con jugador y en
             // quedadas que aún pueden avanzar.
             'push' => $guest && $guest->player_id !== null && GuestPushSender::enabled()
