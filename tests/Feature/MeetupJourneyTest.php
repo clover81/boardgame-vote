@@ -475,3 +475,30 @@ test('otra cuenta no puede cambiar la votación de una quedada ajena', function 
 
     expect($this->meetup->fresh()->skip_voting)->toBeFalse();
 });
+
+test('el resultado avisa del empate en lugar de dar un juego por elegido', function () {
+    $this->meetup->update(['status' => 'closed']);
+    $poll = journeyPoll($this->meetup, $this->players->take(2)->all(), $this->games->all());
+    [$azul, $cascadia] = $poll->candidates()->orderBy('id')->get()->all();
+    [$ana, $miki] = $poll->participants()->orderBy('id')->get()->all();
+
+    $ana->votes()->create(['poll_id' => $poll->id, 'poll_candidate_id' => $azul->id, 'position' => 1]);
+    $miki->votes()->create(['poll_id' => $poll->id, 'poll_candidate_id' => $cascadia->id, 'position' => 1]);
+    $poll->update(['status' => 'closed']);
+
+    $this->get(($this->url)($this->guests[0]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('journey.phase', 'result')
+            ->where('journey.tied', true));
+
+    // El organizador ve que le toca resolver el empate.
+    $this->actingAs($this->owner)->get(route('meetups.show', $this->meetup))
+        ->assertInertia(fn (Assert $page) => $page->where('meetupPolls.0.is_tied', true));
+    auth()->logout();
+
+    $miki->votes()->delete();
+    $miki->votes()->create(['poll_id' => $poll->id, 'poll_candidate_id' => $azul->id, 'position' => 1]);
+
+    $this->get(($this->url)($this->guests[0]))
+        ->assertInertia(fn (Assert $page) => $page->where('journey.tied', false));
+});

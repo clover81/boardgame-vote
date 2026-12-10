@@ -91,6 +91,7 @@ const props = defineProps<{
         status: string;
         meetup_slot: number;
         has_registered_play: boolean;
+        is_tied: boolean;
         participants_count: number;
         confirmed_not_in_poll: string[];
         poll_not_confirmed: string[];

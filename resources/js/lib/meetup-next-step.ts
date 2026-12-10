@@ -13,6 +13,7 @@ export interface NextStepPoll {
     status: string;
     meetup_slot: number;
     has_registered_play: boolean;
+    is_tied?: boolean;
 }
 
 export interface MeetupNextStep {
@@ -98,6 +99,18 @@ export function meetupNextStep(
                 text: `La votación${gameLabel(slot)} está en borrador. Ábrela y aparecerá en el enlace de cada invitado.`,
                 label: 'Revisar y abrir votación',
                 href: `/polls/${poll.id}?from=meetup&propuestas=1#candidatos`,
+            };
+        }
+
+        if (
+            poll.status === 'closed' &&
+            !poll.has_registered_play &&
+            poll.is_tied
+        ) {
+            return {
+                text: `La votación${gameLabel(slot)} ha acabado en empate. Resuélvelo con un desempate o un sorteo para que los invitados vean el juego elegido.`,
+                label: 'Resolver empate',
+                href: `/polls/${poll.id}`,
             };
         }
 

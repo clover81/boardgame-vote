@@ -15,6 +15,7 @@ use App\Support\MeetupJourney;
 use App\Support\MeetupPersonalLink;
 use App\Support\MeetupPollAttendance;
 use App\Support\PhoneNumber;
+use App\Support\PollDecision;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
@@ -273,13 +274,14 @@ class MeetupController extends Controller
                 ->where('created_by', $request->user()->id)
                 ->where('meetup_id', $meetup->id)
                 ->orderBy('meetup_slot')
-                ->select(['id', 'name', 'status', 'meetup_slot'])
+                ->select(['id', 'name', 'status', 'meetup_slot', 'tie_break_for_poll_id'])
                 ->withExists('plays as has_registered_play')
                 ->with('participants:id,poll_id,player_id,display_name')
                 ->get()
                 ->map(fn (Poll $poll) => [
                     ...$poll->only(['id', 'name', 'status', 'meetup_slot']),
                     'has_registered_play' => (bool) $poll->getAttribute('has_registered_play'),
+                    'is_tied' => PollDecision::hasUnresolvedTie($poll),
                     'participants_count' => $poll->participants->count(),
                     ...Arr::except(MeetupPollAttendance::differences($poll, $availableInvitations), 'missing_invitations'),
                 ]),

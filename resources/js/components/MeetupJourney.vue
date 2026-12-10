@@ -77,7 +77,9 @@ const headline = computed(() => {
     }
 
     if (current === 'result') {
-        return 'Ya hay juego elegido.';
+        return props.journey.tied
+            ? 'Hay empate. El organizador decidirá el juego.'
+            : 'Ya hay juego elegido.';
     }
 
     if (status('voting') === 'skipped') {

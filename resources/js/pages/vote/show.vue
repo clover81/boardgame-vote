@@ -962,9 +962,9 @@ const myChoiceLabel = (candidateId: number): string | null => {
                         </div>
 
                         <h1
-                            class="border-l-[3px] border-highlight pl-3 text-[clamp(1.65rem,4.8vw,2.75rem)] leading-[1.06] font-black tracking-tight wrap-anywhere text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.7)] sm:pl-4"
+                            class="border-l-[3px] border-highlight pl-3 text-[clamp(1.65rem,4.8vw,2.75rem)] leading-[1.06] font-black tracking-tight text-balance wrap-anywhere text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.7)] sm:pl-4"
                         >
-                            {{ poll.name }}
+                            {{ poll.name.replace(/ (\d+)$/, '\u00a0$1') }}
                         </h1>
 
                         <p
