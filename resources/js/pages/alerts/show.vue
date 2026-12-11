@@ -166,8 +166,8 @@ async function activate() {
                         <p class="mt-2 text-sm leading-6 text-violet-100">
                             {{
                                 organizer
-                                    ? `Te avisaremos cuando ${organizer} cree una quedada.`
-                                    : 'Te avisaremos cuando haya una quedada nueva.'
+                                    ? `Te avisaremos cuando ${organizer} te invite a una quedada.`
+                                    : 'Te avisaremos cuando te inviten a una quedada.'
                             }}
                         </p>
                     </div>
@@ -207,7 +207,7 @@ async function activate() {
                 <p
                     class="premium-metadata mt-3 border-t border-border pt-3 text-sm leading-6"
                 >
-                    Te llegará un aviso cuando haya una quedada nueva, se abra
+                    Te llegará un aviso cuando te inviten a una quedada, se abra
                     la votación, haya resultado o se registre la partida. No
                     necesitas cuenta.
                 </p>

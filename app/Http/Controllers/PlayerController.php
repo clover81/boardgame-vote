@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Play;
 use App\Models\Player;
 use App\Models\User;
+use App\Notifications\MeetupPhaseChanged;
 use App\Services\GuestPushSender;
 use App\Support\PhoneNumber;
 use App\Support\PlayerAlertsLink;
@@ -187,6 +188,13 @@ class PlayerController extends Controller
                 'enabled' => GuestPushSender::enabled(),
                 'devices' => $player->pushSubscriptions()->count(),
                 'pending' => $player->alerts_token_hash !== null,
+                // Cómo le llegan hoy los avisos por correo, para el resumen.
+                'email' => match (true) {
+                    $player->contact_email === null => 'none',
+                    $player->email_unsubscribed_at !== null => 'unsubscribed',
+                    ! MeetupPhaseChanged::enabled() => 'disabled',
+                    default => 'active',
+                },
                 // Solo justo después de generarlo: luego solo queda la huella.
                 'url' => $player->is_active && PlayerAlertsLink::matches($player, $alertsToken)
                     ? PlayerAlertsLink::url($player, (string) $alertsToken)

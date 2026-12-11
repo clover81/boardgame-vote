@@ -239,3 +239,18 @@ test('sin claves push el panel avisa y no se puede activar nada', function () {
     auth()->logout();
     $this->postJson(($this->alertsUrl)($token, 'player-alerts.subscribe'), ($this->subscription)())->assertNotFound();
 });
+
+test('la ficha resume por dónde le llegan los avisos al jugador', function () {
+    $email = fn () => $this->actingAs($this->owner)->get(route('players.show', $this->ana));
+
+    $email()->assertInertia(fn (Assert $page) => $page->where('alerts.email', 'none')->where('alerts.devices', 0));
+
+    $this->ana->update(['contact_email' => 'ana@example.com']);
+    $email()->assertInertia(fn (Assert $page) => $page->where('alerts.email', 'active'));
+
+    config(['mail.default' => 'log']);
+    $email()->assertInertia(fn (Assert $page) => $page->where('alerts.email', 'disabled'));
+
+    $this->ana->forceFill(['email_unsubscribed_at' => now()])->save();
+    $email()->assertInertia(fn (Assert $page) => $page->where('alerts.email', 'unsubscribed'));
+});
