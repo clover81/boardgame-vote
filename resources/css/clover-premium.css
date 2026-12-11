@@ -598,29 +598,15 @@ html.dark[data-ui-palette='original']
     box-shadow: 0 16px 50px var(--premium-shadow);
 }
 
-/* Tarjeta colgante (acceso e invitación): se agarra por cualquier zona sin campos. */
+/* Tarjeta colgante (acceso e invitación): entra balanceándose al aparecer. */
 /* Al balancearse no debe abrir desplazamiento lateral en el móvil. */
 .login-premium {
     overflow-x: clip;
 }
 
-.swing-card {
-    cursor: grab;
-}
-
-.swing-card :is(input, textarea, select, button, a, label) {
-    cursor: auto;
-}
-
-.swing-card :is(button, a, label) {
-    cursor: pointer;
-}
-
 .swing-card.is-swinging {
     position: relative;
     z-index: 10;
-    cursor: grabbing;
-    user-select: none;
 }
 
 .badge-slot {

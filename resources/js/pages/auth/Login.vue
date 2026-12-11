@@ -168,7 +168,7 @@ const heroImage = '/images/login-estanteria-estilo-catalogo.webp';
                 </div>
 
                 <section
-                    v-swing-card="{ entrance: true }"
+                    v-swing-card
                     aria-label="Formulario de inicio de sesión"
                     class="premium-panel login-premium-panel swing-card rounded-3xl p-5 pt-4 sm:p-8 sm:pt-5"
                 >
