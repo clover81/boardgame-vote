@@ -8,6 +8,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
+import { vSwingCard } from '@/lib/swing-card';
 import RollingDicesIcon from '@/components/icons/RollingDicesIcon.vue';
 import { store } from '@/routes/login';
 import { request } from '@/routes/password';
@@ -167,9 +168,13 @@ const heroImage = '/images/login-estanteria-estilo-catalogo.webp';
                 </div>
 
                 <section
+                    v-swing-card
                     aria-label="Formulario de inicio de sesión"
-                    class="premium-panel login-premium-panel rounded-3xl p-5 sm:p-8"
+                    class="premium-panel login-premium-panel login-swing-card rounded-3xl p-5 pt-4 sm:p-8 sm:pt-5"
                 >
+                    <!-- Ranura de acreditación: de aquí cuelga la tarjeta. -->
+                    <span aria-hidden="true" class="login-badge-slot"></span>
+
                     <div
                         v-if="status"
                         role="status"
