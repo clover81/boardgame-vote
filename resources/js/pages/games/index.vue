@@ -456,7 +456,7 @@ const formatDate = (date: string | null): string => {
                             v-model="search"
                             type="search"
                             @input="scheduleSearch"
-                            placeholder="Busca por nombre o temática..."
+                            placeholder="Nombre o temática"
                             class="premium-control mt-1.5 min-h-11 w-full rounded-xl px-3 py-2.5"
                         />
                     </div>
@@ -909,12 +909,13 @@ const formatDate = (date: string | null): string => {
                                     :stroke-width="2.2"
                                     aria-hidden="true"
                                 />
+                                Dificultad
                                 {{
                                     Number(game.complexity).toLocaleString(
                                         'es-ES',
                                         {
-                                            minimumFractionDigits: 2,
-                                            maximumFractionDigits: 2,
+                                            minimumFractionDigits: 1,
+                                            maximumFractionDigits: 1,
                                         },
                                     )
                                 }}/5

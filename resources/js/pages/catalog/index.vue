@@ -981,7 +981,7 @@ const tutorialUrl = (game: Game): string =>
                             id="catalog-search"
                             v-model="search"
                             type="search"
-                            placeholder="Busca por nombre o temática..."
+                            placeholder="Nombre o temática"
                             class="catalog-premium-control mt-2 min-h-11 w-full rounded-xl px-3 py-2.5"
                         />
                     </div>
