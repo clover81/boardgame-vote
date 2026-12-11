@@ -170,10 +170,10 @@ const heroImage = '/images/login-estanteria-estilo-catalogo.webp';
                 <section
                     v-swing-card
                     aria-label="Formulario de inicio de sesión"
-                    class="premium-panel login-premium-panel login-swing-card rounded-3xl p-5 pt-4 sm:p-8 sm:pt-5"
+                    class="premium-panel login-premium-panel swing-card rounded-3xl p-5 pt-4 sm:p-8 sm:pt-5"
                 >
                     <!-- Ranura de acreditación: de aquí cuelga la tarjeta. -->
-                    <span aria-hidden="true" class="login-badge-slot"></span>
+                    <span aria-hidden="true" class="badge-slot"></span>
 
                     <div
                         v-if="status"
