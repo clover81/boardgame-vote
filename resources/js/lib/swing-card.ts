@@ -105,12 +105,13 @@ export const vSwingCard: Directive<SwingElement, SwingCardOptions | undefined> =
             }
 
             element.style.transformOrigin = '50% 0';
-            element.style.touchAction = 'pan-y';
             element.style.willChange = 'transform';
 
             let state = restingState();
             let frame = 0;
+            let grabbing = false;
             let pointerId: number | null = null;
+            let touchId: number | null = null;
             let start = { x: 0, y: 0, distance: 0 };
 
             const settle = () => {
@@ -143,35 +144,25 @@ export const vSwingCard: Directive<SwingElement, SwingCardOptions | undefined> =
                 frame = requestAnimationFrame(tick);
             };
 
-            const onDown = (event: PointerEvent) => {
-                if (
-                    pointerId !== null ||
-                    event.button !== 0 ||
-                    (event.target as Element | null)?.closest(INTERACTIVE)
-                ) {
-                    return;
-                }
+            const canGrab = (target: EventTarget | null) =>
+                !grabbing && !(target as Element | null)?.closest(INTERACTIVE);
 
+            const grab = (clientX: number, clientY: number) => {
                 cancelAnimationFrame(frame);
-                pointerId = event.pointerId;
+                grabbing = true;
                 const rect = element.getBoundingClientRect();
                 start = {
-                    x: event.clientX - state.x,
-                    y: event.clientY - state.y,
-                    distance: event.clientY - rect.top,
+                    x: clientX - state.x,
+                    y: clientY - state.y,
+                    distance: clientY - rect.top,
                 };
-                element.setPointerCapture(event.pointerId);
                 element.classList.add('is-swinging');
             };
 
-            const onMove = (event: PointerEvent) => {
-                if (event.pointerId !== pointerId) {
-                    return;
-                }
-
+            const drag = (clientX: number, clientY: number) => {
                 const pose = dragPose(
-                    event.clientX - start.x,
-                    event.clientY - start.y,
+                    clientX - start.x,
+                    clientY - start.y,
                     start.distance,
                 );
                 const previous = state;
@@ -184,13 +175,75 @@ export const vSwingCard: Directive<SwingElement, SwingCardOptions | undefined> =
                 apply(element, state);
             };
 
-            const onUp = (event: PointerEvent) => {
-                if (event.pointerId !== pointerId) {
+            const release = () => {
+                grabbing = false;
+                pointerId = null;
+                touchId = null;
+                settle();
+            };
+
+            // Ratón y lápiz: eventos de puntero con captura.
+            const onPointerDown = (event: PointerEvent) => {
+                if (
+                    event.pointerType === 'touch' ||
+                    event.button !== 0 ||
+                    !canGrab(event.target)
+                ) {
                     return;
                 }
 
-                pointerId = null;
-                settle();
+                pointerId = event.pointerId;
+                element.setPointerCapture(event.pointerId);
+                grab(event.clientX, event.clientY);
+            };
+
+            const onPointerMove = (event: PointerEvent) => {
+                if (event.pointerId === pointerId) {
+                    drag(event.clientX, event.clientY);
+                }
+            };
+
+            const onPointerUp = (event: PointerEvent) => {
+                if (event.pointerId === pointerId) {
+                    release();
+                }
+            };
+
+            // Dedo: los eventos táctiles siguen llegando aunque el navegador
+            // desplace la página, así la tarjeta acompaña al dedo en cualquier
+            // dirección sin bloquear el desplazamiento.
+            const findTouch = (event: TouchEvent) =>
+                Array.from(event.changedTouches).find(
+                    (touch) => touch.identifier === touchId,
+                );
+
+            const onTouchStart = (event: TouchEvent) => {
+                const touch = event.changedTouches[0];
+
+                if (
+                    event.touches.length !== 1 ||
+                    touch === undefined ||
+                    !canGrab(event.target)
+                ) {
+                    return;
+                }
+
+                touchId = touch.identifier;
+                grab(touch.clientX, touch.clientY);
+            };
+
+            const onTouchMove = (event: TouchEvent) => {
+                const touch = findTouch(event);
+
+                if (touch !== undefined) {
+                    drag(touch.clientX, touch.clientY);
+                }
+            };
+
+            const onTouchEnd = (event: TouchEvent) => {
+                if (findTouch(event) !== undefined) {
+                    release();
+                }
             };
 
             if (binding.value?.entrance) {
@@ -200,17 +253,35 @@ export const vSwingCard: Directive<SwingElement, SwingCardOptions | undefined> =
                 settle();
             }
 
-            element.addEventListener('pointerdown', onDown);
-            element.addEventListener('pointermove', onMove);
-            element.addEventListener('pointerup', onUp);
-            element.addEventListener('pointercancel', onUp);
+            const passive = { passive: true } as const;
+            const listeners = [
+                ['pointerdown', onPointerDown],
+                ['pointermove', onPointerMove],
+                ['pointerup', onPointerUp],
+                ['pointercancel', onPointerUp],
+                ['touchstart', onTouchStart],
+                ['touchmove', onTouchMove],
+                ['touchend', onTouchEnd],
+                ['touchcancel', onTouchEnd],
+            ] as const;
+
+            for (const [type, listener] of listeners) {
+                element.addEventListener(
+                    type,
+                    listener as EventListener,
+                    passive,
+                );
+            }
 
             element.__swingCleanup = () => {
                 cancelAnimationFrame(frame);
-                element.removeEventListener('pointerdown', onDown);
-                element.removeEventListener('pointermove', onMove);
-                element.removeEventListener('pointerup', onUp);
-                element.removeEventListener('pointercancel', onUp);
+
+                for (const [type, listener] of listeners) {
+                    element.removeEventListener(
+                        type,
+                        listener as EventListener,
+                    );
+                }
             };
         },
         unmounted(element) {
