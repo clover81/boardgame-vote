@@ -543,6 +543,7 @@ class MeetupController extends Controller
             'submissionKey' => (string) Str::uuid(),
             'initial' => $this->formDefaults($meetup, $playerIds, true),
             'duplicating' => true,
+            'duplicatingFromId' => $meetup->id,
         ]);
     }
 

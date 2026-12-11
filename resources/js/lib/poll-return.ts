@@ -1,4 +1,5 @@
 export const getPollBackPath = (back: string | null): string | null =>
+    back === '/dashboard' ||
     back === '/statistics' ||
     back === '/games' ||
     back?.startsWith('/games?') ||

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { backLabel } from '@/lib/back-link';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import { computed, onMounted, ref, watch } from 'vue';
 import { CalendarHeart, Sun, Moon, Utensils, UsersRound } from '@lucide/vue';
@@ -37,6 +38,7 @@ const props = defineProps<{
     initial?: MeetupFields;
     editingId?: number;
     duplicating?: boolean;
+    duplicatingFromId?: number;
     lockedActivities?: boolean;
     protectedPlayerIds?: number[];
     hasResponses?: boolean;
@@ -127,6 +129,7 @@ const title = computed(() =>
 );
 
 const backUrl = computed(() => {
+    if (props.duplicatingFromId) return `/meetups/${props.duplicatingFromId}`;
     if (!props.editingId) return '/meetups';
 
     return `/meetups/${props.editingId}${returnToAttendance.value ? '#asistencia' : ''}`;
@@ -231,7 +234,7 @@ const selectedDateLabel = computed(() =>
                 :href="backUrl"
                 class="premium-metadata -my-3 inline-block py-3 text-sm font-bold hover:underline"
             >
-                ← Volver a quedadas
+                ← {{ backLabel(backUrl) }}
             </Link>
 
             <MeetupHero

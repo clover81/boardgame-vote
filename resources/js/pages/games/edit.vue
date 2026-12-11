@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { backLink } from '@/lib/back-link';
 import PencilSparklesIcon from '@/components/icons/PencilSparklesIcon.vue';
 import { BuildingComplexPlus, Swords } from '@lucide/vue';
 import { Link as ChainIcon } from '@lucide/vue';
@@ -355,21 +356,17 @@ const gameListReturnQuery = computed(
 );
 
 const gameBackLink = computed(() => {
-    if (pollReturn.value)
-        return { href: pollReturn.value, label: 'Volver a la votación' };
+    // Abierta desde la ficha: vuelve a la ficha, con su mismo origen.
+    if (new URLSearchParams(page.url.split('?')[1]).get('desde') === 'ficha')
+        return backLink(updateUrl.value);
+    if (pollReturn.value) return backLink(pollReturn.value);
     if (props.return_player_id)
-        return {
-            href: `/players/${props.return_player_id}`,
-            label: 'Volver a la ficha del jugador',
-        };
-    if (gameSource.value === 'history')
-        return { href: '/plays', label: 'Volver al historial' };
-    if (gameSource.value === 'statistics')
-        return { href: '/statistics', label: 'Volver a estadísticas' };
+        return backLink(`/players/${props.return_player_id}`);
+    if (gameSource.value === 'history') return backLink('/plays');
+    if (gameSource.value === 'statistics') return backLink('/statistics');
 
-    return { href: backToGames.value, label: 'Volver a la colección' };
+    return backLink(backToGames.value);
 });
-
 const updateUrl = computed(() => {
     const path = `/games/${props.game.id}`;
     if (pollReturn.value)

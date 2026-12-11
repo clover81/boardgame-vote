@@ -175,6 +175,7 @@ test('duplicar precarga invitados sin crear registros ni compartir respuestas', 
         ->assertInertia(fn (Assert $page) => $page
             ->component('meetups/create')
             ->where('duplicating', true)
+            ->where('duplicatingFromId', $this->meetup->id)
             ->where('initial.name', $this->meetup->name)
             ->where('initial.response_deadline_at', '')
             ->has('initial.player_ids', 2)

@@ -167,6 +167,7 @@ const nextStep = computed(() =>
               props.nextMeetup,
               props.nextMeetup.polls,
               props.nextMeetup.journey,
+              'dashboard',
           )
         : null,
 );
@@ -234,8 +235,16 @@ const initials = (play: RecentPlay, name: string): string => {
 };
 
 const quickLinks = [
-    { label: 'Registrar partida', href: '/plays/create', icon: History },
-    { label: 'Nueva votación', href: '/polls/create', icon: Vote },
+    {
+        label: 'Registrar partida',
+        href: '/plays/create?back=%2Fdashboard',
+        icon: History,
+    },
+    {
+        label: 'Nueva votación',
+        href: '/polls/create?back=%2Fdashboard',
+        icon: Vote,
+    },
     { label: 'Mi colección', href: '/games', icon: Gamepad2 },
     { label: 'Estadísticas', href: '/statistics', icon: BarChart3 },
 ];
@@ -445,7 +454,7 @@ const quickLinks = [
                                     <ArrowRight class="size-4" />
                                 </Link>
                                 <Link
-                                    :href="`/meetups/${nextMeetup.id}`"
+                                    :href="`/meetups/${nextMeetup.id}?from=dashboard`"
                                     class="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-white/10 px-4 text-sm font-bold text-white ring-1 ring-white/20 transition hover:bg-white/20"
                                 >
                                     Ver quedada
@@ -512,7 +521,7 @@ const quickLinks = [
                                 :key="`p${poll.id}`"
                             >
                                 <Link
-                                    :href="`/polls/${poll.id}/register-play`"
+                                    :href="`/polls/${poll.id}/register-play?from=dashboard`"
                                     class="flex items-center gap-3 p-4 transition hover:bg-muted/60"
                                 >
                                     <span
@@ -540,7 +549,7 @@ const quickLinks = [
                             </li>
                             <li v-for="poll in openPolls" :key="`o${poll.id}`">
                                 <Link
-                                    :href="`/polls/${poll.id}`"
+                                    :href="`/polls/${poll.id}?back=%2Fdashboard`"
                                     class="flex items-center gap-3 p-4 transition hover:bg-muted/60"
                                 >
                                     <span
@@ -640,7 +649,7 @@ const quickLinks = [
                                         class="flex items-start justify-between gap-2"
                                     >
                                         <Link
-                                            :href="`/games/${play.game.id}`"
+                                            :href="`/games/${play.game.id}?from=dashboard`"
                                             class="line-clamp-2 font-bold text-foreground hover:text-brand-ink dark:hover:text-highlight-ink"
                                         >
                                             {{ play.game.name }}
@@ -773,7 +782,7 @@ const quickLinks = [
                                 :key="meetup.id"
                             >
                                 <Link
-                                    :href="`/meetups/${meetup.id}`"
+                                    :href="`/meetups/${meetup.id}?from=dashboard`"
                                     class="flex items-center gap-3 rounded-2xl border border-border bg-card p-3 transition hover:border-brand/40 dark:hover:border-highlight/40"
                                 >
                                     <span

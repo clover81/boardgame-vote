@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { Head, Link, useForm } from '@inertiajs/vue3';
-import { nextTick, ref } from 'vue';
+import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
+import { computed, nextTick, ref } from 'vue';
+import { backLink } from '@/lib/back-link';
 import AppLayout from '@/layouts/AppLayout.vue';
 import InputError from '@/components/InputError.vue';
 import PlayerColorPicker from '@/components/PlayerColorPicker.vue';
@@ -47,6 +48,17 @@ const submit = () => {
         },
     });
 };
+
+// Abierta desde la ficha del jugador: vuelve a la ficha.
+const currentPage = usePage();
+const playerBackLink = computed(() => {
+    const ownPage = `/players/${props.player.id}`;
+    const back = new URLSearchParams(currentPage.url.split('?')[1] ?? '').get(
+        'back',
+    );
+
+    return backLink(back === ownPage ? ownPage : '/players');
+});
 </script>
 
 <template>
@@ -56,10 +68,10 @@ const submit = () => {
             class="clover-premium players-premium mx-auto w-full max-w-3xl px-4 py-4 sm:px-6 sm:py-6"
         >
             <Link
-                href="/players"
+                :href="playerBackLink.href"
                 class="-my-3 inline-block py-3 text-sm font-bold text-brand-ink hover:underline dark:text-highlight-ink"
             >
-                ← Volver a jugadores
+                ← {{ playerBackLink.label }}
             </Link>
             <h1
                 class="premium-heading mt-4 text-2xl font-black tracking-tight sm:text-3xl"

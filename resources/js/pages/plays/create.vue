@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { backLink, fromDashboard } from '@/lib/back-link';
 import { getPollBackPath } from '@/lib/poll-return';
 import { today } from '@/lib/local-date';
 import MeepleIcon from '@/components/icons/MeepleIcon.vue';
@@ -301,6 +302,16 @@ const submit = () => {
         },
     );
 };
+
+// Desde Inicio se vuelve a Inicio; desde la quedada, a la quedada.
+const registerBackLink = computed(() =>
+    backLink(
+        fromDashboard(page.url)
+            ? '/dashboard'
+            : (props.meetup_return_url ??
+                  `/polls/${props.poll.id}${pollReturnQuery.value}`),
+    ),
+);
 </script>
 
 <template>
@@ -313,16 +324,10 @@ const submit = () => {
             <!-- VOLVER -->
 
             <Link
-                :href="
-                    meetup_return_url ?? `/polls/${poll.id}${pollReturnQuery}`
-                "
+                :href="registerBackLink.href"
                 class="-my-3 inline-block py-3 text-sm font-semibold text-brand-ink hover:underline dark:text-highlight-ink"
             >
-                {{
-                    meetup_return_url
-                        ? '← Volver a preparar los juegos'
-                        : '← Volver a la votación'
-                }}
+                ← {{ registerBackLink.label }}
             </Link>
 
             <!-- CABECERA -->
