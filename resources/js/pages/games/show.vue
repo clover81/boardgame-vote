@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameModeIcons from '@/components/GameModeIcons.vue';
 import { backLink } from '@/lib/back-link';
 import { shortExpansionName } from '@/lib/expansion-name';
 import PencilSparklesIcon from '@/components/icons/PencilSparklesIcon.vue';
@@ -12,7 +13,6 @@ import {
     UsersRound,
     Trophy,
     HourglassCog,
-    Swords,
     BrainCog,
     NotebookPen,
     Trash2,
@@ -645,29 +645,34 @@ const formatGameMode = (modes: string[], maxPlayers: number): string => {
                         <div
                             class="premium-pill min-w-0 rounded-xl p-2.5 sm:p-4"
                         >
+                            <!-- En el móvil los iconos van junto a la etiqueta para que
+                                 «Competitivo» quepa entero en media casilla. -->
                             <p
-                                class="premium-metadata text-xs font-bold uppercase"
+                                class="premium-metadata flex items-center gap-1.5 text-xs font-bold uppercase"
                             >
                                 Tipo
+                                <GameModeIcons
+                                    :modes="game.game_modes"
+                                    class="size-3.5 shrink-0 sm:hidden"
+                                />
                             </p>
 
                             <p
                                 class="premium-heading mt-1 flex min-w-0 items-center gap-1.5 text-sm font-black sm:text-lg"
                             >
-                                <Swords
-                                    v-if="
-                                        game.game_modes.includes('competitive')
-                                    "
-                                    class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-orange-500 dark:text-orange-300"
-                                    :stroke-width="2.2"
-                                    aria-hidden="true"
+                                <GameModeIcons
+                                    :modes="game.game_modes"
+                                    class="hidden size-4 shrink-0 sm:inline-block"
                                 />
-                                <span class="min-w-0 wrap-anywhere">{{
-                                    formatGameMode(
-                                        game.game_modes,
-                                        game.max_players,
-                                    )
-                                }}</span>
+                                <span
+                                    class="min-w-0 break-words hyphens-auto"
+                                    >{{
+                                        formatGameMode(
+                                            game.game_modes,
+                                            game.max_players,
+                                        )
+                                    }}</span
+                                >
                             </p>
                         </div>
                     </div>

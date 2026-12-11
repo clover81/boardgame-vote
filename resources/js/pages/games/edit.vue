@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { backLink } from '@/lib/back-link';
 import PencilSparklesIcon from '@/components/icons/PencilSparklesIcon.vue';
-import { BuildingComplexPlus, Swords } from '@lucide/vue';
+import { BuildingComplexPlus, Handshake, Swords } from '@lucide/vue';
 import { Link as ChainIcon } from '@lucide/vue';
 import { computed, nextTick, ref, watch } from 'vue';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
@@ -867,7 +867,12 @@ const confirmDeleteGame = () => {
                                     value="cooperative"
                                     class="h-5 w-5 accent-brand"
                                 />
-                                <span>Cooperativo</span>
+                                <span
+                                    ><Handshake
+                                        class="mr-1 inline h-3.5 w-3.5 shrink-0 text-blue-500"
+                                    />
+                                    Cooperativo</span
+                                >
                             </label>
 
                             <label
@@ -879,7 +884,13 @@ const confirmDeleteGame = () => {
                                     value="semi_cooperative"
                                     class="h-5 w-5 accent-brand"
                                 />
-                                <span>Semicooperativo</span>
+                                <span
+                                    ><span
+                                        class="mr-1 inline-block w-3.5"
+                                        aria-hidden="true"
+                                    />
+                                    Semicooperativo</span
+                                >
                             </label>
                         </div>
 

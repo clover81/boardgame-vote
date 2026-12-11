@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { BuildingComplexPlus, Swords } from '@lucide/vue';
+import { BuildingComplexPlus, Handshake, Swords } from '@lucide/vue';
 import { Link as ChainIcon } from '@lucide/vue';
 import PlayingCardsFanIcon from '@/components/icons/PlayingCardsFanIcon.vue';
 import { computed, nextTick, ref, watch } from 'vue';
@@ -1702,7 +1702,12 @@ const submit = () => {
                                         value="cooperative"
                                         class="h-5 w-5 accent-brand"
                                     />
-                                    <span>Cooperativo</span>
+                                    <span
+                                        ><Handshake
+                                            class="mr-1 inline h-3.5 w-3.5 shrink-0 text-blue-500"
+                                        />
+                                        Cooperativo</span
+                                    >
                                 </label>
 
                                 <label
@@ -1714,7 +1719,13 @@ const submit = () => {
                                         value="semi_cooperative"
                                         class="h-5 w-5 accent-brand"
                                     />
-                                    <span>Semicooperativo</span>
+                                    <span
+                                        ><span
+                                            class="mr-1 inline-block w-3.5"
+                                            aria-hidden="true"
+                                        />
+                                        Semicooperativo</span
+                                    >
                                 </label>
                             </div>
 
