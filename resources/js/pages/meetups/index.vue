@@ -48,6 +48,9 @@ watch(filter, (value) => {
 const isUpcoming = (meetup: Meetup) =>
     meetup.starts_on >= props.today && meetup.status !== 'cancelled';
 
+const pastAndClosed = (meetup: Meetup) =>
+    meetup.starts_on < props.today && meetup.status === 'closed';
+
 const filters = computed(() => {
     const upcoming = props.meetups.filter(isUpcoming).length;
     return [
@@ -215,7 +218,9 @@ const progress = (meetup: Meetup) =>
                             <div
                                 class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1"
                             >
+                                <!-- Pasada y cerrada dicen lo mismo: solo se deja "Pasada". -->
                                 <span
+                                    v-if="!pastAndClosed(meetup)"
                                     class="meetup-status inline-flex rounded-full px-3 py-1 text-xs font-bold"
                                     :data-status="meetup.displayStatus"
                                 >
@@ -226,8 +231,8 @@ const progress = (meetup: Meetup) =>
                                     }}
                                 </span>
                                 <span
-                                    v-if="meetup.starts_on < today"
-                                    class="premium-metadata text-xs"
+                                    v-else
+                                    class="premium-pill inline-flex rounded-full px-3 py-1 text-xs font-bold"
                                 >
                                     Pasada
                                 </span>
@@ -240,7 +245,9 @@ const progress = (meetup: Meetup) =>
                         />
                     </div>
 
+                    <!-- Las respuestas solo importan antes de la quedada. -->
                     <div
+                        v-if="isUpcoming(meetup)"
                         class="premium-metadata flex items-center justify-between gap-2 text-xs"
                     >
                         <span class="flex min-w-0 items-center gap-1.5">
@@ -257,6 +264,7 @@ const progress = (meetup: Meetup) =>
                     </div>
 
                     <div
+                        v-if="isUpcoming(meetup)"
                         class="premium-pill h-1.5 overflow-hidden rounded-full"
                         role="progressbar"
                         :aria-label="`Respuestas de ${meetup.name}`"
