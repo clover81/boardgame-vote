@@ -184,7 +184,7 @@ const formatDate = (date: string | null): string => {
                         class="grid grid-cols-[auto_1fr] gap-2 sm:flex sm:items-center"
                     >
                         <Link
-                            :href="`/players/${player.id}/edit`"
+                            :href="`/players/${player.id}/edit?back=${encodeURIComponent(`/players/${player.id}`)}`"
                             class="premium-outline inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold"
                         >
                             <PencilSparklesIcon

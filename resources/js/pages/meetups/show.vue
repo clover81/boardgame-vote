@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import { backLink, fromDashboard } from '@/lib/back-link';
 import { computed, onMounted, ref } from 'vue';
-import { Head, Link, router, useForm } from '@inertiajs/vue3';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import {
     Sun,
     Moon,
@@ -420,6 +421,11 @@ const confirmedGuests = (activity: Activity) =>
     props.invitations.filter(
         (guest) => guest.responded_at && guest[activity] === 'yes',
     );
+
+const currentPage = usePage();
+const meetupBackLink = computed(() =>
+    backLink(fromDashboard(currentPage.url) ? '/dashboard' : '/meetups'),
+);
 </script>
 
 <template>
@@ -430,10 +436,10 @@ const confirmedGuests = (activity: Activity) =>
             class="clover-premium meetup-premium mx-auto box-border w-full max-w-7xl min-w-0 px-4 pt-4 pb-24 sm:px-6 sm:pt-6"
         >
             <Link
-                href="/meetups"
+                :href="meetupBackLink.href"
                 class="premium-metadata -my-3 inline-block py-3 text-sm font-bold hover:underline"
             >
-                ← Volver a quedadas
+                ← {{ meetupBackLink.label }}
             </Link>
 
             <MeetupHero

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { backLink } from '@/lib/back-link';
 import { shortExpansionName } from '@/lib/expansion-name';
 import PencilSparklesIcon from '@/components/icons/PencilSparklesIcon.vue';
 import MeepleIcon from '@/components/icons/MeepleIcon.vue';
@@ -190,30 +191,26 @@ const backToGames = computed(() => {
 });
 
 const gameBackLink = computed(() => {
-    if (pollReturn.value)
-        return { href: pollReturn.value, label: 'Volver a la votación' };
+    if (pollReturn.value) return backLink(pollReturn.value);
     if (props.return_player_id)
-        return {
-            href: `/players/${props.return_player_id}`,
-            label: 'Volver a la ficha del jugador',
-        };
-    if (fromHistory.value)
-        return { href: '/plays', label: 'Volver a mis partidas' };
-    if (gameSource.value === 'statistics')
-        return { href: '/statistics', label: 'Volver a estadísticas' };
+        return backLink(`/players/${props.return_player_id}`);
+    if (fromHistory.value) return backLink('/plays');
+    if (gameSource.value === 'statistics') return backLink('/statistics');
+    if (gameSource.value === 'dashboard') return backLink('/dashboard');
 
-    return { href: backToGames.value, label: 'Mi colección' };
+    return backLink(backToGames.value);
 });
 
 const gameEditUrl = computed(() => {
     const path = `/games/${props.game.id}/edit`;
+    const url = (query: string) => `${path}?${query}&desde=ficha`;
     if (pollReturn.value)
-        return `${path}?poll_return=${encodeURIComponent(pollReturn.value)}`;
+        return url(`poll_return=${encodeURIComponent(pollReturn.value)}`);
     if (props.return_player_id)
-        return `${path}?player_return=${props.return_player_id}`;
+        return url(`player_return=${props.return_player_id}`);
     if (fromHistory.value || gameSource.value === 'statistics')
-        return `${path}?from=${gameSource.value}`;
-    return `${path}?back=${encodeURIComponent(backToGames.value)}`;
+        return url(`from=${gameSource.value}`);
+    return url(`back=${encodeURIComponent(backToGames.value)}`);
 });
 
 const createPollUrl = computed(() => {

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { backLabel } from '@/lib/back-link';
 import { today } from '@/lib/local-date';
 import { gameSearchTerms, matchesGameName } from '@/lib/search-text';
 import { playerNameColor } from '@/lib/player-colors';
@@ -71,6 +72,13 @@ const playerReturnUrl = computed(() => {
 
     return playerId !== null && back === `/players/${playerId}` ? back : null;
 });
+
+const manualBackHref = computed(
+    () =>
+        gameReturnUrl.value ??
+        playerReturnUrl.value ??
+        (requestedBack.value === '/dashboard' ? '/dashboard' : '/plays'),
+);
 
 /*
 |--------------------------------------------------------------------------
@@ -318,16 +326,10 @@ const submit = () => {
             <!-- VOLVER -->
 
             <Link
-                :href="gameReturnUrl ?? playerReturnUrl ?? '/plays'"
+                :href="manualBackHref"
                 class="-my-3 inline-block py-3 text-sm font-semibold text-brand-ink hover:underline dark:text-highlight-ink"
             >
-                {{
-                    gameReturnUrl
-                        ? '← Volver al juego'
-                        : playerReturnUrl
-                          ? '← Volver al jugador'
-                          : '← Volver al historial'
-                }}
+                ← {{ backLabel(manualBackHref) }}
             </Link>
 
             <!-- CABECERA -->

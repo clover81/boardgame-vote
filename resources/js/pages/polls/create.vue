@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { backLabel } from '@/lib/back-link';
 import { playerNameColor } from '@/lib/player-colors';
 import { getPollBackPath } from '@/lib/poll-return';
 import { gameSearchTerms } from '@/lib/search-text';
@@ -1164,17 +1165,13 @@ const submit = () => {
                 class="-my-3 inline-block py-3 text-sm font-semibold text-brand-ink hover:underline dark:text-highlight-ink"
             >
                 {{
-                    meetupSource
-                        ? '← Volver a la quedada'
-                        : parentPoll
-                          ? '← Volver al primer juego'
-                          : returnUrl === '/statistics'
-                            ? '← Volver a estadísticas'
-                            : returnUrl.startsWith('/games/')
-                              ? '← Volver a la ficha del juego'
-                              : returnUrl.startsWith('/games')
-                                ? '← Volver a la colección'
-                                : '← Volver a votaciones'
+                    parentPoll && !meetupSource
+                        ? '← Volver al primer juego'
+                        : `← ${backLabel(
+                              meetupSource
+                                  ? `/meetups/${meetupSource.id}`
+                                  : returnUrl,
+                          )}`
                 }}
             </Link>
 

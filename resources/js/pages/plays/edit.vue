@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { backLabel } from '@/lib/back-link';
 import { playerNameColor } from '@/lib/player-colors';
 import { gameSearchTerms, matchesGameName } from '@/lib/search-text';
 import MeepleIcon from '@/components/icons/MeepleIcon.vue';
@@ -269,13 +270,7 @@ const submit = () => {
                 :href="pollReturn?.url ?? gameReturn ?? '/plays'"
                 class="-my-3 inline-block py-3 text-sm font-semibold text-brand-ink hover:underline dark:text-highlight-ink"
             >
-                {{
-                    pollReturn
-                        ? '← Volver a la votación'
-                        : gameReturn
-                          ? '← Volver a la ficha'
-                          : '← Volver al historial'
-                }}
+                ← {{ backLabel(pollReturn?.url ?? gameReturn ?? '/plays') }}
             </Link>
 
             <!-- CABECERA -->

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { backLink } from '@/lib/back-link';
 import PollDeadlineControl from '@/components/PollDeadlineControl.vue';
 import { getPollBackPath } from '@/lib/poll-return';
 import { gameSearchTerms, matchesGameName } from '@/lib/search-text';
@@ -272,6 +273,16 @@ const backToPolls = computed(() => {
 
     return getPollBackPath(back) ?? '/polls';
 });
+
+const pollBackLink = computed(() =>
+    backLink(
+        fromMeetup.value
+            ? meetupPreparationUrl.value
+            : fromHistory.value
+              ? '/plays'
+              : backToPolls.value,
+    ),
+);
 
 const withPollReturn = (path: string) => {
     const params = new URLSearchParams();
@@ -1169,28 +1180,10 @@ const modeLabel = (mode: string): string => {
             <!-- VOLVER -->
 
             <Link
-                :href="
-                    fromMeetup
-                        ? meetupPreparationUrl
-                        : fromHistory
-                          ? '/plays'
-                          : backToPolls
-                "
+                :href="pollBackLink.href"
                 class="-my-3 inline-block py-3 text-sm font-semibold text-brand-ink hover:underline dark:text-highlight-ink"
             >
-                {{
-                    fromMeetup
-                        ? '← Volver a preparar los juegos'
-                        : fromHistory
-                          ? '← Volver a mis partidas'
-                          : backToPolls === '/statistics'
-                            ? '← Volver a estadísticas'
-                            : backToPolls.startsWith('/games/')
-                              ? '← Volver a la ficha del juego'
-                              : backToPolls.startsWith('/games')
-                                ? '← Volver a Mis juegos'
-                                : '← Volver a votaciones'
-                }}
+                ← {{ pollBackLink.label }}
             </Link>
 
             <!-- ================================================== -->

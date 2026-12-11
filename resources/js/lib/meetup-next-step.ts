@@ -30,7 +30,13 @@ export function meetupNextStep(
     meetup: NextStepMeetup,
     polls: NextStepPoll[],
     journey: MeetupJourney | null,
+    // Desde dónde se muestra: los enlaces vuelven después a ese sitio.
+    origin: 'meetup' | 'dashboard' = 'meetup',
 ): MeetupNextStep {
+    const fromDashboard = origin === 'dashboard';
+    const pollUrl = (id: number, extra = '') =>
+        `/polls/${id}?${fromDashboard ? 'back=%2Fdashboard' : 'from=meetup'}${extra}`;
+
     if (meetup.status === 'cancelled') {
         return { text: 'La quedada está cancelada.' };
     }
@@ -39,7 +45,7 @@ export function meetupNextStep(
         return {
             text: 'La quedada está en borrador. Ábrela para enviar el enlace personal a cada invitado.',
             label: 'Revisar y abrir quedada',
-            href: `/meetups/${meetup.id}`,
+            href: `/meetups/${meetup.id}${fromDashboard ? '?from=dashboard' : ''}`,
         };
     }
 
@@ -57,7 +63,9 @@ export function meetupNextStep(
             : {
                   text: 'Sin votación: cuando juguéis, registra la partida de ese día y aparecerá en el enlace de todos.',
                   label: 'Registrar partida',
-                  href: '/plays/create',
+                  href: fromDashboard
+                      ? '/plays/create?back=%2Fdashboard'
+                      : '/plays/create',
               };
     }
 
@@ -68,7 +76,7 @@ export function meetupNextStep(
             return {
                 text: `Votación${gameLabel(slot)} abierta. Ciérrala cuando hayan votado y todos verán el resultado.`,
                 label: 'Ver votación',
-                href: `/polls/${poll.id}?from=meetup`,
+                href: pollUrl(poll.id),
             };
         }
     }
@@ -98,7 +106,7 @@ export function meetupNextStep(
             return {
                 text: `La votación${gameLabel(slot)} está en borrador. Ábrela y aparecerá en el enlace de cada invitado.`,
                 label: 'Revisar y abrir votación',
-                href: `/polls/${poll.id}?from=meetup&propuestas=1#candidatos`,
+                href: pollUrl(poll.id, '&propuestas=1#candidatos'),
             };
         }
 
@@ -110,7 +118,7 @@ export function meetupNextStep(
             return {
                 text: `La votación${gameLabel(slot)} ha acabado en empate. Resuélvelo con un desempate o un sorteo para que los invitados vean el juego elegido.`,
                 label: 'Resolver empate',
-                href: `/polls/${poll.id}`,
+                href: pollUrl(poll.id),
             };
         }
 
@@ -118,7 +126,7 @@ export function meetupNextStep(
             return {
                 text: `Ya hay juego elegido${gameLabel(slot)}. Después de jugar, registra la partida para cerrar el recorrido.`,
                 label: 'Registrar partida',
-                href: `/polls/${poll.id}/register-play`,
+                href: `/polls/${poll.id}/register-play?from=${origin}`,
             };
         }
     }
