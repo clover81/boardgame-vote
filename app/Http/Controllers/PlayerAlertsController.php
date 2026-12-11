@@ -136,8 +136,8 @@ class PlayerAlertsController extends Controller
         $push = new SendGuestPush($player->id, [
             'title' => 'Avisos activados',
             'body' => $organizer
-                ? "Te avisaremos aquí cuando {$organizer} cree una quedada."
-                : 'Te avisaremos aquí cuando haya una quedada.',
+                ? "Te avisaremos aquí cuando {$organizer} te invite a una quedada."
+                : 'Te avisaremos aquí cuando te inviten a una quedada.',
             'url' => route('app.start'),
             'tag' => 'clover-avisos',
         ]);

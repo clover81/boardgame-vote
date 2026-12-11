@@ -3,7 +3,9 @@ import { computed, ref, watch } from 'vue';
 import { useForm } from '@inertiajs/vue3';
 import {
     BellRing,
-    BellOff,
+    Link as LinkIcon,
+    Mail,
+    Smartphone,
     Copy,
     Link2,
     Share2,
@@ -14,6 +16,7 @@ export interface PlayerAlerts {
     enabled: boolean;
     devices: number;
     pending: boolean;
+    email: 'active' | 'unsubscribed' | 'disabled' | 'none';
     url: string | null;
 }
 
@@ -42,6 +45,51 @@ const devicesLabel = computed(() =>
         ? 'Avisos activos en 1 móvil'
         : `Avisos activos en ${props.alerts.devices} móviles`,
 );
+
+// Resumen de cómo le llegan los avisos: así se ve a quién hay que mandar
+// el enlace de cada quedada por WhatsApp.
+const hasPush = computed(
+    () => props.alerts.enabled && props.alerts.devices > 0,
+);
+const hasEmail = computed(() => props.alerts.email === 'active');
+
+const channel = computed(() => {
+    if (hasPush.value && hasEmail.value) {
+        return {
+            tone: 'ok',
+            title: 'Móvil + correo de respaldo',
+            hint: 'Le llega una notificación al móvil y, si falla, el correo.',
+        };
+    }
+
+    if (hasPush.value) {
+        return {
+            tone: 'ok',
+            title: 'Solo móvil',
+            hint:
+                props.alerts.email === 'unsubscribed'
+                    ? 'Se dio de baja de los correos: si falla la notificación, no le llegará nada.'
+                    : 'Añade su correo en la ficha para tener respaldo si falla la notificación.',
+        };
+    }
+
+    if (hasEmail.value) {
+        return {
+            tone: 'mid',
+            title: 'Solo correo',
+            hint: 'Comparte el enlace de avisos para que también le llegue al móvil.',
+        };
+    }
+
+    return {
+        tone: 'none',
+        title: 'Solo enlace',
+        hint:
+            props.alerts.email === 'unsubscribed'
+                ? 'Se dio de baja de los correos. Mándale el enlace de cada quedada por WhatsApp o comparte el enlace de avisos.'
+                : 'No le llega ningún aviso. Mándale el enlace de cada quedada por WhatsApp o comparte el enlace de avisos.',
+    };
+});
 
 const generate = () => {
     if (form.processing) return;
@@ -80,7 +128,7 @@ const whatsappUrl = computed(() => {
     const message = [
         `¡Hola, ${props.player.name}!`,
         '',
-        'Instala Clover y activa los avisos: te llegará una notificación cada vez que organice una quedada, se abra la votación o haya resultado.',
+        'Instala Clover y activa los avisos: te llegará una notificación cuando te invite a una quedada, se abra la votación o haya resultado.',
         '',
         'Tu enlace de avisos:',
         url,
@@ -109,31 +157,75 @@ const whatsappUrl = computed(() => {
                     Avisos en el móvil
                 </h2>
                 <p class="premium-metadata mt-1 text-sm leading-5">
-                    {{ player.name }} recibirá una notificación cuando crees una
-                    quedada, se abra la votación, haya resultado o se registre
-                    la partida. No necesita cuenta.
+                    {{ player.name }} recibirá una notificación cuando le
+                    invites a una quedada, se abra la votación, haya resultado o
+                    se registre la partida. No necesita cuenta.
                 </p>
             </div>
         </div>
 
         <div class="premium-divider mt-4 border-t pt-4">
-            <p
-                class="flex items-center gap-2 text-sm font-bold"
-                :class="
-                    alerts.devices > 0
-                        ? 'text-emerald-800 dark:text-emerald-300'
-                        : 'premium-metadata'
-                "
+            <div
+                class="rounded-xl border p-3"
+                :class="{
+                    'border-emerald-200 bg-emerald-50 dark:border-emerald-900 dark:bg-emerald-950/40':
+                        channel.tone === 'ok',
+                    'border-sky-200 bg-sky-50 dark:border-sky-900 dark:bg-sky-950/40':
+                        channel.tone === 'mid',
+                    'border-amber-200 bg-amber-50 dark:border-amber-900 dark:bg-amber-950/40':
+                        channel.tone === 'none',
+                }"
                 role="status"
             >
-                <BellRing
-                    v-if="alerts.devices > 0"
-                    class="size-4 shrink-0"
-                    aria-hidden="true"
-                />
-                <BellOff v-else class="size-4 shrink-0" aria-hidden="true" />
-                {{ alerts.devices > 0 ? devicesLabel : 'Sin avisos activos' }}
-            </p>
+                <p
+                    class="premium-metadata text-xs font-bold tracking-wide uppercase"
+                >
+                    Cómo le llegan los avisos
+                </p>
+                <p class="premium-heading mt-1 text-base font-black">
+                    {{ channel.title }}
+                </p>
+                <ul class="mt-2 flex flex-wrap gap-2 text-xs font-semibold">
+                    <li
+                        class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1"
+                        :class="
+                            hasPush
+                                ? 'bg-emerald-100 text-emerald-900 dark:bg-emerald-900/60 dark:text-emerald-100'
+                                : 'bg-zinc-100 text-zinc-500 dark:bg-white/10 dark:text-zinc-400'
+                        "
+                    >
+                        <Smartphone class="size-3.5" aria-hidden="true" />
+                        {{ hasPush ? devicesLabel : 'Sin avisos en el móvil' }}
+                    </li>
+                    <li
+                        class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1"
+                        :class="
+                            hasEmail
+                                ? 'bg-emerald-100 text-emerald-900 dark:bg-emerald-900/60 dark:text-emerald-100'
+                                : 'bg-zinc-100 text-zinc-500 dark:bg-white/10 dark:text-zinc-400'
+                        "
+                    >
+                        <Mail class="size-3.5" aria-hidden="true" />
+                        {{
+                            {
+                                active: 'Correo activo',
+                                unsubscribed: 'Baja de correos',
+                                disabled: 'Correos desactivados',
+                                none: 'Sin correo',
+                            }[alerts.email]
+                        }}
+                    </li>
+                    <li
+                        class="inline-flex items-center gap-1.5 rounded-full bg-zinc-100 px-2.5 py-1 text-zinc-600 dark:bg-white/10 dark:text-zinc-300"
+                    >
+                        <LinkIcon class="size-3.5" aria-hidden="true" />
+                        Enlace por WhatsApp
+                    </li>
+                </ul>
+                <p class="premium-metadata mt-2 text-sm leading-5">
+                    {{ channel.hint }}
+                </p>
+            </div>
 
             <p
                 v-if="!alerts.enabled"

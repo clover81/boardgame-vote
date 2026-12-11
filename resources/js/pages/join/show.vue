@@ -503,7 +503,7 @@ const accept = () => {
                                         class="premium-metadata mt-0.5 text-sm leading-5"
                                     >
                                         Te llegará una notificación cada vez que
-                                        se cree una quedada.
+                                        te inviten a una quedada.
                                     </p>
                                     <button
                                         type="button"
