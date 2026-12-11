@@ -275,11 +275,14 @@ html[data-ui-palette='original']
 
 /*
  * Barra inferior del móvil: reserva su altura para que el contenido, los
- * avisos y el botón de volver arriba no queden debajo.
+ * avisos y el botón de volver arriba no queden debajo. Además deja al final
+ * de cada página el hueco del botón de volver arriba (44px + 12px de margen),
+ * para que lo último de la página se pueda subir por encima de él.
  */
 @media (max-width: 767px) {
     html:has(.app-bottom-nav) {
         --bottom-nav-offset: calc(4rem + env(safe-area-inset-bottom));
+        --scroll-top-clearance: 3.5rem;
     }
 }
 
