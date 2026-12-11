@@ -15,6 +15,16 @@ class GameCollectionMembershipController extends Controller
         Request $request,
         Game $game
     ): RedirectResponse {
+        // Solo se puede añadir un juego que ya es tuyo o una ficha compartida
+        // de BGG. Los juegos creados a mano por otra cuenta son privados.
+        abort_unless(
+            $game->bgg_id !== null
+                || $game->collections()
+                    ->where('game_collections.created_by', $request->user()->id)
+                    ->exists(),
+            404
+        );
+
         $validated = $request->validate([
             'collection_ids' => [
                 'required',

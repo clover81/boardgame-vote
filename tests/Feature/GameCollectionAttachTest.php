@@ -116,3 +116,42 @@ test('updating owned memberships preserves other users collections', function ()
             $this->foreignCollection->id,
         ]);
 });
+
+test('a manually created game of another account cannot be added to your collections', function () {
+    $privateGame = Game::create([
+        'name' => 'Prototipo casero',
+        'min_players' => 2,
+        'max_players' => 4,
+        'game_mode' => 'competitive',
+    ]);
+    $privateGame->collections()->attach($this->foreignCollection->id);
+
+    $this->actingAs($this->user)
+        ->post(route('games.collections.attach', $privateGame), [
+            'collection_ids' => [$this->ownedCollections[0]->id],
+        ])
+        ->assertNotFound();
+
+    expect($privateGame->collections()->pluck('game_collections.id')->all())
+        ->toBe([$this->foreignCollection->id]);
+    $this->actingAs($this->user)->get(route('games.show', $privateGame))->assertForbidden();
+});
+
+test('a shared BGG game already imported by another account can be added', function () {
+    $sharedGame = Game::create([
+        'name' => 'Cascadia',
+        'bgg_id' => 295947,
+        'min_players' => 1,
+        'max_players' => 4,
+        'game_mode' => 'competitive',
+    ]);
+    $sharedGame->collections()->attach($this->foreignCollection->id);
+
+    $this->actingAs($this->user)
+        ->post(route('games.collections.attach', $sharedGame), [
+            'collection_ids' => [$this->ownedCollections[0]->id],
+        ])
+        ->assertRedirect();
+
+    expect($sharedGame->collections()->where('game_collections.id', $this->ownedCollections[0]->id)->exists())->toBeTrue();
+});
