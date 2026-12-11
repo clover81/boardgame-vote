@@ -48,7 +48,7 @@ const changeView = (event: Event) => {
             :href="groupHref(item.href, groupView)"
             :aria-current="active === item.id ? 'page' : undefined"
             :class="active === item.id ? 'premium-primary' : 'premium-outline'"
-            class="flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-xl px-1.5 py-2 text-center text-xs leading-tight font-bold sm:min-h-12 sm:gap-2 sm:px-3 sm:text-sm"
+            class="flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 text-center text-xs leading-tight font-bold sm:min-h-12 sm:flex-row sm:gap-2 sm:px-3 sm:text-sm"
         >
             <component
                 :is="item.icon"
@@ -94,7 +94,7 @@ const changeView = (event: Event) => {
                 class="premium-control min-h-11 w-full min-w-0 flex-1 rounded-xl border px-3 text-sm sm:w-auto sm:max-w-[60%] sm:flex-none"
                 @change="changeView"
             >
-                <option value="">Organizador · grupo completo</option>
+                <option value="">Organizador · todos</option>
                 <option
                     v-for="player in groupView.players"
                     :key="player.id"

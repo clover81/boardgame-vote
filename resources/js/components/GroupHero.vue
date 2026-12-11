@@ -11,49 +11,72 @@ defineProps<{
 
 <template>
     <!--
-        Cabecera común de las páginas del grupo. En móvil solo muestra el
-        título: la barra superior ya dice dónde estamos y así las pestañas
-        y el contenido quedan a la vista sin desplazarse.
+        Cabecera común de las páginas del grupo, con el mismo formato que la
+        de Quedadas: texto a la izquierda y la estantería a la derecha.
     -->
     <header
-        class="relative isolate overflow-hidden rounded-2xl px-4 py-3.5 text-white shadow-sm sm:p-7"
-        style="background: var(--premium-start)"
+        class="group-hero relative isolate grid min-w-0 overflow-hidden rounded-2xl text-white shadow-sm"
     >
-        <img
-            src="/images/catalog-shelf-comic.webp"
-            alt=""
-            aria-hidden="true"
-            class="pointer-events-none absolute inset-y-0 right-0 -z-10 h-full w-[55%] object-cover object-[center_40%]"
-        />
-
-        <div
-            aria-hidden="true"
-            class="pointer-events-none absolute inset-0 -z-10"
-            style="
-                background: linear-gradient(
-                    90deg,
-                    var(--premium-start) 30%,
-                    transparent 100%
-                );
-            "
-        />
-
-        <div class="relative max-w-[85%]">
+        <div class="relative z-10 min-w-0 p-4 sm:p-7">
             <p
-                class="hidden items-center gap-2 text-xs font-bold sm:flex"
-                style="color: var(--premium-ideal-start)"
+                class="group-hero-kicker flex items-center gap-2 text-xs font-bold tracking-wide"
             >
-                <component :is="icon" class="size-4" aria-hidden="true" />
-                {{ kicker ?? 'Nuestro grupo · Clover' }}
+                <component
+                    :is="icon"
+                    class="size-4 shrink-0"
+                    aria-hidden="true"
+                />
+                {{ kicker ?? 'Grupo · Clover' }}
             </p>
 
-            <h1 class="text-xl font-black tracking-tight sm:mt-1.5 sm:text-4xl">
+            <h1
+                class="mt-2 text-2xl font-black tracking-tight wrap-anywhere sm:mt-1.5 sm:text-4xl"
+            >
                 {{ title }}
             </h1>
 
-            <p v-if="subtitle" class="mt-1.5 hidden text-sm leading-6 sm:block">
+            <p
+                v-if="subtitle"
+                class="mt-2 text-sm leading-5 wrap-anywhere sm:text-base sm:leading-6"
+            >
                 {{ subtitle }}
             </p>
         </div>
+
+        <div
+            class="group-hero-art relative min-w-0 overflow-hidden"
+            aria-hidden="true"
+        >
+            <img
+                src="/images/catalog-shelf-comic.webp"
+                alt=""
+                class="absolute inset-0 h-full w-full object-cover object-center brightness-110 saturate-[1.15]"
+                decoding="async"
+            />
+        </div>
     </header>
 </template>
+
+<style scoped>
+.group-hero {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 34%);
+    background: var(--premium-start);
+}
+
+.group-hero-kicker {
+    color: var(--premium-ideal-start);
+}
+
+.group-hero-art::after {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, var(--premium-start), transparent 48%);
+    content: '';
+}
+
+@media (min-width: 640px) {
+    .group-hero {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 52%);
+    }
+}
+</style>
