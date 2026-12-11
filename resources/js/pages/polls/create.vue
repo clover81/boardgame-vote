@@ -1650,7 +1650,7 @@ const submit = () => {
                             type="button"
                             @click="togglePlayer(player.id)"
                             :aria-pressed="isPlayerSelected(player.id)"
-                            class="box-border flex h-full min-h-14 w-full min-w-0 items-center justify-between gap-1.5 rounded-xl border-2 px-2 py-2 text-left transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-highlight sm:h-16"
+                            class="relative box-border flex h-full min-h-14 w-full min-w-0 items-center gap-1.5 rounded-xl border-2 px-2 py-2 text-left transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-highlight sm:h-16"
                             :class="
                                 isPlayerSelected(player.id)
                                     ? 'border-brand bg-brand/15 dark:bg-brand/20'
@@ -1667,16 +1667,17 @@ const submit = () => {
                                     ]"
                                     ><MeepleIcon
                                         class="h-3.5 w-3.5 shrink-0"
-                                    /><span class="min-w-0 wrap-anywhere">{{
-                                        player.name
-                                    }}</span></span
+                                    /><span
+                                        class="min-w-0 break-words hyphens-auto"
+                                        >{{ player.name }}</span
+                                    ></span
                                 >
                             </span>
 
-                            <!-- Mantener el espacio del check también al deseleccionar -->
+                            <!-- El check va en la esquina para no quitar ancho al nombre -->
                             <span
                                 aria-hidden="true"
-                                class="flex size-5 shrink-0 items-center justify-center rounded-full bg-highlight text-xs font-black text-black transition-opacity duration-150 sm:size-6"
+                                class="absolute -top-1.5 -right-1.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-highlight text-xs font-black text-black transition-opacity duration-150 sm:size-6"
                                 :class="
                                     isPlayerSelected(player.id)
                                         ? 'opacity-100'
