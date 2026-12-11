@@ -757,7 +757,7 @@ const formatDate = (date: string | null): string => {
                 <article
                     v-for="(game, index) in games"
                     :key="game.id"
-                    class="premium-card group flex h-full overflow-hidden rounded-2xl @min-[32rem]/games:flex-col"
+                    class="premium-card group flex h-full flex-wrap overflow-hidden rounded-2xl @min-[32rem]/games:flex-col @min-[32rem]/games:flex-nowrap"
                 >
                     <!-- PORTADA -->
 
@@ -771,7 +771,7 @@ const formatDate = (date: string | null): string => {
                     >
                         <!-- En móvil, miniatura junto a los datos; en pantallas anchas, portada arriba. -->
                         <div
-                            class="premium-cover aspect-[4/5] overflow-hidden @min-[32rem]/games:aspect-[5/4]"
+                            class="premium-cover aspect-square overflow-hidden @min-[32rem]/games:aspect-[5/4]"
                         >
                             <img
                                 v-if="
@@ -797,8 +797,9 @@ const formatDate = (date: string | null): string => {
                         </div>
                     </Link>
 
+                    <!-- En móvil: nombre y etiquetas junto a la portada; el resto, a lo ancho debajo. -->
                     <div
-                        class="flex min-w-0 flex-1 flex-col p-3 sm:p-5 @min-[32rem]/games:p-3.5"
+                        class="flex min-w-0 flex-1 flex-col p-3 pb-0 sm:p-5 sm:pb-0 @min-[32rem]/games:flex-none @min-[32rem]/games:p-3.5 @min-[32rem]/games:pb-0"
                     >
                         <!-- NOMBRE -->
 
@@ -865,7 +866,11 @@ const formatDate = (date: string | null): string => {
                                 {{ collection.name }}
                             </span>
                         </div>
+                    </div>
 
+                    <div
+                        class="flex basis-full flex-col px-3 pb-3 sm:px-5 sm:pb-5 @min-[32rem]/games:flex-1 @min-[32rem]/games:basis-auto @min-[32rem]/games:px-3.5 @min-[32rem]/games:pb-3.5"
+                    >
                         <!-- DATOS -->
 
                         <div
