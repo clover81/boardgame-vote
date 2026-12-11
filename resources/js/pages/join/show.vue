@@ -18,6 +18,7 @@ import InputError from '@/components/InputError.vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 
 import { playerNameColor, playerMeepleColor } from '@/lib/player-colors';
+import { vSwingCard } from '@/lib/swing-card';
 
 type Palette = 'original' | 'calm-blue';
 
@@ -85,7 +86,9 @@ const accept = () => {
 <template>
     <Head title="Tu invitación a Clover" />
 
-    <main class="clover-premium min-h-svh bg-background text-foreground">
+    <main
+        class="clover-premium min-h-svh overflow-x-clip bg-background text-foreground"
+    >
         <div
             class="mx-auto box-border w-full max-w-2xl min-w-0 px-3 pt-3 pb-20 sm:px-6 sm:pt-8"
         >
@@ -146,7 +149,14 @@ const accept = () => {
                 </div>
             </header>
 
-            <section class="premium-panel mt-4 rounded-2xl p-4 sm:p-5">
+            <section
+                v-swing-card
+                aria-label="Tu jugador en el grupo"
+                class="premium-panel swing-card mt-4 rounded-2xl p-4 pt-3 sm:p-5 sm:pt-4"
+            >
+                <!-- Ranura de acreditación: tu jugador cuelga de aquí. -->
+                <span aria-hidden="true" class="badge-slot mb-3!"></span>
+
                 <div class="flex min-w-0 items-center gap-4">
                     <div
                         class="premium-pill flex size-14 shrink-0 items-center justify-center rounded-xl"
