@@ -21,7 +21,7 @@ withDefaults(defineProps<Props>(), {
         <AppSidebar />
         <AppContent
             variant="sidebar"
-            class="min-w-0 overflow-x-clip pb-[var(--bottom-nav-offset,0px)]"
+            class="min-w-0 overflow-x-clip pb-[calc(var(--bottom-nav-offset,0px)+var(--scroll-top-clearance,0px))]"
         >
             <AppSidebarHeader :breadcrumbs="breadcrumbs" />
             <slot />
