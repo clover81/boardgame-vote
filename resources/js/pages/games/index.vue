@@ -945,10 +945,6 @@ const formatDate = (date: string | null): string => {
                                 v-if="game.total_plays === 0"
                                 class="min-w-0 flex-1 text-xs font-medium text-zinc-500 dark:text-zinc-400"
                             >
-                                <PlayingCardsFanIcon
-                                    class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-brand-ink dark:text-highlight-ink"
-                                    aria-hidden="true"
-                                />
                                 Sin partidas registradas
                             </p>
 

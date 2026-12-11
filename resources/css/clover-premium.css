@@ -816,8 +816,10 @@ html[data-ui-palette='calm-blue'] .catalog-premium .catalog-premium-action {
     font-variant-numeric: tabular-nums;
 }
 
+/* En móvil, los botones secundarios van de dos en dos; si sobra uno,
+   ocupa la fila entera para no quedarse a media anchura. */
 @media (max-width: 639px) {
-    .poll-list-premium .poll-list-linked:nth-last-child(2) {
+    .poll-list-premium .poll-list-actions > :nth-child(2n + 4):last-child {
         grid-column: span 2;
     }
 }

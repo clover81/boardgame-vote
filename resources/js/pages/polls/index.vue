@@ -654,7 +654,7 @@ const confirmPollDeletion = () => {
 
                                 <span class="inline-flex items-center gap-1.5">
                                     <CalendarHeart
-                                        class="size-4 shrink-0 text-lime-700 dark:text-highlight-ink"
+                                        class="size-4 shrink-0 text-violet-600 dark:text-[#BBA6FF]"
                                         :stroke-width="2.2"
                                         aria-hidden="true"
                                     />
@@ -666,7 +666,7 @@ const confirmPollDeletion = () => {
                         <!-- ACCIONES -->
 
                         <div
-                            class="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center"
+                            class="poll-list-actions grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-stretch"
                         >
                             <Link
                                 @start="cancelScheduledFilters"
@@ -729,7 +729,7 @@ const confirmPollDeletion = () => {
                                         `/polls/${poll.linked_poll_id}`,
                                     )
                                 "
-                                class="premium-outline poll-list-linked inline-flex min-h-11 flex-row flex-wrap items-center justify-center gap-1 rounded-xl border border-violet-300 px-2 py-2.5 text-center text-sm font-bold text-brand-ink transition hover:bg-violet-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:px-4 dark:border-violet-700 dark:text-violet-300 dark:hover:bg-violet-950"
+                                class="premium-outline poll-list-linked inline-flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-xl border border-violet-300 px-2 py-2.5 text-center text-sm font-bold text-brand-ink transition hover:bg-violet-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:px-4 dark:border-violet-700 dark:text-violet-300 dark:hover:bg-violet-950"
                             >
                                 <span>{{
                                     poll.session_position === 1
@@ -740,8 +740,7 @@ const confirmPollDeletion = () => {
                                     v-if="linkedPollStatusLabel(poll)"
                                     class="text-xs leading-tight font-medium"
                                 >
-                                    <span aria-hidden="true">· </span
-                                    >{{ linkedPollStatusLabel(poll) }}
+                                    {{ linkedPollStatusLabel(poll) }}
                                 </span>
                             </Link>
 
