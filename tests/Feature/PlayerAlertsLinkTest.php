@@ -254,3 +254,23 @@ test('la ficha resume por dónde le llegan los avisos al jugador', function () {
     $this->ana->forceFill(['email_unsubscribed_at' => now()])->save();
     $email()->assertInertia(fn (Assert $page) => $page->where('alerts.email', 'unsubscribed'));
 });
+
+test('los enlaces de avisos y de unirse llevan la foto de cabecera al compartirlos', function () {
+    $cover = 'property="og:image" content="'.e(asset('images/catalog-shelf-comic.webp')).'"';
+    $token = ($this->issue)();
+
+    $this->get(($this->alertsUrl)($token))
+        ->assertOk()
+        ->assertSee($cover, false)
+        ->assertSee('Activa tus avisos de Clover', false);
+
+    $join = app(PlayerAccountLinkService::class)->invite($this->owner, $this->ana, 'ana@example.test', true);
+
+    $this->get(route('players.account.join', $join))
+        ->assertOk()
+        ->assertSee($cover, false)
+        ->assertSee('Únete al grupo en Clover', false);
+
+    // Abrir la vista previa no gasta el enlace de avisos.
+    expect(PlayerAlertsLink::find($this->ana->id, $token))->not->toBeNull();
+});
