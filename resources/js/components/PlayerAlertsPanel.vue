@@ -1,0 +1,267 @@
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue';
+import { useForm } from '@inertiajs/vue3';
+import {
+    BellRing,
+    BellOff,
+    Copy,
+    Link2,
+    Share2,
+    ShieldCheck,
+} from '@lucide/vue';
+
+export interface PlayerAlerts {
+    enabled: boolean;
+    devices: number;
+    pending: boolean;
+    url: string | null;
+}
+
+const props = defineProps<{
+    player: {
+        id: number;
+        name: string;
+        is_active: boolean;
+    };
+    alerts: PlayerAlerts;
+}>();
+
+const form = useForm({});
+const confirmRemove = ref(false);
+const copied = ref(false);
+
+watch(
+    () => props.alerts.url,
+    () => {
+        copied.value = false;
+    },
+);
+
+const devicesLabel = computed(() =>
+    props.alerts.devices === 1
+        ? 'Avisos activos en 1 móvil'
+        : `Avisos activos en ${props.alerts.devices} móviles`,
+);
+
+const generate = () => {
+    if (form.processing) return;
+
+    form.post(`/players/${props.player.id}/alerts-link`, {
+        preserveScroll: true,
+    });
+};
+
+const removeDevices = () => {
+    if (form.processing) return;
+
+    form.delete(`/players/${props.player.id}/alerts-devices`, {
+        preserveScroll: true,
+        onSuccess: () => {
+            confirmRemove.value = false;
+        },
+    });
+};
+
+const copyLink = async () => {
+    if (!props.alerts.url) return;
+
+    try {
+        await navigator.clipboard.writeText(props.alerts.url);
+        copied.value = true;
+    } catch {
+        copied.value = false;
+    }
+};
+
+const whatsappUrl = computed(() => {
+    const url = props.alerts.url;
+    if (!url) return '';
+
+    const message = [
+        `¡Hola, ${props.player.name}!`,
+        '',
+        'Instala Clover y activa los avisos: te llegará una notificación cada vez que organice una quedada, se abra la votación o haya resultado.',
+        '',
+        'Tu enlace de avisos:',
+        url,
+        '',
+        'Es personal y sirve para un solo móvil.',
+    ].join('\n');
+
+    return `https://wa.me/?text=${encodeURIComponent(message)}`;
+});
+</script>
+
+<template>
+    <section
+        class="premium-panel mt-5 min-w-0 rounded-2xl p-4 sm:p-6"
+        aria-label="Avisos en el móvil"
+    >
+        <div class="flex items-start gap-3">
+            <div
+                class="premium-pill flex size-11 shrink-0 items-center justify-center rounded-xl"
+            >
+                <BellRing class="size-6" aria-hidden="true" />
+            </div>
+
+            <div class="min-w-0">
+                <h2 class="premium-heading text-lg font-black">
+                    Avisos en el móvil
+                </h2>
+                <p class="premium-metadata mt-1 text-sm leading-5">
+                    {{ player.name }} recibirá una notificación cuando crees una
+                    quedada, se abra la votación, haya resultado o se registre
+                    la partida. No necesita cuenta.
+                </p>
+            </div>
+        </div>
+
+        <div class="premium-divider mt-4 border-t pt-4">
+            <p
+                class="flex items-center gap-2 text-sm font-bold"
+                :class="
+                    alerts.devices > 0
+                        ? 'text-emerald-800 dark:text-emerald-300'
+                        : 'premium-metadata'
+                "
+                role="status"
+            >
+                <BellRing
+                    v-if="alerts.devices > 0"
+                    class="size-4 shrink-0"
+                    aria-hidden="true"
+                />
+                <BellOff v-else class="size-4 shrink-0" aria-hidden="true" />
+                {{ alerts.devices > 0 ? devicesLabel : 'Sin avisos activos' }}
+            </p>
+
+            <p
+                v-if="!alerts.enabled"
+                class="mt-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200"
+            >
+                Los avisos en el móvil no están activados en el servidor.
+            </p>
+
+            <p
+                v-else-if="!player.is_active"
+                class="premium-metadata mt-3 text-sm"
+            >
+                Activa este jugador para compartirle el enlace de avisos.
+            </p>
+
+            <template v-else>
+                <p
+                    v-if="alerts.pending && !alerts.url"
+                    class="premium-metadata mt-2 text-xs leading-5"
+                >
+                    Hay un enlace de avisos sin usar. Si generas otro, el
+                    anterior dejará de funcionar.
+                </p>
+
+                <button
+                    type="button"
+                    :disabled="form.processing"
+                    class="premium-primary mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold disabled:opacity-50 sm:w-auto"
+                    @click="generate"
+                >
+                    <Link2 class="size-4" aria-hidden="true" />
+                    {{
+                        form.processing
+                            ? 'Generando...'
+                            : alerts.pending || alerts.devices > 0
+                              ? 'Generar enlace nuevo'
+                              : 'Compartir enlace de avisos'
+                    }}
+                </button>
+
+                <div
+                    v-if="alerts.url"
+                    class="premium-card mt-4 space-y-3 rounded-xl p-3 sm:p-4"
+                >
+                    <p
+                        class="premium-heading flex items-center gap-2 text-sm font-bold"
+                    >
+                        <ShieldCheck class="size-5 shrink-0" />
+                        Enlace de avisos preparado
+                    </p>
+
+                    <p class="premium-metadata text-xs leading-5">
+                        Sirve para un solo móvil: deja de funcionar cuando
+                        {{ player.name }} activa los avisos. Si cambia de móvil,
+                        genera otro.
+                    </p>
+
+                    <input
+                        readonly
+                        aria-label="Enlace de avisos"
+                        :value="alerts.url"
+                        class="premium-control min-h-11 w-full rounded-lg border px-3 text-xs"
+                        @focus="($event.target as HTMLInputElement).select()"
+                    />
+
+                    <div class="grid gap-2 sm:grid-cols-2">
+                        <button
+                            type="button"
+                            class="premium-outline flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 text-sm font-bold"
+                            @click="copyLink"
+                        >
+                            <Copy class="size-4" aria-hidden="true" />
+                            {{ copied ? 'Enlace copiado' : 'Copiar enlace' }}
+                        </button>
+
+                        <a
+                            :href="whatsappUrl"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-3 text-sm font-bold text-white"
+                        >
+                            <Share2 class="size-4" aria-hidden="true" />
+                            WhatsApp
+                        </a>
+                    </div>
+                </div>
+            </template>
+
+            <button
+                v-if="alerts.devices > 0 && !confirmRemove"
+                type="button"
+                :disabled="form.processing"
+                class="mt-3 block min-h-11 text-sm font-semibold text-red-700 hover:underline dark:text-red-400"
+                @click="confirmRemove = true"
+            >
+                Quitar avisos de sus móviles
+            </button>
+
+            <div
+                v-if="confirmRemove"
+                class="mt-4 space-y-3 rounded-xl border border-red-200 bg-red-50 p-4 dark:border-red-900 dark:bg-red-950/40"
+            >
+                <p class="text-sm font-bold text-red-900 dark:text-red-200">
+                    ¿Quitar los avisos?
+                </p>
+                <p class="text-sm text-red-800 dark:text-red-300">
+                    Dejarán de llegarle notificaciones. Para volver a activarlas
+                    tendrás que mandarle un enlace nuevo.
+                </p>
+                <div class="flex flex-wrap gap-2">
+                    <button
+                        type="button"
+                        class="min-h-11 rounded-xl bg-red-700 px-4 text-sm font-bold text-white disabled:opacity-50"
+                        :disabled="form.processing"
+                        @click="removeDevices"
+                    >
+                        Quitar avisos
+                    </button>
+                    <button
+                        type="button"
+                        class="premium-outline min-h-11 rounded-xl px-4 text-sm font-bold"
+                        :disabled="form.processing"
+                        @click="confirmRemove = false"
+                    >
+                        Cancelar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+</template>

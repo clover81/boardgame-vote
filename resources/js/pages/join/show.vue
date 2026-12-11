@@ -8,7 +8,9 @@ import {
     CheckCircle2,
     LogIn,
     UsersRound,
+    BellRing,
 } from '@lucide/vue';
+import { ref } from 'vue';
 
 import RollingDicesIcon from '@/components/icons/RollingDicesIcon.vue';
 import MeepleIcon from '@/components/icons/MeepleIcon.vue';
@@ -18,6 +20,12 @@ import InputError from '@/components/InputError.vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 
 import { playerNameColor, playerMeepleColor } from '@/lib/player-colors';
+import {
+    enablePush,
+    isIos,
+    isStandalone,
+    pushSupported,
+} from '@/lib/push-subscription';
 import { vSwingCard } from '@/lib/swing-card';
 
 type Palette = 'original' | 'calm-blue';
@@ -44,7 +52,40 @@ const props = defineProps<{
         verify: string;
         accept: string;
     };
+    push?: { public_key: string; url: string } | null;
 }>();
+
+// Activar avisos antes de vincular: así ya le llegan las quedadas al móvil.
+type JoinPushState = 'idle' | 'busy' | 'on' | 'denied' | 'ios' | 'failed';
+const pushState = ref<JoinPushState>('idle');
+
+async function enableAlerts() {
+    if (!props.push) {
+        return;
+    }
+
+    if (isIos() && !isStandalone()) {
+        pushState.value = 'ios';
+
+        return;
+    }
+
+    if (!pushSupported()) {
+        pushState.value = 'failed';
+
+        return;
+    }
+
+    pushState.value = 'busy';
+
+    try {
+        const result = await enablePush(props.push.url, props.push.public_key);
+        pushState.value =
+            result === 'on' ? 'on' : result === 'denied' ? 'denied' : 'idle';
+    } catch {
+        pushState.value = 'failed';
+    }
+}
 
 const page = usePage<{
     flash?: {
@@ -436,6 +477,74 @@ const accept = () => {
                                 <strong>{{ invitation.player_name }}</strong>
                                 para conservar tu identidad en el grupo.
                             </p>
+
+                            <div
+                                v-if="push"
+                                class="rounded-2xl bg-violet-50 p-3 text-left dark:bg-white/5"
+                            >
+                                <p
+                                    v-if="pushState === 'on'"
+                                    class="flex items-center gap-2 text-sm font-bold text-emerald-700 dark:text-emerald-400"
+                                    role="status"
+                                >
+                                    <BellRing
+                                        class="size-4"
+                                        aria-hidden="true"
+                                    />
+                                    Avisos activados en este móvil
+                                </p>
+                                <template v-else>
+                                    <p
+                                        class="premium-heading text-sm font-bold"
+                                    >
+                                        ¿Te avisamos en el móvil?
+                                    </p>
+                                    <p
+                                        class="premium-metadata mt-0.5 text-sm leading-5"
+                                    >
+                                        Te llegará una notificación cada vez que
+                                        se cree una quedada.
+                                    </p>
+                                    <button
+                                        type="button"
+                                        :disabled="pushState === 'busy'"
+                                        class="mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-violet-200 bg-white px-4 text-sm font-bold text-brand-ink disabled:opacity-60 dark:border-white/15 dark:bg-white/10 dark:text-white"
+                                        @click="enableAlerts"
+                                    >
+                                        <BellRing
+                                            class="size-4"
+                                            aria-hidden="true"
+                                        />
+                                        {{
+                                            pushState === 'busy'
+                                                ? 'Activando…'
+                                                : 'Activar avisos'
+                                        }}
+                                    </button>
+                                    <p
+                                        v-if="pushState === 'ios'"
+                                        class="premium-metadata mt-2 text-xs leading-5"
+                                    >
+                                        En iPhone primero pulsa Compartir →
+                                        Añadir a pantalla de inicio y abre
+                                        Clover desde allí.
+                                    </p>
+                                    <p
+                                        v-else-if="pushState === 'denied'"
+                                        class="mt-2 text-xs leading-5 text-red-700 dark:text-red-400"
+                                    >
+                                        Las notificaciones están bloqueadas.
+                                        Actívalas en los ajustes del navegador.
+                                    </p>
+                                    <p
+                                        v-else-if="pushState === 'failed'"
+                                        class="mt-2 text-xs leading-5 text-red-700 dark:text-red-400"
+                                    >
+                                        No se han podido activar en este
+                                        navegador. Prueba con Chrome.
+                                    </p>
+                                </template>
+                            </div>
 
                             <InputError
                                 :message="acceptForm.errors.invitation"

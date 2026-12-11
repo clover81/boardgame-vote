@@ -36,7 +36,7 @@
 
         {{-- Instalable como app en la pantalla de inicio del móvil. --}}
         @php
-            $appManifest = $page['props']['journey']['app_manifest'] ?? null;
+            $appManifest = $page['props']['journey']['app_manifest'] ?? $page['props']['appManifest'] ?? null;
         @endphp
         <link rel="manifest" href="{{ is_string($appManifest) ? $appManifest : '/site.webmanifest?v=2' }}">
         <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">

@@ -21,6 +21,7 @@ use App\Http\Controllers\MeetupGuestController;
 use App\Http\Controllers\MeetupStatusController;
 use App\Http\Controllers\PlayController;
 use App\Http\Controllers\PlayerAccountLinkController;
+use App\Http\Controllers\PlayerAlertsController;
 use App\Http\Controllers\PlayerController;
 use App\Http\Controllers\PlayerInvitationController;
 use App\Http\Controllers\PlayerNotificationController;
@@ -31,6 +32,7 @@ use App\Http\Controllers\PublicMeetupController;
 use App\Http\Controllers\PublicPollController;
 use App\Http\Controllers\SimpleStatisticsController;
 use App\Http\Middleware\ProtectPublicVote;
+use App\Support\PlayerAlertsLink;
 use Illuminate\Auth\Middleware\Authenticate;
 use Illuminate\Support\Facades\Route;
 
@@ -50,6 +52,21 @@ Route::middleware([ProtectPublicVote::class, 'throttle:60,1'])->group(function (
         ->whereNumber('invitation')->where('code', '[A-Za-z0-9_-]{43}')
         ->name('app.guest.manifest');
 });
+
+// La app instalada sin quedada conocida vuelve a la última con el permiso del móvil.
+Route::post('/app/resume', [AppLaunchController::class, 'resume'])
+    ->middleware('throttle:30,1')
+    ->name('app.resume');
+
+// Enlace de avisos de un jugador (un solo uso): instalar la app y activar avisos.
+Route::prefix('avisos/{player}/{token}')
+    ->where(['player' => '[0-9]+', 'token' => PlayerAlertsLink::TOKEN_PATTERN])
+    ->middleware([ProtectPublicVote::class, 'throttle:30,1'])
+    ->group(function () {
+        Route::get('/', [PlayerAlertsController::class, 'show'])->name('player-alerts.show');
+        Route::get('/manifest.webmanifest', [PlayerAlertsController::class, 'manifest'])->name('player-alerts.manifest');
+        Route::post('/push', [PlayerAlertsController::class, 'subscribe'])->name('player-alerts.subscribe');
+    });
 
 Route::get('/voy/{invitation}/{code}', [PublicMeetupController::class, 'redirectGuest'])
     ->whereNumber('invitation')->where('code', '[A-Za-z0-9_-]{43}')
@@ -288,6 +305,21 @@ Route::middleware(Authenticate::class)->group(function () {
     Route::delete('/players/{player}/account', [PlayerAccountLinkController::class, 'unlink'])
         ->whereNumber('player')
         ->name('players.account.unlink');
+
+    // Avisos en el móvil del jugador.
+    Route::post('/players/{player}/alerts-link', [PlayerAlertsController::class, 'issue'])
+        ->whereNumber('player')
+        ->middleware('throttle:10,1')
+        ->name('players.alerts.issue');
+
+    Route::delete('/players/{player}/alerts-devices', [PlayerAlertsController::class, 'removeDevices'])
+        ->whereNumber('player')
+        ->name('players.alerts.devices.destroy');
+
+    Route::post('/join/{token}/push', [PlayerInvitationController::class, 'push'])
+        ->where('token', '[a-f0-9]{64}')
+        ->middleware([ProtectPublicVote::class, 'throttle:10,1'])
+        ->name('players.account.push');
 
     Route::post('/join/{token}/accept', [PlayerAccountLinkController::class, 'accept'])
         ->where('token', '[a-f0-9]{64}')

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Meetup;
 use App\Models\MeetupInvitation;
+use App\Models\PushSubscription;
 use App\Support\MeetupPersonalLink;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
@@ -43,6 +44,36 @@ class AppLaunchController extends Controller
         [$meetup, $guest] = self::latestFor(...$found);
 
         return redirect()->to(MeetupPersonalLink::url($meetup, $guest));
+    }
+
+    /**
+     * La app instalada desde un enlace de avisos no conoce ninguna quedada:
+     * con el permiso de notificaciones del móvil (secreto de ese navegador)
+     * se busca su jugador y su quedada más reciente.
+     */
+    public function resume(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'endpoint' => ['required', 'string', 'max:2000'],
+        ]);
+
+        $subscription = PushSubscription::query()
+            ->where('endpoint_hash', PushSubscription::hashEndpoint($validated['endpoint']))
+            ->with('player')
+            ->first();
+        $player = $subscription?->player;
+
+        if ($player === null || ! $player->is_active || $player->created_by === null) {
+            return response()->json(['subscribed' => false, 'url' => null]);
+        }
+
+        $latest = self::latestInvitation($player->id, $player->created_by);
+
+        return response()->json([
+            'subscribed' => true,
+            'name' => $player->name,
+            'url' => $latest === null ? null : MeetupPersonalLink::url(...$latest),
+        ]);
     }
 
     public function manifest(int $invitation, string $code): JsonResponse
@@ -87,11 +118,17 @@ class AppLaunchController extends Controller
             return [$meetup, $guest];
         }
 
+        return self::latestInvitation($guest->player_id, $meetup->created_by) ?? [$meetup, $guest];
+    }
+
+    /** @return array{Meetup, MeetupInvitation}|null */
+    private static function latestInvitation(int $playerId, int $ownerId): ?array
+    {
         $latest = MeetupInvitation::query()
             ->select('meetup_invitations.*')
             ->join('meetups', 'meetups.id', '=', 'meetup_invitations.meetup_id')
-            ->where('meetup_invitations.player_id', $guest->player_id)
-            ->where('meetups.created_by', $meetup->created_by)
+            ->where('meetup_invitations.player_id', $playerId)
+            ->where('meetups.created_by', $ownerId)
             ->whereIn('meetups.status', ['open', 'closed'])
             ->orderByDesc('meetups.starts_on')
             ->orderByDesc('meetups.id')
@@ -99,7 +136,7 @@ class AppLaunchController extends Controller
             ->first();
 
         if ($latest === null || $latest->meetup === null) {
-            return [$meetup, $guest];
+            return null;
         }
 
         return [$latest->meetup, $latest];
