@@ -172,6 +172,24 @@ const nextStep = computed(() =>
         : null,
 );
 
+const currentPhase = computed(() => {
+    const steps = props.nextMeetup?.journey?.steps ?? [];
+    const index = steps.findIndex((step) => step.status === 'current');
+
+    if (index === -1) return null;
+
+    const next = steps
+        .slice(index + 1)
+        .find((step) => step.status !== 'skipped');
+
+    return {
+        index: index + 1,
+        total: steps.length,
+        label: steps[index].label,
+        next: next?.label.toLowerCase() ?? null,
+    };
+});
+
 const responseRate = computed(() => {
     const meetup = props.nextMeetup;
 
@@ -350,9 +368,10 @@ const quickLinks = [
                                     class="inline-flex items-center gap-1.5 font-semibold"
                                 >
                                     <UsersRound class="size-4" />
-                                    {{ nextMeetup.responded_count }} de
-                                    {{ nextMeetup.invitations_count }} han
-                                    respondido
+                                    {{ nextMeetup.responded_count }}/{{
+                                        nextMeetup.invitations_count
+                                    }}
+                                    han respondido
                                 </span>
                                 <span
                                     class="shrink-0 rounded-full bg-highlight px-2.5 py-0.5 text-xs font-bold text-black"
@@ -410,7 +429,7 @@ const quickLinks = [
                                     }"
                                 ></div>
                                 <p
-                                    class="mt-2 flex items-center gap-1 truncate text-xs"
+                                    class="mt-2 hidden items-center gap-1 truncate text-xs sm:flex"
                                     :class="
                                         step.status === 'current'
                                             ? 'font-bold text-white'
@@ -428,6 +447,20 @@ const quickLinks = [
                                 </p>
                             </li>
                         </ol>
+                        <!-- En el móvil no caben las cuatro etiquetas: solo la fase actual. -->
+                        <p
+                            v-if="currentPhase"
+                            class="mt-2 text-xs text-white/90 sm:hidden"
+                        >
+                            Fase {{ currentPhase.index }} de
+                            {{ currentPhase.total }}:
+                            <strong class="font-bold text-white">{{
+                                currentPhase.label
+                            }}</strong>
+                            <template v-if="currentPhase.next">
+                                · después, {{ currentPhase.next }}
+                            </template>
+                        </p>
 
                         <!-- Siguiente paso -->
                         <div
