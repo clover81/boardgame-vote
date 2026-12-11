@@ -102,8 +102,7 @@ const groups = computed(() => {
 
         <SidebarFooter class="border-t border-border pt-3">
             <SidebarInstallApp />
-            <!-- En el móvil la apariencia queda en Ajustes: se cambia una vez. -->
-            <SidebarAppearanceSwitcher v-if="!isMobile" />
+            <SidebarAppearanceSwitcher />
             <NavUser />
         </SidebarFooter>
     </Sidebar>
