@@ -81,7 +81,7 @@ function chooseAppearance(value: Appearance) {
         </SidebarMenuItem>
     </SidebarMenu>
 
-    <!-- Abierto y en móvil: tres opciones visibles, sin navegar a Ajustes. -->
+    <!-- Barra lateral abierta: tres opciones visibles, sin navegar a Ajustes. -->
     <div v-else class="px-2 pb-2">
         <div
             class="mb-2 flex items-center gap-2 px-1 text-xs font-semibold text-sidebar-foreground"

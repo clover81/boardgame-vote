@@ -9,8 +9,34 @@ import {
     Users,
     Vote,
 } from '@lucide/vue';
+import type { LucideIcon } from '@lucide/vue';
 import { toUrl } from '@/lib/utils';
 import type { NavGroup, NavItem } from '@/types';
+
+export type BottomNavTab = { label: string; href: string; icon: LucideIcon };
+
+/**
+ * Lo que más se usa desde el móvil, a un toque en la barra inferior.
+ * El resto vive en "Más", que abre el menú lateral sin repetir estas.
+ */
+export const bottomNavTabs: BottomNavTab[] = [
+    { label: 'Inicio', href: '/dashboard', icon: House },
+    { label: 'Quedadas', href: '/meetups', icon: CalendarHeart },
+    { label: 'Votaciones', href: '/polls', icon: Vote },
+    { label: 'Colección', href: '/games', icon: Gamepad2 },
+];
+
+/** Menú sin las secciones que ya están en la barra inferior del móvil. */
+export function withoutBottomNav(groups: NavGroup[]): NavGroup[] {
+    const inBar = new Set(bottomNavTabs.map((tab) => tab.href));
+
+    return groups
+        .map((group) => ({
+            ...group,
+            items: group.items.filter((item) => !inBar.has(toUrl(item.href))),
+        }))
+        .filter((group) => group.items.length > 0);
+}
 
 /**
  * Menú principal agrupado por intención: organizar la próxima quedada,

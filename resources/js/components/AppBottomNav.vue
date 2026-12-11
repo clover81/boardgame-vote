@@ -1,20 +1,12 @@
 <script setup lang="ts">
 import { Link, usePage } from '@inertiajs/vue3';
-import { CalendarHeart, Gamepad2, House, Menu, Vote } from '@lucide/vue';
-import type { LucideIcon } from '@lucide/vue';
+import { Menu } from '@lucide/vue';
 import { computed } from 'vue';
 import { useSidebar } from '@/components/ui/sidebar';
-
-type Tab = { label: string; href: string; icon: LucideIcon };
-
-// Lo que más se usa desde el móvil, a un toque. El resto vive en "Más",
-// que abre el menú lateral completo.
-const tabs: Tab[] = [
-    { label: 'Inicio', href: '/dashboard', icon: House },
-    { label: 'Quedadas', href: '/meetups', icon: CalendarHeart },
-    { label: 'Votaciones', href: '/polls', icon: Vote },
-    { label: 'Colección', href: '/games', icon: Gamepad2 },
-];
+import {
+    bottomNavTabs as tabs,
+    type BottomNavTab as Tab,
+} from '@/lib/navigation';
 
 const page = usePage();
 const { openMobile, setOpenMobile } = useSidebar();
