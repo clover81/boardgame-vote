@@ -359,7 +359,7 @@ const quickLinks = [
                         <!-- Asistencia -->
                         <div
                             v-if="nextMeetup.invitations_count > 0"
-                            class="mt-5"
+                            class="mt-4"
                         >
                             <div
                                 class="flex items-center justify-between gap-3 text-sm"
@@ -402,7 +402,7 @@ const quickLinks = [
                         <!-- Fases -->
                         <ol
                             v-if="nextMeetup.journey"
-                            class="mt-6 grid grid-cols-4 gap-1.5"
+                            class="mt-4 grid grid-cols-4 gap-1.5 sm:mt-6"
                             aria-label="Fases de la quedada"
                         >
                             <li
@@ -465,7 +465,7 @@ const quickLinks = [
                         <!-- Siguiente paso -->
                         <div
                             v-if="nextStep"
-                            class="mt-6 rounded-2xl bg-black/15 p-4 ring-1 ring-white/10"
+                            class="mt-4 rounded-2xl bg-black/15 p-3.5 ring-1 ring-white/10 sm:mt-6 sm:p-4"
                         >
                             <p
                                 class="text-xs font-bold tracking-wide text-white/90 uppercase"
@@ -476,19 +476,19 @@ const quickLinks = [
                                 {{ nextStep.text }}
                             </p>
                             <div
-                                class="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap"
+                                class="mt-3 flex flex-col gap-2 sm:mt-4 sm:flex-row sm:flex-wrap"
                             >
                                 <Link
                                     v-if="nextStep.href && nextStep.label"
                                     :href="nextStep.href"
-                                    class="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-highlight px-4 text-sm font-black text-black transition hover:brightness-95"
+                                    class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-highlight px-4 py-2 text-center text-sm leading-tight font-black text-black transition hover:brightness-95"
                                 >
                                     {{ nextStep.label }}
                                     <ArrowRight class="size-4" />
                                 </Link>
                                 <Link
                                     :href="`/meetups/${nextMeetup.id}?from=dashboard`"
-                                    class="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-white/10 px-4 text-sm font-bold text-white ring-1 ring-white/20 transition hover:bg-white/20"
+                                    class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-white/10 px-4 text-sm font-bold text-white ring-1 ring-white/20 transition hover:bg-white/20"
                                 >
                                     Ver quedada
                                 </Link>
