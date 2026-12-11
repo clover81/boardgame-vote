@@ -245,7 +245,7 @@ const tutorialUrl = (game: Game): string =>
         class="catalog-premium catalog-detail-premium catalog-public-light min-h-screen bg-[#f7f7f5] text-zinc-950"
     >
         <!-- CABECERA -->
-        <header class="catalog-premium-header bg-[#181424] text-white">
+        <header class="catalog-premium-header bg-hero-deep text-white">
             <div
                 class="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-8 sm:py-4"
             >
@@ -486,7 +486,7 @@ const tutorialUrl = (game: Game): string =>
                         <button
                             v-if="!catalogBasePath"
                             type="button"
-                            class="catalog-premium-action inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#181424] px-5 py-3 text-sm font-bold text-white transition hover:bg-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand aria-disabled:cursor-wait aria-disabled:opacity-60 sm:w-auto"
+                            class="catalog-premium-action inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-hero-deep px-5 py-3 text-sm font-bold text-white transition hover:bg-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand aria-disabled:cursor-wait aria-disabled:opacity-60 sm:w-auto"
                             :aria-disabled="sharePending"
                             @click="shareGame"
                         >
@@ -730,7 +730,7 @@ const tutorialUrl = (game: Game): string =>
                     :href="catalogUrl"
                     v-bind="returnHandlers"
                     :aria-busy="returningToCatalog"
-                    class="catalog-premium-action inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#181424] px-7 py-3 font-bold text-white transition hover:bg-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand active:scale-[0.97] motion-reduce:transition-none"
+                    class="catalog-premium-action inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-hero-deep px-7 py-3 font-bold text-white transition hover:bg-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand active:scale-[0.97] motion-reduce:transition-none"
                     :class="{ 'bg-brand': returningToCatalog }"
                 >
                     <span

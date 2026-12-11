@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Player;
 use App\Services\MeetupGuestNotifier;
+use App\Support\UiPalette;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -18,6 +19,8 @@ class PlayerNotificationController extends Controller
 {
     public function show(Request $request, Player $player): Response
     {
+        UiPalette::useOwnerPalette($player->created_by);
+
         return Inertia::render('notifications/unsubscribe', [
             'playerName' => $player->name,
             'status' => $this->status($request, $player),

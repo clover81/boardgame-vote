@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Actions\Fortify\CreateNewUser;
 use App\Models\Player;
 use App\Models\User;
+use App\Support\UiPalette;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
@@ -76,6 +77,7 @@ class PlayerInvitationController extends Controller
         string $token
     ): Response {
         [$player, $invitation] = $this->invitation($token);
+        UiPalette::useOwnerPalette($player->created_by);
 
         $user = $request->user();
 

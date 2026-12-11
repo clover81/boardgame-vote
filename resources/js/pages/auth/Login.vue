@@ -24,7 +24,7 @@ const heroImage = '/images/login-estanteria-estilo-catalogo.webp';
     <Head title="Iniciar sesión" />
 
     <div
-        class="min-h-svh bg-[#f7f7f5] text-[#181424] lg:grid lg:grid-cols-2 dark:bg-[#100d19] dark:text-white"
+        class="min-h-svh bg-[#f7f7f5] text-hero-deep lg:grid lg:grid-cols-2 dark:bg-[#100d19] dark:text-white"
     >
         <!-- Identidad de marca en escritorio; en móvil se muestra una cabecera compacta. -->
         <!-- CL0VER-LOGIN-COMIC-2026: mismo tratamiento gráfico del catálogo, solo panel visual -->
@@ -112,15 +112,15 @@ const heroImage = '/images/login-estanteria-estilo-catalogo.webp';
                     class="flex flex-wrap justify-center gap-2 text-xs font-semibold text-white/85"
                 >
                     <span
-                        class="rounded-full border border-white/15 bg-[#1c0a36]/75 px-3 py-1.5"
+                        class="rounded-full border border-white/15 bg-hero-deep/75 px-3 py-1.5"
                         >Colección</span
                     >
                     <span
-                        class="rounded-full border border-white/15 bg-[#1c0a36]/75 px-3 py-1.5"
+                        class="rounded-full border border-white/15 bg-hero-deep/75 px-3 py-1.5"
                         >Votaciones</span
                     >
                     <span
-                        class="rounded-full border border-white/15 bg-[#1c0a36]/75 px-3 py-1.5"
+                        class="rounded-full border border-white/15 bg-hero-deep/75 px-3 py-1.5"
                         >Partidas</span
                     >
                 </div>

@@ -8,6 +8,8 @@
 
 @import './clover-premium.css';
 
+@import './palette-refined.css';
+
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
 
@@ -64,6 +66,8 @@
     --color-brand-ink-soft: var(--brand-ink-soft);
     --color-highlight: var(--highlight);
     --color-highlight-ink: var(--highlight-ink);
+    --color-hero-deep: var(--hero-deep);
+    --color-hero-mid: var(--hero-mid);
 
     --color-sidebar: var(--sidebar-background);
     --color-sidebar-foreground: var(--sidebar-foreground);
@@ -199,13 +203,13 @@
 }
 
 html[data-ui-palette='original'] {
-    --clover-soft: #f1edf8;
-    --clover-hover: #e7e0f3;
-    --clover-ink: #4b356b;
-    --clover-focus: #684b94;
-    --clover-border: #dcd2e9;
-    --clover-accent: #684b94;
-    --clover-surface: #faf8fc;
+    --clover-soft: #efecfb;
+    --clover-hover: #e4dff8;
+    --clover-ink: #33218f;
+    --clover-focus: #4c33d6;
+    --clover-border: #dad3f9;
+    --clover-accent: #4c33d6;
+    --clover-surface: #f9f9fb;
 }
 
 html.dark[data-ui-palette='original'] {
@@ -214,7 +218,7 @@ html.dark[data-ui-palette='original'] {
     --clover-ink: #eee5fa;
     --clover-focus: #bb9ae8;
     --clover-border: #4b3c5c;
-    --clover-accent: #ccff00;
+    --clover-accent: #d3ef62;
     --clover-surface: #17131d;
 }
 
@@ -238,13 +242,13 @@ html[data-ui-palette='original'] .clover-nav-item[data-active='true'] {
 }
 
 html[data-ui-palette='original'] :is(.clover-primary, .clover-brand) {
-    background: #4b356b;
+    background: var(--brand);
     color: #fff;
 }
 
 html[data-ui-palette='original'] .clover-primary:hover,
 html[data-ui-palette='original'] .clover-primary:active {
-    background: #5b427e;
+    background: var(--brand-hover);
     color: #fff;
 }
 

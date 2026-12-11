@@ -228,7 +228,7 @@ onBeforeUnmount(() => {
                 type="button"
                 aria-label="Volver al inicio"
                 title="Volver arriba"
-                class="fixed z-40 mb-[var(--bottom-nav-offset,0px)] items-center justify-center rounded-full bg-[#181424] text-white shadow-xl transition hover:shadow-2xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand motion-safe:hover:scale-110 motion-reduce:transition-none dark:focus-visible:outline-highlight"
+                class="fixed z-40 mb-[var(--bottom-nav-offset,0px)] items-center justify-center rounded-full bg-hero-deep text-white shadow-xl transition hover:shadow-2xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand motion-safe:hover:scale-110 motion-reduce:transition-none dark:focus-visible:outline-highlight"
                 :class="[
                     props.hideOnMobile ? 'hidden sm:flex' : 'flex',
                     props.compact

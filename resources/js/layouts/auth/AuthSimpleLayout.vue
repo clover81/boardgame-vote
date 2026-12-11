@@ -11,7 +11,7 @@ defineProps<{
 
 <template>
     <div
-        class="relative flex min-h-svh items-center justify-center overflow-hidden bg-[#f7f7f5] px-5 py-10 text-[#181424] sm:px-8 dark:bg-[#100d19] dark:text-white"
+        class="relative flex min-h-svh items-center justify-center overflow-hidden bg-[#f7f7f5] px-5 py-10 text-hero-deep sm:px-8 dark:bg-[#100d19] dark:text-white"
     >
         <div
             aria-hidden="true"

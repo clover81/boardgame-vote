@@ -54,6 +54,8 @@ final class PublicPollPage
 
     public static function render(Poll $poll, ?PollParticipant $participant = null): Response
     {
+        UiPalette::useOwnerPalette($poll->created_by);
+
         /*
         |--------------------------------------------------------------------------
         | Cargar relaciones
