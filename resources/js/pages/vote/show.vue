@@ -890,7 +890,7 @@ const myChoiceLabel = (candidateId: number): string | null => {
         <!-- CABECERA FOTOGRÁFICA CLOVER -->
         <div class="mx-auto max-w-5xl px-4 pt-4 sm:pt-6">
             <header
-                class="relative isolate overflow-hidden rounded-3xl bg-[#190c30] text-white shadow-lg ring-1 shadow-[#181424]/15 ring-violet-950/10 sm:rounded-[28px]"
+                class="relative isolate overflow-hidden rounded-3xl bg-hero-deep text-white shadow-lg ring-1 shadow-hero-deep/15 ring-violet-950/10 sm:rounded-[28px]"
             >
                 <!-- Fotografía de la estantería de votaciones. -->
                 <img
@@ -906,11 +906,11 @@ const myChoiceLabel = (candidateId: number): string | null => {
 
                 <div
                     aria-hidden="true"
-                    class="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#170927]/95 via-[#210d3b]/65 to-[#170927]/10 sm:from-[#24083e]/75 sm:via-[#210d3b]/10 sm:to-transparent"
+                    class="pointer-events-none absolute inset-0 bg-gradient-to-t from-hero-deep/95 via-hero-mid/65 to-hero-deep/10 sm:from-hero-mid/75 sm:via-hero-mid/10 sm:to-transparent"
                 ></div>
                 <div
                     aria-hidden="true"
-                    class="pointer-events-none absolute inset-0 hidden bg-gradient-to-r from-[#170927]/90 via-[#250940]/35 to-[#19072b]/5 sm:block"
+                    class="pointer-events-none absolute inset-0 hidden bg-gradient-to-r from-hero-deep/90 via-hero-mid/35 to-hero-deep/5 sm:block"
                 ></div>
 
                 <div
@@ -918,7 +918,7 @@ const myChoiceLabel = (candidateId: number): string | null => {
                 >
                     <!-- Identidad Clover -->
                     <div
-                        class="inline-flex w-fit max-w-full items-center gap-2.5 rounded-xl bg-[#190c30]/85 pr-3 sm:bg-transparent sm:pr-0"
+                        class="inline-flex w-fit max-w-full items-center gap-2.5 rounded-xl bg-hero-deep/85 pr-3 sm:bg-transparent sm:pr-0"
                     >
                         <span
                             class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-highlight text-brand-ink sm:size-11"
@@ -959,7 +959,7 @@ const myChoiceLabel = (candidateId: number): string | null => {
                             class="mb-2.5 flex flex-wrap items-center gap-x-2.5 gap-y-1.5"
                         >
                             <span
-                                class="inline-flex rounded-full border border-white/40 bg-[#321b50]/80 px-3 py-1 text-xs font-bold text-white"
+                                class="inline-flex rounded-full border border-white/40 bg-hero-mid/80 px-3 py-1 text-xs font-bold text-white"
                             >
                                 Juego {{ poll.session_position }} de 2
                             </span>

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Game;
 use App\Models\GameCollection;
 use App\Models\User;
+use App\Support\UiPalette;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -14,7 +15,8 @@ class PublicCatalogController extends Controller
     {
         $owner = User::query()
             ->where('catalog_share_token', $token)
-            ->firstOrFail(['id']);
+            ->firstOrFail(['id', 'ui_palette']);
+        UiPalette::useOwnerPalette($owner);
 
         // Solo colecciones públicas de esta cuenta.
         $collections = GameCollection::query()
@@ -78,7 +80,8 @@ class PublicCatalogController extends Controller
     {
         $owner = User::query()
             ->where('catalog_share_token', $token)
-            ->firstOrFail(['id']);
+            ->firstOrFail(['id', 'ui_palette']);
+        UiPalette::useOwnerPalette($owner);
 
         // Solo juegos activos que pertenezcan a
         // una colección pública de este usuario.

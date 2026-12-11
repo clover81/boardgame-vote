@@ -333,7 +333,7 @@ const openLatest = () => {
         <div
             v-if="hasUpdate"
             role="status"
-            class="fixed inset-x-3 bottom-4 z-50 mx-auto mb-[var(--bottom-nav-offset,0px)] flex max-w-md items-center gap-3 rounded-2xl bg-[#190c30] p-3 pl-4 text-white shadow-2xl ring-1 ring-white/10"
+            class="fixed inset-x-3 bottom-4 z-50 mx-auto mb-[var(--bottom-nav-offset,0px)] flex max-w-md items-center gap-3 rounded-2xl bg-hero-deep p-3 pl-4 text-white shadow-2xl ring-1 ring-white/10"
         >
             <Sparkles
                 class="size-5 shrink-0 text-highlight-ink"
@@ -344,7 +344,7 @@ const openLatest = () => {
             </p>
             <button
                 type="button"
-                class="min-h-11 shrink-0 rounded-xl bg-highlight px-4 text-sm font-black text-[#190c30]"
+                class="min-h-11 shrink-0 rounded-xl bg-highlight px-4 text-sm font-black text-hero-deep"
                 @click="openLatest"
             >
                 Ver ahora

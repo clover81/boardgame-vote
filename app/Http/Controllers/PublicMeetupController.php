@@ -13,6 +13,7 @@ use App\Support\MeetupGameSuggestions;
 use App\Support\MeetupJourney;
 use App\Support\MeetupPersonalLink;
 use App\Support\PublicPollPage;
+use App\Support\UiPalette;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -26,8 +27,11 @@ class PublicMeetupController extends Controller
 {
     private function findMeetup(string $token): Meetup
     {
-        return Meetup::query()->where('public_token', $token)
+        $meetup = Meetup::query()->where('public_token', $token)
             ->where('status', '!=', 'draft')->firstOrFail();
+        UiPalette::useOwnerPalette($meetup->created_by);
+
+        return $meetup;
     }
 
     // The old common link never discloses a guest list or accepts answers.
@@ -55,6 +59,7 @@ class PublicMeetupController extends Controller
     public function showForGuest(Request $request, string $token, int $invitation, string $credential): Response
     {
         [$meetup, $guest] = MeetupPersonalLink::find($token, $invitation, $credential);
+        UiPalette::useOwnerPalette($meetup->created_by);
         $params = ['token' => $token, 'invitation' => $invitation, 'credential' => $credential];
         $user = $request->user();
         $player = $user ? app(GroupStatisticsService::class)->authorizedPlayer($user) : null;

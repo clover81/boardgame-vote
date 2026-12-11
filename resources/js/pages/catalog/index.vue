@@ -767,7 +767,7 @@ const tutorialUrl = (game: Game): string =>
         <!-- CABECERA PUBLICA COMPACTA - Clover -->
         <div class="mx-auto max-w-7xl px-4 pt-5 sm:px-8 sm:pt-8">
             <header
-                class="relative isolate overflow-hidden rounded-[28px] bg-[#190c30] text-white shadow-xl shadow-[#181424]/15 sm:rounded-[32px]"
+                class="relative isolate overflow-hidden rounded-[28px] bg-hero-deep text-white shadow-xl shadow-hero-deep/15 sm:rounded-[32px]"
             >
                 <!-- Ilustración independiente del contenido, optimizada y decorativa. -->
                 <img
@@ -783,11 +783,11 @@ const tutorialUrl = (game: Game): string =>
                 <!-- Degradados para garantizar la lectura en móvil y escritorio. -->
                 <div
                     aria-hidden="true"
-                    class="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#170927]/90 via-[#250940]/35 to-[#19072b]/10"
+                    class="pointer-events-none absolute inset-0 bg-gradient-to-r from-hero-deep/90 via-hero-mid/35 to-hero-deep/10"
                 ></div>
                 <div
                     aria-hidden="true"
-                    class="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#24083e]/70 via-[#210d3b]/10 to-transparent"
+                    class="pointer-events-none absolute inset-0 bg-gradient-to-t from-hero-mid/70 via-hero-mid/10 to-transparent"
                 ></div>
 
                 <div
@@ -855,7 +855,7 @@ const tutorialUrl = (game: Game): string =>
                             class="flex flex-wrap items-center gap-2 text-xs font-bold sm:gap-3 sm:text-sm lg:shrink-0 lg:justify-end"
                         >
                             <span
-                                class="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/25 bg-[#321b50]/65 px-4 py-2 text-white shadow-sm backdrop-blur-sm"
+                                class="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/25 bg-hero-mid/65 px-4 py-2 text-white shadow-sm backdrop-blur-sm"
                             >
                                 <Dices
                                     class="size-4 shrink-0 text-highlight-ink sm:size-5"
@@ -865,7 +865,7 @@ const tutorialUrl = (game: Game): string =>
                                 {{ games.length === 1 ? 'juego' : 'juegos' }}
                             </span>
                             <span
-                                class="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/25 bg-[#321b50]/65 px-4 py-2 text-white shadow-sm backdrop-blur-sm"
+                                class="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/25 bg-hero-mid/65 px-4 py-2 text-white shadow-sm backdrop-blur-sm"
                             >
                                 <Layers3
                                     class="size-4 shrink-0 text-highlight-ink sm:size-5"

@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Models\Player;
 use App\Services\GroupAccessService;
+use App\Support\UiPalette;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Inertia\Middleware;
@@ -39,25 +40,11 @@ class HandleInertiaRequests extends Middleware
     public function share(Request $request): array
     {
         $user = $request->user();
-        $ownerId = filter_var(config('app.original_palette_user_id'), FILTER_VALIDATE_INT, [
-            'options' => ['min_range' => 1],
-        ]);
-        $usesOriginalPalette = $user === null
-            || ($ownerId !== false && (int) $user->id === $ownerId);
-
-        $palette = $usesOriginalPalette ? 'original' : 'calm-blue';
-
-        if (
-            $user !== null
-            && in_array($user->ui_palette, ['original', 'calm-blue'], true)
-        ) {
-            $palette = $user->ui_palette;
-        }
 
         return [
             ...parent::share($request),
             'name' => config('app.name'),
-            'ui_palette' => $palette,
+            'ui_palette' => UiPalette::for($user),
             'can_access_group' => fn () => $user !== null
                 && app(GroupAccessService::class)
                     ->canAccess($user),

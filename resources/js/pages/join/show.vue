@@ -90,7 +90,7 @@ const accept = () => {
             class="mx-auto box-border w-full max-w-2xl min-w-0 px-3 pt-3 pb-20 sm:px-6 sm:pt-8"
         >
             <header
-                class="relative isolate overflow-hidden rounded-3xl bg-[#190c30] text-white shadow-lg"
+                class="relative isolate overflow-hidden rounded-3xl bg-hero-deep text-white shadow-lg"
             >
                 <img
                     src="/images/catalog-shelf-comic.webp"
@@ -101,12 +101,12 @@ const accept = () => {
 
                 <div
                     aria-hidden="true"
-                    class="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#170927]/90 via-[#250940]/35 to-[#19072b]/5"
+                    class="pointer-events-none absolute inset-0 bg-gradient-to-r from-hero-deep/90 via-hero-mid/35 to-hero-deep/5"
                 />
 
                 <div
                     aria-hidden="true"
-                    class="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#170927]/95 via-[#210d3b]/35 to-transparent"
+                    class="pointer-events-none absolute inset-0 bg-gradient-to-t from-hero-deep/95 via-hero-mid/35 to-transparent"
                 />
 
                 <div

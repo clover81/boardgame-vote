@@ -1,23 +1,23 @@
 /* Clover Premium: sistema visual reutilizable. */
 .clover-premium {
-    --premium-heading: #21132f;
+    --premium-heading: #1a1638;
     --premium-surface: #ffffff;
-    --premium-border: #e3dcec;
-    --premium-muted: #64596e;
-    --premium-accent: #5530a8;
-    --premium-focus: #6940bf;
-    --premium-start: #38216b;
-    --premium-end: #7040d0;
-    --premium-soft: #f0eafa;
-    --premium-soft-ink: #55308c;
-    --premium-control: #faf8fc;
-    --premium-cover-start: #e7ddf8;
+    --premium-border: #e5e2ef;
+    --premium-muted: #635f7a;
+    --premium-accent: #4a35b8;
+    --premium-focus: #5a43c4;
+    --premium-start: #2a1960;
+    --premium-end: #4c33d6;
+    --premium-soft: #efecfb;
+    --premium-soft-ink: #3f29b4;
+    --premium-control: #f9f9fb;
+    --premium-cover-start: #e6e1f8;
     --premium-cover-mid: #fdfbff;
-    --premium-cover-end: #edeaf5;
-    --premium-ideal-start: #e6f99a;
-    --premium-ideal-end: #d8f86a;
-    --premium-ideal-ink: #25310e;
-    --premium-shadow: rgba(54, 29, 89, 0.09);
+    --premium-cover-end: #eceaf4;
+    --premium-ideal-start: #eef6d0;
+    --premium-ideal-end: #dcec9f;
+    --premium-ideal-ink: #3a4a12;
+    --premium-shadow: rgba(38, 27, 96, 0.09);
 }
 
 html.dark .clover-premium {
@@ -248,12 +248,12 @@ html.dark .clover-premium .premium-mode[data-mode='semi_cooperative'] {
    La votacion conserva su tema claro independientemente de la cuenta. */
 
 .clover-vote-premium {
-    background-color: #f9f7fc;
+    background-color: #f9f9fb;
 }
 
 .clover-vote-premium .vote-premium-panel {
-    border-color: #e3dcec;
-    box-shadow: 0 3px 12px rgba(54, 29, 89, 0.07);
+    border-color: #e5e2ef;
+    box-shadow: 0 3px 12px rgba(38, 27, 96, 0.07);
 }
 
 /* Colecciones: profundidad y estados interactivos. */
@@ -560,7 +560,7 @@ html[data-ui-palette='original']
 html.dark[data-ui-palette='original']
     .clover-premium
     .nav-premium-item[data-active='true'] {
-    box-shadow: inset 3px 0 #ccff00;
+    box-shadow: inset 3px 0 var(--highlight);
 }
 
 .clover-premium .nav-premium-item:focus-visible,
@@ -616,13 +616,13 @@ html.dark[data-ui-palette='original']
 
 /* Clover Premium: catalogo compartido. */
 .catalog-premium {
-    background: #f9f7fc;
+    background: #f9f9fb;
 }
 
 .catalog-premium .catalog-premium-panel {
     background: #fff;
-    border: 1px solid #e3dcec;
-    box-shadow: 0 4px 18px rgba(54, 29, 89, 0.07);
+    border: 1px solid #e5e2ef;
+    box-shadow: 0 4px 18px rgba(38, 27, 96, 0.07);
 }
 
 .catalog-premium .catalog-premium-control {
@@ -638,51 +638,51 @@ html.dark[data-ui-palette='original']
 }
 
 .catalog-premium .catalog-premium-card {
-    border-color: #e3dcec;
-    box-shadow: 0 4px 15px rgba(54, 29, 89, 0.08);
+    border-color: #e5e2ef;
+    box-shadow: 0 4px 15px rgba(38, 27, 96, 0.08);
 }
 
 .catalog-premium .catalog-premium-cover {
-    background: linear-gradient(140deg, #e7ddf8, #fdfbff 55%, #edeaf5);
-    border-bottom: 1px solid #e3dcec;
+    background: linear-gradient(140deg, #e6e1f8, #fdfbff 55%, #eceaf4);
+    border-bottom: 1px solid #e5e2ef;
 }
 
 .catalog-premium .catalog-premium-action {
     color: #fff;
-    background: linear-gradient(120deg, #38216b, #7040d0);
+    background: linear-gradient(120deg, #2a1960, #4c33d6);
 }
 
 @media (hover: hover) {
     .catalog-premium .catalog-premium-card:hover {
-        border-color: #7040d0;
-        box-shadow: 0 12px 28px rgba(54, 29, 89, 0.15);
+        border-color: #4c33d6;
+        box-shadow: 0 12px 28px rgba(38, 27, 96, 0.15);
     }
 
     .catalog-premium .catalog-premium-card:hover .catalog-premium-action {
-        background: #38216b;
+        background: #2a1960;
     }
 }
 
 /* Clover Premium: fichas publicas. */
 .catalog-detail-premium .catalog-premium-header {
-    background: linear-gradient(110deg, #190c30, #38216b 65%, #4b287f);
-    box-shadow: 0 3px 15px rgba(54, 29, 89, 0.14);
+    background: linear-gradient(110deg, #190c30, #2a1960 65%, #4b287f);
+    box-shadow: 0 3px 15px rgba(38, 27, 96, 0.14);
 }
 
 .catalog-detail-premium .catalog-stats .catalog-premium-panel {
-    box-shadow: 0 3px 10px rgba(54, 29, 89, 0.06);
+    box-shadow: 0 3px 10px rgba(38, 27, 96, 0.06);
 }
 
 @media (hover: hover) {
     .catalog-detail-premium .catalog-premium-action:hover {
-        background: #38216b;
+        background: #2a1960;
     }
 }
 
 @media (max-width: 639px) {
     .catalog-detail-premium .catalog-premium-card .catalog-premium-cover {
         border-bottom: 0;
-        border-right: 1px solid #e3dcec;
+        border-right: 1px solid #e5e2ef;
     }
 }
 
@@ -840,7 +840,7 @@ html[data-ui-palette='calm-blue'] .catalog-premium .catalog-premium-action {
 .clover-vote-premium .vote-premium-outline {
     background-color: #fff;
     border-color: #d9c9f5;
-    box-shadow: 0 2px 5px rgba(54, 29, 89, 0.04);
+    box-shadow: 0 2px 5px rgba(38, 27, 96, 0.04);
 }
 
 @media (hover: hover) {

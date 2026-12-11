@@ -1,0 +1,141 @@
+/*
+ * Afinado de color de las dos paletas.
+ *
+ * - Grises con un toque del color de marca, para que textos, bordes y
+ *   fondos parezcan del mismo conjunto.
+ * - Colores de estado (ámbar, naranja, verde, rosa, azul) más apagados,
+ *   para que acompañen a la marca en lugar de competir con ella.
+ * - En la paleta Original, el lima pierde el tono fluorescente.
+ *
+ * Solo cambia el tono: las utilidades de Tailwind y su contraste relativo
+ * siguen siendo los mismos.
+ */
+
+/* ---------- Común a ambas paletas ---------- */
+html[data-ui-palette] {
+    /* Ámbar → oro viejo */
+    --color-amber-50: #fbf7ee;
+    --color-amber-100: #f5ecd9;
+    --color-amber-200: #ebd9b3;
+    --color-amber-300: #dcbf85;
+    --color-amber-400: #cba45c;
+    --color-amber-500: #b58a3e;
+    --color-amber-600: #966f2e;
+    --color-amber-700: #775724;
+    --color-amber-800: #5a421c;
+    --color-amber-900: #412f15;
+    --color-amber-950: #2a1e0d;
+
+    /* Naranja → terracota */
+    --color-orange-50: #fcf5f1;
+    --color-orange-100: #f7e7de;
+    --color-orange-200: #eecdbd;
+    --color-orange-300: #e0ab93;
+    --color-orange-400: #cf8767;
+    --color-orange-500: #bb6a48;
+    --color-orange-600: #9d5538;
+    --color-orange-700: #7e432d;
+    --color-orange-800: #603323;
+    --color-orange-900: #45251a;
+    --color-orange-950: #2c170f;
+
+    /* Esmeralda → salvia */
+    --color-emerald-50: #f0f7f3;
+    --color-emerald-100: #dfeee6;
+    --color-emerald-200: #bedcca;
+    --color-emerald-300: #93c3a8;
+    --color-emerald-400: #66a784;
+    --color-emerald-500: #468c68;
+    --color-emerald-600: #357253;
+    --color-emerald-700: #2b5b43;
+    --color-emerald-800: #224736;
+    --color-emerald-900: #1a372a;
+    --color-emerald-950: #10241b;
+
+    /* Rosa y cielo, más apagados */
+    --color-pink-50: #fcf3f5;
+    --color-pink-100: #f8e4e9;
+    --color-pink-200: #f0c8d2;
+    --color-pink-300: #e3a3b5;
+    --color-pink-400: #d27b96;
+    --color-pink-500: #c0587a;
+    --color-pink-600: #a24563;
+    --color-pink-700: #833752;
+    --color-sky-50: #f1f6fa;
+    --color-sky-100: #e1ecf4;
+    --color-sky-200: #c3d8e8;
+    --color-sky-300: #9cbfd9;
+    --color-sky-400: #739fc3;
+    --color-sky-500: #4f84ad;
+    --color-sky-600: #3e6c90;
+    --color-sky-700: #325774;
+}
+
+/* ---------- Original: violeta profundo y lima sin fluorescencia ---------- */
+html[data-ui-palette='original'] {
+    --color-violet-50: #f6f4fe;
+    --color-violet-100: #ece8fc;
+    --color-violet-200: #dad3f9;
+    --color-violet-300: #bdb0f3;
+    --color-violet-400: #9886ea;
+    --color-violet-500: #6f58df;
+    --color-violet-600: #4c33d6;
+    --color-violet-700: #3f29b4;
+    --color-violet-800: #33218f;
+    --color-violet-900: #271b6c;
+    --color-violet-950: #170f44;
+
+    --color-lime-50: #f7fbe8;
+    --color-lime-100: #eef6d0;
+    --color-lime-200: #dcec9f;
+    --color-lime-300: #c4e04f;
+    --color-lime-400: #b3d23c;
+    --color-lime-500: #8fae2a;
+    --color-lime-600: #728c1f;
+    --color-lime-700: #5b7317;
+    --color-lime-800: #475a14;
+    --color-lime-900: #3a4a12;
+    --color-lime-950: #232d0a;
+
+    /* Grises con un toque de violeta */
+    --color-zinc-50: #f9f9fb;
+    --color-zinc-100: #f2f1f6;
+    --color-zinc-200: #e5e3ec;
+    --color-zinc-300: #d1cedb;
+    --color-zinc-400: #a19eb0;
+    --color-zinc-500: #75718a;
+    --color-zinc-600: #5a566e;
+    --color-zinc-700: #443f58;
+    --color-zinc-800: #2c2840;
+    --color-zinc-900: #1c1930;
+    --color-zinc-950: #110f20;
+}
+
+html[data-ui-palette='original']:not(.dark) {
+    --foreground: #16132a;
+    --muted-foreground: #6a6680;
+    --border: #e7e4ef;
+    --input: #dcd8e6;
+}
+
+/* ---------- Petróleo: grises con un toque de petróleo ---------- */
+html[data-ui-palette='calm-blue'] {
+    --color-zinc-50: #f8fafa;
+    --color-zinc-100: #f0f4f4;
+    --color-zinc-200: #e1e8e8;
+    --color-zinc-300: #cbd5d5;
+    --color-zinc-400: #9aa8a9;
+    --color-zinc-500: #6c7c7e;
+    --color-zinc-600: #536264;
+    --color-zinc-700: #3d4b4d;
+    --color-zinc-800: #283436;
+    --color-zinc-900: #182224;
+    --color-zinc-950: #0d1516;
+}
+
+html[data-ui-palette='calm-blue']:not(.dark) {
+    --foreground: #122022;
+    --muted-foreground: #5f6f71;
+    --border: #e1e8e8;
+    --input: #d3dddd;
+}

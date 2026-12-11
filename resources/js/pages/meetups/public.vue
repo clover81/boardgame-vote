@@ -176,7 +176,7 @@ const choices = [
     {
         value: 'yes' as Answer,
         label: 'Sí',
-        selectedClass: 'border-lime-500 bg-[#e6f99a] text-[#25310e]',
+        selectedClass: 'border-brand bg-violet-100 text-violet-900',
     },
     {
         value: 'no' as Answer,
@@ -201,7 +201,7 @@ const answerLabel = (answer: Answer): string => {
 };
 
 const answerClass = (answer: Answer) => {
-    if (answer === 'yes') return 'bg-[#e6f99a] text-[#25310e]';
+    if (answer === 'yes') return 'bg-violet-100 text-violet-900';
     if (answer === 'no') return 'bg-red-50 text-red-800';
     if (answer === 'maybe') return 'bg-amber-50 text-amber-900';
 
@@ -310,11 +310,11 @@ const copyPersonalLink = async () => {
                 />
                 <div
                     aria-hidden="true"
-                    class="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-t from-[#170927]/95 via-[#210d3b]/45 to-[#170927]/10 sm:from-[#24083e]/75 sm:via-[#210d3b]/10 sm:to-transparent"
+                    class="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-t from-hero-deep/95 via-hero-mid/45 to-hero-deep/10 sm:from-hero-mid/75 sm:via-hero-mid/10 sm:to-transparent"
                 />
                 <div
                     aria-hidden="true"
-                    class="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-r from-[#170927]/65 via-[#250940]/15 to-transparent sm:from-[#170927]/90 sm:via-[#250940]/35 sm:to-[#19072b]/5"
+                    class="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-r from-hero-deep/65 via-hero-mid/15 to-transparent sm:from-hero-deep/90 sm:via-hero-mid/35 sm:to-hero-deep/5"
                 />
 
                 <div class="p-4 sm:p-7">
@@ -464,7 +464,7 @@ const copyPersonalLink = async () => {
                 >
                     <div class="text-center">
                         <span
-                            class="mx-auto flex size-12 items-center justify-center rounded-full bg-[#e6f99a] text-brand-ink"
+                            class="mx-auto flex size-12 items-center justify-center rounded-full bg-violet-100 text-brand-ink"
                             :class="{ 'meetup-saved-pop': justSaved }"
                         >
                             <CheckCircle2 class="size-7" aria-hidden="true" />
@@ -592,7 +592,7 @@ const copyPersonalLink = async () => {
                             aria-hidden="true"
                         >
                             <div
-                                class="h-full rounded-full bg-[#7040d0]"
+                                class="h-full rounded-full bg-brand"
                                 :style="{
                                     width: `${(answeredCount / activities.length) * 100}%`,
                                 }"

@@ -13,16 +13,25 @@
  * - brand-ink-soft:  texto de marca sobre superficies oscuras.
  * - highlight:       acento (fondos, bordes, anillos, contornos de foco).
  * - highlight-ink:   texto e iconos del acento.
+ * - hero-deep / hero-mid: fondos oscuros de las cabeceras con fotografía
+ *   y de las superficies oscuras de marca.
  */
 
+/*
+ * Paleta Original: violeta profundo con lima como acento. El lima se reserva
+ * para detalles (iconos de cabecera, indicadores, la acción destacada) y no
+ * para superficies grandes.
+ */
 :root {
-    --brand: #5200ff;
-    --brand-hover: #4100cc;
-    --brand-ink: #5200ff;
-    --brand-ink-strong: #6d28d9;
-    --brand-ink-soft: #c4b5fd;
-    --highlight: #ccff00;
-    --highlight-ink: #ccff00;
+    --brand: #4c33d6;
+    --brand-hover: #3d27b3;
+    --brand-ink: #4c33d6;
+    --brand-ink-strong: #5a43c4;
+    --brand-ink-soft: #c9c0f7;
+    --highlight: #d3ef62;
+    --highlight-ink: #d3ef62;
+    --hero-deep: #160d33;
+    --hero-mid: #2a1960;
 }
 
 /*
@@ -36,15 +45,17 @@ html[data-ui-palette='calm-blue'] {
     --brand-ink: #14656b;
     --brand-ink-strong: #14656b;
     --brand-ink-soft: #a9e5d7;
-    --highlight: #f6be78;
-    --highlight-ink: #915015;
+    --highlight: #efc28f;
+    --highlight-ink: #8a4f1c;
+    --hero-deep: #08262a;
+    --hero-mid: #0f464c;
 }
 
 /* En modo oscuro, los textos de marca usan los tonos claros. */
 html.dark[data-ui-palette='calm-blue'] {
     --brand-ink: #a9e5d7;
     --brand-ink-strong: #a9e5d7;
-    --highlight-ink: #f6be78;
+    --highlight-ink: #efc28f;
 }
 
 /*
@@ -56,7 +67,8 @@ html.dark[data-ui-palette='calm-blue'] .catalog-public-light {
     --brand-ink-strong: #14656b;
 }
 
-/* Cabecera del catálogo: el acento va sobre fotografía oscura. */
-html[data-ui-palette='calm-blue'] .catalog-premium header {
-    --highlight-ink: #f6be78;
+/* Sobre fotografía o superficies oscuras de marca, el acento va en claro. */
+html[data-ui-palette='calm-blue']
+    :is(header, .bg-brand, [class*='bg-hero-'], [class*='from-hero-']) {
+    --highlight-ink: #efc28f;
 }
