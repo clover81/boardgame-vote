@@ -31,11 +31,11 @@ const activeSection = computed(() => sectionForPath(props.groups, page.url));
     <SidebarGroup
         v-for="group in groups"
         :key="group.label ?? group.items[0]?.title"
-        class="clover-premium nav-premium-group px-2 py-1"
+        class="clover-premium nav-premium-group px-2 py-1 max-md:py-0"
     >
         <SidebarGroupLabel
             v-if="group.label"
-            class="px-3 text-[10px] font-bold tracking-[0.18em] text-brand-ink/70 uppercase dark:text-highlight-ink/70"
+            class="px-3 text-[10px] font-bold tracking-[0.18em] text-brand-ink/70 uppercase max-md:h-7 dark:text-highlight-ink/70"
         >
             {{ group.label }}
         </SidebarGroupLabel>

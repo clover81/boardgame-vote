@@ -46,7 +46,7 @@ const groups = computed(() => {
         class="border-r border-brand/10 dark:border-highlight/10"
     >
         <SidebarHeader
-            class="clover-premium nav-premium-header gap-4 px-3 pt-4 pb-4"
+            class="clover-premium nav-premium-header gap-4 px-3 pt-4 pb-4 max-md:gap-3 max-md:pt-3 max-md:pb-2"
         >
             <SidebarMenu>
                 <SidebarMenuItem>
