@@ -156,7 +156,7 @@ test('consultar colecciones ajenas no permite asociarles juegos ni eliminarlas',
     $this->actingAs($this->friend)
         ->post(route('games.collections.attach', $this->game), [
             'collection_ids' => [$this->collection->id],
-        ])->assertSessionHasErrors('collection_ids');
+        ])->assertNotFound();
 
     $this->delete(route('collections.destroy', $this->collection))
         ->assertForbidden();
