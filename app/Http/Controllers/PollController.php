@@ -198,6 +198,8 @@ class PollController extends Controller
                     $playedPollIds[(int) ($poll->tie_break_for_poll_id ?? $poll->id)]
                 ),
                 'created_at' => $poll->created_at?->toIso8601String(),
+                // La fecha que importa es la de la quedada, no cuándo se creó.
+                'meetup_date' => $poll->meetup?->starts_on?->toDateString(),
                 'votes_count' => (int) $poll->votes_count,
                 'delete_block_reason' => $deleteBlockReason,
                 'collections' => $poll->gameCollections
