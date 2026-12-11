@@ -45,6 +45,7 @@ class Player extends Model
      * Quien lo necesite lo pide de forma explícita con only().
      */
     protected $hidden = [
+        'alerts_token_hash',
         'contact_email',
         'contact_phone',
         'email_unsubscribed_at',

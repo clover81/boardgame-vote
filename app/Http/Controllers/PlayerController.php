@@ -5,7 +5,9 @@ namespace App\Http\Controllers;
 use App\Models\Play;
 use App\Models\Player;
 use App\Models\User;
+use App\Services\GuestPushSender;
 use App\Support\PhoneNumber;
+use App\Support\PlayerAlertsLink;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -172,7 +174,24 @@ class PlayerController extends Controller
                 ? url('/join/'.$generatedToken)
                 : null;
 
+        $generatedAlerts = $request->hasSession()
+            ? $request->session()->get('player_alerts_link')
+            : null;
+        $alertsToken = is_array($generatedAlerts)
+            && (int) ($generatedAlerts['player_id'] ?? 0) === $player->id
+                ? ($generatedAlerts['token'] ?? null)
+                : null;
+
         return Inertia::render('players/show', [
+            'alerts' => [
+                'enabled' => GuestPushSender::enabled(),
+                'devices' => $player->pushSubscriptions()->count(),
+                'pending' => $player->alerts_token_hash !== null,
+                // Solo justo después de generarlo: luego solo queda la huella.
+                'url' => $player->is_active && PlayerAlertsLink::matches($player, $alertsToken)
+                    ? PlayerAlertsLink::url($player, (string) $alertsToken)
+                    : null,
+            ],
             'accountLink' => [
                 'conflict' => $linkedAccounts->count() > 1,
                 'account' => $linkedAccount ? [

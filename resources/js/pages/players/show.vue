@@ -11,6 +11,8 @@ import { rememberListCard, restoreListCard } from '@/lib/list-card-return';
 
 import AppLayout from '@/layouts/AppLayout.vue';
 import PlayerAccountPanel from '@/components/PlayerAccountPanel.vue';
+import PlayerAlertsPanel from '@/components/PlayerAlertsPanel.vue';
+import type { PlayerAlerts } from '@/components/PlayerAlertsPanel.vue';
 import type { AccountLink } from '@/components/PlayerAccountPanel.vue';
 import PlayTeamResultBadge from '@/components/PlayTeamResultBadge.vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
@@ -82,6 +84,7 @@ interface RecentPlay {
 const props = defineProps<{
     player: Player;
     accountLink: AccountLink;
+    alerts: PlayerAlerts;
 
     stats: Stats;
 
@@ -567,6 +570,13 @@ const formatDate = (date: string | null): string => {
                     </p>
                 </div>
             </section>
+
+            <!-- AVISOS: enlace para instalar la app y recibir notificaciones -->
+            <PlayerAlertsPanel
+                :key="`alerts-${player.id}`"
+                :player="player"
+                :alerts="alerts"
+            />
 
             <!-- CUENTA: se usa pocas veces, por eso va al final -->
             <PlayerAccountPanel

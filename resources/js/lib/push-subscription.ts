@@ -167,3 +167,39 @@ export async function resyncPush(url: string): Promise<void> {
         await saveSubscription(url, subscription);
     }
 }
+
+export type ResumeResult = {
+    subscribed: boolean;
+    url: string | null;
+    name?: string;
+};
+
+/**
+ * La app instalada desde un enlace de avisos no guarda ninguna quedada: con
+ * el permiso de notificaciones de este móvil se busca la más reciente.
+ */
+export async function resumeFromPush(): Promise<ResumeResult | null> {
+    if (!pushSupported() || Notification.permission !== 'granted') {
+        return null;
+    }
+
+    const subscription = await currentSubscription();
+
+    if (!subscription) {
+        return null;
+    }
+
+    const response = await fetch('/app/resume', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+            'X-Requested-With': 'XMLHttpRequest',
+            'X-XSRF-TOKEN': xsrfToken(),
+        },
+        body: JSON.stringify({ endpoint: subscription.endpoint }),
+    });
+
+    return response.ok ? ((await response.json()) as ResumeResult) : null;
+}

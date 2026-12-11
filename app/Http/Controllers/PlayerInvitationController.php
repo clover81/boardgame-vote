@@ -5,9 +5,12 @@ namespace App\Http\Controllers;
 use App\Actions\Fortify\CreateNewUser;
 use App\Models\Player;
 use App\Models\User;
+use App\Services\GuestPushSender;
+use App\Support\PushSubscriptionRegistrar;
 use App\Support\UiPalette;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Events\Registered;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -111,6 +114,14 @@ class PlayerInvitationController extends Controller
                 'linked_elsewhere' => $linkedElsewhere,
             ] : null,
             'available' => ! $occupied,
+            // Con la cuenta lista puede activar los avisos de su jugador en este móvil.
+            'push' => $matchesEmail && $user->hasVerifiedEmail() && ! $occupied
+                && GuestPushSender::enabled()
+                    ? [
+                        'public_key' => GuestPushSender::publicKey(),
+                        'url' => route('players.account.push', $token),
+                    ]
+                    : null,
             'passwordRules' => Password::defaults()->toPasswordRulesString(),
             'urls' => [
                 'register' => route(
@@ -131,6 +142,29 @@ class PlayerInvitationController extends Controller
                 ),
             ],
         ]);
+    }
+
+    public function push(Request $request, string $token): JsonResponse
+    {
+        abort_unless(GuestPushSender::enabled(), 404);
+
+        [$player, $invitation] = $this->invitation($token);
+        $user = $request->user();
+
+        abort_unless(
+            Str::lower($user->email) === $invitation->email
+                && $user->hasVerifiedEmail()
+                && ! User::query()
+                    ->where('profile_player_id', $player->id)
+                    ->where('id', '<>', $user->id)
+                    ->exists(),
+            403
+        );
+
+        PushSubscriptionRegistrar::store($request, $player->id, PushSubscriptionRegistrar::validate($request));
+        PlayerAlertsController::sendWelcome($player);
+
+        return response()->json(['subscribed' => true]);
     }
 
     public function login(
