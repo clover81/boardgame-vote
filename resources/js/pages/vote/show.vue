@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameModeIcons from '@/components/GameModeIcons.vue';
 import { playerMeepleColor, playerNameColor } from '@/lib/player-colors';
 import {
     getSecondPreferenceTieBreak,
@@ -12,7 +13,6 @@ import {
     Link as ChainIcon,
     UsersRound,
     HourglassCog,
-    Swords,
     BrainCog,
     NotebookPen,
     Trophy,
@@ -2448,15 +2448,12 @@ const myChoiceLabel = (candidateId: number): string | null => {
                                         >
                                     </span>
                                     <span
-                                        ><Swords
-                                            v-if="
-                                                gameModesFor(
-                                                    candidate.game,
-                                                ).includes('competitive')
+                                        ><GameModeIcons
+                                            :modes="
+                                                gameModesFor(candidate.game)
                                             "
-                                            class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-orange-700"
-                                            :stroke-width="2.2"
-                                            aria-hidden="true"
+                                            tone="deep"
+                                            class="mr-1 inline-block size-4 shrink-0 align-[-0.14em]"
                                         />
                                         {{
                                             gameModeLabel(candidate.game)

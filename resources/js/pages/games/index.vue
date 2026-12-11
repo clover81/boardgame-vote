@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import GameModeIcons from '@/components/GameModeIcons.vue';
 import PencilSparklesIcon from '@/components/icons/PencilSparklesIcon.vue';
 import PlayingCardsFanIcon from '@/components/icons/PlayingCardsFanIcon.vue';
-import { HourglassCog, Swords, UsersRound, BrainCog } from '@lucide/vue';
+import { HourglassCog, UsersRound, BrainCog } from '@lucide/vue';
 import { computed, nextTick, ref } from 'vue';
 import { Head, Link, usePage } from '@inertiajs/vue3';
 
@@ -838,11 +839,10 @@ const formatDate = (date: string | null): string => {
                                 class="premium-mode rounded-full px-2.5 py-1 text-xs font-bold"
                                 :data-mode="mode"
                             >
-                                <Swords
-                                    v-if="mode === 'competitive'"
-                                    class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-current"
-                                    :stroke-width="2.2"
-                                    aria-hidden="true"
+                                <GameModeIcons
+                                    :modes="[mode]"
+                                    tone="current"
+                                    class="mr-1 inline-block size-4 shrink-0 align-[-0.14em]"
                                 />
                                 {{ gameModeLabels[mode] ?? mode }}
                             </span>

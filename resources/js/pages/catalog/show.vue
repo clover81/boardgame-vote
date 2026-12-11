@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import GameModeIcons from '@/components/GameModeIcons.vue';
 import YoutubeLogoIcon from '@/components/icons/YoutubeLogoIcon.vue';
-import { Link as ChainIcon, BrainCog, Swords } from '@lucide/vue';
+import { Link as ChainIcon, BrainCog } from '@lucide/vue';
 import PlayingCardsFanIcon from '@/components/icons/PlayingCardsFanIcon.vue';
 import { computed, nextTick, ref } from 'vue';
 import { useResizeObserver } from '@vueuse/core';
@@ -469,15 +470,14 @@ const tutorialUrl = (game: Game): string =>
 
                     <p class="mt-3 text-sm font-medium text-zinc-500 sm:mt-5">
                         Modalidad:
-                        <Swords
-                            v-if="
-                                game.game_modes.includes('competitive') ||
-                                (game.game_modes.length === 0 &&
-                                    game.game_mode === 'competitive')
+                        <GameModeIcons
+                            :modes="
+                                game.game_modes.length
+                                    ? game.game_modes
+                                    : [game.game_mode]
                             "
-                            class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-orange-700"
-                            :stroke-width="2.2"
-                            aria-hidden="true"
+                            tone="deep"
+                            class="mr-1 inline-block size-4 shrink-0 align-[-0.14em]"
                         />
                         {{ gameMode() }}
                     </p>

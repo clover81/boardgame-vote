@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameModeIcons from '@/components/GameModeIcons.vue';
 import { backLink } from '@/lib/back-link';
 import PollDeadlineControl from '@/components/PollDeadlineControl.vue';
 import { getPollBackPath } from '@/lib/poll-return';
@@ -17,7 +18,6 @@ import {
     CalendarHeart,
     UsersRound,
     HourglassCog,
-    Swords,
     BrainCog,
     NotebookPen,
     Share2,
@@ -3103,14 +3103,9 @@ const modeLabel = (mode: string): string => {
                                 </p>
 
                                 <p>
-                                    <Swords
-                                        v-if="
-                                            candidate.game.game_mode ===
-                                            'competitive'
-                                        "
-                                        class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-orange-500 dark:text-orange-300"
-                                        :stroke-width="2.2"
-                                        aria-hidden="true"
+                                    <GameModeIcons
+                                        :modes="[candidate.game.game_mode]"
+                                        class="mr-1 inline-block size-4 shrink-0 align-[-0.14em]"
                                     />
                                     {{ modeLabel(candidate.game.game_mode) }}
                                 </p>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameModeIcons from '@/components/GameModeIcons.vue';
 import { vImageFade, vReveal } from '@/lib/reveal-on-scroll';
 import YoutubeLogoIcon from '@/components/icons/YoutubeLogoIcon.vue';
 import {
@@ -6,7 +7,6 @@ import {
     Link as ChainIcon,
     UsersRound,
     HourglassCog,
-    Swords,
     BrainCog,
 } from '@lucide/vue';
 import PlayingCardsFanIcon from '@/components/icons/PlayingCardsFanIcon.vue';
@@ -1349,11 +1349,10 @@ const tutorialUrl = (game: Game): string =>
                                             mode === 'unclassified',
                                     }"
                                 >
-                                    <Swords
-                                        v-if="mode === 'competitive'"
-                                        class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-orange-700"
-                                        :stroke-width="2.2"
-                                        aria-hidden="true"
+                                    <GameModeIcons
+                                        :modes="[mode]"
+                                        tone="deep"
+                                        class="mr-1 inline-block size-4 shrink-0 align-[-0.14em]"
                                     />
                                     {{ gameModeLabels[mode] ?? mode }}
                                 </span>
