@@ -1180,6 +1180,7 @@ const modeLabel = (mode: string): string => {
             <!-- VOLVER -->
 
             <Link
+                data-back-link
                 :href="pollBackLink.href"
                 class="-my-3 inline-block py-3 text-sm font-semibold text-brand-ink hover:underline dark:text-highlight-ink"
             >
@@ -1196,6 +1197,7 @@ const modeLabel = (mode: string): string => {
             >
                 <div class="flex flex-wrap gap-2">
                     <Link
+                        data-back-link
                         v-if="!fromMeetup"
                         :href="meetupPreparationUrl"
                         class="premium-secondary inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-bold"
@@ -1237,6 +1239,7 @@ const modeLabel = (mode: string): string => {
 
             <div v-if="poll.original_poll" class="mt-3">
                 <Link
+                    data-back-link
                     :href="pollNavigationUrl(poll.original_poll.id)"
                     class="inline-flex min-h-11 items-center text-sm font-semibold text-brand-ink hover:underline dark:text-highlight-ink"
                 >

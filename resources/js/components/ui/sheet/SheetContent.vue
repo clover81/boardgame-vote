@@ -7,8 +7,10 @@ import {
   DialogClose,
   DialogContent,
   DialogPortal,
+  injectDialogRootContext,
   useForwardPropsEmits,
 } from "reka-ui"
+import { useCloseWatcher } from "@/composables/useCloseWatcher"
 import { cn } from "@/lib/utils"
 import SheetOverlay from "./SheetOverlay.vue"
 
@@ -29,6 +31,10 @@ const emits = defineEmits<DialogContentEmits>()
 const delegatedProps = reactiveOmit(props, "class", "side")
 
 const forwarded = useForwardPropsEmits(delegatedProps, emits)
+
+// El gesto atrás de Android cierra la ventana en vez de salir de la pantalla.
+const dialogRoot = injectDialogRootContext()
+useCloseWatcher(dialogRoot.open, () => dialogRoot.onOpenChange(false))
 </script>
 
 <template>

@@ -5,6 +5,11 @@ import AppLayout from '@/layouts/AppLayout.vue';
 import AuthLayout from '@/layouts/AuthLayout.vue';
 import SettingsLayout from '@/layouts/settings/Layout.vue';
 import { initializeFlashToast } from '@/lib/flashToast';
+import { initializeHistoryNavigation } from '@/lib/history-navigation';
+
+// Antes de montar la primera página: distingue las visitas con atrás/adelante
+// y hace que las flechas «←» vuelvan atrás de verdad.
+initializeHistoryNavigation();
 
 const appName = 'Juegos de mesa · Clover';
 

@@ -326,6 +326,7 @@ const submit = () => {
             <!-- VOLVER -->
 
             <Link
+                data-back-link
                 :href="manualBackHref"
                 class="-my-3 inline-block py-3 text-sm font-semibold text-brand-ink hover:underline dark:text-highlight-ink"
             >

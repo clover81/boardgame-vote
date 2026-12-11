@@ -665,6 +665,7 @@ const submit = () => {
         >
             <div class="mb-6">
                 <Link
+                    data-back-link
                     :href="backToGames"
                     class="-my-3 inline-block py-3 text-sm font-medium text-brand-ink hover:underline dark:text-highlight-ink"
                 >

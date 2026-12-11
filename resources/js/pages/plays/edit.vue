@@ -267,6 +267,7 @@ const submit = () => {
             class="clover-premium play-form-premium mx-auto w-full max-w-5xl px-4 py-4 sm:px-6 sm:py-6"
         >
             <Link
+                data-back-link
                 :href="pollReturn?.url ?? gameReturn ?? '/plays'"
                 class="-my-3 inline-block py-3 text-sm font-semibold text-brand-ink hover:underline dark:text-highlight-ink"
             >

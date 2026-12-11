@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
+import { isHistoryVisit } from '@/lib/history-navigation';
 
 const props = withDefaults(
     defineProps<{
@@ -151,7 +152,9 @@ onMounted(async () => {
     if (!mounted) return;
 
     let savedPosition = 0;
-    if (props.rememberPosition) {
+    // Con atrás/adelante Inertia ya devuelve la página a su sitio; una
+    // segunda recolocación desde aquí haría que la lista diera otro salto.
+    if (props.rememberPosition && !isHistoryVisit()) {
         try {
             const stored = sessionStorage.getItem(storageKey);
             if (props.positionContext === undefined) {
