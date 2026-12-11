@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
     dragPose,
+    entrancePose,
     isResting,
     MAX_ANGLE,
     restingState,
@@ -40,4 +41,19 @@ void test('Al soltarla se balancea y vuelve al reposo', () => {
     assert.ok(isResting(state), 'la tarjeta debe quedarse quieta');
     assert.ok(crossedZero, 'debe pasar al otro lado al menos una vez');
     assert.ok(steps < 600, 'debe asentarse en menos de cinco segundos');
+});
+
+void test('Al aparecer llega inclinada y se queda quieta en menos de dos segundos', () => {
+    let state = entrancePose();
+    let steps = 0;
+
+    assert.ok(state.angle > 0);
+
+    while (!isResting(state) && steps < 2000) {
+        state = springStep(state, 1 / 120);
+        steps++;
+    }
+
+    assert.ok(isResting(state));
+    assert.ok(steps < 240);
 });
