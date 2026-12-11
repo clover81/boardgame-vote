@@ -84,7 +84,7 @@ function chooseAppearance(value: Appearance) {
     <!-- Abierto y en móvil: tres opciones visibles, sin navegar a Ajustes. -->
     <div v-else class="px-2 pb-2">
         <div
-            class="mb-2 flex items-center gap-2 px-1 text-xs font-semibold text-sidebar-foreground"
+            class="mb-2 flex items-center gap-2 px-1 text-xs font-semibold text-sidebar-foreground max-md:mb-1.5"
         >
             <SunMoon
                 class="size-4 text-brand-ink dark:text-highlight-ink"
@@ -103,7 +103,7 @@ function chooseAppearance(value: Appearance) {
                 type="button"
                 :title="option.label"
                 :aria-pressed="appearance === option.value"
-                class="flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-lg px-1 py-2 text-[11px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                class="flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-lg px-1 py-2 text-[11px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand max-md:flex-row max-md:gap-1.5 max-md:text-xs"
                 :class="
                     appearance === option.value
                         ? 'bg-brand text-white shadow-sm'
