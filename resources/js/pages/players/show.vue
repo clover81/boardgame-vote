@@ -402,24 +402,26 @@ const formatDate = (date: string | null): string => {
                                         "
                                     />
                                 </span>
-                                <p
-                                    class="min-w-0 truncate font-bold"
-                                    :class="playerNameColor(otherPlayer.name)"
-                                >
-                                    {{ otherPlayer.name }}
-                                </p>
-                            </div>
-                            <div class="shrink-0 text-right">
-                                <p
-                                    class="text-lg font-black text-zinc-900 dark:text-zinc-100"
-                                >
-                                    {{ otherPlayer.plays_together }}
-                                </p>
-                                <p
-                                    class="text-xs text-zinc-500 dark:text-zinc-400"
-                                >
-                                    juntos
-                                </p>
+                                <div class="min-w-0">
+                                    <p
+                                        class="truncate font-bold"
+                                        :class="
+                                            playerNameColor(otherPlayer.name)
+                                        "
+                                    >
+                                        {{ otherPlayer.name }}
+                                    </p>
+                                    <p
+                                        class="text-xs text-zinc-500 dark:text-zinc-400"
+                                    >
+                                        {{ otherPlayer.plays_together }}
+                                        {{
+                                            otherPlayer.plays_together === 1
+                                                ? 'partida juntos'
+                                                : 'partidas juntos'
+                                        }}
+                                    </p>
+                                </div>
                             </div>
                         </component>
                     </div>
