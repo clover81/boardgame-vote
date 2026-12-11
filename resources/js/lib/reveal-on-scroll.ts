@@ -9,6 +9,9 @@ import type { Directive } from 'vue';
  * recupera la posición al volver de una ficha) se muestra directamente:
  * el efecto queda para lo que se va descubriendo al bajar.
  *
+ * Si el navegador admite animaciones ligadas al desplazamiento, se usan
+ * esas: la tarjeta se aclara a medida que entra, al ritmo del dedo.
+ *
  * No hace nada si el navegador no tiene IntersectionObserver o si la
  * persona ha pedido reducir las animaciones: el elemento se ve sin más.
  */
@@ -26,6 +29,11 @@ const motionAllowed = (): boolean =>
     typeof window !== 'undefined' &&
     'IntersectionObserver' in window &&
     !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const scrollDriven = (): boolean =>
+    typeof CSS !== 'undefined' &&
+    typeof CSS.supports === 'function' &&
+    CSS.supports('animation-timeline: view()');
 
 const show = (element: HTMLElement, delay: number): void => {
     element.style.transitionDelay = `${delay}ms`;
@@ -79,7 +87,9 @@ export const vReveal: Directive<HTMLElement> = {
             return;
         }
 
-        element.classList.add('reveal-on-scroll');
+        element.classList.add(
+            scrollDriven() ? 'reveal-scroll-driven' : 'reveal-on-scroll',
+        );
     },
     mounted(element) {
         if (!element.classList.contains('reveal-on-scroll')) {
@@ -100,5 +110,38 @@ export const vReveal: Directive<HTMLElement> = {
     },
     beforeUnmount(element) {
         observer?.unobserve(element);
+    },
+};
+
+/**
+ * v-image-fade: la imagen se aclara al terminar de cargar en lugar de
+ * aparecer de golpe. Si ya estaba en caché, se muestra al instante.
+ */
+export const vImageFade: Directive<HTMLImageElement> = {
+    beforeMount(image) {
+        if (!motionAllowed()) {
+            return;
+        }
+
+        image.classList.add('image-fade');
+        const done = () => image.classList.add('is-loaded');
+        image.addEventListener('load', done, { once: true });
+        image.addEventListener('error', done, { once: true });
+    },
+    mounted(image) {
+        if (image.complete) {
+            image.classList.add('is-loaded');
+        }
+    },
+    updated(image) {
+        // Si cambia la portada, vuelve a esperar a que cargue.
+        if (image.classList.contains('image-fade') && !image.complete) {
+            image.classList.remove('is-loaded');
+            image.addEventListener(
+                'load',
+                () => image.classList.add('is-loaded'),
+                { once: true },
+            );
+        }
     },
 };

@@ -280,19 +280,25 @@ html[data-ui-palette='original']
 }
 
 /* Aparición suave al entrar en pantalla (v-reveal). Solo se aplica si la
-   persona no ha pedido reducir animaciones: la directiva añade la clase. */
+   persona no ha pedido reducir animaciones: la directiva añade la clase.
+
+   - Donde el navegador lo admite (Chrome y Android modernos), la aparición va
+     ligada al propio desplazamiento: la tarjeta se aclara y sube a medida que
+     entra, sin saltos aunque se deslice rápido, y la anima el compositor.
+   - En el resto, se muestra con un fundido al entrar (IntersectionObserver). */
 @layer components {
-    .reveal-on-scroll {
-        opacity: 0;
-        transform: translateY(18px) scale(0.97);
-        transition:
-            opacity 0.42s cubic-bezier(0.2, 0.7, 0.2, 1),
-            transform 0.48s cubic-bezier(0.2, 0.7, 0.2, 1);
+    .reveal-scroll-driven {
+        animation: reveal-rise linear both;
+        animation-timeline: view();
+        animation-range: entry 0% entry 85%;
     }
 
-    .reveal-on-scroll .reveal-media {
-        filter: blur(6px);
-        transition: filter 0.5s ease-out;
+    .reveal-on-scroll {
+        opacity: 0;
+        transform: translateY(24px) scale(0.97);
+        transition:
+            opacity 0.55s cubic-bezier(0.22, 0.61, 0.36, 1),
+            transform 0.65s cubic-bezier(0.22, 0.61, 0.36, 1);
     }
 
     .reveal-on-scroll.is-revealed {
@@ -300,8 +306,37 @@ html[data-ui-palette='original']
         transform: none;
     }
 
-    .reveal-on-scroll.is-revealed .reveal-media {
-        filter: none;
+    /* La portada se aclara al terminar de cargar, en vez de aparecer de golpe;
+       mientras tanto, el hueco late suavemente. */
+    .image-fade {
+        opacity: 0;
+        transition: opacity 0.45s ease-out;
+    }
+
+    .image-fade.is-loaded {
+        opacity: 1;
+    }
+
+    .catalog-premium-cover:has(> .image-fade:not(.is-loaded)) {
+        animation: cover-wait 1.4s ease-in-out infinite;
+    }
+}
+
+@keyframes reveal-rise {
+    from {
+        opacity: 0;
+        transform: translateY(48px) scale(0.94);
+    }
+
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+@keyframes cover-wait {
+    50% {
+        filter: brightness(0.96);
     }
 }
 

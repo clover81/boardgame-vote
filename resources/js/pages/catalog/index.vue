@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { vReveal } from '@/lib/reveal-on-scroll';
+import { vImageFade, vReveal } from '@/lib/reveal-on-scroll';
 import YoutubeLogoIcon from '@/components/icons/YoutubeLogoIcon.vue';
 import {
     ChevronDown,
@@ -1277,7 +1277,8 @@ const tutorialUrl = (game: Game): string =>
                                 :loading="index < 2 ? 'eager' : 'lazy'"
                                 :fetchpriority="index === 0 ? 'high' : 'auto'"
                                 decoding="async"
-                                class="reveal-media h-full w-full object-contain drop-shadow-xl transition-transform duration-500 motion-safe:group-hover:scale-105 motion-reduce:transition-none"
+                                v-image-fade
+                                class="h-full w-full object-contain drop-shadow-xl transition-transform duration-500 motion-safe:group-hover:scale-105 motion-reduce:transition-none"
                             />
 
                             <div
