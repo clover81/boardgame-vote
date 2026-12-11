@@ -423,6 +423,7 @@ const formatGameMode = (modes: string[], maxPlayers: number): string => {
             <!-- VOLVER -->
 
             <Link
+                data-back-link
                 :href="gameBackLink.href"
                 class="-my-3 inline-block py-3 text-sm font-semibold text-brand-ink hover:underline dark:text-highlight-ink"
             >

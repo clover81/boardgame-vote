@@ -324,6 +324,7 @@ const registerBackLink = computed(() =>
             <!-- VOLVER -->
 
             <Link
+                data-back-link
                 :href="registerBackLink.href"
                 class="-my-3 inline-block py-3 text-sm font-semibold text-brand-ink hover:underline dark:text-highlight-ink"
             >

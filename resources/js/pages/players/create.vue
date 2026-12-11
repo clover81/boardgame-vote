@@ -39,6 +39,7 @@ const submit = () => {
             class="clover-premium players-premium mx-auto w-full max-w-3xl px-4 py-4 sm:px-6 sm:py-6"
         >
             <Link
+                data-back-link
                 href="/players"
                 class="-my-3 inline-block py-3 text-sm font-semibold text-brand-ink hover:underline dark:text-highlight-ink"
             >

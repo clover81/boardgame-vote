@@ -1,3 +1,5 @@
+import { isHistoryVisit } from '@/lib/history-navigation';
+
 export const rememberListCard = (
     key: string,
     view: string,
@@ -46,8 +48,9 @@ export const restoreListCard = (
         if (!link) return;
 
         // Si la cuadrícula cambió, la posición guardada puede caer en otra fila.
+        // Con atrás/adelante Inertia ya ha recolocado la página.
         const { top, bottom } = link.getBoundingClientRect();
-        if (bottom <= 0 || top >= window.innerHeight) {
+        if (!isHistoryVisit() && (bottom <= 0 || top >= window.innerHeight)) {
             link.scrollIntoView({ block: 'center', behavior: 'instant' });
         }
 

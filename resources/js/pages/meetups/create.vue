@@ -231,6 +231,7 @@ const selectedDateLabel = computed(() =>
             class="clover-premium meetup-premium mx-auto box-border w-full max-w-5xl min-w-0 px-4 py-4 sm:px-6 sm:py-6"
         >
             <Link
+                data-back-link
                 :href="backUrl"
                 class="premium-metadata -my-3 inline-block py-3 text-sm font-bold hover:underline"
             >

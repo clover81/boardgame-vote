@@ -795,6 +795,7 @@ const tutorialUrl = (game: Game): string =>
                 >
                     <div>
                         <Link
+                            data-back-link
                             v-if="catalogBasePath"
                             href="/collections#friend-collections"
                             class="mb-5 inline-flex min-h-11 items-center text-sm font-bold text-highlight-ink underline-offset-4 hover:underline focus-visible:underline"

@@ -250,6 +250,7 @@ const tutorialUrl = (game: Game): string =>
                 class="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-8 sm:py-4"
             >
                 <Link
+                    data-back-link
                     :href="catalogUrl"
                     v-bind="returnHandlers"
                     class="inline-flex min-h-11 items-center gap-2 rounded-lg text-sm font-semibold text-zinc-300 transition hover:text-highlight-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-highlight active:opacity-70"

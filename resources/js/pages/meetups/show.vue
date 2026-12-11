@@ -436,6 +436,7 @@ const meetupBackLink = computed(() =>
             class="clover-premium meetup-premium mx-auto box-border w-full max-w-7xl min-w-0 px-4 pt-4 pb-24 sm:px-6 sm:pt-6"
         >
             <Link
+                data-back-link
                 :href="meetupBackLink.href"
                 class="premium-metadata -my-3 inline-block py-3 text-sm font-bold hover:underline"
             >

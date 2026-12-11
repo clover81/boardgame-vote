@@ -391,6 +391,7 @@ const formatDate = (date: string | null): string => {
             <!-- ================================================== -->
 
             <Link
+                data-back-link
                 v-if="selected_collection_id !== null"
                 href="/collections"
                 class="mb-4 inline-flex min-h-11 items-center rounded-md text-sm font-semibold text-brand-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:text-highlight-ink dark:focus-visible:outline-highlight"
