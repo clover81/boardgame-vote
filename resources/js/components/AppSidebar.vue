@@ -7,7 +7,7 @@ import NavMain from '@/components/NavMain.vue';
 import SidebarAppearanceSwitcher from '@/components/SidebarAppearanceSwitcher.vue';
 import SidebarInstallApp from '@/components/SidebarInstallApp.vue';
 import NavUser from '@/components/NavUser.vue';
-import { navGroups } from '@/lib/navigation';
+import { navGroups, withoutBottomNav } from '@/lib/navigation';
 
 import {
     Sidebar,
@@ -30,7 +30,13 @@ const closeMobileSidebar = () => {
 // Cerrar también cuando se navega desde el menú de usuario u otra ruta Inertia.
 watch(() => page.url, closeMobileSidebar);
 
-const groups = computed(() => navGroups(page.props.can_access_group === true));
+// En el móvil, "Más" solo enseña lo que no está ya en la barra inferior,
+// para que Jugadores, Estadísticas y Grupo se vean sin hacer scroll.
+const groups = computed(() => {
+    const all = navGroups(page.props.can_access_group === true);
+
+    return isMobile.value ? withoutBottomNav(all) : all;
+});
 </script>
 
 <template>
@@ -96,7 +102,8 @@ const groups = computed(() => navGroups(page.props.can_access_group === true));
 
         <SidebarFooter class="border-t border-border pt-3">
             <SidebarInstallApp />
-            <SidebarAppearanceSwitcher />
+            <!-- En el móvil la apariencia queda en Ajustes: se cambia una vez. -->
+            <SidebarAppearanceSwitcher v-if="!isMobile" />
             <NavUser />
         </SidebarFooter>
     </Sidebar>
