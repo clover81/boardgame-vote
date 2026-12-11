@@ -244,6 +244,14 @@ const formatDate = (date: string) =>
                             <p class="text-sm font-bold wrap-anywhere">
                                 {{ game.name }}
                             </p>
+                            <p class="premium-metadata text-xs">
+                                {{ game.times_played }}
+                                {{
+                                    game.times_played === 1
+                                        ? 'partida'
+                                        : 'partidas'
+                                }}
+                            </p>
 
                             <div
                                 class="statistics-premium-track mt-2 h-1.5 overflow-hidden rounded-full"
@@ -256,21 +264,6 @@ const formatDate = (date: string) =>
                                     }"
                                 />
                             </div>
-                        </div>
-
-                        <div class="shrink-0 text-right">
-                            <p
-                                class="premium-heading text-xl font-black tabular-nums"
-                            >
-                                {{ game.times_played }}
-                            </p>
-                            <p class="premium-metadata text-xs">
-                                {{
-                                    game.times_played === 1
-                                        ? 'partida'
-                                        : 'partidas'
-                                }}
-                            </p>
                         </div>
                     </li>
                 </ol>

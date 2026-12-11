@@ -46,13 +46,20 @@ const maximum = computed(() =>
           ),
 );
 
-const metricLabel = computed(() =>
-    mode.value === 'win_rate'
-        ? 'de victorias'
-        : mode.value === 'wins'
-          ? 'Victorias'
-          : 'Partidas',
-);
+// Singular o plural según el número de cada jugador ("1 partida", "3 victorias").
+const metricLabel = (value: number | null): string => {
+    if (mode.value === 'win_rate') return 'de victorias';
+
+    const one = value === 1;
+
+    return mode.value === 'wins'
+        ? one
+            ? 'victoria'
+            : 'victorias'
+        : one
+          ? 'partida'
+          : 'partidas';
+};
 </script>
 
 <template>
@@ -168,7 +175,7 @@ const metricLabel = computed(() =>
                             </p>
 
                             <p class="premium-metadata text-xs">
-                                {{ metricLabel }}
+                                {{ metricLabel(player[mode]) }}
                             </p>
                         </div>
                     </div>
