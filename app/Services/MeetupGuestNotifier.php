@@ -242,17 +242,19 @@ final class MeetupGuestNotifier
     {
         $organizerPlayerId = User::query()->whereKey($meetup->created_by)->value('profile_player_id');
 
-        $pushEnabled = GuestPushSender::enabled();
-
-        return $meetup->invitations()
+        $invitations = $meetup->invitations()
             ->whereNotNull('player_id')
-            ->with(['player' => fn ($query) => $query->withCount('pushSubscriptions')])
+            ->with('player')
             ->orderBy('id')
-            ->get()
+            ->get();
+
+        $withPush = GuestPushSender::enabled() ? GuestPushSender::playersWithDevices($invitations->pluck('player_id')) : [];
+
+        return $invitations
             ->filter(fn (MeetupInvitation $guest) => $guest->player !== null
                 && (int) $guest->player->created_by === (int) $meetup->created_by
                 && (int) $guest->player_id !== (int) $organizerPlayerId
-                && ($guest->player->notifiableEmail() !== null || ($pushEnabled && self::hasPush($guest))))
+                && ($guest->player->notifiableEmail() !== null || in_array((int) $guest->player_id, $withPush, true)))
             ->unique(fn (MeetupInvitation $guest) => $guest->player?->notifiableEmail() ?? 'player:'.$guest->player_id)
             ->values();
     }
@@ -278,6 +280,8 @@ final class MeetupGuestNotifier
             return;
         }
 
+        $withPush = $pushEnabled ? GuestPushSender::playersWithDevices($recipients->pluck('player_id')) : [];
+
         $meetupLine = $meetup->name.' · '.ucfirst($meetup->starts_on->settings(['locale' => 'es'])->isoFormat('dddd D [de] MMMM'));
 
         foreach ($recipients as $guest) {
@@ -299,8 +303,9 @@ final class MeetupGuestNotifier
             );
 
             // Con notificaciones activas en el móvil no se duplica con el
-            // correo: este solo sale si la notificación no llega.
-            if ($pushEnabled && self::hasPush($guest)) {
+            // correo: este solo sale si la notificación no llega. Cuentan
+            // también los móviles de la cuenta ligada a ese jugador.
+            if (in_array((int) $guest->player_id, $withPush, true)) {
                 $push = new SendGuestPush((int) $guest->player_id, [
                     'title' => $content['heading'],
                     'body' => $meetup->name.' · '.($content['lines'][0] ?? ''),
@@ -319,11 +324,6 @@ final class MeetupGuestNotifier
                 ));
             }
         }
-    }
-
-    private static function hasPush(MeetupInvitation $guest): bool
-    {
-        return (int) ($guest->player->push_subscriptions_count ?? 0) > 0;
     }
 
     /**

@@ -1,6 +1,7 @@
 /**
- * Notificaciones en el móvil (Web Push) desde el enlace personal.
- * El permiso solo puede pedirse tras un toque del invitado.
+ * Notificaciones en el móvil (Web Push), desde el enlace personal de un
+ * invitado o desde una cuenta. El permiso solo puede pedirse tras un toque.
+ * Un mismo móvil puede servir para los dos usos.
  */
 
 export type PushState = 'unsupported' | 'ios-install' | 'denied' | 'off' | 'on';
@@ -78,11 +79,13 @@ function xsrfToken(): string {
     return match ? decodeURIComponent(match[1]) : '';
 }
 
+type PushResponse = { subscribed?: boolean; still_used?: boolean };
+
 async function send(
     url: string,
     method: 'POST' | 'DELETE',
     body: unknown,
-): Promise<void> {
+): Promise<PushResponse> {
     const response = await fetch(url, {
         method,
         credentials: 'same-origin',
@@ -98,6 +101,8 @@ async function send(
     if (!response.ok) {
         throw new Error(`push ${method} ${response.status}`);
     }
+
+    return (await response.json().catch(() => ({}))) as PushResponse;
 }
 
 function contentEncoding(): string {
@@ -152,11 +157,42 @@ export async function disablePush(url: string): Promise<PushState> {
     const subscription = await currentSubscription();
 
     if (subscription) {
-        await send(url, 'DELETE', { endpoint: subscription.endpoint });
-        await subscription.unsubscribe();
+        const result = await send(url, 'DELETE', {
+            endpoint: subscription.endpoint,
+        });
+
+        // Si el móvil sigue recibiendo los avisos del otro uso (invitado o
+        // cuenta), el permiso del navegador se conserva.
+        if (!result.still_used) {
+            await subscription.unsubscribe();
+        }
     }
 
     return 'off';
+}
+
+/**
+ * Estado para una cuenta: el navegador puede tener el permiso activado solo
+ * por un enlace de invitado; se pregunta al servidor si es de esta cuenta.
+ */
+export async function accountPushState(statusUrl: string): Promise<PushState> {
+    const state = await initialPushState();
+
+    if (state !== 'on') {
+        return state;
+    }
+
+    const subscription = await currentSubscription();
+
+    if (!subscription) {
+        return 'off';
+    }
+
+    const result = await send(statusUrl, 'POST', {
+        endpoint: subscription.endpoint,
+    });
+
+    return result.subscribed ? 'on' : 'off';
 }
 
 /** Si ya estaba activado, se vuelve a enviar por si el servidor lo perdió. */

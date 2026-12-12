@@ -7,12 +7,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
- * Permiso de un móvil para recibir notificaciones de las quedadas de un
- * jugador. Se guarda por jugador, no por quedada: activarlo una vez sirve
- * para las siguientes.
+ * Permiso de un móvil para recibir notificaciones. Hay una fila por móvil,
+ * que puede servir a la vez para los avisos de invitado (jugador) y para los
+ * de una cuenta (usuario): así el mismo aviso no llega dos veces.
  *
  * @property int $id
- * @property int $player_id
+ * @property int|null $player_id
+ * @property int|null $user_id
  * @property string $endpoint
  * @property string $endpoint_hash
  * @property string $public_key
@@ -25,6 +26,7 @@ class PushSubscription extends Model
 {
     protected $fillable = [
         'player_id',
+        'user_id',
         'endpoint',
         'endpoint_hash',
         'public_key',
@@ -45,6 +47,7 @@ class PushSubscription extends Model
     {
         return [
             'player_id' => 'integer',
+            'user_id' => 'integer',
             'last_delivered_at' => 'datetime',
         ];
     }
@@ -58,5 +61,30 @@ class PushSubscription extends Model
     public function player(): BelongsTo
     {
         return $this->belongsTo(Player::class);
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    /**
+     * Quita uno de los dos usos del móvil. Si ya no le queda ninguno, se
+     * borra la fila. Devuelve si el móvil sigue recibiendo otros avisos.
+     */
+    public function detach(string $role): bool
+    {
+        $this->forceFill([$role => null]);
+
+        if ($this->player_id === null && $this->user_id === null) {
+            $this->delete();
+
+            return false;
+        }
+
+        $this->save();
+
+        return true;
     }
 }

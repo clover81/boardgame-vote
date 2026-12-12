@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Jobs\SendGuestPush;
 use App\Models\Player;
+use App\Models\PushSubscription;
 use App\Services\GuestPushSender;
 use App\Support\PlayerAlertsLink;
 use App\Support\PushSubscriptionRegistrar;
@@ -47,7 +48,8 @@ class PlayerAlertsController extends Controller
     {
         $this->authorizeOwner($request, $player);
 
-        $player->pushSubscriptions()->delete();
+        // Los móviles que también reciben avisos de una cuenta los conservan.
+        $player->pushSubscriptions()->get()->each(fn (PushSubscription $subscription) => $subscription->detach('player_id'));
 
         return redirect()
             ->route('players.show', $player)

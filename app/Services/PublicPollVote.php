@@ -98,7 +98,8 @@ class PublicPollVote
             $selected[] = $candidateId;
         }
 
-        $notifyOrganizer = config('mail.poll_vote_notifications')
+        $mailOrganizer = (bool) config('mail.poll_vote_notifications');
+        $notifyOrganizer = ($mailOrganizer || GuestPushSender::userHasDevices((int) $poll->created_by))
             && $participant->votes()->whereBetween('position', [1, $requiredCount])->count() < $requiredCount;
 
         // Sustituye el voto anterior de forma atómica.
@@ -122,7 +123,21 @@ class PublicPollVote
                 $poll->participants()->count(),
             );
 
-            DB::afterCommit(fn () => rescue(fn () => $poll->creator?->notify($notification)));
+            $total = $poll->participants()->count();
+            $push = [
+                'title' => $completed === $total
+                    ? 'Ya han votado todos: '.$poll->name
+                    : $participant->display_name.' ha votado',
+                'body' => $poll->name.' · '.$completed.' de '.$total.' votos',
+                'url' => route('polls.show', $poll->id),
+                'tag' => 'poll-vote-'.$poll->id,
+            ];
+
+            DB::afterCommit(fn () => rescue(fn () => AccountNotifier::send(
+                $poll->creator,
+                $push,
+                $mailOrganizer ? $notification : null,
+            )));
         }
 
         return redirect($participantUrl)->with('success', 'Voto guardado correctamente.');

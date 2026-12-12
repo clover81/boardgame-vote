@@ -21,6 +21,7 @@ import {
     Vote,
 } from '@lucide/vue';
 import { computed } from 'vue';
+import AccountPushCard from '@/components/AccountPushCard.vue';
 import PlayingCardsFanIcon from '@/components/icons/PlayingCardsFanIcon.vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
@@ -301,6 +302,8 @@ const quickLinks = [
                     Nueva quedada
                 </Link>
             </header>
+
+            <AccountPushCard />
 
             <!-- PRÓXIMA QUEDADA -->
             <section aria-labelledby="next-meetup-heading">

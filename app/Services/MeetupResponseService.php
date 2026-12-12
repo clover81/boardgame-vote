@@ -112,7 +112,7 @@ class MeetupResponseService
             if (
                 $changed
                 && $lockedMeetup->notify_by_email
-                && MeetupResponseReceived::enabled()
+                && (MeetupResponseReceived::enabled() || GuestPushSender::userHasDevices((int) $lockedMeetup->created_by))
             ) {
                 $activities = [
                     [
@@ -152,8 +152,17 @@ class MeetupResponseService
                     (int) $counts->total,
                 );
 
+                $push = [
+                    'title' => $wasResponded
+                        ? $invitation->display_name.' ha cambiado su respuesta'
+                        : $invitation->display_name.' ha respondido',
+                    'body' => $lockedMeetup->name.' · '.$counts->completed.' de '.$counts->total.' han respondido',
+                    'url' => route('meetups.show', $lockedMeetup->id),
+                    'tag' => 'meetup-response-'.$lockedMeetup->id,
+                ];
+
                 DB::afterCommit(fn () => rescue(
-                    fn () => $lockedMeetup->creator?->notify($notification)
+                    fn () => AccountNotifier::send($lockedMeetup->creator, $push, $notification)
                 ));
             }
 

@@ -9,7 +9,8 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Valida el permiso de notificaciones que manda el navegador y lo deja
- * ligado a un jugador. Si ese móvil ya estaba registrado, pasa a este.
+ * ligado a un jugador (invitado) o a una cuenta. Si ese móvil ya estaba
+ * registrado, conserva el otro uso: un móvil puede servir para los dos.
  */
 class PushSubscriptionRegistrar
 {
@@ -36,10 +37,25 @@ class PushSubscriptionRegistrar
     /** @param array{endpoint: string, keys: array{p256dh: string, auth: string}, contentEncoding?: string|null} $validated */
     public static function store(Request $request, int $playerId, array $validated): PushSubscription
     {
+        return self::save($request, ['player_id' => $playerId], $validated);
+    }
+
+    /** @param array{endpoint: string, keys: array{p256dh: string, auth: string}, contentEncoding?: string|null} $validated */
+    public static function storeForUser(Request $request, int $userId, array $validated): PushSubscription
+    {
+        return self::save($request, ['user_id' => $userId], $validated);
+    }
+
+    /**
+     * @param  array{player_id: int}|array{user_id: int}  $owner
+     * @param  array{endpoint: string, keys: array{p256dh: string, auth: string}, contentEncoding?: string|null}  $validated
+     */
+    private static function save(Request $request, array $owner, array $validated): PushSubscription
+    {
         return PushSubscription::query()->updateOrCreate(
             ['endpoint_hash' => PushSubscription::hashEndpoint($validated['endpoint'])],
             [
-                'player_id' => $playerId,
+                ...$owner,
                 'endpoint' => $validated['endpoint'],
                 'public_key' => $validated['keys']['p256dh'],
                 'auth_token' => $validated['keys']['auth'],

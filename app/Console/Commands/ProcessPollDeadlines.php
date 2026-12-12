@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Models\Poll;
 use App\Notifications\PollDeadlinePassedWithoutVotes;
+use App\Services\AccountNotifier;
 use App\Services\MeetupGuestNotifier;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -93,8 +94,16 @@ class ProcessPollDeadlines extends Command
 
                     $poll->forceFill(['voting_deadline_notified_at' => now()])->saveQuietly();
                     $creator = $poll->creator;
-                    DB::afterCommit(fn () => rescue(fn () => $creator?->notify(
-                        new PollDeadlinePassedWithoutVotes($poll->id, $poll->name)
+                    $push = [
+                        'title' => 'Plazo vencido sin votos',
+                        'body' => $poll->name.' · sigue abierta hasta que decidas qué hacer',
+                        'url' => route('polls.show', $poll->id),
+                        'tag' => 'poll-deadline-'.$poll->id,
+                    ];
+                    DB::afterCommit(fn () => rescue(fn () => AccountNotifier::send(
+                        $creator,
+                        $push,
+                        new PollDeadlinePassedWithoutVotes($poll->id, $poll->name),
                     )));
                     $stalled++;
                 });

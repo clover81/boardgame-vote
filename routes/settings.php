@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Settings\AccountPushController;
 use App\Http\Controllers\Settings\AppearanceController;
 use App\Http\Controllers\Settings\ProfileController;
 use App\Http\Controllers\Settings\SecurityController;
@@ -30,6 +31,12 @@ Route::middleware(['auth'])->group(function () {
 
     Route::patch('settings/appearance', [AppearanceController::class, 'update'])
         ->name('appearance.update');
+
+    Route::middleware('throttle:30,1')->group(function () {
+        Route::post('settings/push', [AccountPushController::class, 'store'])->name('account-push.store');
+        Route::post('settings/push/status', [AccountPushController::class, 'status'])->name('account-push.status');
+        Route::delete('settings/push', [AccountPushController::class, 'destroy'])->name('account-push.destroy');
+    });
 });
 
 Route::get('.well-known/passkey-endpoints', function () {

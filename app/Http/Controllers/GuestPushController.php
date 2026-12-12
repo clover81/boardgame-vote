@@ -33,11 +33,14 @@ class GuestPushController extends Controller
             'endpoint' => ['required', 'string', 'max:2000'],
         ]);
 
-        PushSubscription::query()
+        $subscription = PushSubscription::query()
             ->where('endpoint_hash', PushSubscription::hashEndpoint($validated['endpoint']))
             ->where('player_id', $guest->player_id)
-            ->delete();
+            ->first();
 
-        return response()->json(['subscribed' => false]);
+        // Si el móvil también recibe los avisos de una cuenta, los conserva.
+        $stillUsed = $subscription?->detach('player_id') ?? false;
+
+        return response()->json(['subscribed' => false, 'still_used' => $stillUsed]);
     }
 }
