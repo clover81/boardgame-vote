@@ -593,9 +593,17 @@ test('el organizador ve la fase en palabras y cuántos han votado en cada juego'
         ->where('openPolls.0.id', $first->id)
         ->where('openPolls.1.id', $second->id));
 
+    // En la quedada, "Preparar los juegos" dice cuántos han votado en cada una.
+    $this->actingAs($this->owner)->get('/meetups/'.$this->meetup->id)->assertInertia(fn (Assert $page) => $page
+        ->where('meetupPolls.0.voted_count', 1)
+        ->where('meetupPolls.1.voted_count', 0));
+
     $first->update(['status' => 'closed']);
     $second->update(['status' => 'closed']);
     expect($label())->toBe('Juego elegido');
+
+    $this->actingAs($this->owner)->get('/meetups/'.$this->meetup->id)->assertInertia(fn (Assert $page) => $page
+        ->where('meetupPolls.0.voted_count', null));
 
     $this->meetup->update(['status' => 'cancelled']);
     expect($label())->toBeNull();

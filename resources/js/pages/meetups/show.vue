@@ -21,6 +21,7 @@ import {
     Download,
     BellRing,
     Mail,
+    UsersRound,
 } from '@lucide/vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import MeetupHero from '@/components/MeetupHero.vue';
@@ -96,6 +97,7 @@ const props = defineProps<{
         has_registered_play: boolean;
         is_tied: boolean;
         participants_count: number;
+        voted_count?: number | null;
         confirmed_not_in_poll: string[];
         poll_not_confirmed: string[];
     }[];
@@ -178,12 +180,39 @@ const cancelConfirmation = ref(false);
 const refreshing = ref(false);
 const refreshError = ref('');
 const attendanceHeading = ref<HTMLHeadingElement | null>(null);
+
+// Con una votación ya en marcha, reabrir confirmaciones deja de ser lo
+// principal: el botón pasa a secundario.
+const hasMeetupPoll = computed(() =>
+    props.meetupPolls.some((poll) => ['open', 'closed'].includes(poll.status)),
+);
+
+// Con la asistencia cerrada, la lista de invitados se pliega en un resumen.
+const attendanceClosed = computed(
+    () =>
+        props.journey?.steps.find((step) => step.key === 'attendance')
+            ?.status === 'done' && props.meetup.status !== 'cancelled',
+);
+const showAttendance = ref(
+    !attendanceClosed.value || props.meetup.attendance_updated,
+);
+const attendanceSummary = computed(() => {
+    const responded = props.invitations.filter(
+        (guest) => guest.responded_at,
+    ).length;
+    const coming = props.invitations.filter(
+        (guest) => guest.responded_at && guest.first_game === 'yes',
+    ).length;
+
+    return `${responded}/${props.invitations.length} han respondido · ${coming} ${coming === 1 ? 'viene' : 'vienen'}`;
+});
 const preparationHeading = ref<HTMLHeadingElement | null>(null);
 
 onMounted(() => {
     const focus = new URLSearchParams(window.location.search).get('focus');
 
     if (window.location.hash === '#asistencia') {
+        showAttendance.value = true;
         attendanceHeading.value?.focus({ preventScroll: true });
     } else if (
         window.location.hash === '#preparar-juegos' ||
@@ -788,7 +817,12 @@ const meetupBackLink = computed(() =>
                     v-if="meetup.status === 'closed' && !meetup.opening_issue"
                     type="button"
                     :disabled="statusForm.processing"
-                    class="premium-primary mt-3 min-h-11 w-full rounded-xl px-3 font-bold disabled:opacity-50"
+                    class="mt-3 min-h-11 w-full rounded-xl px-3 font-bold disabled:opacity-50"
+                    :class="
+                        hasMeetupPoll
+                            ? 'premium-outline text-sm'
+                            : 'premium-primary'
+                    "
                     @click="changeStatus('open')"
                 >
                     Reabrir confirmaciones
@@ -914,7 +948,7 @@ const meetupBackLink = computed(() =>
                         Asistencia
                     </h2>
 
-                    <div class="flex flex-wrap gap-2">
+                    <div v-if="showAttendance" class="flex flex-wrap gap-2">
                         <Link
                             v-if="meetup.status === 'open' && meetup.can_edit"
                             :href="`/meetups/${meetup.id}/edit#invitados`"
@@ -957,6 +991,32 @@ const meetupBackLink = computed(() =>
                 </p>
 
                 <div
+                    v-if="!showAttendance"
+                    class="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1"
+                >
+                    <p
+                        class="premium-metadata flex items-center gap-1.5 text-sm"
+                    >
+                        <UsersRound
+                            class="size-4 shrink-0"
+                            aria-hidden="true"
+                        />
+                        {{ attendanceSummary }}
+                    </p>
+                    <button
+                        type="button"
+                        class="premium-outline min-h-11 rounded-xl px-3 text-sm font-bold"
+                        aria-controls="attendance-list"
+                        :aria-expanded="showAttendance"
+                        @click="showAttendance = true"
+                    >
+                        Ver asistencia
+                    </button>
+                </div>
+
+                <div
+                    v-show="showAttendance"
+                    id="attendance-list"
                     class="mt-3 grid items-start gap-2 sm:gap-3 lg:grid-cols-2"
                 >
                     <article
@@ -1414,7 +1474,15 @@ const meetupBackLink = computed(() =>
                             <div
                                 class="flex flex-wrap items-center gap-x-2 gap-y-1"
                             >
-                                <p class="premium-metadata text-xs">
+                                <p
+                                    v-if="activity.poll.voted_count != null"
+                                    class="premium-metadata text-xs font-semibold"
+                                >
+                                    {{ activity.poll.voted_count }} de
+                                    {{ activity.poll.participants_count }}
+                                    han votado
+                                </p>
+                                <p v-else class="premium-metadata text-xs">
                                     {{ activity.poll.participants_count }}
                                     participantes en la votación
                                 </p>
