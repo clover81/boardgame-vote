@@ -51,7 +51,12 @@ export function meetupNextStep(
 
     const status = (key: MeetupJourney['current']) =>
         journey.steps.find((step) => step.key === key)?.status;
-    const slots = meetup.has_second_game ? [1, 2] : [1];
+    // Primero el juego que se está mirando en la vista previa.
+    const slots = meetup.has_second_game
+        ? journey.slot === 2
+            ? [2, 1]
+            : [1, 2]
+        : [1];
     const pollFor = (slot: number) =>
         polls.find((poll) => poll.meetup_slot === slot);
     const gameLabel = (slot: number) =>

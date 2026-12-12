@@ -441,6 +441,23 @@ test('con dos juegos el invitado puede cambiar entre las votaciones de cada turn
         );
 });
 
+test('con dos juegos el organizador cambia de juego en la vista previa de su quedada', function () {
+    $this->meetup->update(['status' => 'closed', 'has_second_game' => true]);
+    journeyPoll($this->meetup, $this->players->take(2)->all(), $this->games->all());
+    journeyPoll($this->meetup, $this->players->take(2)->all(), $this->games->all(), 'open', [
+        'meetup_slot' => 2,
+        'name' => 'Juego 2',
+    ]);
+
+    $this->actingAs($this->owner)->get(route('meetups.show', $this->meetup))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('journey.slot', 1)
+            ->where('journey.games.1.url', '/meetups/'.$this->meetup->id.'?juego=2'));
+
+    $this->get(route('meetups.show', [$this->meetup, 'juego' => 2]))
+        ->assertInertia(fn (Assert $page) => $page->where('journey.slot', 2));
+});
+
 test('el organizador ve el recorrido de sus invitados sin enlaces personales', function () {
     $this->actingAs($this->owner)->get(route('meetups.show', $this->meetup))
         ->assertOk()
