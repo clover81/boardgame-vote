@@ -31,6 +31,7 @@ class DashboardController extends Controller
         $openPollsCount = (clone $openPollsQuery)->count();
 
         $openPolls = $openPollsQuery
+            ->with('meetup:id,has_second_game')
             ->withCount(['participants', 'candidates'])
             ->latest()
             ->take(5)
@@ -47,6 +48,7 @@ class DashboardController extends Controller
             ->map(fn (Poll $poll) => [
                 'id' => $poll->id,
                 'name' => $poll->name,
+                'slot_label' => self::slotLabel($poll),
                 'participants_count' => $poll->participants_count,
                 'candidates_count' => $poll->candidates_count,
             ]);
@@ -64,9 +66,17 @@ class DashboardController extends Controller
         $pendingPlaysCount = (clone $pendingPlaysQuery)->count();
 
         $pendingPlays = $pendingPlaysQuery
+            ->with('meetup:id,has_second_game')
             ->latest()
             ->take(5)
-            ->get(['id', 'name']);
+            ->get()
+            ->map(fn (Poll $poll) => [
+                'id' => $poll->id,
+                'name' => $poll->name,
+                'slot_label' => self::slotLabel($poll),
+                // Con empate no toca registrar la partida, sino resolverlo.
+                'is_tied' => PollDecision::hasUnresolvedTie($poll),
+            ]);
 
         $recentPlays = $this->recentPlays($userId);
 
@@ -217,6 +227,7 @@ class DashboardController extends Controller
                 'meetup_slot' => $poll->meetup_slot,
                 'has_registered_play' => (bool) $poll->getAttribute('has_registered_play'),
                 'is_tied' => PollDecision::hasUnresolvedTie($poll),
+                ...PollDecision::outcome($poll),
             ])
             ->values()
             ->all();
@@ -237,5 +248,13 @@ class DashboardController extends Controller
             ],
             array_values($meetups->slice(1)->map($summary)->all()),
         ];
+    }
+
+    /** "Juego 2" cuando la quedada tiene dos: el nombre largo se corta en el móvil. */
+    private static function slotLabel(Poll $poll): ?string
+    {
+        return $poll->meetup?->has_second_game && $poll->meetup_slot !== null
+            ? 'Juego '.$poll->meetup_slot
+            : null;
     }
 }

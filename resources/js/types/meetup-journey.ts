@@ -20,6 +20,8 @@ export interface JourneyGame {
     slot: number;
     label: string;
     state: JourneySlotState;
+    /** Resultado aún sin ganador (empate por resolver). */
+    tied?: boolean;
     url: string | null;
 }
 

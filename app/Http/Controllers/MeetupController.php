@@ -303,6 +303,7 @@ class MeetupController extends Controller
                     ...$poll->only(['id', 'name', 'status', 'meetup_slot']),
                     'has_registered_play' => (bool) $poll->getAttribute('has_registered_play'),
                     'is_tied' => PollDecision::hasUnresolvedTie($poll),
+                    ...PollDecision::outcome($poll),
                     'participants_count' => $poll->participants->count(),
                     // Mientras está abierta, cuántos han votado ya del todo.
                     'voted_count' => $poll->status === 'open'

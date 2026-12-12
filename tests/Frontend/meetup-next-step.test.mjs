@@ -50,3 +50,60 @@ void test('Con una sola votación abierta se mantiene un único botón', () => {
     assert.equal(step.links, undefined);
     assert.equal(step.href, '/polls/11?from=meetup');
 });
+
+const resultJourney = {
+    ...journey,
+    steps: journey.steps.map((step) => ({
+        ...step,
+        status:
+            step.key === 'result'
+                ? 'current'
+                : step.key === 'play'
+                  ? 'locked'
+                  : 'done',
+    })),
+};
+const closed = (id, slot, extra) => ({
+    ...poll(id, slot, 'closed'),
+    ...extra,
+});
+
+void test('Un empate en el juego 2 va antes que registrar la partida del juego 1', () => {
+    const step = meetupNextStep(
+        meetup,
+        [
+            closed(11, 1, { winner: 'Azul' }),
+            closed(12, 2, {
+                is_tied: true,
+                tied_games: ['Azul', 'Cascadia', 'Catan'],
+            }),
+        ],
+        resultJourney,
+    );
+
+    assert.equal(step.label, 'Resolver empate');
+    assert.equal(step.href, '/polls/12?from=meetup');
+    assert.match(step.text, /^Juego 1: Azul\. /);
+    assert.match(step.text, /empate entre Azul, Cascadia y Catan/);
+});
+
+void test('Con los dos juegos elegidos, el siguiente paso dice cuáles son', () => {
+    const step = meetupNextStep(
+        meetup,
+        [closed(11, 1, { winner: 'Azul' }), closed(12, 2, { winner: 'Catan' })],
+        resultJourney,
+    );
+
+    assert.equal(step.label, 'Registrar partida');
+    assert.match(step.text, /^Juego 1: Azul\. Juego 2: Catan\. /);
+});
+
+void test('Con un solo juego, se nombra el elegido', () => {
+    const step = meetupNextStep(
+        { ...meetup, has_second_game: false },
+        [closed(11, 1, { winner: 'Azul' })],
+        resultJourney,
+    );
+
+    assert.match(step.text, /^Juego elegido: Azul\. Después de jugar/);
+});

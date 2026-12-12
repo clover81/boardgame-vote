@@ -308,7 +308,7 @@ const openLatest = () => {
                             : 'text-zinc-500'
                     "
                 >
-                    {{ slotStateLabels[game.state] }}
+                    {{ game.tied ? 'Empate' : slotStateLabels[game.state] }}
                 </span>
             </component>
         </div>
