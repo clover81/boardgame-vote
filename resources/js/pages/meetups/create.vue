@@ -489,6 +489,7 @@ const selectedDateLabel = computed(() =>
                             }}
                         </span>
                         <button
+                            v-if="players.length"
                             type="button"
                             class="premium-outline min-h-11 rounded-xl px-3 text-sm font-bold"
                             @click="toggleAll"

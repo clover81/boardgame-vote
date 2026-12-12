@@ -60,6 +60,9 @@ class MeetupController extends Controller
             'meetups' => $meetups,
             // Quedadas de otros a las que le han invitado (cuenta de amigo).
             'invited' => FriendInvitations::forUser($request->user()),
+            // Amigo que no organiza: ni quedadas ni jugadores propios.
+            'guestOnly' => $meetups->isEmpty()
+                && ! Player::query()->where('created_by', $request->user()->id)->exists(),
             'today' => now(self::TIMEZONE)->toDateString(),
         ]);
     }
