@@ -514,6 +514,8 @@ final class MeetupJourney
                     'name' => $player->name,
                     'color' => $player->color,
                     'is_winner' => (bool) $player->pivot->is_winner,
+                    // El propio invitado, para que se encuentre de un vistazo.
+                    'is_you' => $this->guest?->player_id !== null && (int) $player->id === (int) $this->guest->player_id,
                 ])
                 ->values()
                 ->all(),

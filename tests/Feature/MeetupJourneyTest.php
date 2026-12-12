@@ -309,6 +309,9 @@ test('al registrar la partida se desbloquea la fase final con ganadores', functi
             ->where('journeyView.plays.0.game.name', 'Azul')
             ->where('journeyView.plays.0.players.0.name', 'Miki')
             ->where('journeyView.plays.0.players.0.is_winner', true)
+            // Quien mira se reconoce entre los jugadores.
+            ->where('journeyView.plays.0.players.0.is_you', false)
+            ->where('journeyView.plays.0.players.1.is_you', true)
         );
 
     // Las fases anteriores siguen consultables desde el mismo enlace.

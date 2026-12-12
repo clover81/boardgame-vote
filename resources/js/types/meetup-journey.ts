@@ -46,6 +46,7 @@ export interface JourneyPlayPlayer {
     name: string;
     color: string | null;
     is_winner: boolean;
+    is_you?: boolean;
 }
 
 export interface JourneyPlay {
