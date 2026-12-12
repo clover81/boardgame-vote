@@ -958,9 +958,10 @@ const meetupBackLink = computed(() =>
                         <div
                             class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2"
                         >
+                            <!-- flex-auto: si el nombre y las respuestas no caben, las respuestas bajan de línea en vez de partir el nombre. -->
                             <p
                                 :class="[
-                                    'flex min-w-0 flex-1 items-center gap-1.5 text-sm font-bold sm:text-base',
+                                    'flex min-w-0 flex-auto items-center gap-1.5 text-sm font-bold sm:text-base',
                                     playerNameColor(
                                         guest.display_name,
                                         guest.color,
