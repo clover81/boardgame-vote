@@ -34,7 +34,16 @@ class DashboardController extends Controller
             ->withCount(['participants', 'candidates'])
             ->latest()
             ->take(5)
-            ->get()
+            ->get();
+
+        // Las de una misma quedada juntas y en orden: juego 1 antes que juego 2.
+        $groupOrder = $openPolls->map(fn (Poll $poll) => $poll->meetup_id ?? 'poll-'.$poll->id)->unique()->values()->flip();
+        $openPolls = $openPolls
+            ->sortBy([
+                fn (Poll $a, Poll $b) => $groupOrder[$a->meetup_id ?? 'poll-'.$a->id] <=> $groupOrder[$b->meetup_id ?? 'poll-'.$b->id],
+                fn (Poll $a, Poll $b) => ($a->meetup_slot ?? 0) <=> ($b->meetup_slot ?? 0),
+            ])
+            ->values()
             ->map(fn (Poll $poll) => [
                 'id' => $poll->id,
                 'name' => $poll->name,
@@ -184,6 +193,9 @@ class DashboardController extends Controller
             'invitations_count' => (int) $meetup->getAttribute('invitations_count'),
             'responded_count' => (int) $meetup->getAttribute('responded_count'),
             'attending_count' => (int) $meetup->getAttribute('attending_count'),
+            'phase_label' => in_array($meetup->status, ['open', 'closed'], true)
+                ? MeetupJourney::forOrganizer($meetup)->phaseLabel()
+                : null,
         ];
 
         $next = $meetups->first();
@@ -209,6 +221,10 @@ class DashboardController extends Controller
             ->values()
             ->all();
 
+        $journey = in_array($next->status, ['open', 'closed'], true)
+            ? MeetupJourney::forOrganizer($next)
+            : null;
+
         return [
             [
                 ...$summary($next),
@@ -216,9 +232,8 @@ class DashboardController extends Controller
                 'skip_voting' => $next->skip_voting,
                 'can_edit' => true,
                 'polls' => $polls,
-                'journey' => in_array($next->status, ['open', 'closed'], true)
-                    ? MeetupJourney::forOrganizer($next)->toArray()
-                    : null,
+                'journey' => $journey?->toArray(),
+                'vote_progress' => $journey?->voteProgress() ?? [],
             ],
             array_values($meetups->slice(1)->map($summary)->all()),
         ];

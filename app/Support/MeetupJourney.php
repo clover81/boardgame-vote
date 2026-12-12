@@ -410,6 +410,57 @@ final class MeetupJourney
         return false;
     }
 
+    /**
+     * Etiqueta corta de la fase para el organizador: dice en qué punto
+     * está la quedada en lugar de un "Abierta" o "Cerrada" genérico.
+     */
+    public function phaseLabel(): ?string
+    {
+        if (! in_array($this->meetup->status, ['open', 'closed'], true)) {
+            return null;
+        }
+
+        $states = array_column($this->slots, 'state');
+        $has = fn (string $state) => in_array($state, $states, true);
+
+        return match (true) {
+            $has('voting') => 'Votación abierta',
+            $has('result') => 'Juego elegido',
+            $this->statuses['attendance'] === 'current' => 'Confirmación abierta',
+            $this->meetup->skip_voting => $has('played') ? 'Partida registrada' : 'Pendiente de partida',
+            $has('pending') => 'Preparando votación',
+            default => 'Partida registrada',
+        };
+    }
+
+    /**
+     * Cuántos han votado en cada votación abierta (para el organizador).
+     *
+     * @return list<array{slot: int, voted: int, total: int}>
+     */
+    public function voteProgress(): array
+    {
+        $progress = [];
+
+        foreach ($this->slots as $slot) {
+            $poll = $slot['poll'];
+
+            if ($slot['state'] !== 'voting' || $poll === null) {
+                continue;
+            }
+
+            $required = $poll->requiredVoteCount($poll->candidates()->count());
+
+            $progress[] = [
+                'slot' => $slot['slot'],
+                'voted' => $poll->participants()->withCompletedVote($required)->count(),
+                'total' => $poll->participants()->count(),
+            ];
+        }
+
+        return $progress;
+    }
+
     /** Huella del estado: cambia cuando se desbloquea o avanza una fase. */
     public function signature(): string
     {
@@ -437,6 +488,7 @@ final class MeetupJourney
         return [
             'phase' => $this->phase,
             'current' => $this->current,
+            'phase_label' => $this->phaseLabel(),
             'slot' => $this->slot,
             'signature' => $this->signature(),
             'status_url' => $guest ? route('meetups.public.guest.journey', self::routeParams($this->meetup, $guest), false) : null,

@@ -44,17 +44,27 @@ class MeetupController extends Controller
             ->orderByDesc('starts_on')
             ->orderByDesc('id')
             ->get()
-            ->map(fn (Meetup $meetup) => [
-                'id' => $meetup->id,
-                'name' => $meetup->name,
-                'starts_on' => $meetup->starts_on->toDateString(),
-                'status' => $meetup->status,
-                'accepting_responses' => $meetup->acceptsResponses(),
-                'has_second_game' => $meetup->has_second_game,
-                'has_dinner' => $meetup->has_dinner,
-                'invitations_count' => $meetup->invitations_count,
-                'responded_count' => (int) $meetup->getAttribute('responded_count'),
-            ]);
+            ->map(function (Meetup $meetup) {
+                // Fase y votos solo de las que aún están en marcha.
+                $journey = in_array($meetup->status, ['open', 'closed'], true)
+                    && $meetup->starts_on->toDateString() >= now(self::TIMEZONE)->toDateString()
+                    ? MeetupJourney::forOrganizer($meetup)
+                    : null;
+
+                return [
+                    'id' => $meetup->id,
+                    'name' => $meetup->name,
+                    'starts_on' => $meetup->starts_on->toDateString(),
+                    'status' => $meetup->status,
+                    'accepting_responses' => $meetup->acceptsResponses(),
+                    'has_second_game' => $meetup->has_second_game,
+                    'has_dinner' => $meetup->has_dinner,
+                    'invitations_count' => $meetup->invitations_count,
+                    'responded_count' => (int) $meetup->getAttribute('responded_count'),
+                    'phase_label' => $journey?->phaseLabel(),
+                    'vote_progress' => $journey?->voteProgress() ?? [],
+                ];
+            });
 
         return Inertia::render('meetups/index', [
             'meetups' => $meetups,

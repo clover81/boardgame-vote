@@ -20,6 +20,8 @@ export interface MeetupNextStep {
     text: string;
     label?: string;
     href?: string;
+    // Varias votaciones abiertas a la vez: un botón para cada una.
+    links?: { label: string; href: string }[];
 }
 
 /**
@@ -72,6 +74,20 @@ export function meetupNextStep(
                       ? '/plays/create?back=%2Fdashboard'
                       : '/plays/create',
               };
+    }
+
+    const openPolls = [1, 2]
+        .map((slot) => pollFor(slot))
+        .filter((poll) => poll?.status === 'open') as NextStepPoll[];
+
+    if (openPolls.length > 1) {
+        return {
+            text: 'Votaciones abiertas del juego 1 y del juego 2. Ciérralas cuando hayan votado y todos verán el resultado.',
+            links: openPolls.map((poll) => ({
+                label: `Votación juego ${poll.meetup_slot}`,
+                href: pollUrl(poll.id),
+            })),
+        };
     }
 
     for (const slot of slots) {
