@@ -482,8 +482,8 @@ const markBroken = (id: number) => {
                             {{
                                 participant.is_me
                                     ? groupView.is_owner
-                                        ? '(Vista previa)'
-                                        : '(Tú)'
+                                        ? '(vista previa)'
+                                        : '(tú)'
                                     : ''
                             }}
                         </span>

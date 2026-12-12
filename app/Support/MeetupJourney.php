@@ -10,6 +10,7 @@ use App\Models\Play;
 use App\Models\Poll;
 use App\Models\PollParticipant;
 use App\Models\User;
+use App\Services\GroupStatisticsService;
 use App\Services\GuestPushSender;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
@@ -458,6 +459,13 @@ final class MeetupJourney
                 && GuestAccountController::invitablePlayer($guest->player_id, (int) $this->meetup->created_by) !== null
                 ? route('meetups.public.guest.account', self::routeParams($this->meetup, $guest), false)
                 : null,
+            // Tras la partida, la cuenta del amigo va directa a sus
+            // estadísticas, solo si el organizador se las comparte.
+            'statistics_url' => $guest && $guest->player_id !== null
+                && $this->statuses['play'] === 'done'
+                && self::viewerSeesGroupStatistics($guest->player_id)
+                ? route('group.statistics', [], false)
+                : null,
             // Notificaciones en el móvil: solo para invitados con jugador y en
             // quedadas que aún pueden avanzar. Si quien mira es la cuenta de
             // ese jugador, los avisos se gestionan desde su cuenta (Inicio y
@@ -480,6 +488,15 @@ final class MeetupJourney
 
         return $user instanceof User
             && in_array($playerId, AccountPushController::ownPlayerIds($user), true);
+    }
+
+    /** ¿La sesión abierta es la cuenta de este amigo y ve las estadísticas del grupo? */
+    private static function viewerSeesGroupStatistics(int $playerId): bool
+    {
+        $user = Auth::user();
+
+        return $user instanceof User
+            && (int) app(GroupStatisticsService::class)->authorizedPlayer($user)?->id === $playerId;
     }
 
     /**

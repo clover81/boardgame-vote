@@ -312,7 +312,23 @@ test('al registrar la partida se desbloquea la fase final con ganadores', functi
             // Quien mira se reconoce entre los jugadores.
             ->where('journeyView.plays.0.players.0.is_you', false)
             ->where('journeyView.plays.0.players.1.is_you', true)
+            ->where('journey.statistics_url', null)
         );
+
+    // La cuenta del amigo va a sus estadísticas solo si se las comparten.
+    $friend = User::factory()->create();
+    $friend->forceFill([
+        'profile_player_id' => $this->guests[0]->player_id,
+        'group_statistics_player_id' => $this->guests[0]->player_id,
+    ])->save();
+    $this->actingAs($friend)->get(($this->url)($this->guests[0]))
+        ->assertInertia(fn (Assert $page) => $page->where('journey.statistics_url', '/group/statistics'));
+    $this->actingAs($friend)->get(($this->url)($this->guests[1]))
+        ->assertInertia(fn (Assert $page) => $page->where('journey.statistics_url', null));
+    $friend->forceFill(['group_statistics_player_id' => null])->save();
+    $this->actingAs($friend->fresh())->get(($this->url)($this->guests[0]))
+        ->assertInertia(fn (Assert $page) => $page->where('journey.statistics_url', null));
+    auth()->logout();
 
     // Las fases anteriores siguen consultables desde el mismo enlace.
     $this->get(($this->url)($this->guests[0], ['fase' => 'asistencia']))

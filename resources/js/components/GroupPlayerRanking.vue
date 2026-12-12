@@ -144,9 +144,9 @@ const metricLabel = (value: number | null): string => {
 
                                 <span
                                     v-if="player.is_me"
-                                    class="premium-metadata text-xs"
+                                    class="premium-metadata ml-1 text-xs"
                                 >
-                                    {{ preview ? '(Vista previa)' : '(Tú)' }}
+                                    {{ preview ? '(vista previa)' : '(tú)' }}
                                 </span>
                             </p>
 

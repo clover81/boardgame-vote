@@ -14,6 +14,7 @@ import {
     RefreshCw,
     Hourglass,
     Download,
+    ChartNoAxesColumn,
 } from '@lucide/vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 import AlertError from '@/components/AlertError.vue';
@@ -414,6 +415,14 @@ const copyPersonalLink = async () => {
                     v-if="journey?.account_url"
                     :url="journey.account_url"
                 />
+                <a
+                    v-if="journey?.statistics_url"
+                    :href="journey.statistics_url"
+                    class="vote-premium-outline mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-violet-200 px-4 text-sm font-bold text-brand-ink"
+                >
+                    <ChartNoAxesColumn class="size-4" aria-hidden="true" />
+                    Ver mis estadísticas
+                </a>
             </template>
 
             <template v-if="viewMode === 'attendance'">

@@ -34,6 +34,8 @@ export interface MeetupJourney {
     account_home_url?: string | null;
     app_manifest?: string | null;
     account_url?: string | null;
+    /** Cuenta del amigo con estadísticas compartidas, tras la partida. */
+    statistics_url?: string | null;
     tied?: boolean;
     guest_name?: string | null;
     steps: JourneyStep[];
