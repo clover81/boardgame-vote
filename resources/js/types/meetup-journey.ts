@@ -26,6 +26,8 @@ export interface JourneyGame {
 export interface MeetupJourney {
     phase: JourneyPhase;
     current: JourneyPhase;
+    /** Fase en palabras para el organizador ("Votación abierta"…). */
+    phase_label?: string | null;
     slot: number;
     signature: string;
     status_url: string | null;

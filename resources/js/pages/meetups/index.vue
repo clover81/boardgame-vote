@@ -1,7 +1,13 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
 import { Head, Link, usePage } from '@inertiajs/vue3';
-import { CalendarPlus, ChevronRight, UsersRound, Utensils } from '@lucide/vue';
+import {
+    CalendarPlus,
+    ChevronRight,
+    UsersRound,
+    Utensils,
+    Vote,
+} from '@lucide/vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import MeetupHero from '@/components/MeetupHero.vue';
 import InvitedMeetups from '@/components/InvitedMeetups.vue';
@@ -19,6 +25,8 @@ interface Meetup {
     has_dinner: boolean;
     invitations_count: number;
     responded_count: number;
+    phase_label?: string | null;
+    vote_progress?: { slot: number; voted: number; total: number }[];
 }
 
 const props = withDefaults(
@@ -124,13 +132,36 @@ const fullDate = (date: string) => {
     return formatted.charAt(0).toUpperCase() + formatted.slice(1);
 };
 
-const progress = (meetup: Meetup) =>
-    meetup.invitations_count
-        ? Math.min(
-              100,
-              (meetup.responded_count / meetup.invitations_count) * 100,
-          )
-        : 0;
+// En plena votación el progreso es de votos; antes, de respuestas.
+const counts = (meetup: Meetup) => {
+    const votes = meetup.vote_progress ?? [];
+
+    if (votes.length) {
+        return {
+            done: votes.reduce((sum, game) => sum + game.voted, 0),
+            total: votes.reduce((sum, game) => sum + game.total, 0),
+            noun: 'votos',
+        };
+    }
+
+    return {
+        done: meetup.responded_count,
+        total: meetup.invitations_count,
+        noun: 'respuestas',
+    };
+};
+
+const progress = (meetup: Meetup) => {
+    const { done, total } = counts(meetup);
+
+    return total ? Math.min(100, (done / total) * 100) : 0;
+};
+
+// La fase dice más que "Abierta" o "Cerrada"; cancelada y borrador se quedan.
+const statusLabel = (meetup: Meetup & { displayStatus: string }) =>
+    meetup.phase_label ??
+    meetupStatusLabels[meetup.displayStatus] ??
+    meetup.displayStatus;
 </script>
 
 <template>
@@ -265,13 +296,15 @@ const progress = (meetup: Meetup) =>
                                 <span
                                     v-if="!pastAndClosed(meetup)"
                                     class="meetup-status inline-flex rounded-full px-3 py-1 text-xs font-bold"
-                                    :data-status="meetup.displayStatus"
+                                    :data-status="
+                                        meetup.phase_label &&
+                                        meetup.phase_label !==
+                                            'Partida registrada'
+                                            ? 'open'
+                                            : meetup.displayStatus
+                                    "
                                 >
-                                    {{
-                                        meetupStatusLabels[
-                                            meetup.displayStatus
-                                        ] ?? meetup.displayStatus
-                                    }}
+                                    {{ statusLabel(meetup) }}
                                 </span>
                                 <span
                                     v-else
@@ -294,12 +327,18 @@ const progress = (meetup: Meetup) =>
                         class="premium-metadata flex items-center justify-between gap-2 text-xs"
                     >
                         <span class="flex min-w-0 items-center gap-1.5">
-                            <UsersRound
+                            <component
+                                :is="
+                                    counts(meetup).noun === 'votos'
+                                        ? Vote
+                                        : UsersRound
+                                "
                                 class="size-4 shrink-0"
                                 aria-hidden="true"
                             />
-                            {{ meetup.responded_count }} de
-                            {{ meetup.invitations_count }} respuestas
+                            {{ counts(meetup).done }} de
+                            {{ counts(meetup).total }}
+                            {{ counts(meetup).noun }}
                         </span>
                         <span class="shrink-0 font-bold tabular-nums"
                             >{{ Math.round(progress(meetup)) }} %</span
@@ -310,7 +349,7 @@ const progress = (meetup: Meetup) =>
                         v-if="isUpcoming(meetup)"
                         class="premium-pill h-1.5 overflow-hidden rounded-full"
                         role="progressbar"
-                        :aria-label="`Respuestas de ${meetup.name}`"
+                        :aria-label="`${counts(meetup).noun === 'votos' ? 'Votos' : 'Respuestas'} de ${meetup.name}`"
                         :aria-valuenow="Math.round(progress(meetup))"
                         aria-valuemin="0"
                         aria-valuemax="100"

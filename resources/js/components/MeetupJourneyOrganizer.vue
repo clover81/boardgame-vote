@@ -108,8 +108,22 @@ const toggleVoting = () => {
             class="mt-3 rounded-xl border border-violet-200 bg-violet-50/70 p-3 dark:border-violet-900 dark:bg-violet-950/40"
         >
             <p class="text-sm font-semibold">{{ nextStep.text }}</p>
+            <div
+                v-if="nextStep.links"
+                class="mt-2.5 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap"
+            >
+                <Link
+                    v-for="link in nextStep.links"
+                    :key="link.href"
+                    :href="link.href"
+                    class="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-brand px-3 py-2 text-center text-sm leading-tight font-bold text-white hover:bg-brand-hover sm:px-4"
+                >
+                    {{ link.label }}
+                    <ArrowRight class="size-4 shrink-0" aria-hidden="true" />
+                </Link>
+            </div>
             <Link
-                v-if="nextStep.href && nextStep.label"
+                v-else-if="nextStep.href && nextStep.label"
                 :href="nextStep.href"
                 class="mt-2.5 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand px-4 py-2 text-sm font-bold text-white hover:bg-brand-hover sm:w-auto"
             >
@@ -147,21 +161,19 @@ const toggleVoting = () => {
             </button>
         </div>
 
+        <!-- Con una votación ya en marcha o cerrada no se puede quitar: ni se muestra. -->
         <label
-            v-if="meetup.status !== 'cancelled'"
+            v-if="
+                meetup.status !== 'cancelled' &&
+                (meetup.skip_voting || !hasActivePoll)
+            "
             class="mt-4 flex items-start gap-3 rounded-xl border p-3"
-            :class="{
-                'opacity-60': hasActivePoll && !meetup.skip_voting,
-            }"
         >
             <input
                 type="checkbox"
                 class="mt-0.5 size-5 shrink-0 accent-brand"
                 :checked="meetup.skip_voting"
-                :disabled="
-                    votingForm.processing ||
-                    (hasActivePoll && !meetup.skip_voting)
-                "
+                :disabled="votingForm.processing"
                 @change="toggleVoting"
             />
             <span class="min-w-0">
@@ -169,11 +181,8 @@ const toggleVoting = () => {
                     Esta quedada no tendrá votación
                 </span>
                 <span class="premium-metadata block text-xs leading-5">
-                    {{
-                        hasActivePoll && !meetup.skip_voting
-                            ? 'Ya hay una votación en marcha o cerrada.'
-                            : 'Tú eliges los juegos: los invitados pasan de la asistencia directamente a la partida.'
-                    }}
+                    Tú eliges los juegos: los invitados pasan de la asistencia
+                    directamente a la partida.
                 </span>
                 <span
                     v-if="votingForm.errors.skip_voting"

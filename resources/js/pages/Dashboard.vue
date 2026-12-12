@@ -82,6 +82,7 @@ interface MeetupSummary {
     invitations_count: number;
     responded_count: number;
     attending_count: number;
+    phase_label?: string | null;
 }
 
 interface NextMeetup extends MeetupSummary {
@@ -90,6 +91,7 @@ interface NextMeetup extends MeetupSummary {
     can_edit: boolean;
     polls: NextStepPoll[];
     journey: MeetupJourney | null;
+    vote_progress?: { slot: number; voted: number; total: number }[];
 }
 
 const props = withDefaults(
@@ -243,8 +245,27 @@ const currentPhase = computed(() => {
     };
 });
 
+// En plena votación importa quién ha votado, no quién ha respondido.
+const voteSummary = computed(() => {
+    const progress = props.nextMeetup?.vote_progress ?? [];
+
+    if (!progress.length) return null;
+
+    const voted = progress.reduce((sum, game) => sum + game.voted, 0);
+    const total = progress.reduce((sum, game) => sum + game.total, 0);
+
+    return {
+        voted,
+        total,
+        rate: total ? Math.round((voted / total) * 100) : 0,
+        games: progress.length > 1 ? progress : [],
+    };
+});
+
 const responseRate = computed(() => {
     const meetup = props.nextMeetup;
+
+    if (voteSummary.value) return voteSummary.value.rate;
 
     if (!meetup || meetup.invitations_count === 0) return 0;
 
@@ -438,13 +459,23 @@ const quickLinks = [
                                 <span
                                     class="inline-flex items-center gap-1.5 font-semibold"
                                 >
-                                    <UsersRound class="size-4" />
-                                    {{ nextMeetup.responded_count }}/{{
-                                        nextMeetup.invitations_count
-                                    }}
-                                    han respondido
+                                    <template v-if="voteSummary">
+                                        <Vote class="size-4" />
+                                        {{ voteSummary.voted }}/{{
+                                            voteSummary.total
+                                        }}
+                                        han votado
+                                    </template>
+                                    <template v-else>
+                                        <UsersRound class="size-4" />
+                                        {{ nextMeetup.responded_count }}/{{
+                                            nextMeetup.invitations_count
+                                        }}
+                                        han respondido
+                                    </template>
                                 </span>
                                 <span
+                                    v-if="!voteSummary"
                                     class="shrink-0 rounded-full bg-highlight px-2.5 py-0.5 text-xs font-bold text-black"
                                 >
                                     {{ nextMeetup.attending_count }}
@@ -461,13 +492,31 @@ const quickLinks = [
                                 :aria-valuenow="responseRate"
                                 aria-valuemin="0"
                                 aria-valuemax="100"
-                                aria-label="Respuestas recibidas"
+                                :aria-label="
+                                    voteSummary
+                                        ? 'Votos recibidos'
+                                        : 'Respuestas recibidas'
+                                "
                             >
                                 <div
                                     class="h-full rounded-full bg-highlight transition-[width]"
                                     :style="{ width: `${responseRate}%` }"
                                 ></div>
                             </div>
+                            <p
+                                v-if="voteSummary?.games.length"
+                                class="mt-1.5 text-xs text-white/90"
+                            >
+                                <template
+                                    v-for="(game, index) in voteSummary.games"
+                                    :key="game.slot"
+                                >
+                                    <template v-if="index"> · </template>
+                                    Juego {{ game.slot }}: {{ game.voted }}/{{
+                                        game.total
+                                    }}
+                                </template>
+                            </p>
                         </div>
 
                         <!-- Fases -->
@@ -549,8 +598,26 @@ const quickLinks = [
                             <div
                                 class="mt-3 flex flex-col gap-2 sm:mt-4 sm:flex-row sm:flex-wrap"
                             >
+                                <div
+                                    v-if="nextStep.links"
+                                    class="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap"
+                                >
+                                    <Link
+                                        v-for="link in nextStep.links"
+                                        :key="link.href"
+                                        :href="link.href"
+                                        class="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-highlight px-3 py-2 text-center text-sm leading-tight font-black text-black transition hover:brightness-95 sm:px-4"
+                                    >
+                                        {{ link.label }}
+                                        <ArrowRight class="size-4 shrink-0" />
+                                    </Link>
+                                </div>
                                 <Link
-                                    v-if="nextStep.href && nextStep.label"
+                                    v-if="
+                                        !nextStep.links &&
+                                        nextStep.href &&
+                                        nextStep.label
+                                    "
                                     :href="nextStep.href"
                                     class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-highlight px-4 py-2 text-center text-sm leading-tight font-black text-black transition hover:brightness-95"
                                 >
@@ -947,9 +1014,11 @@ const quickLinks = [
                                             class="block text-xs text-muted-foreground"
                                         >
                                             {{
+                                                meetup.phase_label ??
                                                 meetupStatusLabels[
                                                     meetup.status
-                                                ] ?? meetup.status
+                                                ] ??
+                                                meetup.status
                                             }}
                                             · {{ meetup.responded_count }}/{{
                                                 meetup.invitations_count

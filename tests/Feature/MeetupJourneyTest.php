@@ -8,6 +8,7 @@ use App\Models\Player;
 use App\Models\Poll;
 use App\Models\User;
 use App\Support\FriendInvitations;
+use App\Support\MeetupJourney;
 use App\Support\MeetupPersonalLink;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -562,4 +563,40 @@ test('en Inicio, la cuenta del amigo ve si ya ha votado y se destaca lo que tien
     expect($card())->toMatchArray(['view' => 'attendance', 'action' => 'Modificar asistencia', 'pending' => false]);
     $this->guests[1]->forceFill(['responded_at' => null])->save();
     expect($card())->toMatchArray(['action' => 'Confirmar asistencia', 'pending' => true]);
+});
+
+test('el organizador ve la fase en palabras y cuántos han votado en cada juego', function () {
+    $this->meetup->update(['has_second_game' => true]);
+    $label = fn () => MeetupJourney::forOrganizer($this->meetup->fresh())->phaseLabel();
+
+    expect($label())->toBe('Confirmación abierta');
+
+    $first = journeyPoll($this->meetup, $this->players->take(2)->all(), $this->games->all());
+    $second = journeyPoll($this->meetup, $this->players->all(), $this->games->all(), 'open', ['meetup_slot' => 2, 'name' => 'Juego 2']);
+    $ana = $first->participants()->where('player_id', $this->players[0]->id)->firstOrFail();
+    $ana->votes()->create(['poll_id' => $first->id, 'poll_candidate_id' => $first->candidates()->firstOrFail()->id, 'position' => 1]);
+
+    expect($label())->toBe('Votación abierta')
+        ->and(MeetupJourney::forOrganizer($this->meetup->fresh())->voteProgress())->toBe([
+            ['slot' => 1, 'voted' => 1, 'total' => 2],
+            ['slot' => 2, 'voted' => 0, 'total' => 3],
+        ]);
+
+    $this->actingAs($this->owner)->get('/meetups')->assertInertia(fn (Assert $page) => $page
+        ->where('meetups.0.phase_label', 'Votación abierta')
+        ->where('meetups.0.vote_progress.1.total', 3));
+
+    $this->actingAs($this->owner)->get('/dashboard')->assertInertia(fn (Assert $page) => $page
+        ->where('nextMeetup.phase_label', 'Votación abierta')
+        ->where('nextMeetup.vote_progress.0.voted', 1)
+        // En "En marcha", el juego 1 antes que el juego 2.
+        ->where('openPolls.0.id', $first->id)
+        ->where('openPolls.1.id', $second->id));
+
+    $first->update(['status' => 'closed']);
+    $second->update(['status' => 'closed']);
+    expect($label())->toBe('Juego elegido');
+
+    $this->meetup->update(['status' => 'cancelled']);
+    expect($label())->toBeNull();
 });

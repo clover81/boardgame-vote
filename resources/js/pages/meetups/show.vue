@@ -453,9 +453,18 @@ const meetupBackLink = computed(() =>
             >
                 <span
                     class="meetup-status mt-3 inline-flex rounded-full px-3 py-1 text-xs font-bold"
-                    :data-status="displayStatus"
+                    :data-status="
+                        journey?.phase_label &&
+                        journey.phase_label !== 'Partida registrada'
+                            ? 'open'
+                            : displayStatus
+                    "
                 >
-                    {{ meetupStatusLabels[displayStatus] ?? displayStatus }}
+                    {{
+                        journey?.phase_label ??
+                        meetupStatusLabels[displayStatus] ??
+                        displayStatus
+                    }}
                 </span>
             </MeetupHero>
 
