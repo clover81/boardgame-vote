@@ -167,14 +167,15 @@ test('un amigo con cuenta ve sus invitaciones también en Quedadas y Votaciones,
     $this->actingAs($friend)->get(route('meetups.index'))
         ->assertInertia(fn (Assert $page) => $page
             ->has('invited', 1)
-            ->where('invited.0.url', '/group/activity/'.$meetup->id.'/invitation'));
+            ->where('invited.0.url', '/group/activity/'.$meetup->id.'/invitation')
+            ->where('guestOnly', true));
     // En confirmación todavía no hay nada que votar.
     // Sin votaciones ni jugadores propios, Votaciones queda en lo suyo.
     $this->get(route('polls.index'))->assertInertia(fn (Assert $page) => $page->has('invitedVotes', 0)->where('guestOnly', true));
     $this->actingAs($this->owner)->get(route('polls.index'))->assertInertia(fn (Assert $page) => $page->where('guestOnly', false));
     $this->actingAs($friend);
     // El organizador no ve invitaciones ajenas en sus listas.
-    $this->actingAs($this->owner)->get(route('meetups.index'))->assertInertia(fn (Assert $page) => $page->has('invited', 0));
+    $this->actingAs($this->owner)->get(route('meetups.index'))->assertInertia(fn (Assert $page) => $page->has('invited', 0)->where('guestOnly', false));
 
     $url = MeetupPersonalLink::url($meetup, $guest);
     $this->actingAs($friend)->get($url)->assertInertia(fn (Assert $page) => $page->where('journey.account_home_url', '/dashboard'));

@@ -26,8 +26,9 @@ const props = withDefaults(
         meetups: Meetup[];
         today: string;
         invited?: InvitedMeetup[];
+        guestOnly?: boolean;
     }>(),
-    { invited: () => [] },
+    { invited: () => [], guestOnly: false },
 );
 
 const page = usePage();
@@ -141,7 +142,11 @@ const progress = (meetup: Meetup) =>
         >
             <MeetupHero
                 title="Quedadas"
-                subtitle="Organiza tu próxima sesión de juegos."
+                :subtitle="
+                    guestOnly
+                        ? 'Las quedadas a las que te invitan.'
+                        : 'Organiza tu próxima sesión de juegos.'
+                "
                 compact
             />
 
@@ -152,7 +157,29 @@ const progress = (meetup: Meetup) =>
                 heading-id="invited-meetups-heading"
             />
 
-            <div class="mt-3 flex justify-end">
+            <!-- Amigo que no organiza: sus invitaciones y, discreto, organizar. -->
+            <template v-if="guestOnly">
+                <p
+                    v-if="!invited.length"
+                    class="mt-4 rounded-2xl border border-border bg-card p-4 text-center text-sm text-muted-foreground"
+                >
+                    Cuando te inviten a una quedada, aparecerá aquí.
+                </p>
+                <p
+                    class="mt-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-2xl border border-dashed border-border px-4 py-3 text-sm text-muted-foreground"
+                >
+                    <span>¿Quieres organizar tú una quedada?</span>
+                    <Link
+                        href="/meetups/create"
+                        class="-my-2 inline-flex min-h-11 items-center gap-1.5 font-bold text-brand-ink dark:text-highlight-ink"
+                    >
+                        <CalendarPlus class="size-4" aria-hidden="true" />
+                        Organizar
+                    </Link>
+                </p>
+            </template>
+
+            <div v-else class="mt-3 flex justify-end">
                 <Link
                     href="/meetups/create"
                     class="premium-primary inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-5 py-3 font-bold sm:w-auto"
@@ -317,7 +344,7 @@ const progress = (meetup: Meetup) =>
             </section>
 
             <section
-                v-else
+                v-else-if="!guestOnly"
                 class="premium-panel mt-6 rounded-2xl p-6 text-center"
             >
                 <Utensils
