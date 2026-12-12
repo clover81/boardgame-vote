@@ -187,7 +187,12 @@ class PlayerController extends Controller
         return Inertia::render('players/show', [
             'alerts' => [
                 'enabled' => GuestPushSender::enabled(),
-                'devices' => $player->pushSubscriptions()->count(),
+                // Todos los móviles a los que le llega, también los de su cuenta.
+                'devices' => GuestPushSender::forPlayer($player->id)->count(),
+                // Los que activó con un enlace de invitado (los que se pueden quitar desde aquí).
+                'guest_devices' => $player->pushSubscriptions()->count(),
+                // Con cuenta, los avisos los gestiona él desde Inicio o Ajustes.
+                'account' => $linkedAccount !== null && $linkedAccount->hasVerifiedEmail(),
                 'pending' => $player->alerts_token_hash !== null,
                 // Cómo le llegan hoy los avisos por correo, para el resumen.
                 'email' => match (true) {

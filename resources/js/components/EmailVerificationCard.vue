@@ -67,7 +67,7 @@ function resend() {
 
         <button
             type="button"
-            class="mt-3 flex min-h-11 w-full items-center justify-center rounded-xl bg-amber-600 px-4 text-sm font-black text-white transition hover:bg-amber-700 disabled:opacity-60"
+            class="mt-3 flex min-h-11 w-full items-center justify-center rounded-xl bg-amber-600 px-4 text-sm font-bold text-white transition hover:bg-amber-700 disabled:opacity-60"
             :disabled="sending || sent"
             @click="resend"
         >

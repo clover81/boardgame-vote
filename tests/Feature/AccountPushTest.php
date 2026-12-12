@@ -256,3 +256,47 @@ test('la notificación de prueba dice si llegó o por qué no, y apunta el fallo
         && ! str_contains(json_encode($context), 'phone1'));
     expect(PushSubscription::count())->toBe(1);
 });
+
+test('si el móvil ya avisaba como invitado de su jugador, la cuenta lo reconoce sin pedir otro permiso', function () {
+    $ana = Player::create(['created_by' => $this->owner->id, 'name' => 'Ana', 'is_active' => true]);
+    $other = Player::create(['created_by' => $this->owner->id, 'name' => 'Leo', 'is_active' => true]);
+    $friend = User::factory()->create(['profile_player_id' => $ana->id]);
+
+    // Activado como invitado de otro jugador: no es suyo, no se toca.
+    ($this->device)(['player_id' => $other->id]);
+    $this->actingAs($friend)->postJson(route('account-push.status'), ['endpoint' => $this->endpoint])->assertJson(['subscribed' => false]);
+    expect(PushSubscription::sole()->user_id)->toBeNull();
+
+    // Activado como invitado de su propio jugador: queda ligado a la cuenta.
+    PushSubscription::sole()->update(['player_id' => $ana->id]);
+    $this->postJson(route('account-push.status'), ['endpoint' => $this->endpoint])->assertJson(['subscribed' => true]);
+    expect(PushSubscription::sole())->player_id->toBe($ana->id)->user_id->toBe($friend->id);
+
+    // Igual para el organizador con su propio jugador.
+    $me = Player::create(['created_by' => $this->owner->id, 'name' => 'Yo', 'is_active' => true]);
+    $this->owner->forceFill(['self_player_id' => $me->id])->save();
+    ($this->device)(['player_id' => $me->id], 'https://fcm.googleapis.com/fcm/send/mine');
+    $this->actingAs($this->owner)->postJson(route('account-push.status'), ['endpoint' => 'https://fcm.googleapis.com/fcm/send/mine'])->assertJson(['subscribed' => true]);
+});
+
+test('en su enlace personal, la propia cuenta del invitado no ve un segundo interruptor de avisos', function () {
+    $ana = Player::create(['created_by' => $this->owner->id, 'name' => 'Ana', 'is_active' => true]);
+    $friend = User::factory()->create(['profile_player_id' => $ana->id]);
+    $meetup = Meetup::create(['created_by' => $this->owner->id, 'name' => 'Sábado', 'starts_on' => now()->addDays(3)->toDateString(), 'status' => 'open']);
+    $invite = $meetup->invitations()->create(['player_id' => $ana->id, 'display_name' => 'Ana']);
+    $url = route('meetups.public.guest', MeetupJourney::routeParams($meetup, $invite));
+
+    $this->get($url)->assertInertia(fn (Assert $page) => $page->whereNot('journey.push', null));
+    $this->actingAs($friend)->get($url)->assertInertia(fn (Assert $page) => $page->where('journey.push', null));
+});
+
+test('la ficha del jugador cuenta los móviles de su cuenta y no ofrece enlace de avisos si tiene cuenta', function () {
+    $ana = Player::create(['created_by' => $this->owner->id, 'name' => 'Ana', 'is_active' => true]);
+    $friend = User::factory()->create(['profile_player_id' => $ana->id]);
+    ($this->device)(['user_id' => $friend->id]);
+
+    $this->actingAs($this->owner)->get(route('players.show', $ana))->assertInertia(fn (Assert $page) => $page
+        ->where('alerts.devices', 1)
+        ->where('alerts.guest_devices', 0)
+        ->where('alerts.account', true));
+});

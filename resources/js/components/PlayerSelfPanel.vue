@@ -39,12 +39,12 @@ const unmark = () => {
                     selfPlayer.is_self ? 'bg-brand text-white' : 'premium-pill'
                 "
             >
-                <UserRound class="size-5" aria-hidden="true" />
+                <UserRound class="size-6" aria-hidden="true" />
             </div>
             <div class="min-w-0 flex-1">
                 <h2
                     id="player-self-heading"
-                    class="premium-heading text-base font-black"
+                    class="premium-heading text-lg font-black"
                 >
                     {{
                         selfPlayer.is_self
@@ -52,7 +52,7 @@ const unmark = () => {
                             : '¿Eres tú?'
                     }}
                 </h2>
-                <p class="premium-metadata mt-1 text-sm leading-6">
+                <p class="premium-metadata mt-1 text-sm leading-5">
                     <template v-if="selfPlayer.is_self">
                         En tus quedadas participas como un invitado más: te
                         apuntas y votas desde «Responder», y te llegan sus

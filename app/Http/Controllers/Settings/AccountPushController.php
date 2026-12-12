@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Settings;
 
 use App\Http\Controllers\Controller;
 use App\Models\PushSubscription;
+use App\Models\User;
+use App\Services\GroupStatisticsService;
 use App\Services\GuestPushSender;
 use App\Support\PushSubscriptionRegistrar;
 use Illuminate\Http\JsonResponse;
@@ -23,12 +25,43 @@ class AccountPushController extends Controller
             'endpoint' => ['required', 'string', 'max:2000'],
         ]);
 
-        $subscribed = GuestPushSender::enabled() && PushSubscription::query()
-            ->where('endpoint_hash', PushSubscription::hashEndpoint($validated['endpoint']))
-            ->where('user_id', $request->user()?->id)
-            ->exists();
+        if (! GuestPushSender::enabled()) {
+            return response()->json(['subscribed' => false]);
+        }
 
-        return response()->json(['subscribed' => $subscribed]);
+        $user = $request->user();
+        $subscription = PushSubscription::query()
+            ->where('endpoint_hash', PushSubscription::hashEndpoint($validated['endpoint']))
+            ->first();
+
+        if ($subscription === null || $user === null) {
+            return response()->json(['subscribed' => false]);
+        }
+
+        // Si este móvil ya recibe los avisos como invitado del jugador de esta
+        // cuenta (el suyo o el del organizador), no se vuelve a pedir permiso:
+        // se liga también a la cuenta.
+        if ($subscription->user_id === null
+            && $subscription->player_id !== null
+            && in_array($subscription->player_id, self::ownPlayerIds($user), true)) {
+            $subscription->forceFill(['user_id' => $user->id])->save();
+        }
+
+        return response()->json(['subscribed' => $subscription->user_id === $user->id]);
+    }
+
+    /**
+     * Jugadores que son esta cuenta: el suyo propio como organizador y el del
+     * amigo ligado a la colección de otro.
+     *
+     * @return list<int>
+     */
+    public static function ownPlayerIds(User $user): array
+    {
+        return array_values(array_filter([
+            $user->self_player_id,
+            app(GroupStatisticsService::class)->linkedPlayer($user)?->id,
+        ], fn ($id) => $id !== null));
     }
 
     public function store(Request $request): JsonResponse

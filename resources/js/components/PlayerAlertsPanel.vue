@@ -15,6 +15,8 @@ import {
 export interface PlayerAlerts {
     enabled: boolean;
     devices: number;
+    guest_devices: number;
+    account: boolean;
     pending: boolean;
     email: 'active' | 'unsubscribed' | 'disabled' | 'none';
     url: string | null;
@@ -77,17 +79,20 @@ const channel = computed(() => {
         return {
             tone: 'mid',
             title: 'Solo correo',
-            hint: 'Comparte el enlace de avisos para que también le llegue al móvil.',
+            hint: props.alerts.account
+                ? 'Para que le llegue al móvil, que active los avisos desde Inicio en su cuenta de Clover.'
+                : 'Comparte el enlace de avisos para que también le llegue al móvil.',
         };
     }
 
     return {
         tone: 'none',
         title: 'Solo enlace',
-        hint:
-            props.alerts.email === 'unsubscribed'
-                ? 'Se dio de baja de los correos. Mándale el enlace de cada quedada por WhatsApp o comparte el enlace de avisos.'
-                : 'No le llega ningún aviso. Mándale el enlace de cada quedada por WhatsApp o comparte el enlace de avisos.',
+        hint: props.alerts.account
+            ? 'No le llega ningún aviso. Que active los avisos desde Inicio en su cuenta de Clover, o mándale el enlace de cada quedada por WhatsApp.'
+            : props.alerts.email === 'unsubscribed'
+              ? 'Se dio de baja de los correos. Mándale el enlace de cada quedada por WhatsApp o comparte el enlace de avisos.'
+              : 'No le llega ningún aviso. Mándale el enlace de cada quedada por WhatsApp o comparte el enlace de avisos.',
     };
 });
 
@@ -159,7 +164,9 @@ const whatsappUrl = computed(() => {
                 <p class="premium-metadata mt-1 text-sm leading-5">
                     {{ player.name }} recibirá una notificación cuando le
                     invites a una quedada, se abra la votación, haya resultado o
-                    se registre la partida. No necesita cuenta.
+                    se registre la partida.{{
+                        alerts.account ? '' : ' No necesita cuenta.'
+                    }}
                 </p>
             </div>
         </div>
@@ -241,6 +248,15 @@ const whatsappUrl = computed(() => {
                 Activa este jugador para compartirle el enlace de avisos.
             </p>
 
+            <p
+                v-else-if="alerts.account"
+                class="premium-metadata mt-3 text-sm leading-5"
+            >
+                Tiene cuenta en Clover: los avisos se activan o desactivan desde
+                su cuenta, en Inicio o en Ajustes. No hace falta enlace de
+                avisos.
+            </p>
+
             <template v-else>
                 <p
                     v-if="alerts.pending && !alerts.url"
@@ -315,7 +331,7 @@ const whatsappUrl = computed(() => {
             </template>
 
             <button
-                v-if="alerts.devices > 0 && !confirmRemove"
+                v-if="alerts.guest_devices > 0 && !confirmRemove"
                 type="button"
                 :disabled="form.processing"
                 class="mt-3 block min-h-11 text-sm font-semibold text-red-700 hover:underline dark:text-red-400"
