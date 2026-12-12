@@ -188,7 +188,7 @@ const openLatest = () => {
                     :is="step.url ? Link : 'div'"
                     :href="step.url ?? undefined"
                     preserve-scroll
-                    class="group relative z-10 flex flex-col items-center gap-1.5 rounded-xl px-0.5 py-1 text-center outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                    class="group relative z-10 flex flex-col items-center gap-1.5 rounded-xl px-0.5 py-1 text-center outline-none focus-visible:ring-2 focus-visible:ring-brand max-[359px]:px-0"
                     :aria-current="
                         journey.phase === step.key ? 'step' : undefined
                     "
@@ -245,7 +245,7 @@ const openLatest = () => {
                     </span>
 
                     <span
-                        class="max-w-full truncate text-[11px] leading-tight font-bold sm:text-xs"
+                        class="max-w-full truncate text-[11px] leading-tight font-bold max-[359px]:text-[10px] sm:text-xs"
                         :class="
                             journey.phase === step.key
                                 ? 'text-brand-ink'
