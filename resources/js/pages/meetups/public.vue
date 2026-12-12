@@ -19,6 +19,7 @@ import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 import AlertError from '@/components/AlertError.vue';
 import MeetupGameSuggestions from '@/components/MeetupGameSuggestions.vue';
 import AccountHomeLink from '@/components/AccountHomeLink.vue';
+import { pushDescription } from '@/lib/push-copy';
 import PushOptIn from '@/components/PushOptIn.vue';
 import MeetupJourney from '@/components/MeetupJourney.vue';
 import MeetupJourneyPlays from '@/components/MeetupJourneyPlays.vue';
@@ -143,6 +144,12 @@ const justSaved = computed(
 );
 const pushAfterResponse = computed(
     () => viewMode.value === 'attendance' && props.meetup.accepting_responses,
+);
+
+// El aviso de notificaciones va debajo de lo principal: de la respuesta
+// guardada mientras se puede confirmar y de «Así fue la partida» al final.
+const pushBelowContent = computed(
+    () => pushAfterResponse.value || viewMode.value === 'play',
 );
 
 const showSavedResponse = computed(
@@ -364,7 +371,7 @@ const copyPersonalLink = async () => {
             <MeetupJourney
                 v-if="journey"
                 :journey="journey"
-                :hide-push="pushAfterResponse"
+                :hide-push="pushBelowContent"
                 class="mt-3"
             />
 
@@ -393,10 +400,15 @@ const copyPersonalLink = async () => {
                 </p>
             </section>
 
-            <MeetupJourneyPlays
-                v-else-if="viewMode === 'play' && journeyView"
-                :plays="journeyView.plays"
-            />
+            <template v-else-if="viewMode === 'play' && journeyView">
+                <MeetupJourneyPlays :plays="journeyView.plays" />
+                <PushOptIn
+                    v-if="journey?.push"
+                    :public-key="journey.push.public_key"
+                    :url="journey.push.url"
+                    :description="pushDescription('play')"
+                />
+            </template>
 
             <template v-if="viewMode === 'attendance'">
                 <section
@@ -564,6 +576,7 @@ const copyPersonalLink = async () => {
                         v-if="journey?.push && pushAfterResponse"
                         :public-key="journey.push.public_key"
                         :url="journey.push.url"
+                        :description="pushDescription('attendance')"
                     />
                 </section>
 

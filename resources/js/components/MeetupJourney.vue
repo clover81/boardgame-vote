@@ -12,6 +12,7 @@ import {
 } from '@lucide/vue';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import GuestAccountCta from '@/components/GuestAccountCta.vue';
+import { pushDescription } from '@/lib/push-copy';
 import PushOptIn from '@/components/PushOptIn.vue';
 import type {
     JourneyPhase,
@@ -322,6 +323,7 @@ const openLatest = () => {
             v-if="journey.push && !themed && !hidePush"
             :public-key="journey.push.public_key"
             :url="journey.push.url"
+            :description="pushDescription(journey.phase)"
         />
     </nav>
 
