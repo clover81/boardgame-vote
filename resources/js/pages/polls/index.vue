@@ -9,6 +9,8 @@ import { computed, nextTick, ref } from 'vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 
 import AppLayout from '@/layouts/AppLayout.vue';
+import InvitedMeetups from '@/components/InvitedMeetups.vue';
+import type { InvitedMeetup } from '@/components/InvitedMeetups.vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 import RollingDicesIcon from '@/components/icons/RollingDicesIcon.vue';
 import {
@@ -75,9 +77,12 @@ const props = withDefaults(
         collections?: Collection[];
 
         filters?: Filters;
+
+        invitedVotes?: InvitedMeetup[];
     }>(),
     {
         collections: () => [],
+        invitedVotes: () => [],
         filters: () => ({ collection_id: null, status: '', search: '' }),
     },
 );
@@ -346,6 +351,14 @@ const confirmPollDeletion = () => {
                     <span>Nueva votación</span>
                 </Link>
             </div>
+
+            <InvitedMeetups
+                class="mt-4 sm:mt-6"
+                :meetups="invitedVotes"
+                title="Te toca votar"
+                hint="Votaciones de quedadas a las que te han invitado."
+                heading-id="invited-votes-heading"
+            />
 
             <div
                 class="poll-list-tabs mt-4 grid grid-cols-4 gap-1.5 rounded-2xl p-1.5 sm:mt-6 sm:flex sm:flex-wrap"

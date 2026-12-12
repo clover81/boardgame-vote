@@ -3,12 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Models\Meetup;
-use App\Models\MeetupInvitation;
 use App\Models\Play;
 use App\Models\Player;
 use App\Models\Poll;
 use App\Models\User;
 use App\Services\GroupStatisticsService;
+use App\Support\FriendInvitations;
 use App\Support\MeetupJourney;
 use App\Support\PollDecision;
 use Illuminate\Database\Eloquent\Builder;
@@ -137,42 +137,7 @@ class DashboardController extends Controller
             return null;
         }
 
-        $meetups = Meetup::query()
-            ->where('created_by', $player->created_by)
-            ->whereIn('status', ['open', 'closed'])
-            ->where('starts_on', '>=', now(self::TIMEZONE)->toDateString())
-            ->whereHas('invitations', fn (Builder $query) => $query->where('player_id', $player->id))
-            ->with(['invitations' => fn ($query) => $query->where('player_id', $player->id)])
-            ->orderBy('starts_on')
-            ->orderBy('id')
-            ->take(5)
-            ->get()
-            ->map(function (Meetup $meetup) {
-                /** @var MeetupInvitation $guest */
-                $guest = $meetup->invitations->first();
-                $view = MeetupJourney::forGuest($meetup, $guest)->view();
-
-                [$phase, $action] = match ($view) {
-                    'attendance' => $meetup->acceptsResponses()
-                        ? ['Confirmación abierta', $guest->hasResponded() ? 'Modificar asistencia' : 'Confirmar asistencia']
-                        : ['Asistencia cerrada', 'Ver invitación'],
-                    'poll' => ['Votación abierta', 'Votar'],
-                    'results' => ['Juego elegido', 'Ver resultado'],
-                    'play' => ['Partida', 'Ver partida'],
-                    default => ['En preparación', 'Ver invitación'],
-                };
-
-                return [
-                    'id' => $meetup->id,
-                    'name' => $meetup->name,
-                    'starts_on' => $meetup->starts_on->format('Y-m-d'),
-                    'phase' => $phase,
-                    'action' => $action,
-                    'url' => '/group/activity/'.$meetup->id.'/invitation',
-                ];
-            })
-            ->values()
-            ->all();
+        $meetups = FriendInvitations::forUser($user);
 
         $groupAccess = $statistics->authorizedPlayer($user) !== null;
 

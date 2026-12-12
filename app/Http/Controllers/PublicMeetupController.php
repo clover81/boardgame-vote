@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\Game;
 use App\Models\Meetup;
 use App\Models\Poll;
-use App\Services\GroupStatisticsService;
 use App\Services\MeetupResponseService;
 use App\Services\PublicPollVote;
 use App\Support\MeetupCalendar;
@@ -61,11 +60,6 @@ class PublicMeetupController extends Controller
         [$meetup, $guest] = MeetupPersonalLink::find($token, $invitation, $credential);
         UiPalette::useOwnerPalette($meetup->created_by);
         $params = ['token' => $token, 'invitation' => $invitation, 'credential' => $credential];
-        $user = $request->user();
-        $player = $user ? app(GroupStatisticsService::class)->authorizedPlayer($user) : null;
-        $canReturnToGroup = $player !== null
-            && $player->id === $guest->player_id
-            && $player->created_by === $meetup->created_by;
         $eligibleSlots = MeetupGameSuggestions::eligibleSlots($meetup, $guest);
 
         // Un único enlace para toda la quedada: la fase visible depende de lo
@@ -146,7 +140,6 @@ class PublicMeetupController extends Controller
             'googleCalendarUrl' => $meetup->status !== 'cancelled'
                 ? MeetupCalendar::googleUrl($meetup) : null,
             'personalLink' => MeetupPersonalLink::url($meetup, $guest),
-            'groupReturnUrl' => $canReturnToGroup ? route('group.activity', [], false) : null,
         ]);
     }
 

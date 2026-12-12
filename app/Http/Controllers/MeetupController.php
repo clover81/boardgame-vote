@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Notifications\MeetupPhaseChanged;
 use App\Notifications\MeetupResponseReceived;
 use App\Services\GuestPushSender;
+use App\Support\FriendInvitations;
 use App\Support\MeetupCalendar;
 use App\Support\MeetupGameSuggestions;
 use App\Support\MeetupJourney;
@@ -57,6 +58,8 @@ class MeetupController extends Controller
 
         return Inertia::render('meetups/index', [
             'meetups' => $meetups,
+            // Quedadas de otros a las que le han invitado (cuenta de amigo).
+            'invited' => FriendInvitations::forUser($request->user()),
             'today' => now(self::TIMEZONE)->toDateString(),
         ]);
     }

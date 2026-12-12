@@ -11,6 +11,7 @@ use App\Models\Player;
 use App\Models\Poll;
 use App\Services\MeetupGuestNotifier;
 use App\Support\DeadlineLabel;
+use App\Support\FriendInvitations;
 use App\Support\MeetupGameSuggestions;
 use App\Support\MeetupPollAttendance;
 use App\Support\PollDecision;
@@ -213,6 +214,11 @@ class PollController extends Controller
 
         return Inertia::render('polls/index', [
             'polls' => $polls,
+            // Votaciones abiertas en quedadas de otros a las que le han invitado.
+            'invitedVotes' => array_values(array_filter(
+                FriendInvitations::forUser(request()->user()),
+                fn (array $meetup) => $meetup['view'] === 'poll',
+            )),
             'collections' => $collections,
             'filters' => [
                 'collection_id' => $collectionId,

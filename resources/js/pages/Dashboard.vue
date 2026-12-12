@@ -22,6 +22,8 @@ import {
 } from '@lucide/vue';
 import { computed } from 'vue';
 import AccountPushCard from '@/components/AccountPushCard.vue';
+import InvitedMeetups from '@/components/InvitedMeetups.vue';
+import type { InvitedMeetup } from '@/components/InvitedMeetups.vue';
 import EmailVerificationCard from '@/components/EmailVerificationCard.vue';
 import PlayingCardsFanIcon from '@/components/icons/PlayingCardsFanIcon.vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
@@ -45,17 +47,8 @@ interface OpenPoll {
     candidates_count: number;
 }
 
-interface FriendMeetup {
-    id: number;
-    name: string;
-    starts_on: string;
-    phase: string;
-    action: string;
-    url: string;
-}
-
 interface FriendHome {
-    meetups: FriendMeetup[];
+    meetups: InvitedMeetup[];
     group_access: boolean;
     group_plays: RecentPlay[];
     organizes: boolean;
@@ -371,64 +364,12 @@ const quickLinks = [
             <AccountPushCard v-if="!emailVerification" />
 
             <!-- TUS QUEDADAS (como invitado) -->
-            <section
-                v-if="friend?.meetups.length"
-                aria-labelledby="friend-meetups-heading"
-            >
-                <h2
-                    id="friend-meetups-heading"
-                    class="text-lg font-black text-foreground"
-                >
-                    Tus próximas quedadas
-                </h2>
-                <ul class="mt-3 space-y-2">
-                    <li
-                        v-for="(meetup, index) in friend.meetups"
-                        :key="meetup.id"
-                        class="rounded-2xl border border-border bg-card p-3"
-                    >
-                        <div class="flex items-center gap-3">
-                            <span
-                                class="flex size-12 shrink-0 flex-col items-center justify-center rounded-xl bg-brand/10 leading-none text-brand-ink dark:bg-highlight/10 dark:text-highlight-ink"
-                            >
-                                <span class="text-[10px] font-bold uppercase">
-                                    {{ dayTile(meetup.starts_on).month }}
-                                </span>
-                                <span class="text-lg font-black">
-                                    {{ dayTile(meetup.starts_on).day }}
-                                </span>
-                            </span>
-                            <span class="min-w-0 flex-1">
-                                <span
-                                    class="block font-bold wrap-anywhere text-foreground"
-                                >
-                                    {{ meetup.name }}
-                                </span>
-                                <span
-                                    class="block text-xs text-muted-foreground first-letter:uppercase"
-                                >
-                                    {{ longDate(meetup.starts_on) }} ·
-                                    {{ meetup.phase }}
-                                </span>
-                            </span>
-                        </div>
-                        <!-- El enlace lleva a su invitación personal, con las fases. -->
-                        <a
-                            :href="meetup.url"
-                            class="mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-bold transition"
-                            :class="
-                                index === 0
-                                    ? 'clover-primary bg-brand text-white hover:bg-brand-hover'
-                                    : 'border border-border text-foreground hover:bg-muted'
-                            "
-                            referrerpolicy="no-referrer"
-                        >
-                            {{ meetup.action }}
-                            <ArrowRight class="size-4" aria-hidden="true" />
-                        </a>
-                    </li>
-                </ul>
-            </section>
+            <InvitedMeetups
+                v-if="friend"
+                :meetups="friend.meetups"
+                title="Tus próximas quedadas"
+                heading-id="friend-meetups-heading"
+            />
 
             <!-- PRÓXIMA QUEDADA -->
             <section aria-labelledby="next-meetup-heading">
