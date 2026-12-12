@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\Play;
 use App\Models\Poll;
 use App\Models\PollCandidate;
 use App\Models\Vote;
@@ -212,6 +213,33 @@ final class PollDecision
             'tied_games' => array_values(self::leadingCandidates($poll, $counts)
                 ->map(fn (PollCandidate $candidate) => (string) $candidate->game?->name)
                 ->sort(SORT_NATURAL | SORT_FLAG_CASE)
+                ->all()),
+        ];
+    }
+
+    /**
+     * Partida registrada desde esta votación (o su desempate): juego y
+     * ganadores, para contárselo al organizador sin ir al historial.
+     *
+     * @return array{game: string, winners: list<string>}|null
+     */
+    public static function playSummary(Poll $poll): ?array
+    {
+        $play = Play::query()
+            ->whereIn('poll_id', array_filter([$poll->id, $poll->tieBreakPoll?->id]))
+            ->with(['game:id,name', 'players:id,name'])
+            ->orderBy('id')
+            ->first();
+
+        if ($play === null) {
+            return null;
+        }
+
+        return [
+            'game' => $play->game->name,
+            'winners' => array_values($play->players
+                ->filter(fn ($player) => (bool) $player->pivot->is_winner)
+                ->map(fn ($player) => (string) $player->name)
                 ->all()),
         ];
     }

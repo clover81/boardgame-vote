@@ -66,8 +66,11 @@ watch(filter, (value) => {
 const isUpcoming = (meetup: Meetup) =>
     meetup.starts_on >= props.today && meetup.status !== 'cancelled';
 
+// Salvo si aún falta registrar la partida: eso se dice en su etiqueta.
 const pastAndClosed = (meetup: Meetup) =>
-    meetup.starts_on < props.today && meetup.status === 'closed';
+    meetup.starts_on < props.today &&
+    meetup.status === 'closed' &&
+    !meetup.phase_label;
 
 const filters = computed(() => {
     const upcoming = props.meetups.filter(isUpcoming).length;

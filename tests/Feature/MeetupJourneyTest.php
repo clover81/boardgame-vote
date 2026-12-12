@@ -641,3 +641,38 @@ test('con un juego elegido y otro empatado, el organizador ve el ganador y el em
         ->where('pendingPlays', fn ($rows) => collect($rows)->sortBy('slot_label')->map(fn ($row) => [$row['slot_label'], $row['is_tied']])->values()->all()
             === [['Juego 1', false], ['Juego 2', true]]));
 });
+
+test('el día después, la quedada con la partida pendiente sigue en Inicio y en la lista lo dice', function () {
+    $this->meetup->update(['starts_on' => now('Europe/Madrid')->subDay()->toDateString()]);
+    $poll = journeyPoll($this->meetup, $this->players->take(2)->all(), $this->games->all(), 'closed');
+    $poll->participants()->where('player_id', $this->players[0]->id)->firstOrFail()->votes()->create([
+        'poll_id' => $poll->id,
+        'poll_candidate_id' => $poll->candidates()->where('game_id', $this->games[0]->id)->value('id'),
+        'position' => 1,
+    ]);
+    $later = Meetup::create([
+        'created_by' => $this->owner->id,
+        'name' => 'La siguiente',
+        'starts_on' => now('Europe/Madrid')->addDays(5)->toDateString(),
+        'status' => 'open',
+    ]);
+
+    $this->actingAs($this->owner)->get('/dashboard')->assertInertia(fn (Assert $page) => $page
+        ->where('nextMeetup.id', $this->meetup->id)
+        ->where('nextMeetup.polls.0.play', null)
+        ->where('upcomingMeetups.0.id', $later->id));
+    $this->actingAs($this->owner)->get('/meetups')->assertInertia(fn (Assert $page) => $page
+        ->where('meetups.1.id', $this->meetup->id)
+        ->where('meetups.1.phase_label', 'Falta registrar partida'));
+
+    // Registrada la partida, Inicio vuelve a la próxima y dice quién ganó.
+    $play = Play::create(['game_id' => $this->games[0]->id, 'played_at' => $this->meetup->starts_on, 'created_by' => $this->owner->id, 'poll_id' => $poll->id]);
+    $play->players()->attach($this->players[0]->id, ['is_winner' => true]);
+    $play->players()->attach($this->players[1]->id, ['is_winner' => false]);
+
+    expect(PollDecision::playSummary($poll->fresh()))->toBe(['game' => 'Azul', 'winners' => ['Ana']]);
+    $this->actingAs($this->owner)->get('/dashboard')->assertInertia(fn (Assert $page) => $page
+        ->where('nextMeetup.id', $later->id));
+    $this->actingAs($this->owner)->get('/meetups')->assertInertia(fn (Assert $page) => $page
+        ->where('meetups.1.phase_label', null));
+});

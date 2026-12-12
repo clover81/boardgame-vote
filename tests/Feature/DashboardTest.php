@@ -197,6 +197,7 @@ test('dashboard highlights the next meetup with its phase and lists the followin
                 'is_tied' => false,
                 'winner' => null,
                 'tied_games' => [],
+                'play' => null,
             ]])
             ->where('nextMeetup.journey.current', 'voting')
             ->has('upcomingMeetups', 2)

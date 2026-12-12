@@ -45,11 +45,17 @@ class MeetupController extends Controller
             ->orderByDesc('id')
             ->get()
             ->map(function (Meetup $meetup) {
-                // Fase y votos solo de las que aún están en marcha.
+                // Fase y votos de las que aún están en marcha; de las de la
+                // última semana, solo si falta registrar la partida.
+                $date = $meetup->starts_on->toDateString();
+                $upcoming = $date >= now(self::TIMEZONE)->toDateString();
                 $journey = in_array($meetup->status, ['open', 'closed'], true)
-                    && $meetup->starts_on->toDateString() >= now(self::TIMEZONE)->toDateString()
+                    && $date >= now(self::TIMEZONE)->subDays(7)->toDateString()
                     ? MeetupJourney::forOrganizer($meetup)
                     : null;
+                $phaseLabel = $upcoming
+                    ? $journey?->phaseLabel()
+                    : ($journey?->playPending() ? 'Falta registrar partida' : null);
 
                 return [
                     'id' => $meetup->id,
@@ -61,8 +67,8 @@ class MeetupController extends Controller
                     'has_dinner' => $meetup->has_dinner,
                     'invitations_count' => $meetup->invitations_count,
                     'responded_count' => (int) $meetup->getAttribute('responded_count'),
-                    'phase_label' => $journey?->phaseLabel(),
-                    'vote_progress' => $journey?->voteProgress() ?? [],
+                    'phase_label' => $phaseLabel,
+                    'vote_progress' => $upcoming ? $journey?->voteProgress() ?? [] : [],
                 ];
             });
 
@@ -304,6 +310,7 @@ class MeetupController extends Controller
                     'has_registered_play' => (bool) $poll->getAttribute('has_registered_play'),
                     'is_tied' => PollDecision::hasUnresolvedTie($poll),
                     ...PollDecision::outcome($poll),
+                    'play' => PollDecision::playSummary($poll),
                     'participants_count' => $poll->participants->count(),
                     // Mientras está abierta, cuántos han votado ya del todo.
                     'voted_count' => $poll->status === 'open'

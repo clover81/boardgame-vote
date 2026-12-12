@@ -438,6 +438,22 @@ final class MeetupJourney
         };
     }
 
+    /** ¿Hay un juego elegido (o una quedada sin votación) sin partida registrada? */
+    public function playPending(): bool
+    {
+        if (! in_array($this->meetup->status, ['open', 'closed'], true)) {
+            return false;
+        }
+
+        foreach ($this->slots as $slot) {
+            if (in_array($slot['state'], ['result', 'skipped'], true)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /**
      * Cuántos han votado en cada votación abierta (para el organizador).
      *

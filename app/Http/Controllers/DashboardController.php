@@ -178,21 +178,39 @@ class DashboardController extends Controller
      */
     private function upcomingMeetups(int $userId): array
     {
-        $meetups = Meetup::query()
+        $today = now(self::TIMEZONE)->toDateString();
+        $query = fn () => Meetup::query()
             ->where('created_by', $userId)
-            ->whereIn('status', ['draft', 'open', 'closed'])
-            ->whereDate('starts_on', '>=', now(self::TIMEZONE)->toDateString())
             ->withCount([
                 'invitations',
                 'invitations as responded_count' => fn (Builder $query) => $query->whereNotNull('responded_at'),
                 'invitations as attending_count' => fn (Builder $query) => $query
                     ->whereNotNull('responded_at')
                     ->where('first_game', 'yes'),
-            ])
+            ]);
+
+        $meetups = $query()
+            ->whereIn('status', ['draft', 'open', 'closed'])
+            ->whereDate('starts_on', '>=', $today)
             ->orderBy('starts_on')
             ->orderBy('id')
             ->take(4)
             ->get();
+
+        // El día después toca registrar la partida: una quedada de la última
+        // semana con partida pendiente va delante de la próxima.
+        $recent = $query()
+            ->whereIn('status', ['open', 'closed'])
+            ->whereDate('starts_on', '<', $today)
+            ->whereDate('starts_on', '>=', now(self::TIMEZONE)->subDays(7)->toDateString())
+            ->orderByDesc('starts_on')
+            ->orderByDesc('id')
+            ->get()
+            ->first(fn (Meetup $meetup) => MeetupJourney::forOrganizer($meetup)->playPending());
+
+        if ($recent !== null) {
+            $meetups = $meetups->take(3)->prepend($recent);
+        }
 
         $summary = fn (Meetup $meetup) => [
             'id' => $meetup->id,
@@ -228,6 +246,7 @@ class DashboardController extends Controller
                 'has_registered_play' => (bool) $poll->getAttribute('has_registered_play'),
                 'is_tied' => PollDecision::hasUnresolvedTie($poll),
                 ...PollDecision::outcome($poll),
+                'play' => PollDecision::playSummary($poll),
             ])
             ->values()
             ->all();
