@@ -274,3 +274,14 @@ test('los enlaces de avisos y de unirse llevan la foto de cabecera al compartirl
     // Abrir la vista previa no gasta el enlace de avisos.
     expect(PlayerAlertsLink::find($this->ana->id, $token))->not->toBeNull();
 });
+
+test('con la sesión de organizador iniciada, un enlace de avisos ya usado lleva al panel', function () {
+    $token = ($this->issue)();
+
+    $this->postJson(($this->alertsUrl)($token, 'player-alerts.subscribe'), ($this->subscription)())
+        ->assertOk();
+
+    $this->actingAs($this->owner)
+        ->get(($this->alertsUrl)($token))
+        ->assertRedirect(route('dashboard'));
+});
