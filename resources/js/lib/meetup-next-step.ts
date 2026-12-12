@@ -17,6 +17,8 @@ export interface NextStepPoll {
     // Juego ganador o, con empate, los juegos empatados.
     winner?: string | null;
     tied_games?: string[];
+    // Partida ya registrada: a qué se jugó y quién ganó.
+    play?: { game: string; winners: string[] } | null;
 }
 
 export interface MeetupNextStep {
@@ -112,19 +114,32 @@ export function meetupNextStep(
     }
 
     // Lo ya decidido, para decirlo con nombre: "Juego 1: Azul".
+    // Y lo ya jugado, con quién ganó: "Juego 1: Azul, ganó Miki".
+    const describe = (poll: NextStepPoll) => {
+        if (poll.play) {
+            const { game, winners } = poll.play;
+            const won = winners.length
+                ? `, ${winners.length > 1 ? 'ganaron' : 'ganó'} ${listJoin(winners)}`
+                : '';
+
+            return `${meetup.has_second_game ? `Juego ${poll.meetup_slot}: ` : 'Se jugó '}${game}${won}.`;
+        }
+
+        return meetup.has_second_game
+            ? `Juego ${poll.meetup_slot}: ${poll.winner}.`
+            : `Juego elegido: ${poll.winner}.`;
+    };
     const decided = (except?: number) =>
         [1, 2]
             .filter((slot) => slot !== except)
             .map((slot) => pollFor(slot))
             .filter(
                 (poll): poll is NextStepPoll =>
-                    !!poll && poll.status === 'closed' && !!poll.winner,
+                    !!poll &&
+                    poll.status === 'closed' &&
+                    (!!poll.play || !!poll.winner),
             )
-            .map((poll) =>
-                meetup.has_second_game
-                    ? `Juego ${poll.meetup_slot}: ${poll.winner}.`
-                    : `Juego elegido: ${poll.winner}.`,
-            )
+            .map(describe)
             .join(' ');
 
     // Un empate hay que resolverlo antes de la quedada: va por delante de
@@ -195,5 +210,13 @@ export function meetupNextStep(
         }
     }
 
-    return { text: '¡Quedada completada! Los invitados ya ven cómo fue.' };
+    return {
+        text: [
+            '¡Quedada completada!',
+            decided(),
+            'Los invitados ya ven cómo fue.',
+        ]
+            .filter(Boolean)
+            .join(' '),
+    };
 }

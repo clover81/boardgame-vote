@@ -107,3 +107,45 @@ void test('Con un solo juego, se nombra el elegido', () => {
 
     assert.match(step.text, /^Juego elegido: Azul\. Después de jugar/);
 });
+
+void test('Con un juego jugado y otro pendiente, se dice quién ganó y qué falta', () => {
+    const step = meetupNextStep(
+        meetup,
+        [
+            closed(11, 1, {
+                winner: 'Azul',
+                has_registered_play: true,
+                play: { game: 'Azul', winners: ['Miki'] },
+            }),
+            closed(12, 2, { winner: 'Cascadia' }),
+        ],
+        resultJourney,
+    );
+
+    assert.equal(
+        step.text,
+        'Juego 1: Azul, ganó Miki. Juego 2: Cascadia. Después de jugar, registra la partida del juego 2 para cerrar el recorrido.',
+    );
+});
+
+void test('Quedada completada: los ganadores de cada juego', () => {
+    const step = meetupNextStep(
+        meetup,
+        [
+            closed(11, 1, {
+                has_registered_play: true,
+                play: { game: 'Azul', winners: ['Miki'] },
+            }),
+            closed(12, 2, {
+                has_registered_play: true,
+                play: { game: 'Cascadia', winners: ['Ana', 'Dani'] },
+            }),
+        ],
+        resultJourney,
+    );
+
+    assert.equal(
+        step.text,
+        '¡Quedada completada! Juego 1: Azul, ganó Miki. Juego 2: Cascadia, ganaron Ana y Dani. Los invitados ya ven cómo fue.',
+    );
+});

@@ -207,7 +207,9 @@ const daysUntil = (date: string) =>
 const whenLabel = (date: string) => {
     const days = daysUntil(date);
 
-    if (days <= 0) return 'Hoy';
+    if (days === -1) return 'Ayer';
+    if (days < 0) return `Hace ${-days} días`;
+    if (days === 0) return 'Hoy';
     if (days === 1) return 'Mañana';
     if (days < 7) return `En ${days} días`;
 
@@ -425,7 +427,11 @@ const quickLinks = [
                             >
                                 {{ whenLabel(nextMeetup.starts_on) }}
                             </span>
-                            <span class="text-white/90">Próxima quedada</span>
+                            <span class="text-white/90">{{
+                                daysUntil(nextMeetup.starts_on) < 0
+                                    ? 'Partida por registrar'
+                                    : 'Próxima quedada'
+                            }}</span>
                             <span
                                 v-if="nextMeetup.status === 'draft'"
                                 class="rounded-full bg-white/15 px-2.5 py-1"

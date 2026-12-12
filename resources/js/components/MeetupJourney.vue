@@ -69,8 +69,31 @@ const status = (phase: JourneyPhase) =>
 
 const headline = computed(() => {
     const current = props.journey.current;
+    const games = props.journey.games ?? [];
+    // Con dos juegos, el titular habla del que se está mirando: el juego 2
+    // puede seguir pendiente aunque el 1 ya se haya jugado.
+    const selected =
+        games.length > 1
+            ? games.find((game) => game.slot === props.journey.slot)
+            : undefined;
 
-    if (current === 'play') {
+    if (selected?.state === 'played') {
+        return games.every((game) => game.state === 'played')
+            ? '¡Partida registrada! Así fue la quedada.'
+            : `¡Partida registrada! Así fue el juego ${selected.slot}.`;
+    }
+
+    if (selected?.state === 'voting') {
+        return 'La votación está abierta.';
+    }
+
+    if (selected?.state === 'result') {
+        return selected.tied
+            ? 'Hay empate. El organizador decidirá el juego.'
+            : 'Ya hay juego elegido.';
+    }
+
+    if (current === 'play' && !selected) {
         return '¡Partida registrada! Así fue la quedada.';
     }
 

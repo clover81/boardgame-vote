@@ -142,6 +142,20 @@ const isGameSelected = (gameId: number) => {
     return form.game_ids.includes(gameId);
 };
 
+// Con el ganador ya marcado, el resto de juegos se pliega: casi siempre
+// se juega el ganador y la lista completa ocupa casi una pantalla.
+const showAllCandidates = ref(initialGameId === null);
+
+const shownCandidates = computed(() =>
+    showAllCandidates.value
+        ? props.candidates
+        : props.candidates.filter(
+              (candidate) =>
+                  candidate.game.id === initialGameId ||
+                  isGameSelected(candidate.game.id),
+          ),
+);
+
 // Las portadas vienen de la lista de juegos, no de los candidatos.
 const gameById = computed(
     () => new Map(props.games.map((game) => [game.id, game])),
@@ -401,12 +415,16 @@ const registerBackLink = computed(() =>
                         <h3
                             class="text-sm font-black text-zinc-500 dark:text-zinc-400"
                         >
-                            JUEGOS DE LA VOTACIÓN
+                            {{
+                                showAllCandidates
+                                    ? 'JUEGOS DE LA VOTACIÓN'
+                                    : 'GANADOR DE LA VOTACIÓN'
+                            }}
                         </h3>
 
                         <div class="mt-3 grid gap-3 sm:grid-cols-2">
                             <button
-                                v-for="candidate in candidates"
+                                v-for="candidate in shownCandidates"
                                 :key="candidate.id"
                                 type="button"
                                 class="group flex min-w-0 items-center gap-3 rounded-2xl border-2 p-3 text-left shadow-sm transition-[transform,border-color,box-shadow,background-color] duration-200 focus-visible:ring-4 focus-visible:ring-violet-400/40 focus-visible:outline-none enabled:hover:-translate-y-0.5 enabled:hover:border-violet-500 enabled:hover:shadow-[0_12px_26px_rgba(82,0,255,0.14)] disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transform-none motion-reduce:transition-none sm:gap-4 sm:p-4"
@@ -502,7 +520,19 @@ const registerBackLink = computed(() =>
                         </div>
                     </div>
 
-                    <div class="mt-6">
+                    <button
+                        v-if="!showAllCandidates"
+                        type="button"
+                        class="premium-outline mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-xl px-4 text-sm font-bold sm:w-auto"
+                        @click="showAllCandidates = true"
+                    >
+                        ¿Jugasteis otro juego?
+                    </button>
+
+                    <div
+                        v-if="showAllCandidates || !candidates.length"
+                        class="mt-6"
+                    >
                         <label
                             v-if="otherGames.length"
                             for="other-game"
@@ -548,18 +578,17 @@ const registerBackLink = computed(() =>
                 <!-- EXPANSIÓN                                          -->
                 <!-- ================================================== -->
 
-                <section class="premium-panel rounded-2xl p-4 sm:p-6">
+                <!-- Solo si algún juego elegido tiene expansiones. -->
+                <section
+                    v-if="selectedGames.some((game) => game.expansions.length)"
+                    class="premium-panel rounded-2xl p-4 sm:p-6"
+                >
                     <h2 class="text-xl font-bold">Expansiones jugadas</h2>
 
-                    <p
-                        v-if="!selectedGames.length"
-                        class="mt-3 text-sm text-zinc-500 dark:text-zinc-400"
-                    >
-                        Selecciona un juego para elegir su expansión.
-                    </p>
-
                     <div
-                        v-for="game in selectedGames"
+                        v-for="game in selectedGames.filter(
+                            (game) => game.expansions.length,
+                        )"
                         :key="game.id"
                         class="mt-5"
                     >
