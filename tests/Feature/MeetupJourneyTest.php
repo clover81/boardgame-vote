@@ -7,6 +7,7 @@ use App\Models\Play;
 use App\Models\Player;
 use App\Models\Poll;
 use App\Models\User;
+use App\Support\FriendInvitations;
 use App\Support\MeetupPersonalLink;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -521,4 +522,23 @@ test('el resultado avisa del empate en lugar de dar un juego por elegido', funct
 
     $this->get(($this->url)($this->guests[0]))
         ->assertInertia(fn (Assert $page) => $page->where('journey.tied', false));
+});
+
+test('en Inicio, la cuenta del amigo ve si ya ha votado y se destaca lo que tiene pendiente', function () {
+    $poll = journeyPoll($this->meetup, $this->players->take(2)->all(), $this->games->all());
+    $friend = User::factory()->create();
+    $friend->forceFill(['profile_player_id' => $this->players[1]->id])->save();
+
+    $card = fn () => FriendInvitations::forUser($friend->fresh())[0];
+    expect($card())->toMatchArray(['view' => 'poll', 'phase' => 'Votación abierta', 'action' => 'Votar', 'pending' => true]);
+
+    $miki = $poll->participants()->where('player_id', $this->players[1]->id)->firstOrFail();
+    $miki->votes()->create(['poll_id' => $poll->id, 'poll_candidate_id' => $poll->candidates()->firstOrFail()->id, 'position' => 1]);
+    expect($card())->toMatchArray(['phase' => 'Votación abierta · Ya has votado', 'action' => 'Modificar voto', 'pending' => false]);
+
+    // La asistencia ya respondida tampoco queda pendiente.
+    $poll->delete();
+    expect($card())->toMatchArray(['view' => 'attendance', 'action' => 'Modificar asistencia', 'pending' => false]);
+    $this->guests[1]->forceFill(['responded_at' => null])->save();
+    expect($card())->toMatchArray(['action' => 'Confirmar asistencia', 'pending' => true]);
 });

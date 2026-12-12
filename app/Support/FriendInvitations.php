@@ -18,7 +18,7 @@ class FriendInvitations
     private const TIMEZONE = 'Europe/Madrid';
 
     /**
-     * @return list<array{id: int, name: string, starts_on: string, view: string, phase: string, action: string, url: string}>
+     * @return list<array{id: int, name: string, starts_on: string, view: string, phase: string, action: string, pending: bool, url: string}>
      */
     public static function forUser(User $user): array
     {
@@ -41,16 +41,22 @@ class FriendInvitations
             ->map(function (Meetup $meetup) {
                 /** @var MeetupInvitation $guest */
                 $guest = $meetup->invitations->first();
-                $view = MeetupJourney::forGuest($meetup, $guest)->view();
+                $journey = MeetupJourney::forGuest($meetup, $guest);
+                $view = $journey->view();
 
-                [$phase, $action] = match ($view) {
+                // pending: le toca hacer algo (confirmar asistencia o votar).
+                [$phase, $action, $pending] = match ($view) {
                     'attendance' => $meetup->acceptsResponses()
-                        ? ['Confirmación abierta', $guest->hasResponded() ? 'Modificar asistencia' : 'Confirmar asistencia']
-                        : ['Asistencia cerrada', 'Ver invitación'],
-                    'poll' => ['Votación abierta', 'Votar'],
-                    'results' => ['Juego elegido', 'Ver resultado'],
-                    'play' => ['Partida', 'Ver partida'],
-                    default => ['En preparación', 'Ver invitación'],
+                        ? ($guest->hasResponded()
+                            ? ['Confirmación abierta', 'Modificar asistencia', false]
+                            : ['Confirmación abierta', 'Confirmar asistencia', true])
+                        : ['Asistencia cerrada', 'Ver invitación', false],
+                    'poll' => $journey->votePending()
+                        ? ['Votación abierta', 'Votar', true]
+                        : ['Votación abierta · Ya has votado', 'Modificar voto', false],
+                    'results' => ['Juego elegido', 'Ver resultado', false],
+                    'play' => ['Partida', 'Ver partida', false],
+                    default => ['En preparación', 'Ver invitación', false],
                 };
 
                 return [
@@ -60,6 +66,7 @@ class FriendInvitations
                     'view' => $view,
                     'phase' => $phase,
                     'action' => $action,
+                    'pending' => $pending,
                     'url' => '/group/activity/'.$meetup->id.'/invitation',
                 ];
             })

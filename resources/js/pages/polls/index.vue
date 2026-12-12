@@ -355,7 +355,7 @@ const confirmPollDeletion = () => {
             <InvitedMeetups
                 class="mt-4 sm:mt-6"
                 :meetups="invitedVotes"
-                title="Te toca votar"
+                title="Tus votaciones abiertas"
                 hint="Votaciones de quedadas a las que te han invitado."
                 heading-id="invited-votes-heading"
             />
