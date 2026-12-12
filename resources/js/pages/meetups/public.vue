@@ -20,6 +20,7 @@ import AlertError from '@/components/AlertError.vue';
 import MeetupGameSuggestions from '@/components/MeetupGameSuggestions.vue';
 import AccountHomeLink from '@/components/AccountHomeLink.vue';
 import { pushDescription } from '@/lib/push-copy';
+import GuestAccountCta from '@/components/GuestAccountCta.vue';
 import PushOptIn from '@/components/PushOptIn.vue';
 import MeetupJourney from '@/components/MeetupJourney.vue';
 import MeetupJourneyPlays from '@/components/MeetupJourneyPlays.vue';
@@ -402,11 +403,16 @@ const copyPersonalLink = async () => {
 
             <template v-else-if="viewMode === 'play' && journeyView">
                 <MeetupJourneyPlays :plays="journeyView.plays" />
+                <!-- Primero la partida; las propuestas, al final. -->
                 <PushOptIn
                     v-if="journey?.push"
                     :public-key="journey.push.public_key"
                     :url="journey.push.url"
                     :description="pushDescription('play')"
+                />
+                <GuestAccountCta
+                    v-if="journey?.account_url"
+                    :url="journey.account_url"
                 />
             </template>
 

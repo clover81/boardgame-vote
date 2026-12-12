@@ -101,6 +101,12 @@ const nameColor = (name: string, color: string | null) =>
                         <span :class="nameColor(player.name, player.color)">
                             {{ player.name }}
                         </span>
+                        <span
+                            v-if="player.is_you"
+                            class="text-xs font-semibold text-zinc-500"
+                        >
+                            (tú)
+                        </span>
                     </li>
                 </ul>
             </li>
