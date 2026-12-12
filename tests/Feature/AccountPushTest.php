@@ -15,12 +15,17 @@ use App\Services\GuestPushSender;
 use App\Services\MeetupResponseService;
 use App\Support\MeetupJourney;
 use App\Support\MeetupPersonalLink;
+use GuzzleHttp\Psr7\Request as Psr7Request;
+use GuzzleHttp\Psr7\Response as Psr7Response;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
+use Minishlink\WebPush\MessageSentReport;
 use Minishlink\WebPush\VAPID;
+use Minishlink\WebPush\WebPush;
 
 beforeEach(function () {
     $this->withoutVite();
@@ -214,4 +219,40 @@ test('si la notificación no llega a ningún móvil de la cuenta, sale el correo
 
     $job->handle(Mockery::mock(GuestPushSender::class, ['sendToUser' => false]));
     Notification::assertSentTo($this->owner, PollVoteReceived::class);
+});
+
+test('la notificación de prueba dice si llegó o por qué no, y apunta el fallo en el registro', function () {
+    ($this->device)(['user_id' => $this->owner->id]);
+    $this->actingAs($this->owner);
+
+    $this->postJson(route('account-push.test'), ['endpoint' => 'https://fcm.googleapis.com/fcm/send/other'])
+        ->assertJson(['delivered' => false, 'reason' => 'Este móvil no tiene activadas las notificaciones de tu cuenta.']);
+
+    $client = Mockery::mock(WebPush::class);
+    $client->shouldReceive('sendOneNotification')->once()->andReturn(
+        new MessageSentReport(new Psr7Request('POST', $this->endpoint), new Psr7Response(201), true)
+    );
+    $client->shouldReceive('sendOneNotification')->once()->andReturn(
+        new MessageSentReport(new Psr7Request('POST', $this->endpoint), new Psr7Response(403), false, 'invalid JWT')
+    );
+    app()->instance(GuestPushSender::class, new class($client) extends GuestPushSender
+    {
+        public function __construct(private WebPush $fake) {}
+
+        protected function client(): WebPush
+        {
+            return $this->fake;
+        }
+    });
+    Log::spy();
+
+    $this->postJson(route('account-push.test'), ['endpoint' => $this->endpoint])->assertJson(['delivered' => true, 'reason' => null]);
+    $this->postJson(route('account-push.test'), ['endpoint' => $this->endpoint])
+        ->assertJson(['delivered' => false])
+        ->assertJsonPath('reason', fn (string $reason) => str_contains($reason, '403'));
+
+    Log::shouldHaveReceived('warning')->once()->withArgs(fn (string $message, array $context) => $context['service'] === 'fcm.googleapis.com'
+        && $context['status'] === 403
+        && ! str_contains(json_encode($context), 'phone1'));
+    expect(PushSubscription::count())->toBe(1);
 });

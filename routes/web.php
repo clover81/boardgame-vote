@@ -25,6 +25,7 @@ use App\Http\Controllers\PlayerAlertsController;
 use App\Http\Controllers\PlayerController;
 use App\Http\Controllers\PlayerInvitationController;
 use App\Http\Controllers\PlayerNotificationController;
+use App\Http\Controllers\PlayerSelfController;
 use App\Http\Controllers\PollController;
 use App\Http\Controllers\PollTieBreakController;
 use App\Http\Controllers\PublicCatalogController;
@@ -305,6 +306,15 @@ Route::middleware(Authenticate::class)->group(function () {
     Route::delete('/players/{player}/account', [PlayerAccountLinkController::class, 'unlink'])
         ->whereNumber('player')
         ->name('players.account.unlink');
+
+    // El organizador marca qué jugador es él, para participar como uno más.
+    Route::post('/players/{player}/self', [PlayerSelfController::class, 'store'])
+        ->whereNumber('player')
+        ->name('players.self.store');
+
+    Route::delete('/players/{player}/self', [PlayerSelfController::class, 'destroy'])
+        ->whereNumber('player')
+        ->name('players.self.destroy');
 
     // Avisos en el móvil del jugador.
     Route::post('/players/{player}/alerts-link', [PlayerAlertsController::class, 'issue'])

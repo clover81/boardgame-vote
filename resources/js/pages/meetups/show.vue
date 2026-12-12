@@ -9,6 +9,7 @@ import {
     Clock,
     MessageSquare,
     Copy,
+    ExternalLink,
     Share2,
     LockKeyholeOpen,
     Pencil,
@@ -52,7 +53,7 @@ interface Invitation {
     email_alerts: boolean;
     push_alerts: boolean;
     player_id: number | null;
-    account_status: 'linked' | 'pending' | 'none' | null;
+    account_status: 'self' | 'linked' | 'pending' | 'none' | null;
     can_invite_account: boolean;
 }
 
@@ -980,6 +981,11 @@ const meetupBackLink = computed(() =>
                                     guest.display_name
                                 }}</span>
                                 <span
+                                    v-if="guest.account_status === 'self'"
+                                    class="shrink-0 rounded-full bg-brand px-2 py-0.5 text-[11px] font-black text-white"
+                                    >Tú</span
+                                >
+                                <span
                                     v-if="guest.push_alerts"
                                     class="inline-flex shrink-0 text-zinc-500 dark:text-zinc-400"
                                     title="Recibe los avisos en el móvil"
@@ -1061,33 +1067,59 @@ const meetupBackLink = computed(() =>
                                 "
                                 #share
                             >
+                                <!-- Tú participas como uno más: abres tu enlace en vez de enviarlo. -->
                                 <a
-                                    :href="whatsappUrl(guest)"
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    :aria-label="shareAriaLabel(guest)"
+                                    v-if="guest.account_status === 'self'"
+                                    :href="guest.share_url"
                                     class="flex min-h-11 min-w-24 flex-1 items-center justify-center gap-1.5 rounded-xl px-2 text-center text-xs font-bold max-[359px]:min-w-0 max-[359px]:px-1.5"
                                     :class="
                                         guest.responded_at
-                                            ? 'border border-emerald-700/30 text-emerald-800 hover:bg-emerald-50 dark:border-emerald-400/30 dark:text-emerald-300 dark:hover:bg-emerald-500/10'
-                                            : 'bg-emerald-700 text-white hover:bg-emerald-800'
+                                            ? 'premium-outline'
+                                            : 'bg-brand text-white hover:bg-brand-hover'
                                     "
                                 >
-                                    <Share2
+                                    <ExternalLink
                                         class="size-4 shrink-0"
                                         aria-hidden="true"
                                     />
-                                    {{ shareLabel(guest) }}
+                                    {{
+                                        guest.responded_at
+                                            ? 'Abrir mi enlace'
+                                            : 'Responder'
+                                    }}
                                 </a>
-                                <button
-                                    type="button"
-                                    class="premium-outline flex size-11 shrink-0 items-center justify-center rounded-xl max-[359px]:size-10"
-                                    :aria-label="`Copiar enlace de ${guest.display_name}`"
-                                    title="Copiar enlace personal"
-                                    @click="copyInvitation(guest)"
-                                >
-                                    <Copy class="size-4" aria-hidden="true" />
-                                </button>
+                                <template v-else>
+                                    <a
+                                        :href="whatsappUrl(guest)"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        :aria-label="shareAriaLabel(guest)"
+                                        class="flex min-h-11 min-w-24 flex-1 items-center justify-center gap-1.5 rounded-xl px-2 text-center text-xs font-bold max-[359px]:min-w-0 max-[359px]:px-1.5"
+                                        :class="
+                                            guest.responded_at
+                                                ? 'border border-emerald-700/30 text-emerald-800 hover:bg-emerald-50 dark:border-emerald-400/30 dark:text-emerald-300 dark:hover:bg-emerald-500/10'
+                                                : 'bg-emerald-700 text-white hover:bg-emerald-800'
+                                        "
+                                    >
+                                        <Share2
+                                            class="size-4 shrink-0"
+                                            aria-hidden="true"
+                                        />
+                                        {{ shareLabel(guest) }}
+                                    </a>
+                                    <button
+                                        type="button"
+                                        class="premium-outline flex size-11 shrink-0 items-center justify-center rounded-xl max-[359px]:size-10"
+                                        :aria-label="`Copiar enlace de ${guest.display_name}`"
+                                        title="Copiar enlace personal"
+                                        @click="copyInvitation(guest)"
+                                    >
+                                        <Copy
+                                            class="size-4"
+                                            aria-hidden="true"
+                                        />
+                                    </button>
+                                </template>
                             </template>
                             <template v-if="guest.personal_url" #link>
                                 <label class="block text-xs font-semibold">

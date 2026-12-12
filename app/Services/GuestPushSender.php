@@ -60,7 +60,8 @@ class GuestPushSender
 
     /**
      * Móviles de un jugador: los activados desde sus enlaces de invitado y
-     * los de la cuenta ligada a él. Cada móvil es una sola fila.
+     * los de la cuenta que es ese jugador (la de un amigo ligada a él, o la
+     * del propio organizador). Cada móvil es una sola fila.
      *
      * @return Builder<PushSubscription>
      */
@@ -68,7 +69,8 @@ class GuestPushSender
     {
         return PushSubscription::query()->where(fn (Builder $query) => $query
             ->where('player_id', $playerId)
-            ->orWhereIn('user_id', User::query()->select('id')->where('profile_player_id', $playerId)));
+            ->orWhereIn('user_id', User::query()->select('id')
+                ->where(fn (Builder $users) => $users->where('profile_player_id', $playerId)->orWhere('self_player_id', $playerId))));
     }
 
     /**
@@ -88,6 +90,7 @@ class GuestPushSender
         return array_values(array_unique(array_map('intval', [
             ...PushSubscription::query()->whereIn('player_id', $ids)->pluck('player_id')->all(),
             ...User::query()->whereIn('profile_player_id', $ids)->whereHas('pushSubscriptions')->pluck('profile_player_id')->all(),
+            ...User::query()->whereIn('self_player_id', $ids)->whereHas('pushSubscriptions')->pluck('self_player_id')->all(),
         ])));
     }
 
@@ -138,41 +141,104 @@ class GuestPushSender
             return false;
         }
 
-        $message = json_encode([
-            ...$payload,
-            'icon' => '/icons/icon-192.png',
-            'badge' => '/icons/icon-192.png',
-        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
-
+        $message = self::message($payload);
         $delivered = false;
 
         foreach ($subscriptions as $subscription) {
-            try {
-                $report = $webPush->sendOneNotification(
-                    Subscription::create([
-                        'endpoint' => $subscription->endpoint,
-                        'publicKey' => $subscription->public_key,
-                        'authToken' => $subscription->auth_token,
-                        'contentEncoding' => $subscription->content_encoding,
-                    ]),
-                    $message,
-                    ['TTL' => 60 * 60 * 24, 'urgency' => 'normal', 'topic' => substr(md5($payload['tag']), 0, 32)],
-                );
-            } catch (Throwable $exception) {
-                report($exception);
-
-                continue;
-            }
-
-            if ($report->isSuccess()) {
+            if ($this->deliverTo($webPush, $subscription, $message, $payload['tag']) === null) {
                 $delivered = true;
-                $subscription->forceFill(['last_delivered_at' => now()])->save();
-            } elseif ($report->isSubscriptionExpired()) {
-                $subscription->delete();
             }
         }
 
         return $delivered;
+    }
+
+    /**
+     * Notificación de prueba a un móvil concreto, para comprobar desde Ajustes
+     * que llegan. Devuelve el motivo si no se ha podido entregar.
+     */
+    public function test(PushSubscription $subscription): ?string
+    {
+        if (! self::enabled()) {
+            return 'Las notificaciones no están configuradas en el servidor.';
+        }
+
+        try {
+            $webPush = $this->client();
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return 'La configuración de notificaciones del servidor no es válida.';
+        }
+
+        return $this->deliverTo($webPush, $subscription, self::message([
+            'title' => 'Notificaciones de Clover activadas',
+            'body' => 'Así te llegarán los avisos de tus quedadas.',
+            'url' => route('dashboard'),
+            'tag' => 'clover-test',
+        ]), 'clover-test');
+    }
+
+    /** @param array{title: string, body: string, url: string, tag: string} $payload */
+    private static function message(array $payload): string
+    {
+        return json_encode([
+            ...$payload,
+            'icon' => '/icons/icon-192.png',
+            'badge' => '/icons/icon-192.png',
+        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+    }
+
+    /**
+     * Envía a un móvil. Devuelve null si llegó o el motivo si no. Si el
+     * navegador ya no reconoce el permiso, se borra. Los fallos quedan en el
+     * registro (con el servicio y el código, nunca la dirección del móvil).
+     */
+    private function deliverTo(WebPush $webPush, PushSubscription $subscription, string $message, string $tag): ?string
+    {
+        try {
+            $report = $webPush->sendOneNotification(
+                Subscription::create([
+                    'endpoint' => $subscription->endpoint,
+                    'publicKey' => $subscription->public_key,
+                    'authToken' => $subscription->auth_token,
+                    'contentEncoding' => $subscription->content_encoding,
+                ]),
+                $message,
+                ['TTL' => 60 * 60 * 24, 'urgency' => 'normal', 'topic' => substr(md5($tag), 0, 32)],
+            );
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return 'No se ha podido enviar a este móvil. Desactívalas y vuelve a activarlas.';
+        }
+
+        if ($report->isSuccess()) {
+            $subscription->forceFill(['last_delivered_at' => now()])->save();
+
+            return null;
+        }
+
+        $status = $report->getResponse()?->getStatusCode();
+
+        Log::warning('Notificación push no entregada', [
+            'service' => parse_url($subscription->endpoint, PHP_URL_HOST),
+            'status' => $status,
+            'reason' => mb_substr($report->getReason(), 0, 300),
+            'expired' => $report->isSubscriptionExpired(),
+        ]);
+
+        if ($report->isSubscriptionExpired()) {
+            $subscription->delete();
+
+            return 'Este móvil ya no acepta notificaciones de Clover. Desactívalas y vuelve a activarlas.';
+        }
+
+        return match ($status) {
+            403 => 'El servicio de notificaciones rechazó la clave del servidor (403). Desactívalas y vuelve a activarlas.',
+            400, 413 => 'El servicio de notificaciones rechazó el aviso ('.$status.').',
+            default => 'El servicio de notificaciones no lo aceptó'.($status ? ' ('.$status.')' : '').'.',
+        };
     }
 
     protected function client(): WebPush

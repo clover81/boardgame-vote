@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { useForm } from '@inertiajs/vue3';
-import { Copy, Share2, UserPlus } from '@lucide/vue';
+import { Link } from '@inertiajs/vue3';
+import { Copy, MailPlus, Share2, UserPlus } from '@lucide/vue';
+import { edit as editPlayer } from '@/routes/players';
 import { store } from '@/actions/App/Http/Controllers/MeetupGuestAccountController';
 
 const props = defineProps<{
@@ -10,7 +12,7 @@ const props = defineProps<{
         id: number;
         player_id: number | null;
         display_name: string;
-        account_status: 'linked' | 'pending' | 'none' | null;
+        account_status: 'self' | 'linked' | 'pending' | 'none' | null;
         can_invite_account: boolean;
         whatsapp_phone: string | null;
     };
@@ -25,9 +27,19 @@ const emailError = computed(
     () => (form.errors as Partial<Record<'email', string>>).email,
 );
 
+// Sin correo no se le puede invitar: la invitación va ligada a su correo.
+const needsEmail = computed(
+    () =>
+        props.invite === null &&
+        props.guest.player_id !== null &&
+        props.guest.account_status === 'none' &&
+        !props.guest.can_invite_account,
+);
+
 const visible = computed(
     () =>
         props.invite !== null ||
+        needsEmail.value ||
         (props.guest.can_invite_account &&
             (props.guest.account_status === 'none' ||
                 props.guest.account_status === 'pending')),
@@ -108,6 +120,15 @@ const copy = async () => {
                 No se ha podido copiar. Enlace: {{ invite.url }}
             </p>
         </div>
+
+        <Link
+            v-else-if="needsEmail && guest.player_id !== null"
+            :href="editPlayer(guest.player_id)"
+            class="flex min-h-9 items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:underline"
+        >
+            <MailPlus class="size-4 shrink-0" aria-hidden="true" />
+            Añade su correo para invitarle a Clover
+        </Link>
 
         <button
             v-else

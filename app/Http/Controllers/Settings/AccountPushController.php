@@ -40,6 +40,30 @@ class AccountPushController extends Controller
         return response()->json(['subscribed' => true]);
     }
 
+    /** Manda una notificación de prueba a este móvil y dice si llegó. */
+    public function test(Request $request, GuestPushSender $sender): JsonResponse
+    {
+        $validated = $request->validate([
+            'endpoint' => ['required', 'string', 'max:2000'],
+        ]);
+
+        $subscription = PushSubscription::query()
+            ->where('endpoint_hash', PushSubscription::hashEndpoint($validated['endpoint']))
+            ->where('user_id', $request->user()?->id)
+            ->first();
+
+        if ($subscription === null) {
+            return response()->json([
+                'delivered' => false,
+                'reason' => 'Este móvil no tiene activadas las notificaciones de tu cuenta.',
+            ]);
+        }
+
+        $reason = $sender->test($subscription);
+
+        return response()->json(['delivered' => $reason === null, 'reason' => $reason]);
+    }
+
     public function destroy(Request $request): JsonResponse
     {
         $validated = $request->validate([

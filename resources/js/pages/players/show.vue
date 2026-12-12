@@ -11,6 +11,8 @@ import { rememberListCard, restoreListCard } from '@/lib/list-card-return';
 
 import AppLayout from '@/layouts/AppLayout.vue';
 import PlayerAccountPanel from '@/components/PlayerAccountPanel.vue';
+import PlayerSelfPanel from '@/components/PlayerSelfPanel.vue';
+import type { PlayerSelf } from '@/components/PlayerSelfPanel.vue';
 import PlayerAlertsPanel from '@/components/PlayerAlertsPanel.vue';
 import type { PlayerAlerts } from '@/components/PlayerAlertsPanel.vue';
 import type { AccountLink } from '@/components/PlayerAccountPanel.vue';
@@ -85,6 +87,7 @@ const props = defineProps<{
     player: Player;
     accountLink: AccountLink;
     alerts: PlayerAlerts;
+    selfPlayer: PlayerSelf;
 
     stats: Stats;
 
@@ -575,7 +578,15 @@ const formatDate = (date: string | null): string => {
             </section>
 
             <!-- AVISOS: enlace para instalar la app y recibir notificaciones -->
+            <!-- Si es el propio organizador: sus avisos van a su cuenta y no se le invita. -->
+            <PlayerSelfPanel
+                :key="`self-${player.id}`"
+                :player="player"
+                :self-player="selfPlayer"
+            />
+
             <PlayerAlertsPanel
+                v-if="!selfPlayer.is_self"
                 :key="`alerts-${player.id}`"
                 :player="player"
                 :alerts="alerts"
@@ -583,6 +594,7 @@ const formatDate = (date: string | null): string => {
 
             <!-- CUENTA: se usa pocas veces, por eso va al final -->
             <PlayerAccountPanel
+                v-if="!selfPlayer.is_self"
                 :key="player.id"
                 :player="player"
                 :account-link="accountLink"
