@@ -100,6 +100,12 @@ class DashboardController extends Controller
             'openPolls' => $openPolls,
             'pendingPlays' => $pendingPlays,
             'recentPlays' => $recentPlays,
+            // Un amigo con cuenta ligada a su jugador no ve las estadísticas
+            // del grupo hasta confirmar su correo: se le avisa y puede reenviarlo.
+            'emailVerification' => $request->user()->profile_player_id !== null
+                && ! $request->user()->hasVerifiedEmail()
+                    ? ['email' => $request->user()->email]
+                    : null,
         ]);
     }
 
