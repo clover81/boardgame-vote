@@ -90,9 +90,9 @@ final class MeetupJourney
         return self::build($meetup, $guest, $requestedPhase, $requestedSlot);
     }
 
-    public static function forOrganizer(Meetup $meetup): self
+    public static function forOrganizer(Meetup $meetup, mixed $requestedSlot = null): self
     {
-        return self::build($meetup, null, null, null);
+        return self::build($meetup, null, null, $requestedSlot);
     }
 
     private static function build(
@@ -464,7 +464,10 @@ final class MeetupJourney
                     'slot' => $slot['slot'],
                     'label' => 'Juego '.$slot['slot'],
                     'state' => $slot['state'],
-                    'url' => $guest ? self::phaseUrl($this->meetup, $guest, $this->phase, $slot['slot']) : null,
+                    // El organizador cambia de juego en la vista previa de su quedada.
+                    'url' => $guest
+                        ? self::phaseUrl($this->meetup, $guest, $this->phase, $slot['slot'])
+                        : route('meetups.show', ['meetup' => $this->meetup->id, 'juego' => $slot['slot']], false),
                 ], $this->slots)
                 : [],
             // Invitación a crear cuenta cuando ya se ha jugado la partida.
