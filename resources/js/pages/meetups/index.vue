@@ -132,29 +132,32 @@ const fullDate = (date: string) => {
     return formatted.charAt(0).toUpperCase() + formatted.slice(1);
 };
 
-// En plena votación el progreso es de votos; antes, de respuestas.
-const counts = (meetup: Meetup) => {
+// En plena votación el progreso es de votos, un juego por fila y sin
+// sumar (quien vota en los dos contaría doble); antes, de respuestas.
+const progressRows = (meetup: Meetup) => {
     const votes = meetup.vote_progress ?? [];
+    const percent = (done: number, total: number) =>
+        total ? Math.min(100, Math.round((done / total) * 100)) : 0;
 
     if (votes.length) {
-        return {
-            done: votes.reduce((sum, game) => sum + game.voted, 0),
-            total: votes.reduce((sum, game) => sum + game.total, 0),
-            noun: 'votos',
-        };
+        return votes.map((game) => ({
+            key: `vote-${game.slot}`,
+            voting: true,
+            label: `${votes.length > 1 ? `Juego ${game.slot}: ` : ''}${game.voted} de ${game.total} han votado`,
+            rate: percent(game.voted, game.total),
+            aria: `Votos${votes.length > 1 ? ` del juego ${game.slot}` : ''} de ${meetup.name}`,
+        }));
     }
 
-    return {
-        done: meetup.responded_count,
-        total: meetup.invitations_count,
-        noun: 'respuestas',
-    };
-};
-
-const progress = (meetup: Meetup) => {
-    const { done, total } = counts(meetup);
-
-    return total ? Math.min(100, (done / total) * 100) : 0;
+    return [
+        {
+            key: 'attendance',
+            voting: false,
+            label: `${meetup.responded_count} de ${meetup.invitations_count} respuestas`,
+            rate: percent(meetup.responded_count, meetup.invitations_count),
+            aria: `Respuestas de ${meetup.name}`,
+        },
+    ];
 };
 
 // La fase dice más que "Abierta" o "Cerrada"; cancelada y borrador se quedan.
@@ -321,44 +324,43 @@ const statusLabel = (meetup: Meetup & { displayStatus: string }) =>
                         />
                     </div>
 
-                    <!-- Las respuestas solo importan antes de la quedada. -->
-                    <div
-                        v-if="isUpcoming(meetup)"
-                        class="premium-metadata flex items-center justify-between gap-2 text-xs"
-                    >
-                        <span class="flex min-w-0 items-center gap-1.5">
-                            <component
-                                :is="
-                                    counts(meetup).noun === 'votos'
-                                        ? Vote
-                                        : UsersRound
-                                "
-                                class="size-4 shrink-0"
-                                aria-hidden="true"
-                            />
-                            {{ counts(meetup).done }} de
-                            {{ counts(meetup).total }}
-                            {{ counts(meetup).noun }}
-                        </span>
-                        <span class="shrink-0 font-bold tabular-nums"
-                            >{{ Math.round(progress(meetup)) }} %</span
-                        >
-                    </div>
-
-                    <div
-                        v-if="isUpcoming(meetup)"
-                        class="premium-pill h-1.5 overflow-hidden rounded-full"
-                        role="progressbar"
-                        :aria-label="`${counts(meetup).noun === 'votos' ? 'Votos' : 'Respuestas'} de ${meetup.name}`"
-                        :aria-valuenow="Math.round(progress(meetup))"
-                        aria-valuemin="0"
-                        aria-valuemax="100"
+                    <!-- Respuestas o votos: solo importan antes de la quedada. -->
+                    <template
+                        v-for="row in isUpcoming(meetup)
+                            ? progressRows(meetup)
+                            : []"
+                        :key="row.key"
                     >
                         <div
-                            class="meetup-progress h-full rounded-full"
-                            :style="{ width: progress(meetup) + '%' }"
-                        />
-                    </div>
+                            class="premium-metadata flex items-center justify-between gap-2 text-xs"
+                        >
+                            <span class="flex min-w-0 items-center gap-1.5">
+                                <component
+                                    :is="row.voting ? Vote : UsersRound"
+                                    class="size-4 shrink-0"
+                                    aria-hidden="true"
+                                />
+                                {{ row.label }}
+                            </span>
+                            <span class="shrink-0 font-bold tabular-nums"
+                                >{{ row.rate }} %</span
+                            >
+                        </div>
+
+                        <div
+                            class="premium-pill h-1.5 overflow-hidden rounded-full"
+                            role="progressbar"
+                            :aria-label="row.aria"
+                            :aria-valuenow="row.rate"
+                            aria-valuemin="0"
+                            aria-valuemax="100"
+                        >
+                            <div
+                                class="meetup-progress h-full rounded-full"
+                                :style="{ width: row.rate + '%' }"
+                            />
+                        </div>
+                    </template>
                 </Link>
             </div>
 

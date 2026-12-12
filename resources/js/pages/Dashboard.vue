@@ -245,33 +245,40 @@ const currentPhase = computed(() => {
     };
 });
 
-// En plena votación importa quién ha votado, no quién ha respondido.
-const voteSummary = computed(() => {
-    const progress = props.nextMeetup?.vote_progress ?? [];
+// Barras de progreso de la próxima quedada: en plena votación importa
+// quién ha votado en cada juego (por separado, sin sumar), y antes, quién
+// ha respondido a la asistencia.
+const percent = (done: number, total: number) =>
+    total ? Math.round((done / total) * 100) : 0;
 
-    if (!progress.length) return null;
-
-    const voted = progress.reduce((sum, game) => sum + game.voted, 0);
-    const total = progress.reduce((sum, game) => sum + game.total, 0);
-
-    return {
-        voted,
-        total,
-        rate: total ? Math.round((voted / total) * 100) : 0,
-        games: progress.length > 1 ? progress : [],
-    };
-});
-
-const responseRate = computed(() => {
+const progressRows = computed(() => {
     const meetup = props.nextMeetup;
 
-    if (voteSummary.value) return voteSummary.value.rate;
+    if (!meetup) return [];
 
-    if (!meetup || meetup.invitations_count === 0) return 0;
+    const votes = meetup.vote_progress ?? [];
 
-    return Math.round(
-        (meetup.responded_count / meetup.invitations_count) * 100,
-    );
+    if (votes.length) {
+        return votes.map((game) => ({
+            key: `vote-${game.slot}`,
+            voting: true,
+            label: `${votes.length > 1 ? `Juego ${game.slot}: ` : ''}${game.voted}/${game.total} han votado`,
+            rate: percent(game.voted, game.total),
+            aria: `Votos recibidos${votes.length > 1 ? ` del juego ${game.slot}` : ''}`,
+        }));
+    }
+
+    if (meetup.invitations_count === 0) return [];
+
+    return [
+        {
+            key: 'attendance',
+            voting: false,
+            label: `${meetup.responded_count}/${meetup.invitations_count} han respondido`,
+            rate: percent(meetup.responded_count, meetup.invitations_count),
+            aria: 'Respuestas recibidas',
+        },
+    ];
 });
 
 const stepIcon = (step: JourneyStep) => {
@@ -448,75 +455,47 @@ const quickLinks = [
                             </span>
                         </p>
 
-                        <!-- Asistencia -->
-                        <div
-                            v-if="nextMeetup.invitations_count > 0"
-                            class="mt-4"
-                        >
-                            <div
-                                class="flex items-center justify-between gap-3 text-sm"
-                            >
-                                <span
-                                    class="inline-flex items-center gap-1.5 font-semibold"
-                                >
-                                    <template v-if="voteSummary">
-                                        <Vote class="size-4" />
-                                        {{ voteSummary.voted }}/{{
-                                            voteSummary.total
-                                        }}
-                                        han votado
-                                    </template>
-                                    <template v-else>
-                                        <UsersRound class="size-4" />
-                                        {{ nextMeetup.responded_count }}/{{
-                                            nextMeetup.invitations_count
-                                        }}
-                                        han respondido
-                                    </template>
-                                </span>
-                                <span
-                                    v-if="!voteSummary"
-                                    class="shrink-0 rounded-full bg-highlight px-2.5 py-0.5 text-xs font-bold text-black"
-                                >
-                                    {{ nextMeetup.attending_count }}
-                                    {{
-                                        nextMeetup.attending_count === 1
-                                            ? 'viene'
-                                            : 'vienen'
-                                    }}
-                                </span>
-                            </div>
-                            <div
-                                class="mt-2 h-2 overflow-hidden rounded-full bg-white/15"
-                                role="progressbar"
-                                :aria-valuenow="responseRate"
-                                aria-valuemin="0"
-                                aria-valuemax="100"
-                                :aria-label="
-                                    voteSummary
-                                        ? 'Votos recibidos'
-                                        : 'Respuestas recibidas'
-                                "
-                            >
+                        <!-- Asistencia o votos -->
+                        <div v-if="progressRows.length" class="mt-4 space-y-3">
+                            <div v-for="row in progressRows" :key="row.key">
                                 <div
-                                    class="h-full rounded-full bg-highlight transition-[width]"
-                                    :style="{ width: `${responseRate}%` }"
-                                ></div>
-                            </div>
-                            <p
-                                v-if="voteSummary?.games.length"
-                                class="mt-1.5 text-xs text-white/90"
-                            >
-                                <template
-                                    v-for="(game, index) in voteSummary.games"
-                                    :key="game.slot"
+                                    class="flex items-center justify-between gap-3 text-sm"
                                 >
-                                    <template v-if="index"> · </template>
-                                    Juego {{ game.slot }}: {{ game.voted }}/{{
-                                        game.total
-                                    }}
-                                </template>
-                            </p>
+                                    <span
+                                        class="inline-flex items-center gap-1.5 font-semibold"
+                                    >
+                                        <component
+                                            :is="row.voting ? Vote : UsersRound"
+                                            class="size-4 shrink-0"
+                                        />
+                                        {{ row.label }}
+                                    </span>
+                                    <span
+                                        v-if="!row.voting"
+                                        class="shrink-0 rounded-full bg-highlight px-2.5 py-0.5 text-xs font-bold text-black"
+                                    >
+                                        {{ nextMeetup.attending_count }}
+                                        {{
+                                            nextMeetup.attending_count === 1
+                                                ? 'viene'
+                                                : 'vienen'
+                                        }}
+                                    </span>
+                                </div>
+                                <div
+                                    class="mt-2 h-2 overflow-hidden rounded-full bg-white/15"
+                                    role="progressbar"
+                                    :aria-valuenow="row.rate"
+                                    aria-valuemin="0"
+                                    aria-valuemax="100"
+                                    :aria-label="row.aria"
+                                >
+                                    <div
+                                        class="h-full rounded-full bg-highlight transition-[width]"
+                                        :style="{ width: `${row.rate}%` }"
+                                    ></div>
+                                </div>
+                            </div>
                         </div>
 
                         <!-- Fases -->

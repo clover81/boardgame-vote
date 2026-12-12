@@ -295,7 +295,7 @@ class MeetupController extends Controller
                 ->where('created_by', $request->user()->id)
                 ->where('meetup_id', $meetup->id)
                 ->orderBy('meetup_slot')
-                ->select(['id', 'name', 'status', 'meetup_slot', 'tie_break_for_poll_id'])
+                ->select(['id', 'name', 'status', 'meetup_slot', 'tie_break_for_poll_id', 'single_choice', 'ranking_slots'])
                 ->withExists('plays as has_registered_play')
                 ->with('participants:id,poll_id,player_id,display_name')
                 ->get()
@@ -304,6 +304,10 @@ class MeetupController extends Controller
                     'has_registered_play' => (bool) $poll->getAttribute('has_registered_play'),
                     'is_tied' => PollDecision::hasUnresolvedTie($poll),
                     'participants_count' => $poll->participants->count(),
+                    // Mientras está abierta, cuántos han votado ya del todo.
+                    'voted_count' => $poll->status === 'open'
+                        ? $poll->participants()->withCompletedVote($poll->requiredVoteCount($poll->candidates()->count()))->count()
+                        : null,
                     ...Arr::except(MeetupPollAttendance::differences($poll, $availableInvitations), 'missing_invitations'),
                 ]),
 
