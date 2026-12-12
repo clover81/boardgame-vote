@@ -3,6 +3,7 @@
 use App\Jobs\SendAccountPush;
 use App\Jobs\SendGuestPush;
 use App\Models\Game;
+use App\Models\GameCollection;
 use App\Models\Meetup;
 use App\Models\Player;
 use App\Models\Poll;
@@ -204,4 +205,29 @@ test('tu propio voto no te avisa como organizador, salvo si con él ya han votad
     Notification::fake();
     $this->post(route('vote.participant.store', [$poll->token, $mine->vote_token]), ['first_candidate_id' => $candidate->id])->assertSessionHasNoErrors();
     Notification::assertSentTo($this->owner, PollVoteReceived::class);
+});
+
+test('en Colección, el amigo sin juegos propios ve los juegos del grupo y no la nueva votación', function () {
+    $friend = User::factory()->create(['profile_player_id' => $this->friend->id]);
+    $shared = GameCollection::create(['created_by' => $this->owner->id, 'name' => 'Juegos de casa']);
+    $shared->forceFill(['is_public' => true])->save();
+    GameCollection::create(['created_by' => $this->owner->id, 'name' => 'Privada']);
+    $game = Game::create(['name' => 'Azul', 'min_players' => 2, 'max_players' => 4, 'is_active' => true]);
+    $shared->games()->attach($game);
+
+    $this->actingAs($friend)->get(route('games.index'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('guestOnly', true)
+            ->has('groupCollections', 1)
+            ->where('groupCollections.0.name', 'Juegos de casa')
+            ->where('groupCollections.0.owner_name', $this->owner->name)
+            ->where('groupCollections.0.games_count', 1));
+
+    // Con juegos propios vuelve a su colección de siempre.
+    $own = GameCollection::create(['created_by' => $friend->id, 'name' => 'Mis juegos']);
+    $own->games()->attach($game);
+    $this->get(route('games.index'))->assertInertia(fn (Assert $page) => $page->where('groupCollections', []));
+
+    $this->actingAs($this->owner)->get(route('games.index'))
+        ->assertInertia(fn (Assert $page) => $page->where('guestOnly', false)->where('groupCollections', []));
 });

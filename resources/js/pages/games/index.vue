@@ -69,7 +69,19 @@ const props = defineProps<{
         difficulty: '' | 'light' | 'medium' | 'heavy';
         sort: string;
     };
+
+    guestOnly?: boolean;
+
+    groupCollections?: {
+        id: number;
+        name: string;
+        owner_name: string;
+        games_count: number;
+    }[];
 }>();
+
+// Sin juegos propios, lo útil para un amigo son los juegos del grupo.
+const groupMode = computed(() => (props.groupCollections ?? []).length > 0);
 
 /*
 |--------------------------------------------------------------------------
@@ -409,13 +421,17 @@ const formatDate = (date: string | null): string => {
                     tabindex="-1"
                     class="premium-heading text-2xl font-black tracking-tight sm:text-3xl"
                 >
-                    Mis juegos
+                    {{ groupMode ? 'Juegos del grupo' : 'Mis juegos' }}
                 </h1>
 
                 <div
-                    class="grid grid-cols-2 gap-2 @min-[40rem]/games:flex @min-[40rem]/games:flex-wrap"
+                    v-if="!groupMode"
+                    class="grid gap-2 @min-[40rem]/games:flex @min-[40rem]/games:flex-wrap"
+                    :class="guestOnly ? 'grid-cols-1' : 'grid-cols-2'"
                 >
+                    <!-- Sin votaciones ni jugadores propios, crear una votación no lleva a nada. -->
                     <Link
+                        v-if="!guestOnly"
                         :href="`/polls/create?back=${encodeURIComponent(gamesReturnUrl)}${selectedCollectionId === null ? '' : `&collection_id=${selectedCollectionId}`}`"
                         @start="cancelScheduledFilters"
                         class="premium-secondary inline-flex min-h-11 min-w-0 items-center justify-center gap-2 rounded-xl px-2.5 py-2 text-center text-sm font-bold sm:min-h-12 sm:px-4 sm:text-base"
@@ -437,11 +453,59 @@ const formatDate = (date: string | null): string => {
                 </div>
             </div>
 
+            <!-- Juegos del grupo: el amigo sin juegos propios va directo a ellos. -->
+            <section
+                v-if="groupMode"
+                class="mt-4"
+                aria-label="Colecciones del grupo"
+            >
+                <ul class="space-y-3">
+                    <li
+                        v-for="collection in groupCollections"
+                        :key="collection.id"
+                        class="premium-card rounded-2xl p-4"
+                    >
+                        <p
+                            class="premium-heading text-lg font-bold wrap-anywhere"
+                        >
+                            {{ collection.name }}
+                        </p>
+                        <p class="mt-1 text-sm text-muted-foreground">
+                            De {{ collection.owner_name }} ·
+                            {{ collection.games_count }}
+                            {{
+                                collection.games_count === 1
+                                    ? 'juego'
+                                    : 'juegos'
+                            }}
+                        </p>
+                        <Link
+                            :href="`/friends/collections/${collection.id}`"
+                            class="premium-primary mt-3 flex min-h-11 w-full items-center justify-center rounded-xl px-4 text-sm font-bold"
+                        >
+                            Ver juegos
+                        </Link>
+                    </li>
+                </ul>
+                <p
+                    class="mt-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-2xl border border-dashed border-border px-4 py-3 text-sm text-muted-foreground"
+                >
+                    <span>¿Tienes juegos propios?</span>
+                    <Link
+                        :href="`/games/create?back=${encodeURIComponent(gamesReturnUrl)}`"
+                        class="-my-2 inline-flex min-h-11 items-center gap-1.5 font-bold text-brand-ink dark:text-highlight-ink"
+                    >
+                        + Añadir juego
+                    </Link>
+                </p>
+            </section>
+
             <!-- ================================================== -->
             <!-- BUSCADOR Y FILTROS                                 -->
             <!-- ================================================== -->
 
             <form
+                v-if="!groupMode"
                 class="premium-panel mt-4 rounded-2xl p-3.5 sm:mt-5 sm:p-5"
                 :class="activeFilterChips.length ? 'mb-3' : 'mb-6'"
                 @submit.prevent="applyFilters"
@@ -1076,7 +1140,7 @@ const formatDate = (date: string | null): string => {
             <!-- ================================================== -->
 
             <div
-                v-else-if="filterStatus === 'idle'"
+                v-else-if="filterStatus === 'idle' && !groupMode"
                 id="games-results"
                 tabindex="-1"
                 class="scroll-mt-4 rounded-2xl border border-dashed border-zinc-300 px-5 py-8 text-center dark:border-zinc-700"
