@@ -62,7 +62,8 @@ defineEmits<{ review: [] }>();
                     "
                     @click="$emit('review')"
                 >
-                    {{ complete ? 'Votar' : 'Revisar' }}
+                    <!-- Solo baja al resumen: el voto se guarda con «Confirmar votos». -->
+                    {{ complete ? 'Revisar y confirmar' : 'Revisar' }}
                     <ArrowDown class="size-4" />
                 </button>
             </div>

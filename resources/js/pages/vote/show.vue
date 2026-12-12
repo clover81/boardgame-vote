@@ -36,6 +36,7 @@ import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 import VoteCelebration from '@/components/VoteCelebration.vue';
 import VoteProgressDock from '@/components/VoteProgressDock.vue';
 import AccountHomeLink from '@/components/AccountHomeLink.vue';
+import PushOptIn from '@/components/PushOptIn.vue';
 import MeetupJourney from '@/components/MeetupJourney.vue';
 import type { MeetupJourney as Journey } from '@/types/meetup-journey';
 import { normalizeSearchText } from '@/lib/search-text';
@@ -485,7 +486,7 @@ const showVoteDock = computed(
 );
 
 const voteDockHint = computed(() =>
-    canSubmit.value ? '¡Listo! Confirma tu voto' : voteButtonLabel.value,
+    canSubmit.value ? '¡Listo!' : voteButtonLabel.value,
 );
 
 /*
@@ -1033,7 +1034,14 @@ const myChoiceLabel = (candidateId: number): string | null => {
                 </div>
             </header>
 
-            <MeetupJourney v-if="journey" :journey="journey" class="mt-3" />
+            <!-- Mientras la votación está abierta, el aviso de notificaciones
+                 va debajo de «¡Voto guardado!»: primero, votar. -->
+            <MeetupJourney
+                v-if="journey"
+                :journey="journey"
+                :hide-push="poll.status === 'open'"
+                class="mt-3"
+            />
         </div>
 
         <div class="mx-auto max-w-5xl px-4 pt-6 pb-24 sm:pt-8">
@@ -1617,7 +1625,17 @@ const myChoiceLabel = (candidateId: number): string | null => {
                     }}
                 </p>
 
+                <div v-if="journey?.push" class="text-left">
+                    <PushOptIn
+                        :public-key="journey.push.public_key"
+                        :url="journey.push.url"
+                        description="Una notificación cuando haya resultado o se registre la partida."
+                    />
+                </div>
+
+                <!-- En una quedada su enlace ya es el de la invitación. -->
                 <p
+                    v-if="!journey"
                     class="mt-4 rounded-xl bg-violet-50 px-3 py-2.5 text-sm text-violet-900"
                 >
                     Guarda esta página en favoritos para consultar los juegos y
@@ -1675,7 +1693,10 @@ const myChoiceLabel = (candidateId: number): string | null => {
                 </div>
 
                 <div class="mt-6 grid gap-3">
+                    <!-- En una quedada, la página cambia sola de fase y llega
+                         la notificación: no hace falta comprobarlo a mano. -->
                     <button
+                        v-if="!journey"
                         type="button"
                         class="vote-premium-primary flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand px-4 py-3 text-center font-bold text-white hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-wait disabled:opacity-70"
                         :disabled="checkingResults"
