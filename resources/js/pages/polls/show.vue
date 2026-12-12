@@ -1910,11 +1910,11 @@ const modeLabel = (mode: string): string => {
 
                                     <div
                                         v-if="participant.vote_token"
-                                        class="mt-2 grid grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)] gap-1.5 @min-[28rem]/vote-link:gap-2"
+                                        class="mt-2 grid grid-cols-2 gap-1.5 @min-[28rem]/vote-link:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)] @min-[28rem]/vote-link:gap-2"
                                     >
                                         <button
                                             type="button"
-                                            class="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-brand px-2 text-center text-sm font-semibold text-white hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-50"
+                                            class="col-span-2 inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-brand px-3 text-center text-sm font-semibold whitespace-nowrap text-white hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-50 @min-[28rem]/vote-link:col-span-1"
                                             :disabled="participantLinkPending"
                                             :aria-label="`Compartir enlace de ${participant.display_name}`"
                                             @click="
@@ -1932,7 +1932,7 @@ const modeLabel = (mode: string): string => {
                                         </button>
                                         <button
                                             type="button"
-                                            class="min-h-11 rounded-xl bg-violet-100 px-2 text-center text-sm font-semibold text-brand-ink hover:bg-violet-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-50 dark:bg-violet-950 dark:text-violet-200"
+                                            class="min-h-11 rounded-xl bg-violet-100 px-3 text-center text-sm font-semibold whitespace-nowrap text-brand-ink hover:bg-violet-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-50 dark:bg-violet-950 dark:text-violet-200"
                                             :disabled="participantLinkPending"
                                             :aria-label="
                                                 copiedParticipantId ===
@@ -1959,7 +1959,7 @@ const modeLabel = (mode: string): string => {
                                             "
                                             target="_blank"
                                             rel="noopener noreferrer"
-                                            class="inline-flex min-h-11 items-center justify-center rounded-xl px-2 text-center text-sm font-semibold text-brand-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:text-highlight-ink"
+                                            class="inline-flex min-h-11 items-center justify-center rounded-xl px-3 text-center text-sm font-semibold whitespace-nowrap text-brand-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:text-highlight-ink"
                                             :aria-label="`Abrir enlace de ${participant.display_name} (nueva pestaña)`"
                                         >
                                             Abrir
