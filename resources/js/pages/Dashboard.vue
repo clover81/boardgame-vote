@@ -22,6 +22,7 @@ import {
 } from '@lucide/vue';
 import { computed } from 'vue';
 import AccountPushCard from '@/components/AccountPushCard.vue';
+import EmailVerificationCard from '@/components/EmailVerificationCard.vue';
 import PlayingCardsFanIcon from '@/components/icons/PlayingCardsFanIcon.vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
@@ -91,11 +92,13 @@ const props = withDefaults(
         today?: string;
         nextMeetup?: NextMeetup | null;
         upcomingMeetups?: MeetupSummary[];
+        emailVerification?: { email: string } | null;
     }>(),
     {
         today: () => new Date().toISOString().slice(0, 10),
         nextMeetup: null,
         upcomingMeetups: () => [],
+        emailVerification: null,
     },
 );
 
@@ -302,6 +305,11 @@ const quickLinks = [
                     Nueva quedada
                 </Link>
             </header>
+
+            <EmailVerificationCard
+                v-if="emailVerification"
+                :email="emailVerification.email"
+            />
 
             <AccountPushCard />
 

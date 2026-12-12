@@ -82,3 +82,23 @@ test('como participante, te llegan los avisos de tus quedadas en los móviles de
         && str_contains($job->payload['url'], '/invitation/'));
     expect(GuestPushSender::forPlayer($this->me->id)->count())->toBe(1);
 });
+
+test('un amigo sin el correo confirmado ve el aviso en Inicio y el organizador sabe qué falta', function () {
+    $friend = User::factory()->unverified()->create(['email' => 'mikel@example.com', 'profile_player_id' => $this->friend->id]);
+
+    $this->actingAs($friend)->get(route('dashboard'))
+        ->assertInertia(fn (Assert $page) => $page->where('emailVerification.email', 'mikel@example.com'));
+
+    $this->actingAs($this->owner)->get(route('dashboard'))
+        ->assertInertia(fn (Assert $page) => $page->where('emailVerification', null));
+    $this->get(route('players.show', $this->friend))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('accountLink.account.verified', false)
+            ->where('accountLink.account.email_hint', 'm•••@example.com'));
+
+    $friend->markEmailAsVerified();
+    $this->actingAs($friend)->get(route('dashboard'))
+        ->assertInertia(fn (Assert $page) => $page->where('emailVerification', null));
+    $this->actingAs($this->owner)->get(route('players.show', $this->friend))
+        ->assertInertia(fn (Assert $page) => $page->where('accountLink.account.email_hint', null));
+});

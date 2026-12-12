@@ -140,6 +140,7 @@ class PlayerController extends Controller
             ->get([
                 'id',
                 'name',
+                'email',
                 'email_verified_at',
                 'group_statistics_player_id',
             ]);
@@ -211,6 +212,8 @@ class PlayerController extends Controller
                 'account' => $linkedAccount ? [
                     'name' => $linkedAccount->name,
                     'verified' => $linkedAccount->hasVerifiedEmail(),
+                    // Pista del correo al que debe llegarle la confirmación.
+                    'email_hint' => $linkedAccount->hasVerifiedEmail() ? null : self::maskEmail((string) $linkedAccount->email),
                     'share_statistics' => (int) $linkedAccount->group_statistics_player_id
                             === $player->id,
                 ] : null,
@@ -380,5 +383,13 @@ class PlayerController extends Controller
 
         return redirect()
             ->route('players.index');
+    }
+
+    /** «m•••@example.com»: pista del correo sin mostrarlo entero. */
+    private static function maskEmail(string $email): string
+    {
+        [$local, $domain] = array_pad(explode('@', $email, 2), 2, '');
+
+        return mb_substr($local, 0, 1).'•••@'.$domain;
     }
 }

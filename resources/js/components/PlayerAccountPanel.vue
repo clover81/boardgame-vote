@@ -19,6 +19,7 @@ export interface AccountLink {
     account: {
         name: string;
         verified: boolean;
+        email_hint?: string | null;
         share_statistics: boolean;
     } | null;
     pending: {
@@ -205,6 +206,23 @@ const whatsappUrl = computed(() => {
                         }}
                     </span>
                 </div>
+
+                <p
+                    v-if="!accountLink.account.verified"
+                    class="premium-metadata mt-2 text-sm leading-6"
+                >
+                    {{ accountLink.account.name }} tiene que abrir el correo de
+                    confirmación que le enviamos<template
+                        v-if="accountLink.account.email_hint"
+                    >
+                        a
+                        <span class="font-semibold wrap-anywhere">{{
+                            accountLink.account.email_hint
+                        }}</span></template
+                    >. Hasta entonces no verá las estadísticas del grupo. Si no
+                    le llega (que mire también en spam), puede reenviarlo desde
+                    Inicio.
+                </p>
 
                 <form class="mt-4 space-y-3" @submit.prevent="saveAccess">
                     <label
