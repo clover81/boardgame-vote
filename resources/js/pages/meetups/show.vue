@@ -69,6 +69,7 @@ const props = defineProps<{
         description: string | null;
         status: string;
         notify_by_email: boolean;
+        response_push_available?: boolean;
         mail_notifications_available: boolean;
         response_deadline: string | null;
         attendance_reminder_sent: boolean;
@@ -525,12 +526,14 @@ const meetupBackLink = computed(() =>
                 <p class="premium-metadata mt-3 text-xs" role="status">
                     {{
                         meetup.status === 'cancelled'
-                            ? 'Avisos por correo suspendidos: quedada cancelada.'
+                            ? 'Avisos de respuestas suspendidos: quedada cancelada.'
                             : !meetup.notify_by_email
-                              ? 'Avisos por correo desactivados para esta quedada.'
-                              : !meetup.mail_notifications_available
-                                ? 'Avisos por correo solicitados, pero el envío no está habilitado en el servidor.'
-                                : 'Avisos por correo habilitados.'
+                              ? 'Avisos de respuestas desactivados para esta quedada.'
+                              : meetup.response_push_available
+                                ? 'Te avisaremos en el móvil cuando respondan.'
+                                : !meetup.mail_notifications_available
+                                  ? 'Avisos por correo solicitados, pero el envío no está habilitado en el servidor.'
+                                  : 'Te avisaremos por correo cuando respondan.'
                     }}
                 </p>
             </section>

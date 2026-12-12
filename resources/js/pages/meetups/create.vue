@@ -596,7 +596,7 @@ const selectedDateLabel = computed(() =>
                             type="checkbox"
                             class="meetup-accent mt-0.5 size-5 shrink-0"
                         />
-                        Recibir avisos por correo cuando respondan
+                        Avisarme cuando respondan (en el móvil o por correo)
                     </label>
 
                     <p class="premium-metadata text-xs">

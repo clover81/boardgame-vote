@@ -171,9 +171,11 @@ class MeetupController extends Controller
         $contacts = Player::query()
             ->where('created_by', $request->user()->id)
             ->whereIn('id', $invitations->pluck('player_id')->filter()->all())
-            ->withCount('pushSubscriptions')
             ->get(['id', 'created_by', 'contact_email', 'contact_phone', 'email_unsubscribed_at'])
             ->keyBy('id');
+
+        // Con notificaciones en algún móvil: de sus enlaces o de su cuenta.
+        $playersWithPush = GuestPushSender::enabled() ? GuestPushSender::playersWithDevices($contacts->keys()) : [];
 
         // Cuenta en Clover de cada jugador: ya la tiene, invitación pendiente o nada.
         $playerIds = $contacts->keys()->all();
@@ -251,6 +253,7 @@ class MeetupController extends Controller
                 'status' => $meetup->status,
                 'notify_by_email' => $meetup->notify_by_email,
                 'mail_notifications_available' => MeetupResponseReceived::enabled(),
+                'response_push_available' => GuestPushSender::userHasDevices((int) $request->user()->id),
                 'accepting_responses' => $meetup->acceptsResponses(),
                 'attendance_updated' => $request->session()->get('meetup_attendance_updated') === $meetup->id,
                 'opening_issue' => in_array($meetup->status, ['draft', 'closed'], true)
@@ -305,8 +308,7 @@ class MeetupController extends Controller
                         : null,
                     'whatsapp_phone' => PhoneNumber::forWhatsApp($contacts->get($invitation->player_id)?->contact_phone),
                     'email_alerts' => $contacts->get($invitation->player_id)?->notifiableEmail() !== null,
-                    'push_alerts' => GuestPushSender::enabled()
-                        && (int) ($contacts->get($invitation->player_id)->push_subscriptions_count ?? 0) > 0,
+                    'push_alerts' => in_array((int) $invitation->player_id, $playersWithPush, true),
                     'account_status' => $accountStatus($invitation->player_id === null ? null : (int) $invitation->player_id),
                     'can_invite_account' => filled($contacts->get($invitation->player_id)?->contact_email),
                     'available_for_poll' => in_array(

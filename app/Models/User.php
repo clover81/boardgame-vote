@@ -61,6 +61,16 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         return $this->belongsTo(Player::class, 'profile_player_id');
     }
 
+    /**
+     * Móviles donde la cuenta activó las notificaciones.
+     *
+     * @return HasMany<PushSubscription, $this>
+     */
+    public function pushSubscriptions(): HasMany
+    {
+        return $this->hasMany(PushSubscription::class);
+    }
+
     /** @return HasMany<GameCollection, $this> */
     public function gameCollections(): HasMany
     {

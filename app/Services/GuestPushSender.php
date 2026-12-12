@@ -3,15 +3,17 @@
 namespace App\Services;
 
 use App\Models\PushSubscription;
+use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Log;
 use Minishlink\WebPush\Subscription;
 use Minishlink\WebPush\WebPush;
 use Throwable;
 
 /**
- * Envía una notificación a todos los móviles de un jugador y borra los
- * permisos que el navegador ya no reconoce (app desinstalada, permiso
- * retirado...).
+ * Envía una notificación a todos los móviles de un jugador o de una cuenta y
+ * borra los permisos que el navegador ya no reconoce (app desinstalada,
+ * permiso retirado...).
  */
 class GuestPushSender
 {
@@ -57,16 +59,72 @@ class GuestPushSender
     }
 
     /**
+     * Móviles de un jugador: los activados desde sus enlaces de invitado y
+     * los de la cuenta ligada a él. Cada móvil es una sola fila.
+     *
+     * @return Builder<PushSubscription>
+     */
+    public static function forPlayer(int $playerId): Builder
+    {
+        return PushSubscription::query()->where(fn (Builder $query) => $query
+            ->where('player_id', $playerId)
+            ->orWhereIn('user_id', User::query()->select('id')->where('profile_player_id', $playerId)));
+    }
+
+    /**
+     * Jugadores de la lista que tienen algún móvil con notificaciones.
+     *
+     * @param  iterable<int|string|null>  $playerIds
+     * @return list<int>
+     */
+    public static function playersWithDevices(iterable $playerIds): array
+    {
+        $ids = collect($playerIds)->filter()->map(fn ($id) => (int) $id)->unique()->values();
+
+        if ($ids->isEmpty()) {
+            return [];
+        }
+
+        return array_values(array_unique(array_map('intval', [
+            ...PushSubscription::query()->whereIn('player_id', $ids)->pluck('player_id')->all(),
+            ...User::query()->whereIn('profile_player_id', $ids)->whereHas('pushSubscriptions')->pluck('profile_player_id')->all(),
+        ])));
+    }
+
+    public static function userHasDevices(int $userId): bool
+    {
+        return self::enabled() && PushSubscription::query()->where('user_id', $userId)->exists();
+    }
+
+    /**
      * @param  array{title: string, body: string, url: string, tag: string}  $payload
      * @return bool Si llegó al menos a un móvil.
      */
     public function send(int $playerId, array $payload): bool
     {
+        return $this->deliver(self::forPlayer($playerId), $payload);
+    }
+
+    /**
+     * @param  array{title: string, body: string, url: string, tag: string}  $payload
+     * @return bool Si llegó al menos a un móvil.
+     */
+    public function sendToUser(int $userId, array $payload): bool
+    {
+        return $this->deliver(PushSubscription::query()->where('user_id', $userId), $payload);
+    }
+
+    /**
+     * @param  Builder<PushSubscription>  $query
+     * @param  array{title: string, body: string, url: string, tag: string}  $payload
+     */
+    private function deliver(Builder $query, array $payload): bool
+    {
         if (! self::enabled()) {
             return false;
         }
 
-        $subscriptions = PushSubscription::query()->where('player_id', $playerId)->get();
+        $subscriptions = $query->get();
 
         if ($subscriptions->isEmpty()) {
             return false;

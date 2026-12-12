@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Models\Player;
 use App\Services\GroupAccessService;
+use App\Services\GuestPushSender;
 use App\Support\UiPalette;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -73,6 +74,8 @@ class HandleInertiaRequests extends Middleware
                     ->mapWithKeys(fn ($player) => [mb_strtolower(trim($player->name), 'UTF-8') => $player->color])
                     ->all()
                 : [],
+            // Clave pública para activar las notificaciones de la cuenta.
+            'push_public_key' => fn () => $user ? GuestPushSender::publicKey() : null,
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),
