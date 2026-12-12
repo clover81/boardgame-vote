@@ -1,11 +1,18 @@
 <?php
 
+use App\Jobs\SendAccountPush;
 use App\Jobs\SendGuestPush;
+use App\Models\Game;
 use App\Models\Meetup;
 use App\Models\Player;
+use App\Models\Poll;
 use App\Models\PushSubscription;
 use App\Models\User;
+use App\Notifications\MeetupPhaseChanged;
+use App\Notifications\PollVoteReceived;
 use App\Services\GuestPushSender;
+use App\Services\MeetupGuestNotifier;
+use App\Services\MeetupResponseService;
 use App\Support\MeetupPersonalLink;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
@@ -64,7 +71,7 @@ test('en la quedada sales como «Tú», sin invitación a crear cuenta, y los de
             ->where('invitations.1.can_invite_account', false));
 });
 
-test('como participante, te llegan los avisos de tus quedadas en los móviles de tu cuenta', function () {
+test('como participante no te avisas de lo que haces tú, pero sí de los recordatorios y del cierre por plazo', function () {
     $this->owner->forceFill(['self_player_id' => $this->me->id])->save();
     PushSubscription::create([
         'user_id' => $this->owner->id,
@@ -73,14 +80,26 @@ test('como participante, te llegan los avisos de tus quedadas en los móviles de
         'public_key' => 'key',
         'auth_token' => 'auth',
     ]);
-    $meetup = Meetup::create(['created_by' => $this->owner->id, 'name' => 'Sábado', 'starts_on' => now()->addDays(3)->toDateString(), 'status' => 'draft']);
-    $meetup->invitations()->create(['player_id' => $this->me->id, 'display_name' => 'Alejandro']);
+    $meetup = Meetup::create(['created_by' => $this->owner->id, 'name' => 'Sábado', 'starts_on' => now()->addDays(3)->toDateString(), 'status' => 'draft', 'notify_by_email' => true]);
+    $mine = $meetup->invitations()->create(['player_id' => $this->me->id, 'display_name' => 'Alejandro']);
+    $this->friend->update(['contact_email' => 'alejo@example.com']);
+    $meetup->invitations()->create(['player_id' => $this->friend->id, 'display_name' => 'Alejo']);
 
+    // Abrir la quedada avisa a los demás, no a ti.
     $this->actingAs($this->owner)->patch(route('meetups.open', $meetup))->assertRedirect();
+    Queue::assertNotPushed(SendGuestPush::class);
+    Notification::assertSentOnDemandTimes(MeetupPhaseChanged::class, 1);
+    Notification::assertSentOnDemand(MeetupPhaseChanged::class, fn ($n, $c, $notifiable) => $notifiable->routes['mail'] === 'alejo@example.com');
 
-    Notification::assertNothingSent();
-    Queue::assertPushed(SendGuestPush::class, fn (SendGuestPush $job) => $job->playerId === $this->me->id
-        && str_contains($job->payload['url'], '/invitation/'));
+    // Tu propia respuesta no te avisa como organizador.
+    app(MeetupResponseService::class)->respond($meetup->fresh(), $mine->id, MeetupPersonalLink::credential($meetup, $mine), ['first_game' => 'yes']);
+    Queue::assertNotPushed(SendAccountPush::class);
+
+    // El recordatorio automático sí te llega como a cualquier invitado.
+    $meetup->forceFill(['response_deadline_at' => now()->addHours(3)])->save();
+    $mine->forceFill(['responded_at' => null])->save();
+    app(MeetupGuestNotifier::class)->attendanceReminder($meetup->fresh());
+    Queue::assertPushed(SendGuestPush::class, fn (SendGuestPush $job) => $job->playerId === $this->me->id);
     expect(GuestPushSender::forPlayer($this->me->id)->count())->toBe(1);
 });
 
@@ -158,4 +177,27 @@ test('un amigo con cuenta ve sus invitaciones también en Quedadas y Votaciones,
     $this->actingAs($friend)->get($url)->assertInertia(fn (Assert $page) => $page->where('journey.account_home_url', '/dashboard'));
     // Con el enlace sin sesión, o con la del organizador, no hay vuelta a Inicio.
     $this->actingAs($this->owner)->get($url)->assertInertia(fn (Assert $page) => $page->where('journey.account_home_url', null));
+});
+
+test('tu propio voto no te avisa como organizador, salvo si con él ya han votado todos', function () {
+    config(['mail.poll_vote_notifications' => true]);
+    $this->owner->forceFill(['self_player_id' => $this->me->id])->save();
+    $poll = Poll::create(['created_by' => $this->owner->id, 'name' => 'Juego del sábado', 'token' => 'SELFVOTE01', 'status' => 'open', 'single_choice' => true, 'ranking_slots' => 1]);
+    $candidate = $poll->candidates()->create(['game_id' => Game::create(['name' => 'Azul', 'min_players' => 2, 'max_players' => 4, 'game_mode' => 'competitive'])->id]);
+    $mine = $poll->participants()->create(['display_name' => 'Alejandro', 'player_id' => $this->me->id]);
+    $alejo = $poll->participants()->create(['display_name' => 'Alejo', 'player_id' => $this->friend->id]);
+
+    $this->post(route('vote.participant.store', [$poll->token, $mine->vote_token]), ['first_candidate_id' => $candidate->id])->assertSessionHasNoErrors();
+    Notification::assertNothingSent();
+
+    $this->post(route('vote.participant.store', [$poll->token, $alejo->vote_token]), ['first_candidate_id' => $candidate->id])->assertSessionHasNoErrors();
+    Notification::assertSentTo($this->owner, PollVoteReceived::class);
+
+    // Si tu voto es el último, sí te avisa de que ya han votado todos.
+    $alejo->votes()->delete();
+    $mine->votes()->delete();
+    $this->post(route('vote.participant.store', [$poll->token, $alejo->vote_token]), ['first_candidate_id' => $candidate->id]);
+    Notification::fake();
+    $this->post(route('vote.participant.store', [$poll->token, $mine->vote_token]), ['first_candidate_id' => $candidate->id])->assertSessionHasNoErrors();
+    Notification::assertSentTo($this->owner, PollVoteReceived::class);
 });

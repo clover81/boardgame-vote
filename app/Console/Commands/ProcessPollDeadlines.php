@@ -86,7 +86,7 @@ class ProcessPollDeadlines extends Command
 
                     if ($hasVotes) {
                         $poll->update(['status' => 'closed']);
-                        rescue(fn () => $notifier->pollDecided($poll));
+                        rescue(fn () => $notifier->pollDecided($poll, byDeadline: true));
                         $closed++;
 
                         return;

@@ -52,7 +52,7 @@ final class MeetupGuestNotifier
             return;
         }
 
-        $pending = $this->recipients($meetup)
+        $pending = $this->recipients($meetup, withOrganizerSelf: true)
             ->filter(fn (MeetupInvitation $guest) => $guest->responded_at === null);
         $deadline = self::deadlineLabel($meetup);
 
@@ -133,7 +133,7 @@ final class MeetupGuestNotifier
         $required = $poll->requiredVoteCount($poll->candidates()->count());
         $voted = $poll->participants()->withCompletedVote($required)->pluck('player_id')->filter()->map(fn ($id) => (int) $id);
 
-        $pending = $this->pollRecipients($meetup, $poll)
+        $pending = $this->pollRecipients($meetup, $poll, withOrganizerSelf: true)
             ->reject(fn (MeetupInvitation $guest) => $voted->contains((int) $guest->player_id));
         $deadline = DeadlineLabel::for($poll->voting_deadline_at, $meetup->timezone ?: 'Europe/Madrid');
 
@@ -151,7 +151,7 @@ final class MeetupGuestNotifier
      * Se cierra una votación, su desempate o se sortea el ganador: se avisa
      * del resultado final, o de que hay empate pendiente de resolver.
      */
-    public function pollDecided(Poll $poll): void
+    public function pollDecided(Poll $poll, bool $byDeadline = false): void
     {
         [$meetup, $slot] = $this->meetupFor($poll);
         if ($meetup === null) {
@@ -175,7 +175,7 @@ final class MeetupGuestNotifier
 
         $turn = $this->turnLabel($meetup, $slot);
 
-        $this->send($meetup, $this->pollRecipients($meetup, $original), fn (MeetupInvitation $guest) => [
+        $this->send($meetup, $this->pollRecipients($meetup, $original, withOrganizerSelf: $byDeadline), fn (MeetupInvitation $guest) => [
             // Sin destripar el ganador: se descubre en la web, con su confeti.
             'subject' => $winner !== null
                 ? "Clover · ¡Ya hay ganador en {$meetup->name}!"
@@ -238,9 +238,16 @@ final class MeetupGuestNotifier
     */
 
     /** @return Collection<int, MeetupInvitation> */
-    private function recipients(Meetup $meetup): Collection
+    private function recipients(Meetup $meetup, bool $withOrganizerSelf = false): Collection
     {
-        $organizerPlayerId = User::query()->whereKey($meetup->created_by)->value('profile_player_id');
+        // El organizador no recibe como invitado los avisos de lo que hace él
+        // (abrir, cancelar, votación, resultado, partidas). Los recordatorios y
+        // los cierres por plazo sí le llegan si participa con su jugador.
+        $organizer = User::query()->whereKey($meetup->created_by)->first(['id', 'profile_player_id', 'self_player_id']);
+        $organizerPlayerIds = array_map('intval', array_filter([
+            $organizer?->profile_player_id,
+            $withOrganizerSelf ? null : $organizer?->self_player_id,
+        ]));
 
         $invitations = $meetup->invitations()
             ->whereNotNull('player_id')
@@ -253,18 +260,18 @@ final class MeetupGuestNotifier
         return $invitations
             ->filter(fn (MeetupInvitation $guest) => $guest->player !== null
                 && (int) $guest->player->created_by === (int) $meetup->created_by
-                && (int) $guest->player_id !== (int) $organizerPlayerId
+                && ! in_array((int) $guest->player_id, $organizerPlayerIds, true)
                 && ($guest->player->notifiableEmail() !== null || in_array((int) $guest->player_id, $withPush, true)))
             ->unique(fn (MeetupInvitation $guest) => $guest->player?->notifiableEmail() ?? 'player:'.$guest->player_id)
             ->values();
     }
 
     /** @return Collection<int, MeetupInvitation> */
-    private function pollRecipients(Meetup $meetup, Poll $poll): Collection
+    private function pollRecipients(Meetup $meetup, Poll $poll, bool $withOrganizerSelf = false): Collection
     {
         $playerIds = $poll->participants()->whereNotNull('player_id')->pluck('player_id')->map(fn ($id) => (int) $id);
 
-        return $this->recipients($meetup)->filter(fn (MeetupInvitation $guest) => $playerIds->contains((int) $guest->player_id));
+        return $this->recipients($meetup, $withOrganizerSelf)->filter(fn (MeetupInvitation $guest) => $playerIds->contains((int) $guest->player_id));
     }
 
     /**
