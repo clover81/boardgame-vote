@@ -597,7 +597,7 @@ const meetupBackLink = computed(() =>
                 <div
                     v-for="activity in activities"
                     :key="activity.key"
-                    class="premium-card min-w-0 rounded-2xl p-3 sm:p-4"
+                    class="premium-card min-w-0 rounded-2xl p-3 max-[359px]:p-2.5 sm:p-4"
                 >
                     <div class="flex items-center justify-between gap-2">
                         <span
@@ -612,7 +612,7 @@ const meetupBackLink = computed(() =>
                         />
                     </div>
                     <p
-                        class="premium-heading mt-1 truncate text-sm font-bold"
+                        class="premium-heading mt-1 truncate text-sm font-bold max-[359px]:text-xs"
                         :title="`${activity.label}: confirmados`"
                     >
                         <span class="sm:hidden">{{ activity.shortLabel }}</span>
@@ -633,7 +633,9 @@ const meetupBackLink = computed(() =>
                     </div>
                 </div>
 
-                <div class="premium-card rounded-2xl p-3 sm:p-4">
+                <div
+                    class="premium-card min-w-0 rounded-2xl p-3 max-[359px]:p-2.5 sm:p-4"
+                >
                     <div class="flex items-center justify-between">
                         <span class="premium-heading text-3xl font-black">{{
                             pending
@@ -643,7 +645,9 @@ const meetupBackLink = computed(() =>
                             aria-hidden="true"
                         />
                     </div>
-                    <p class="premium-heading mt-1 truncate text-sm font-bold">
+                    <p
+                        class="premium-heading mt-1 truncate text-sm font-bold max-[359px]:text-xs"
+                    >
                         <span class="sm:hidden">Pendientes</span>
                         <span class="hidden sm:inline">Sin responder</span>
                     </p>
@@ -1059,7 +1063,7 @@ const meetupBackLink = computed(() =>
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     :aria-label="shareAriaLabel(guest)"
-                                    class="flex min-h-11 min-w-24 flex-1 items-center justify-center gap-1.5 rounded-xl px-2 text-center text-xs font-bold"
+                                    class="flex min-h-11 min-w-24 flex-1 items-center justify-center gap-1.5 rounded-xl px-2 text-center text-xs font-bold max-[359px]:min-w-0 max-[359px]:px-1.5"
                                     :class="
                                         guest.responded_at
                                             ? 'border border-emerald-700/30 text-emerald-800 hover:bg-emerald-50 dark:border-emerald-400/30 dark:text-emerald-300 dark:hover:bg-emerald-500/10'
@@ -1074,7 +1078,7 @@ const meetupBackLink = computed(() =>
                                 </a>
                                 <button
                                     type="button"
-                                    class="premium-outline flex size-11 shrink-0 items-center justify-center rounded-xl"
+                                    class="premium-outline flex size-11 shrink-0 items-center justify-center rounded-xl max-[359px]:size-10"
                                     :aria-label="`Copiar enlace de ${guest.display_name}`"
                                     title="Copiar enlace personal"
                                     @click="copyInvitation(guest)"

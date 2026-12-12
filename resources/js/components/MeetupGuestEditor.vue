@@ -129,7 +129,9 @@ const copyRecovery = async () => {
 
 <template>
     <div v-if="status !== 'cancelled'" class="mt-2 space-y-2">
-        <div class="flex flex-wrap items-center gap-1.5">
+        <!-- Por debajo de 360 px los botones se estrechan un poco para que
+             los cuatro quepan en una fila. -->
+        <div class="flex flex-wrap items-center gap-1.5 max-[359px]:gap-1">
             <slot name="share" />
             <button
                 type="button"
@@ -145,7 +147,7 @@ const copyRecovery = async () => {
                 :aria-controls="`guest-editor-${guest.id}`"
                 :class="
                     hasPersonalLink
-                        ? 'size-11 shrink-0'
+                        ? 'size-11 shrink-0 max-[359px]:size-10'
                         : 'min-h-11 flex-1 px-3'
                 "
                 class="premium-outline flex items-center justify-center gap-2 rounded-xl text-sm font-bold disabled:opacity-50"
@@ -166,7 +168,7 @@ const copyRecovery = async () => {
                 :aria-controls="`guest-options-${guest.id}`"
                 :aria-label="`Opciones del enlace de ${guest.display_name}`"
                 title="Opciones del enlace"
-                class="premium-outline flex size-11 shrink-0 items-center justify-center rounded-xl"
+                class="premium-outline flex size-11 shrink-0 items-center justify-center rounded-xl max-[359px]:size-10"
                 @click="moreOptions = !moreOptions"
             >
                 <MoreHorizontal class="size-5" aria-hidden="true" />
