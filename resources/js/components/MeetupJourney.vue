@@ -30,6 +30,8 @@ const props = withDefaults(
          * La página del invitado es siempre clara y no lo usa.
          */
         themed?: boolean;
+        /** La página coloca el aviso de notificaciones en otro sitio. */
+        hidePush?: boolean;
     }>(),
     { pollInterval: 20000 },
 );
@@ -317,7 +319,7 @@ const openLatest = () => {
         />
 
         <PushOptIn
-            v-if="journey.push && !themed"
+            v-if="journey.push && !themed && !hidePush"
             :public-key="journey.push.public_key"
             :url="journey.push.url"
         />

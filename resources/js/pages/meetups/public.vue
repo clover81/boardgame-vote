@@ -19,6 +19,7 @@ import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 import AlertError from '@/components/AlertError.vue';
 import MeetupGameSuggestions from '@/components/MeetupGameSuggestions.vue';
 import AccountHomeLink from '@/components/AccountHomeLink.vue';
+import PushOptIn from '@/components/PushOptIn.vue';
 import MeetupJourney from '@/components/MeetupJourney.vue';
 import MeetupJourneyPlays from '@/components/MeetupJourneyPlays.vue';
 import type {
@@ -140,6 +141,10 @@ const flash = computed(
 const justSaved = computed(
     () => flash.value.success === 'Tu respuesta está guardada.',
 );
+const pushAfterResponse = computed(
+    () => viewMode.value === 'attendance' && props.meetup.accepting_responses,
+);
+
 const showSavedResponse = computed(
     () =>
         props.hasResponded &&
@@ -354,7 +359,14 @@ const copyPersonalLink = async () => {
                 </div>
             </header>
 
-            <MeetupJourney v-if="journey" :journey="journey" class="mt-3" />
+            <!-- Mientras se puede confirmar, el aviso de notificaciones va
+                 debajo de la respuesta guardada: primero, apuntarse. -->
+            <MeetupJourney
+                v-if="journey"
+                :journey="journey"
+                :hide-push="pushAfterResponse"
+                class="mt-3"
+            />
 
             <!-- Fase en espera: el organizador aún no ha desbloqueado este paso -->
             <section
@@ -547,6 +559,12 @@ const copyPersonalLink = async () => {
                         Puedes modificar tu respuesta hasta el
                         {{ meetup.response_deadline }} h.
                     </p>
+
+                    <PushOptIn
+                        v-if="journey?.push && pushAfterResponse"
+                        :public-key="journey.push.public_key"
+                        :url="journey.push.url"
+                    />
                 </section>
 
                 <form
@@ -784,18 +802,16 @@ const copyPersonalLink = async () => {
                     class="vote-premium-panel mt-4 rounded-2xl border bg-white p-4 sm:p-6"
                     aria-labelledby="meetup-attendance-progress"
                 >
-                    <div
-                        class="flex flex-wrap items-center justify-between gap-x-3"
-                    >
+                    <div class="flex items-center justify-between gap-3">
                         <h2
                             id="meetup-attendance-progress"
-                            class="text-lg font-black"
+                            class="min-w-0 text-lg font-black"
                         >
                             Asistencia del grupo
                         </h2>
                         <button
                             type="button"
-                            class="min-h-11 rounded-lg px-2 text-sm font-bold text-brand-ink hover:underline disabled:opacity-60"
+                            class="vote-premium-outline inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border border-violet-200 px-2.5 text-sm font-bold text-brand-ink disabled:opacity-60"
                             :disabled="
                                 refreshingProgress ||
                                 proposalsBusy ||
@@ -803,10 +819,14 @@ const copyPersonalLink = async () => {
                             "
                             @click="refreshProgress('attendance')"
                         >
+                            <RefreshCw
+                                class="size-4 shrink-0"
+                                aria-hidden="true"
+                            />
                             {{
                                 refreshingProgress
                                     ? 'Actualizando…'
-                                    : 'Actualizar asistencia'
+                                    : 'Actualizar'
                             }}
                         </button>
                     </div>
@@ -898,7 +918,7 @@ const copyPersonalLink = async () => {
                             {{
                                 refreshingProgress
                                     ? 'Actualizando…'
-                                    : 'Actualizar asistencia'
+                                    : 'Actualizar'
                             }}
                         </button>
                         <p
