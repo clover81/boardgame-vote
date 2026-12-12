@@ -60,13 +60,16 @@ class PlayerAlertsController extends Controller
     |--------------------------------------------------------------------------
     */
 
-    public function show(int $player, string $token): Response
+    public function show(Request $request, int $player, string $token): RedirectResponse|Response
     {
         $found = PlayerAlertsLink::find($player, $token);
 
         // Ya usado o sustituido: la app instalada sigue sabiendo a dónde ir.
+        // Con la sesión de organizador iniciada, a su panel, como hace /app.
         if ($found === null) {
-            return Inertia::render('app/start', ['alertsLinkUsed' => true]);
+            return $request->user() !== null
+                ? redirect()->route('dashboard')
+                : Inertia::render('app/start', ['alertsLinkUsed' => true]);
         }
 
         UiPalette::useOwnerPalette($found->created_by);

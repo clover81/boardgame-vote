@@ -61,6 +61,13 @@ onMounted(async () => {
                     hay ninguna quedada; te avisaremos en cuanto haya una y
                     desde aquí entrarás directo.
                 </p>
+                <!-- Quien también organiza no debe quedarse aquí atascado. -->
+                <Link
+                    :href="login()"
+                    class="mt-6 inline-flex min-h-11 items-center justify-center rounded-xl px-4 text-sm font-bold text-brand-ink underline-offset-4 hover:underline"
+                >
+                    Tengo cuenta: iniciar sesión
+                </Link>
             </template>
 
             <template v-else>
