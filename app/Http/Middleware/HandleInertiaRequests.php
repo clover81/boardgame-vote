@@ -2,8 +2,12 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Meetup;
+use App\Models\Play;
 use App\Models\Player;
+use App\Models\Poll;
 use App\Services\GroupAccessService;
+use App\Services\GroupStatisticsService;
 use App\Services\GuestPushSender;
 use App\Support\UiPalette;
 use Illuminate\Http\Request;
@@ -49,6 +53,13 @@ class HandleInertiaRequests extends Middleware
             'can_access_group' => fn () => $user !== null
                 && app(GroupAccessService::class)
                     ->canAccess($user),
+            // Amigo con cuenta que no organiza nada: el menú se queda en lo suyo.
+            'guest_only_nav' => fn () => $user !== null
+                && app(GroupStatisticsService::class)->linkedPlayer($user) !== null
+                && ! Player::query()->where('created_by', $user->id)->exists()
+                && ! Meetup::query()->where('created_by', $user->id)->exists()
+                && ! Poll::query()->where('created_by', $user->id)->exists()
+                && ! Play::query()->where('created_by', $user->id)->exists(),
             'auth' => [
                 // Compartir solo los datos de cuenta necesarios en Vue.
                 'user' => $user ? Arr::only($user->toArray(), [

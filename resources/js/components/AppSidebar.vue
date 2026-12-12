@@ -30,10 +30,15 @@ const closeMobileSidebar = () => {
 // Cerrar también cuando se navega desde el menú de usuario u otra ruta Inertia.
 watch(() => page.url, closeMobileSidebar);
 
+const guestOnly = computed(() => page.props.guest_only_nav === true);
+
 // En el móvil, "Más" solo enseña lo que no está ya en la barra inferior,
 // para que Jugadores, Estadísticas y Grupo se vean sin hacer scroll.
 const groups = computed(() => {
-    const all = navGroups(page.props.can_access_group === true);
+    const all = navGroups(
+        page.props.can_access_group === true,
+        guestOnly.value,
+    );
 
     return isMobile.value ? withoutBottomNav(all) : all;
 });
@@ -75,7 +80,7 @@ const groups = computed(() => {
                 </SidebarMenuItem>
             </SidebarMenu>
 
-            <SidebarMenu>
+            <SidebarMenu v-if="!guestOnly">
                 <SidebarMenuItem>
                     <SidebarMenuButton
                         as-child
