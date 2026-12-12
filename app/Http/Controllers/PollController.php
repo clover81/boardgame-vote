@@ -219,6 +219,10 @@ class PollController extends Controller
                 FriendInvitations::forUser(request()->user()),
                 fn (array $meetup) => $meetup['view'] === 'poll',
             )),
+            // Amigo que no organiza: ni votaciones ni jugadores propios. Solo
+            // ve sus votaciones abiertas, sin las herramientas del organizador.
+            'guestOnly' => ! Poll::query()->where('created_by', request()->user()->id)->exists()
+                && ! Player::query()->where('created_by', request()->user()->id)->exists(),
             'collections' => $collections,
             'filters' => [
                 'collection_id' => $collectionId,

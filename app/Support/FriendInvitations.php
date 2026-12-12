@@ -44,6 +44,11 @@ class FriendInvitations
                 $journey = MeetupJourney::forGuest($meetup, $guest);
                 $view = $journey->view();
 
+                // Quien votó ve su votación también cerrada: ya es el resultado.
+                if ($view === 'poll' && $journey->phase !== 'voting') {
+                    $view = 'results';
+                }
+
                 // pending: le toca hacer algo (confirmar asistencia o votar).
                 [$phase, $action, $pending] = match ($view) {
                     'attendance' => $meetup->acceptsResponses()
