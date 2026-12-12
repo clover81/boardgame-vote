@@ -397,6 +397,19 @@ final class MeetupJourney
             : 'waiting';
     }
 
+    /** ¿Le queda por votar en alguna votación abierta en la que participa? */
+    public function votePending(): bool
+    {
+        foreach ($this->slots as $slot) {
+            if ($slot['state'] === 'voting' && $slot['participant'] !== null
+                && ! $slot['participant']->votes()->exists()) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /** Huella del estado: cambia cuando se desbloquea o avanza una fase. */
     public function signature(): string
     {

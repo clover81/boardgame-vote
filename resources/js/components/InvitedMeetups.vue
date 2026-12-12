@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import { ArrowRight } from '@lucide/vue';
 
 export interface InvitedMeetup {
@@ -8,10 +9,11 @@ export interface InvitedMeetup {
     view: string;
     phase: string;
     action: string;
+    pending?: boolean;
     url: string;
 }
 
-withDefaults(
+const props = withDefaults(
     defineProps<{
         meetups: InvitedMeetup[];
         title: string;
@@ -19,6 +21,12 @@ withDefaults(
         hint?: string | null;
     }>(),
     { hint: null },
+);
+
+// Destaca la primera con algo pendiente (confirmar o votar); si no queda
+// nada por hacer, todas van igual.
+const highlighted = computed(
+    () => props.meetups.find((meetup) => meetup.pending)?.id ?? null,
 );
 
 const asDate = (date: string) => new Date(`${date}T12:00:00`);
@@ -50,7 +58,7 @@ const dayTile = (date: string) => ({
         </p>
         <ul class="mt-3 space-y-2">
             <li
-                v-for="(meetup, index) in meetups"
+                v-for="meetup in meetups"
                 :key="meetup.id"
                 class="rounded-2xl border border-border bg-card p-3"
             >
@@ -83,7 +91,7 @@ const dayTile = (date: string) => ({
                     :href="meetup.url"
                     class="mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-bold transition"
                     :class="
-                        index === 0
+                        meetup.id === highlighted
                             ? 'clover-primary bg-brand text-white hover:bg-brand-hover'
                             : 'border border-border text-foreground hover:bg-muted'
                     "
