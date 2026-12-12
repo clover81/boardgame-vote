@@ -6,6 +6,7 @@ use App\Models\Player;
 use App\Models\PushSubscription;
 use App\Models\User;
 use App\Services\GuestPushSender;
+use App\Support\MeetupPersonalLink;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -137,4 +138,24 @@ test('sin el correo confirmado, un amigo no ve sus invitaciones en Inicio', func
 
     $this->actingAs($friend)->get(route('dashboard'))
         ->assertInertia(fn (Assert $page) => $page->where('friend', null));
+});
+
+test('un amigo con cuenta ve sus invitaciones también en Quedadas y Votaciones, y vuelve a Inicio desde ellas', function () {
+    $friend = User::factory()->create(['profile_player_id' => $this->friend->id]);
+    $meetup = Meetup::create(['created_by' => $this->owner->id, 'name' => 'Viernes de juegos', 'starts_on' => now('Europe/Madrid')->addDays(2)->toDateString(), 'status' => 'open']);
+    $guest = $meetup->invitations()->create(['player_id' => $this->friend->id, 'display_name' => 'Alejo']);
+
+    $this->actingAs($friend)->get(route('meetups.index'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('invited', 1)
+            ->where('invited.0.url', '/group/activity/'.$meetup->id.'/invitation'));
+    // En confirmación todavía no hay nada que votar.
+    $this->get(route('polls.index'))->assertInertia(fn (Assert $page) => $page->has('invitedVotes', 0));
+    // El organizador no ve invitaciones ajenas en sus listas.
+    $this->actingAs($this->owner)->get(route('meetups.index'))->assertInertia(fn (Assert $page) => $page->has('invited', 0));
+
+    $url = MeetupPersonalLink::url($meetup, $guest);
+    $this->actingAs($friend)->get($url)->assertInertia(fn (Assert $page) => $page->where('journey.account_home_url', '/dashboard'));
+    // Con el enlace sin sesión, o con la del organizador, no hay vuelta a Inicio.
+    $this->actingAs($this->owner)->get($url)->assertInertia(fn (Assert $page) => $page->where('journey.account_home_url', null));
 });

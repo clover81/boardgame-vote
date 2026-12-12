@@ -35,6 +35,7 @@ import AlertError from '@/components/AlertError.vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 import VoteCelebration from '@/components/VoteCelebration.vue';
 import VoteProgressDock from '@/components/VoteProgressDock.vue';
+import AccountHomeLink from '@/components/AccountHomeLink.vue';
 import MeetupJourney from '@/components/MeetupJourney.vue';
 import type { MeetupJourney as Journey } from '@/types/meetup-journey';
 import { normalizeSearchText } from '@/lib/search-text';
@@ -889,6 +890,8 @@ const myChoiceLabel = (candidateId: number): string | null => {
 
         <!-- CABECERA FOTOGRÁFICA CLOVER -->
         <div class="mx-auto max-w-5xl px-4 pt-4 sm:pt-6">
+            <AccountHomeLink :url="journey?.account_home_url" />
+
             <header
                 class="relative isolate overflow-hidden rounded-3xl bg-hero-deep text-white shadow-lg ring-1 shadow-hero-deep/15 ring-violet-950/10 sm:rounded-[28px]"
             >

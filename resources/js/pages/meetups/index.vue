@@ -4,6 +4,8 @@ import { Head, Link, usePage } from '@inertiajs/vue3';
 import { CalendarPlus, ChevronRight, UsersRound, Utensils } from '@lucide/vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import MeetupHero from '@/components/MeetupHero.vue';
+import InvitedMeetups from '@/components/InvitedMeetups.vue';
+import type { InvitedMeetup } from '@/components/InvitedMeetups.vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 import { meetupDisplayStatus, meetupStatusLabels } from '@/lib/meetup-status';
 
@@ -19,7 +21,14 @@ interface Meetup {
     responded_count: number;
 }
 
-const props = defineProps<{ meetups: Meetup[]; today: string }>();
+const props = withDefaults(
+    defineProps<{
+        meetups: Meetup[];
+        today: string;
+        invited?: InvitedMeetup[];
+    }>(),
+    { invited: () => [] },
+);
 
 const page = usePage();
 
@@ -134,6 +143,13 @@ const progress = (meetup: Meetup) =>
                 title="Quedadas"
                 subtitle="Organiza tu próxima sesión de juegos."
                 compact
+            />
+
+            <InvitedMeetups
+                class="mt-4"
+                :meetups="invited"
+                title="Te han invitado"
+                heading-id="invited-meetups-heading"
             />
 
             <div class="mt-3 flex justify-end">

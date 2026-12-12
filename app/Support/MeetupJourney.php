@@ -427,6 +427,10 @@ final class MeetupJourney
             'signature' => $this->signature(),
             'status_url' => $guest ? route('meetups.public.guest.journey', self::routeParams($this->meetup, $guest), false) : null,
             'home_url' => $guest ? self::phaseUrl($this->meetup, $guest) : null,
+            // Si quien mira es la cuenta de este invitado, vuelta a su Inicio.
+            'account_home_url' => $guest && $guest->player_id !== null && self::viewerIsPlayer($guest->player_id)
+                ? route('dashboard', [], false)
+                : null,
             // Nombre del invitado para saludarle en todas las fases.
             'guest_name' => $guest?->display_name,
             // Resultado aún sin ganador: empate pendiente de que lo resuelva el organizador.

@@ -261,7 +261,7 @@ test('el invitado abre su propia invitacion desde el grupo y actualiza la asiste
         ->assertRedirect($url)->assertHeader('Referrer-Policy', 'no-referrer');
     $this->get($url)->assertOk()->assertInertia(fn (Assert $page) => $page
         ->component('meetups/public')->where('ownResponse.id', $guest->id)
-        ->where('groupReturnUrl', '/group/activity'));
+        ->where('journey.account_home_url', '/dashboard'));
     $this->post($url.'/respond', ['first_game' => 'no', 'dinner' => 'yes'])
         ->assertRedirect($url)->assertSessionHasNoErrors();
     expect($guest->fresh()->first_game)->toBe('no');
@@ -309,9 +309,9 @@ test('el acceso directo usa la credencial vigente y permite consultar confirmaci
     $this->actingAs($this->friend)->get(route('group.activity.invitation', $meetup->id))->assertRedirect($new);
     $this->get($old)->assertNotFound();
     $this->get($new)->assertOk()->assertInertia(fn (Assert $page) => $page
-        ->where('meetup.accepting_responses', false)->where('groupReturnUrl', '/group/activity'));
+        ->where('meetup.accepting_responses', false)->where('journey.account_home_url', '/dashboard'));
     $this->actingAs($this->outsider)->get($new)->assertOk()->assertInertia(fn (Assert $page) => $page
-        ->where('groupReturnUrl', null));
+        ->where('journey.account_home_url', null));
 });
 
 test('la asistencia de whatsapp y del grupo comparte exactamente la misma invitacion', function () {

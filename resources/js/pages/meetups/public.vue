@@ -18,6 +18,7 @@ import {
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 import AlertError from '@/components/AlertError.vue';
 import MeetupGameSuggestions from '@/components/MeetupGameSuggestions.vue';
+import AccountHomeLink from '@/components/AccountHomeLink.vue';
 import MeetupJourney from '@/components/MeetupJourney.vue';
 import MeetupJourneyPlays from '@/components/MeetupJourneyPlays.vue';
 import type {
@@ -71,7 +72,6 @@ const props = defineProps<{
     calendarUrl: string | null;
     googleCalendarUrl: string | null;
     personalLink: string | null;
-    groupReturnUrl?: string | null;
     journey?: Journey | null;
     journeyView?: MeetupJourneyView | null;
 }>();
@@ -299,6 +299,8 @@ const copyPersonalLink = async () => {
         <div
             class="mx-auto box-border w-full max-w-2xl min-w-0 px-3 pt-3 pb-16 sm:px-6 sm:pt-6"
         >
+            <AccountHomeLink :url="journey?.account_home_url" />
+
             <header
                 class="relative isolate overflow-hidden rounded-3xl bg-[#302047] text-white shadow-lg"
             >
@@ -913,7 +915,11 @@ const copyPersonalLink = async () => {
                 </MeetupGameSuggestions>
 
                 <details
-                    v-if="personalLink && showSavedResponse"
+                    v-if="
+                        personalLink &&
+                        showSavedResponse &&
+                        !journey?.account_home_url
+                    "
                     class="vote-premium-panel mt-3 rounded-xl border bg-white p-3"
                 >
                     <summary
@@ -961,15 +967,6 @@ const copyPersonalLink = async () => {
                     </p>
                 </details>
             </template>
-
-            <a
-                v-if="groupReturnUrl"
-                :href="groupReturnUrl"
-                referrerpolicy="no-referrer"
-                class="vote-premium-outline mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-xl border px-4 py-2 text-sm font-bold"
-            >
-                Volver a Nuestro grupo
-            </a>
 
             <footer
                 class="mt-6 text-center text-xs font-semibold text-zinc-500"

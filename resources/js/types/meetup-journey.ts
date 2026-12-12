@@ -30,6 +30,8 @@ export interface MeetupJourney {
     signature: string;
     status_url: string | null;
     home_url: string | null;
+    /** Con la sesión de la cuenta de este invitado: su Inicio. */
+    account_home_url?: string | null;
     app_manifest?: string | null;
     account_url?: string | null;
     tied?: boolean;
