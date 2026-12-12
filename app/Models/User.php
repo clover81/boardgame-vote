@@ -47,6 +47,7 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'two_factor_confirmed_at' => 'datetime',
+            'self_player_id' => 'integer',
         ];
     }
 
@@ -59,6 +60,17 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     public function profilePlayer(): BelongsTo
     {
         return $this->belongsTo(Player::class, 'profile_player_id');
+    }
+
+    /**
+     * Jugador de su propia colección que es esta persona: con él se apunta
+     * y vota en sus quedadas como un invitado más.
+     *
+     * @return BelongsTo<Player, $this>
+     */
+    public function selfPlayer(): BelongsTo
+    {
+        return $this->belongsTo(Player::class, 'self_player_id');
     }
 
     /**

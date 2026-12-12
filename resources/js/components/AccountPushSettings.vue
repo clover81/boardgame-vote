@@ -3,7 +3,17 @@ import { BellOff, BellRing } from '@lucide/vue';
 import { computed } from 'vue';
 import { useAccountPush } from '@/composables/useAccountPush';
 
-const { publicKey, state, busy, failed, enable, disable } = useAccountPush();
+const {
+    publicKey,
+    state,
+    busy,
+    failed,
+    enable,
+    disable,
+    test,
+    testing,
+    testResult,
+} = useAccountPush();
 
 const on = computed(() => state.value === 'on');
 
@@ -70,6 +80,31 @@ function toggle() {
             />
             Activadas en este móvil.
         </p>
+        <div v-if="state === 'on'" class="space-y-2">
+            <button
+                type="button"
+                class="min-h-11 w-full rounded-xl border border-border bg-background px-4 text-sm font-bold text-foreground hover:bg-muted disabled:opacity-60"
+                :disabled="testing"
+                @click="test"
+            >
+                {{ testing ? 'Enviando…' : 'Enviar notificación de prueba' }}
+            </button>
+            <p
+                v-if="testResult === 'sent'"
+                class="text-sm leading-5 text-emerald-800 dark:text-emerald-300"
+                role="status"
+            >
+                Enviada. Si no la ves en unos segundos, revisa que Clover tenga
+                permiso de notificaciones en los ajustes del móvil.
+            </p>
+            <p
+                v-else-if="testResult"
+                class="text-sm leading-5 text-red-700 dark:text-red-300"
+                role="alert"
+            >
+                {{ testResult }}
+            </p>
+        </div>
         <p
             v-else-if="state === 'denied'"
             class="flex items-start gap-2 text-sm leading-5 text-muted-foreground"

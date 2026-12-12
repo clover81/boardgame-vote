@@ -79,7 +79,12 @@ function xsrfToken(): string {
     return match ? decodeURIComponent(match[1]) : '';
 }
 
-type PushResponse = { subscribed?: boolean; still_used?: boolean };
+type PushResponse = {
+    subscribed?: boolean;
+    still_used?: boolean;
+    delivered?: boolean;
+    reason?: string | null;
+};
 
 async function send(
     url: string,
@@ -238,4 +243,21 @@ export async function resumeFromPush(): Promise<ResumeResult | null> {
     });
 
     return response.ok ? ((await response.json()) as ResumeResult) : null;
+}
+
+/** Notificación de prueba a este móvil. Devuelve el motivo si no llegó. */
+export async function testPush(url: string): Promise<string | null> {
+    const subscription = await currentSubscription();
+
+    if (!subscription) {
+        return 'Este móvil no tiene activadas las notificaciones.';
+    }
+
+    const result = await send(url, 'POST', {
+        endpoint: subscription.endpoint,
+    });
+
+    return result.delivered
+        ? null
+        : (result.reason ?? 'No se ha podido enviar.');
 }

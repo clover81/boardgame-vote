@@ -187,8 +187,10 @@ class MeetupController extends Controller
             ->where('expires_at', '>', now())
             ->get(['player_id', 'token_hash', 'email'])
             ->keyBy('player_id');
+        $selfPlayerId = (int) $request->user()->self_player_id;
         $accountStatus = fn (?int $playerId): ?string => match (true) {
             $playerId === null || ! $contacts->has($playerId) => null,
+            $playerId === $selfPlayerId => 'self',
             in_array($playerId, $linkedPlayerIds, true) => 'linked',
             $pendingAccountInvites->has($playerId) => 'pending',
             default => 'none',

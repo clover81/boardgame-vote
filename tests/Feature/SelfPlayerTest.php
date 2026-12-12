@@ -1,0 +1,84 @@
+<?php
+
+use App\Jobs\SendGuestPush;
+use App\Models\Meetup;
+use App\Models\Player;
+use App\Models\PushSubscription;
+use App\Models\User;
+use App\Services\GuestPushSender;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Queue;
+use Inertia\Testing\AssertableInertia as Assert;
+use Minishlink\WebPush\VAPID;
+
+beforeEach(function () {
+    $this->withoutVite();
+    $keys = VAPID::createVapidKeys();
+    config([
+        'mail.guest_notifications' => true,
+        'mail.default' => 'smtp',
+        'services.webpush.public_key' => $keys['publicKey'],
+        'services.webpush.private_key' => $keys['privateKey'],
+    ]);
+    Notification::fake();
+    Queue::fake();
+
+    $this->owner = User::factory()->create();
+    $this->me = Player::create(['created_by' => $this->owner->id, 'name' => 'Alejandro', 'contact_email' => 'yo@example.com', 'is_active' => true]);
+    $this->friend = Player::create(['created_by' => $this->owner->id, 'name' => 'Alejo', 'is_active' => true]);
+});
+
+test('el organizador marca qué jugador es él y puede desmarcarlo', function () {
+    $this->actingAs($this->owner)->get(route('players.show', $this->me))
+        ->assertInertia(fn (Assert $page) => $page->where('selfPlayer.is_self', false)->where('selfPlayer.can_mark', true));
+
+    $this->post(route('players.self.store', $this->me))->assertRedirect(route('players.show', $this->me));
+    expect($this->owner->fresh()->self_player_id)->toBe($this->me->id);
+
+    // Una vez marcado, ya no se ofrece en los demás jugadores.
+    $this->get(route('players.show', $this->friend))
+        ->assertInertia(fn (Assert $page) => $page->where('selfPlayer.is_self', false)->where('selfPlayer.can_mark', false));
+
+    $this->delete(route('players.self.destroy', $this->me))->assertRedirect();
+    expect($this->owner->fresh()->self_player_id)->toBeNull();
+});
+
+test('no se puede marcar como propio un jugador de otra colección', function () {
+    $other = User::factory()->create();
+
+    $this->actingAs($other)->post(route('players.self.store', $this->me))->assertForbidden();
+    expect($other->fresh()->self_player_id)->toBeNull();
+});
+
+test('en la quedada sales como «Tú», sin invitación a crear cuenta, y los demás sin correo piden añadirlo', function () {
+    $this->owner->forceFill(['self_player_id' => $this->me->id])->save();
+    $meetup = Meetup::create(['created_by' => $this->owner->id, 'name' => 'Sábado', 'starts_on' => now()->addDays(3)->toDateString(), 'status' => 'open']);
+    $meetup->invitations()->create(['player_id' => $this->me->id, 'display_name' => 'Alejandro']);
+    $meetup->invitations()->create(['player_id' => $this->friend->id, 'display_name' => 'Alejo']);
+
+    $this->actingAs($this->owner)->get(route('meetups.show', $meetup))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('invitations.0.account_status', 'self')
+            ->where('invitations.1.account_status', 'none')
+            ->where('invitations.1.can_invite_account', false));
+});
+
+test('como participante, te llegan los avisos de tus quedadas en los móviles de tu cuenta', function () {
+    $this->owner->forceFill(['self_player_id' => $this->me->id])->save();
+    PushSubscription::create([
+        'user_id' => $this->owner->id,
+        'endpoint' => 'https://fcm.googleapis.com/fcm/send/mine',
+        'endpoint_hash' => PushSubscription::hashEndpoint('https://fcm.googleapis.com/fcm/send/mine'),
+        'public_key' => 'key',
+        'auth_token' => 'auth',
+    ]);
+    $meetup = Meetup::create(['created_by' => $this->owner->id, 'name' => 'Sábado', 'starts_on' => now()->addDays(3)->toDateString(), 'status' => 'draft']);
+    $meetup->invitations()->create(['player_id' => $this->me->id, 'display_name' => 'Alejandro']);
+
+    $this->actingAs($this->owner)->patch(route('meetups.open', $meetup))->assertRedirect();
+
+    Notification::assertNothingSent();
+    Queue::assertPushed(SendGuestPush::class, fn (SendGuestPush $job) => $job->playerId === $this->me->id
+        && str_contains($job->payload['url'], '/invitation/'));
+    expect(GuestPushSender::forPlayer($this->me->id)->count())->toBe(1);
+});

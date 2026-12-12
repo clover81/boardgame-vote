@@ -200,6 +200,12 @@ class PlayerController extends Controller
                     ? PlayerAlertsLink::url($player, (string) $alertsToken)
                     : null,
             ],
+            // ¿Este jugador es el propio organizador?
+            'selfPlayer' => [
+                'is_self' => (int) $request->user()->self_player_id === $player->id,
+                // Solo se ofrece mientras no haya marcado ninguno.
+                'can_mark' => $player->is_active && $linkedAccounts->isEmpty() && $request->user()->self_player_id === null,
+            ],
             'accountLink' => [
                 'conflict' => $linkedAccounts->count() > 1,
                 'account' => $linkedAccount ? [
