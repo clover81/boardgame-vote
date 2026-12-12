@@ -3,14 +3,17 @@
 namespace App\Support;
 
 use App\Http\Controllers\GuestAccountController;
+use App\Http\Controllers\Settings\AccountPushController;
 use App\Models\Meetup;
 use App\Models\MeetupInvitation;
 use App\Models\Play;
 use App\Models\Poll;
 use App\Models\PollParticipant;
+use App\Models\User;
 use App\Services\GuestPushSender;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Auth;
 
 /**
  * Recorrido completo de una quedada desde un único enlace personal:
@@ -452,15 +455,27 @@ final class MeetupJourney
                 ? route('meetups.public.guest.account', self::routeParams($this->meetup, $guest), false)
                 : null,
             // Notificaciones en el móvil: solo para invitados con jugador y en
-            // quedadas que aún pueden avanzar.
+            // quedadas que aún pueden avanzar. Si quien mira es la cuenta de
+            // ese jugador, los avisos se gestionan desde su cuenta (Inicio y
+            // Ajustes), así que no se ofrece un segundo interruptor aquí.
             'push' => $guest && $guest->player_id !== null && GuestPushSender::enabled()
                 && in_array($this->meetup->status, ['open', 'closed'], true)
+                && ! self::viewerIsPlayer($guest->player_id)
                 ? [
                     'public_key' => GuestPushSender::publicKey(),
                     'url' => route('meetups.public.guest.push.store', self::routeParams($this->meetup, $guest), false),
                 ]
                 : null,
         ];
+    }
+
+    /** ¿La sesión abierta es la cuenta de este jugador? */
+    private static function viewerIsPlayer(int $playerId): bool
+    {
+        $user = Auth::user();
+
+        return $user instanceof User
+            && in_array($playerId, AccountPushController::ownPlayerIds($user), true);
     }
 
     /**

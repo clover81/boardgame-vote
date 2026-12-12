@@ -34,11 +34,11 @@ function toggle() {
             <div class="min-w-0 flex-1">
                 <h2
                     id="account-push-settings-heading"
-                    class="text-base font-bold text-foreground"
+                    class="text-base font-medium text-foreground"
                 >
                     Notificaciones en este móvil
                 </h2>
-                <p class="mt-1 text-sm leading-5 text-muted-foreground">
+                <p class="mt-0.5 text-sm text-muted-foreground">
                     Respuestas y votos de tus quedadas, y avisos de las quedadas
                     a las que te invitan. Si no llegan, te escribimos por
                     correo.

@@ -367,7 +367,8 @@ const quickLinks = [
                 :email="emailVerification.email"
             />
 
-            <AccountPushCard />
+            <!-- Un solo aviso a la vez: primero confirmar el correo. -->
+            <AccountPushCard v-if="!emailVerification" />
 
             <!-- TUS QUEDADAS (como invitado) -->
             <section

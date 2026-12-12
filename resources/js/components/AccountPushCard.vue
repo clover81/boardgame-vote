@@ -92,7 +92,7 @@ function dismiss() {
         <button
             v-if="state === 'off'"
             type="button"
-            class="clover-primary mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand px-4 text-sm font-black text-white transition hover:bg-brand-hover disabled:opacity-60"
+            class="clover-primary mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand px-4 text-sm font-bold text-white transition hover:bg-brand-hover disabled:opacity-60"
             :disabled="busy"
             @click="activate"
         >
