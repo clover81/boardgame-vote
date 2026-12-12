@@ -9,10 +9,18 @@ import {
 } from '@/lib/push-subscription';
 import type { PushState } from '@/lib/push-subscription';
 
-const props = defineProps<{
-    publicKey: string;
-    url: string;
-}>();
+const props = withDefaults(
+    defineProps<{
+        publicKey: string;
+        url: string;
+        /** Qué avisos recibirá, según la fase desde la que se ofrece. */
+        description?: string;
+    }>(),
+    {
+        description:
+            'Una notificación cuando se abra la votación, haya resultado o se registre la partida.',
+    },
+);
 
 const DISMISS_KEY = 'clover-push-dismissed';
 const RESYNC_KEY = 'clover-push-synced';
@@ -87,8 +95,7 @@ function dismiss() {
                     ¿Te avisamos en el móvil?
                 </p>
                 <p class="mt-0.5 text-sm leading-5 text-zinc-600">
-                    Una notificación cuando se abra la votación, haya resultado
-                    o se registre la partida.
+                    {{ description }}
                 </p>
             </div>
             <button
