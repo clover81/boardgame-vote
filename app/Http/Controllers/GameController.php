@@ -9,6 +9,7 @@ use App\Models\Player;
 use App\Models\Poll;
 use App\Services\BggGameNumbers;
 use App\Services\BggService;
+use App\Services\GroupStatisticsService;
 use App\Support\PollReturn;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -821,6 +822,10 @@ class GameController extends Controller
                 ->values(),
             'selected_collection_id' => $collectionId,
             'selected_played' => $playedFilter,
+            // Amigo que no organiza: sin votaciones ni jugadores propios.
+            'guestOnly' => ! Poll::query()->where('created_by', $request->user()->id)->exists()
+                && ! Player::query()->where('created_by', $request->user()->id)->exists(),
+            'groupCollections' => $this->groupCollections($request),
             'filters' => [
                 'q' => $search,
                 'players' => $playerCount,
@@ -830,6 +835,42 @@ class GameController extends Controller
                 'sort' => $sort,
             ],
         ]);
+    }
+
+    /**
+     * Colecciones públicas del organizador del amigo, para quien aún no tiene
+     * juegos propios: lo útil para él son los juegos del grupo.
+     *
+     * @return list<array{id: int, name: string, owner_name: string, games_count: int}>
+     */
+    private function groupCollections(Request $request): array
+    {
+        $user = $request->user();
+        $player = app(GroupStatisticsService::class)->linkedPlayer($user);
+
+        if ($player === null || GameCollection::query()
+            ->where('created_by', $user->id)
+            ->whereHas('games')
+            ->exists()) {
+            return [];
+        }
+
+        return array_values(GameCollection::query()
+            ->select(['id', 'name', 'created_by'])
+            ->where('created_by', $player->created_by)
+            ->where('is_public', true)
+            ->with('creator:id,name')
+            ->withCount(['games as games_count' => fn ($query) => $query->where('is_active', true)])
+            ->orderByDesc('is_default')
+            ->orderBy('name')
+            ->get()
+            ->map(fn (GameCollection $collection) => [
+                'id' => (int) $collection->id,
+                'name' => (string) $collection->name,
+                'owner_name' => (string) ($collection->creator->name ?? 'Usuario'),
+                'games_count' => (int) $collection->getAttribute('games_count'),
+            ])
+            ->all());
     }
 
     public function create(Request $request): Response
