@@ -271,7 +271,7 @@ test('el invitado abre su propia invitacion desde el grupo y actualiza la asiste
         ->missing('upcoming.0.personalLink')->missing('upcoming.0.public_token'));
 });
 
-test('la entrada desde el grupo exige una cuenta vinculada verificada y autorizada', function () {
+test('la entrada desde el grupo exige una cuenta vinculada y verificada, aunque no compartan las estadísticas', function () {
     $meetup = ($this->meetup)('Partida protegida');
     $entry = route('group.activity.invitation', $meetup->id);
     $this->get($entry)->assertRedirect(route('login'));
@@ -279,8 +279,9 @@ test('la entrada desde el grupo exige una cuenta vinculada verificada y autoriza
     $this->actingAs($this->owner)->get($entry.'?preview_player_id='.$this->player->id)->assertForbidden();
     $this->friend->forceFill(['email_verified_at' => null])->save();
     $this->actingAs($this->friend->fresh())->get($entry)->assertForbidden();
+    // Su propia invitación no depende de que se compartan las estadísticas.
     $this->friend->forceFill(['email_verified_at' => now(), 'group_statistics_player_id' => null])->save();
-    $this->actingAs($this->friend->fresh())->get($entry)->assertForbidden();
+    $this->actingAs($this->friend->fresh())->get($entry)->assertRedirect();
     $this->friend->forceFill(['group_statistics_player_id' => $this->player->id])->save();
     $this->player->update(['is_active' => false]);
     $this->actingAs($this->friend->fresh())->get($entry)->assertForbidden();

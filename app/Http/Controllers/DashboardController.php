@@ -3,8 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Models\Meetup;
+use App\Models\MeetupInvitation;
 use App\Models\Play;
+use App\Models\Player;
 use App\Models\Poll;
+use App\Models\User;
+use App\Services\GroupStatisticsService;
 use App\Support\MeetupJourney;
 use App\Support\PollDecision;
 use Illuminate\Database\Eloquent\Builder;
@@ -55,8 +59,36 @@ class DashboardController extends Controller
             ->take(5)
             ->get(['id', 'name']);
 
-        $recentPlays = Play::query()
-            ->where('created_by', $userId)
+        $recentPlays = $this->recentPlays($userId);
+
+        [$nextMeetup, $upcomingMeetups] = $this->upcomingMeetups($userId);
+
+        return Inertia::render('Dashboard', [
+            'today' => now(self::TIMEZONE)->toDateString(),
+            'nextMeetup' => $nextMeetup,
+            'upcomingMeetups' => $upcomingMeetups,
+            'summary' => [
+                'open_polls_count' => $openPollsCount,
+                'pending_plays_count' => $pendingPlaysCount,
+            ],
+            'openPolls' => $openPolls,
+            'pendingPlays' => $pendingPlays,
+            'recentPlays' => $recentPlays,
+            // Un amigo con cuenta ligada a su jugador no ve las estadísticas
+            // del grupo hasta confirmar su correo: se le avisa y puede reenviarlo.
+            'emailVerification' => $request->user()->profile_player_id !== null
+                && ! $request->user()->hasVerifiedEmail()
+                    ? ['email' => $request->user()->email]
+                    : null,
+            'friend' => $this->friendHome($request->user(), $recentPlays === []),
+        ]);
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function recentPlays(int $ownerId): array
+    {
+        return array_values(Play::query()
+            ->where('created_by', $ownerId)
             ->with(['game', 'expansion', 'players'])
             ->orderByDesc('played_at')
             ->orderByDesc('id')
@@ -85,28 +117,73 @@ class DashboardController extends Controller
                         'is_winner' => (bool) data_get($player, 'pivot.is_winner'),
                     ])
                     ->values(),
-            ]);
+            ])
+            ->all());
+    }
 
-        [$nextMeetup, $upcomingMeetups] = $this->upcomingMeetups($userId);
+    /**
+     * Inicio de un amigo con cuenta ligada a su jugador: sus próximas
+     * invitaciones (solo las suyas) y, si el organizador comparte las
+     * estadísticas, las últimas partidas del grupo.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function friendHome(User $user, bool $withoutOwnPlays): ?array
+    {
+        $statistics = app(GroupStatisticsService::class);
+        $player = $statistics->linkedPlayer($user);
 
-        return Inertia::render('Dashboard', [
-            'today' => now(self::TIMEZONE)->toDateString(),
-            'nextMeetup' => $nextMeetup,
-            'upcomingMeetups' => $upcomingMeetups,
-            'summary' => [
-                'open_polls_count' => $openPollsCount,
-                'pending_plays_count' => $pendingPlaysCount,
-            ],
-            'openPolls' => $openPolls,
-            'pendingPlays' => $pendingPlays,
-            'recentPlays' => $recentPlays,
-            // Un amigo con cuenta ligada a su jugador no ve las estadísticas
-            // del grupo hasta confirmar su correo: se le avisa y puede reenviarlo.
-            'emailVerification' => $request->user()->profile_player_id !== null
-                && ! $request->user()->hasVerifiedEmail()
-                    ? ['email' => $request->user()->email]
-                    : null,
-        ]);
+        if ($player === null) {
+            return null;
+        }
+
+        $meetups = Meetup::query()
+            ->where('created_by', $player->created_by)
+            ->whereIn('status', ['open', 'closed'])
+            ->where('starts_on', '>=', now(self::TIMEZONE)->toDateString())
+            ->whereHas('invitations', fn (Builder $query) => $query->where('player_id', $player->id))
+            ->with(['invitations' => fn ($query) => $query->where('player_id', $player->id)])
+            ->orderBy('starts_on')
+            ->orderBy('id')
+            ->take(5)
+            ->get()
+            ->map(function (Meetup $meetup) {
+                /** @var MeetupInvitation $guest */
+                $guest = $meetup->invitations->first();
+                $view = MeetupJourney::forGuest($meetup, $guest)->view();
+
+                [$phase, $action] = match ($view) {
+                    'attendance' => $meetup->acceptsResponses()
+                        ? ['Confirmación abierta', $guest->hasResponded() ? 'Modificar asistencia' : 'Confirmar asistencia']
+                        : ['Asistencia cerrada', 'Ver invitación'],
+                    'poll' => ['Votación abierta', 'Votar'],
+                    'results' => ['Juego elegido', 'Ver resultado'],
+                    'play' => ['Partida', 'Ver partida'],
+                    default => ['En preparación', 'Ver invitación'],
+                };
+
+                return [
+                    'id' => $meetup->id,
+                    'name' => $meetup->name,
+                    'starts_on' => $meetup->starts_on->format('Y-m-d'),
+                    'phase' => $phase,
+                    'action' => $action,
+                    'url' => '/group/activity/'.$meetup->id.'/invitation',
+                ];
+            })
+            ->values()
+            ->all();
+
+        $groupAccess = $statistics->authorizedPlayer($user) !== null;
+
+        return [
+            'meetups' => $meetups,
+            'group_access' => $groupAccess,
+            // Solo si no tiene partidas propias que enseñar.
+            'group_plays' => $groupAccess && $withoutOwnPlays ? $this->recentPlays((int) $player->created_by) : [],
+            // ¿Organiza también él? Si no, sus atajos son los del grupo.
+            'organizes' => Player::query()->where('created_by', $user->id)->exists(),
+        ];
     }
 
     /**

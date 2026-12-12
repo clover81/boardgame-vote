@@ -26,12 +26,24 @@ class GroupStatisticsService
     public function authorizedPlayer(User $user): ?Player
     {
         if (
-            ! $user->hasVerifiedEmail()
-            || ! $user->profile_player_id
-            || ! $user->group_statistics_player_id
+            ! $user->group_statistics_player_id
             || (int) $user->profile_player_id
                 !== (int) $user->group_statistics_player_id
         ) {
+            return null;
+        }
+
+        return $this->linkedPlayer($user);
+    }
+
+    /**
+     * Jugador de un amigo ligado a esta cuenta, con el correo confirmado.
+     * Basta para ver sus propias invitaciones; las estadísticas del grupo
+     * necesitan además que el organizador las comparta (authorizedPlayer).
+     */
+    public function linkedPlayer(User $user): ?Player
+    {
+        if (! $user->hasVerifiedEmail() || ! $user->profile_player_id) {
             return null;
         }
 
