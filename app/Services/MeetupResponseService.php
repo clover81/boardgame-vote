@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Meetup;
 use App\Models\MeetupInvitation;
+use App\Models\User;
 use App\Notifications\MeetupResponseReceived;
 use App\Support\MeetupPersonalLink;
 use Illuminate\Support\Facades\DB;
@@ -112,6 +113,8 @@ class MeetupResponseService
             if (
                 $changed
                 && $lockedMeetup->notify_by_email
+                // Sin aviso de su propia respuesta cuando el organizador participa como jugador.
+                && ! self::isOrganizerSelf($lockedMeetup->created_by, $invitation->player_id)
                 && (MeetupResponseReceived::enabled() || GuestPushSender::userHasDevices((int) $lockedMeetup->created_by))
             ) {
                 $activities = [
@@ -171,5 +174,12 @@ class MeetupResponseService
                 'changed' => $changed,
             ];
         }, 3);
+    }
+
+    /** ¿Es este jugador el que el organizador ha marcado como suyo? */
+    public static function isOrganizerSelf(int|string|null $organizerId, int|string|null $playerId): bool
+    {
+        return $playerId !== null
+            && (int) User::query()->whereKey($organizerId)->value('self_player_id') === (int) $playerId;
     }
 }

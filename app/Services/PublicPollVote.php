@@ -113,8 +113,11 @@ class PublicPollVote
             ]);
         }
 
-        if ($notifyOrganizer) {
-            $completed = $poll->participants()->withCompletedVote($requiredCount)->count();
+        $completed = $notifyOrganizer ? $poll->participants()->withCompletedVote($requiredCount)->count() : 0;
+        $total = $notifyOrganizer ? $poll->participants()->count() : 0;
+
+        // El voto del propio organizador solo avisa si completa la votación.
+        if ($notifyOrganizer && (! MeetupResponseService::isOrganizerSelf($poll->created_by, $participant->player_id) || $completed === $total)) {
             $notification = new PollVoteReceived(
                 $poll->id,
                 $poll->name,
@@ -123,7 +126,6 @@ class PublicPollVote
                 $poll->participants()->count(),
             );
 
-            $total = $poll->participants()->count();
             $push = [
                 'title' => $completed === $total
                     ? 'Ya han votado todos: '.$poll->name
