@@ -20,8 +20,9 @@ class GroupActivityController extends Controller
         GroupStatisticsService $access
     ): RedirectResponse {
         // Unlike the read-only preview, this action requires the actual
-        // authenticated account to hold the verified player grant.
-        $player = $access->authorizedPlayer($request->user());
+        // authenticated account to be the verified linked player. Its own
+        // invitations do not need the group statistics grant.
+        $player = $access->linkedPlayer($request->user());
         abort_unless($player !== null, 403);
 
         $session = Meetup::query()

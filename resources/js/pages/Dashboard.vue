@@ -45,6 +45,22 @@ interface OpenPoll {
     candidates_count: number;
 }
 
+interface FriendMeetup {
+    id: number;
+    name: string;
+    starts_on: string;
+    phase: string;
+    action: string;
+    url: string;
+}
+
+interface FriendHome {
+    meetups: FriendMeetup[];
+    group_access: boolean;
+    group_plays: RecentPlay[];
+    organizes: boolean;
+}
+
 interface PendingPlay {
     id: number;
     name: string;
@@ -93,14 +109,54 @@ const props = withDefaults(
         nextMeetup?: NextMeetup | null;
         upcomingMeetups?: MeetupSummary[];
         emailVerification?: { email: string } | null;
+        friend?: FriendHome | null;
     }>(),
     {
         today: () => new Date().toISOString().slice(0, 10),
         nextMeetup: null,
         upcomingMeetups: () => [],
         emailVerification: null,
+        friend: null,
     },
 );
+
+/*
+|--------------------------------------------------------------------------
+| Amigo con cuenta
+|--------------------------------------------------------------------------
+| Sus invitaciones van primero; si no organiza, no se le enseñan las
+| herramientas de organizador sino las del grupo.
+*/
+
+const isGuestOnly = computed(() => !!props.friend && !props.friend.organizes);
+
+const groupPlays = computed(
+    () => !props.recentPlays.length && !!props.friend?.group_plays.length,
+);
+
+const shownPlays = computed(() =>
+    groupPlays.value ? (props.friend?.group_plays ?? []) : props.recentPlays,
+);
+
+const groupLinks = [
+    { label: 'Historial del grupo', href: '/group', icon: History },
+    {
+        label: 'Quedadas del grupo',
+        href: '/group/activity',
+        icon: CalendarHeart,
+    },
+    {
+        label: 'Estadísticas del grupo',
+        href: '/group/statistics',
+        icon: BarChart3,
+    },
+];
+
+const shownQuickLinks = computed(() => {
+    if (!isGuestOnly.value) return quickLinks;
+
+    return props.friend?.group_access ? groupLinks : [];
+});
 
 const page = usePage();
 
@@ -313,6 +369,66 @@ const quickLinks = [
 
             <AccountPushCard />
 
+            <!-- TUS QUEDADAS (como invitado) -->
+            <section
+                v-if="friend?.meetups.length"
+                aria-labelledby="friend-meetups-heading"
+            >
+                <h2
+                    id="friend-meetups-heading"
+                    class="text-lg font-black text-foreground"
+                >
+                    Tus próximas quedadas
+                </h2>
+                <ul class="mt-3 space-y-2">
+                    <li
+                        v-for="(meetup, index) in friend.meetups"
+                        :key="meetup.id"
+                        class="rounded-2xl border border-border bg-card p-3"
+                    >
+                        <div class="flex items-center gap-3">
+                            <span
+                                class="flex size-12 shrink-0 flex-col items-center justify-center rounded-xl bg-brand/10 leading-none text-brand-ink dark:bg-highlight/10 dark:text-highlight-ink"
+                            >
+                                <span class="text-[10px] font-bold uppercase">
+                                    {{ dayTile(meetup.starts_on).month }}
+                                </span>
+                                <span class="text-lg font-black">
+                                    {{ dayTile(meetup.starts_on).day }}
+                                </span>
+                            </span>
+                            <span class="min-w-0 flex-1">
+                                <span
+                                    class="block font-bold wrap-anywhere text-foreground"
+                                >
+                                    {{ meetup.name }}
+                                </span>
+                                <span
+                                    class="block text-xs text-muted-foreground first-letter:uppercase"
+                                >
+                                    {{ longDate(meetup.starts_on) }} ·
+                                    {{ meetup.phase }}
+                                </span>
+                            </span>
+                        </div>
+                        <!-- El enlace lleva a su invitación personal, con las fases. -->
+                        <a
+                            :href="meetup.url"
+                            class="mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-bold transition"
+                            :class="
+                                index === 0
+                                    ? 'clover-primary bg-brand text-white hover:bg-brand-hover'
+                                    : 'border border-border text-foreground hover:bg-muted'
+                            "
+                            referrerpolicy="no-referrer"
+                        >
+                            {{ meetup.action }}
+                            <ArrowRight class="size-4" aria-hidden="true" />
+                        </a>
+                    </li>
+                </ul>
+            </section>
+
             <!-- PRÓXIMA QUEDADA -->
             <section aria-labelledby="next-meetup-heading">
                 <article
@@ -508,6 +624,22 @@ const quickLinks = [
                     </div>
                 </article>
 
+                <p
+                    v-else-if="friend"
+                    class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-2xl border border-dashed border-border px-4 py-3 text-sm text-muted-foreground"
+                >
+                    <span id="next-meetup-heading"
+                        >¿Quieres organizar tú una quedada?</span
+                    >
+                    <Link
+                        href="/meetups/create"
+                        class="-my-2 inline-flex min-h-11 items-center gap-1.5 font-bold text-brand-ink dark:text-highlight-ink"
+                    >
+                        <CalendarPlus class="size-4" aria-hidden="true" />
+                        Organizar
+                    </Link>
+                </p>
+
                 <article
                     v-else
                     class="flex flex-col items-center rounded-3xl border border-dashed border-brand/30 bg-brand/5 px-6 py-10 text-center dark:border-highlight/25 dark:bg-highlight/5"
@@ -539,8 +671,11 @@ const quickLinks = [
 
             <div class="grid grid-cols-1 gap-8 lg:grid-cols-5">
                 <div class="space-y-8 lg:col-span-3">
-                    <!-- EN MARCHA -->
-                    <section aria-labelledby="tasks-heading">
+                    <!-- EN MARCHA (tareas de organizador) -->
+                    <section
+                        v-if="!isGuestOnly"
+                        aria-labelledby="tasks-heading"
+                    >
                         <div class="flex items-baseline justify-between gap-3">
                             <h2
                                 id="tasks-heading"
@@ -649,26 +784,33 @@ const quickLinks = [
                         </p>
                     </section>
 
-                    <!-- ÚLTIMAS PARTIDAS -->
-                    <section aria-labelledby="plays-heading">
+                    <!-- ÚLTIMAS PARTIDAS (las suyas o, si no tiene, las del grupo) -->
+                    <section
+                        v-if="!isGuestOnly || shownPlays.length"
+                        aria-labelledby="plays-heading"
+                    >
                         <div class="flex items-baseline justify-between gap-3">
                             <h2
                                 id="plays-heading"
                                 class="text-lg font-black text-foreground"
                             >
-                                Últimas partidas
+                                {{
+                                    groupPlays
+                                        ? 'Últimas partidas del grupo'
+                                        : 'Últimas partidas'
+                                }}
                             </h2>
                             <Link
-                                href="/plays"
+                                :href="groupPlays ? '/group' : '/plays'"
                                 class="-my-3 inline-block py-3 text-sm font-bold text-brand-ink dark:text-highlight-ink"
                             >
                                 Historial
                             </Link>
                         </div>
 
-                        <ul v-if="recentPlays.length" class="mt-3 space-y-2">
+                        <ul v-if="shownPlays.length" class="mt-3 space-y-2">
                             <li
-                                v-for="play in recentPlays"
+                                v-for="play in shownPlays"
                                 :key="play.id"
                                 class="flex gap-3 rounded-2xl border border-border bg-card p-3"
                             >
@@ -692,7 +834,15 @@ const quickLinks = [
                                     <div
                                         class="flex items-start justify-between gap-2"
                                     >
+                                        <!-- Los juegos del grupo no están en su colección: sin enlace. -->
+                                        <span
+                                            v-if="groupPlays"
+                                            class="line-clamp-2 font-bold text-foreground"
+                                        >
+                                            {{ play.game.name }}
+                                        </span>
                                         <Link
+                                            v-else
                                             :href="`/games/${play.game.id}?from=dashboard`"
                                             class="line-clamp-2 font-bold text-foreground hover:text-brand-ink dark:hover:text-highlight-ink"
                                         >
@@ -872,7 +1022,10 @@ const quickLinks = [
                     </section>
 
                     <!-- ATAJOS -->
-                    <section aria-labelledby="shortcuts-heading">
+                    <section
+                        v-if="shownQuickLinks.length"
+                        aria-labelledby="shortcuts-heading"
+                    >
                         <h2
                             id="shortcuts-heading"
                             class="text-lg font-black text-foreground"
@@ -881,7 +1034,7 @@ const quickLinks = [
                         </h2>
                         <div class="mt-3 grid grid-cols-2 gap-2">
                             <Link
-                                v-for="link in quickLinks"
+                                v-for="link in shownQuickLinks"
                                 :key="link.href"
                                 :href="link.href"
                                 class="flex flex-col gap-2 rounded-2xl border border-border bg-card p-4 text-sm font-bold text-foreground transition hover:border-brand/40 dark:hover:border-highlight/40"

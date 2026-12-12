@@ -102,3 +102,39 @@ test('un amigo sin el correo confirmado ve el aviso en Inicio y el organizador s
     $this->actingAs($this->owner)->get(route('players.show', $this->friend))
         ->assertInertia(fn (Assert $page) => $page->where('accountLink.account.email_hint', null));
 });
+
+test('el Inicio de un amigo con cuenta muestra sus invitaciones, las partidas del grupo y atajos al grupo', function () {
+    $friend = User::factory()->create(['profile_player_id' => $this->friend->id]);
+    $open = Meetup::create(['created_by' => $this->owner->id, 'name' => 'Viernes de juegos', 'starts_on' => now('Europe/Madrid')->addDays(2)->toDateString(), 'status' => 'open']);
+    $open->invitations()->create(['player_id' => $this->friend->id, 'display_name' => 'Alejo']);
+    $other = Meetup::create(['created_by' => $this->owner->id, 'name' => 'Sin él', 'starts_on' => now('Europe/Madrid')->addDays(3)->toDateString(), 'status' => 'open']);
+    $other->invitations()->create(['player_id' => $this->me->id, 'display_name' => 'Alejandro']);
+    Meetup::create(['created_by' => $this->owner->id, 'name' => 'Borrador', 'starts_on' => now('Europe/Madrid')->addDays(4)->toDateString(), 'status' => 'draft'])
+        ->invitations()->create(['player_id' => $this->friend->id, 'display_name' => 'Alejo']);
+
+    // Sin estadísticas compartidas: solo sus invitaciones.
+    $this->actingAs($friend)->get(route('dashboard'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('friend.meetups', 1)
+            ->where('friend.meetups.0.name', 'Viernes de juegos')
+            ->where('friend.meetups.0.action', 'Confirmar asistencia')
+            ->where('friend.meetups.0.url', '/group/activity/'.$open->id.'/invitation')
+            ->where('friend.group_access', false)
+            ->where('friend.group_plays', [])
+            ->where('friend.organizes', false));
+
+    $friend->forceFill(['group_statistics_player_id' => $this->friend->id])->save();
+    $this->get(route('dashboard'))
+        ->assertInertia(fn (Assert $page) => $page->where('friend.group_access', true));
+
+    // El organizador no recibe nada de esto.
+    $this->actingAs($this->owner)->get(route('dashboard'))
+        ->assertInertia(fn (Assert $page) => $page->where('friend', null));
+});
+
+test('sin el correo confirmado, un amigo no ve sus invitaciones en Inicio', function () {
+    $friend = User::factory()->unverified()->create(['profile_player_id' => $this->friend->id]);
+
+    $this->actingAs($friend)->get(route('dashboard'))
+        ->assertInertia(fn (Assert $page) => $page->where('friend', null));
+});
