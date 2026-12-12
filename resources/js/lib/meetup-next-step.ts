@@ -14,6 +14,9 @@ export interface NextStepPoll {
     meetup_slot: number;
     has_registered_play: boolean;
     is_tied?: boolean;
+    // Juego ganador o, con empate, los juegos empatados.
+    winner?: string | null;
+    tied_games?: string[];
 }
 
 export interface MeetupNextStep {
@@ -23,6 +26,12 @@ export interface MeetupNextStep {
     // Varias votaciones abiertas a la vez: un botón para cada una.
     links?: { label: string; href: string }[];
 }
+
+// "Azul, Cascadia y Catan".
+const listJoin = (items: string[]) =>
+    items.length > 1
+        ? `${items.slice(0, -1).join(', ')} y ${items[items.length - 1]}`
+        : (items[0] ?? '');
 
 /**
  * Qué le toca hacer al organizador para que la quedada avance a la
@@ -102,6 +111,49 @@ export function meetupNextStep(
         }
     }
 
+    // Lo ya decidido, para decirlo con nombre: "Juego 1: Azul".
+    const decided = (except?: number) =>
+        [1, 2]
+            .filter((slot) => slot !== except)
+            .map((slot) => pollFor(slot))
+            .filter(
+                (poll): poll is NextStepPoll =>
+                    !!poll && poll.status === 'closed' && !!poll.winner,
+            )
+            .map((poll) =>
+                meetup.has_second_game
+                    ? `Juego ${poll.meetup_slot}: ${poll.winner}.`
+                    : `Juego elegido: ${poll.winner}.`,
+            )
+            .join(' ');
+
+    // Un empate hay que resolverlo antes de la quedada: va por delante de
+    // registrar la partida de otro juego, que se hace después de jugar.
+    for (const slot of [1, 2]) {
+        const poll = pollFor(slot);
+
+        if (
+            poll?.status === 'closed' &&
+            !poll.has_registered_play &&
+            poll.is_tied
+        ) {
+            const between = poll.tied_games?.length
+                ? ` entre ${listJoin(poll.tied_games)}`
+                : '';
+
+            return {
+                text: [
+                    decided(slot),
+                    `La votación${gameLabel(slot)} ha acabado en empate${between}. Resuélvelo con un desempate o un sorteo para que los invitados vean el juego elegido.`,
+                ]
+                    .filter(Boolean)
+                    .join(' '),
+                label: 'Resolver empate',
+                href: pollUrl(poll.id),
+            };
+        }
+    }
+
     for (const slot of slots) {
         const poll = pollFor(slot);
 
@@ -131,21 +183,12 @@ export function meetupNextStep(
             };
         }
 
-        if (
-            poll.status === 'closed' &&
-            !poll.has_registered_play &&
-            poll.is_tied
-        ) {
-            return {
-                text: `La votación${gameLabel(slot)} ha acabado en empate. Resuélvelo con un desempate o un sorteo para que los invitados vean el juego elegido.`,
-                label: 'Resolver empate',
-                href: pollUrl(poll.id),
-            };
-        }
-
         if (poll.status === 'closed' && !poll.has_registered_play) {
+            const chosen =
+                decided() || `Ya hay juego elegido${gameLabel(slot)}.`;
+
             return {
-                text: `Ya hay juego elegido${gameLabel(slot)}. Después de jugar, registra la partida para cerrar el recorrido.`,
+                text: `${chosen} Después de jugar, registra la partida${gameLabel(slot)} para cerrar el recorrido.`,
                 label: 'Registrar partida',
                 href: `/polls/${poll.id}/register-play?from=${origin}`,
             };

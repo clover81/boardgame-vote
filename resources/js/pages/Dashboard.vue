@@ -18,6 +18,7 @@ import {
     PartyPopper,
     Redo2,
     UsersRound,
+    Scale,
     Vote,
 } from '@lucide/vue';
 import { computed } from 'vue';
@@ -43,6 +44,7 @@ interface Summary {
 interface OpenPoll {
     id: number;
     name: string;
+    slot_label?: string | null;
     participants_count: number;
     candidates_count: number;
 }
@@ -57,6 +59,8 @@ interface FriendHome {
 interface PendingPlay {
     id: number;
     name: string;
+    slot_label?: string | null;
+    is_tied?: boolean;
 }
 
 interface RecentPlay {
@@ -690,13 +694,24 @@ const quickLinks = [
                                 :key="`p${poll.id}`"
                             >
                                 <Link
-                                    :href="`/polls/${poll.id}/register-play?from=dashboard`"
+                                    :href="
+                                        poll.is_tied
+                                            ? `/polls/${poll.id}?back=%2Fdashboard`
+                                            : `/polls/${poll.id}/register-play?from=dashboard`
+                                    "
                                     class="flex items-center gap-3 p-4 transition hover:bg-muted/60"
                                 >
                                     <span
                                         class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-orange-100 text-orange-700 dark:bg-orange-500/15 dark:text-orange-300"
                                     >
-                                        <PlayingCardsFanIcon class="size-5" />
+                                        <Scale
+                                            v-if="poll.is_tied"
+                                            class="size-5"
+                                        />
+                                        <PlayingCardsFanIcon
+                                            v-else
+                                            class="size-5"
+                                        />
                                     </span>
                                     <span class="min-w-0 flex-1">
                                         <span
@@ -707,8 +722,16 @@ const quickLinks = [
                                         <span
                                             class="block text-sm text-muted-foreground"
                                         >
-                                            Votación cerrada · registra la
-                                            partida
+                                            <template v-if="poll.slot_label"
+                                                >{{ poll.slot_label }} ·
+                                            </template>
+                                            <template v-if="poll.is_tied"
+                                                >Empate · resuélvelo</template
+                                            >
+                                            <template v-else
+                                                >Votación cerrada · registra la
+                                                partida</template
+                                            >
                                         </span>
                                     </span>
                                     <ChevronRight
@@ -735,6 +758,9 @@ const quickLinks = [
                                         <span
                                             class="block text-sm text-muted-foreground"
                                         >
+                                            <template v-if="poll.slot_label"
+                                                >{{ poll.slot_label }} ·
+                                            </template>
                                             Votación abierta ·
                                             {{ poll.participants_count }}
                                             jugadores ·

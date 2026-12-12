@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Support\FriendInvitations;
 use App\Support\MeetupJourney;
 use App\Support\MeetupPersonalLink;
+use App\Support\PollDecision;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -607,4 +608,36 @@ test('el organizador ve la fase en palabras y cuántos han votado en cada juego'
 
     $this->meetup->update(['status' => 'cancelled']);
     expect($label())->toBeNull();
+});
+
+test('con un juego elegido y otro empatado, el organizador ve el ganador y el empate pendiente', function () {
+    $this->meetup->update(['has_second_game' => true]);
+    $first = journeyPoll($this->meetup, $this->players->take(2)->all(), $this->games->all(), 'closed');
+    $second = journeyPoll($this->meetup, $this->players->take(2)->all(), $this->games->all(), 'closed', ['meetup_slot' => 2, 'name' => 'Juego 2']);
+
+    $vote = function (Poll $poll, int $player, int $game) {
+        $poll->participants()->where('player_id', $this->players[$player]->id)->firstOrFail()->votes()->create([
+            'poll_id' => $poll->id,
+            'poll_candidate_id' => $poll->candidates()->where('game_id', $this->games[$game]->id)->value('id'),
+            'position' => 1,
+        ]);
+    };
+    // Juego 1: los dos a Azul. Juego 2: uno a cada juego.
+    $vote($first, 0, 0);
+    $vote($first, 1, 0);
+    $vote($second, 0, 0);
+    $vote($second, 1, 1);
+
+    expect(PollDecision::outcome($first->fresh()))->toBe(['winner' => 'Azul', 'tied_games' => []])
+        ->and(PollDecision::outcome($second->fresh()))->toBe(['winner' => null, 'tied_games' => ['Azul', 'Cascadia']]);
+
+    $journey = MeetupJourney::forOrganizer($this->meetup->fresh());
+    expect($journey->phaseLabel())->toBe('Empate pendiente')
+        ->and(collect($journey->toArray()['games'])->pluck('tied', 'slot')->all())->toBe([1 => false, 2 => true]);
+
+    $this->actingAs($this->owner)->get('/dashboard')->assertInertia(fn (Assert $page) => $page
+        ->where('nextMeetup.polls.0.winner', 'Azul')
+        ->where('nextMeetup.polls.1.tied_games', ['Azul', 'Cascadia'])
+        ->where('pendingPlays', fn ($rows) => collect($rows)->sortBy('slot_label')->map(fn ($row) => [$row['slot_label'], $row['is_tied']])->values()->all()
+            === [['Juego 1', false], ['Juego 2', true]]));
 });

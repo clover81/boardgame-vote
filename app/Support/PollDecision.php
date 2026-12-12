@@ -178,6 +178,44 @@ final class PollDecision
         return ['winner_id' => $winnerId, 'is_tied' => $winnerId === null && $hasVotes];
     }
 
+    /**
+     * Juego ganador de una votación cerrada o, si hay empate sin resolver,
+     * los juegos empatados (para decírselo al organizador sin entrar).
+     *
+     * @return array{winner: string|null, tied_games: list<string>}
+     */
+    public static function outcome(Poll $poll): array
+    {
+        $none = ['winner' => null, 'tied_games' => []];
+
+        if ($poll->status !== 'closed' || $poll->tie_break_for_poll_id !== null) {
+            return $none;
+        }
+
+        $poll->loadMissing(['candidates.game', 'tieBreakPoll.candidates']);
+        $counts = self::voteCountsWithTieBreaks(new \Illuminate\Database\Eloquent\Collection([$poll]));
+        $result = self::resolve($poll, $counts, tieBreakVoteCounts: $counts);
+
+        if ($result['winner_id'] !== null) {
+            return [
+                'winner' => $poll->candidates->firstWhere('id', $result['winner_id'])?->game?->name,
+                'tied_games' => [],
+            ];
+        }
+
+        if (! $result['is_tied']) {
+            return $none;
+        }
+
+        return [
+            'winner' => null,
+            'tied_games' => array_values(self::leadingCandidates($poll, $counts)
+                ->map(fn (PollCandidate $candidate) => (string) $candidate->game?->name)
+                ->sort(SORT_NATURAL | SORT_FLAG_CASE)
+                ->all()),
+        ];
+    }
+
     /** Votación cerrada con votos pero sin ganador: falta desempate o sorteo. */
     public static function hasUnresolvedTie(Poll $poll): bool
     {
