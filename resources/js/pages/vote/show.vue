@@ -36,6 +36,7 @@ import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 import VoteCelebration from '@/components/VoteCelebration.vue';
 import VoteProgressDock from '@/components/VoteProgressDock.vue';
 import AccountHomeLink from '@/components/AccountHomeLink.vue';
+import { pushDescription } from '@/lib/push-copy';
 import PushOptIn from '@/components/PushOptIn.vue';
 import MeetupJourney from '@/components/MeetupJourney.vue';
 import type { MeetupJourney as Journey } from '@/types/meetup-journey';
@@ -1034,12 +1035,12 @@ const myChoiceLabel = (candidateId: number): string | null => {
                 </div>
             </header>
 
-            <!-- Mientras la votación está abierta, el aviso de notificaciones
-                 va debajo de «¡Voto guardado!»: primero, votar. -->
+            <!-- El aviso de notificaciones va debajo de lo principal: de
+                 «¡Voto guardado!» al votar y del ganador en el resultado. -->
             <MeetupJourney
                 v-if="journey"
                 :journey="journey"
-                :hide-push="poll.status === 'open'"
+                :hide-push="poll.status !== 'draft'"
                 class="mt-3"
             />
         </div>
@@ -1388,6 +1389,13 @@ const myChoiceLabel = (candidateId: number): string | null => {
                     </div>
                 </div>
 
+                <PushOptIn
+                    v-if="journey?.push"
+                    :public-key="journey.push.public_key"
+                    :url="journey.push.url"
+                    :description="pushDescription('result')"
+                />
+
                 <details
                     v-if="hasRecordedVotes"
                     :open="results.length <= 4"
@@ -1629,7 +1637,7 @@ const myChoiceLabel = (candidateId: number): string | null => {
                     <PushOptIn
                         :public-key="journey.push.public_key"
                         :url="journey.push.url"
-                        description="Una notificación cuando haya resultado o se registre la partida."
+                        :description="pushDescription('voting')"
                     />
                 </div>
 

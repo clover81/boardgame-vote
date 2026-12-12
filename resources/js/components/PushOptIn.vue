@@ -8,6 +8,7 @@ import {
     resyncPush,
 } from '@/lib/push-subscription';
 import type { PushState } from '@/lib/push-subscription';
+import { pushDescription } from '@/lib/push-copy';
 
 const props = withDefaults(
     defineProps<{
@@ -16,10 +17,7 @@ const props = withDefaults(
         /** Qué avisos recibirá, según la fase desde la que se ofrece. */
         description?: string;
     }>(),
-    {
-        description:
-            'Una notificación cuando se abra la votación, haya resultado o se registre la partida.',
-    },
+    { description: () => pushDescription('attendance') },
 );
 
 const DISMISS_KEY = 'clover-push-dismissed';
