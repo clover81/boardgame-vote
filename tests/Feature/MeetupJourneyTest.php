@@ -536,6 +536,10 @@ test('en Inicio, la cuenta del amigo ve si ya ha votado y se destaca lo que tien
     $miki->votes()->create(['poll_id' => $poll->id, 'poll_candidate_id' => $poll->candidates()->firstOrFail()->id, 'position' => 1]);
     expect($card())->toMatchArray(['phase' => 'Votación abierta · Ya has votado', 'action' => 'Modificar voto', 'pending' => false]);
 
+    // Cerrada la votación, ya no se ofrece votar: toca ver el resultado.
+    $poll->update(['status' => 'closed']);
+    expect($card())->toMatchArray(['view' => 'results', 'phase' => 'Juego elegido', 'action' => 'Ver resultado', 'pending' => false]);
+
     // La asistencia ya respondida tampoco queda pendiente.
     $poll->delete();
     expect($card())->toMatchArray(['view' => 'attendance', 'action' => 'Modificar asistencia', 'pending' => false]);

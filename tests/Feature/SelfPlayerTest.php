@@ -169,7 +169,10 @@ test('un amigo con cuenta ve sus invitaciones también en Quedadas y Votaciones,
             ->has('invited', 1)
             ->where('invited.0.url', '/group/activity/'.$meetup->id.'/invitation'));
     // En confirmación todavía no hay nada que votar.
-    $this->get(route('polls.index'))->assertInertia(fn (Assert $page) => $page->has('invitedVotes', 0));
+    // Sin votaciones ni jugadores propios, Votaciones queda en lo suyo.
+    $this->get(route('polls.index'))->assertInertia(fn (Assert $page) => $page->has('invitedVotes', 0)->where('guestOnly', true));
+    $this->actingAs($this->owner)->get(route('polls.index'))->assertInertia(fn (Assert $page) => $page->where('guestOnly', false));
+    $this->actingAs($friend);
     // El organizador no ve invitaciones ajenas en sus listas.
     $this->actingAs($this->owner)->get(route('meetups.index'))->assertInertia(fn (Assert $page) => $page->has('invited', 0));
 
