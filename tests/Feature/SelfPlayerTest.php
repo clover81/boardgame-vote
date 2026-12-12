@@ -231,3 +231,20 @@ test('en Colección, el amigo sin juegos propios ve los juegos del grupo y no la
     $this->actingAs($this->owner)->get(route('games.index'))
         ->assertInertia(fn (Assert $page) => $page->where('guestOnly', false)->where('groupCollections', []));
 });
+
+test('el menú se simplifica para el amigo que no organiza y vuelve a ser completo en cuanto organiza algo', function () {
+    $friend = User::factory()->create(['profile_player_id' => $this->friend->id]);
+
+    $this->actingAs($friend)->get(route('dashboard'))
+        ->assertInertia(fn (Assert $page) => $page->where('guest_only_nav', true));
+
+    Player::create(['created_by' => $friend->id, 'name' => 'Su primo', 'is_active' => true]);
+    $this->get(route('dashboard'))
+        ->assertInertia(fn (Assert $page) => $page->where('guest_only_nav', false));
+
+    // Ni el organizador ni una cuenta sin jugador ligado lo tienen.
+    $this->actingAs($this->owner)->get(route('dashboard'))
+        ->assertInertia(fn (Assert $page) => $page->where('guest_only_nav', false));
+    $this->actingAs(User::factory()->create())->get(route('dashboard'))
+        ->assertInertia(fn (Assert $page) => $page->where('guest_only_nav', false));
+});

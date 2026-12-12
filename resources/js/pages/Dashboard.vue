@@ -346,7 +346,9 @@ const quickLinks = [
                     </p>
                 </div>
 
+                <!-- Al amigo que no organiza ya se le ofrece, discreto, más abajo. -->
                 <Link
+                    v-if="!isGuestOnly"
                     href="/meetups/create"
                     class="clover-primary hidden h-11 items-center gap-2 rounded-xl bg-brand px-4 text-sm font-bold text-white shadow-sm transition hover:bg-brand-hover sm:inline-flex"
                 >

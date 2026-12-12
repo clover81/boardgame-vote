@@ -43,7 +43,56 @@ export function withoutBottomNav(groups: NavGroup[]): NavGroup[] {
  * cuidar la ludoteca y mirar al grupo. Lo comparten la barra lateral,
  * la barra superior y la barra inferior del móvil.
  */
-export function navGroups(canAccessGroup: boolean): NavGroup[] {
+export function navGroups(
+    canAccessGroup: boolean,
+    guestOnly = false,
+): NavGroup[] {
+    // Amigo que no organiza: lo suyo es el grupo; sin las páginas del
+    // organizador (partidas propias, jugadores, estadísticas de su colección),
+    // que para él estarían vacías.
+    if (guestOnly) {
+        return [
+            {
+                items: [{ title: 'Inicio', href: '/dashboard', icon: House }],
+            },
+            {
+                items: [
+                    {
+                        title: 'Quedadas',
+                        href: '/meetups',
+                        icon: CalendarHeart,
+                    },
+                    { title: 'Votaciones', href: '/polls', icon: Vote },
+                ],
+            },
+            ...(canAccessGroup
+                ? [
+                      {
+                          label: 'Grupo',
+                          items: [
+                              {
+                                  title: 'Nuestro grupo',
+                                  href: '/group',
+                                  icon: HeartHandshake,
+                              },
+                          ],
+                      },
+                  ]
+                : []),
+            {
+                label: 'Ludoteca',
+                items: [
+                    { title: 'Mi colección', href: '/games', icon: Gamepad2 },
+                    {
+                        title: 'Colecciones',
+                        href: '/collections',
+                        icon: LibraryBig,
+                    },
+                ],
+            },
+        ];
+    }
+
     return [
         {
             items: [{ title: 'Inicio', href: '/dashboard', icon: House }],
