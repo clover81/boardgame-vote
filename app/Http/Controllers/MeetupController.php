@@ -55,7 +55,11 @@ class MeetupController extends Controller
                     : null;
                 $phaseLabel = $upcoming
                     ? $journey?->phaseLabel()
-                    : ($journey?->playPending() ? 'Falta registrar partida' : null);
+                    : match (true) {
+                        $journey?->phaseLabel() === 'Empate pendiente' => 'Empate pendiente',
+                        (bool) $journey?->playPending() => 'Falta registrar partida',
+                        default => null,
+                    };
 
                 return [
                     'id' => $meetup->id,

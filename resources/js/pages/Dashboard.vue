@@ -411,10 +411,15 @@ const quickLinks = [
             <section aria-labelledby="next-meetup-heading">
                 <article
                     v-if="nextMeetup"
-                    class="relative overflow-hidden rounded-3xl bg-brand p-5 text-white shadow-lg sm:p-7"
+                    class="dashboard-hero relative isolate overflow-hidden rounded-3xl bg-gradient-to-br from-hero-deep via-hero-mid to-brand p-5 text-white shadow-lg shadow-hero-deep/20 sm:p-7"
                 >
+                    <!-- Brillos que respiran despacio: dan vida sin distraer. -->
                     <div
-                        class="pointer-events-none absolute -top-24 -right-20 size-64 rounded-full bg-white/10 blur-2xl"
+                        class="dashboard-hero-glow pointer-events-none absolute -top-24 -right-20 size-64 rounded-full bg-highlight/20 blur-3xl"
+                        aria-hidden="true"
+                    ></div>
+                    <div
+                        class="dashboard-hero-glow dashboard-hero-glow-late pointer-events-none absolute -bottom-28 -left-16 size-56 rounded-full bg-brand/40 blur-3xl"
                         aria-hidden="true"
                     ></div>
 
@@ -429,7 +434,7 @@ const quickLinks = [
                             </span>
                             <span class="text-white/90">{{
                                 daysUntil(nextMeetup.starts_on) < 0
-                                    ? 'Partida por registrar'
+                                    ? 'Pendiente de cerrar'
                                     : 'Próxima quedada'
                             }}</span>
                             <span
@@ -768,9 +773,15 @@ const quickLinks = [
                                                 >{{ poll.slot_label }} ·
                                             </template>
                                             Votación abierta ·
-                                            {{ poll.participants_count }}
-                                            jugadores ·
-                                            {{ poll.candidates_count }} juegos
+                                            <span class="whitespace-nowrap"
+                                                >{{ poll.participants_count }}
+                                                jugadores</span
+                                            >
+                                            ·
+                                            <span class="whitespace-nowrap"
+                                                >{{ poll.candidates_count }}
+                                                juegos</span
+                                            >
                                         </span>
                                     </span>
                                     <ChevronRight

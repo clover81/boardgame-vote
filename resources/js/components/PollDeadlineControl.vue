@@ -63,7 +63,7 @@ const startEditing = () => {
                     v-if="deadlineLabel && !editing"
                     class="mt-1 text-sm text-zinc-700 dark:text-zinc-300"
                 >
-                    Se cerrará sola {{ deadlineLabel }}. 4 horas antes se
+                    Se cerrará sola {{ deadlineLabel }}. 4&nbsp;horas antes se
                     recordará por correo a quien no haya votado.
                 </p>
                 <p

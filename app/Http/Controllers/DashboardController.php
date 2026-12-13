@@ -47,7 +47,7 @@ class DashboardController extends Controller
             ->values()
             ->map(fn (Poll $poll) => [
                 'id' => $poll->id,
-                'name' => $poll->name,
+                'name' => self::pollName($poll),
                 'slot_label' => self::slotLabel($poll),
                 'participants_count' => $poll->participants_count,
                 'candidates_count' => $poll->candidates_count,
@@ -72,7 +72,7 @@ class DashboardController extends Controller
             ->get()
             ->map(fn (Poll $poll) => [
                 'id' => $poll->id,
-                'name' => $poll->name,
+                'name' => self::pollName($poll),
                 'slot_label' => self::slotLabel($poll),
                 // Con empate no toca registrar la partida, sino resolverlo.
                 'is_tied' => PollDecision::hasUnresolvedTie($poll),
@@ -272,8 +272,25 @@ class DashboardController extends Controller
     /** "Juego 2" cuando la quedada tiene dos: el nombre largo se corta en el móvil. */
     private static function slotLabel(Poll $poll): ?string
     {
-        return $poll->meetup?->has_second_game && $poll->meetup_slot !== null
-            ? 'Juego '.$poll->meetup_slot
-            : null;
+        if (! $poll->meetup?->has_second_game || $poll->meetup_slot === null) {
+            return null;
+        }
+
+        return 'Juego '.$poll->meetup_slot;
+    }
+
+    /**
+     * "Mari partida · Juego 1" → "Mari partida": el juego ya va en la línea
+     * de debajo, y así no se pierde al cortarse un nombre largo.
+     */
+    private static function pollName(Poll $poll): string
+    {
+        $label = self::slotLabel($poll);
+
+        if ($label === null) {
+            return $poll->name;
+        }
+
+        return preg_replace('/\s*·\s*'.preg_quote($label, '/').'$/u', '', $poll->name) ?: $poll->name;
     }
 }

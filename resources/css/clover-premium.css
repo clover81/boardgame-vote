@@ -980,3 +980,39 @@ html.dark .meetup-premium .meetup-status[data-status='cancelled'] {
 .meetup-public button:disabled {
     cursor: not-allowed;
 }
+
+/*
+ * Tarjeta de la próxima quedada en Inicio: el mismo degradado profundo que
+ * las demás cabeceras. En la paleta Original, el lima se suaviza dentro de
+ * la tarjeta para que no resulte chillón sobre el violeta.
+ */
+html:not([data-ui-palette='calm-blue']) .dashboard-hero {
+    --highlight: #dcec9f;
+}
+
+.dashboard-hero-glow {
+    animation: dashboard-hero-breathe 7s ease-in-out infinite;
+}
+
+.dashboard-hero-glow-late {
+    animation-delay: -3.5s;
+}
+
+@keyframes dashboard-hero-breathe {
+    0%,
+    100% {
+        opacity: 0.55;
+        transform: translate3d(0, 0, 0) scale(1);
+    }
+
+    50% {
+        opacity: 1;
+        transform: translate3d(-12px, 10px, 0) scale(1.12);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .dashboard-hero-glow {
+        animation: none;
+    }
+}
