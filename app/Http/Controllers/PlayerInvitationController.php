@@ -261,7 +261,8 @@ class PlayerInvitationController extends Controller
             ]);
         }, 3);
 
-        Auth::login($user);
+        // Recordada: en el móvil nadie espera tener que volver a entrar.
+        Auth::login($user, remember: true);
 
         $request->session()->regenerate();
 

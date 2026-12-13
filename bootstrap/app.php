@@ -8,6 +8,7 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -33,6 +34,16 @@ return Application::configure(basePath: dirname(__DIR__))
             }
 
             return null;
+        });
+
+        // Página abierta más de lo que dura la sesión: en lugar del error
+        // "419 Page Expired", se vuelve a la página con un aviso.
+        $exceptions->respond(function (SymfonyResponse $response, Throwable $exception, Request $request) {
+            if ($response->getStatusCode() === 419 && ! $request->expectsJson()) {
+                return back()->with('error', 'La sesión había caducado. Vuelve a intentarlo.');
+            }
+
+            return $response;
         });
 
         $exceptions->shouldRenderJsonWhen(

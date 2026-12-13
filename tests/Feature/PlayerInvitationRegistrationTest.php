@@ -4,6 +4,7 @@ use App\Models\Player;
 use App\Models\User;
 use App\Services\PlayerAccountLinkService;
 use Illuminate\Auth\Notifications\VerifyEmail;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\URL;
@@ -59,7 +60,7 @@ test('la invitacion muestra el registro sin revelar el correo destinatario', fun
 });
 
 test('el registro conserva la interfaz elegida y envia la verificacion', function () {
-    $this->post(
+    $response = $this->post(
         route('players.account.register', $this->token),
         $this->payload
     )
@@ -73,6 +74,9 @@ test('el registro conserva la interfaz elegida y envia la verificacion', functio
         ->sole();
 
     $this->assertAuthenticatedAs($user);
+    // Sesión recordada: en el móvil no se cierra sola a las dos horas.
+    $response->assertCookie(Auth::guard()->getRecallerName());
+    expect($user->fresh()->remember_token)->not->toBeNull();
 
     expect($user->ui_palette)->toBe('original')
         ->and($user->email_verified_at)->toBeNull()
