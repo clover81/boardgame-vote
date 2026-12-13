@@ -242,9 +242,11 @@ const heroImage = '/images/login-estanteria-estilo-catalogo.webp';
                             for="remember"
                             class="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-zinc-600 dark:text-zinc-300"
                         >
+                            <!-- Marcada de serie: en el móvil la sesión no debe cerrarse sola. -->
                             <Checkbox
                                 id="remember"
                                 name="remember"
+                                :default-value="true"
                                 class="border-zinc-300 data-[state=checked]:border-brand data-[state=checked]:bg-brand dark:border-zinc-600"
                             />
                             <span>Recordarme</span>
