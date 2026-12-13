@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Form, Head } from '@inertiajs/vue3';
+import { CalendarDays, ListChecks, Trophy } from '@lucide/vue';
 import InputError from '@/components/InputError.vue';
 import PasswordInput from '@/components/PasswordInput.vue';
 import PasskeyVerify from '@/components/PasskeyVerify.vue';
@@ -35,16 +36,16 @@ const heroImage = '/images/login-estanteria-estilo-catalogo.webp';
             <img
                 :src="heroImage"
                 alt=""
-                class="absolute inset-0 h-full w-full object-cover object-[center_40%]"
+                class="login-hero-photo absolute inset-0 h-full w-full object-cover object-[center_40%]"
             />
-            <!-- Degradados concentrados donde hay texto: estantería visible en los laterales. -->
+            <!-- Portada: la estantería se ve entera y el texto se apoya en un degradado inferior. -->
             <div
                 aria-hidden="true"
-                class="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_72%_55%_at_50%_55%,rgba(18,5,36,0.90)_0%,rgba(21,6,43,0.71)_35%,rgba(23,7,43,0.10)_83%,transparent_100%)]"
+                class="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(15,4,31,0.55)_0%,rgba(15,4,31,0.05)_20%,rgba(15,4,31,0.20)_40%,rgba(15,4,31,0.86)_62%,rgba(12,3,26,0.97)_100%)]"
             />
             <div
                 aria-hidden="true"
-                class="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(15,4,31,0.53)_0%,rgba(15,4,31,0.02)_24%,rgba(17,6,37,0.06)_65%,rgba(17,6,37,0.77)_100%)]"
+                class="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_75%_45%_at_15%_85%,rgba(12,3,26,0.6)_0%,transparent_100%)]"
             />
 
             <div
@@ -72,64 +73,54 @@ const heroImage = '/images/login-estanteria-estilo-catalogo.webp';
                     </div>
                 </div>
 
-                <div
-                    class="mx-auto flex w-full max-w-lg flex-col items-center py-3 text-center xl:py-6"
-                >
-                    <div
-                        class="relative mb-6 flex size-40 items-center justify-center rounded-[2.6rem] border border-violet-400/25 bg-[#291153]/90 shadow-[0_20px_60px_rgba(12,2,26,0.35)] xl:size-44"
+                <div class="login-hero-tagline max-w-xl">
+                    <p
+                        class="mb-4 text-xs font-bold tracking-[0.36em] text-[#cdd87a] uppercase"
                     >
-                        <div
-                            aria-hidden="true"
-                            class="absolute inset-5 rounded-[2rem] border border-white/10"
-                        />
-                        <RollingDicesIcon
-                            class="relative size-24 text-[#cdd87a] drop-shadow-[0_10px_12px_rgba(0,0,0,0.27)] xl:size-28"
-                        />
-                    </div>
-                    <div
-                        class="w-full rounded-[28px] border border-white/10 bg-[#160a2b]/80 px-5 py-6 shadow-[0_20px_55px_rgba(10,2,25,0.25)] backdrop-blur-[5px]"
+                        Alea iacta est
+                    </p>
+                    <h2
+                        class="text-4xl leading-tight font-black tracking-tight drop-shadow-[0_3px_14px_rgba(10,3,20,0.92)] 2xl:text-5xl"
                     >
-                        <p
-                            class="mb-4 text-xs font-bold tracking-[0.36em] text-[#cdd87a] uppercase"
-                        >
-                            Alea iacta est
-                        </p>
-                        <h2
-                            class="max-w-md text-3xl leading-tight font-black tracking-tight drop-shadow-[0_3px_14px_rgba(10,3,20,0.92)] xl:text-4xl"
-                        >
-                            Más juegos.<br />Más momentos juntos.
-                        </h2>
-                        <p
-                            class="mt-4 max-w-sm text-sm leading-relaxed text-white/85 drop-shadow-[0_2px_9px_rgba(10,3,20,0.95)]"
-                        >
-                            Un espacio para organizar quedadas de juegos de
-                            mesa, compartir experiencias y descubrir nuevos
-                            juegos.
-                        </p>
-                    </div>
-                </div>
-
-                <div
-                    class="flex flex-wrap justify-center gap-2 text-xs font-semibold text-white/85"
-                >
-                    <span
-                        class="rounded-full border border-white/15 bg-hero-deep/75 px-3 py-1.5"
-                        >Colección</span
+                        Más juegos.<br />Más momentos juntos.
+                    </h2>
+                    <p
+                        class="mt-4 max-w-md text-base leading-relaxed text-white/85 drop-shadow-[0_2px_9px_rgba(10,3,20,0.95)]"
                     >
-                    <span
-                        class="rounded-full border border-white/15 bg-hero-deep/75 px-3 py-1.5"
-                        >Votaciones</span
+                        Un espacio para organizar quedadas de juegos de mesa,
+                        compartir experiencias y descubrir nuevos juegos.
+                    </p>
+                    <ul
+                        class="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-semibold text-white/80"
                     >
-                    <span
-                        class="rounded-full border border-white/15 bg-hero-deep/75 px-3 py-1.5"
-                        >Partidas</span
-                    >
+                        <li class="flex items-center gap-1.5">
+                            <CalendarDays
+                                class="size-4 text-[#cdd87a]"
+                                aria-hidden="true"
+                            />
+                            Quedadas
+                        </li>
+                        <li class="flex items-center gap-1.5">
+                            <ListChecks
+                                class="size-4 text-[#cdd87a]"
+                                aria-hidden="true"
+                            />
+                            Votaciones
+                        </li>
+                        <li class="flex items-center gap-1.5">
+                            <Trophy
+                                class="size-4 text-[#cdd87a]"
+                                aria-hidden="true"
+                            />
+                            Partidas
+                        </li>
+                    </ul>
                 </div>
             </div>
         </aside>
 
         <main
-            class="clover-premium login-premium flex min-h-svh items-center justify-center px-5 py-6 sm:px-10 sm:py-8 lg:px-14"
+            class="clover-premium login-premium flex min-h-svh items-center justify-center px-5 py-6 sm:px-10 sm:py-8 lg:px-14 lg:[@media(max-height:800px)]:py-4"
         >
             <div class="w-full max-w-[440px]">
                 <div class="mb-7 flex items-center gap-3 lg:hidden">
@@ -150,7 +141,7 @@ const heroImage = '/images/login-estanteria-estilo-catalogo.webp';
                     </div>
                 </div>
 
-                <div class="mb-7">
+                <div class="mb-7 lg:[@media(max-height:800px)]:mb-4">
                     <p
                         class="mb-3 text-xs font-bold tracking-[0.30em] text-brand-ink uppercase dark:text-[#cdd87a]"
                     >
@@ -158,7 +149,7 @@ const heroImage = '/images/login-estanteria-estilo-catalogo.webp';
                     </p>
 
                     <h1
-                        class="premium-heading text-3xl leading-tight font-black tracking-tight sm:text-4xl"
+                        class="premium-heading text-3xl leading-tight font-black tracking-tight sm:text-4xl lg:[@media(max-height:800px)]:text-3xl"
                     >
                         Tu próxima quedada empieza aquí.
                     </h1>
@@ -265,7 +256,7 @@ const heroImage = '/images/login-estanteria-estilo-catalogo.webp';
                 </section>
 
                 <p
-                    class="mt-7 text-center text-xs text-zinc-500 dark:text-zinc-400"
+                    class="mt-7 text-center text-xs text-zinc-500 dark:text-zinc-400 lg:[@media(max-height:800px)]:mt-4"
                 >
                     Juegos de mesa · Clover ·
                     <a

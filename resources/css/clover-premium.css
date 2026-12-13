@@ -1016,3 +1016,41 @@ html:not([data-ui-palette='calm-blue']) .dashboard-hero {
         animation: none;
     }
 }
+
+/* Login escritorio: la foto se acerca despacio y la frase entra con un fundido. */
+.login-hero-photo {
+    transform-origin: 50% 40%;
+    animation: login-hero-kenburns 30s ease-in-out infinite alternate;
+    will-change: transform;
+}
+
+.login-hero-tagline {
+    animation: login-hero-fade 1.2s ease-out 0.2s both;
+}
+
+@keyframes login-hero-kenburns {
+    from {
+        transform: scale(1);
+    }
+    to {
+        transform: scale(1.06);
+    }
+}
+
+@keyframes login-hero-fade {
+    from {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .login-hero-photo,
+    .login-hero-tagline {
+        animation: none;
+    }
+}
