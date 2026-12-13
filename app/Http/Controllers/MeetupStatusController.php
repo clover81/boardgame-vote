@@ -56,13 +56,14 @@ class MeetupStatusController extends Controller
                 $first = $slots->get(1);
                 $second = $slots->get(2);
 
-                if ($first !== null && $second !== null) {
+                // MySQL no admite un UPDATE con subconsulta a la misma tabla:
+                // se comprueba antes que el juego 1 no tenga ya un juego 2.
+                if (
+                    $first !== null && $second !== null
+                    && ! Poll::query()->where('parent_poll_id', $first)->exists()
+                ) {
                     Poll::query()->whereKey($second)
                         ->whereNull('parent_poll_id')
-                        ->whereNotExists(fn ($query) => $query
-                            ->selectRaw('1')
-                            ->from('polls as linked')
-                            ->where('linked.parent_poll_id', $first))
                         ->update(['parent_poll_id' => $first]);
                 }
 
