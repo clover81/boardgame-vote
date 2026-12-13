@@ -23,6 +23,7 @@ import {
     Share2,
     Trophy,
     Copy,
+    ChevronRight,
 } from '@lucide/vue';
 
 import PlayingCardsFanIcon from '@/components/icons/PlayingCardsFanIcon.vue';
@@ -1143,6 +1144,26 @@ const confirmClosePoll = () => {
 |--------------------------------------------------------------------------
 */
 
+const pollDisplayName = computed(() =>
+    props.poll.linked_poll && props.poll.session_position
+        ? props.poll.name.replace(/\s*·\s*Juego\s*[12]$/u, '')
+        : props.poll.name,
+);
+
+const sessionStatusLabel = (item: { status: Poll['status'] }): string =>
+    item.status === 'open'
+        ? 'Votación abierta'
+        : item.status === 'closed'
+          ? 'Votación cerrada'
+          : 'En preparación';
+
+const statusDotClass = (status: Poll['status']): string =>
+    status === 'open'
+        ? 'bg-emerald-500'
+        : status === 'closed'
+          ? 'bg-violet-500'
+          : 'bg-zinc-400';
+
 const statusLabel = (status: Poll['status']): string => {
     if (status === 'draft') {
         return 'Borrador';
@@ -1187,31 +1208,29 @@ const modeLabel = (mode: string): string => {
         >
             <!-- VOLVER -->
 
-            <Link
-                data-back-link
-                :href="pollBackLink.href"
-                class="-my-3 inline-block py-3 text-sm font-semibold text-brand-ink hover:underline dark:text-highlight-ink"
-            >
-                ← {{ pollBackLink.label }}
-            </Link>
+            <div class="flex flex-wrap items-center gap-x-5">
+                <Link
+                    data-back-link
+                    :href="pollBackLink.href"
+                    class="-my-3 inline-block py-3 text-sm font-semibold text-brand-ink hover:underline dark:text-highlight-ink"
+                >
+                    ← {{ pollBackLink.label }}
+                </Link>
+                <Link
+                    v-if="poll.meetup_id && !fromMeetup"
+                    data-back-link
+                    :href="meetupPreparationUrl"
+                    class="-my-3 inline-flex items-center gap-1.5 py-3 text-sm font-semibold text-brand-ink hover:underline dark:text-highlight-ink"
+                >
+                    <CalendarHeart class="size-4" aria-hidden="true" />
+                    Ver la quedada
+                </Link>
+            </div>
 
             <!-- ================================================== -->
 
-            <div
-                v-if="
-                    poll.meetup_id && (!fromMeetup || poll.status === 'draft')
-                "
-                class="mt-3"
-            >
+            <div v-if="poll.meetup_id && poll.status === 'draft'" class="mt-3">
                 <div class="flex flex-wrap gap-2">
-                    <Link
-                        data-back-link
-                        v-if="!fromMeetup"
-                        :href="meetupPreparationUrl"
-                        class="premium-secondary inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-bold"
-                    >
-                        ← Volver a la quedada
-                    </Link>
                     <button
                         v-if="poll.status === 'draft'"
                         type="button"
@@ -1266,14 +1285,87 @@ const modeLabel = (mode: string): string => {
                     <h1
                         class="premium-heading text-2xl font-black tracking-tight wrap-anywhere sm:text-3xl"
                     >
-                        {{ poll.name }}
+                        {{ pollDisplayName }}
                     </h1>
+
+                    <nav
+                        v-if="poll.linked_poll && poll.session_position"
+                        aria-label="Juegos de la quedada"
+                        class="mt-4"
+                    >
+                        <div
+                            class="grid grid-cols-2 gap-1 rounded-2xl bg-zinc-100 p-1 dark:bg-zinc-900"
+                        >
+                            <template v-for="slot in [1, 2]" :key="slot">
+                                <div
+                                    v-if="slot === poll.session_position"
+                                    aria-current="page"
+                                    class="min-w-0 rounded-xl bg-white px-3 py-2.5 shadow-sm ring-1 ring-violet-200 dark:bg-zinc-800 dark:ring-violet-800"
+                                >
+                                    <p
+                                        class="text-base font-black text-brand-ink dark:text-highlight-ink"
+                                    >
+                                        Juego&nbsp;{{ slot }}
+                                    </p>
+                                    <p
+                                        class="mt-0.5 flex items-center gap-1.5 text-sm font-semibold text-zinc-700 dark:text-zinc-200"
+                                    >
+                                        <span
+                                            aria-hidden="true"
+                                            class="size-2 shrink-0 rounded-full"
+                                            :class="statusDotClass(poll.status)"
+                                        />
+                                        {{ sessionStatusLabel(poll) }}
+                                    </p>
+                                </div>
+                                <Link
+                                    v-else
+                                    :href="
+                                        pollNavigationUrl(poll.linked_poll.id)
+                                    "
+                                    class="min-w-0 rounded-xl px-3 py-2.5 transition hover:bg-white/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:hover:bg-zinc-800/60"
+                                >
+                                    <p
+                                        class="flex items-center justify-between gap-1 text-base font-bold text-zinc-700 dark:text-zinc-200"
+                                    >
+                                        <span>Juego&nbsp;{{ slot }}</span>
+                                        <ChevronRight
+                                            class="size-4 shrink-0 text-zinc-400"
+                                            aria-hidden="true"
+                                        />
+                                    </p>
+                                    <p
+                                        class="mt-0.5 flex items-center gap-1.5 text-sm text-zinc-600 dark:text-zinc-400"
+                                    >
+                                        <span
+                                            aria-hidden="true"
+                                            class="size-2 shrink-0 rounded-full"
+                                            :class="
+                                                statusDotClass(
+                                                    poll.linked_poll.status,
+                                                )
+                                            "
+                                        />
+                                        {{
+                                            sessionStatusLabel(poll.linked_poll)
+                                        }}
+                                    </p>
+                                </Link>
+                            </template>
+                        </div>
+                        <p
+                            class="mt-2 text-sm text-zinc-600 dark:text-zinc-400"
+                        >
+                            Cada juego tiene su propia votación.
+                        </p>
+                    </nav>
 
                     <section
                         v-if="
-                            poll.session_position ||
-                            poll.can_add_second_game ||
-                            poll.planned_second_game
+                            !poll.linked_poll &&
+                            (poll.session_position ||
+                                poll.can_add_second_game ||
+                                poll.planned_second_game)
                         "
                         aria-label="Información de la sesión"
                         class="mt-4 rounded-2xl border border-violet-200 bg-violet-50 p-4 dark:border-violet-900 dark:bg-violet-950/20"
@@ -1293,23 +1385,7 @@ const modeLabel = (mode: string): string => {
                             </p>
 
                             <span
-                                v-if="poll.linked_poll"
-                                class="rounded-full px-3 py-1 text-xs font-bold"
-                                :class="{
-                                    'bg-zinc-200 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200':
-                                        poll.linked_poll.status === 'draft',
-                                    'bg-highlight text-black':
-                                        poll.linked_poll.status === 'open',
-                                    'bg-violet-200 text-violet-900 dark:bg-violet-900 dark:text-violet-100':
-                                        poll.linked_poll.status === 'closed',
-                                }"
-                            >
-                                Otro juego:
-                                {{ statusLabel(poll.linked_poll.status) }}
-                            </span>
-
-                            <span
-                                v-else-if="
+                                v-if="
                                     poll.prepare_second_meetup_game_url ||
                                     (poll.planned_second_game &&
                                         poll.can_add_second_game)
@@ -1320,40 +1396,8 @@ const modeLabel = (mode: string): string => {
                             </span>
                         </div>
 
-                        <template v-if="poll.linked_poll">
-                            <p
-                                class="mt-3 text-sm font-semibold break-words text-zinc-800 dark:text-zinc-200"
-                            >
-                                {{
-                                    poll.session_position === 2
-                                        ? 'Juego 1'
-                                        : 'Juego 2'
-                                }}:
-                                {{ poll.linked_poll.name }}
-                            </p>
-
-                            <p
-                                class="mt-2 text-sm leading-6 text-zinc-600 dark:text-zinc-300"
-                            >
-                                Los participantes, candidatos, votos y
-                                resultados se gestionan por separado en cada
-                                juego.
-                            </p>
-
-                            <Link
-                                :href="pollNavigationUrl(poll.linked_poll.id)"
-                                class="mt-3 inline-flex min-h-11 max-w-full items-center rounded-xl border border-violet-300 bg-white px-4 py-2.5 text-sm font-bold text-brand-ink transition hover:bg-violet-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:border-violet-700 dark:bg-zinc-900 dark:text-violet-200 dark:hover:bg-violet-950"
-                            >
-                                {{
-                                    poll.session_position === 2
-                                        ? 'Ver juego 1'
-                                        : 'Ver juego 2'
-                                }}
-                            </Link>
-                        </template>
-
                         <Link
-                            v-else-if="poll.prepare_second_meetup_game_url"
+                            v-if="poll.prepare_second_meetup_game_url"
                             :href="poll.prepare_second_meetup_game_url"
                             class="premium-primary mt-3 inline-flex min-h-11 items-center justify-center rounded-xl px-4 py-2.5 text-center text-sm font-bold"
                         >
@@ -1412,9 +1456,10 @@ const modeLabel = (mode: string): string => {
                     </section>
 
                     <div class="mt-3 flex flex-wrap gap-3">
-                        <!-- ESTADO -->
+                        <!-- ESTADO: con dos juegos ya lo muestra el selector. -->
 
                         <span
+                            v-if="!(poll.linked_poll && poll.session_position)"
                             class="rounded-full px-3 py-1 text-sm font-semibold"
                             :class="{
                                 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300':
@@ -1431,10 +1476,10 @@ const modeLabel = (mode: string): string => {
                         </span>
 
                         <span
-                            class="rounded-full bg-highlight px-3 py-1 text-sm font-semibold whitespace-nowrap text-black"
+                            class="rounded-full bg-zinc-100 px-3 py-1 text-sm font-semibold whitespace-nowrap text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
                         >
                             <UsersRound
-                                class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-black"
+                                class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-violet-600 dark:text-violet-300"
                                 :stroke-width="2.2"
                                 role="img"
                                 aria-label="Jugadores"
@@ -1459,10 +1504,10 @@ const modeLabel = (mode: string): string => {
                         >
                             {{
                                 poll.required_vote_count === 3
-                                    ? 'Primera, segunda y tercera opción'
+                                    ? 'Votas 1.ª, 2.ª y 3.ª opción'
                                     : poll.required_vote_count === 1
                                       ? 'Un voto por persona'
-                                      : 'Primera y segunda opción'
+                                      : 'Votas 1.ª y 2.ª opción'
                             }}
                         </span>
                     </div>
