@@ -66,7 +66,11 @@ interface Poll {
 
 interface PollGroup {
     key: string;
-    meetup: { id: number; name: string } | null;
+    /** single: votación suelta; session: dos juegos sin quedada. */
+    kind: 'meetup' | 'session' | 'single';
+    title: string;
+    meetupId: number | null;
+    /** Fecha lista para formatDate. */
     date: string | null;
     polls: Poll[];
     pendingSecondGameUrl: string | null;
@@ -140,39 +144,79 @@ const pollOrder = (poll: Poll, all: Poll[]): number => {
     return (poll.session_position ?? 1) * 2;
 };
 
+const withoutGameSuffix = (name: string): string =>
+    name.replace(/\s*·\s*Juego\s*[12]$/u, '');
+
 const pollGroups = computed<PollGroup[]>(() => {
     const groups: PollGroup[] = [];
-    const byMeetup = new Map<number, PollGroup>();
+    const byKey = new Map<string, PollGroup>();
+    const byId = new Map(props.polls.map((poll) => [poll.id, poll]));
 
-    for (const poll of props.polls) {
-        if (poll.meetup === null) {
-            groups.push({
-                key: `poll-${poll.id}`,
-                meetup: null,
-                date: null,
-                polls: [poll],
-                pendingSecondGameUrl: null,
-            });
-            continue;
+    const groupKey = (poll: Poll, depth = 0): string => {
+        if (poll.meetup !== null) return `meetup-${poll.meetup.id}`;
+
+        if (poll.tie_break_for_poll_id !== null && depth < 3) {
+            const original = byId.get(poll.tie_break_for_poll_id);
+
+            if (original) {
+                const key = groupKey(original, depth + 1);
+
+                if (!key.startsWith('poll-')) return key;
+            }
         }
 
-        let group = byMeetup.get(poll.meetup.id);
+        if (poll.linked_poll_id !== null && poll.session_position === 2) {
+            return `session-${poll.linked_poll_id}`;
+        }
+
+        if (poll.linked_poll_id !== null && poll.session_position === 1) {
+            return `session-${poll.id}`;
+        }
+
+        return `poll-${poll.id}`;
+    };
+
+    for (const poll of props.polls) {
+        const key = groupKey(poll);
+        let group = byKey.get(key);
 
         if (!group) {
+            const kind = key.startsWith('meetup-')
+                ? 'meetup'
+                : key.startsWith('session-')
+                  ? 'session'
+                  : 'single';
+
             group = {
-                key: `meetup-${poll.meetup.id}`,
-                meetup: poll.meetup,
-                date: poll.meetup_date,
+                key,
+                kind,
+                title:
+                    kind === 'meetup'
+                        ? (poll.meetup?.name ?? poll.name)
+                        : withoutGameSuffix(poll.name),
+                meetupId: poll.meetup?.id ?? null,
+                date: null,
                 polls: [],
                 pendingSecondGameUrl: null,
             };
-            byMeetup.set(poll.meetup.id, group);
+            byKey.set(key, group);
             groups.push(group);
         }
 
         group.polls.push(poll);
-        group.date ??= poll.meetup_date;
+        group.date ??= poll.meetup_date
+            ? `${poll.meetup_date}T12:00:00`
+            : poll.created_at;
         group.pendingSecondGameUrl ??= poll.prepare_second_meetup_game_url;
+
+        // Una sesión toma el nombre de su primer juego.
+        if (
+            group.kind === 'session' &&
+            poll.session_position === 1 &&
+            poll.tie_break_for_poll_id === null
+        ) {
+            group.title = withoutGameSuffix(poll.name);
+        }
     }
 
     for (const group of groups) {
@@ -691,7 +735,7 @@ const confirmPollDeletion = () => {
                 >
                     <template v-for="group in pollGroups" :key="group.key">
                         <article
-                            v-if="group.meetup"
+                            v-if="group.kind !== 'single'"
                             class="poll-premium-card rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm sm:p-5 dark:border-zinc-800 dark:bg-zinc-950"
                         >
                             <header
@@ -706,7 +750,11 @@ const confirmPollDeletion = () => {
                                             :stroke-width="2.2"
                                             aria-hidden="true"
                                         />
-                                        <span>Quedada</span>
+                                        <span>{{
+                                            group.kind === 'meetup'
+                                                ? 'Quedada'
+                                                : 'Sesión de dos juegos'
+                                        }}</span>
                                         <span
                                             v-if="group.date"
                                             aria-hidden="true"
@@ -715,22 +763,19 @@ const confirmPollDeletion = () => {
                                         <span
                                             v-if="group.date"
                                             class="whitespace-nowrap"
-                                            >{{
-                                                formatDate(
-                                                    `${group.date}T12:00:00`,
-                                                )
-                                            }}</span
+                                            >{{ formatDate(group.date) }}</span
                                         >
                                     </p>
                                     <h2
                                         class="premium-heading mt-1 text-lg font-black tracking-tight break-words sm:text-xl"
                                     >
-                                        {{ group.meetup.name }}
+                                        {{ group.title }}
                                     </h2>
                                 </div>
                                 <Link
+                                    v-if="group.meetupId !== null"
                                     @start="cancelScheduledFilters"
-                                    :href="`/meetups/${group.meetup.id}`"
+                                    :href="`/meetups/${group.meetupId}`"
                                     class="-mt-1 -mr-1 inline-flex min-h-11 shrink-0 items-center gap-0.5 rounded-xl px-2 text-sm font-bold text-brand-ink hover:bg-violet-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:text-highlight-ink dark:hover:bg-violet-950/40"
                                 >
                                     Ver quedada
@@ -921,7 +966,9 @@ const confirmPollDeletion = () => {
                         </article>
 
                         <article
-                            v-for="poll in group.meetup ? [] : group.polls"
+                            v-for="poll in group.kind === 'single'
+                                ? group.polls
+                                : []"
                             :key="poll.id"
                             class="poll-premium-card group rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm transition-all duration-200 focus-within:ring-2 focus-within:ring-violet-500/30 hover:border-violet-400 hover:shadow-lg hover:shadow-violet-500/10 motion-safe:hover:-translate-y-0.5 sm:p-5 dark:border-zinc-800 dark:bg-zinc-950 dark:hover:border-violet-500"
                         >

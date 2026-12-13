@@ -49,6 +49,24 @@ class MeetupStatusController extends Controller
                 ->exists();
 
             if ($hasPlays) {
+                // Fuera de la quedada, el juego 2 sigue unido al juego 1 para
+                // que la sesión se vea junta en la lista de votaciones.
+                $slots = Poll::query()->whereIn('id', $pollIds)
+                    ->pluck('id', 'meetup_slot');
+                $first = $slots->get(1);
+                $second = $slots->get(2);
+
+                // MySQL no admite un UPDATE con subconsulta a la misma tabla:
+                // se comprueba antes que el juego 1 no tenga ya un juego 2.
+                if (
+                    $first !== null && $second !== null
+                    && ! Poll::query()->where('parent_poll_id', $first)->exists()
+                ) {
+                    Poll::query()->whereKey($second)
+                        ->whereNull('parent_poll_id')
+                        ->update(['parent_poll_id' => $first]);
+                }
+
                 Poll::query()->whereIn('id', $pollIds)->update([
                     'meetup_id' => null,
                     'meetup_slot' => null,
