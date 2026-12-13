@@ -90,3 +90,57 @@ test('los enlaces dejan de funcionar al eliminar la partida', function () {
     $this->get($personalUrl)->assertNotFound();
     $this->post($personalUrl.'/respond', ['first_game' => 'yes'])->assertNotFound();
 });
+
+test('sin partidas registradas las votaciones se borran con la quedada', function () {
+    $game = Game::create(['name' => 'Juego de prueba', 'min_players' => 1, 'max_players' => 4]);
+    $first = Poll::create([
+        'created_by' => $this->owner->id, 'name' => 'Partida de prueba · Juego 1',
+        'token' => 'MEETUP-DELETE-ONE', 'status' => 'closed', 'single_choice' => true,
+        'meetup_id' => $this->meetup->id, 'meetup_slot' => 1,
+    ]);
+    $second = Poll::create([
+        'created_by' => $this->owner->id, 'name' => 'Partida de prueba · Juego 2',
+        'token' => 'MEETUP-DELETE-TWO', 'status' => 'open', 'single_choice' => true,
+        'meetup_id' => $this->meetup->id, 'meetup_slot' => 2, 'parent_poll_id' => $first->id,
+    ]);
+    $tieBreak = Poll::create([
+        'created_by' => $this->owner->id, 'name' => 'Desempate · Juego 1',
+        'token' => 'MEETUP-DELETE-TIE', 'status' => 'draft', 'single_choice' => true,
+        'tie_break_for_poll_id' => $first->id,
+    ]);
+    $candidate = $first->candidates()->create(['game_id' => $game->id]);
+    $participant = $first->participants()->create(['player_id' => $this->player->id, 'display_name' => 'Invitado']);
+    $vote = $participant->votes()->create(['poll_id' => $first->id, 'poll_candidate_id' => $candidate->id, 'position' => 1]);
+
+    $this->actingAs($this->owner)->delete($this->deleteUrl, ['confirmation' => 'ELIMINAR'])
+        ->assertSessionHasNoErrors()->assertRedirect(route('meetups.index'))
+        ->assertSessionHas('success', 'Quedada eliminada definitivamente, junto con sus votaciones.');
+
+    $this->assertDatabaseMissing('meetups', ['id' => $this->meetup->id]);
+    foreach ([$first, $second, $tieBreak] as $poll) {
+        $this->assertDatabaseMissing('polls', ['id' => $poll->id]);
+    }
+    $this->assertDatabaseMissing('votes', ['id' => $vote->id]);
+    $this->assertDatabaseMissing('poll_participants', ['id' => $participant->id]);
+    $this->assertDatabaseHas('games', ['id' => $game->id]);
+    $this->assertDatabaseHas('players', ['id' => $this->player->id]);
+});
+
+test('una partida en el juego 2 conserva las dos votaciones de la quedada', function () {
+    $game = Game::create(['name' => 'Juego de prueba', 'min_players' => 1, 'max_players' => 4]);
+    $first = Poll::create([
+        'created_by' => $this->owner->id, 'name' => 'Juego 1', 'token' => 'MEETUP-KEEP-ONE',
+        'status' => 'closed', 'single_choice' => true, 'meetup_id' => $this->meetup->id, 'meetup_slot' => 1,
+    ]);
+    $second = Poll::create([
+        'created_by' => $this->owner->id, 'name' => 'Juego 2', 'token' => 'MEETUP-KEEP-TWO',
+        'status' => 'closed', 'single_choice' => true, 'meetup_id' => $this->meetup->id, 'meetup_slot' => 2,
+    ]);
+    Play::create(['created_by' => $this->owner->id, 'poll_id' => $second->id, 'game_id' => $game->id, 'played_at' => now()->toDateString()]);
+
+    $this->actingAs($this->owner)->delete($this->deleteUrl, ['confirmation' => 'ELIMINAR'])
+        ->assertSessionHas('success', 'Quedada eliminada. Sus votaciones se conservan porque tienen partidas registradas.');
+
+    $this->assertDatabaseHas('polls', ['id' => $first->id, 'meetup_id' => null]);
+    $this->assertDatabaseHas('polls', ['id' => $second->id, 'meetup_id' => null]);
+});

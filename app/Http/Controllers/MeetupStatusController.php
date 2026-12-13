@@ -24,30 +24,51 @@ class MeetupStatusController extends Controller
             'confirmation.in' => 'Escribe ELIMINAR para confirmar.',
         ]);
 
-        DB::transaction(function () use ($meetup, $userId) {
+        $keptPolls = DB::transaction(function () use ($meetup, $userId): bool {
             $locked = Meetup::query()->whereKey($meetup->id)
                 ->lockForUpdate()->firstOrFail();
             abort_unless($locked->created_by === $userId, 403);
 
             // Una nueva votación de esta sesión también bloquea primero la partida.
-            // No borrar votos, candidatos, participantes ni partidas jugadas.
             $polls = Poll::query()->where('meetup_id', $locked->id);
 
             abort_if((clone $polls)->where(function ($query) use ($userId) {
                 $query->where('created_by', '<>', $userId)->orWhereNull('created_by');
             })->exists(), 403);
 
-            $polls->where('created_by', $userId)->update([
-                'meetup_id' => null,
-                'meetup_slot' => null,
-            ]);
+            $pollIds = (clone $polls)->lockForUpdate()->pluck('id')->all();
+
+            // Las votaciones de la quedada forman una sesión: si alguna (o su
+            // ronda de desempate) tiene partidas, se conservan todas sueltas
+            // para no perder el historial. Si no, se borran con la quedada.
+            $hasPlays = $pollIds !== [] && DB::table('plays')
+                ->whereIn('poll_id', Poll::query()
+                    ->whereIn('id', $pollIds)
+                    ->orWhereIn('tie_break_for_poll_id', $pollIds)
+                    ->select('id'))
+                ->exists();
+
+            if ($hasPlays) {
+                Poll::query()->whereIn('id', $pollIds)->update([
+                    'meetup_id' => null,
+                    'meetup_slot' => null,
+                ]);
+            } elseif ($pollIds !== []) {
+                // Participantes, candidatos, votos, colecciones y rondas de
+                // desempate se eliminan mediante sus FK en cascada.
+                Poll::query()->whereIn('id', $pollIds)->delete();
+            }
 
             // Las invitaciones y respuestas se borran por su FK en cascada.
             $locked->delete();
+
+            return $hasPlays;
         }, 3);
 
         return redirect()->route('meetups.index')
-            ->with('success', 'Quedada eliminada definitivamente.');
+            ->with('success', $keptPolls
+                ? 'Quedada eliminada. Sus votaciones se conservan porque tienen partidas registradas.'
+                : 'Quedada eliminada definitivamente, junto con sus votaciones.');
     }
 
     public function open(Request $request, Meetup $meetup): RedirectResponse
