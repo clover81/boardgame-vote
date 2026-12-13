@@ -2,7 +2,7 @@
 import { useListFilters } from '@/composables/useListFilters';
 import { rememberListCard, restoreListCard } from '@/lib/list-card-return';
 import PlayingCardsFanIcon from '@/components/icons/PlayingCardsFanIcon.vue';
-import { CalendarHeart, CalendarPlus } from '@lucide/vue';
+import { CalendarHeart, CalendarPlus, ChevronRight } from '@lucide/vue';
 import { Trash2, UsersRound } from '@lucide/vue';
 import { toast } from 'vue-sonner';
 import { computed, nextTick, ref } from 'vue';
@@ -61,6 +61,15 @@ interface Poll {
 
     created_at: string | null;
     meetup_date: string | null;
+    meetup: { id: number; name: string } | null;
+}
+
+interface PollGroup {
+    key: string;
+    meetup: { id: number; name: string } | null;
+    date: string | null;
+    polls: Poll[];
+    pendingSecondGameUrl: string | null;
 }
 
 interface Filters {
@@ -113,6 +122,101 @@ const filteredPolls = computed(() => {
 
     return props.polls.filter((poll) => poll.status === statusFilter.value);
 });
+
+/*
+| Una tarjeta por quedada con sus juegos dentro; las votaciones sueltas
+| siguen con su propia tarjeta. Un filtro de estado enseña la quedada
+| entera si alguno de sus juegos coincide.
+*/
+const pollOrder = (poll: Poll, all: Poll[]): number => {
+    if (poll.tie_break_for_poll_id !== null) {
+        const original = all.find(
+            (item) => item.id === poll.tie_break_for_poll_id,
+        );
+
+        return (original?.session_position ?? 1) * 2 + 1;
+    }
+
+    return (poll.session_position ?? 1) * 2;
+};
+
+const pollGroups = computed<PollGroup[]>(() => {
+    const groups: PollGroup[] = [];
+    const byMeetup = new Map<number, PollGroup>();
+
+    for (const poll of props.polls) {
+        if (poll.meetup === null) {
+            groups.push({
+                key: `poll-${poll.id}`,
+                meetup: null,
+                date: null,
+                polls: [poll],
+                pendingSecondGameUrl: null,
+            });
+            continue;
+        }
+
+        let group = byMeetup.get(poll.meetup.id);
+
+        if (!group) {
+            group = {
+                key: `meetup-${poll.meetup.id}`,
+                meetup: poll.meetup,
+                date: poll.meetup_date,
+                polls: [],
+                pendingSecondGameUrl: null,
+            };
+            byMeetup.set(poll.meetup.id, group);
+            groups.push(group);
+        }
+
+        group.polls.push(poll);
+        group.date ??= poll.meetup_date;
+        group.pendingSecondGameUrl ??= poll.prepare_second_meetup_game_url;
+    }
+
+    for (const group of groups) {
+        group.polls.sort(
+            (a, b) => pollOrder(a, group.polls) - pollOrder(b, group.polls),
+        );
+    }
+
+    if (statusFilter.value === 'all') {
+        return groups;
+    }
+
+    return groups.filter((group) =>
+        group.polls.some((poll) => poll.status === statusFilter.value),
+    );
+});
+
+const gameLabel = (poll: Poll, group: PollGroup): string => {
+    if (poll.tie_break_for_poll_id !== null) {
+        const original = group.polls.find(
+            (item) => item.id === poll.tie_break_for_poll_id,
+        );
+
+        return original?.session_position
+            ? `Desempate del juego ${original.session_position}`
+            : 'Desempate';
+    }
+
+    return poll.session_position
+        ? `Juego ${poll.session_position}`
+        : 'Votación';
+};
+
+const primaryActionLabel = (poll: Poll): string =>
+    poll.status === 'closed'
+        ? 'Ver resultados'
+        : poll.status === 'open'
+          ? 'Gestionar votos'
+          : 'Ver votación';
+
+const canRegisterPlay = (poll: Poll): boolean =>
+    poll.status === 'closed' &&
+    !poll.has_registered_play &&
+    poll.tie_break_for_poll_id === null;
 
 const hasNoPolls = computed(
     () =>
@@ -582,44 +686,140 @@ const confirmPollDeletion = () => {
                 <!-- ================================================== -->
 
                 <div
-                    v-if="filteredPolls.length"
+                    v-if="pollGroups.length"
                     class="mt-4 space-y-3 sm:mt-6 sm:space-y-4"
                 >
-                    <article
-                        v-for="poll in filteredPolls"
-                        :key="poll.id"
-                        class="poll-premium-card group rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm transition-all duration-200 focus-within:ring-2 focus-within:ring-violet-500/30 hover:border-violet-400 hover:shadow-lg hover:shadow-violet-500/10 motion-safe:hover:-translate-y-0.5 sm:p-5 dark:border-zinc-800 dark:bg-zinc-950 dark:hover:border-violet-500"
-                    >
-                        <div
-                            class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-5"
+                    <template v-for="group in pollGroups" :key="group.key">
+                        <article
+                            v-if="group.meetup"
+                            class="poll-premium-card rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm sm:p-5 dark:border-zinc-800 dark:bg-zinc-950"
                         >
-                            <div class="min-w-0">
-                                <div class="flex flex-wrap items-center gap-2">
-                                    <div
-                                        class="flex basis-full items-start gap-2"
+                            <header
+                                class="flex items-start justify-between gap-3"
+                            >
+                                <div class="min-w-0">
+                                    <p
+                                        class="premium-metadata flex items-center gap-1.5 text-xs font-semibold sm:text-sm"
                                     >
-                                        <h2
-                                            class="premium-heading min-w-0 flex-1 text-lg font-black tracking-tight sm:text-xl"
+                                        <CalendarHeart
+                                            class="size-4 shrink-0 text-violet-600 dark:text-[#BBA6FF]"
+                                            :stroke-width="2.2"
+                                            aria-hidden="true"
+                                        />
+                                        <span>Quedada</span>
+                                        <span
+                                            v-if="group.date"
+                                            aria-hidden="true"
+                                            >·</span
                                         >
-                                            <Link
-                                                :id="`poll-card-link-${poll.id}`"
-                                                @start="cancelScheduledFilters"
-                                                @click="
-                                                    rememberPoll(
-                                                        $event,
-                                                        poll.id,
-                                                    )
-                                                "
-                                                :href="
-                                                    withPollListReturn(
-                                                        `/polls/${poll.id}`,
-                                                    )
-                                                "
-                                                class="inline-block max-w-full rounded break-words text-zinc-900 transition-colors duration-200 hover:text-brand-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:text-zinc-100 dark:hover:text-violet-300"
+                                        <span
+                                            v-if="group.date"
+                                            class="whitespace-nowrap"
+                                            >{{
+                                                formatDate(
+                                                    `${group.date}T12:00:00`,
+                                                )
+                                            }}</span
+                                        >
+                                    </p>
+                                    <h2
+                                        class="premium-heading mt-1 text-lg font-black tracking-tight break-words sm:text-xl"
+                                    >
+                                        {{ group.meetup.name }}
+                                    </h2>
+                                </div>
+                                <Link
+                                    @start="cancelScheduledFilters"
+                                    :href="`/meetups/${group.meetup.id}`"
+                                    class="-mt-1 -mr-1 inline-flex min-h-11 shrink-0 items-center gap-0.5 rounded-xl px-2 text-sm font-bold text-brand-ink hover:bg-violet-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:text-highlight-ink dark:hover:bg-violet-950/40"
+                                >
+                                    Ver quedada
+                                    <ChevronRight
+                                        class="size-4"
+                                        aria-hidden="true"
+                                    />
+                                </Link>
+                            </header>
+
+                            <ul class="mt-3 space-y-2">
+                                <li
+                                    v-for="poll in group.polls"
+                                    :key="poll.id"
+                                    class="rounded-xl border border-zinc-200 bg-zinc-50/70 p-3 dark:border-zinc-800 dark:bg-zinc-900/50"
+                                >
+                                    <div class="flex items-start gap-2">
+                                        <div class="min-w-0 flex-1">
+                                            <p
+                                                class="flex flex-wrap items-center gap-2"
                                             >
-                                                {{ poll.name }}
-                                            </Link>
-                                        </h2>
+                                                <Link
+                                                    :id="`poll-card-link-${poll.id}`"
+                                                    @start="
+                                                        cancelScheduledFilters
+                                                    "
+                                                    @click="
+                                                        rememberPoll(
+                                                            $event,
+                                                            poll.id,
+                                                        )
+                                                    "
+                                                    :href="
+                                                        withPollListReturn(
+                                                            `/polls/${poll.id}`,
+                                                        )
+                                                    "
+                                                    class="rounded text-base font-black text-zinc-900 hover:text-brand-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:text-zinc-100 dark:hover:text-violet-300"
+                                                >
+                                                    {{ gameLabel(poll, group) }}
+                                                </Link>
+                                                <span
+                                                    class="rounded-full px-2.5 py-0.5 text-xs font-black"
+                                                    :class="{
+                                                        'bg-zinc-200 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300':
+                                                            poll.status ===
+                                                            'draft',
+                                                        'bg-highlight text-black':
+                                                            poll.status ===
+                                                            'open',
+                                                        'bg-purple-100 text-purple-700 dark:bg-purple-950/40 dark:text-purple-300':
+                                                            poll.status ===
+                                                            'closed',
+                                                    }"
+                                                >
+                                                    {{
+                                                        statusLabel(poll.status)
+                                                    }}
+                                                </span>
+                                                <span
+                                                    v-if="
+                                                        poll.has_registered_play
+                                                    "
+                                                    class="rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-bold text-green-700 dark:bg-green-950/40 dark:text-green-300"
+                                                >
+                                                    ✓ Partida registrada
+                                                </span>
+                                            </p>
+                                            <p
+                                                class="premium-metadata mt-1 text-xs sm:text-sm"
+                                            >
+                                                <span class="whitespace-nowrap"
+                                                    >{{
+                                                        poll.participants_count
+                                                    }}
+                                                    jugadores</span
+                                                >
+                                                ·
+                                                <span class="whitespace-nowrap"
+                                                    >{{ poll.candidates_count }}
+                                                    {{
+                                                        poll.candidates_count ===
+                                                        1
+                                                            ? 'juego'
+                                                            : 'juegos'
+                                                    }}</span
+                                                >
+                                            </p>
+                                        </div>
                                         <button
                                             type="button"
                                             :disabled="deletingPollId !== null"
@@ -639,7 +839,7 @@ const confirmPollDeletion = () => {
                                                 poll.delete_block_reason ??
                                                 'Eliminar votación'
                                             "
-                                            class="-mt-1.5 -mr-2 inline-flex size-11 shrink-0 items-center justify-center rounded-xl transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-500 disabled:opacity-50"
+                                            class="-mt-1.5 -mr-1.5 inline-flex size-11 shrink-0 items-center justify-center rounded-xl transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-500 disabled:opacity-50"
                                             :class="
                                                 poll.delete_block_reason ===
                                                 null
@@ -655,207 +855,359 @@ const confirmPollDeletion = () => {
                                         </button>
                                     </div>
 
-                                    <span
-                                        v-if="
-                                            poll.tie_break_for_poll_id !== null
+                                    <div
+                                        class="mt-2.5 grid gap-2"
+                                        :class="
+                                            canRegisterPlay(poll)
+                                                ? 'grid-cols-2'
+                                                : 'grid-cols-1'
                                         "
-                                        class="rounded-full border border-orange-200 bg-orange-50 px-3 py-1 text-xs font-bold text-orange-900 dark:border-orange-800 dark:bg-orange-950/30 dark:text-orange-200"
                                     >
-                                        Ronda de desempate
-                                    </span>
+                                        <Link
+                                            @start="cancelScheduledFilters"
+                                            @click="
+                                                rememberPoll($event, poll.id)
+                                            "
+                                            :href="
+                                                withPollListReturn(
+                                                    `/polls/${poll.id}`,
+                                                )
+                                            "
+                                            class="premium-primary inline-flex min-h-11 items-center justify-center rounded-xl px-3 py-2 text-center text-sm font-bold"
+                                        >
+                                            {{ primaryActionLabel(poll) }}
+                                        </Link>
+                                        <Link
+                                            v-if="canRegisterPlay(poll)"
+                                            @start="cancelScheduledFilters"
+                                            @click="
+                                                rememberPoll($event, poll.id)
+                                            "
+                                            :href="
+                                                withPollListReturn(
+                                                    `/polls/${poll.id}/register-play`,
+                                                )
+                                            "
+                                            class="inline-flex min-h-11 items-center justify-center rounded-xl bg-highlight px-2 py-2 text-center text-sm font-black text-black transition hover:bg-lime-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                                        >
+                                            Registrar partida
+                                        </Link>
+                                    </div>
+                                </li>
 
-                                    <span
-                                        v-if="poll.session_position"
-                                        class="rounded-full border border-violet-200 bg-violet-50 px-3 py-1 text-xs font-black text-brand-ink dark:border-violet-800 dark:bg-violet-950/40 dark:text-violet-200"
+                                <li
+                                    v-if="group.pendingSecondGameUrl"
+                                    class="flex items-center justify-between gap-3 rounded-xl border border-dashed border-amber-300 p-3 dark:border-amber-800"
+                                >
+                                    <p class="min-w-0">
+                                        <span
+                                            class="block text-base font-black text-zinc-900 dark:text-zinc-100"
+                                            >Juego 2</span
+                                        >
+                                        <span
+                                            class="text-xs text-amber-900 sm:text-sm dark:text-amber-200"
+                                            >Sin preparar</span
+                                        >
+                                    </p>
+                                    <Link
+                                        @start="cancelScheduledFilters"
+                                        :href="group.pendingSecondGameUrl"
+                                        class="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl bg-highlight px-3 py-2 text-sm font-black text-black hover:bg-lime-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                                     >
-                                        Juego {{ poll.session_position }} de 2
-                                    </span>
+                                        Preparar votación
+                                    </Link>
+                                </li>
+                            </ul>
+                        </article>
 
-                                    <span
+                        <article
+                            v-for="poll in group.meetup ? [] : group.polls"
+                            :key="poll.id"
+                            class="poll-premium-card group rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm transition-all duration-200 focus-within:ring-2 focus-within:ring-violet-500/30 hover:border-violet-400 hover:shadow-lg hover:shadow-violet-500/10 motion-safe:hover:-translate-y-0.5 sm:p-5 dark:border-zinc-800 dark:bg-zinc-950 dark:hover:border-violet-500"
+                        >
+                            <div
+                                class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-5"
+                            >
+                                <div class="min-w-0">
+                                    <div
+                                        class="flex flex-wrap items-center gap-2"
+                                    >
+                                        <div
+                                            class="flex basis-full items-start gap-2"
+                                        >
+                                            <h2
+                                                class="premium-heading min-w-0 flex-1 text-lg font-black tracking-tight sm:text-xl"
+                                            >
+                                                <Link
+                                                    :id="`poll-card-link-${poll.id}`"
+                                                    @start="
+                                                        cancelScheduledFilters
+                                                    "
+                                                    @click="
+                                                        rememberPoll(
+                                                            $event,
+                                                            poll.id,
+                                                        )
+                                                    "
+                                                    :href="
+                                                        withPollListReturn(
+                                                            `/polls/${poll.id}`,
+                                                        )
+                                                    "
+                                                    class="inline-block max-w-full rounded break-words text-zinc-900 transition-colors duration-200 hover:text-brand-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:text-zinc-100 dark:hover:text-violet-300"
+                                                >
+                                                    {{ poll.name }}
+                                                </Link>
+                                            </h2>
+                                            <button
+                                                type="button"
+                                                :disabled="
+                                                    deletingPollId !== null
+                                                "
+                                                :aria-disabled="
+                                                    poll.delete_block_reason !==
+                                                    null
+                                                        ? 'true'
+                                                        : undefined
+                                                "
+                                                :aria-label="
+                                                    poll.delete_block_reason ===
+                                                    null
+                                                        ? `Eliminar votación ${poll.name}`
+                                                        : `No se puede eliminar ${poll.name}: ${poll.delete_block_reason}`
+                                                "
+                                                :title="
+                                                    poll.delete_block_reason ??
+                                                    'Eliminar votación'
+                                                "
+                                                class="-mt-1.5 -mr-2 inline-flex size-11 shrink-0 items-center justify-center rounded-xl transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-500 disabled:opacity-50"
+                                                :class="
+                                                    poll.delete_block_reason ===
+                                                    null
+                                                        ? 'text-zinc-400 hover:bg-red-50 hover:text-red-700 dark:hover:bg-red-950/40 dark:hover:text-red-300'
+                                                        : 'text-zinc-300 hover:bg-zinc-100 dark:text-zinc-600 dark:hover:bg-zinc-800'
+                                                "
+                                                @click="
+                                                    requestPollDeletion(poll)
+                                                "
+                                            >
+                                                <Trash2
+                                                    class="size-4.5"
+                                                    aria-hidden="true"
+                                                />
+                                            </button>
+                                        </div>
+
+                                        <span
+                                            v-if="
+                                                poll.tie_break_for_poll_id !==
+                                                null
+                                            "
+                                            class="rounded-full border border-orange-200 bg-orange-50 px-3 py-1 text-xs font-bold text-orange-900 dark:border-orange-800 dark:bg-orange-950/30 dark:text-orange-200"
+                                        >
+                                            Ronda de desempate
+                                        </span>
+
+                                        <span
+                                            v-if="poll.session_position"
+                                            class="rounded-full border border-violet-200 bg-violet-50 px-3 py-1 text-xs font-black text-brand-ink dark:border-violet-800 dark:bg-violet-950/40 dark:text-violet-200"
+                                        >
+                                            Juego {{ poll.session_position }} de
+                                            2
+                                        </span>
+
+                                        <span
+                                            v-if="
+                                                poll.can_prepare_second_game ||
+                                                poll.prepare_second_meetup_game_url
+                                            "
+                                            class="rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-xs font-bold text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200"
+                                        >
+                                            Juego 2 pendiente
+                                        </span>
+
+                                        <span
+                                            class="rounded-full px-3 py-1 text-xs font-black"
+                                            :class="{
+                                                'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300':
+                                                    poll.status === 'draft',
+
+                                                'bg-highlight text-black':
+                                                    poll.status === 'open',
+
+                                                'bg-purple-100 text-purple-700 dark:bg-purple-950/40 dark:text-purple-300':
+                                                    poll.status === 'closed',
+                                            }"
+                                        >
+                                            {{ statusLabel(poll.status) }}
+                                        </span>
+
+                                        <span
+                                            v-if="poll.has_registered_play"
+                                            class="rounded-full bg-green-100 px-3 py-1 text-xs font-bold text-green-700 dark:bg-green-950/40 dark:text-green-300"
+                                        >
+                                            ✓ Partida registrada
+                                        </span>
+                                    </div>
+
+                                    <div
+                                        class="premium-metadata mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs sm:text-sm"
+                                    >
+                                        <span class="whitespace-nowrap">
+                                            <UsersRound
+                                                class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-brand-ink-strong dark:text-brand-ink-soft"
+                                                :stroke-width="2.2"
+                                                role="img"
+                                                aria-label="Jugadores"
+                                            />
+                                            {{ poll.participants_count }}
+                                            jugadores
+                                        </span>
+
+                                        <span
+                                            class="inline-flex items-center gap-1.5"
+                                        >
+                                            <PlayingCardsFanIcon
+                                                class="size-4 shrink-0 text-violet-600 dark:text-[#BBA6FF]"
+                                                aria-hidden="true"
+                                            />
+                                            {{ poll.candidates_count }}
+                                            {{
+                                                poll.candidates_count === 1
+                                                    ? 'juego'
+                                                    : 'juegos'
+                                            }}
+                                        </span>
+
+                                        <span
+                                            class="inline-flex items-center gap-1.5"
+                                        >
+                                            <CalendarHeart
+                                                class="size-4 shrink-0 text-violet-600 dark:text-[#BBA6FF]"
+                                                :stroke-width="2.2"
+                                                aria-hidden="true"
+                                            />
+                                            {{
+                                                poll.meetup_date
+                                                    ? formatDate(
+                                                          `${poll.meetup_date}T12:00:00`,
+                                                      )
+                                                    : formatDate(
+                                                          poll.created_at,
+                                                      )
+                                            }}
+                                        </span>
+                                    </div>
+                                </div>
+
+                                <!-- ACCIONES -->
+
+                                <div
+                                    class="poll-list-actions grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-stretch"
+                                >
+                                    <Link
+                                        @start="cancelScheduledFilters"
+                                        @click="rememberPoll($event, poll.id)"
+                                        :href="
+                                            withPollListReturn(
+                                                `/polls/${poll.id}`,
+                                            )
+                                        "
+                                        class="premium-primary inline-flex min-h-11 items-center justify-center rounded-xl px-4 py-2.5 text-center text-sm font-bold"
+                                        :class="
+                                            secondaryActionCount(poll) === 1
+                                                ? ''
+                                                : 'max-sm:col-span-2'
+                                        "
+                                    >
+                                        {{
+                                            poll.status === 'closed'
+                                                ? 'Ver resultados'
+                                                : poll.status === 'open'
+                                                  ? 'Gestionar votos'
+                                                  : 'Ver votación'
+                                        }}
+                                    </Link>
+
+                                    <Link
+                                        @start="cancelScheduledFilters"
+                                        @click="rememberPoll($event, poll.id)"
                                         v-if="
                                             poll.can_prepare_second_game ||
                                             poll.prepare_second_meetup_game_url
                                         "
-                                        class="rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-xs font-bold text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200"
+                                        :href="
+                                            poll.prepare_second_meetup_game_url ??
+                                            withPollListReturn(
+                                                `/polls/create?parent_poll_id=${poll.id}`,
+                                            )
+                                        "
+                                        class="inline-flex min-h-11 items-center justify-center rounded-xl bg-highlight px-2 py-2.5 text-center text-sm font-black text-black transition hover:bg-lime-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:px-4"
                                     >
-                                        Juego 2 pendiente
-                                    </span>
+                                        Preparar segunda votación
+                                    </Link>
 
-                                    <span
-                                        class="rounded-full px-3 py-1 text-xs font-black"
-                                        :class="{
-                                            'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300':
-                                                poll.status === 'draft',
-
-                                            'bg-highlight text-black':
-                                                poll.status === 'open',
-
-                                            'bg-purple-100 text-purple-700 dark:bg-purple-950/40 dark:text-purple-300':
-                                                poll.status === 'closed',
-                                        }"
+                                    <Link
+                                        @start="cancelScheduledFilters"
+                                        @click="rememberPoll($event, poll.id)"
+                                        v-if="
+                                            poll.tie_break_for_poll_id !== null
+                                        "
+                                        :href="
+                                            withPollListReturn(
+                                                `/polls/${poll.tie_break_for_poll_id}`,
+                                            )
+                                        "
+                                        class="inline-flex min-h-11 items-center justify-center rounded-xl border border-violet-300 px-2 py-2.5 text-center text-sm font-bold text-brand-ink hover:bg-violet-50 sm:px-4 dark:border-violet-700 dark:text-violet-300"
                                     >
-                                        {{ statusLabel(poll.status) }}
-                                    </span>
+                                        Ver votación original
+                                    </Link>
 
-                                    <span
-                                        v-if="poll.has_registered_play"
-                                        class="rounded-full bg-green-100 px-3 py-1 text-xs font-bold text-green-700 dark:bg-green-950/40 dark:text-green-300"
+                                    <Link
+                                        @start="cancelScheduledFilters"
+                                        @click="rememberPoll($event, poll.id)"
+                                        v-if="poll.linked_poll_id"
+                                        :href="
+                                            withPollListReturn(
+                                                `/polls/${poll.linked_poll_id}`,
+                                            )
+                                        "
+                                        class="premium-outline poll-list-linked inline-flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-xl border border-violet-300 px-2 py-2.5 text-center text-sm font-bold text-brand-ink transition hover:bg-violet-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:px-4 dark:border-violet-700 dark:text-violet-300 dark:hover:bg-violet-950"
                                     >
-                                        ✓ Partida registrada
-                                    </span>
-                                </div>
+                                        <span>{{
+                                            poll.session_position === 1
+                                                ? 'Ver juego 2'
+                                                : 'Ver juego 1'
+                                        }}</span>
+                                        <span
+                                            v-if="linkedPollStatusLabel(poll)"
+                                            class="text-xs leading-tight font-medium"
+                                        >
+                                            {{ linkedPollStatusLabel(poll) }}
+                                        </span>
+                                    </Link>
 
-                                <div
-                                    class="premium-metadata mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs sm:text-sm"
-                                >
-                                    <span class="whitespace-nowrap">
-                                        <UsersRound
-                                            class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-brand-ink-strong dark:text-brand-ink-soft"
-                                            :stroke-width="2.2"
-                                            role="img"
-                                            aria-label="Jugadores"
-                                        />
-                                        {{ poll.participants_count }}
-                                        jugadores
-                                    </span>
-
-                                    <span
-                                        class="inline-flex items-center gap-1.5"
+                                    <Link
+                                        @start="cancelScheduledFilters"
+                                        @click="rememberPoll($event, poll.id)"
+                                        v-if="
+                                            poll.status === 'closed' &&
+                                            !poll.has_registered_play &&
+                                            poll.tie_break_for_poll_id === null
+                                        "
+                                        :href="
+                                            withPollListReturn(
+                                                `/polls/${poll.id}/register-play`,
+                                            )
+                                        "
+                                        class="inline-flex min-h-11 items-center justify-center rounded-xl bg-highlight px-2 py-2.5 text-center text-sm font-black text-black transition-all duration-200 hover:bg-lime-300 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:px-4"
                                     >
-                                        <PlayingCardsFanIcon
-                                            class="size-4 shrink-0 text-violet-600 dark:text-[#BBA6FF]"
-                                            aria-hidden="true"
-                                        />
-                                        {{ poll.candidates_count }}
-                                        {{
-                                            poll.candidates_count === 1
-                                                ? 'juego'
-                                                : 'juegos'
-                                        }}
-                                    </span>
-
-                                    <span
-                                        class="inline-flex items-center gap-1.5"
-                                    >
-                                        <CalendarHeart
-                                            class="size-4 shrink-0 text-violet-600 dark:text-[#BBA6FF]"
-                                            :stroke-width="2.2"
-                                            aria-hidden="true"
-                                        />
-                                        {{
-                                            poll.meetup_date
-                                                ? formatDate(
-                                                      `${poll.meetup_date}T12:00:00`,
-                                                  )
-                                                : formatDate(poll.created_at)
-                                        }}
-                                    </span>
+                                        <span>Registrar partida</span>
+                                    </Link>
                                 </div>
                             </div>
-
-                            <!-- ACCIONES -->
-
-                            <div
-                                class="poll-list-actions grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-stretch"
-                            >
-                                <Link
-                                    @start="cancelScheduledFilters"
-                                    @click="rememberPoll($event, poll.id)"
-                                    :href="
-                                        withPollListReturn(`/polls/${poll.id}`)
-                                    "
-                                    class="premium-primary inline-flex min-h-11 items-center justify-center rounded-xl px-4 py-2.5 text-center text-sm font-bold"
-                                    :class="
-                                        secondaryActionCount(poll) === 1
-                                            ? ''
-                                            : 'max-sm:col-span-2'
-                                    "
-                                >
-                                    {{
-                                        poll.status === 'closed'
-                                            ? 'Ver resultados'
-                                            : poll.status === 'open'
-                                              ? 'Gestionar votos'
-                                              : 'Ver votación'
-                                    }}
-                                </Link>
-
-                                <Link
-                                    @start="cancelScheduledFilters"
-                                    @click="rememberPoll($event, poll.id)"
-                                    v-if="
-                                        poll.can_prepare_second_game ||
-                                        poll.prepare_second_meetup_game_url
-                                    "
-                                    :href="
-                                        poll.prepare_second_meetup_game_url ??
-                                        withPollListReturn(
-                                            `/polls/create?parent_poll_id=${poll.id}`,
-                                        )
-                                    "
-                                    class="inline-flex min-h-11 items-center justify-center rounded-xl bg-highlight px-2 py-2.5 text-center text-sm font-black text-black transition hover:bg-lime-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:px-4"
-                                >
-                                    Preparar segunda votación
-                                </Link>
-
-                                <Link
-                                    @start="cancelScheduledFilters"
-                                    @click="rememberPoll($event, poll.id)"
-                                    v-if="poll.tie_break_for_poll_id !== null"
-                                    :href="
-                                        withPollListReturn(
-                                            `/polls/${poll.tie_break_for_poll_id}`,
-                                        )
-                                    "
-                                    class="inline-flex min-h-11 items-center justify-center rounded-xl border border-violet-300 px-2 py-2.5 text-center text-sm font-bold text-brand-ink hover:bg-violet-50 sm:px-4 dark:border-violet-700 dark:text-violet-300"
-                                >
-                                    Ver votación original
-                                </Link>
-
-                                <Link
-                                    @start="cancelScheduledFilters"
-                                    @click="rememberPoll($event, poll.id)"
-                                    v-if="poll.linked_poll_id"
-                                    :href="
-                                        withPollListReturn(
-                                            `/polls/${poll.linked_poll_id}`,
-                                        )
-                                    "
-                                    class="premium-outline poll-list-linked inline-flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-xl border border-violet-300 px-2 py-2.5 text-center text-sm font-bold text-brand-ink transition hover:bg-violet-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:px-4 dark:border-violet-700 dark:text-violet-300 dark:hover:bg-violet-950"
-                                >
-                                    <span>{{
-                                        poll.session_position === 1
-                                            ? 'Ver juego 2'
-                                            : 'Ver juego 1'
-                                    }}</span>
-                                    <span
-                                        v-if="linkedPollStatusLabel(poll)"
-                                        class="text-xs leading-tight font-medium"
-                                    >
-                                        {{ linkedPollStatusLabel(poll) }}
-                                    </span>
-                                </Link>
-
-                                <Link
-                                    @start="cancelScheduledFilters"
-                                    @click="rememberPoll($event, poll.id)"
-                                    v-if="
-                                        poll.status === 'closed' &&
-                                        !poll.has_registered_play &&
-                                        poll.tie_break_for_poll_id === null
-                                    "
-                                    :href="
-                                        withPollListReturn(
-                                            `/polls/${poll.id}/register-play`,
-                                        )
-                                    "
-                                    class="inline-flex min-h-11 items-center justify-center rounded-xl bg-highlight px-2 py-2.5 text-center text-sm font-black text-black transition-all duration-200 hover:bg-lime-300 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:px-4"
-                                >
-                                    <span>Registrar partida</span>
-                                </Link>
-                            </div>
-                        </div>
-                    </article>
+                        </article>
+                    </template>
                 </div>
 
                 <!-- SIN RESULTADOS -->

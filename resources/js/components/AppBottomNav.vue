@@ -3,13 +3,12 @@ import { Link, usePage } from '@inertiajs/vue3';
 import { Menu } from '@lucide/vue';
 import { computed } from 'vue';
 import { useSidebar } from '@/components/ui/sidebar';
-import {
-    bottomNavTabs as tabs,
-    type BottomNavTab as Tab,
-} from '@/lib/navigation';
+import { bottomNavTabs, type BottomNavTab as Tab } from '@/lib/navigation';
 
 const page = usePage();
 const { openMobile, setOpenMobile } = useSidebar();
+
+const tabs = computed(() => bottomNavTabs(page.props.guest_only_nav === true));
 
 const path = computed(() => page.url.split(/[?#]/)[0]);
 
@@ -17,7 +16,7 @@ const isActive = (tab: Tab): boolean =>
     path.value === tab.href || path.value.startsWith(`${tab.href}/`);
 
 const moreActive = computed(
-    () => openMobile.value || !tabs.some((tab) => isActive(tab)),
+    () => openMobile.value || !tabs.value.some((tab) => isActive(tab)),
 );
 </script>
 

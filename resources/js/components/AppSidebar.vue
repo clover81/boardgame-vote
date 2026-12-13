@@ -40,7 +40,7 @@ const groups = computed(() => {
         guestOnly.value,
     );
 
-    return isMobile.value ? withoutBottomNav(all) : all;
+    return isMobile.value ? withoutBottomNav(all, guestOnly.value) : all;
 });
 </script>
 

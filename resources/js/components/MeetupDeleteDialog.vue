@@ -87,10 +87,11 @@ const remove = () => {
                     Eliminar quedada
                 </DialogTitle>
                 <DialogDescription class="text-left break-words">
-                    Se eliminarán la organización, las invitaciones y las
-                    respuestas. Sus enlaces dejarán de funcionar. Las votaciones
-                    asociadas y las partidas jugadas se conservarán. Esta acción
-                    no se puede deshacer.
+                    Se eliminarán la quedada, las invitaciones, las respuestas y
+                    sus votaciones. Sus enlaces dejarán de funcionar. Si ya
+                    registrasteis alguna partida, las votaciones y las partidas
+                    se conservan para no perder el historial. Esta acción no se
+                    puede deshacer.
                 </DialogDescription>
             </DialogHeader>
             <form class="min-w-0 space-y-3" @submit.prevent="remove">

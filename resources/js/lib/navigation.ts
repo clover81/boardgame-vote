@@ -18,17 +18,28 @@ export type BottomNavTab = { label: string; href: string; icon: LucideIcon };
 /**
  * Lo que más se usa desde el móvil, a un toque en la barra inferior.
  * El resto vive en "Más", que abre el menú lateral sin repetir estas.
+ *
+ * Quien organiza ve las votaciones dentro de cada quedada y en Inicio, así
+ * que a un toque tiene sus partidas. El amigo que no organiza no tiene
+ * partidas propias: para él, Votaciones es donde están sus votos abiertos.
  */
-export const bottomNavTabs: BottomNavTab[] = [
-    { label: 'Inicio', href: '/dashboard', icon: House },
-    { label: 'Quedadas', href: '/meetups', icon: CalendarHeart },
-    { label: 'Votaciones', href: '/polls', icon: Vote },
-    { label: 'Colección', href: '/games', icon: Gamepad2 },
-];
+export function bottomNavTabs(guestOnly = false): BottomNavTab[] {
+    return [
+        { label: 'Inicio', href: '/dashboard', icon: House },
+        { label: 'Quedadas', href: '/meetups', icon: CalendarHeart },
+        guestOnly
+            ? { label: 'Votaciones', href: '/polls', icon: Vote }
+            : { label: 'Partidas', href: '/plays', icon: History },
+        { label: 'Colección', href: '/games', icon: Gamepad2 },
+    ];
+}
 
 /** Menú sin las secciones que ya están en la barra inferior del móvil. */
-export function withoutBottomNav(groups: NavGroup[]): NavGroup[] {
-    const inBar = new Set(bottomNavTabs.map((tab) => tab.href));
+export function withoutBottomNav(
+    groups: NavGroup[],
+    guestOnly = false,
+): NavGroup[] {
+    const inBar = new Set(bottomNavTabs(guestOnly).map((tab) => tab.href));
 
     return groups
         .map((group) => ({

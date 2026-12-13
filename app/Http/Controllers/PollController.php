@@ -7,6 +7,7 @@ use App\Models\Game;
 use App\Models\GameCollection;
 use App\Models\Meetup;
 use App\Models\MeetupInvitation;
+use App\Models\Play;
 use App\Models\Player;
 use App\Models\Poll;
 use App\Services\MeetupGuestNotifier;
@@ -83,7 +84,7 @@ class PollController extends Controller
                 'tieBreakPoll as tie_break_round_count',
             ])
             ->with([
-                'meetup:id,created_by,has_second_game,starts_on,timezone,status',
+                'meetup:id,created_by,name,has_second_game,starts_on,timezone,status',
                 'meetup.polls' => fn ($query) => $query
                     ->where('created_by', $userId)
                     ->select(['id', 'meetup_id', 'meetup_slot', 'status']),
@@ -139,10 +140,18 @@ class PollController extends Controller
             ->mapWithKeys(fn ($id) => [(int) $id => true])
             ->all();
 
+        // La lista agrupa por quedada; un desempate va con la de su original.
+        $pollMeetups = $polls->mapWithKeys(fn (Poll $poll) => [
+            $poll->id => $poll->meetup !== null
+                ? ['id' => $poll->meetup->id, 'name' => $poll->meetup->name]
+                : null,
+        ]);
+
         $polls = $polls->map(function (Poll $poll) use (
             $playedPollIds,
             $allPlayedPollIds,
-            $originalsWithPlayedSecondIds
+            $originalsWithPlayedSecondIds,
+            $pollMeetups
         ) {
             $relatedIds = array_values(array_unique(array_filter([
                 (int) $poll->parent_poll_id,
@@ -201,6 +210,10 @@ class PollController extends Controller
                 'created_at' => $poll->created_at?->toIso8601String(),
                 // La fecha que importa es la de la quedada, no cuándo se creó.
                 'meetup_date' => $poll->meetup?->starts_on?->toDateString(),
+                'meetup' => $pollMeetups[$poll->id]
+                    ?? ($poll->tie_break_for_poll_id !== null
+                        ? ($pollMeetups[(int) $poll->tie_break_for_poll_id] ?? null)
+                        : null),
                 'votes_count' => (int) $poll->votes_count,
                 'delete_block_reason' => $deleteBlockReason,
                 'collections' => $poll->gameCollections
@@ -1306,6 +1319,16 @@ class PollController extends Controller
             $linkedPoll = $poll->otherMeetupPollQuery($meetupPosition)->first(['id', 'name', 'status']);
         }
 
+        // Rehacer: borrar esta votación de la quedada y volver a prepararla.
+        $canRedo = $poll->meetup_id !== null && $poll->tie_break_for_poll_id === null;
+        $redoBlockReason = ! $canRedo ? null : match (true) {
+            $poll->plays()->exists() => 'Ya tiene una partida registrada, así que se conserva.',
+            $poll->secondGamePoll()->exists() => 'Rehaz primero la votación del juego 2.',
+            $poll->tieBreakPoll()->exists() => 'Elimina primero su ronda de desempate.',
+            $poll->parent_poll_id !== null && Play::query()->where('poll_id', $poll->parent_poll_id)->exists() => 'Pertenece a una quedada con partidas registradas.',
+            default => null,
+        };
+
         /*
     |--------------------------------------------------------------------------
     | Vista
@@ -1389,6 +1412,11 @@ class PollController extends Controller
                     'planned_second_game' => (bool) $poll->planned_second_game,
 
                     'can_create_tie_break' => $canCreateTieBreak,
+
+                    'redo' => $canRedo ? [
+                        'block_reason' => $redoBlockReason,
+                        'requires_word' => $poll->status !== 'draft' || $poll->votes()->exists(),
+                    ] : null,
 
                     'tie_break_poll' => $tieBreakOutcome !== null ? [
                         'id' => $tieBreakOutcome['poll_id'],
@@ -1638,6 +1666,7 @@ class PollController extends Controller
     public function destroy(Request $request, Poll $poll): RedirectResponse
     {
         $userId = (int) $request->user()->id;
+        $redoMeetupId = $request->boolean('redo') ? $poll->meetup_id : null;
 
         abort_unless((int) $poll->created_by === $userId, 403);
 
@@ -1733,6 +1762,12 @@ class PollController extends Controller
 
         if ($blockedReason !== null) {
             return back()->with('error', $blockedReason);
+        }
+
+        if ($redoMeetupId !== null) {
+            return redirect()
+                ->to(route('meetups.show', ['meetup' => $redoMeetupId, 'focus' => 'preparar-juegos']).'#preparar-juegos')
+                ->with('success', 'Votación borrada. Prepárala de nuevo cuando quieras.');
         }
 
         $filters = collect($request->query())
