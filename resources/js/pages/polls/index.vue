@@ -4,6 +4,7 @@ import { rememberListCard, restoreListCard } from '@/lib/list-card-return';
 import PlayingCardsFanIcon from '@/components/icons/PlayingCardsFanIcon.vue';
 import { CalendarHeart, CalendarPlus } from '@lucide/vue';
 import { Trash2, UsersRound } from '@lucide/vue';
+import { toast } from 'vue-sonner';
 import { computed, nextTick, ref } from 'vue';
 
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
@@ -268,7 +269,15 @@ const secondaryActionCount = (poll: Poll): number =>
     ].filter(Boolean).length;
 
 const requestPollDeletion = (poll: Poll) => {
-    if (deletingPollId.value !== null || poll.delete_block_reason !== null) {
+    if (deletingPollId.value !== null) {
+        return;
+    }
+
+    if (poll.delete_block_reason !== null) {
+        toast.info('No se puede eliminar todavía', {
+            description: poll.delete_block_reason,
+        });
+
         return;
     }
 
@@ -612,15 +621,31 @@ const confirmPollDeletion = () => {
                                             </Link>
                                         </h2>
                                         <button
-                                            v-if="
-                                                poll.delete_block_reason ===
-                                                null
-                                            "
                                             type="button"
                                             :disabled="deletingPollId !== null"
-                                            :aria-label="`Eliminar votación ${poll.name}`"
-                                            title="Eliminar votación"
-                                            class="-mt-1.5 -mr-2 inline-flex size-11 shrink-0 items-center justify-center rounded-xl text-zinc-400 transition hover:bg-red-50 hover:text-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-500 disabled:opacity-50 dark:hover:bg-red-950/40 dark:hover:text-red-300"
+                                            :aria-disabled="
+                                                poll.delete_block_reason !==
+                                                null
+                                                    ? 'true'
+                                                    : undefined
+                                            "
+                                            :aria-label="
+                                                poll.delete_block_reason ===
+                                                null
+                                                    ? `Eliminar votación ${poll.name}`
+                                                    : `No se puede eliminar ${poll.name}: ${poll.delete_block_reason}`
+                                            "
+                                            :title="
+                                                poll.delete_block_reason ??
+                                                'Eliminar votación'
+                                            "
+                                            class="-mt-1.5 -mr-2 inline-flex size-11 shrink-0 items-center justify-center rounded-xl transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-500 disabled:opacity-50"
+                                            :class="
+                                                poll.delete_block_reason ===
+                                                null
+                                                    ? 'text-zinc-400 hover:bg-red-50 hover:text-red-700 dark:hover:bg-red-950/40 dark:hover:text-red-300'
+                                                    : 'text-zinc-300 hover:bg-zinc-100 dark:text-zinc-600 dark:hover:bg-zinc-800'
+                                            "
                                             @click="requestPollDeletion(poll)"
                                         >
                                             <Trash2
