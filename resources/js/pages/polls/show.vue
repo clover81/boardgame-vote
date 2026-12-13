@@ -1431,7 +1431,7 @@ const modeLabel = (mode: string): string => {
                         </span>
 
                         <span
-                            class="rounded-full bg-highlight px-3 py-1 text-sm font-semibold text-black"
+                            class="rounded-full bg-highlight px-3 py-1 text-sm font-semibold whitespace-nowrap text-black"
                         >
                             <UsersRound
                                 class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-black"
@@ -1444,7 +1444,7 @@ const modeLabel = (mode: string): string => {
                         </span>
 
                         <span
-                            class="rounded-full bg-zinc-100 px-3 py-1 text-sm font-semibold text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
+                            class="rounded-full bg-zinc-100 px-3 py-1 text-sm font-semibold whitespace-nowrap text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
                         >
                             <PlayingCardsFanIcon
                                 class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-violet-600 dark:text-violet-300"
@@ -1819,10 +1819,8 @@ const modeLabel = (mode: string): string => {
                             aria-atomic="true"
                             class="mt-2 text-sm font-semibold text-zinc-600 dark:text-zinc-300"
                         >
-                            {{ poll.voted_participants_count }}
-                            de
-                            {{ poll.participants_count }}
-                            han votado
+                            {{ poll.voted_participants_count }}&nbsp;de
+                            {{ poll.participants_count }}&nbsp;han votado
                         </p>
 
                         <button

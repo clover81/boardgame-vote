@@ -683,7 +683,7 @@ const confirmPollDeletion = () => {
                                 <div
                                     class="premium-metadata mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs sm:text-sm"
                                 >
-                                    <span>
+                                    <span class="whitespace-nowrap">
                                         <UsersRound
                                             class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-brand-ink-strong dark:text-brand-ink-soft"
                                             :stroke-width="2.2"

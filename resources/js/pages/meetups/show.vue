@@ -1478,13 +1478,15 @@ const meetupBackLink = computed(() =>
                                     v-if="activity.poll.voted_count != null"
                                     class="premium-metadata text-xs font-semibold"
                                 >
-                                    {{ activity.poll.voted_count }} de
-                                    {{ activity.poll.participants_count }}
-                                    han votado
+                                    {{ activity.poll.voted_count }}&nbsp;de
+                                    {{
+                                        activity.poll.participants_count
+                                    }}&nbsp;han votado
                                 </p>
                                 <p v-else class="premium-metadata text-xs">
-                                    {{ activity.poll.participants_count }}
-                                    participantes en la votación
+                                    {{
+                                        activity.poll.participants_count
+                                    }}&nbsp;participantes en la votación
                                 </p>
                                 <span
                                     v-if="activity.poll.has_registered_play"
