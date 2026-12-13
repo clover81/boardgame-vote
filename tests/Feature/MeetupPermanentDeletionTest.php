@@ -141,6 +141,6 @@ test('una partida en el juego 2 conserva las dos votaciones de la quedada', func
     $this->actingAs($this->owner)->delete($this->deleteUrl, ['confirmation' => 'ELIMINAR'])
         ->assertSessionHas('success', 'Quedada eliminada. Sus votaciones se conservan porque tienen partidas registradas.');
 
-    $this->assertDatabaseHas('polls', ['id' => $first->id, 'meetup_id' => null]);
-    $this->assertDatabaseHas('polls', ['id' => $second->id, 'meetup_id' => null]);
+    $this->assertDatabaseHas('polls', ['id' => $first->id, 'meetup_id' => null, 'parent_poll_id' => null]);
+    $this->assertDatabaseHas('polls', ['id' => $second->id, 'meetup_id' => null, 'parent_poll_id' => $first->id]);
 });
