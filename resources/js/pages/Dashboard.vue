@@ -14,6 +14,7 @@ import {
     CircleX,
     Trophy,
     History,
+    House,
     Lock,
     PartyPopper,
     Redo2,
@@ -54,6 +55,15 @@ interface FriendHome {
     group_access: boolean;
     group_plays: RecentPlay[];
     organizes: boolean;
+    last_meetup?: LastMeetup | null;
+}
+
+interface LastMeetup {
+    id: number;
+    name: string;
+    starts_on: string;
+    url: string;
+    games: { game: string; winners: string[] }[];
 }
 
 interface PendingPlay {
@@ -154,8 +164,18 @@ const groupLinks = [
 const shownQuickLinks = computed(() => {
     if (!isGuestOnly.value) return quickLinks;
 
-    return props.friend?.group_access ? groupLinks : [];
+    return [
+        ...(props.friend?.group_access ? groupLinks : []),
+        { label: 'Juegos del grupo', href: '/games', icon: Gamepad2 },
+        { label: 'Tus votaciones', href: '/polls', icon: Vote },
+    ];
 });
+
+// Amigo sin invitaciones a la vista: en vez de un Inicio vacío, se le dice
+// que está al día y cómo acabó la última quedada a la que fue.
+const friendIdle = computed(
+    () => isGuestOnly.value && !props.friend?.meetups.length,
+);
 
 const page = usePage();
 
@@ -365,13 +385,27 @@ const quickLinks = [
             <!-- SALUDO -->
             <header class="flex flex-wrap items-end justify-between gap-4">
                 <div class="min-w-0">
-                    <p
-                        class="text-sm font-semibold text-muted-foreground first-letter:uppercase"
-                    >
-                        {{ todayLabel }}
-                    </p>
+                    <!-- Misma firma que las cabeceras con foto del resto de páginas. -->
+                    <div class="flex items-center gap-3">
+                        <span
+                            class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-highlight text-black shadow-sm"
+                            aria-hidden="true"
+                        >
+                            <House class="size-5" />
+                        </span>
+                        <div class="min-w-0 leading-tight">
+                            <p class="text-sm font-bold text-foreground">
+                                Inicio · Clover
+                            </p>
+                            <p
+                                class="text-xs font-semibold text-muted-foreground first-letter:uppercase"
+                            >
+                                {{ todayLabel }}
+                            </p>
+                        </div>
+                    </div>
                     <h1
-                        class="mt-1 text-3xl font-black tracking-tight text-foreground sm:text-4xl"
+                        class="mt-4 text-3xl font-black tracking-tight text-foreground sm:text-4xl"
                     >
                         Hola{{ firstName ? `, ${firstName}` : '' }}
                     </h1>
@@ -407,8 +441,104 @@ const quickLinks = [
                 heading-id="friend-meetups-heading"
             />
 
+            <!-- AL DÍA (amigo sin invitaciones a la vista) -->
+            <section
+                v-if="friendIdle"
+                aria-labelledby="friend-idle-heading"
+                class="space-y-3"
+            >
+                <div
+                    class="flex items-start gap-3 rounded-2xl border border-border bg-card p-4"
+                >
+                    <span
+                        class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300"
+                        aria-hidden="true"
+                    >
+                        <Check class="size-5" />
+                    </span>
+                    <div class="min-w-0">
+                        <h2
+                            id="friend-idle-heading"
+                            class="font-black text-foreground"
+                        >
+                            Estás al día
+                        </h2>
+                        <p class="mt-0.5 text-sm text-muted-foreground">
+                            Cuando te inviten a una quedada, aparecerá aquí para
+                            que confirmes si vas y votes a qué jugar.
+                        </p>
+                    </div>
+                </div>
+
+                <Link
+                    v-if="friend?.last_meetup"
+                    :href="friend.last_meetup.url"
+                    class="flex items-center gap-3 rounded-2xl border border-border bg-card p-3 transition hover:border-brand/40 dark:hover:border-highlight/40"
+                >
+                    <span
+                        class="flex size-12 shrink-0 flex-col items-center justify-center rounded-xl bg-muted leading-none text-foreground"
+                        aria-hidden="true"
+                    >
+                        <span class="text-lg font-black">{{
+                            dayTile(friend.last_meetup.starts_on).day
+                        }}</span>
+                        <span
+                            class="text-[11px] font-bold text-muted-foreground uppercase"
+                            >{{
+                                dayTile(friend.last_meetup.starts_on).month
+                            }}</span
+                        >
+                    </span>
+                    <span class="min-w-0 flex-1">
+                        <span
+                            class="block text-xs font-bold tracking-wide text-muted-foreground uppercase"
+                        >
+                            Tu última quedada
+                        </span>
+                        <span class="block truncate font-bold text-foreground">
+                            {{ friend.last_meetup.name }}
+                        </span>
+                        <span
+                            v-for="entry in friend.last_meetup.games"
+                            :key="entry.game"
+                            class="mt-0.5 flex items-center gap-1 text-sm text-muted-foreground"
+                        >
+                            <Crown
+                                v-if="entry.winners.length"
+                                class="size-4 shrink-0 text-amber-500"
+                                aria-hidden="true"
+                            />
+                            <Gamepad2
+                                v-else
+                                class="size-4 shrink-0"
+                                aria-hidden="true"
+                            />
+                            <span class="truncate">
+                                {{ entry.game
+                                }}<template v-if="entry.winners.length">
+                                    · ganó {{ entry.winners.join(', ') }}
+                                </template>
+                            </span>
+                        </span>
+                        <span
+                            v-if="!friend.last_meetup.games.length"
+                            class="mt-0.5 block text-sm text-muted-foreground"
+                        >
+                            Ver tu invitación
+                        </span>
+                    </span>
+                    <ChevronRight
+                        class="size-4 shrink-0 text-muted-foreground"
+                        aria-hidden="true"
+                    />
+                </Link>
+            </section>
+
             <!-- PRÓXIMA QUEDADA -->
-            <section aria-labelledby="next-meetup-heading">
+            <section
+                v-if="nextMeetup || !isGuestOnly"
+                aria-labelledby="next-meetup-heading"
+            >
                 <article
                     v-if="nextMeetup"
                     class="dashboard-hero relative isolate overflow-hidden rounded-3xl bg-gradient-to-br from-hero-deep via-hero-mid to-brand p-5 text-white shadow-lg shadow-hero-deep/20 sm:p-7"
@@ -675,7 +805,11 @@ const quickLinks = [
             </section>
 
             <div class="grid grid-cols-1 gap-8 lg:grid-cols-5">
-                <div class="space-y-8 lg:col-span-3">
+                <!-- El amigo sin partidas que ver no deja un hueco vacío. -->
+                <div
+                    v-if="!isGuestOnly || shownPlays.length"
+                    class="space-y-8 lg:col-span-3"
+                >
                     <!-- EN MARCHA (tareas de organizador) -->
                     <section
                         v-if="!isGuestOnly"
@@ -1084,6 +1218,21 @@ const quickLinks = [
                     </section>
                 </aside>
             </div>
+
+            <!-- Al amigo que no organiza se le ofrece, discreto, al final. -->
+            <p
+                v-if="isGuestOnly"
+                class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-2xl border border-dashed border-border px-4 py-3 text-sm text-muted-foreground"
+            >
+                <span>¿Quieres organizar tú una quedada?</span>
+                <Link
+                    href="/meetups/create"
+                    class="-my-2 inline-flex min-h-11 items-center gap-1.5 font-bold text-brand-ink dark:text-highlight-ink"
+                >
+                    <CalendarPlus class="size-4" aria-hidden="true" />
+                    Organizar
+                </Link>
+            </p>
         </div>
 
         <ScrollToTopProgress :remember-position="false" />

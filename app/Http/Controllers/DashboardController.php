@@ -167,6 +167,58 @@ class DashboardController extends Controller
             'group_plays' => $groupAccess && $withoutOwnPlays ? $this->recentPlays((int) $player->created_by) : [],
             // ¿Organiza también él? Si no, sus atajos son los del grupo.
             'organizes' => Player::query()->where('created_by', $user->id)->exists(),
+            // Sin nada a la vista, su Inicio no queda vacío: cómo acabó la
+            // última quedada a la que fue invitado (es su propia invitación).
+            'last_meetup' => $meetups === [] ? $this->lastFriendMeetup($player) : null,
+        ];
+    }
+
+    /**
+     * Última quedada pasada a la que invitaron al jugador, con lo que se
+     * jugó (o el juego elegido, si aún no se ha registrado la partida).
+     *
+     * @return array{id: int, name: string, starts_on: string, url: string, games: list<array{game: string, winners: list<string>}>}|null
+     */
+    private function lastFriendMeetup(Player $player): ?array
+    {
+        $meetup = Meetup::query()
+            ->where('created_by', $player->created_by)
+            ->whereIn('status', ['open', 'closed'])
+            ->where('starts_on', '<', now(self::TIMEZONE)->toDateString())
+            ->whereHas('invitations', fn (Builder $query) => $query->where('player_id', $player->id))
+            ->orderByDesc('starts_on')
+            ->orderByDesc('id')
+            ->first();
+
+        if ($meetup === null) {
+            return null;
+        }
+
+        $games = Poll::query()
+            ->where('meetup_id', $meetup->id)
+            ->whereNull('tie_break_for_poll_id')
+            ->orderBy('meetup_slot')
+            ->get()
+            ->map(function (Poll $poll) {
+                $play = PollDecision::playSummary($poll);
+                if ($play !== null) {
+                    return $play;
+                }
+
+                $winner = PollDecision::outcome($poll)['winner'];
+
+                return $winner === null ? null : ['game' => $winner, 'winners' => []];
+            })
+            ->filter()
+            ->values()
+            ->all();
+
+        return [
+            'id' => $meetup->id,
+            'name' => $meetup->name,
+            'starts_on' => $meetup->starts_on->format('Y-m-d'),
+            'url' => '/group/activity/'.$meetup->id.'/invitation',
+            'games' => array_values($games),
         ];
     }
 
