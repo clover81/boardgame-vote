@@ -9,6 +9,7 @@ import { playerNameColor, playerMeepleColor } from '@/lib/player-colors';
 import {
     getSecondPreferenceTieBreak,
     pendingTieBreakMessage,
+    pollScoringExplanation,
 } from '@/lib/poll-tiebreak';
 import MeepleIcon from '@/components/icons/MeepleIcon.vue';
 import {
@@ -2210,23 +2211,7 @@ const modeLabel = (mode: string): string => {
                     </h2>
 
                     <p class="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
-                        <template v-if="poll.required_vote_count === 3">
-                            Primera opción: 3 puntos. Segunda: 2. Tercera: 1. En
-                            caso de empate se comparan las primeras y después
-                            las segundas opciones.
-                        </template>
-                        <template
-                            v-else-if="
-                                poll.single_choice || poll.ranking_slots === 1
-                            "
-                        >
-                            Un voto por persona.
-                        </template>
-                        <template v-else>
-                            Primera opción: 2 puntos. Segunda opción: 1 punto.
-                            En caso de empate se priorizan las primeras
-                            opciones.
-                        </template>
+                        {{ pollScoringExplanation(poll) }}
                     </p>
                 </div>
 
