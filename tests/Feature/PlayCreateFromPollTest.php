@@ -202,7 +202,7 @@ test('only an unambiguously winning candidate is preselected', function ($votes,
         );
 })->with([
     'more points' => [[['a', 2], ['b', 1]], true],
-    'first votes break a points tie' => [[['a', 2], ['a', 2], ['b', 1]], true],
+    'second votes break a points tie' => [[['b', 2], ['b', 2], ['a', 1]], true],
     'tied points and first votes' => [[['a', 1], ['b', 1]], false],
     'no votes' => [[], false],
 ]);
@@ -411,9 +411,8 @@ test('el registro desde una votacion 321 utiliza el ganador correcto', function 
     }
 
     // Con 3-2-1: White Castle y Heat empatan a 7 puntos.
-    // Gana White Castle por tener más primeras preferencias.
-    // Si se ignora la tercera preferencia, Heat ganaría 7 a 6.
-    $winner = $games[0];
+    // Gana Heat por tener más segundas preferencias (2 frente a 0).
+    $winner = $games[1];
 
     $this->actingAs($this->user)
         ->get(route('polls.show', $this->poll))

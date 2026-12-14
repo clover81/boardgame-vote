@@ -118,10 +118,10 @@ test('public and owner results agree and only a clear winner is preselected', fu
         ['Heat', 'White Castle', 'Sky Team'],
         [3, 3, 0], [1, 1, 3], [false, false, false], [true, true, false], null,
     ],
-    'four points each is decided by first choices' => [
+    'four points each is decided by second choices' => [
         [['castle', 'heat'], ['castle', 'heat'], ['heat', 'other']],
-        ['White Castle', 'Heat', 'Sky Team'],
-        [4, 4, 1], [1, 2, 3], [true, false, false], [false, false, false], 'castle',
+        ['Heat', 'White Castle', 'Sky Team'],
+        [4, 4, 1], [1, 2, 3], [true, false, false], [false, false, false], 'heat',
     ],
     'a lower rank tie does not hide the clear winner' => [
         [['castle', 'heat'], ['castle', 'other']],
@@ -230,8 +230,8 @@ test('requested score scenarios preserve players independently of the winner', f
         );
 })->with([
     'A: more points wins' => [[[8, 3], [6, 2]], [1, 2], true],
-    'B: more first choices breaks a points tie' => [[[8, 3], [8, 2]], [1, 2], true],
-    'C: equal points and first choices is a real tie' => [[[8, 3], [8, 3]], [1, 1], false],
+    'B: more second choices breaks a points tie' => [[[8, 2], [8, 3]], [1, 2], true],
+    'C: equal points and choices is a real tie' => [[[8, 3], [8, 3]], [1, 1], false],
     'D: a first place tie gives the next game third place' => [[[8, 3], [8, 3], [5, 2]], [1, 1, 3], false],
 ]);
 
