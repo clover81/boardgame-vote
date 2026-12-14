@@ -201,7 +201,7 @@ class DashboardController extends Controller
             return null;
         }
 
-        $games = Poll::query()
+        $games = $meetup->skip_voting ? PollDecision::manualPlaySummaries($meetup) : Poll::query()
             ->where('meetup_id', $meetup->id)
             ->whereNull('tie_break_for_poll_id')
             ->orderBy('meetup_slot')
