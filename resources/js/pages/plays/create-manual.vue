@@ -17,6 +17,7 @@ import PlayTeamResultPicker from '@/components/PlayTeamResultPicker.vue';
 import type { TeamResult } from '@/lib/play-results';
 import InputError from '@/components/InputError.vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
+import PlayMeetupSelect from '@/components/PlayMeetupSelect.vue';
 
 /*
 |--------------------------------------------------------------------------
@@ -117,8 +118,7 @@ const form = useForm({
 });
 
 /*
-| Quedada sin votación: se elige a la vista. Si la fecha coincide con una
-| sola, se propone; con dos el mismo día, la elige quien registra.
+| Quedada sin votación: se elige a la vista (ver PlayMeetupSelect).
 */
 const meetupChoices = computed(() => {
     const options = props.meetupOptions ?? [];
@@ -127,23 +127,6 @@ const meetupChoices = computed(() => {
         ? [props.meetup, ...options]
         : options;
 });
-
-const meetupTouched = ref(props.meetup != null);
-
-watch(
-    () => form.played_at,
-    (date) => {
-        if (meetupTouched.value) return;
-        const sameDay = meetupChoices.value.filter((m) => m.starts_on === date);
-        form.meetup_id = sameDay.length === 1 ? sameDay[0].id : null;
-    },
-    { immediate: true },
-);
-
-const shortMeetupDate = (date: string) =>
-    new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short' }).format(
-        new Date(`${date}T12:00:00`),
-    );
 
 const playStoreUrl = computed(() => {
     let back =
@@ -610,37 +593,12 @@ const submit = () => {
                         <InputError :message="form.errors.played_at" />
                     </div>
 
-                    <div v-if="meetupChoices.length" class="min-w-0">
-                        <label
-                            for="play-meetup"
-                            class="block text-sm font-bold"
-                        >
-                            ¿De qué quedada?
-                        </label>
-                        <select
-                            id="play-meetup"
-                            v-model="form.meetup_id"
-                            class="premium-control mt-2 min-h-11 w-full min-w-0 rounded-xl px-3 py-3"
-                            @change="meetupTouched = true"
-                        >
-                            <option :value="null">De ninguna quedada</option>
-                            <option
-                                v-for="option in meetupChoices"
-                                :key="option.id"
-                                :value="option.id"
-                            >
-                                {{ option.name }} ·
-                                {{ shortMeetupDate(option.starts_on) }}
-                            </option>
-                        </select>
-                        <p
-                            class="mt-2 text-xs text-zinc-500 dark:text-zinc-400"
-                        >
-                            Así sale en el enlace de los invitados de esa
-                            quedada.
-                        </p>
-                        <InputError :message="form.errors.meetup_id" />
-                    </div>
+                    <PlayMeetupSelect
+                        v-model="form.meetup_id"
+                        :options="meetupChoices"
+                        :date="form.played_at"
+                        :error="form.errors.meetup_id"
+                    />
                 </section>
 
                 <!-- ================================================== -->

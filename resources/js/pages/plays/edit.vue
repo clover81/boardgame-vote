@@ -14,6 +14,8 @@ import PlayTeamResultPicker from '@/components/PlayTeamResultPicker.vue';
 import type { TeamResult } from '@/lib/play-results';
 import InputError from '@/components/InputError.vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
+import PlayMeetupSelect from '@/components/PlayMeetupSelect.vue';
+import type { PlayMeetupOption } from '@/components/PlayMeetupSelect.vue';
 
 interface Expansion {
     id: number;
@@ -46,6 +48,8 @@ interface Play {
     player_ids: number[];
     winner_player_ids: number[];
     team_result: TeamResult | null;
+    is_manual: boolean;
+    meetup_id: number | null;
 }
 
 const props = defineProps<{
@@ -54,6 +58,7 @@ const props = defineProps<{
     gameReturn: string | null;
     games: Game[];
     players: Player[];
+    meetupOptions: PlayMeetupOption[];
 }>();
 
 /*
@@ -76,6 +81,10 @@ const form = useForm({
     team_result: props.play.team_result,
 
     notes: props.play.notes ?? '',
+
+    // Solo las partidas manuales cambian de quedada (el servidor ignora el
+    // campo en las de una votación).
+    meetup_id: props.play.meetup_id,
 });
 
 /*
@@ -545,6 +554,15 @@ const submit = () => {
 
                         <InputError :message="form.errors.played_at" />
                     </div>
+
+                    <PlayMeetupSelect
+                        v-if="play.is_manual"
+                        v-model="form.meetup_id"
+                        input-id="edit-play-meetup"
+                        :options="meetupOptions"
+                        :date="form.played_at"
+                        :error="form.errors.meetup_id"
+                    />
                 </section>
 
                 <!-- PARTICIPANTES -->

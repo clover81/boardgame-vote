@@ -1,0 +1,102 @@
+<?php
+
+use App\Models\Game;
+use App\Models\Meetup;
+use App\Models\Play;
+use App\Models\Player;
+use App\Models\Poll;
+use App\Models\User;
+use Inertia\Testing\AssertableInertia as Assert;
+
+beforeEach(function () {
+    $this->withoutVite();
+    $this->owner = User::factory()->create();
+    $this->game = Game::create(['name' => 'Azul', 'min_players' => 1, 'max_players' => 4, 'game_mode' => 'competitive', 'is_active' => true]);
+    $this->player = Player::create(['created_by' => $this->owner->id, 'name' => 'Ana', 'is_active' => true]);
+
+    $meetup = fn (string $name, array $extra = []) => Meetup::create([
+        'created_by' => $this->owner->id,
+        'name' => $name,
+        'starts_on' => now('Europe/Madrid')->toDateString(),
+        'status' => 'closed',
+        'skip_voting' => true,
+        ...$extra,
+    ]);
+    $this->morning = $meetup('Sábado por la mañana');
+    $this->evening = $meetup('Sábado por la tarde');
+    $this->withVoting = $meetup('Con votación', ['skip_voting' => false]);
+    $this->foreign = Meetup::create(['created_by' => User::factory()->create()->id, 'name' => 'Ajena', 'starts_on' => now('Europe/Madrid')->toDateString(), 'status' => 'closed', 'skip_voting' => true]);
+
+    $this->play = Play::create(['game_id' => $this->game->id, 'played_at' => now('Europe/Madrid')->toDateString(), 'created_by' => $this->owner->id, 'meetup_id' => $this->morning->id]);
+    $this->play->players()->attach($this->player->id, ['is_winner' => true]);
+
+    $this->payload = fn (array $extra = []) => [
+        'game_id' => $this->game->id,
+        'played_at' => now('Europe/Madrid')->toDateString(),
+        'player_ids' => [$this->player->id],
+        'winner_player_ids' => [$this->player->id],
+        ...$extra,
+    ];
+});
+
+test('una partida manual muestra su quedada y las compatibles para cambiarla', function () {
+    $this->actingAs($this->owner)->get(route('plays.edit', $this->play))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('play.is_manual', true)
+            ->where('play.meetup_id', $this->morning->id)
+            ->where('meetupOptions', fn ($options) => collect($options)->pluck('id')->sort()->values()->all()
+                === collect([$this->morning->id, $this->evening->id])->sort()->values()->all()));
+});
+
+test('se puede cambiar de quedada, desvincular y conservarla al editar otra cosa', function () {
+    $this->actingAs($this->owner);
+
+    $this->put(route('plays.update', $this->play), ($this->payload)(['meetup_id' => $this->evening->id]))
+        ->assertSessionHasNoErrors();
+    expect($this->play->fresh()->meetup_id)->toBe($this->evening->id);
+
+    // Un cliente que no envía el campo no la pierde.
+    $this->put(route('plays.update', $this->play), ($this->payload)(['notes' => 'Revancha']))
+        ->assertSessionHasNoErrors();
+    expect($this->play->fresh())->meetup_id->toBe($this->evening->id)->notes->toBe('Revancha');
+
+    $this->put(route('plays.update', $this->play), ($this->payload)(['meetup_id' => null]))
+        ->assertSessionHasNoErrors();
+    expect($this->play->fresh()->meetup_id)->toBeNull();
+});
+
+test('solo se elige una quedada propia y sin votación', function (string $which) {
+    $this->actingAs($this->owner)
+        ->put(route('plays.update', $this->play), ($this->payload)(['meetup_id' => $this->{$which}->id]))
+        ->assertSessionHasErrors(['meetup_id' => 'La quedada seleccionada no está disponible.']);
+
+    expect($this->play->fresh()->meetup_id)->toBe($this->morning->id);
+})->with(['withVoting', 'foreign']);
+
+test('la quedada actual se conserva aunque ya no sea elegible', function () {
+    // Ya no entraría en la lista (más de 30 días), pero sigue siendo la suya.
+    $this->morning->update(['starts_on' => now('Europe/Madrid')->subDays(60)->toDateString()]);
+
+    $this->actingAs($this->owner)->get(route('plays.edit', $this->play))
+        ->assertInertia(fn (Assert $page) => $page->where('meetupOptions.0.id', $this->evening->id)
+            ->where('meetupOptions.1.id', $this->morning->id));
+
+    $this->put(route('plays.update', $this->play), ($this->payload)(['meetup_id' => $this->morning->id]))
+        ->assertSessionHasNoErrors();
+    expect($this->play->fresh()->meetup_id)->toBe($this->morning->id);
+});
+
+test('una partida de votación conserva su vinculación', function () {
+    $poll = Poll::create(['created_by' => $this->owner->id, 'name' => 'Votación', 'token' => 'EDITPOLLPLAY', 'status' => 'closed']);
+    $this->play->update(['poll_id' => $poll->id, 'meetup_id' => null]);
+
+    $this->actingAs($this->owner)->get(route('plays.edit', $this->play))
+        ->assertInertia(fn (Assert $page) => $page->where('play.is_manual', false)->where('meetupOptions', []));
+
+    $this->put(route('plays.update', $this->play), ($this->payload)(['meetup_id' => $this->evening->id]))
+        ->assertSessionHasErrors(['meetup_id' => 'Esta partida es de una votación: su quedada no se cambia.']);
+
+    $this->put(route('plays.update', $this->play), ($this->payload)(['meetup_id' => null]))
+        ->assertSessionHasNoErrors();
+    expect($this->play->fresh())->poll_id->toBe($poll->id)->meetup_id->toBeNull();
+});
