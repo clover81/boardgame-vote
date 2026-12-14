@@ -37,8 +37,12 @@ class SendMeetupReminders extends Command
                 DB::transaction(function () use ($meetupId, $notifier, &$sent): void {
                     $meetup = Meetup::query()->whereKey($meetupId)->lockForUpdate()->first();
 
-                    // Otro proceso pudo adelantarse o cambiar el estado.
-                    if ($meetup === null || $meetup->status !== 'open' || $meetup->attendance_reminder_sent_at !== null) {
+                    // Otro proceso pudo adelantarse o cambiar el estado, y el
+                    // organizador pudo mover el plazo desde la primera consulta.
+                    if ($meetup === null || $meetup->status !== 'open' || $meetup->attendance_reminder_sent_at !== null
+                        || $meetup->response_deadline_at === null
+                        || ! $meetup->response_deadline_at->isFuture()
+                        || $meetup->response_deadline_at->greaterThan(now()->addHours(self::HOURS_BEFORE_DEADLINE))) {
                         return;
                     }
 

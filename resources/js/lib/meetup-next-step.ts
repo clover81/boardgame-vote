@@ -20,8 +20,8 @@ export interface NextStepPoll {
     // Juego ganador o, con empate, los juegos empatados.
     winner?: string | null;
     tied_games?: string[];
-    // Partida ya registrada: a qué se jugó y quién ganó.
-    play?: { game: string; winners: string[] } | null;
+    // Partidas ya registradas: a qué se jugó y quién ganó en cada una.
+    plays?: { game: string; winners: string[] }[];
 }
 
 export interface MeetupNextStep {
@@ -118,13 +118,16 @@ export function meetupNextStep(
     // Lo ya decidido, para decirlo con nombre: "Juego 1: Azul".
     // Y lo ya jugado, con quién ganó: "Juego 1: Azul, ganó Miki".
     const describe = (poll: NextStepPoll) => {
-        if (poll.play) {
-            const { game, winners } = poll.play;
-            const won = winners.length
-                ? `, ${winners.length > 1 ? 'ganaron' : 'ganó'} ${listJoin(winners)}`
-                : '';
+        if (poll.plays?.length) {
+            const played = poll.plays
+                .map(({ game, winners }) =>
+                    winners.length
+                        ? `${game}, ${winners.length > 1 ? 'ganaron' : 'ganó'} ${listJoin(winners)}`
+                        : game,
+                )
+                .join('; ');
 
-            return `${meetup.has_second_game ? `Juego ${poll.meetup_slot}: ` : 'Se jugó '}${game}${won}.`;
+            return `${meetup.has_second_game ? `Juego ${poll.meetup_slot}: ` : 'Se jugó '}${played}.`;
         }
 
         return meetup.has_second_game
@@ -139,7 +142,7 @@ export function meetupNextStep(
                 (poll): poll is NextStepPoll =>
                     !!poll &&
                     poll.status === 'closed' &&
-                    (!!poll.play || !!poll.winner),
+                    (!!poll.plays?.length || !!poll.winner),
             )
             .map(describe)
             .join(' ');

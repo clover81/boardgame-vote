@@ -206,17 +206,16 @@ class DashboardController extends Controller
             ->whereNull('tie_break_for_poll_id')
             ->orderBy('meetup_slot')
             ->get()
-            ->map(function (Poll $poll) {
-                $play = PollDecision::playSummary($poll);
-                if ($play !== null) {
-                    return $play;
+            ->flatMap(function (Poll $poll) {
+                $plays = PollDecision::playSummaries($poll);
+                if ($plays !== []) {
+                    return $plays;
                 }
 
                 $winner = PollDecision::outcome($poll)['winner'];
 
-                return $winner === null ? null : ['game' => $winner, 'winners' => []];
+                return $winner === null ? [] : [['game' => $winner, 'winners' => []]];
             })
-            ->filter()
             ->values()
             ->all();
 
@@ -305,7 +304,7 @@ class DashboardController extends Controller
                 'has_registered_play' => (bool) $poll->getAttribute('has_registered_play'),
                 'is_tied' => PollDecision::hasUnresolvedTie($poll),
                 ...PollDecision::outcome($poll),
-                'play' => PollDecision::playSummary($poll),
+                'plays' => PollDecision::playSummaries($poll),
             ])
             ->values()
             ->all();

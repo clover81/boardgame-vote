@@ -115,7 +115,7 @@ void test('Con un juego jugado y otro pendiente, se dice quién ganó y qué fal
             closed(11, 1, {
                 winner: 'Azul',
                 has_registered_play: true,
-                play: { game: 'Azul', winners: ['Miki'] },
+                plays: [{ game: 'Azul', winners: ['Miki'] }],
             }),
             closed(12, 2, { winner: 'Cascadia' }),
         ],
@@ -134,11 +134,11 @@ void test('Quedada completada: los ganadores de cada juego', () => {
         [
             closed(11, 1, {
                 has_registered_play: true,
-                play: { game: 'Azul', winners: ['Miki'] },
+                plays: [{ game: 'Azul', winners: ['Miki'] }],
             }),
             closed(12, 2, {
                 has_registered_play: true,
-                play: { game: 'Cascadia', winners: ['Ana', 'Dani'] },
+                plays: [{ game: 'Cascadia', winners: ['Ana', 'Dani'] }],
             }),
         ],
         resultJourney,
@@ -189,4 +189,26 @@ void test('Pasado el día, el borrador que quedó sin abrir no bloquea registrar
 
     assert.equal(step.label, 'Registrar partida');
     assert.equal(step.href, '/polls/11/register-play?from=meetup');
+});
+
+void test('Con varios juegos registrados desde la misma votación, salen todos', () => {
+    const step = meetupNextStep(
+        { ...meetup, has_second_game: false },
+        [
+            closed(11, 1, {
+                winner: 'Azul',
+                has_registered_play: true,
+                plays: [
+                    { game: 'Azul', winners: ['Miki'] },
+                    { game: 'Catan', winners: ['Ana', 'Dani'] },
+                ],
+            }),
+        ],
+        resultJourney,
+    );
+
+    assert.equal(
+        step.text,
+        '¡Quedada completada! Se jugó Azul, ganó Miki; Catan, ganaron Ana y Dani. Los invitados ya ven cómo fue.',
+    );
 });

@@ -196,3 +196,33 @@ test('registra expansiones pendientes sin perder las importaciones', function ()
         ->toBe('No se encontró un juego base propio.')
         ->and($collection->bgg_last_synced_at)->not->toBeNull();
 });
+
+test('una colección muy grande se detiene en el tope y explica cómo seguir', function () {
+    $batch = 0;
+    $this->mock(BggCollectionImporter::class)
+        ->shouldReceive('importGames')
+        ->times(SyncBggCollection::MAX_BATCHES)
+        ->andReturnUsing(function () use (&$batch) {
+            $batch++;
+
+            return [
+                'imported' => array_map(fn ($i) => ['bgg_id' => $batch * 100 + $i], range(1, 20)),
+                'errors' => [],
+                'remaining_before_import' => 450 - ($batch - 1) * 20,
+            ];
+        });
+    $this->mock(BggExpansionImporter::class)->shouldNotReceive('run');
+
+    $job = new SyncBggCollection($this->collection->id);
+
+    expect(fn () => $job->handle(
+        app(BggCollectionImporter::class),
+        app(BggExpansionImporter::class),
+        app(BggCollectionService::class)
+    ))->toThrow(
+        RuntimeException::class,
+        'Se han añadido 400 juegos, pero en BGG quedan unos 50 más. Vuelve a sincronizar para seguir: lo ya añadido no se repite.'
+    );
+
+    expect($this->collection->fresh()->bgg_sync_games_added)->toBe(400);
+});

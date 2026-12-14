@@ -1405,6 +1405,7 @@ class PollController extends Controller
                     'voting_deadline_label' => $poll->voting_deadline_at !== null
                         ? DeadlineLabel::for($poll->voting_deadline_at)
                         : null,
+                    'voting_deadline_passed' => $poll->voting_deadline_at?->isPast() ?? false,
 
                     'is_second_game' => $poll->parent_poll_id !== null,
                     'session_position' => $meetupPosition
@@ -2134,6 +2135,12 @@ class PollController extends Controller
             $meetupError = $this->openingMeetupError($current, $meetup);
             if ($meetupError !== null) {
                 return back()->withErrors(['poll' => $meetupError]);
+            }
+
+            if ($current->voting_deadline_at?->isPast()) {
+                return back()->withErrors([
+                    'poll' => 'El plazo para votar ya ha pasado. Cámbialo o quítalo antes de abrir la votación.',
+                ]);
             }
 
             $playerCount = $current->participants()->count();

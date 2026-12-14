@@ -130,7 +130,8 @@ final class PublicPollPage
 
                     'status' => $poll->status,
 
-                    'voting_deadline_label' => $poll->status === 'open' && $poll->voting_deadline_at !== null
+                    // Vencido sin votos sigue abierta, pero ya sin hora de cierre.
+                    'voting_deadline_label' => $poll->status === 'open' && $poll->voting_deadline_at?->isFuture()
                         ? DeadlineLabel::for($poll->voting_deadline_at)
                         : null,
 

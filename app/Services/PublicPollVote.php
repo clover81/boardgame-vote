@@ -18,6 +18,8 @@ use Illuminate\Support\Facades\DB;
  */
 class PublicPollVote
 {
+    public function __construct(private PollDeadlineSettler $deadline) {}
+
     public function record(
         Request $request,
         Poll $poll,
@@ -27,6 +29,14 @@ class PublicPollVote
         if ($poll->status !== 'open') {
             return redirect($participantUrl)->withErrors([
                 'vote' => 'La votación ya no está abierta.',
+            ]);
+        }
+
+        // El plazo vale al minuto, sin esperar al proceso programado: si ya
+        // había votos se cierra; si no, sigue abierta y este voto cuenta.
+        if ($this->deadline->settle($poll) === 'closed') {
+            return redirect($participantUrl)->withErrors([
+                'vote' => 'El plazo para votar ya ha terminado.',
             ]);
         }
 

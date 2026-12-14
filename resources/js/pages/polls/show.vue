@@ -178,6 +178,7 @@ interface Poll {
     status: 'draft' | 'open' | 'closed';
     voting_deadline: string | null;
     voting_deadline_label: string | null;
+    voting_deadline_passed: boolean;
 
     has_clear_winner: boolean;
     can_create_tie_break: boolean;
@@ -907,7 +908,8 @@ const canOpenPoll = computed(
         missingPlayers.value === 0 &&
         !missingCandidate.value &&
         !props.poll.opening_candidate_error &&
-        !props.poll.opening_meetup_error,
+        !props.poll.opening_meetup_error &&
+        !props.poll.voting_deadline_passed,
 );
 
 /*
@@ -1790,6 +1792,8 @@ const modeLabel = (mode: string): string => {
                             :poll-id="poll.id"
                             :deadline="poll.voting_deadline"
                             :deadline-label="poll.voting_deadline_label"
+                            :deadline-passed="poll.voting_deadline_passed"
+                            draft
                         />
 
                         <button
@@ -2146,6 +2150,7 @@ const modeLabel = (mode: string): string => {
                             :poll-id="poll.id"
                             :deadline="poll.voting_deadline"
                             :deadline-label="poll.voting_deadline_label"
+                            :deadline-passed="poll.voting_deadline_passed"
                         />
 
                         <!-- CERRAR -->

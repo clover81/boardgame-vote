@@ -28,6 +28,8 @@ class SyncBggCollection implements ShouldBeUnique, ShouldQueue
 
     public int $tries = 1;
 
+    public const MAX_BATCHES = 20;
+
     public function __construct(
         public int $collectionId
     ) {}
@@ -85,9 +87,12 @@ class SyncBggCollection implements ShouldBeUnique, ShouldQueue
         $gamesPreview = $preview;
         $totalGames = 0;
         $completed = false;
+        $remaining = 0;
 
-        // Importar juegos base por lotes.
-        for ($batch = 1; $batch <= 20; $batch++) {
+        // Importar juegos base por lotes. El tope (20 × 20 fichas nuevas)
+        // protege de los límites de BGG y del tiempo máximo del proceso;
+        // otra sincronización sigue donde se quedó esta.
+        for ($batch = 1; $batch <= self::MAX_BATCHES; $batch++) {
             $result = $gamesImporter->importGames(
                 $collection,
                 20,
@@ -130,7 +135,8 @@ class SyncBggCollection implements ShouldBeUnique, ShouldQueue
             }
 
             $processed = $imported + count($invalidIds);
-            if ($result['remaining_before_import'] <= $processed) {
+            $remaining = $result['remaining_before_import'] - $processed;
+            if ($remaining <= 0) {
                 $completed = true;
                 break;
             }
@@ -151,7 +157,8 @@ class SyncBggCollection implements ShouldBeUnique, ShouldQueue
 
         if (! $completed) {
             throw new RuntimeException(
-                'Se alcanzó el límite de lotes.'
+                "Se han añadido {$totalGames} juegos, pero en BGG quedan unos {$remaining} más. "
+                    .'Vuelve a sincronizar para seguir: lo ya añadido no se repite.'
             );
         }
 

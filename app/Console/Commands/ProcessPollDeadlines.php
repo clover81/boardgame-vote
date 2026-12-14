@@ -3,9 +3,8 @@
 namespace App\Console\Commands;
 
 use App\Models\Poll;
-use App\Notifications\PollDeadlinePassedWithoutVotes;
-use App\Services\AccountNotifier;
 use App\Services\MeetupGuestNotifier;
+use App\Services\PollDeadlineSettler;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
@@ -23,10 +22,10 @@ class ProcessPollDeadlines extends Command
 
     protected $description = 'Recuerda y cierra las votaciones cuyo plazo para votar vence';
 
-    public function handle(MeetupGuestNotifier $notifier): int
+    public function handle(MeetupGuestNotifier $notifier, PollDeadlineSettler $settler): int
     {
         $reminded = $this->remind($notifier);
-        [$closed, $stalled] = $this->closeExpired($notifier);
+        [$closed, $stalled] = $this->closeExpired($settler);
 
         $this->info("Recordatorios: {$reminded} · Cerradas: {$closed} · Sin votos: {$stalled}");
 
@@ -47,7 +46,11 @@ class ProcessPollDeadlines extends Command
             ->each(function (int $pollId) use ($notifier, &$count): void {
                 DB::transaction(function () use ($pollId, $notifier, &$count): void {
                     $poll = Poll::query()->whereKey($pollId)->lockForUpdate()->first();
-                    if ($poll === null || $poll->status !== 'open' || $poll->voting_reminder_sent_at !== null) {
+                    // El organizador pudo mover el plazo desde la primera consulta.
+                    if ($poll === null || $poll->status !== 'open' || $poll->voting_reminder_sent_at !== null
+                        || $poll->voting_deadline_at === null
+                        || ! $poll->voting_deadline_at->isFuture()
+                        || $poll->voting_deadline_at->greaterThan(now()->addHours(self::HOURS_BEFORE_DEADLINE))) {
                         return;
                     }
 
@@ -61,7 +64,7 @@ class ProcessPollDeadlines extends Command
     }
 
     /** @return array{int, int} */
-    private function closeExpired(MeetupGuestNotifier $notifier): array
+    private function closeExpired(PollDeadlineSettler $settler): array
     {
         $closed = 0;
         $stalled = 0;
@@ -72,40 +75,16 @@ class ProcessPollDeadlines extends Command
             ->whereNull('voting_deadline_notified_at')
             ->orderBy('id')
             ->pluck('id')
-            ->each(function (int $pollId) use ($notifier, &$closed, &$stalled): void {
-                DB::transaction(function () use ($pollId, $notifier, &$closed, &$stalled): void {
+            ->each(function (int $pollId) use ($settler, &$closed, &$stalled): void {
+                DB::transaction(function () use ($pollId, $settler, &$closed, &$stalled): void {
                     // Mismo bloqueo que el guardado de votos y el cierre manual.
                     $poll = Poll::query()->lockForUpdate()->find($pollId);
-                    if ($poll === null || $poll->status !== 'open' || $poll->voting_deadline_at === null
-                        || $poll->voting_deadline_at->isFuture()) {
-                        return;
-                    }
 
-                    $required = $poll->requiredVoteCount($poll->candidates()->count());
-                    $hasVotes = $required > 0 && $poll->participants()->withCompletedVote($required)->exists();
-
-                    if ($hasVotes) {
-                        $poll->update(['status' => 'closed']);
-                        rescue(fn () => $notifier->pollDecided($poll, byDeadline: true));
-                        $closed++;
-
-                        return;
-                    }
-
-                    $poll->forceFill(['voting_deadline_notified_at' => now()])->saveQuietly();
-                    $creator = $poll->creator;
-                    $push = [
-                        'title' => 'Plazo vencido sin votos',
-                        'body' => $poll->name.' · sigue abierta hasta que decidas qué hacer',
-                        'url' => route('polls.show', $poll->id),
-                        'tag' => 'poll-deadline-'.$poll->id,
-                    ];
-                    DB::afterCommit(fn () => rescue(fn () => AccountNotifier::send(
-                        $creator,
-                        $push,
-                        new PollDeadlinePassedWithoutVotes($poll->id, $poll->name),
-                    )));
-                    $stalled++;
+                    match ($poll === null ? null : $settler->settle($poll)) {
+                        'closed' => $closed++,
+                        'stalled' => $stalled++,
+                        default => null,
+                    };
                 });
             });
 
