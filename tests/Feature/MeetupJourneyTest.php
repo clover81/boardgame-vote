@@ -766,3 +766,19 @@ test('el día después, la quedada con la partida pendiente sigue en Inicio y en
     $this->actingAs($this->owner)->get('/meetups')->assertInertia(fn (Assert $page) => $page
         ->where('meetups.1.phase_label', null));
 });
+
+test('el panel de la quedada indica si ya pasó su día', function () {
+    $this->actingAs($this->owner)
+        ->get(route('meetups.show', $this->meetup))
+        ->assertInertia(fn (Assert $page) => $page->where('meetup.has_passed', false));
+
+    $this->meetup->update(['starts_on' => now('Europe/Madrid')->subDay()->toDateString()]);
+
+    $this->get(route('meetups.show', $this->meetup))
+        ->assertInertia(fn (Assert $page) => $page->where('meetup.has_passed', true));
+
+    $this->meetup->update(['starts_on' => now('Europe/Madrid')->toDateString()]);
+
+    $this->get(route('meetups.show', $this->meetup))
+        ->assertInertia(fn (Assert $page) => $page->where('meetup.has_passed', false));
+});

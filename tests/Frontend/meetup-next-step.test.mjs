@@ -149,3 +149,44 @@ void test('Quedada completada: los ganadores de cada juego', () => {
         '¡Quedada completada! Juego 1: Azul, ganó Miki. Juego 2: Cascadia, ganaron Ana y Dani. Los invitados ya ven cómo fue.',
     );
 });
+
+void test('Antes de la quedada, abrir el borrador del juego 2 va antes que registrar el juego 1', () => {
+    const step = meetupNextStep(
+        meetup,
+        [closed(11, 1, { winner: 'Azul' }), poll(12, 2, 'draft')],
+        resultJourney,
+    );
+
+    assert.equal(step.label, 'Revisar y abrir votación');
+    assert.equal(step.href, '/polls/12?from=meetup&propuestas=1#candidatos');
+    assert.match(
+        step.text,
+        /^Juego 1: Azul\. La votación del juego 2 está en borrador/,
+    );
+});
+
+void test('Antes de la quedada, preparar la votación del juego 2 va antes que registrar el juego 1', () => {
+    const step = meetupNextStep(
+        meetup,
+        [closed(11, 1, { winner: 'Azul' })],
+        resultJourney,
+    );
+
+    assert.equal(step.label, 'Preparar votación');
+    assert.equal(
+        step.href,
+        '/polls/create?meetup_id=7&meetup_slot=2&propuestas=1#poll-candidates',
+    );
+    assert.match(step.text, /^Juego 1: Azul\. Siguiente paso: preparar/);
+});
+
+void test('Pasado el día, el borrador que quedó sin abrir no bloquea registrar la partida', () => {
+    const step = meetupNextStep(
+        { ...meetup, has_passed: true },
+        [closed(11, 1, { winner: 'Azul' }), poll(12, 2, 'draft')],
+        resultJourney,
+    );
+
+    assert.equal(step.label, 'Registrar partida');
+    assert.equal(step.href, '/polls/11/register-play?from=meetup');
+});
