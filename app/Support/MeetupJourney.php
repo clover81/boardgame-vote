@@ -451,14 +451,19 @@ final class MeetupJourney
         }
 
         // Pasado el día sin que ninguna votación llegara a abrirse, con gente
-        // que confirmó: falta registrar lo que se jugó (pasándola a sin
+        // que confirmó alguna partida (la 1.ª o, si la hay, la 2.ª; la cena
+        // sola no cuenta): falta registrar lo que se jugó (pasándola a sin
         // votación). Sin confirmados, no se insiste.
         return ! $this->meetup->skip_voting
             && $this->meetup->hasPassed()
             && ! collect($this->slots)->contains(
                 fn (array $slot) => in_array($slot['original']?->status, ['open', 'closed'], true)
             )
-            && $this->meetup->invitations()->where('first_game', 'yes')->exists();
+            && $this->meetup->invitations()
+                ->where(fn ($query) => $query
+                    ->where('first_game', 'yes')
+                    ->when($this->meetup->has_second_game, fn ($query) => $query->orWhere('second_game', 'yes')))
+                ->exists();
     }
 
     /**

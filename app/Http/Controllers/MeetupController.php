@@ -298,6 +298,17 @@ class MeetupController extends Controller
                 // Con partidas sin votación ya registradas no se vuelve a la votación.
                 'has_manual_plays' => $meetup->skip_voting
                     && Play::query()->where('meetup_id', $meetup->id)->exists(),
+                // Para desvincularlas sin borrarlas desde su edición.
+                'manual_plays' => $meetup->skip_voting
+                    ? Play::query()
+                        ->where('meetup_id', $meetup->id)
+                        ->where('created_by', $meetup->created_by)
+                        ->with('game:id,name')
+                        ->orderBy('id')
+                        ->get(['id', 'game_id'])
+                        ->map(fn (Play $play) => ['id' => $play->id, 'game' => $play->game->name])
+                        ->all()
+                    : [],
                 'google_calendar_url' => $canEdit ? MeetupCalendar::googleUrl($meetup) : null,
                 'response_deadline' => $meetup->response_deadline_at
                     ?->setTimezone($meetup->timezone)
