@@ -46,7 +46,11 @@ class ProcessPollDeadlines extends Command
             ->each(function (int $pollId) use ($notifier, &$count): void {
                 DB::transaction(function () use ($pollId, $notifier, &$count): void {
                     $poll = Poll::query()->whereKey($pollId)->lockForUpdate()->first();
-                    if ($poll === null || $poll->status !== 'open' || $poll->voting_reminder_sent_at !== null) {
+                    // El organizador pudo mover el plazo desde la primera consulta.
+                    if ($poll === null || $poll->status !== 'open' || $poll->voting_reminder_sent_at !== null
+                        || $poll->voting_deadline_at === null
+                        || ! $poll->voting_deadline_at->isFuture()
+                        || $poll->voting_deadline_at->greaterThan(now()->addHours(self::HOURS_BEFORE_DEADLINE))) {
                         return;
                     }
 

@@ -7,8 +7,10 @@ use App\Models\Poll;
 use App\Models\User;
 use App\Notifications\MeetupPhaseChanged;
 use App\Notifications\PollDeadlinePassedWithoutVotes;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -241,4 +243,24 @@ test('a draft whose deadline has passed cannot be opened until it is changed', f
     $this->patch(route('polls.deadline', $this->poll), ['voting_deadline_at' => null])->assertSessionHasNoErrors();
     $this->patch(route('polls.open', $this->poll))->assertSessionHasNoErrors();
     expect($this->poll->fresh()->status)->toBe('open');
+});
+
+test('a voting deadline moved after the first lookup is not reminded early', function () {
+    ($this->deadline)('2026-12-10 13:00');
+
+    // Entre la consulta inicial y el bloqueo, el organizador amplía el plazo.
+    $moved = false;
+    DB::listen(function (QueryExecuted $query) use (&$moved) {
+        if (! $moved && str_contains($query->sql, 'voting_reminder_sent_at')) {
+            $moved = true;
+            DB::table('polls')->where('id', $this->poll->id)
+                ->update(['voting_deadline_at' => Carbon::parse('2026-12-12 20:00', 'Europe/Madrid')->utc()]);
+        }
+    });
+
+    $this->artisan('polls:process-deadlines')->expectsOutputToContain('Recordatorios: 0');
+
+    expect($moved)->toBeTrue()
+        ->and($this->poll->fresh()->voting_reminder_sent_at)->toBeNull();
+    Notification::assertNothingSent();
 });

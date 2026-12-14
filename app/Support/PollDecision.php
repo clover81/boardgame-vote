@@ -220,30 +220,27 @@ final class PollDecision
     }
 
     /**
-     * Partida registrada desde esta votación (o su desempate): juego y
-     * ganadores, para contárselo al organizador sin ir al historial.
+     * Partidas registradas desde esta votación (o su desempate), en orden:
+     * juego y ganadores de cada una, para contárselo al organizador sin ir
+     * al historial. Desde una votación se pueden registrar varios juegos.
      *
-     * @return array{game: string, winners: list<string>}|null
+     * @return list<array{game: string, winners: list<string>}>
      */
-    public static function playSummary(Poll $poll): ?array
+    public static function playSummaries(Poll $poll): array
     {
-        $play = Play::query()
+        return array_values(Play::query()
             ->whereIn('poll_id', array_filter([$poll->id, $poll->tieBreakPoll?->id]))
             ->with(['game:id,name', 'players:id,name'])
             ->orderBy('id')
-            ->first();
-
-        if ($play === null) {
-            return null;
-        }
-
-        return [
-            'game' => $play->game->name,
-            'winners' => array_values($play->players
-                ->filter(fn ($player) => (bool) $player->pivot->is_winner)
-                ->map(fn ($player) => (string) $player->name)
-                ->all()),
-        ];
+            ->get()
+            ->map(fn (Play $play) => [
+                'game' => $play->game->name,
+                'winners' => array_values($play->players
+                    ->filter(fn ($player) => (bool) $player->pivot->is_winner)
+                    ->map(fn ($player) => (string) $player->name)
+                    ->all()),
+            ])
+            ->all());
     }
 
     /** Votación cerrada con votos pero sin ganador: falta desempate o sorteo. */

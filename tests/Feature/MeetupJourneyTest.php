@@ -750,7 +750,7 @@ test('el día después, la quedada con la partida pendiente sigue en Inicio y en
     $this->actingAs($this->owner)->get('/dashboard')->assertInertia(fn (Assert $page) => $page
         ->where('nextMeetup.id', $this->meetup->id)
         ->where('nextMeetup.has_passed', true)
-        ->where('nextMeetup.polls.0.play', null)
+        ->where('nextMeetup.polls.0.plays', [])
         ->where('upcomingMeetups.0.id', $later->id));
     $this->actingAs($this->owner)->get('/meetups')->assertInertia(fn (Assert $page) => $page
         ->where('meetups.1.id', $this->meetup->id)
@@ -761,7 +761,16 @@ test('el día después, la quedada con la partida pendiente sigue en Inicio y en
     $play->players()->attach($this->players[0]->id, ['is_winner' => true]);
     $play->players()->attach($this->players[1]->id, ['is_winner' => false]);
 
-    expect(PollDecision::playSummary($poll->fresh()))->toBe(['game' => 'Azul', 'winners' => ['Ana']]);
+    expect(PollDecision::playSummaries($poll->fresh()))->toBe([['game' => 'Azul', 'winners' => ['Ana']]]);
+
+    // Desde una votación se pueden registrar varios juegos: salen todos.
+    $second = Play::create(['game_id' => $this->games[1]->id, 'played_at' => $this->meetup->starts_on, 'created_by' => $this->owner->id, 'poll_id' => $poll->id]);
+    $second->players()->attach($this->players[1]->id, ['is_winner' => true]);
+
+    expect(PollDecision::playSummaries($poll->fresh()))->toBe([
+        ['game' => 'Azul', 'winners' => ['Ana']],
+        ['game' => 'Cascadia', 'winners' => ['Miki']],
+    ]);
     $this->actingAs($this->owner)->get('/dashboard')->assertInertia(fn (Assert $page) => $page
         ->where('nextMeetup.id', $later->id));
     $this->actingAs($this->owner)->get('/meetups')->assertInertia(fn (Assert $page) => $page

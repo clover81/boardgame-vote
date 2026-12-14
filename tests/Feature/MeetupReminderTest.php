@@ -5,8 +5,10 @@ use App\Models\Player;
 use App\Models\User;
 use App\Notifications\MeetupPhaseChanged;
 use App\Services\MeetupGuestNotifier;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 
 beforeEach(function () {
@@ -117,4 +119,22 @@ test('the organizer panel tells whether the reminder is pending or sent', functi
     $this->artisan('meetups:send-reminders');
 
     expect($props()['attendance_reminder_sent'])->toBeTrue();
+});
+
+test('a deadline moved after the first lookup is not reminded early', function () {
+    // Entre la consulta inicial y el bloqueo, el organizador amplía el plazo.
+    $moved = false;
+    DB::listen(function (QueryExecuted $query) use (&$moved) {
+        if (! $moved && str_contains($query->sql, 'attendance_reminder_sent_at')) {
+            $moved = true;
+            DB::table('meetups')->where('id', $this->meetup->id)
+                ->update(['response_deadline_at' => Carbon::parse('2026-12-12 20:00:00', 'Europe/Madrid')->utc()]);
+        }
+    });
+
+    $this->artisan('meetups:send-reminders')->expectsOutputToContain('Quedadas recordadas: 0');
+
+    expect($moved)->toBeTrue()
+        ->and($this->meetup->fresh()->attendance_reminder_sent_at)->toBeNull();
+    Notification::assertNothingSent();
 });
