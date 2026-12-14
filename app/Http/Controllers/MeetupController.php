@@ -289,6 +289,9 @@ class MeetupController extends Controller
                     ? $meetup->openingIssue($invitations->isNotEmpty())
                     : null,
                 'can_edit' => $canEdit,
+                // Pasado el día ya no se edita, pero sí se puede pasar a sin
+                // votación para registrar lo que se jugó.
+                'can_change_voting_mode' => $meetup->status !== 'cancelled',
                 'skip_voting' => $meetup->skip_voting,
                 // Pasado el día ya no se preparan ni abren votaciones.
                 'has_passed' => $meetup->hasPassed(),

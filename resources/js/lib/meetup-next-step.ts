@@ -6,6 +6,9 @@ export interface NextStepMeetup {
     has_second_game: boolean;
     skip_voting: boolean;
     can_edit: boolean;
+    // Cambiar a sin votación también se puede con la quedada ya pasada
+    // (para registrar lo que se jugó); editarla, no.
+    can_change_voting_mode: boolean;
     // Pasado el día ya no se preparan ni abren votaciones: solo queda
     // registrar lo que se jugó.
     has_passed?: boolean;
@@ -186,7 +189,9 @@ export function meetupNextStep(
         return {
             text: 'La votación no llegó a abrirse. Si jugasteis, pasa la quedada a sin votación y registra lo que jugasteis: aparecerá en el enlace de todos.',
             label: 'Registrar sin votación',
-            href: meetup.can_edit ? `/meetups/${meetup.id}/voting` : undefined,
+            href: meetup.can_change_voting_mode
+                ? `/meetups/${meetup.id}/voting`
+                : undefined,
             method: 'patch',
             data: { skip_voting: true },
         };

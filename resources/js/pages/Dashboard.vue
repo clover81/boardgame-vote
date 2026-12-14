@@ -104,6 +104,7 @@ interface NextMeetup extends MeetupSummary {
     skip_voting: boolean;
     has_passed: boolean;
     can_edit: boolean;
+    can_change_voting_mode: boolean;
     polls: NextStepPoll[];
     journey: MeetupJourney | null;
     vote_progress?: { slot: number; voted: number; total: number }[];
