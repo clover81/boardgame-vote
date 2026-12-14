@@ -43,11 +43,12 @@ class PushSubscriptionRegistrar
     /** @param array{endpoint: string, keys: array{p256dh: string, auth: string}, contentEncoding?: string|null} $validated */
     public static function storeForUser(Request $request, int $userId, array $validated): PushSubscription
     {
-        return self::save($request, ['user_id' => $userId], $validated);
+        // Activarlos de nuevo anula una desactivación anterior.
+        return self::save($request, ['user_id' => $userId, 'account_declined_by' => null], $validated);
     }
 
     /**
-     * @param  array{player_id: int}|array{user_id: int}  $owner
+     * @param  array{player_id: int}|array{user_id: int, account_declined_by: null}  $owner
      * @param  array{endpoint: string, keys: array{p256dh: string, auth: string}, contentEncoding?: string|null}  $validated
      */
     private static function save(Request $request, array $owner, array $validated): PushSubscription
