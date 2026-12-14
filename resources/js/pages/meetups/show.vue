@@ -579,25 +579,13 @@ const meetupBackLink = computed(() =>
                 </p>
             </section>
 
-            <div
-                class="mt-3 grid gap-2"
-                :class="meetup.can_edit ? 'grid-cols-2' : 'grid-cols-1'"
-            >
+            <div v-if="meetup.can_edit" class="mt-3 grid">
                 <Link
-                    v-if="meetup.can_edit"
                     :href="`/meetups/${meetup.id}/edit`"
                     class="premium-outline flex min-h-11 items-center justify-center gap-2 rounded-xl px-2 py-2.5 text-sm font-bold"
                 >
                     <Pencil class="size-4 shrink-0" aria-hidden="true" />
                     Editar quedada
-                </Link>
-
-                <Link
-                    :href="`/meetups/${meetup.id}/duplicate`"
-                    class="premium-secondary flex min-h-11 items-center justify-center gap-2 rounded-xl px-2 py-2.5 text-sm font-bold"
-                >
-                    <CopyPlus class="size-4 shrink-0" aria-hidden="true" />
-                    Duplicar
                 </Link>
             </div>
 
@@ -626,315 +614,6 @@ const meetupBackLink = computed(() =>
                     >
                 </a>
             </div>
-
-            <section
-                class="mt-4 grid gap-2 sm:gap-3"
-                :class="
-                    activities.length === 2
-                        ? 'grid-cols-3'
-                        : activities.length === 3
-                          ? 'grid-cols-2 lg:grid-cols-4'
-                          : 'grid-cols-2'
-                "
-                aria-label="Resumen de asistencia"
-            >
-                <div
-                    v-for="activity in activities"
-                    :key="activity.key"
-                    class="premium-card min-w-0 rounded-2xl p-3 max-[359px]:p-2.5 sm:p-4"
-                >
-                    <div class="flex items-center justify-between gap-2">
-                        <span
-                            class="premium-heading text-3xl font-black tabular-nums"
-                        >
-                            {{ count(activity.key, 'yes') }}
-                        </span>
-                        <component
-                            :is="activity.icon"
-                            class="premium-metadata size-5"
-                            aria-hidden="true"
-                        />
-                    </div>
-                    <p
-                        class="premium-heading mt-1 truncate text-sm font-bold max-[359px]:text-xs"
-                        :title="`${activity.label}: confirmados`"
-                    >
-                        <span class="sm:hidden">{{ activity.shortLabel }}</span>
-                        <span class="hidden sm:inline">{{
-                            activity.label
-                        }}</span>
-                        <span class="sr-only"> confirmados</span>
-                    </p>
-                    <div
-                        class="premium-metadata mt-1 flex flex-wrap gap-x-2 gap-y-0.5 text-xs tabular-nums"
-                    >
-                        <span class="whitespace-nowrap"
-                            >{{ count(activity.key, 'maybe') }} quizás</span
-                        >
-                        <span class="whitespace-nowrap"
-                            >{{ count(activity.key, 'no') }} no</span
-                        >
-                    </div>
-                </div>
-
-                <div
-                    class="premium-card min-w-0 rounded-2xl p-3 max-[359px]:p-2.5 sm:p-4"
-                >
-                    <div class="flex items-center justify-between">
-                        <span class="premium-heading text-3xl font-black">{{
-                            pending
-                        }}</span>
-                        <Clock
-                            class="premium-metadata size-5"
-                            aria-hidden="true"
-                        />
-                    </div>
-                    <p
-                        class="premium-heading mt-1 truncate text-sm font-bold max-[359px]:text-xs"
-                    >
-                        <span class="sm:hidden">Pendientes</span>
-                        <span class="hidden sm:inline">Sin responder</span>
-                    </p>
-                    <p class="premium-metadata mt-1 text-xs tabular-nums">
-                        {{ invitations.length - pending }}/{{
-                            invitations.length
-                        }}
-                        respondidos
-                    </p>
-                </div>
-            </section>
-
-            <a
-                href="#preparar-juegos"
-                class="premium-outline mt-3 flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-bold sm:w-fit"
-            >
-                <Dices class="size-4 shrink-0" aria-hidden="true" />
-                Preparar los juegos
-            </a>
-
-            <section class="premium-panel mt-4 rounded-2xl p-4 sm:p-6">
-                <h2 class="premium-heading text-lg font-black">
-                    Invitaciones personales
-                </h2>
-
-                <template v-if="meetup.status === 'draft'">
-                    <p
-                        v-if="!meetup.opening_issue"
-                        class="premium-metadata mt-2 text-sm"
-                    >
-                        Abre las confirmaciones para generar los enlaces
-                        personales de asistencia.
-                    </p>
-                    <button
-                        v-if="!meetup.opening_issue"
-                        type="button"
-                        :disabled="statusForm.processing"
-                        class="premium-primary mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl px-4 py-3 font-bold disabled:opacity-50"
-                        @click="changeStatus('open')"
-                    >
-                        <LockKeyholeOpen class="size-5" aria-hidden="true" />
-                        Abrir confirmaciones
-                    </button>
-                </template>
-
-                <template v-else-if="meetup.status !== 'cancelled'">
-                    <p
-                        class="mt-3 inline-flex rounded-full px-3 py-1 text-xs font-bold"
-                        :class="
-                            meetup.accepting_responses
-                                ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200'
-                                : 'premium-pill'
-                        "
-                    >
-                        {{
-                            meetup.accepting_responses
-                                ? 'Recibiendo confirmaciones'
-                                : 'No admite nuevas respuestas'
-                        }}
-                    </p>
-
-                    <p
-                        v-if="meetup.accepting_responses"
-                        class="premium-metadata mt-3 text-sm leading-6"
-                    >
-                        Envía a cada invitado su enlace desde la sección de
-                        asistencia. Cada enlace permite responder únicamente por
-                        su destinatario.
-                    </p>
-                    <p
-                        v-if="displayStatus === 'expired' && meetup.can_edit"
-                        class="premium-metadata mt-2 text-sm leading-6"
-                    >
-                        <Link
-                            :href="`/meetups/${meetup.id}/edit#confirmaciones`"
-                            class="font-bold underline underline-offset-2"
-                        >
-                            Ampliar el plazo
-                        </Link>
-                        para volver a recibir confirmaciones con los mismos
-                        enlaces.
-                    </p>
-
-                    <button
-                        v-if="meetup.status === 'open' && !closeConfirmation"
-                        type="button"
-                        class="mt-4 min-h-11 w-full rounded-xl border border-red-300 px-3 font-bold text-red-700 dark:border-red-900 dark:text-red-300"
-                        @click="closeConfirmation = true"
-                    >
-                        Cerrar confirmaciones
-                    </button>
-
-                    <div
-                        v-if="meetup.status === 'open' && closeConfirmation"
-                        class="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 dark:border-red-900 dark:bg-red-950/30"
-                    >
-                        <p
-                            class="text-sm font-semibold text-red-800 dark:text-red-200"
-                        >
-                            Los invitados ya no podrán modificar sus respuestas.
-                            ¿Continuar?
-                        </p>
-                        <div class="mt-3 grid grid-cols-2 gap-2">
-                            <button
-                                type="button"
-                                :disabled="statusForm.processing"
-                                class="premium-outline min-h-11 rounded-xl font-bold"
-                                @click="closeConfirmation = false"
-                            >
-                                Cancelar
-                            </button>
-                            <button
-                                type="button"
-                                :disabled="statusForm.processing"
-                                class="min-h-11 rounded-xl bg-red-700 px-2 font-bold text-white disabled:opacity-50"
-                                @click="changeStatus('close')"
-                            >
-                                Cerrar
-                            </button>
-                        </div>
-                    </div>
-                </template>
-
-                <button
-                    v-if="meetup.status === 'closed' && !meetup.opening_issue"
-                    type="button"
-                    :disabled="statusForm.processing"
-                    class="mt-3 min-h-11 w-full rounded-xl px-3 font-bold disabled:opacity-50"
-                    :class="
-                        hasMeetupPoll
-                            ? 'premium-outline text-sm'
-                            : 'premium-primary'
-                    "
-                    @click="changeStatus('open')"
-                >
-                    Reabrir confirmaciones
-                </button>
-
-                <p
-                    v-if="meetup.opening_issue === 'past'"
-                    class="premium-metadata mt-3 text-sm"
-                >
-                    Ya ha pasado la fecha de esta quedada.
-                </p>
-                <p
-                    v-else-if="
-                        meetup.opening_issue === 'expired' && meetup.can_edit
-                    "
-                    class="premium-metadata mt-3 text-sm"
-                >
-                    El plazo ha vencido.
-                    <Link
-                        :href="`/meetups/${meetup.id}/edit#confirmaciones`"
-                        class="font-bold underline underline-offset-2"
-                    >
-                        Ampliar el plazo
-                    </Link>
-                    antes de abrir las confirmaciones.
-                </p>
-                <p
-                    v-else-if="
-                        meetup.opening_issue === 'no_guests' && meetup.can_edit
-                    "
-                    class="premium-metadata mt-3 text-sm"
-                >
-                    <Link
-                        :href="`/meetups/${meetup.id}/edit#invitados`"
-                        class="font-bold underline underline-offset-2"
-                    >
-                        Añadir invitados
-                    </Link>
-                    antes de abrir las confirmaciones.
-                </p>
-
-                <!-- Acciones destructivas agrupadas para no tocarlas sin querer. -->
-                <details class="premium-divider mt-4 border-t pt-2">
-                    <summary
-                        class="premium-metadata min-h-11 cursor-pointer py-3 text-sm font-semibold"
-                    >
-                        Otras opciones
-                    </summary>
-
-                    <template v-if="meetup.status !== 'cancelled'">
-                        <button
-                            v-if="!cancelConfirmation"
-                            type="button"
-                            class="min-h-11 w-full rounded-xl border border-red-300 px-3 text-sm font-bold text-red-700 dark:border-red-900 dark:text-red-300"
-                            @click="cancelConfirmation = true"
-                        >
-                            Cancelar quedada
-                        </button>
-
-                        <div
-                            v-else
-                            class="rounded-xl border border-red-200 bg-red-50 p-3 dark:border-red-900 dark:bg-red-950/30"
-                        >
-                            <p
-                                class="text-sm font-semibold text-red-800 dark:text-red-200"
-                            >
-                                La reunión quedará cancelada y no admitirá
-                                nuevas respuestas. Se conservará su historial.
-                                Si ya hay votaciones asociadas, deberás
-                                gestionarlas por separado.
-                            </p>
-
-                            <div class="mt-3 grid grid-cols-2 gap-2">
-                                <button
-                                    type="button"
-                                    :disabled="statusForm.processing"
-                                    class="premium-outline min-h-11 rounded-xl text-sm font-bold"
-                                    @click="cancelConfirmation = false"
-                                >
-                                    Volver
-                                </button>
-
-                                <button
-                                    type="button"
-                                    :disabled="statusForm.processing"
-                                    class="min-h-11 rounded-xl bg-red-700 px-2 text-sm font-bold text-white disabled:opacity-50"
-                                    @click="changeStatus('cancel')"
-                                >
-                                    Confirmar
-                                </button>
-                            </div>
-                        </div>
-                    </template>
-
-                    <div class="mt-2">
-                        <MeetupDeleteDialog
-                            :meetup-id="meetup.id"
-                            :meetup-name="meetup.name"
-                        />
-                    </div>
-                </details>
-
-                <p
-                    v-if="statusForm.errors.status"
-                    role="alert"
-                    class="mt-3 text-sm text-red-700 dark:text-red-300"
-                >
-                    {{ statusForm.errors.status }}
-                </p>
-            </section>
 
             <section
                 class="premium-panel mt-5 rounded-2xl p-4 sm:p-6"
@@ -975,6 +654,266 @@ const meetupBackLink = computed(() =>
                             }}
                         </button>
                     </div>
+                </div>
+
+                <!-- Todo lo de la asistencia junto (proximidad): los números,
+                     las confirmaciones y la lista de invitados. -->
+                <section
+                    class="mt-3 grid gap-2 sm:gap-3"
+                    :class="
+                        activities.length === 2
+                            ? 'grid-cols-3'
+                            : activities.length === 3
+                              ? 'grid-cols-2 lg:grid-cols-4'
+                              : 'grid-cols-2'
+                    "
+                    aria-label="Resumen de asistencia"
+                >
+                    <div
+                        v-for="activity in activities"
+                        :key="activity.key"
+                        class="premium-card min-w-0 rounded-2xl p-2.5 max-[359px]:p-2 sm:p-4"
+                    >
+                        <div class="flex items-center justify-between gap-2">
+                            <span
+                                class="premium-heading text-3xl font-black tabular-nums"
+                            >
+                                {{ count(activity.key, 'yes') }}
+                            </span>
+                            <component
+                                :is="activity.icon"
+                                class="premium-metadata size-5"
+                                aria-hidden="true"
+                            />
+                        </div>
+                        <p
+                            class="premium-heading mt-1 text-xs leading-tight font-bold break-words sm:text-sm"
+                            :title="`${activity.label}: confirmados`"
+                        >
+                            <span class="sm:hidden">{{
+                                activity.shortLabel
+                            }}</span>
+                            <span class="hidden sm:inline">{{
+                                activity.label
+                            }}</span>
+                            <span class="sr-only"> confirmados</span>
+                        </p>
+                        <div
+                            class="premium-metadata mt-1 flex flex-wrap gap-x-2 gap-y-0.5 text-xs tabular-nums"
+                        >
+                            <span class="whitespace-nowrap"
+                                >{{ count(activity.key, 'maybe') }} quizás</span
+                            >
+                            <span class="whitespace-nowrap"
+                                >{{ count(activity.key, 'no') }} no</span
+                            >
+                        </div>
+                    </div>
+
+                    <div
+                        class="premium-card min-w-0 rounded-2xl p-2.5 max-[359px]:p-2 sm:p-4"
+                    >
+                        <div class="flex items-center justify-between">
+                            <span class="premium-heading text-3xl font-black">{{
+                                pending
+                            }}</span>
+                            <Clock
+                                class="premium-metadata size-5"
+                                aria-hidden="true"
+                            />
+                        </div>
+                        <p
+                            class="premium-heading mt-1 text-xs leading-tight font-bold break-words sm:text-sm"
+                        >
+                            <span class="sm:hidden">Pendientes</span>
+                            <span class="hidden sm:inline">Sin responder</span>
+                        </p>
+                        <p class="premium-metadata mt-1 text-xs tabular-nums">
+                            {{ invitations.length - pending }}/{{
+                                invitations.length
+                            }}
+                            respondidos
+                        </p>
+                    </div>
+                </section>
+
+                <div
+                    v-if="
+                        meetup.status !== 'cancelled' ||
+                        statusForm.errors.status
+                    "
+                    class="premium-divider mt-4 border-t pt-3"
+                >
+                    <h3 class="premium-heading text-sm font-black">
+                        Confirmaciones
+                    </h3>
+                    <template v-if="meetup.status === 'draft'">
+                        <p
+                            v-if="!meetup.opening_issue"
+                            class="premium-metadata mt-2 text-sm"
+                        >
+                            Abre las confirmaciones para generar los enlaces
+                            personales de asistencia.
+                        </p>
+                        <button
+                            v-if="!meetup.opening_issue"
+                            type="button"
+                            :disabled="statusForm.processing"
+                            class="premium-primary mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl px-4 py-3 font-bold disabled:opacity-50"
+                            @click="changeStatus('open')"
+                        >
+                            <LockKeyholeOpen
+                                class="size-5"
+                                aria-hidden="true"
+                            />
+                            Abrir confirmaciones
+                        </button>
+                    </template>
+
+                    <template v-else-if="meetup.status !== 'cancelled'">
+                        <p
+                            class="mt-2 inline-flex rounded-full px-3 py-1 text-xs font-bold"
+                            :class="
+                                meetup.accepting_responses
+                                    ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200'
+                                    : 'premium-pill'
+                            "
+                        >
+                            {{
+                                meetup.accepting_responses
+                                    ? 'Recibiendo confirmaciones'
+                                    : 'No admite nuevas respuestas'
+                            }}
+                        </p>
+
+                        <p
+                            v-if="meetup.accepting_responses"
+                            class="premium-metadata mt-3 text-sm leading-6"
+                        >
+                            Envía a cada invitado su enlace desde la lista de
+                            asistencia. Cada enlace permite responder únicamente
+                            por su destinatario.
+                        </p>
+                        <p
+                            v-if="
+                                displayStatus === 'expired' && meetup.can_edit
+                            "
+                            class="premium-metadata mt-2 text-sm leading-6"
+                        >
+                            <Link
+                                :href="`/meetups/${meetup.id}/edit#confirmaciones`"
+                                class="font-bold underline underline-offset-2"
+                            >
+                                Ampliar el plazo
+                            </Link>
+                            para volver a recibir confirmaciones con los mismos
+                            enlaces.
+                        </p>
+
+                        <button
+                            v-if="
+                                meetup.status === 'open' && !closeConfirmation
+                            "
+                            type="button"
+                            class="mt-4 min-h-11 w-full rounded-xl border border-red-300 px-3 font-bold text-red-700 dark:border-red-900 dark:text-red-300"
+                            @click="closeConfirmation = true"
+                        >
+                            Cerrar confirmaciones
+                        </button>
+
+                        <div
+                            v-if="meetup.status === 'open' && closeConfirmation"
+                            class="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 dark:border-red-900 dark:bg-red-950/30"
+                        >
+                            <p
+                                class="text-sm font-semibold text-red-800 dark:text-red-200"
+                            >
+                                Los invitados ya no podrán modificar sus
+                                respuestas. ¿Continuar?
+                            </p>
+                            <div class="mt-3 grid grid-cols-2 gap-2">
+                                <button
+                                    type="button"
+                                    :disabled="statusForm.processing"
+                                    class="premium-outline min-h-11 rounded-xl font-bold"
+                                    @click="closeConfirmation = false"
+                                >
+                                    Cancelar
+                                </button>
+                                <button
+                                    type="button"
+                                    :disabled="statusForm.processing"
+                                    class="min-h-11 rounded-xl bg-red-700 px-2 font-bold text-white disabled:opacity-50"
+                                    @click="changeStatus('close')"
+                                >
+                                    Cerrar
+                                </button>
+                            </div>
+                        </div>
+                    </template>
+
+                    <button
+                        v-if="
+                            meetup.status === 'closed' && !meetup.opening_issue
+                        "
+                        type="button"
+                        :disabled="statusForm.processing"
+                        class="mt-3 min-h-11 w-full rounded-xl px-3 font-bold disabled:opacity-50"
+                        :class="
+                            hasMeetupPoll
+                                ? 'premium-outline text-sm'
+                                : 'premium-primary'
+                        "
+                        @click="changeStatus('open')"
+                    >
+                        Reabrir confirmaciones
+                    </button>
+
+                    <p
+                        v-if="meetup.opening_issue === 'past'"
+                        class="premium-metadata mt-3 text-sm"
+                    >
+                        Ya ha pasado la fecha de esta quedada.
+                    </p>
+                    <p
+                        v-else-if="
+                            meetup.opening_issue === 'expired' &&
+                            meetup.can_edit
+                        "
+                        class="premium-metadata mt-3 text-sm"
+                    >
+                        El plazo ha vencido.
+                        <Link
+                            :href="`/meetups/${meetup.id}/edit#confirmaciones`"
+                            class="font-bold underline underline-offset-2"
+                        >
+                            Ampliar el plazo
+                        </Link>
+                        antes de abrir las confirmaciones.
+                    </p>
+                    <p
+                        v-else-if="
+                            meetup.opening_issue === 'no_guests' &&
+                            meetup.can_edit
+                        "
+                        class="premium-metadata mt-3 text-sm"
+                    >
+                        <Link
+                            :href="`/meetups/${meetup.id}/edit#invitados`"
+                            class="font-bold underline underline-offset-2"
+                        >
+                            Añadir invitados
+                        </Link>
+                        antes de abrir las confirmaciones.
+                    </p>
+
+                    <p
+                        v-if="statusForm.errors.status"
+                        role="alert"
+                        class="mt-3 text-sm text-red-700 dark:text-red-300"
+                    >
+                        {{ statusForm.errors.status }}
+                    </p>
                 </div>
 
                 <p
@@ -1649,6 +1588,92 @@ const meetupBackLink = computed(() =>
                         </p>
                     </article>
                 </div>
+            </section>
+
+            <!-- Lo que no es del día a día, al final y junto. -->
+            <section
+                class="premium-panel mt-5 rounded-2xl p-4 sm:p-6"
+                aria-labelledby="otras-opciones"
+            >
+                <h2
+                    id="otras-opciones"
+                    class="premium-heading text-lg font-black"
+                >
+                    Otras opciones
+                </h2>
+                <p class="premium-metadata mt-1 text-sm">
+                    Crea otra quedada con los mismos datos e invitados.
+                </p>
+                <div class="mt-3 grid">
+                    <Link
+                        :href="`/meetups/${meetup.id}/duplicate`"
+                        class="premium-outline flex min-h-11 items-center justify-center gap-2 rounded-xl px-2 py-2.5 text-sm font-bold"
+                    >
+                        <CopyPlus class="size-4 shrink-0" aria-hidden="true" />
+                        Duplicar quedada
+                    </Link>
+                </div>
+
+                <!-- Acciones destructivas plegadas para no tocarlas sin querer. -->
+                <details class="premium-divider mt-4 border-t pt-2">
+                    <summary
+                        class="premium-metadata min-h-11 cursor-pointer py-3 text-sm font-semibold"
+                    >
+                        Cancelar o eliminar la quedada
+                    </summary>
+
+                    <template v-if="meetup.status !== 'cancelled'">
+                        <button
+                            v-if="!cancelConfirmation"
+                            type="button"
+                            class="min-h-11 w-full rounded-xl border border-red-300 px-3 text-sm font-bold text-red-700 dark:border-red-900 dark:text-red-300"
+                            @click="cancelConfirmation = true"
+                        >
+                            Cancelar quedada
+                        </button>
+
+                        <div
+                            v-else
+                            class="rounded-xl border border-red-200 bg-red-50 p-3 dark:border-red-900 dark:bg-red-950/30"
+                        >
+                            <p
+                                class="text-sm font-semibold text-red-800 dark:text-red-200"
+                            >
+                                La reunión quedará cancelada y no admitirá
+                                nuevas respuestas. Se conservará su historial.
+                                Si ya hay votaciones asociadas, deberás
+                                gestionarlas por separado.
+                            </p>
+
+                            <div class="mt-3 grid grid-cols-2 gap-2">
+                                <button
+                                    type="button"
+                                    :disabled="statusForm.processing"
+                                    class="premium-outline min-h-11 rounded-xl text-sm font-bold"
+                                    @click="cancelConfirmation = false"
+                                >
+                                    Volver
+                                </button>
+
+                                <button
+                                    type="button"
+                                    :disabled="statusForm.processing"
+                                    class="min-h-11 rounded-xl bg-red-700 px-2 text-sm font-bold text-white disabled:opacity-50"
+                                    @click="changeStatus('cancel')"
+                                >
+                                    Confirmar
+                                </button>
+                            </div>
+                        </div>
+                    </template>
+
+                    <div class="mt-2">
+                        <MeetupDeleteDialog
+                            :meetup-id="meetup.id"
+                            :meetup-name="meetup.name"
+                        />
+                    </div>
+                </details>
             </section>
         </div>
 

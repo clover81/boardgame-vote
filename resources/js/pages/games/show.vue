@@ -233,27 +233,9 @@ const registerPlayUrl = computed(() => {
     return `/plays/create?${query}`;
 });
 
-const removingCollectionId = ref<number | null>(null);
 const coverHasError = ref(false);
 
 const brokenExpansionCovers = ref<Record<number, string | null>>({});
-
-const detachCollection = (collection: Collection) => {
-    if (removingCollectionId.value !== null) {
-        return;
-    }
-
-    removingCollectionId.value = collection.id;
-    router.delete(
-        `/games/${props.game.id}/collections/${collection.id}?back=${encodeURIComponent(backToGames.value)}`,
-        {
-            preserveScroll: true,
-            onFinish: () => {
-                removingCollectionId.value = null;
-            },
-        },
-    );
-};
 
 /*
 |--------------------------------------------------------------------------
@@ -449,22 +431,11 @@ const formatGameMode = (modes: string[], maxPlayers: number): string => {
                         <div
                             v-for="collection in collections"
                             :key="collection.id"
-                            class="premium-pill flex max-w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-xl px-3 py-1.5 text-xs wrap-anywhere"
+                            class="premium-pill max-w-full rounded-xl px-3 py-1.5 text-xs font-bold wrap-anywhere"
                         >
-                            <p class="font-bold">{{ collection.name }}</p>
-                            <button
-                                type="button"
-                                class="-my-1.5 inline-flex min-h-10 items-center px-1 underline underline-offset-2 disabled:cursor-wait disabled:opacity-50"
-                                :aria-label="`Quitar ${game.name} de ${collection.name}`"
-                                :disabled="removingCollectionId !== null"
-                                @click="detachCollection(collection)"
-                            >
-                                {{
-                                    removingCollectionId === collection.id
-                                        ? 'Quitando…'
-                                        : 'Quitar'
-                                }}
-                            </button>
+                            <!-- Quitarlo de una colección se hace en Editar: aquí
+                                 un toque sin querer lo sacaba de la colección. -->
+                            {{ collection.name }}
                         </div>
                     </div>
                 </div>
@@ -518,8 +489,13 @@ const formatGameMode = (modes: string[], maxPlayers: number): string => {
             >
                 <!-- PORTADA -->
 
+                <!-- Sin portada, en el móvil no ocupa sitio: las características
+                     son lo importante. -->
                 <div
                     class="premium-card mx-auto w-full max-w-md overflow-hidden rounded-3xl"
+                    :class="{
+                        'max-md:hidden': !game.image_url || coverHasError,
+                    }"
                 >
                     <img
                         v-if="game.image_url && !coverHasError"

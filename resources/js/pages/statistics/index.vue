@@ -3,7 +3,14 @@ import PhotoHero from '@/components/PhotoHero.vue';
 import { BarChart3 } from '@lucide/vue';
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
-import { LibraryBig, Dices, CircleCheck, Clock, UsersRound } from '@lucide/vue';
+import {
+    LibraryBig,
+    Dices,
+    CircleCheck,
+    ChevronRight,
+    Clock,
+    UsersRound,
+} from '@lucide/vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { rememberListCard, restoreListCard } from '@/lib/list-card-return';
@@ -129,10 +136,6 @@ const counters = [
                     :key="counter.key"
                     :href="counter.href"
                     class="premium-card statistics-premium-counter min-w-0 rounded-2xl p-3 transition-[border-color,box-shadow] sm:p-5"
-                    :class="{
-                        'statistics-premium-featured':
-                            counter.key === 'total_plays',
-                    }"
                 >
                     <div class="flex items-center justify-between gap-2">
                         <p
@@ -146,10 +149,15 @@ const counters = [
                             aria-hidden="true"
                         />
                     </div>
+                    <!-- Se tocan: la flecha lo dice, como en el resto de listas. -->
                     <p
-                        class="statistics-counter-label premium-metadata mt-1 text-xs leading-snug font-semibold sm:mt-2 sm:text-sm"
+                        class="statistics-counter-label premium-metadata mt-1 flex items-end justify-between gap-1 text-xs leading-snug font-semibold sm:mt-2 sm:text-sm"
                     >
-                        {{ counter.label }}
+                        <span>{{ counter.label }}</span>
+                        <ChevronRight
+                            class="size-4 shrink-0 opacity-70"
+                            aria-hidden="true"
+                        />
                     </p>
                 </Link>
             </section>

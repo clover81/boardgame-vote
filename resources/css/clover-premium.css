@@ -332,24 +332,6 @@ html.dark .clover-premium .premium-mode[data-mode='semi_cooperative'] {
     }
 }
 
-/* Historial y estadísticas: destacar el número de partidas. */
-.history-premium .history-premium-counter:first-child,
-.statistics-premium .statistics-premium-featured {
-    background: linear-gradient(
-        135deg,
-        var(--premium-start),
-        var(--premium-end)
-    );
-    border-color: transparent;
-}
-
-.history-premium .history-premium-counter:first-child p,
-.statistics-premium
-    .statistics-premium-featured
-    :is(.statistics-counter-value, .statistics-counter-label) {
-    color: #fff;
-}
-
 .statistics-premium .statistics-premium-row {
     background: var(--premium-control);
     border: 1px solid var(--premium-border);
@@ -857,10 +839,6 @@ html[data-ui-palette='calm-blue'] .catalog-premium .catalog-premium-action {
 /* Clover Premium: iconos de estadisticas. */
 .statistics-premium .statistics-counter-icon {
     color: var(--premium-accent);
-}
-
-.statistics-premium .statistics-premium-featured .statistics-counter-icon {
-    color: var(--premium-ideal-start);
 }
 
 /* Clover Premium: botones de votacion publica. */
