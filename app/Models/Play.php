@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Relations\Pivot;
  * @property int $id
  * @property int|null $created_by
  * @property int|null $poll_id
+ * @property int|null $meetup_id
  * @property string|null $submission_key
  * @property int $game_id
  * @property int|null $expansion_id
@@ -23,6 +24,7 @@ use Illuminate\Database\Eloquent\Relations\Pivot;
  * @property CarbonInterface|null $updated_at
  * @property-read User|null $creator
  * @property-read Poll|null $poll
+ * @property-read Meetup|null $meetup
  * @property-read Game $game
  * @property-read Expansion|null $expansion
  * @property-read Collection<int, Player&object{pivot: Pivot&object{is_winner: bool|int|string}}> $players
@@ -32,6 +34,7 @@ class Play extends Model
     protected $fillable = [
         'created_by',
         'poll_id',
+        'meetup_id',
         'submission_key',
         'game_id',
         'expansion_id',
@@ -67,6 +70,17 @@ class Play extends Model
     public function poll(): BelongsTo
     {
         return $this->belongsTo(Poll::class);
+    }
+
+    /**
+     * Quedada sin votación en la que se jugó (las de votación la sacan de
+     * su votación).
+     *
+     * @return BelongsTo<Meetup, $this>
+     */
+    public function meetup(): BelongsTo
+    {
+        return $this->belongsTo(Meetup::class);
     }
 
     /*

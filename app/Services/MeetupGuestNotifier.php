@@ -379,13 +379,16 @@ final class MeetupGuestNotifier
             return $meetup;
         }
 
-        // Quedadas sin votación: la partida del organizador ese mismo día.
+        // Quedadas sin votación: solo la quedada para la que se registró.
+        if ($play->meetup_id === null) {
+            return null;
+        }
+
         return Meetup::query()
+            ->whereKey($play->meetup_id)
             ->where('created_by', $play->created_by)
             ->where('skip_voting', true)
             ->whereIn('status', ['open', 'closed'])
-            ->whereDate('starts_on', $play->played_at)
-            ->orderBy('id')
             ->first();
     }
 

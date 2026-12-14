@@ -6,6 +6,7 @@ import { playerNameColor } from '@/lib/player-colors';
 import MeepleIcon from '@/components/icons/MeepleIcon.vue';
 import PlayingCardsFanIcon from '@/components/icons/PlayingCardsFanIcon.vue';
 import { computed, nextTick, ref, watch } from 'vue';
+import { CalendarHeart } from '@lucide/vue';
 
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 
@@ -49,6 +50,9 @@ const props = defineProps<{
     selected_game_id: number | null;
     selected_player_id: number | null;
     submissionKey: string;
+    // Quedada sin votación para la que se registra la partida.
+    meetup?: { id: number; name: string; starts_on: string } | null;
+    meetupOptions?: { id: number; name: string; starts_on: string }[];
 }>();
 const currentPage = usePage();
 
@@ -73,8 +77,13 @@ const playerReturnUrl = computed(() => {
     return playerId !== null && back === `/players/${playerId}` ? back : null;
 });
 
+const meetupUrl = computed(() =>
+    props.meetup ? `/meetups/${props.meetup.id}` : null,
+);
+
 const manualBackHref = computed(
     () =>
+        meetupUrl.value ??
         gameReturnUrl.value ??
         playerReturnUrl.value ??
         (requestedBack.value === '/dashboard' ? '/dashboard' : '/plays'),
@@ -92,7 +101,9 @@ const form = useForm({
 
     expansion_id: null as number | null,
 
-    played_at: today(),
+    played_at: props.meetup?.starts_on ?? today(),
+
+    meetup_id: props.meetup?.id ?? null,
 
     player_ids: (props.selected_player_id !== null
         ? [props.selected_player_id]
@@ -104,6 +115,35 @@ const form = useForm({
 
     notes: '',
 });
+
+/*
+| Quedada sin votación: se elige a la vista. Si la fecha coincide con una
+| sola, se propone; con dos el mismo día, la elige quien registra.
+*/
+const meetupChoices = computed(() => {
+    const options = props.meetupOptions ?? [];
+
+    return props.meetup && !options.some((m) => m.id === props.meetup?.id)
+        ? [props.meetup, ...options]
+        : options;
+});
+
+const meetupTouched = ref(props.meetup != null);
+
+watch(
+    () => form.played_at,
+    (date) => {
+        if (meetupTouched.value) return;
+        const sameDay = meetupChoices.value.filter((m) => m.starts_on === date);
+        form.meetup_id = sameDay.length === 1 ? sameDay[0].id : null;
+    },
+    { immediate: true },
+);
+
+const shortMeetupDate = (date: string) =>
+    new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short' }).format(
+        new Date(`${date}T12:00:00`),
+    );
 
 const playStoreUrl = computed(() => {
     let back =
@@ -341,6 +381,15 @@ const submit = () => {
                 >
                     Registrar partida
                 </h1>
+                <p
+                    v-if="meetup"
+                    class="mt-2 inline-flex max-w-full items-center gap-1.5 rounded-full bg-brand/10 px-3 py-1 text-sm font-bold text-brand-ink dark:bg-highlight/10 dark:text-highlight-ink"
+                >
+                    <CalendarHeart class="size-4 shrink-0" aria-hidden="true" />
+                    <span class="truncate"
+                        >Para la quedada {{ meetup.name }}</span
+                    >
+                </p>
             </div>
 
             <form
@@ -559,6 +608,38 @@ const submit = () => {
                         />
 
                         <InputError :message="form.errors.played_at" />
+                    </div>
+
+                    <div v-if="meetupChoices.length" class="min-w-0">
+                        <label
+                            for="play-meetup"
+                            class="block text-sm font-bold"
+                        >
+                            ¿De qué quedada?
+                        </label>
+                        <select
+                            id="play-meetup"
+                            v-model="form.meetup_id"
+                            class="premium-control mt-2 min-h-11 w-full min-w-0 rounded-xl px-3 py-3"
+                            @change="meetupTouched = true"
+                        >
+                            <option :value="null">De ninguna quedada</option>
+                            <option
+                                v-for="option in meetupChoices"
+                                :key="option.id"
+                                :value="option.id"
+                            >
+                                {{ option.name }} ·
+                                {{ shortMeetupDate(option.starts_on) }}
+                            </option>
+                        </select>
+                        <p
+                            class="mt-2 text-xs text-zinc-500 dark:text-zinc-400"
+                        >
+                            Así sale en el enlace de los invitados de esa
+                            quedada.
+                        </p>
+                        <InputError :message="form.errors.meetup_id" />
                     </div>
                 </section>
 

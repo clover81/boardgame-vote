@@ -81,9 +81,8 @@ export function meetupNextStep(
             : {
                   text: 'Sin votación: cuando juguéis, registra la partida de ese día y aparecerá en el enlace de todos.',
                   label: 'Registrar partida',
-                  href: fromDashboard
-                      ? '/plays/create?back=%2Fdashboard'
-                      : '/plays/create',
+                  // La partida va a esta quedada, no a cualquiera de ese día.
+                  href: `/plays/create?meetup=${meetup.id}`,
               };
     }
 
