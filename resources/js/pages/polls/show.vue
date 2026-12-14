@@ -204,6 +204,7 @@ interface Poll {
     } | null;
     single_choice: boolean;
     ranking_slots: number | null;
+    scoring_version: number;
 
     session_position: 1 | 2 | null;
     planned_second_game: boolean;
@@ -433,7 +434,7 @@ const useParticipantLink = async (participant: Participant, share = false) => {
 };
 
 const secondPreferenceTieBreak = computed(() =>
-    getSecondPreferenceTieBreak(props.results),
+    getSecondPreferenceTieBreak(props.results, props.poll.scoring_version),
 );
 
 const finalTieBreakWinner = computed(

@@ -140,6 +140,7 @@ final class PublicPollPage
 
                     'single_choice' => (bool) $poll->single_choice,
                     'ranking_slots' => $poll->ranking_slots,
+                    'scoring_version' => (int) $poll->scoring_version,
                     'required_vote_count' => $poll->requiredVoteCount($poll->candidates->count()),
 
                     'has_clear_winner' => $hasClearWinner,

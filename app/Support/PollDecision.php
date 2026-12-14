@@ -10,7 +10,7 @@ use Illuminate\Support\Collection;
 
 /**
  * @phpstan-type VoteCounts array{first_votes: int, second_votes: int, third_votes: int}
- * @phpstan-type CandidateScore array{candidate: PollCandidate, score: array{int, int, int}, third_votes: int}
+ * @phpstan-type CandidateScore array{candidate: PollCandidate, score: array{int, int, int}, points: int, first: int, second: int, third_votes: int}
  * @phpstan-type ClassificationEntry array{
  *     candidate_id: int,
  *     game: array{id: int, name: string, image_url: string|null},
@@ -108,7 +108,7 @@ final class PollDecision
 
         foreach ($scores as $index => $entry) {
             $candidate = $entry['candidate'];
-            [$points, $second, $first] = $entry['score'];
+            ['points' => $points, 'first' => $first, 'second' => $second] = $entry;
 
             if ($entry['score'] !== $previousScore) {
                 $rank = $index + 1;
@@ -141,20 +141,42 @@ final class PollDecision
      */
     private static function candidateScores(Poll $poll, Collection $voteCounts): Collection
     {
-        return $poll->candidates->map(function ($candidate) use ($poll, $voteCounts) {
+        $secondsFirst = self::breaksTiesBySecondChoices($poll);
+
+        return $poll->candidates->map(function ($candidate) use ($poll, $voteCounts, $secondsFirst) {
             $counts = $voteCounts->get($candidate->id);
             $first = $counts['first_votes'] ?? 0;
             $second = $counts['second_votes'] ?? 0;
             $third = $counts['third_votes'] ?? 0;
+            $points = $poll->votePoints($first, $second, $third);
 
             return [
                 'candidate' => $candidate,
-                // Empate a puntos: gana el de más 2.ª opciones (el que gusta
-                // a más gente) y, si siguen igual, el de más 1.ª opciones.
-                'score' => [$poll->votePoints($first, $second, $third), $second, $first],
+                'score' => $secondsFirst ? [$points, $second, $first] : [$points, $first, $second],
+                'points' => $points,
+                'first' => $first,
+                'second' => $second,
                 'third_votes' => $third,
             ];
         });
+    }
+
+    /**
+     * Empate a puntos según la regla de cada votación (scoring_version):
+     *  1: gana el de más 1.ª opciones y luego el de más 2.ª (votaciones
+     *     cerradas antes del cambio, para no alterar lo ya anunciado);
+     *  2: gana el de más 2.ª opciones (el que gusta a más gente) y luego
+     *     el de más 1.ª.
+     */
+    public static function breaksTiesBySecondChoices(Poll $poll): bool
+    {
+        // Sin la columna cargada no se adivina la regla: un select parcial
+        // que la olvide debe fallar, no cambiar un ganador en silencio.
+        if (! array_key_exists('scoring_version', $poll->getAttributes())) {
+            throw new \LogicException('Falta scoring_version al calcular la votación '.$poll->id.'.');
+        }
+
+        return (int) $poll->scoring_version !== 1;
     }
 
     /**

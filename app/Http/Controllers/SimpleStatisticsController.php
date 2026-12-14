@@ -105,7 +105,7 @@ class SimpleStatisticsController extends Controller
                 'tieBreakPoll.candidates.game:id,name',
             ])
             ->latest('id')
-            ->get(['id', 'status', 'single_choice', 'ranking_slots', 'tie_break_for_poll_id', 'tie_break_draw_winner_game_id']);
+            ->get(['id', 'status', 'single_choice', 'ranking_slots', 'tie_break_for_poll_id', 'tie_break_draw_winner_game_id', 'scoring_version']);
 
         $counts = PollDecision::voteCountsWithTieBreaks($polls);
         $winners = [];

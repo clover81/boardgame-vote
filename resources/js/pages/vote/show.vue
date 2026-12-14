@@ -161,6 +161,7 @@ interface Poll {
     } | null;
     single_choice: boolean;
     ranking_slots: number | null;
+    scoring_version: number;
     required_vote_count: number;
 
     participants: Participant[];
@@ -840,7 +841,7 @@ const sessionResult = (candidateId: number): Result | undefined =>
     props.results.find((result) => result.candidate_id === candidateId);
 
 const secondPreferenceTieBreak = computed(() =>
-    getSecondPreferenceTieBreak(props.results),
+    getSecondPreferenceTieBreak(props.results, props.poll.scoring_version),
 );
 
 const winningCandidate = computed(() =>

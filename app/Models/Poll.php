@@ -25,6 +25,7 @@ class Poll extends Model
         'status',
         'single_choice',
         'ranking_slots',
+        'scoring_version',
         'parent_poll_id',
         'tie_break_for_poll_id',
         'tie_break_draw_winner_game_id',
@@ -36,9 +37,17 @@ class Poll extends Model
         'voting_deadline_at',
     ];
 
+    /** Regla de desempate a puntos de las votaciones nuevas (ver PollDecision). */
+    public const SCORING_VERSION = 2;
+
+    protected $attributes = [
+        'scoring_version' => self::SCORING_VERSION,
+    ];
+
     protected $casts = [
         'single_choice' => 'boolean',
         'ranking_slots' => 'integer',
+        'scoring_version' => 'integer',
         'parent_poll_id' => 'integer',
         'tie_break_for_poll_id' => 'integer',
         'tie_break_draw_winner_game_id' => 'integer',

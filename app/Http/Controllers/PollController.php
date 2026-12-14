@@ -1468,6 +1468,7 @@ class PollController extends Controller
 
                     'single_choice' => (bool) $poll->single_choice,
                     'ranking_slots' => $poll->ranking_slots,
+                    'scoring_version' => (int) $poll->scoring_version,
 
                     'required_vote_count' => $requiredVoteCount,
 

@@ -165,6 +165,7 @@ class GroupActivityService
                 'ranking_slots',
                 'tie_break_for_poll_id',
                 'tie_break_draw_winner_game_id',
+                'scoring_version',
             ]);
 
         $counts = PollDecision::voteCountsWithTieBreaks($polls);
