@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Meetup;
+use App\Models\Play;
 use App\Models\Poll;
 use App\Services\MeetupGuestNotifier;
 use Illuminate\Http\RedirectResponse;
@@ -218,6 +219,15 @@ class MeetupStatusController extends Controller
                 ->exists()) {
                 throw ValidationException::withMessages([
                     'skip_voting' => 'Esta quedada ya tiene una votación en marcha o cerrada.',
+                ])->redirectTo(route('meetups.show', $meetup));
+            }
+
+            // Las partidas registradas sin votación cuelgan de la quedada: con
+            // votación el recorrido las buscaría por votación y desaparecerían.
+            if (! $skip && $locked->skip_voting
+                && Play::query()->where('meetup_id', $locked->id)->exists()) {
+                throw ValidationException::withMessages([
+                    'skip_voting' => 'Ya hay partidas registradas en esta quedada sin votación. Para volver a la votación, borra antes esas partidas.',
                 ])->redirectTo(route('meetups.show', $meetup));
             }
 

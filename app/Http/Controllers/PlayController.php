@@ -732,6 +732,20 @@ class PlayController extends Controller
                 $meetup,
                 &$createdPlays
             ): bool {
+                // La quedada se vuelve a leer bloqueada: si entretanto dejó de
+                // ser sin votación (o se canceló), la partida no se vincula.
+                // Mismo bloqueo que al cambiar la modalidad.
+                if ($meetup !== null && ! Meetup::query()
+                    ->whereKey($meetup->id)
+                    ->where('skip_voting', true)
+                    ->whereIn('status', ['open', 'closed'])
+                    ->lockForUpdate()
+                    ->exists()) {
+                    throw ValidationException::withMessages([
+                        'meetup_id' => 'La quedada seleccionada no está disponible.',
+                    ]);
+                }
+
                 if ($pollId) {
                     $poll = Poll::query()
                         ->whereKey($pollId)

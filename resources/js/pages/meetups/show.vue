@@ -67,6 +67,7 @@ const props = defineProps<{
         first_game_time: string | null;
         has_second_game: boolean;
         has_passed?: boolean;
+        has_manual_plays?: boolean;
         second_game_time: string | null;
         has_dinner: boolean;
         dinner_time: string | null;
