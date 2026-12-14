@@ -154,6 +154,30 @@ test('el Inicio de un amigo con cuenta muestra sus invitaciones, las partidas de
         ->assertInertia(fn (Assert $page) => $page->where('friend', null));
 });
 
+test('el resumen de la ultima quedada de un amigo incluye las partidas sin votacion', function () {
+    $friend = User::factory()->create(['profile_player_id' => $this->friend->id]);
+    $azul = Game::create(['name' => 'Azul', 'min_players' => 2, 'max_players' => 4]);
+    $cascadia = Game::create(['name' => 'Cascadia', 'min_players' => 1, 'max_players' => 4]);
+    $past = Meetup::create(['created_by' => $this->owner->id, 'name' => 'Sin votación', 'starts_on' => now('Europe/Madrid')->subDays(3)->toDateString(), 'status' => 'closed']);
+    $past->forceFill(['skip_voting' => true])->save();
+    $past->invitations()->create(['player_id' => $this->friend->id, 'display_name' => 'Alejo']);
+
+    $first = Play::create(['created_by' => $this->owner->id, 'game_id' => $azul->id, 'played_at' => $past->starts_on, 'meetup_id' => $past->id]);
+    $first->players()->attach([$this->friend->id => ['is_winner' => true], $this->me->id => ['is_winner' => false]]);
+    $second = Play::create(['created_by' => $this->owner->id, 'game_id' => $cascadia->id, 'played_at' => $past->starts_on, 'meetup_id' => $past->id]);
+    $second->players()->attach([$this->friend->id => ['is_winner' => false], $this->me->id => ['is_winner' => true]]);
+    // Una partida del mismo día sin quedada no se mezcla.
+    Play::create(['created_by' => $this->owner->id, 'game_id' => $cascadia->id, 'played_at' => $past->starts_on]);
+
+    $this->actingAs($friend)->get(route('dashboard'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('friend.last_meetup.name', 'Sin votación')
+            ->where('friend.last_meetup.games', [
+                ['game' => 'Azul', 'winners' => ['Alejo']],
+                ['game' => 'Cascadia', 'winners' => ['Alejandro']],
+            ]));
+});
+
 test('sin invitaciones a la vista, el Inicio de un amigo cuenta cómo acabó su última quedada', function () {
     $friend = User::factory()->create(['profile_player_id' => $this->friend->id]);
     $game = Game::create(['name' => 'Azul', 'min_players' => 2, 'max_players' => 4]);

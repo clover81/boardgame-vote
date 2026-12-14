@@ -2,10 +2,12 @@
 
 namespace App\Support;
 
+use App\Models\Meetup;
 use App\Models\Play;
 use App\Models\Poll;
 use App\Models\PollCandidate;
 use App\Models\Vote;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
 /**
@@ -250,8 +252,31 @@ final class PollDecision
      */
     public static function playSummaries(Poll $poll): array
     {
-        return array_values(Play::query()
-            ->whereIn('poll_id', array_filter([$poll->id, $poll->tieBreakPoll?->id]))
+        return self::summarize(Play::query()
+            ->whereIn('poll_id', array_filter([$poll->id, $poll->tieBreakPoll?->id])));
+    }
+
+    /**
+     * Partidas registradas para una quedada sin votación, con el mismo
+     * criterio que su recorrido.
+     *
+     * @return list<array{game: string, winners: list<string>}>
+     */
+    public static function manualPlaySummaries(Meetup $meetup): array
+    {
+        return self::summarize(Play::query()
+            ->where('created_by', $meetup->created_by)
+            ->whereNull('poll_id')
+            ->where('meetup_id', $meetup->id));
+    }
+
+    /**
+     * @param  Builder<Play>  $query
+     * @return list<array{game: string, winners: list<string>}>
+     */
+    private static function summarize(Builder $query): array
+    {
+        return array_values($query
             ->with(['game:id,name', 'players:id,name'])
             ->orderBy('id')
             ->get()
