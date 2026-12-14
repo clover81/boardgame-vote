@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import PhotoHero from '@/components/PhotoHero.vue';
+import { BarChart3 } from '@lucide/vue';
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import { LibraryBig, Dices, CircleCheck, Clock, UsersRound } from '@lucide/vue';
@@ -95,12 +97,16 @@ const counters = [
         <div
             class="clover-premium statistics-premium mx-auto w-full max-w-7xl px-4 pt-4 pb-24 sm:px-6 sm:pt-6"
         >
-            <header class="flex flex-wrap items-center justify-between gap-3">
-                <h1
-                    class="premium-heading text-2xl font-black tracking-tight sm:text-3xl"
-                >
-                    Estadísticas
-                </h1>
+            <PhotoHero
+                title="Estadísticas"
+                subtitle="Qué jugáis, cuánto y quién gana."
+                kicker="Grupo · Clover"
+                :icon="BarChart3"
+            />
+
+            <header
+                class="mt-3 flex flex-wrap items-center justify-between gap-3"
+            >
                 <Link
                     v-if="page.props.can_access_group === true"
                     href="/group/statistics"

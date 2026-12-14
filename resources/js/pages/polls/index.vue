@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import PhotoHero from '@/components/PhotoHero.vue';
+import { Vote } from '@lucide/vue';
 import { useListFilters } from '@/composables/useListFilters';
 import { rememberListCard, restoreListCard } from '@/lib/list-card-return';
 import PlayingCardsFanIcon from '@/components/icons/PlayingCardsFanIcon.vue';
@@ -334,7 +336,10 @@ const selectStatus = (status: StatusFilter) => {
     applyFilters();
 };
 
-const pollListHeading = ref<HTMLHeadingElement | null>(null);
+const pollListHeadingHero = ref<InstanceType<typeof PhotoHero> | null>(null);
+const pollListHeading = computed(
+    () => pollListHeadingHero.value?.heading ?? null,
+);
 
 const clearFilters = async () => {
     search.value = '';
@@ -488,17 +493,21 @@ const confirmPollDeletion = () => {
             <!-- CABECERA                                           -->
             <!-- ================================================== -->
 
-            <div
-                class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
-            >
-                <h1
-                    ref="pollListHeading"
-                    tabindex="-1"
-                    class="premium-heading text-2xl font-black tracking-tight sm:text-3xl"
-                >
-                    {{ guestOnly ? 'Votaciones' : 'Mis votaciones' }}
-                </h1>
+            <PhotoHero
+                ref="pollListHeadingHero"
+                :title="guestOnly ? 'Votaciones' : 'Mis votaciones'"
+                :subtitle="
+                    guestOnly
+                        ? 'Tus votaciones abiertas.'
+                        : 'Elegid a qué jugar en cada quedada.'
+                "
+                kicker="Votaciones · Clover"
+                :icon="Vote"
+            />
 
+            <div
+                class="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+            >
                 <Link
                     v-if="!guestOnly"
                     @start="cancelScheduledFilters"

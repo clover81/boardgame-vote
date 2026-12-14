@@ -22,8 +22,10 @@ import {
     BellRing,
     Mail,
     UsersRound,
+    CalendarHeart,
 } from '@lucide/vue';
 import AppLayout from '@/layouts/AppLayout.vue';
+import PhotoHero from '@/components/PhotoHero.vue';
 import GuestAccountInvite from '@/components/GuestAccountInvite.vue';
 import MeetupGuestEditor from '@/components/MeetupGuestEditor.vue';
 import MeepleIcon from '@/components/icons/MeepleIcon.vue';
@@ -473,18 +475,13 @@ const meetupBackLink = computed(() =>
                 ← {{ meetupBackLink.label }}
             </Link>
 
-            <header class="mt-3">
-                <h1
-                    class="premium-heading text-2xl font-black tracking-tight wrap-anywhere sm:text-3xl"
-                >
-                    {{ meetup.name }}
-                </h1>
-                <p
-                    v-if="dateLabel"
-                    class="premium-metadata mt-1 text-sm font-semibold"
-                >
-                    {{ dateLabel }}
-                </p>
+            <PhotoHero
+                class="mt-3"
+                :title="meetup.name"
+                :subtitle="dateLabel"
+                kicker="Quedadas · Clover"
+                :icon="CalendarHeart"
+            >
                 <span
                     class="meetup-status mt-3 inline-flex rounded-full px-3 py-1 text-xs font-bold"
                     :data-status="
@@ -500,7 +497,7 @@ const meetupBackLink = computed(() =>
                         displayStatus
                     }}
                 </span>
-            </header>
+            </PhotoHero>
 
             <MeetupJourneyOrganizer
                 v-if="journey"

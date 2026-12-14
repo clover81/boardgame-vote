@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import PhotoHero from '@/components/PhotoHero.vue';
+import { LibraryBig } from '@lucide/vue';
 import { BuildingComplexPlus } from '@lucide/vue';
 import { Link as ChainIcon } from '@lucide/vue';
 import PlayingCardsFanIcon from '@/components/icons/PlayingCardsFanIcon.vue';
@@ -1076,15 +1078,16 @@ watch(
             <!-- CABECERA                                           -->
             <!-- ================================================== -->
 
-            <div
-                class="flex flex-col gap-4 @min-[38rem]/collections:flex-row @min-[38rem]/collections:items-center @min-[38rem]/collections:justify-between"
-            >
-                <h1
-                    class="premium-heading text-2xl font-black tracking-tight sm:text-3xl"
-                >
-                    Mis colecciones
-                </h1>
+            <PhotoHero
+                title="Mis colecciones"
+                subtitle="Organiza tus juegos en colecciones."
+                kicker="Ludoteca · Clover"
+                :icon="LibraryBig"
+            />
 
+            <div
+                class="mt-3 flex flex-col gap-4 @min-[38rem]/collections:flex-row @min-[38rem]/collections:items-center @min-[38rem]/collections:justify-between"
+            >
                 <button
                     type="button"
                     class="premium-primary inline-flex min-h-11 w-full items-center justify-center rounded-xl px-5 py-2.5 font-bold sm:py-3 @min-[38rem]/collections:w-auto"
