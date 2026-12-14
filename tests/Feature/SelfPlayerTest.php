@@ -5,6 +5,7 @@ use App\Jobs\SendGuestPush;
 use App\Models\Game;
 use App\Models\GameCollection;
 use App\Models\Meetup;
+use App\Models\Play;
 use App\Models\Player;
 use App\Models\Poll;
 use App\Models\PushSubscription;
@@ -151,6 +152,32 @@ test('el Inicio de un amigo con cuenta muestra sus invitaciones, las partidas de
     // El organizador no recibe nada de esto.
     $this->actingAs($this->owner)->get(route('dashboard'))
         ->assertInertia(fn (Assert $page) => $page->where('friend', null));
+});
+
+test('sin invitaciones a la vista, el Inicio de un amigo cuenta cómo acabó su última quedada', function () {
+    $friend = User::factory()->create(['profile_player_id' => $this->friend->id]);
+    $game = Game::create(['name' => 'Azul', 'min_players' => 2, 'max_players' => 4]);
+    $past = Meetup::create(['created_by' => $this->owner->id, 'name' => 'Sábado pasado', 'starts_on' => now('Europe/Madrid')->subDays(5)->toDateString(), 'status' => 'closed']);
+    $past->invitations()->create(['player_id' => $this->friend->id, 'display_name' => 'Alejo']);
+    $poll = Poll::create(['created_by' => $this->owner->id, 'name' => 'Sábado pasado', 'token' => 'LAST-MEETUP', 'status' => 'closed', 'ranking_slots' => 2, 'meetup_id' => $past->id, 'meetup_slot' => 1]);
+    $play = Play::create(['created_by' => $this->owner->id, 'game_id' => $game->id, 'played_at' => $past->starts_on, 'poll_id' => $poll->id]);
+    $play->players()->attach([$this->friend->id => ['is_winner' => true], $this->me->id => ['is_winner' => false]]);
+    // Una quedada pasada a la que no fue no cuenta.
+    Meetup::create(['created_by' => $this->owner->id, 'name' => 'Sin él', 'starts_on' => now('Europe/Madrid')->subDay()->toDateString(), 'status' => 'closed'])
+        ->invitations()->create(['player_id' => $this->me->id, 'display_name' => 'Alejandro']);
+
+    $this->actingAs($friend)->get(route('dashboard'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('friend.meetups', 0)
+            ->where('friend.last_meetup.name', 'Sábado pasado')
+            ->where('friend.last_meetup.url', '/group/activity/'.$past->id.'/invitation')
+            ->where('friend.last_meetup.games', [['game' => 'Azul', 'winners' => ['Alejo']]]));
+
+    // Con una invitación a la vista, eso es lo que importa.
+    Meetup::create(['created_by' => $this->owner->id, 'name' => 'Próxima', 'starts_on' => now('Europe/Madrid')->addDays(2)->toDateString(), 'status' => 'open'])
+        ->invitations()->create(['player_id' => $this->friend->id, 'display_name' => 'Alejo']);
+    $this->get(route('dashboard'))
+        ->assertInertia(fn (Assert $page) => $page->where('friend.last_meetup', null));
 });
 
 test('sin el correo confirmado, un amigo no ve sus invitaciones en Inicio', function () {
