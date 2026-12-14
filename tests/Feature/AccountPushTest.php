@@ -279,6 +279,30 @@ test('si el móvil ya avisaba como invitado de su jugador, la cuenta lo reconoce
     $this->actingAs($this->owner)->postJson(route('account-push.status'), ['endpoint' => 'https://fcm.googleapis.com/fcm/send/mine'])->assertJson(['subscribed' => true]);
 });
 
+test('si la cuenta desactiva un móvil que también avisa como invitado, no se vuelve a ligar solo', function () {
+    $ana = Player::create(['created_by' => $this->owner->id, 'name' => 'Ana', 'is_active' => true]);
+    $friend = User::factory()->create(['profile_player_id' => $ana->id]);
+    ($this->device)(['player_id' => $ana->id]);
+    $status = fn () => $this->actingAs($friend)->postJson(route('account-push.status'), ['endpoint' => $this->endpoint]);
+
+    // La cuenta reconoce el móvil del invitado.
+    $status()->assertJson(['subscribed' => true]);
+
+    // La desactiva: el móvil sigue avisando como invitado.
+    $this->deleteJson(route('account-push.destroy'), ['endpoint' => $this->endpoint])
+        ->assertJson(['subscribed' => false, 'still_used' => true]);
+
+    // Al volver a Ajustes sigue desactivada.
+    $status()->assertJson(['subscribed' => false]);
+    $status()->assertJson(['subscribed' => false]);
+    expect(PushSubscription::sole())->player_id->toBe($ana->id)->user_id->toBeNull();
+
+    // Si vuelve a activarla a mano, queda activada.
+    $this->postJson(route('account-push.store'), $this->subscription)->assertJson(['subscribed' => true]);
+    $status()->assertJson(['subscribed' => true]);
+    expect(PushSubscription::sole())->player_id->toBe($ana->id)->user_id->toBe($friend->id)->account_declined_by->toBeNull();
+});
+
 test('en su enlace personal, la propia cuenta del invitado no ve un segundo interruptor de avisos', function () {
     $ana = Player::create(['created_by' => $this->owner->id, 'name' => 'Ana', 'is_active' => true]);
     $friend = User::factory()->create(['profile_player_id' => $ana->id]);

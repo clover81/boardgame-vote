@@ -14,6 +14,7 @@ use Illuminate\Support\Carbon;
  * @property int $id
  * @property int|null $player_id
  * @property int|null $user_id
+ * @property int|null $account_declined_by
  * @property string $endpoint
  * @property string $endpoint_hash
  * @property string $public_key
@@ -27,6 +28,7 @@ class PushSubscription extends Model
     protected $fillable = [
         'player_id',
         'user_id',
+        'account_declined_by',
         'endpoint',
         'endpoint_hash',
         'public_key',

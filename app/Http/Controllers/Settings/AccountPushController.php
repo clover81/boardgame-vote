@@ -40,8 +40,10 @@ class AccountPushController extends Controller
 
         // Si este móvil ya recibe los avisos como invitado del jugador de esta
         // cuenta (el suyo o el del organizador), no se vuelve a pedir permiso:
-        // se liga también a la cuenta.
+        // se liga también a la cuenta. Salvo que esta cuenta los desactivara
+        // aquí: esa decisión se respeta hasta que los vuelva a activar.
         if ($subscription->user_id === null
+            && $subscription->account_declined_by !== $user->id
             && $subscription->player_id !== null
             && in_array($subscription->player_id, self::ownPlayerIds($user), true)) {
             $subscription->forceFill(['user_id' => $user->id])->save();
@@ -108,7 +110,9 @@ class AccountPushController extends Controller
             ->where('user_id', $request->user()?->id)
             ->first();
 
-        // Si el móvil también recibe avisos como invitado, los conserva.
+        // Si el móvil también recibe avisos como invitado, los conserva, y
+        // recuerda que la cuenta no los quiere para no volver a ligarla sola.
+        $subscription?->forceFill(['account_declined_by' => $subscription->user_id]);
         $stillUsed = $subscription?->detach('user_id') ?? false;
 
         return response()->json(['subscribed' => false, 'still_used' => $stillUsed]);
