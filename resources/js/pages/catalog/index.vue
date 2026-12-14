@@ -804,7 +804,7 @@ const tutorialUrl = (game: Game): string =>
                         </Link>
                         <div class="flex items-center gap-3 sm:gap-4">
                             <span
-                                class="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-highlight text-brand-ink shadow-lg shadow-[#18072b]/30 sm:size-14"
+                                class="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-white/15 text-highlight ring-1 ring-white/25 sm:size-14"
                                 aria-hidden="true"
                             >
                                 <Trophy
@@ -831,10 +831,6 @@ const tutorialUrl = (game: Game): string =>
                         class="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between lg:gap-8"
                     >
                         <div class="min-w-0 lg:max-w-[70%]">
-                            <div
-                                aria-hidden="true"
-                                class="mb-4 h-1.5 w-20 rounded-full bg-highlight shadow-[0_0_18px_rgba(204,255,0,0.45)] sm:mb-5"
-                            ></div>
                             <h1
                                 class="max-w-full text-[1.9rem] leading-[1.08] font-black tracking-tight break-words text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.45)] sm:text-[3rem] lg:text-[3.35rem]"
                             >

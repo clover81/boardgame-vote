@@ -46,7 +46,7 @@ defineExpose({ heading });
         <div class="p-4 sm:p-7">
             <div class="flex items-center gap-3">
                 <span
-                    class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-highlight text-brand-ink sm:size-11"
+                    class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-white/15 text-highlight ring-1 ring-white/25 sm:size-11"
                 >
                     <component :is="icon" class="size-6" aria-hidden="true" />
                 </span>

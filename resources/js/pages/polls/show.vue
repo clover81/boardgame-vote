@@ -1463,7 +1463,7 @@ const modeLabel = (mode: string): string => {
                                 class="mt-3 inline-flex min-h-11 items-center justify-center rounded-xl px-4 py-2.5 text-sm font-black transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                                 :class="
                                     poll.planned_second_game
-                                        ? 'bg-highlight text-black hover:bg-lime-300'
+                                        ? 'bg-highlight text-black hover:brightness-95'
                                         : 'border border-violet-300 bg-white text-brand-ink hover:bg-violet-100 dark:border-violet-700 dark:bg-zinc-900 dark:text-violet-200 dark:hover:bg-violet-950'
                                 "
                             >
