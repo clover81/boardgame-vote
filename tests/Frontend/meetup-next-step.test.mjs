@@ -212,3 +212,22 @@ void test('Con varios juegos registrados desde la misma votación, salen todos',
         '¡Quedada completada! Se jugó Azul, ganó Miki; Catan, ganaron Ana y Dani. Los invitados ya ven cómo fue.',
     );
 });
+
+for (const { scenario, polls } of [
+    { scenario: 'sin votación creada', polls: [] },
+    { scenario: 'con la votación en borrador', polls: [poll(11, 1, 'draft')] },
+]) {
+    void test(`Pasado el día ${scenario}: se ofrece registrar sin votación, no "completada"`, () => {
+        const step = meetupNextStep(
+            { ...meetup, has_second_game: false, has_passed: true },
+            polls,
+            journey,
+        );
+
+        assert.doesNotMatch(step.text, /completada/);
+        assert.equal(step.label, 'Registrar sin votación');
+        assert.equal(step.href, '/meetups/7/voting');
+        assert.equal(step.method, 'patch');
+        assert.deepEqual(step.data, { skip_voting: true });
+    });
+}

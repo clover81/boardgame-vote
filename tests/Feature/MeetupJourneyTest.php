@@ -820,3 +820,41 @@ test('sin votación, registrar al día siguiente desde Inicio cierra la quedada 
     expect(MeetupJourney::forOrganizer($this->meetup->fresh())->playPending())->toBeFalse();
     $this->get('/dashboard')->assertInertia(fn (Assert $page) => $page->where('nextMeetup', null));
 })->with(['con el día de la quedada' => true, 'con la fecha de hoy' => false]);
+
+test('pasado el día sin votación abierta, la quedada sigue pendiente hasta registrar lo jugado', function () {
+    $this->meetup->update(['starts_on' => now('Europe/Madrid')->subDay()->toDateString()]);
+    $draft = journeyPoll($this->meetup, $this->players->take(2)->all(), $this->games->all(), 'draft');
+    GameCollection::create(['created_by' => $this->owner->id, 'name' => 'Mis juegos'])
+        ->games()->attach($this->games->pluck('id')->all());
+
+    expect(MeetupJourney::forOrganizer($this->meetup->fresh())->playPending())->toBeTrue();
+    $this->actingAs($this->owner)->get('/dashboard')->assertInertia(fn (Assert $page) => $page
+        ->where('nextMeetup.id', $this->meetup->id)
+        ->where('nextMeetup.has_passed', true)
+        ->where('nextMeetup.polls.0.status', 'draft'));
+    $this->get('/meetups')->assertInertia(fn (Assert $page) => $page
+        ->where('meetups.0.phase_label', 'Falta registrar partida'));
+
+    // El botón del siguiente paso la pasa a sin votación (con el borrador se puede).
+    $this->patch(route('meetups.voting', $this->meetup), ['skip_voting' => true])
+        ->assertSessionHasNoErrors();
+
+    $this->post(route('plays.store'), [
+        'game_ids' => [$this->games[0]->id],
+        'played_at' => $this->meetup->starts_on->toDateString(),
+        'player_ids' => [$this->players[0]->id, $this->players[1]->id],
+        'meetup_id' => $this->meetup->id,
+    ])->assertRedirect(route('meetups.show', $this->meetup));
+
+    expect(MeetupJourney::forOrganizer($this->meetup->fresh())->playPending())->toBeFalse()
+        ->and($draft->fresh()->status)->toBe('draft');
+    $this->get('/dashboard')->assertInertia(fn (Assert $page) => $page->where('nextMeetup', null));
+});
+
+test('una quedada pasada que sí votó no se marca pendiente por esta vía', function () {
+    $this->meetup->update(['starts_on' => now('Europe/Madrid')->subDay()->toDateString()]);
+    $poll = journeyPoll($this->meetup, $this->players->take(2)->all(), $this->games->all(), 'closed');
+    Play::create(['game_id' => $this->games[0]->id, 'played_at' => $this->meetup->starts_on, 'created_by' => $this->owner->id, 'poll_id' => $poll->id]);
+
+    expect(MeetupJourney::forOrganizer($this->meetup->fresh())->playPending())->toBeFalse();
+});

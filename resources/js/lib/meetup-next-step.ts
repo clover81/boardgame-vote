@@ -28,6 +28,9 @@ export interface MeetupNextStep {
     text: string;
     label?: string;
     href?: string;
+    // Una acción en vez de una página (p. ej. pasar a sin votación).
+    method?: 'patch';
+    data?: Record<string, boolean>;
     // Varias votaciones abiertas a la vez: un botón para cada una.
     links?: { label: string; href: string }[];
 }
@@ -172,6 +175,21 @@ export function meetupNextStep(
                 href: pollUrl(poll.id),
             };
         }
+    }
+
+    // Pasado el día sin que ninguna votación llegara a abrirse, la quedada
+    // fue en la práctica sin votación: se registra lo que se jugó así.
+    if (
+        meetup.has_passed &&
+        !polls.some((poll) => ['open', 'closed'].includes(poll.status))
+    ) {
+        return {
+            text: 'La votación no llegó a abrirse. Si jugasteis, pasa la quedada a sin votación y registra lo que jugasteis: aparecerá en el enlace de todos.',
+            label: 'Registrar sin votación',
+            href: meetup.can_edit ? `/meetups/${meetup.id}/voting` : undefined,
+            method: 'patch',
+            data: { skip_voting: true },
+        };
     }
 
     // Antes de la quedada, primero que todos los juegos queden decididos

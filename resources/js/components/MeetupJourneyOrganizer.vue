@@ -126,6 +126,9 @@ const toggleVoting = () => {
             <Link
                 v-else-if="nextStep.href && nextStep.label"
                 :href="nextStep.href"
+                :method="nextStep.method ?? 'get'"
+                :data="nextStep.data"
+                :as="nextStep.method ? 'button' : 'a'"
                 class="mt-2.5 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand px-4 py-2 text-sm font-bold text-white hover:bg-brand-hover sm:w-auto"
             >
                 {{ nextStep.label }}

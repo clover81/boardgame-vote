@@ -744,6 +744,9 @@ const quickLinks = [
                                         nextStep.label
                                     "
                                     :href="nextStep.href"
+                                    :method="nextStep.method ?? 'get'"
+                                    :data="nextStep.data"
+                                    :as="nextStep.method ? 'button' : 'a'"
                                     class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-highlight px-4 py-2 text-center text-sm leading-tight font-black text-black transition hover:brightness-95"
                                 >
                                     {{ nextStep.label }}
