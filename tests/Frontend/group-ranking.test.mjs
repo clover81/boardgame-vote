@@ -1,6 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { rankGroupItems } from '../../resources/js/lib/group-ranking.ts';
+import {
+    formatWinRate,
+    rankGroupItems,
+    winRatio,
+} from '../../resources/js/lib/group-ranking.ts';
 
 const item = (id, name, value) => ({ id, name, value });
 const rank = (items) => rankGroupItems(items, (entry) => entry.value);
@@ -54,4 +58,28 @@ void test('Un porcentaje desconocido no equivale a cero ni recibe posición', ()
 void test('Lista vacía y jugadores sin resultados', () => {
     assert.deepEqual(rank([]), []);
     assert.equal(rank([item(1, 'Miki', null)])[0].position, null);
+});
+
+void test('el % de victorias ordena con el valor exacto, no con el redondeado', () => {
+    const players = [
+        { id: 1, name: 'Ana', wins: 2, known_results: 3 },
+        { id: 2, name: 'José', wins: 33, known_results: 49 },
+        { id: 3, name: 'Miki', wins: 4, known_results: 6 },
+    ];
+
+    const ranked = rankGroupItems(players, winRatio);
+
+    assert.deepEqual(
+        ranked.map((player) => [player.name, player.position]),
+        [
+            ['José', 1],
+            // 2 de 3 y 4 de 6 sí empatan de verdad.
+            ['Ana', 2],
+            ['Miki', 2],
+        ],
+    );
+    assert.equal(formatWinRate(players[0]), '66,7');
+    assert.equal(formatWinRate(players[1]), '67,3');
+    assert.equal(formatWinRate({ wins: 1, known_results: 2 }), '50');
+    assert.equal(formatWinRate({ wins: 0, known_results: 0 }), null);
 });

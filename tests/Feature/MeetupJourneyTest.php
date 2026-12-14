@@ -763,15 +763,15 @@ test('el día después, la quedada con la partida pendiente sigue en Inicio y en
     $play->players()->attach($this->players[0]->id, ['is_winner' => true]);
     $play->players()->attach($this->players[1]->id, ['is_winner' => false]);
 
-    expect(PollDecision::playSummaries($poll->fresh()))->toBe([['game' => 'Azul', 'winners' => ['Ana']]]);
+    expect(PollDecision::playSummaries($poll->fresh()))->toBe([['game' => 'Azul', 'winners' => ['Ana'], 'team_result' => null]]);
 
     // Desde una votación se pueden registrar varios juegos: salen todos.
     $second = Play::create(['game_id' => $this->games[1]->id, 'played_at' => $this->meetup->starts_on, 'created_by' => $this->owner->id, 'poll_id' => $poll->id]);
     $second->players()->attach($this->players[1]->id, ['is_winner' => true]);
 
     expect(PollDecision::playSummaries($poll->fresh()))->toBe([
-        ['game' => 'Azul', 'winners' => ['Ana']],
-        ['game' => 'Cascadia', 'winners' => ['Miki']],
+        ['game' => 'Azul', 'winners' => ['Ana'], 'team_result' => null],
+        ['game' => 'Cascadia', 'winners' => ['Miki'], 'team_result' => null],
     ]);
     $this->actingAs($this->owner)->get('/dashboard')->assertInertia(fn (Assert $page) => $page
         ->where('nextMeetup.id', $later->id));
@@ -949,4 +949,21 @@ test('si la quedada deja de ser sin votación mientras se registra, la partida n
 
     expect($changed)->toBeTrue()
         ->and(Play::count())->toBe(0);
+});
+
+test('el resumen de una partida cooperativa da el resultado del equipo, no marcas individuales antiguas', function () {
+    $this->meetup->update(['status' => 'closed', 'skip_voting' => true]);
+    $won = Play::create(['game_id' => $this->games[0]->id, 'played_at' => $this->meetup->starts_on, 'created_by' => $this->owner->id, 'meetup_id' => $this->meetup->id, 'team_result' => 'won']);
+    // Marca individual que quedó de antes de pasar a cooperativa.
+    $won->players()->attach([$this->players[0]->id => ['is_winner' => true], $this->players[1]->id => ['is_winner' => false]]);
+    $lost = Play::create(['game_id' => $this->games[1]->id, 'played_at' => $this->meetup->starts_on, 'created_by' => $this->owner->id, 'meetup_id' => $this->meetup->id, 'team_result' => 'lost']);
+    $lost->players()->attach([$this->players[0]->id => ['is_winner' => false]]);
+    $competitive = Play::create(['game_id' => $this->games[0]->id, 'played_at' => $this->meetup->starts_on, 'created_by' => $this->owner->id, 'meetup_id' => $this->meetup->id]);
+    $competitive->players()->attach([$this->players[1]->id => ['is_winner' => true]]);
+
+    expect(PollDecision::manualPlaySummaries($this->meetup->fresh()))->toBe([
+        ['game' => $this->games[0]->name, 'winners' => [], 'team_result' => 'won'],
+        ['game' => $this->games[1]->name, 'winners' => [], 'team_result' => 'lost'],
+        ['game' => $this->games[0]->name, 'winners' => [$this->players[1]->name], 'team_result' => null],
+    ]);
 });

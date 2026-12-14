@@ -248,7 +248,7 @@ final class PollDecision
      * juego y ganadores de cada una, para contárselo al organizador sin ir
      * al historial. Desde una votación se pueden registrar varios juegos.
      *
-     * @return list<array{game: string, winners: list<string>}>
+     * @return list<array{game: string, winners: list<string>, team_result: 'won'|'lost'|null}>
      */
     public static function playSummaries(Poll $poll): array
     {
@@ -260,7 +260,7 @@ final class PollDecision
      * Partidas registradas para una quedada sin votación, con el mismo
      * criterio que su recorrido.
      *
-     * @return list<array{game: string, winners: list<string>}>
+     * @return list<array{game: string, winners: list<string>, team_result: 'won'|'lost'|null}>
      */
     public static function manualPlaySummaries(Meetup $meetup): array
     {
@@ -272,7 +272,7 @@ final class PollDecision
 
     /**
      * @param  Builder<Play>  $query
-     * @return list<array{game: string, winners: list<string>}>
+     * @return list<array{game: string, winners: list<string>, team_result: 'won'|'lost'|null}>
      */
     private static function summarize(Builder $query): array
     {
@@ -280,13 +280,24 @@ final class PollDecision
             ->with(['game:id,name', 'players:id,name'])
             ->orderBy('id')
             ->get()
-            ->map(fn (Play $play) => [
-                'game' => $play->game->name,
-                'winners' => array_values($play->players
-                    ->filter(fn ($player) => (bool) $player->pivot->is_winner)
-                    ->map(fn ($player) => (string) $player->name)
-                    ->all()),
-            ])
+            ->map(function (Play $play) {
+                $teamResult = match ($play->team_result) {
+                    'won' => 'won',
+                    'lost' => 'lost',
+                    default => null,
+                };
+
+                return [
+                    'game' => $play->game->name,
+                    // En una cooperativa cuenta el resultado del equipo: una marca
+                    // individual antigua no la convierte en victoria de nadie.
+                    'winners' => $teamResult !== null ? [] : array_values($play->players
+                        ->filter(fn ($player) => (bool) $player->pivot->is_winner)
+                        ->map(fn ($player) => (string) $player->name)
+                        ->all()),
+                    'team_result' => $teamResult,
+                ];
+            })
             ->all());
     }
 

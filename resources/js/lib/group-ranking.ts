@@ -27,3 +27,27 @@ export function rankGroupItems<T extends { id: number; name: string }>(
         return { ...item, position };
     });
 }
+
+/**
+ * Proporción exacta de victorias, para ordenar y decidir empates: con el
+ * porcentaje redondeado, 2 de 3 (66,7 %) y 33 de 49 (67,3 %) empatarían.
+ */
+export function winRatio(player: {
+    wins: number;
+    known_results: number;
+}): number | null {
+    return player.known_results > 0 ? player.wins / player.known_results : null;
+}
+
+/** "67", "66,7": un decimal solo cuando hace falta. */
+export function formatWinRate(player: {
+    wins: number;
+    known_results: number;
+}): string | null {
+    const ratio = winRatio(player);
+    if (ratio === null) return null;
+
+    return (Math.round(ratio * 1000) / 10).toLocaleString('es-ES', {
+        maximumFractionDigits: 1,
+    });
+}

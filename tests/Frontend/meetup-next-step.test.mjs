@@ -192,6 +192,28 @@ void test('Pasado el día, el borrador que quedó sin abrir no bloquea registrar
     assert.equal(step.href, '/polls/11/register-play?from=meetup');
 });
 
+void test('Una partida cooperativa se resume con el resultado del equipo', () => {
+    const step = meetupNextStep(
+        { ...meetup, has_second_game: false },
+        [
+            closed(11, 1, {
+                winner: 'Pandemic',
+                has_registered_play: true,
+                plays: [
+                    { game: 'Pandemic', winners: [], team_result: 'won' },
+                    { game: 'Spirit Island', winners: [], team_result: 'lost' },
+                ],
+            }),
+        ],
+        resultJourney,
+    );
+
+    assert.equal(
+        step.text,
+        '¡Quedada completada! Se jugó Pandemic, ganasteis todos; Spirit Island, ganó el juego. Los invitados ya ven cómo fue.',
+    );
+});
+
 void test('Con varios juegos registrados desde la misma votación, salen todos', () => {
     const step = meetupNextStep(
         { ...meetup, has_second_game: false },

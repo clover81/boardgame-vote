@@ -30,8 +30,8 @@ import EmailVerificationCard from '@/components/EmailVerificationCard.vue';
 import PlayingCardsFanIcon from '@/components/icons/PlayingCardsFanIcon.vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
-import { meetupNextStep } from '@/lib/meetup-next-step';
-import type { NextStepPoll } from '@/lib/meetup-next-step';
+import { meetupNextStep, playResultText } from '@/lib/meetup-next-step';
+import type { NextStepPoll, PlaySummary } from '@/lib/meetup-next-step';
 import { meetupStatusLabels } from '@/lib/meetup-status';
 import { shortExpansionName } from '@/lib/expansion-name';
 import { avatarSwatchFor, swatchTextFor } from '@/lib/player-colors';
@@ -63,7 +63,7 @@ interface LastMeetup {
     name: string;
     starts_on: string;
     url: string;
-    games: { game: string; winners: string[] }[];
+    games: PlaySummary[];
 }
 
 interface PendingPlay {
@@ -501,12 +501,15 @@ const quickLinks = [
                             {{ friend.last_meetup.name }}
                         </span>
                         <span
-                            v-for="entry in friend.last_meetup.games"
-                            :key="entry.game"
+                            v-for="(entry, index) in friend.last_meetup.games"
+                            :key="index"
                             class="mt-0.5 flex items-center gap-1 text-sm text-muted-foreground"
                         >
                             <Crown
-                                v-if="entry.winners.length"
+                                v-if="
+                                    entry.winners.length ||
+                                    entry.team_result === 'won'
+                                "
                                 class="size-4 shrink-0 text-amber-500"
                                 aria-hidden="true"
                             />
@@ -517,8 +520,8 @@ const quickLinks = [
                             />
                             <span class="truncate">
                                 {{ entry.game
-                                }}<template v-if="entry.winners.length">
-                                    · ganó {{ entry.winners.join(', ') }}
+                                }}<template v-if="playResultText(entry)">
+                                    · {{ playResultText(entry) }}
                                 </template>
                             </span>
                         </span>

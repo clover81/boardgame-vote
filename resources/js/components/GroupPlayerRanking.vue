@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { Link } from '@inertiajs/vue3';
-import { rankGroupItems } from '@/lib/group-ranking';
+import { formatWinRate, rankGroupItems, winRatio } from '@/lib/group-ranking';
 import { Trophy, UsersRound, Dices } from '@lucide/vue';
 
 import MeepleIcon from '@/components/icons/MeepleIcon.vue';
@@ -33,9 +33,11 @@ const modes = [
     { id: 'win_rate', label: '% victorias' },
 ] as const;
 
-const positions = computed(() =>
-    rankGroupItems(props.ranking, (player) => player[mode.value]),
-);
+// El % se ordena con el valor exacto, no con el redondeado que se muestra.
+const metric = (player: GroupRankingPlayer): number | null =>
+    mode.value === 'win_rate' ? winRatio(player) : player[mode.value];
+
+const positions = computed(() => rankGroupItems(props.ranking, metric));
 
 const maximum = computed(() =>
     mode.value === 'win_rate'
@@ -170,7 +172,9 @@ const metricLabel = (value: number | null): string => {
                                 {{
                                     player[mode] === null
                                         ? '—'
-                                        : `${player[mode]}${mode === 'win_rate' ? '%' : ''}`
+                                        : mode === 'win_rate'
+                                          ? `${formatWinRate(player)}%`
+                                          : player[mode]
                                 }}
                             </p>
 
@@ -186,7 +190,9 @@ const metricLabel = (value: number | null): string => {
                     >
                         <template v-if="player.win_rate !== null">
                             {{
-                                mode === 'wins' ? `${player.win_rate} % · ` : ''
+                                mode === 'wins'
+                                    ? `${formatWinRate(player)} % · `
+                                    : ''
                             }}
                             {{ player.wins }}
                             {{ player.wins === 1 ? 'victoria' : 'victorias' }}

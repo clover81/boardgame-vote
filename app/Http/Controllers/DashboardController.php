@@ -184,7 +184,7 @@ class DashboardController extends Controller
      * Última quedada pasada a la que invitaron al jugador, con lo que se
      * jugó (o el juego elegido, si aún no se ha registrado la partida).
      *
-     * @return array{id: int, name: string, starts_on: string, url: string, games: list<array{game: string, winners: list<string>}>}|null
+     * @return array{id: int, name: string, starts_on: string, url: string, games: list<array{game: string, winners: list<string>, team_result: 'won'|'lost'|null}>}|null
      */
     private function lastFriendMeetup(Player $player): ?array
     {
@@ -201,30 +201,33 @@ class DashboardController extends Controller
             return null;
         }
 
-        $games = $meetup->skip_voting ? PollDecision::manualPlaySummaries($meetup) : Poll::query()
-            ->where('meetup_id', $meetup->id)
-            ->whereNull('tie_break_for_poll_id')
-            ->orderBy('meetup_slot')
-            ->get()
-            ->flatMap(function (Poll $poll) {
-                $plays = PollDecision::playSummaries($poll);
-                if ($plays !== []) {
-                    return $plays;
-                }
+        $games = $meetup->skip_voting ? PollDecision::manualPlaySummaries($meetup) : [];
 
+        if (! $meetup->skip_voting) {
+            $polls = Poll::query()
+                ->where('meetup_id', $meetup->id)
+                ->whereNull('tie_break_for_poll_id')
+                ->orderBy('meetup_slot')
+                ->get();
+
+            foreach ($polls as $poll) {
+                $plays = PollDecision::playSummaries($poll);
                 $winner = PollDecision::outcome($poll)['winner'];
 
-                return $winner === null ? [] : [['game' => $winner, 'winners' => []]];
-            })
-            ->values()
-            ->all();
+                if ($plays === [] && $winner !== null) {
+                    $plays = [['game' => $winner, 'winners' => [], 'team_result' => null]];
+                }
+
+                $games = [...$games, ...$plays];
+            }
+        }
 
         return [
             'id' => $meetup->id,
             'name' => $meetup->name,
             'starts_on' => $meetup->starts_on->format('Y-m-d'),
             'url' => '/group/activity/'.$meetup->id.'/invitation',
-            'games' => array_values($games),
+            'games' => $games,
         ];
     }
 

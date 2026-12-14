@@ -24,7 +24,7 @@ export interface NextStepPoll {
     winner?: string | null;
     tied_games?: string[];
     // Partidas ya registradas: a qué se jugó y quién ganó en cada una.
-    plays?: { game: string; winners: string[] }[];
+    plays?: PlaySummary[];
 }
 
 export interface MeetupNextStep {
@@ -43,6 +43,26 @@ const listJoin = (items: string[]) =>
     items.length > 1
         ? `${items.slice(0, -1).join(', ')} y ${items[items.length - 1]}`
         : (items[0] ?? '');
+
+// Una partida registrada: a qué se jugó y cómo acabó.
+export interface PlaySummary {
+    game: string;
+    winners: string[];
+    team_result?: 'won' | 'lost' | null;
+}
+
+/**
+ * Cómo acabó una partida, sin el juego: "ganó Ana", "ganaron Ana y Miki",
+ * "ganasteis todos", "ganó el juego"; null si no hay resultado. En las
+ * cooperativas manda el resultado del equipo.
+ */
+export function playResultText(play: PlaySummary): string | null {
+    if (play.team_result === 'won') return 'ganasteis todos';
+    if (play.team_result === 'lost') return 'ganó el juego';
+    if (!play.winners.length) return null;
+
+    return `${play.winners.length > 1 ? 'ganaron' : 'ganó'} ${listJoin(play.winners)}`;
+}
 
 /**
  * Qué le toca hacer al organizador para que la quedada avance a la
@@ -126,11 +146,11 @@ export function meetupNextStep(
     const describe = (poll: NextStepPoll) => {
         if (poll.plays?.length) {
             const played = poll.plays
-                .map(({ game, winners }) =>
-                    winners.length
-                        ? `${game}, ${winners.length > 1 ? 'ganaron' : 'ganó'} ${listJoin(winners)}`
-                        : game,
-                )
+                .map((play) => {
+                    const result = playResultText(play);
+
+                    return result ? `${play.game}, ${result}` : play.game;
+                })
                 .join('; ');
 
             return `${meetup.has_second_game ? `Juego ${poll.meetup_slot}: ` : 'Se jugó '}${played}.`;
