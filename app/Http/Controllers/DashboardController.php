@@ -58,10 +58,17 @@ class DashboardController extends Controller
             ->whereNotNull('poll_id')
             ->pluck('poll_id');
 
+        // Solo votaciones originales: la partida de un desempate se registra
+        // en la original, así que la ronda nunca queda «pendiente». Tampoco
+        // la original mientras su desempate está abierto: ya sale en marcha.
         $pendingPlaysQuery = Poll::query()
             ->where('created_by', $userId)
             ->where('status', 'closed')
-            ->whereNotIn('id', $registeredPollIds);
+            ->whereNull('tie_break_for_poll_id')
+            ->whereNotIn('id', $registeredPollIds)
+            ->whereDoesntHave('tieBreakPoll', fn ($query) => $query->where(fn ($round) => $round
+                ->where('status', 'open')
+                ->orWhereIn('id', $registeredPollIds)));
 
         $pendingPlaysCount = (clone $pendingPlaysQuery)->count();
 
@@ -290,7 +297,7 @@ class DashboardController extends Controller
             ->whereNull('tie_break_for_poll_id')
             ->orderBy('meetup_slot')
             ->withExists('plays as has_registered_play')
-            ->get(['id', 'status', 'meetup_slot', 'tie_break_for_poll_id'])
+            ->get(['id', 'status', 'meetup_slot', 'tie_break_for_poll_id', 'tie_break_draw_winner_game_id', 'single_choice', 'ranking_slots'])
             ->map(fn (Poll $poll) => [
                 'id' => $poll->id,
                 'status' => $poll->status,

@@ -214,3 +214,30 @@ test('dashboard has no next meetup when nothing is planned', function () {
             ->where('nextMeetup', null)
             ->where('upcomingMeetups', []));
 });
+
+test('a tie-break round never shows up as a pending play of its own', function () {
+    $this->withoutVite();
+    $owner = User::factory()->create();
+    $original = Poll::create(['created_by' => $owner->id, 'name' => 'Viernes', 'token' => 'TIE-ORIGINAL', 'status' => 'closed']);
+    $round = Poll::create(['created_by' => $owner->id, 'name' => 'Viernes · Desempate', 'token' => 'TIE-ROUND', 'status' => 'open', 'tie_break_for_poll_id' => $original->id]);
+    $game = Game::create(['name' => 'Azul', 'min_players' => 1, 'max_players' => 4, 'game_mode' => 'competitive', 'is_active' => true]);
+
+    $pending = fn () => $this->actingAs($owner)->get(route('dashboard'))->viewData('page')['props'];
+
+    // Desempate abierto: sale una sola vez, como votación en marcha.
+    expect($pending()['summary']['pending_plays_count'])->toBe(0)
+        ->and(collect($pending()['openPolls'])->pluck('id')->all())->toBe([$round->id]);
+
+    // Desempate cerrado: una sola partida pendiente, la de la original.
+    $round->update(['status' => 'closed']);
+    expect($pending()['summary']['pending_plays_count'])->toBe(1)
+        ->and(collect($pending()['pendingPlays'])->pluck('id')->all())->toBe([$original->id]);
+
+    // Registrada (en la original): ninguna pendiente.
+    Play::create(['created_by' => $owner->id, 'game_id' => $game->id, 'poll_id' => $original->id, 'played_at' => now()->toDateString()]);
+    expect($pending()['summary']['pending_plays_count'])->toBe(0);
+
+    // Datos antiguos con la partida apuntando a la ronda: tampoco.
+    Play::query()->update(['poll_id' => $round->id]);
+    expect($pending()['summary']['pending_plays_count'])->toBe(0);
+});

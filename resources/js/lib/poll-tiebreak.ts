@@ -16,11 +16,9 @@ export function getSecondPreferenceTieBreak(
     const winner = results.find((result) => result.is_winner);
     if (!winner) return null;
 
+    // Empate a puntos: decide quién tiene más 2.ª opciones.
     const rivals = results.filter(
-        (result) =>
-            result !== winner &&
-            result.points === winner.points &&
-            result.first_votes === winner.first_votes,
+        (result) => result !== winner && result.points === winner.points,
     );
 
     if (!rivals.length) return null;

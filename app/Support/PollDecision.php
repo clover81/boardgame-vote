@@ -108,7 +108,7 @@ final class PollDecision
 
         foreach ($scores as $index => $entry) {
             $candidate = $entry['candidate'];
-            [$points, $first, $second] = $entry['score'];
+            [$points, $second, $first] = $entry['score'];
 
             if ($entry['score'] !== $previousScore) {
                 $rank = $index + 1;
@@ -149,7 +149,9 @@ final class PollDecision
 
             return [
                 'candidate' => $candidate,
-                'score' => [$poll->votePoints($first, $second, $third), $first, $second],
+                // Empate a puntos: gana el de más 2.ª opciones (el que gusta
+                // a más gente) y, si siguen igual, el de más 1.ª opciones.
+                'score' => [$poll->votePoints($first, $second, $third), $second, $first],
                 'third_votes' => $third,
             ];
         });

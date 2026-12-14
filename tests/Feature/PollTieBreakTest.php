@@ -2,6 +2,7 @@
 
 use App\Models\Game;
 use App\Models\GameCollection;
+use App\Models\Meetup;
 use App\Models\Play;
 use App\Models\Player;
 use App\Models\Poll;
@@ -670,4 +671,52 @@ test('el sorteo excluye candidatos que no lideran', function () {
     expect($winnerId)->not->toBe(
         (int) $candidates[2]->game_id
     );
+});
+
+test('el panel de la quedada reconoce el ganador del sorteo', function () {
+    $meetup = Meetup::create([
+        'created_by' => $this->owner->id,
+        'name' => 'Sábado de juegos',
+        'starts_on' => now('Europe/Madrid')->addDays(3)->toDateString(),
+        'status' => 'open',
+    ]);
+    $this->poll->update(['meetup_id' => $meetup->id, 'meetup_slot' => 1]);
+
+    $this->actingAs($this->owner)
+        ->post(route('polls.tie-break.store', $this->poll))
+        ->assertSessionHasNoErrors();
+
+    $round = $this->poll->tieBreakPoll()->firstOrFail();
+    $candidates = $round->candidates()->orderBy('id')->get();
+
+    // La ronda adicional vuelve a empatar 2-2.
+    foreach ($round->participants()->orderBy('id')->get() as $index => $participant) {
+        $participant->votes()->create([
+            'poll_id' => $round->id,
+            'poll_candidate_id' => $candidates[$index % 2]->id,
+            'position' => 1,
+        ]);
+    }
+    $round->update(['status' => 'closed']);
+
+    $this->post(route('polls.tie-break.draw', $this->poll))
+        ->assertSessionHasNoErrors();
+
+    $winner = Game::findOrFail($this->poll->fresh()->tie_break_draw_winner_game_id);
+
+    $this->get(route('meetups.show', $meetup))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('meetupPolls.0.id', $this->poll->id)
+            ->where('meetupPolls.0.is_tied', false)
+            ->where('meetupPolls.0.winner', $winner->name)
+            ->where('meetupPolls.0.tied_games', []));
+
+    // La tarjeta de la próxima quedada en Inicio usa el mismo cálculo.
+    $this->get(route('dashboard'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('nextMeetup.polls.0.id', $this->poll->id)
+            ->where('nextMeetup.polls.0.is_tied', false)
+            ->where('nextMeetup.polls.0.winner', $winner->name));
 });

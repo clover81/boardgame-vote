@@ -85,15 +85,17 @@ test('desempata por segundas preferencias en resultados publicos privados y regi
     expect(array_column($results, 'points'))
         ->toBe([8, 8, 8, 4, 1, 1])
         ->and(array_column($results, 'first_votes'))
-        ->toBe([2, 2, 0, 1, 0, 0])
+        ->toBe([0, 2, 2, 1, 0, 0])
         ->and(array_column($results, 'second_votes'))
-        ->toBe([1, 0, 4, 0, 0, 0])
+        ->toBe([4, 1, 0, 0, 0, 0])
         ->and(array_column($results, 'rank'))
         ->toBe([1, 2, 3, 4, 5, 5])
         ->and(array_column($results, 'is_winner'))
         ->toBe([true, false, false, false, false, false]);
 
-    expect($results[0]['game']['name'])->toBe('Coloma');
+    // Empate a 8 puntos: gana el de más 2.ª opciones, aunque nadie lo
+    // pusiera primero; después, Coloma (1) antes que Rococo (0).
+    expect($results[0]['game']['name'])->toBe('Power Grid');
 
     $this->actingAs($owner)
         ->get(route('polls.show', $poll))
@@ -107,6 +109,6 @@ test('desempata por segundas preferencias en resultados publicos privados y regi
         ->assertOk()
         ->assertInertia(fn ($page) => $page
             ->where('poll.has_clear_winner', true)
-            ->where('defaults.game_ids', [$games[0]->id])
+            ->where('defaults.game_ids', [$games[2]->id])
         );
 });

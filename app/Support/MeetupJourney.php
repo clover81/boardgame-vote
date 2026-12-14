@@ -153,8 +153,8 @@ final class MeetupJourney
 
     /**
      * Partidas registradas desde las votaciones de la quedada. Si la quedada
-     * no tiene votación, se usan las partidas del organizador de ese día que
-     * no proceden de ninguna votación.
+     * no tiene votación, las registradas para ella (no basta la fecha: dos
+     * quedadas el mismo día se mezclarían).
      *
      * @param  Collection<int, Poll>  $polls
      * @return EloquentCollection<int, Play>
@@ -164,8 +164,7 @@ final class MeetupJourney
         $query = Play::query()->where('created_by', $meetup->created_by);
 
         if ($meetup->skip_voting) {
-            $query->whereNull('poll_id')
-                ->whereDate('played_at', $meetup->starts_on->toDateString());
+            $query->whereNull('poll_id')->where('meetup_id', $meetup->id);
         } else {
             $pollIds = $polls
                 ->flatMap(fn (Poll $poll) => array_filter([$poll->id, $poll->tieBreakPoll?->id]))

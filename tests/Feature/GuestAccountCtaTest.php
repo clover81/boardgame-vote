@@ -29,7 +29,7 @@ beforeEach(function () {
 
     $this->registerPlay = function (): void {
         $game = Game::create(['name' => 'Azul', 'min_players' => 1, 'max_players' => 4, 'game_mode' => 'competitive', 'is_active' => true]);
-        $play = Play::create(['created_by' => $this->owner->id, 'game_id' => $game->id, 'played_at' => $this->meetup->starts_on->toDateString()]);
+        $play = Play::create(['created_by' => $this->owner->id, 'game_id' => $game->id, 'meetup_id' => $this->meetup->id, 'played_at' => $this->meetup->starts_on->toDateString()]);
         $play->players()->attach([$this->ana->id => ['is_winner' => true], $this->miki->id => ['is_winner' => false]]);
     };
 

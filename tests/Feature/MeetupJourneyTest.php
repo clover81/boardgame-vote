@@ -1,16 +1,20 @@
 <?php
 
 use App\Models\Game;
+use App\Models\GameCollection;
 use App\Models\Meetup;
 use App\Models\MeetupInvitation;
 use App\Models\Play;
 use App\Models\Player;
 use App\Models\Poll;
 use App\Models\User;
+use App\Notifications\MeetupPhaseChanged;
 use App\Support\FriendInvitations;
 use App\Support\MeetupJourney;
 use App\Support\MeetupPersonalLink;
 use App\Support\PollDecision;
+use Illuminate\Notifications\AnonymousNotifiable;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -367,15 +371,16 @@ test('una quedada sin votación salta de la asistencia a la partida', function (
     $play = Play::create([
         'created_by' => $this->owner->id,
         'game_id' => $this->games[1]->id,
+        'meetup_id' => $this->meetup->id,
         'played_at' => $this->meetup->starts_on->toDateString(),
     ]);
     $play->players()->attach([$this->players[0]->id => ['is_winner' => true]]);
 
-    // Una partida de otro día no cuenta.
+    // Otra partida suelta del mismo día, sin quedada, no cuenta.
     Play::create([
         'created_by' => $this->owner->id,
         'game_id' => $this->games[0]->id,
-        'played_at' => $this->meetup->starts_on->subDay()->toDateString(),
+        'played_at' => $this->meetup->starts_on->toDateString(),
     ]);
 
     $this->get(($this->url)($this->guests[0]))
@@ -385,6 +390,91 @@ test('una quedada sin votación salta de la asistencia a la partida', function (
             ->has('journeyView.plays', 1)
             ->where('journeyView.plays.0.game.name', 'Cascadia')
         );
+});
+
+test('dos quedadas sin votación el mismo día muestran cada una solo su partida', function () {
+    $this->meetup->update(['status' => 'closed', 'skip_voting' => true]);
+    $evening = Meetup::create([
+        'created_by' => $this->owner->id,
+        'name' => 'Sábado por la tarde',
+        'starts_on' => $this->meetup->starts_on->toDateString(),
+        'status' => 'closed',
+        'skip_voting' => true,
+    ]);
+    $eveningGuest = $evening->invitations()->create([
+        'player_id' => $this->players[2]->id,
+        'display_name' => 'Dani',
+        'first_game' => 'yes',
+        'responded_at' => now(),
+    ]);
+
+    GameCollection::create(['created_by' => $this->owner->id, 'name' => 'Mis juegos'])
+        ->games()->attach($this->games->pluck('id')->all());
+
+    config(['mail.guest_notifications' => true, 'mail.default' => 'smtp']);
+    Notification::fake();
+    $this->players[0]->update(['contact_email' => 'ana@example.com']);
+    $this->players[2]->update(['contact_email' => 'dani@example.com']);
+
+    // Se registra desde cada quedada: el formulario lleva su fecha.
+    $this->actingAs($this->owner)
+        ->get(route('plays.create', ['meetup' => $evening->id]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('meetup.id', $evening->id)
+            ->where('meetup.starts_on', $evening->starts_on->toDateString()));
+
+    foreach ([[$this->meetup, $this->games[0], $this->players[0]], [$evening, $this->games[1], $this->players[2]]] as [$meetup, $game, $player]) {
+        $this->post(route('plays.store'), [
+            'game_ids' => [$game->id],
+            'played_at' => $meetup->starts_on->toDateString(),
+            'player_ids' => [$player->id],
+            'winner_player_ids' => [$game->id => [$player->id]],
+            'meetup_id' => $meetup->id,
+        ])->assertRedirect(route('meetups.show', $meetup));
+    }
+
+    // Cada aviso va a la quedada de su partida, no a la primera del día.
+    $sent = collect(Notification::sent(new AnonymousNotifiable, MeetupPhaseChanged::class))
+        ->map(fn (MeetupPhaseChanged $notification) => $notification->email.' → '.$notification->toMail(new AnonymousNotifiable)->subject)
+        ->sort()->values()->all();
+    expect($sent)->toBe([
+        'ana@example.com → Clover · Partida registrada en Sábado de juegos',
+        'dani@example.com → Clover · Partida registrada en Sábado por la tarde',
+    ]);
+
+    expect(Play::where('meetup_id', $this->meetup->id)->pluck('game_id')->all())->toBe([$this->games[0]->id])
+        ->and(Play::where('meetup_id', $evening->id)->pluck('game_id')->all())->toBe([$this->games[1]->id]);
+
+    $this->get(($this->url)($this->guests[0]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('journeyView.plays', 1)
+            ->where('journeyView.plays.0.game.name', 'Azul'));
+
+    $this->get(MeetupPersonalLink::url($evening, $eveningGuest))
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('journeyView.plays', 1)
+            ->where('journeyView.plays.0.game.name', 'Cascadia'));
+});
+
+test('una partida solo se asocia a una quedada propia sin votación', function () {
+    $other = User::factory()->create();
+    $foreign = Meetup::create(['created_by' => $other->id, 'name' => 'Ajena', 'starts_on' => $this->meetup->starts_on->toDateString(), 'status' => 'open', 'skip_voting' => true]);
+    $withVoting = $this->meetup; // skip_voting = false
+
+    foreach ([$foreign, $withVoting] as $meetup) {
+        $this->actingAs($this->owner)->post(route('plays.store'), [
+            'game_ids' => [$this->games[0]->id],
+            'played_at' => $meetup->starts_on->toDateString(),
+            'player_ids' => [$this->players[0]->id],
+            'meetup_id' => $meetup->id,
+        ])->assertSessionHasErrors('meetup_id');
+    }
+
+    // Tampoco se ofrece en el formulario.
+    $this->get(route('plays.create', ['meetup' => $foreign->id]))
+        ->assertInertia(fn (Assert $page) => $page->where('meetup', null));
+
+    expect(Play::count())->toBe(0);
 });
 
 test('el estado del recorrido cambia de huella al desbloquear una fase', function () {
