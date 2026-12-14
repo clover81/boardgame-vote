@@ -305,7 +305,7 @@ class MeetupController extends Controller
                 ->where('created_by', $request->user()->id)
                 ->where('meetup_id', $meetup->id)
                 ->orderBy('meetup_slot')
-                ->select(['id', 'name', 'status', 'meetup_slot', 'tie_break_for_poll_id', 'single_choice', 'ranking_slots'])
+                ->select(['id', 'name', 'status', 'meetup_slot', 'tie_break_for_poll_id', 'tie_break_draw_winner_game_id', 'single_choice', 'ranking_slots'])
                 ->withExists('plays as has_registered_play')
                 ->with('participants:id,poll_id,player_id,display_name')
                 ->get()

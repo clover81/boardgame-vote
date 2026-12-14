@@ -297,7 +297,7 @@ class DashboardController extends Controller
             ->whereNull('tie_break_for_poll_id')
             ->orderBy('meetup_slot')
             ->withExists('plays as has_registered_play')
-            ->get(['id', 'status', 'meetup_slot', 'tie_break_for_poll_id'])
+            ->get(['id', 'status', 'meetup_slot', 'tie_break_for_poll_id', 'tie_break_draw_winner_game_id', 'single_choice', 'ranking_slots'])
             ->map(fn (Poll $poll) => [
                 'id' => $poll->id,
                 'status' => $poll->status,
