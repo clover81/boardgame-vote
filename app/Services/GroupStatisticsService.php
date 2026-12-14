@@ -103,12 +103,16 @@ class GroupStatisticsService
             )
             ->count();
 
+        // Los empates en el límite de diez se deciden por nombre, el mismo
+        // orden con el que se muestran, no por el identificador interno.
         $topGames = (clone $groupPlays)
-            ->select('game_id')
+            ->join('games', 'games.id', '=', 'plays.game_id')
+            ->select('plays.game_id')
             ->selectRaw('COUNT(*) AS times_played')
-            ->groupBy('game_id')
+            ->groupBy('plays.game_id', 'games.name')
             ->orderByDesc('times_played')
-            ->orderBy('game_id')
+            ->orderBy('games.name')
+            ->orderBy('plays.game_id')
             ->limit(10)
             ->with('game:id,name,image_url')
             ->get()

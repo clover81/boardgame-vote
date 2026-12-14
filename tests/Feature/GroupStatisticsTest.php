@@ -238,3 +238,25 @@ test('una vinculacion ambigua no concede acceso a las estadisticas', function ()
     $this->get('/group')->assertForbidden();
     $this->get('/group/activity')->assertForbidden();
 });
+
+test('los empates en el limite de los diez mas jugados se deciden por nombre', function () {
+    // Doce juegos con una partida cada uno (más The White Castle), creados en
+    // orden inverso al alfabético: el identificador no debe decidir.
+    foreach (range(12, 1) as $n) {
+        $game = Game::create([
+            'name' => sprintf('Juego %02d', $n),
+            'min_players' => 1,
+            'max_players' => 4,
+            'game_mode' => 'competitive',
+            'is_active' => true,
+        ]);
+        Play::create(['created_by' => $this->owner->id, 'game_id' => $game->id, 'played_at' => now()->toDateString()]);
+    }
+
+    $top = app(GroupStatisticsService::class)->forGroup($this->owner->id)['top_games'];
+
+    expect(array_column($top, 'name'))->toBe([
+        'Juego 01', 'Juego 02', 'Juego 03', 'Juego 04', 'Juego 05',
+        'Juego 06', 'Juego 07', 'Juego 08', 'Juego 09', 'Juego 10',
+    ]);
+});
