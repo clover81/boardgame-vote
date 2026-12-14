@@ -229,7 +229,7 @@ class SyncBggCollection implements ShouldBeUnique, ShouldQueue
         $message = $exception?->getMessage()
             ?? 'La sincronización ha fallado.';
 
-        if (str_contains($message, '429')) {
+        if (BggRetryCooldown::isRateLimitMessage($message)) {
             $collection = GameCollection::find($this->collectionId);
 
             if ($collection) {

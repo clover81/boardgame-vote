@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { isBggRateLimitMessage } from '@/lib/bgg-errors';
 import PhotoHero from '@/components/PhotoHero.vue';
 import { LibraryBig } from '@lucide/vue';
 import { BuildingComplexPlus } from '@lucide/vue';
@@ -503,7 +504,7 @@ const bggStatusLabels: Record<string, string> = {
 const explainBggError = (message: string): string => {
     if (!message) return '';
 
-    if (/429|demasiadas peticiones|limitando temporalmente/i.test(message)) {
+    if (isBggRateLimitMessage(message)) {
         return (
             'BoardGameGeek está limitando las consultas (HTTP 429). ' +
             'Es recomendable esperar unos 15 minutos antes de reintentarlo. ' +
@@ -565,11 +566,11 @@ const bggImportErrorItems = computed(() => {
 const explainBggItemError = (message?: string): string => {
     if (!message) return 'No se ha especificado el motivo.';
 
-    if (/429/i.test(message)) {
+    if (isBggRateLimitMessage(message)) {
         return 'BGG ha limitado temporalmente las consultas (HTTP 429). Espera antes de reintentar.';
     }
 
-    if (/HTTP 5\\d\\d/i.test(message)) {
+    if (/HTTP 5\d\d/i.test(message)) {
         return 'BGG ha respondido con un error temporal del servidor. Prueba más adelante.';
     }
 
@@ -603,7 +604,7 @@ const activeBggSyncError = computed(() => {
     if (
         bggImportErrorItems.value.length > 0 &&
         /^Error importando (juegos|expansiones) BGG:/i.test(message) &&
-        !/429/.test(message)
+        !isBggRateLimitMessage(message)
     ) {
         return 'La sincronización se interrumpió al importar algunos elementos. Consulta el detalle de los errores más abajo.';
     }

@@ -356,7 +356,7 @@ class GameCollectionController extends Controller
                 ? $exception->getMessage()
                 : 'No se pudo conectar con BoardGameGeek. Inténtalo más tarde.';
 
-            if (str_contains($message, '429')) {
+            if (BggRetryCooldown::isRateLimitMessage($message)) {
                 $seconds = $cooldown->register($collection);
 
                 return response()->json([
@@ -561,7 +561,7 @@ class GameCollectionController extends Controller
             report($exception);
 
             return back()->withErrors([
-                'bgg' => str_contains($exception->getMessage(), '429')
+                'bgg' => BggRetryCooldown::isRateLimitMessage($exception->getMessage())
                     ? 'BGG ha limitado temporalmente las consultas (HTTP 429). Espera unos minutos antes de confirmar la baja. No se ha modificado nada.'
                     : 'No se ha podido verificar la baja con BGG. No se ha modificado nada.',
             ]);
@@ -687,7 +687,7 @@ class GameCollectionController extends Controller
             report($exception);
 
             return back()->withErrors([
-                'bgg' => str_contains($exception->getMessage(), '429')
+                'bgg' => BggRetryCooldown::isRateLimitMessage($exception->getMessage())
                     ? 'BGG ha limitado temporalmente las consultas (HTTP 429). Espera unos minutos antes de confirmar la baja. No se ha modificado nada.'
                     : 'No se pudo verificar la baja en BGG. No se ha modificado nada.',
             ]);

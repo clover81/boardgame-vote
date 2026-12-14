@@ -85,3 +85,27 @@ test('un trabajo fallido por HTTP 429 registra el mismo bloqueo', function () {
             ->secondsRemaining($this->collection))
         ->toBeGreaterThan(0);
 });
+
+test('un 429 que no es el codigo HTTP no inicia la espera', function (string $message) {
+    $job = new SyncBggCollection($this->collection->id);
+
+    $job->failed(new RuntimeException($message));
+
+    expect($this->collection->fresh()->bgg_sync_status)->toBe('failed')
+        ->and(app(BggRetryCooldown::class)->secondsRemaining($this->collection))
+        ->toBe(0);
+})->with([
+    'juegos pendientes' => 'Se han añadido 400 juegos, pero en BGG quedan unos 429 más. Vuelve a sincronizar para seguir: lo ya añadido no se repite.',
+    'identificador BGG' => 'Error importando juegos BGG: 14290 (Juego) sin nombre',
+]);
+
+test('reconoce solo el codigo HTTP 429 completo', function (string $message, bool $expected) {
+    expect(BggRetryCooldown::isRateLimitMessage($message))->toBe($expected);
+})->with([
+    ['BGG está limitando temporalmente las consultas (HTTP 429). Espera unos minutos.', true],
+    ['Error BGG HTTP 429.', true],
+    ['Error consultando BGG: HTTP 429', true],
+    ['BGG ha respondido con HTTP 4290', false],
+    ['BGG ha respondido con HTTP 500', false],
+    ['En BGG quedan unos 429 más.', false],
+]);

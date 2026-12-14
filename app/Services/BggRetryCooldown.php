@@ -73,6 +73,16 @@ class BggRetryCooldown
             .$minutes.' minuto'.($minutes === 1 ? '' : 's').'.';
     }
 
+    /**
+     * Un error de BGG por límite de consultas. Busca el código HTTP 429
+     * completo: un número 429 cualquiera (una cantidad de juegos, un
+     * identificador BGG) no lo es.
+     */
+    public static function isRateLimitMessage(string $message): bool
+    {
+        return preg_match('/\bHTTP 429\b/', $message) === 1;
+    }
+
     public function message(int $seconds): string
     {
         $minutes = max(1, (int) ceil($seconds / 60));
