@@ -206,3 +206,43 @@ test('el catalogo publico respeta las colecciones de las expansiones', function 
             ->where('game.expansions.1.name', 'B informativa sin colección')
         );
 });
+
+test('una expansion retirada de su ultima coleccion no reaparece en el catalogo publico', function (string $retirada) {
+    $private = GameCollection::forceCreate([
+        'created_by' => $this->owner->id,
+        'name' => 'Privada',
+        'is_public' => false,
+    ]);
+
+    // Llega a la colección privada desde BGG: deja de ser informativa.
+    $expansion = $this->game->expansions()->create([
+        'name' => 'Solo en la privada',
+        'is_active' => true,
+        'is_informational' => false,
+    ]);
+    $private->expansions()->attach($expansion);
+
+    if ($retirada === 'baja') {
+        $private->expansions()->detach($expansion);
+    } else {
+        $private->delete();
+    }
+
+    $this->assertDatabaseMissing('game_collection_expansion', ['expansion_id' => $expansion->id]);
+
+    $this->get(route('catalog.games.show', [$this->token, $this->game->id]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->has('game.expansions', 0));
+})->with(['baja', 'colección borrada']);
+
+test('la migracion deja de considerar informativas las expansiones con coleccion', function () {
+    $enColeccion = $this->game->expansions()->create(['name' => 'En colección', 'is_active' => true]);
+    $suelta = $this->game->expansions()->create(['name' => 'Suelta', 'is_active' => true]);
+    $this->collection->expansions()->attach($enColeccion);
+
+    $migration = require database_path('migrations/2026_12_14_200000_add_is_informational_to_expansions_table.php');
+    $migration->classifyExisting();
+
+    expect($enColeccion->fresh()->is_informational)->toBeFalse()
+        ->and($suelta->fresh()->is_informational)->toBeTrue();
+});

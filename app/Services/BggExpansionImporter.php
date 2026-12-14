@@ -178,6 +178,11 @@ class BggExpansionImporter
                             return null;
                         }
 
+                        // Al entrar en una colección deja de ser informativa.
+                        if ($current->is_informational) {
+                            $current->forceFill(['is_informational' => false])->save();
+                        }
+
                         $changes = $collection->expansions()
                             ->syncWithoutDetaching([$current->id]);
 
@@ -309,6 +314,7 @@ class BggExpansionImporter
                             'image_url' => $detail['image_url'],
                             'bgg_url' => "https://boardgamegeek.com/boardgameexpansion/{$bggId}",
                             'is_active' => true,
+                            'is_informational' => false,
                         ]
                     );
 
@@ -322,6 +328,12 @@ class BggExpansionImporter
 
                     if ((int) $expansion->game_id !== (int) $parent['id'] || (int) $expansion->bgg_id !== $bggId) {
                         return null;
+                    }
+
+                    // Al entrar en una colección deja de ser informativa: si
+                    // después se retira, no debe volver a verse en los catálogos.
+                    if ($expansion->is_informational) {
+                        $expansion->forceFill(['is_informational' => false])->save();
                     }
 
                     $changes = $collection->expansions()

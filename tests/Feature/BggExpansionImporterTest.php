@@ -104,6 +104,25 @@ test('permite asociar una expansión existente cuando el juego base es propio', 
         ->toBe('Expansión existente');
 });
 
+test('una expansion informativa que entra en una coleccion deja de serlo', function () {
+    $this->expansion->update(['game_id' => $this->ownGame->id]);
+    expect($this->expansion->fresh()->is_informational)->toBeTrue();
+
+    app(BggExpansionImporter::class)->run($this->collection, false);
+
+    expect($this->expansion->fresh()->is_informational)->toBeFalse();
+});
+
+test('una expansion importada nueva no es informativa', function () {
+    $this->ownedBggPreview['expansions'] = [['bgg_id' => 4004, 'name' => 'Expansión nueva']];
+    $this->bggThingXml =
+        '<items><item id="4004"><name type="primary" value="Expansión nueva"/><link type="boardgameexpansion" id="1001" inbound="true"/></item></items>';
+
+    app(BggExpansionImporter::class)->run($this->collection, false);
+
+    expect(Expansion::query()->where('bgg_id', 4004)->value('is_informational'))->toBeFalse();
+});
+
 test('reutiliza expansiones existentes sin consultar sus detalles BGG', function () {
     $this->expansion->update([
         'game_id' => $this->ownGame->id,
