@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Meetup;
+use App\Models\Play;
 use App\Models\Player;
 use App\Models\Poll;
 use App\Models\User;
@@ -291,6 +292,9 @@ class MeetupController extends Controller
                 'skip_voting' => $meetup->skip_voting,
                 // Pasado el día ya no se preparan ni abren votaciones.
                 'has_passed' => $meetup->hasPassed(),
+                // Con partidas sin votación ya registradas no se vuelve a la votación.
+                'has_manual_plays' => $meetup->skip_voting
+                    && Play::query()->where('meetup_id', $meetup->id)->exists(),
                 'google_calendar_url' => $canEdit ? MeetupCalendar::googleUrl($meetup) : null,
                 'response_deadline' => $meetup->response_deadline_at
                     ?->setTimezone($meetup->timezone)

@@ -13,7 +13,9 @@ use App\Support\FriendInvitations;
 use App\Support\MeetupJourney;
 use App\Support\MeetupPersonalLink;
 use App\Support\PollDecision;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Notifications\AnonymousNotifiable;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -857,4 +859,53 @@ test('una quedada pasada que sí votó no se marca pendiente por esta vía', fun
     Play::create(['game_id' => $this->games[0]->id, 'played_at' => $this->meetup->starts_on, 'created_by' => $this->owner->id, 'poll_id' => $poll->id]);
 
     expect(MeetupJourney::forOrganizer($this->meetup->fresh())->playPending())->toBeFalse();
+});
+
+test('con partidas sin votación registradas no se puede volver a la votación', function () {
+    $this->meetup->update(['status' => 'closed', 'skip_voting' => true]);
+    $play = Play::create(['game_id' => $this->games[0]->id, 'played_at' => $this->meetup->starts_on, 'created_by' => $this->owner->id, 'meetup_id' => $this->meetup->id]);
+
+    $this->actingAs($this->owner)->get(route('meetups.show', $this->meetup))
+        ->assertInertia(fn (Assert $page) => $page->where('meetup.has_manual_plays', true));
+
+    $this->patch(route('meetups.voting', $this->meetup), ['skip_voting' => false])
+        ->assertSessionHasErrors(['skip_voting' => 'Ya hay partidas registradas en esta quedada sin votación. Para volver a la votación, borra antes esas partidas.']);
+    expect($this->meetup->fresh()->skip_voting)->toBeTrue();
+
+    // La partida sigue en el recorrido de los invitados.
+    $this->get(($this->url)($this->guests[0]))
+        ->assertInertia(fn (Assert $page) => $page->has('journeyView.plays', 1));
+
+    // Sin partidas, sí.
+    $play->delete();
+    $this->get(route('meetups.show', $this->meetup))
+        ->assertInertia(fn (Assert $page) => $page->where('meetup.has_manual_plays', false));
+    $this->patch(route('meetups.voting', $this->meetup), ['skip_voting' => false])
+        ->assertSessionHasNoErrors();
+    expect($this->meetup->fresh()->skip_voting)->toBeFalse();
+});
+
+test('si la quedada deja de ser sin votación mientras se registra, la partida no se vincula', function () {
+    $this->meetup->update(['status' => 'closed', 'skip_voting' => true]);
+    GameCollection::create(['created_by' => $this->owner->id, 'name' => 'Mis juegos'])
+        ->games()->attach($this->games->pluck('id')->all());
+
+    // Justo después de validar la quedada, otra pestaña vuelve a la votación.
+    $changed = false;
+    DB::listen(function (QueryExecuted $query) use (&$changed) {
+        if (! $changed && preg_match('/from [`"]?meetups[`"]?/', $query->sql) && str_contains($query->sql, 'skip_voting')) {
+            $changed = true;
+            DB::table('meetups')->where('id', $this->meetup->id)->update(['skip_voting' => false]);
+        }
+    });
+
+    $this->actingAs($this->owner)->post(route('plays.store'), [
+        'game_ids' => [$this->games[0]->id],
+        'played_at' => $this->meetup->starts_on->toDateString(),
+        'player_ids' => [$this->players[0]->id, $this->players[1]->id],
+        'meetup_id' => $this->meetup->id,
+    ])->assertSessionHasErrors(['meetup_id' => 'La quedada seleccionada no está disponible.']);
+
+    expect($changed)->toBeTrue()
+        ->and(Play::count())->toBe(0);
 });

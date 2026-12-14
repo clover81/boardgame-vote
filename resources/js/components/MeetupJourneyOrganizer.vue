@@ -17,6 +17,7 @@ const props = defineProps<{
         skip_voting: boolean;
         can_edit: boolean;
         has_passed?: boolean;
+        has_manual_plays?: boolean;
     };
     polls: NextStepPoll[];
 }>();
@@ -177,7 +178,10 @@ const toggleVoting = () => {
                 type="checkbox"
                 class="mt-0.5 size-5 shrink-0 accent-brand"
                 :checked="meetup.skip_voting"
-                :disabled="votingForm.processing"
+                :disabled="votingForm.processing || meetup.has_manual_plays"
+                :aria-describedby="
+                    meetup.has_manual_plays ? 'skip-voting-locked' : undefined
+                "
                 @change="toggleVoting"
             />
             <span class="min-w-0">
@@ -189,7 +193,15 @@ const toggleVoting = () => {
                     directamente a la partida.
                 </span>
                 <span
-                    v-if="votingForm.errors.skip_voting"
+                    v-if="meetup.has_manual_plays"
+                    id="skip-voting-locked"
+                    class="mt-1 block text-xs font-semibold text-orange-800 dark:text-orange-300"
+                >
+                    Ya hay partidas registradas en esta quedada. Para volver a
+                    la votación, borra antes esas partidas.
+                </span>
+                <span
+                    v-else-if="votingForm.errors.skip_voting"
                     role="alert"
                     class="mt-1 block text-xs font-semibold text-red-700"
                 >
