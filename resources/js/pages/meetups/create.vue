@@ -4,7 +4,6 @@ import { Head, Link, useForm } from '@inertiajs/vue3';
 import { computed, onMounted, ref, watch } from 'vue';
 import { CalendarHeart, Sun, Moon, Utensils, UsersRound } from '@lucide/vue';
 import AppLayout from '@/layouts/AppLayout.vue';
-import MeetupHero from '@/components/MeetupHero.vue';
 import MeetupOptionalSchedule from '@/components/MeetupOptionalSchedule.vue';
 import AlertError from '@/components/AlertError.vue';
 import MeepleIcon from '@/components/icons/MeepleIcon.vue';
@@ -238,18 +237,22 @@ const selectedDateLabel = computed(() =>
                 ← {{ backLabel(backUrl) }}
             </Link>
 
-            <MeetupHero
-                class="mt-3"
-                compact
-                :title="title"
-                :subtitle="
-                    editingId
-                        ? 'Conserva las confirmaciones al editar.'
-                        : duplicating
-                          ? 'Nueva fecha, sin copiar las respuestas.'
-                          : 'Elige el día, el plan y los invitados.'
-                "
-            />
+            <div class="mt-3">
+                <h1
+                    class="premium-heading text-2xl font-black tracking-tight wrap-anywhere sm:text-3xl"
+                >
+                    {{ title }}
+                </h1>
+                <p class="premium-metadata mt-1 text-sm">
+                    {{
+                        editingId
+                            ? 'Conserva las confirmaciones al editar.'
+                            : duplicating
+                              ? 'Nueva fecha, sin copiar las respuestas.'
+                              : 'Elige el día, el plan y los invitados.'
+                    }}
+                </p>
+            </div>
 
             <form class="mt-4 space-y-3 sm:space-y-5" @submit.prevent="submit">
                 <section
