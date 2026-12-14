@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ref } from 'vue';
 import type { Component } from 'vue';
 
 withDefaults(
@@ -11,6 +12,10 @@ withDefaults(
     }>(),
     { kicker: 'Clover', subtitle: undefined, caption: undefined },
 );
+
+// Algunas páginas devuelven el foco al título tras filtrar o borrar.
+const heading = ref<HTMLHeadingElement | null>(null);
+defineExpose({ heading });
 </script>
 
 <template>
@@ -54,7 +59,9 @@ withDefaults(
             </div>
 
             <h1
-                class="mt-4 text-2xl font-black tracking-tight wrap-anywhere drop-shadow-[0_2px_10px_rgba(10,3,20,0.6)] sm:text-4xl"
+                ref="heading"
+                tabindex="-1"
+                class="mt-4 text-2xl font-black tracking-tight wrap-anywhere drop-shadow-[0_2px_10px_rgba(10,3,20,0.6)] focus:outline-none sm:text-4xl"
             >
                 {{ title }}
             </h1>

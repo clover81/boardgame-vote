@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import PhotoHero from '@/components/PhotoHero.vue';
+import { Users } from '@lucide/vue';
 import { playerMeepleColor, playerNameColor } from '@/lib/player-colors';
 import MeepleIcon from '@/components/icons/MeepleIcon.vue';
 import PencilSparklesIcon from '@/components/icons/PencilSparklesIcon.vue';
@@ -57,15 +59,16 @@ const togglePlayer = (player: Player) => {
             class="clover-premium players-premium mx-auto w-full max-w-7xl px-4 py-4 sm:px-6 sm:py-6"
         >
             <!-- Cabecera -->
-            <div
-                class="mb-4 flex flex-col gap-3 sm:mb-8 sm:flex-row sm:items-center sm:justify-between"
-            >
-                <h1
-                    class="premium-heading text-2xl font-black tracking-tight sm:text-3xl"
-                >
-                    Jugadores habituales
-                </h1>
+            <PhotoHero
+                title="Jugadores habituales"
+                subtitle="Las personas con las que soléis jugar."
+                kicker="Grupo · Clover"
+                :icon="Users"
+            />
 
+            <div
+                class="mt-3 mb-4 flex flex-col gap-3 sm:mb-8 sm:flex-row sm:items-center sm:justify-between"
+            >
                 <Link
                     href="/players/create"
                     class="premium-primary inline-flex min-h-11 w-full items-center justify-center rounded-xl px-5 py-2.5 font-bold sm:w-auto sm:py-3"

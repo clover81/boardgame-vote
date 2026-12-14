@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import PhotoHero from '@/components/PhotoHero.vue';
+import { History } from '@lucide/vue';
 import { shortExpansionName } from '@/lib/expansion-name';
 import PencilSparklesIcon from '@/components/icons/PencilSparklesIcon.vue';
 import { playerNameColor } from '@/lib/player-colors';
@@ -301,7 +303,10 @@ const hasActiveFilters = computed(() => {
 |--------------------------------------------------------------------------
 */
 
-const historyHeading = ref<HTMLHeadingElement | null>(null);
+const historyHeadingHero = ref<InstanceType<typeof PhotoHero> | null>(null);
+const historyHeading = computed(
+    () => historyHeadingHero.value?.heading ?? null,
+);
 
 const clearFilters = async () => {
     search.value = '';
@@ -393,17 +398,17 @@ const confirmDeletePlay = () => {
             <!-- CABECERA                                           -->
             <!-- ================================================== -->
 
-            <div
-                class="mb-4 flex flex-col gap-3 sm:mb-8 sm:flex-row sm:items-center sm:justify-between"
-            >
-                <h1
-                    ref="historyHeading"
-                    tabindex="-1"
-                    class="premium-heading text-2xl font-black tracking-tight sm:text-3xl"
-                >
-                    Partidas jugadas
-                </h1>
+            <PhotoHero
+                ref="historyHeadingHero"
+                title="Partidas jugadas"
+                subtitle="Lo que habéis jugado y quién ganó."
+                kicker="Partidas · Clover"
+                :icon="History"
+            />
 
+            <div
+                class="mt-3 mb-4 flex flex-col gap-3 sm:mb-8 sm:flex-row sm:items-center sm:justify-between"
+            >
                 <Link
                     href="/plays/create?back=%2Fplays"
                     class="premium-primary inline-flex min-h-11 w-full items-center justify-center rounded-xl px-5 py-2.5 font-bold sm:w-auto sm:py-3"

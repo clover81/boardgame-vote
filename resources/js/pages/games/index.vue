@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import PhotoHero from '@/components/PhotoHero.vue';
+import { Gamepad2 } from '@lucide/vue';
 import GameModeIcons from '@/components/GameModeIcons.vue';
 import PencilSparklesIcon from '@/components/icons/PencilSparklesIcon.vue';
 import PlayingCardsFanIcon from '@/components/icons/PlayingCardsFanIcon.vue';
@@ -172,7 +174,8 @@ const scheduleSearch = () => {
     }
 };
 
-const gamesHeading = ref<HTMLHeadingElement | null>(null);
+const gamesHeadingHero = ref<InstanceType<typeof PhotoHero> | null>(null);
+const gamesHeading = computed(() => gamesHeadingHero.value?.heading ?? null);
 
 const revealGames = async () => {
     showMobileFilters.value = false;
@@ -413,17 +416,21 @@ const formatDate = (date: string | null): string => {
                 colecciones
             </Link>
 
-            <div
-                class="flex flex-col gap-3 @min-[40rem]/games:flex-row @min-[40rem]/games:items-center @min-[40rem]/games:justify-between"
-            >
-                <h1
-                    ref="gamesHeading"
-                    tabindex="-1"
-                    class="premium-heading text-2xl font-black tracking-tight sm:text-3xl"
-                >
-                    {{ groupMode ? 'Juegos del grupo' : 'Mis juegos' }}
-                </h1>
+            <PhotoHero
+                ref="gamesHeadingHero"
+                :title="groupMode ? 'Juegos del grupo' : 'Mis juegos'"
+                :subtitle="
+                    groupMode
+                        ? 'Todos los juegos que tenemos para jugar.'
+                        : 'Los juegos que tienes para jugar.'
+                "
+                kicker="Ludoteca · Clover"
+                :icon="Gamepad2"
+            />
 
+            <div
+                class="mt-3 flex flex-col gap-3 @min-[40rem]/games:flex-row @min-[40rem]/games:items-center @min-[40rem]/games:justify-between"
+            >
                 <div
                     v-if="!groupMode"
                     class="grid gap-2 @min-[40rem]/games:flex @min-[40rem]/games:flex-wrap"
