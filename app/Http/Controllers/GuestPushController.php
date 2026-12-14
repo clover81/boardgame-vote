@@ -20,9 +20,16 @@ class GuestPushController extends Controller
         [, $guest] = MeetupPersonalLink::find($token, $invitation, $credential);
         abort_unless(GuestPushSender::enabled() && $guest->player_id !== null, 404);
 
-        PushSubscriptionRegistrar::store($request, (int) $guest->player_id, PushSubscriptionRegistrar::validate($request));
+        // Al abrir el enlace, el navegador re-sincroniza su permiso: solo
+        // cuenta como de este invitado si no es de otro jugador.
+        $saved = PushSubscriptionRegistrar::store(
+            $request,
+            (int) $guest->player_id,
+            PushSubscriptionRegistrar::validate($request),
+            resync: $request->boolean('resync'),
+        );
 
-        return response()->json(['subscribed' => true]);
+        return response()->json(['subscribed' => $saved !== null]);
     }
 
     public function destroy(Request $request, string $token, int $invitation, string $credential): JsonResponse
@@ -38,8 +45,10 @@ class GuestPushController extends Controller
             ->where('player_id', $guest->player_id)
             ->first();
 
-        // Si el móvil también recibe los avisos de una cuenta, los conserva.
-        $stillUsed = $subscription?->detach('player_id') ?? false;
+        // Si el móvil también recibe los avisos de una cuenta (o de otro
+        // jugador), los conserva: el navegador no debe retirar el permiso.
+        $subscription?->detach('player_id');
+        $stillUsed = PushSubscriptionRegistrar::stillUsed($validated['endpoint']);
 
         return response()->json(['subscribed' => false, 'still_used' => $stillUsed]);
     }

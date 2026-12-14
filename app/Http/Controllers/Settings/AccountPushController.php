@@ -113,7 +113,8 @@ class AccountPushController extends Controller
         // Si el móvil también recibe avisos como invitado, los conserva, y
         // recuerda que la cuenta no los quiere para no volver a ligarla sola.
         $subscription?->forceFill(['account_declined_by' => $subscription->user_id]);
-        $stillUsed = $subscription?->detach('user_id') ?? false;
+        $subscription?->detach('user_id');
+        $stillUsed = PushSubscriptionRegistrar::stillUsed($validated['endpoint']);
 
         return response()->json(['subscribed' => false, 'still_used' => $stillUsed]);
     }

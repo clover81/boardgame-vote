@@ -34,10 +34,35 @@ class PushSubscriptionRegistrar
         return $validated;
     }
 
-    /** @param array{endpoint: string, keys: array{p256dh: string, auth: string}, contentEncoding?: string|null} $validated */
-    public static function store(Request $request, int $playerId, array $validated): PushSubscription
+    /**
+     * Liga el móvil al jugador. Al activarlo con un toque se lo queda este
+     * jugador aunque antes avisara a otro (móvil compartido). Al
+     * re-sincronizarlo sin que nadie toque nada ($resync), nunca cambia de
+     * destinatario: si es de otro jugador se deja como está y devuelve null.
+     *
+     * @param  array{endpoint: string, keys: array{p256dh: string, auth: string}, contentEncoding?: string|null}  $validated
+     */
+    public static function store(Request $request, int $playerId, array $validated, bool $resync = false): ?PushSubscription
     {
+        if ($resync) {
+            $current = PushSubscription::query()
+                ->where('endpoint_hash', PushSubscription::hashEndpoint($validated['endpoint']))
+                ->value('player_id');
+
+            if ($current !== null && (int) $current !== $playerId) {
+                return null;
+            }
+        }
+
         return self::save($request, ['player_id' => $playerId], $validated);
+    }
+
+    /** ¿Sigue este móvil recibiendo avisos de alguien (invitado o cuenta)? */
+    public static function stillUsed(string $endpoint): bool
+    {
+        return PushSubscription::query()
+            ->where('endpoint_hash', PushSubscription::hashEndpoint($endpoint))
+            ->exists();
     }
 
     /** @param array{endpoint: string, keys: array{p256dh: string, auth: string}, contentEncoding?: string|null} $validated */

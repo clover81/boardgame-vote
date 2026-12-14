@@ -120,15 +120,23 @@ function contentEncoding(): string {
         : 'aesgcm';
 }
 
-/** Registra el móvil en el servidor (también vale para re-sincronizarlo). */
+/**
+ * Registra el móvil en el servidor. Con resync solo se refresca: si el
+ * permiso de este navegador avisa a otra persona, no cambia de destinatario.
+ * Devuelve si queda ligado a esta identidad.
+ */
 export async function saveSubscription(
     url: string,
     subscription: PushSubscription,
-): Promise<void> {
-    await send(url, 'POST', {
+    resync = false,
+): Promise<boolean> {
+    const result = await send(url, 'POST', {
         ...subscription.toJSON(),
         contentEncoding: contentEncoding(),
+        ...(resync ? { resync: true } : {}),
     });
+
+    return result.subscribed !== false;
 }
 
 export async function enablePush(
@@ -200,13 +208,25 @@ export async function accountPushState(statusUrl: string): Promise<PushState> {
     return result.subscribed ? 'on' : 'off';
 }
 
-/** Si ya estaba activado, se vuelve a enviar por si el servidor lo perdió. */
-export async function resyncPush(url: string): Promise<void> {
+/**
+ * Estado para un invitado: que el navegador tenga el permiso no basta, puede
+ * ser de otra persona que usó este móvil. Se re-sincroniza (por si el
+ * servidor lo perdió) sin quitárselo a nadie, y el servidor dice si es suyo.
+ */
+export async function guestPushState(url: string): Promise<PushState> {
+    const state = await initialPushState();
+
+    if (state !== 'on') {
+        return state;
+    }
+
     const subscription = await currentSubscription();
 
-    if (subscription) {
-        await saveSubscription(url, subscription);
+    if (!subscription) {
+        return 'off';
     }
+
+    return (await saveSubscription(url, subscription, true)) ? 'on' : 'off';
 }
 
 export type ResumeResult = {
