@@ -8,6 +8,10 @@ const props = defineProps<{
     pollId: number;
     deadline: string | null;
     deadlineLabel: string | null;
+    // Vencido sin votos: sigue abierta hasta que el organizador decida.
+    deadlinePassed?: boolean;
+    // En borrador, un plazo pasado impide abrirla.
+    draft?: boolean;
 }>();
 
 const editing = ref(false);
@@ -60,18 +64,35 @@ const startEditing = () => {
                     Plazo para votar
                 </h3>
                 <p
-                    v-if="deadlineLabel && !editing"
+                    v-if="deadlineLabel && deadlinePassed && draft && !editing"
+                    class="mt-1 text-sm font-semibold text-orange-800 dark:text-orange-300"
+                >
+                    El plazo era {{ deadlineLabel }} y ya ha pasado. Cámbialo o
+                    quítalo para poder abrir la votación.
+                </p>
+                <p
+                    v-else-if="deadlineLabel && deadlinePassed && !editing"
+                    class="mt-1 text-sm font-semibold text-orange-800 dark:text-orange-300"
+                >
+                    El plazo venció {{ deadlineLabel }} sin ningún voto
+                    completo, así que sigue abierta. Ciérrala cuando alguien
+                    vote o pon un plazo nuevo.
+                </p>
+                <p
+                    v-else-if="deadlineLabel && !editing"
                     class="mt-1 text-sm text-zinc-700 dark:text-zinc-300"
                 >
-                    Se cerrará sola {{ deadlineLabel }}. 4&nbsp;horas antes se
-                    recordará por correo a quien no haya votado.
+                    Se cerrará sola {{ deadlineLabel }} si ya ha votado alguien;
+                    si no, seguirá abierta y te avisaremos. 4&nbsp;horas antes
+                    se recordará por correo a quien no haya votado.
                 </p>
                 <p
                     v-else-if="!editing"
                     class="mt-1 text-sm text-zinc-600 dark:text-zinc-400"
                 >
                     Sin plazo: la cierras tú cuando quieras. Con plazo se cierra
-                    sola y recuerda a quien falte por votar.
+                    sola a esa hora (si ya ha votado alguien) y recuerda a quien
+                    falte por votar.
                 </p>
             </div>
         </div>
