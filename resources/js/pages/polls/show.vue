@@ -213,6 +213,7 @@ interface Poll {
     addable_meetup_guests: { id: number; display_name: string }[];
     meetup_guest_addition_error: string | null;
     opening_candidate_error: string | null;
+    opening_meetup_error: string | null;
     opening_incompatible_candidate_ids: number[];
     addition_incompatible_candidate_ids: number[];
     meetup_attendance: {
@@ -905,7 +906,8 @@ const canOpenPoll = computed(
     () =>
         missingPlayers.value === 0 &&
         !missingCandidate.value &&
-        !props.poll.opening_candidate_error,
+        !props.poll.opening_candidate_error &&
+        !props.poll.opening_meetup_error,
 );
 
 /*
@@ -1824,6 +1826,19 @@ const modeLabel = (mode: string): string => {
                             </li>
                             <li v-if="missingCandidate">
                                 Falta añadir un juego.
+                            </li>
+                            <li
+                                v-if="poll.opening_meetup_error"
+                                class="wrap-anywhere"
+                            >
+                                <p>{{ poll.opening_meetup_error }}</p>
+                                <Link
+                                    v-if="poll.meetup_id"
+                                    :href="`/meetups/${poll.meetup_id}`"
+                                    class="inline-flex min-h-11 items-center underline underline-offset-2"
+                                >
+                                    Ir a la quedada
+                                </Link>
                             </li>
                             <li
                                 v-if="poll.opening_candidate_error"

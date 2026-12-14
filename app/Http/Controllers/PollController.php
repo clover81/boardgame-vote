@@ -1443,6 +1443,9 @@ class PollController extends Controller
                     'addable_meetup_guests' => $addableGuests,
                     'meetup_guest_addition_error' => $additionCapacity['message'] ?? null,
                     'opening_candidate_error' => $openingCapacity['message'] ?? null,
+                    'opening_meetup_error' => $poll->status === 'draft'
+                        ? $this->openingMeetupError($poll, $poll->meetup)
+                        : null,
                     'addition_incompatible_candidate_ids' => $additionCapacity['candidate_ids'] ?? [],
                     'opening_incompatible_candidate_ids' => $openingCapacity['candidate_ids'] ?? [],
 
@@ -2115,11 +2118,22 @@ class PollController extends Controller
         abort_unless($poll->created_by === $userId, 403);
 
         return DB::transaction(function () use ($poll, $userId) {
+            // La quedada se bloquea antes que la votación, en el mismo orden
+            // que al cambiar el modo sin votación, para que no se crucen.
+            $meetup = $poll->meetup_id !== null
+                ? Meetup::query()->whereKey($poll->meetup_id)->lockForUpdate()->first()
+                : null;
+
             $current = Poll::query()->whereKey($poll->id)
                 ->where('created_by', $userId)->lockForUpdate()->firstOrFail();
 
             if ($current->status !== 'draft') {
                 return back();
+            }
+
+            $meetupError = $this->openingMeetupError($current, $meetup);
+            if ($meetupError !== null) {
+                return back()->withErrors(['poll' => $meetupError]);
             }
 
             $playerCount = $current->participants()->count();
@@ -2546,6 +2560,24 @@ class PollController extends Controller
                     'Votación cerrada. Ya puedes ver los resultados.'
                 );
         });
+    }
+
+    /**
+     * Una votación en borrador solo se abre si su quedada sigue esperándola:
+     * con votación, sin cancelar, sin pasar la fecha y con ese juego
+     * todavía programado.
+     */
+    private function openingMeetupError(Poll $poll, ?Meetup $meetup): ?string
+    {
+        if ($meetup === null || $poll->meetup_slot === null) {
+            return null;
+        }
+
+        if ($meetup->skip_voting) {
+            return 'Esta quedada está marcada sin votación. Activa la votación en la quedada para poder abrirla.';
+        }
+
+        return $this->meetupPollPreparationError($meetup, (int) $poll->meetup_slot);
     }
 
     private function meetupPollPreparationError(Meetup $meetup, int $slot): ?string
