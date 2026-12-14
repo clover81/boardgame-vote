@@ -450,7 +450,15 @@ final class MeetupJourney
             }
         }
 
-        return false;
+        // Pasado el día sin que ninguna votación llegara a abrirse, con gente
+        // que confirmó: falta registrar lo que se jugó (pasándola a sin
+        // votación). Sin confirmados, no se insiste.
+        return ! $this->meetup->skip_voting
+            && $this->meetup->hasPassed()
+            && ! collect($this->slots)->contains(
+                fn (array $slot) => in_array($slot['original']?->status, ['open', 'closed'], true)
+            )
+            && $this->meetup->invitations()->where('first_game', 'yes')->exists();
     }
 
     /**
