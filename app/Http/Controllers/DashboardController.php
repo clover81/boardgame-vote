@@ -321,6 +321,7 @@ class DashboardController extends Controller
                 // Puede ser la quedada de ayer con la partida pendiente.
                 'has_passed' => $next->hasPassed(),
                 'can_edit' => true,
+                'can_change_voting_mode' => true,
                 'polls' => $polls,
                 'journey' => $journey?->toArray(),
                 'vote_progress' => $journey?->voteProgress() ?? [],

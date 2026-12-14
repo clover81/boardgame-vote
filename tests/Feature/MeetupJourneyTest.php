@@ -795,6 +795,24 @@ test('el panel de la quedada indica si ya pasó su día', function () {
         ->assertInertia(fn (Assert $page) => $page->where('meetup.has_passed', false));
 });
 
+test('pasado el día la quedada ya no se edita, pero aún puede pasar a sin votación', function () {
+    $this->meetup->update(['starts_on' => now('Europe/Madrid')->subDay()->toDateString()]);
+
+    $this->actingAs($this->owner)
+        ->get(route('meetups.show', $this->meetup))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('meetup.can_edit', false)
+            ->where('meetup.can_change_voting_mode', true));
+
+    $this->patch(route('meetups.voting', $this->meetup), ['skip_voting' => true])
+        ->assertRedirect(route('meetups.show', $this->meetup));
+    expect($this->meetup->fresh()->skip_voting)->toBeTrue();
+
+    $this->meetup->update(['status' => 'cancelled']);
+    $this->get(route('meetups.show', $this->meetup))
+        ->assertInertia(fn (Assert $page) => $page->where('meetup.can_change_voting_mode', false));
+});
+
 test('sin votación, registrar al día siguiente desde Inicio cierra la quedada de ayer', function (bool $keepsMeetupDate) {
     $this->meetup->update(['starts_on' => now('Europe/Madrid')->subDay()->toDateString(), 'skip_voting' => true]);
     GameCollection::create(['created_by' => $this->owner->id, 'name' => 'Mis juegos'])

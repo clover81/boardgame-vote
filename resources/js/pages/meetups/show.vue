@@ -83,6 +83,7 @@ const props = defineProps<{
         attendance_updated: boolean;
         opening_issue: 'past' | 'expired' | 'no_guests' | null;
         can_edit: boolean;
+        can_change_voting_mode: boolean;
         skip_voting: boolean;
         google_calendar_url: string | null;
     };

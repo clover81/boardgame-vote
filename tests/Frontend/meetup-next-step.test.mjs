@@ -8,6 +8,7 @@ const meetup = {
     has_second_game: true,
     skip_voting: false,
     can_edit: true,
+    can_change_voting_mode: true,
 };
 const journey = {
     slot: 1,
@@ -218,8 +219,15 @@ for (const { scenario, polls } of [
     { scenario: 'con la votación en borrador', polls: [poll(11, 1, 'draft')] },
 ]) {
     void test(`Pasado el día ${scenario}: se ofrece registrar sin votación, no "completada"`, () => {
+        // Así llega desde la ficha de la quedada: ya no se edita, pero sí
+        // se puede cambiar la modalidad.
         const step = meetupNextStep(
-            { ...meetup, has_second_game: false, has_passed: true },
+            {
+                ...meetup,
+                has_second_game: false,
+                has_passed: true,
+                can_edit: false,
+            },
             polls,
             journey,
         );
