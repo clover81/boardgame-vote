@@ -246,23 +246,7 @@ class PlayController extends Controller
 
                 // Quedadas sin votación recientes, para elegir a cuál pertenece
                 // una partida registrada desde fuera de la quedada.
-                'meetupOptions' => Meetup::query()
-                    ->where('created_by', $request->user()->id)
-                    ->where('skip_voting', true)
-                    ->whereIn('status', ['open', 'closed'])
-                    ->whereBetween('starts_on', [
-                        now('Europe/Madrid')->subDays(30)->toDateString(),
-                        now('Europe/Madrid')->addDay()->toDateString(),
-                    ])
-                    ->orderByDesc('starts_on')
-                    ->orderByDesc('id')
-                    ->get(['id', 'name', 'starts_on'])
-                    ->map(fn (Meetup $option) => [
-                        'id' => $option->id,
-                        'name' => $option->name,
-                        'starts_on' => $option->starts_on->toDateString(),
-                    ])
-                    ->values(),
+                'meetupOptions' => $this->meetupOptions((int) $request->user()->id),
 
                 'selected_game_id' => $selectedGameId,
                 'selected_player_id' => $selectedPlayerId,
@@ -900,6 +884,36 @@ class PlayController extends Controller
      * Quedada propia sin votación, abierta o cerrada, a la que se puede
      * asociar una partida manual.
      */
+    /**
+     * Quedadas sin votación recientes del propietario, para elegir a cuál
+     * pertenece una partida manual. La ya asociada se incluye siempre.
+     *
+     * @return list<array{id: int, name: string, starts_on: string}>
+     */
+    private function meetupOptions(int $userId, ?int $currentMeetupId = null): array
+    {
+        return array_values(Meetup::query()
+            ->where('created_by', $userId)
+            ->where(fn ($query) => $query
+                ->where(fn ($compatible) => $compatible
+                    ->where('skip_voting', true)
+                    ->whereIn('status', ['open', 'closed'])
+                    ->whereBetween('starts_on', [
+                        now('Europe/Madrid')->subDays(30)->toDateString(),
+                        now('Europe/Madrid')->addDay()->toDateString(),
+                    ]))
+                ->when($currentMeetupId !== null, fn ($current) => $current->orWhere('id', $currentMeetupId)))
+            ->orderByDesc('starts_on')
+            ->orderByDesc('id')
+            ->get(['id', 'name', 'starts_on'])
+            ->map(fn (Meetup $option) => [
+                'id' => $option->id,
+                'name' => $option->name,
+                'starts_on' => $option->starts_on->toDateString(),
+            ])
+            ->all());
+    }
+
     private function skipVotingMeetup(int $userId, int $meetupId): ?Meetup
     {
         return Meetup::query()
@@ -1093,6 +1107,11 @@ class PlayController extends Controller
 
                     'team_result' => $play->team_result,
 
+                    // Solo las partidas manuales eligen quedada; las de una
+                    // votación siguen la suya.
+                    'is_manual' => $play->poll_id === null,
+                    'meetup_id' => $play->meetup_id,
+
                     'player_ids' => $play->players
                         ->pluck('id')
                         ->values(),
@@ -1106,6 +1125,10 @@ class PlayController extends Controller
                 'games' => $games,
 
                 'players' => $players,
+
+                'meetupOptions' => $play->poll_id === null
+                    ? $this->meetupOptions($userId, $play->meetup_id)
+                    : [],
             ]
         );
     }
@@ -1172,6 +1195,9 @@ class PlayController extends Controller
                     'string',
                     'max:2000',
                 ],
+
+                // Sin el campo, la partida conserva su quedada.
+                'meetup_id' => ['sometimes', 'nullable', 'integer'],
             ]);
 
         /*
@@ -1187,6 +1213,28 @@ class PlayController extends Controller
             throw ValidationException::withMessages([
                 'player_ids' => 'Solo puedes seleccionar jugadores de tu cuenta.',
             ]);
+        }
+
+        // Quedada: solo en partidas manuales. Se conserva la actual aunque ya
+        // no sea elegible; otra nueva tiene que ser propia y sin votación.
+        $meetupId = $play->meetup_id;
+        if (array_key_exists('meetup_id', $validated)) {
+            $requested = $validated['meetup_id'] === null ? null : (int) $validated['meetup_id'];
+
+            if ($play->poll_id !== null && $requested !== null) {
+                throw ValidationException::withMessages([
+                    'meetup_id' => 'Esta partida es de una votación: su quedada no se cambia.',
+                ]);
+            }
+
+            if ($requested !== null && $requested !== (int) $play->meetup_id
+                && $this->skipVotingMeetup($userId, $requested) === null) {
+                throw ValidationException::withMessages([
+                    'meetup_id' => 'La quedada seleccionada no está disponible.',
+                ]);
+            }
+
+            $meetupId = $play->poll_id === null ? $requested : $play->meetup_id;
         }
 
         $game = $this->editableGames($play, $userId)
@@ -1264,9 +1312,26 @@ class PlayController extends Controller
                 $expansionId,
                 $validated,
                 $winnerIds,
-                $teamResult
+                $teamResult,
+                $meetupId,
+                $userId
             ) {
+                // Una quedada nueva se vuelve a leer bloqueada, como al registrar.
+                if ($meetupId !== null && $meetupId !== (int) $play->meetup_id && ! Meetup::query()
+                    ->whereKey($meetupId)
+                    ->where('created_by', $userId)
+                    ->where('skip_voting', true)
+                    ->whereIn('status', ['open', 'closed'])
+                    ->lockForUpdate()
+                    ->exists()) {
+                    throw ValidationException::withMessages([
+                        'meetup_id' => 'La quedada seleccionada no está disponible.',
+                    ]);
+                }
+
                 $play->update([
+                    'meetup_id' => $meetupId,
+
                     'game_id' => $game->id,
 
                     'expansion_id' => $expansionId,
