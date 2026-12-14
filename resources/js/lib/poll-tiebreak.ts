@@ -10,15 +10,24 @@ export interface SecondPreferenceTieBreak {
     nextBestSecondVotes: number;
 }
 
+/**
+ * Cuándo las 2.ª opciones decidieron el ganador, según la regla de la
+ * votación (scoring_version): con la 2 deciden en cualquier empate a puntos;
+ * con la 1 (votaciones cerradas antes del cambio) solo si además había
+ * empate en 1.ª opciones.
+ */
 export function getSecondPreferenceTieBreak(
     results: readonly RankedPollResult[],
+    scoringVersion = 2,
 ): SecondPreferenceTieBreak | null {
     const winner = results.find((result) => result.is_winner);
     if (!winner) return null;
 
-    // Empate a puntos: decide quién tiene más 2.ª opciones.
     const rivals = results.filter(
-        (result) => result !== winner && result.points === winner.points,
+        (result) =>
+            result !== winner &&
+            result.points === winner.points &&
+            (scoringVersion !== 1 || result.first_votes === winner.first_votes),
     );
 
     if (!rivals.length) return null;
