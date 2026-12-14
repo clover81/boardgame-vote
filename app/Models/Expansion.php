@@ -19,6 +19,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $youtube_url
  * @property string|null $notes
  * @property bool $is_active
+ * @property bool $is_informational
  * @property CarbonInterface|null $created_at
  * @property CarbonInterface|null $updated_at
  * @property-read Game $game
@@ -35,6 +36,7 @@ class Expansion extends Model
         'youtube_url',
         'notes',
         'is_active',
+        'is_informational',
     ];
 
     /**
@@ -54,11 +56,16 @@ class Expansion extends Model
                 'expansions.youtube_url',
             ])
             ->where('expansions.is_active', true)
+            // Visibles: las de colecciones permitidas y las informativas que no
+            // están en ninguna colección. Una expansión retirada de todas sus
+            // colecciones no es informativa y sigue oculta.
             ->where(fn (Builder $query) => $query
-                ->whereNotExists(fn ($association) => $association
-                    ->selectRaw('1')
-                    ->from('game_collection_expansion')
-                    ->whereColumn('expansion_id', 'expansions.id'))
+                ->where(fn (Builder $informational) => $informational
+                    ->where('expansions.is_informational', true)
+                    ->whereNotExists(fn ($association) => $association
+                        ->selectRaw('1')
+                        ->from('game_collection_expansion')
+                        ->whereColumn('expansion_id', 'expansions.id')))
                 ->orWhereExists(fn ($association) => $association
                     ->selectRaw('1')
                     ->from('game_collection_expansion')
@@ -73,6 +80,7 @@ class Expansion extends Model
         return [
             'bgg_id' => 'integer',
             'is_active' => 'boolean',
+            'is_informational' => 'boolean',
         ];
     }
 
