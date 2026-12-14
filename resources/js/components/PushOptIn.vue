@@ -4,8 +4,8 @@ import { onMounted, ref } from 'vue';
 import {
     disablePush,
     enablePush,
+    guestPushState,
     initialPushState,
-    resyncPush,
 } from '@/lib/push-subscription';
 import type { PushState } from '@/lib/push-subscription';
 import { pushDescription } from '@/lib/push-copy';
@@ -21,7 +21,6 @@ const props = withDefaults(
 );
 
 const DISMISS_KEY = 'clover-push-dismissed';
-const RESYNC_KEY = 'clover-push-synced';
 
 // Hasta comprobar el navegador no se muestra nada, para no parpadear.
 const state = ref<PushState | null>(null);
@@ -31,12 +30,11 @@ const dismissed = ref(false);
 
 onMounted(async () => {
     dismissed.value = localStorage.getItem(DISMISS_KEY) === '1';
-    state.value = await initialPushState();
-
-    if (state.value === 'on' && !sessionStorage.getItem(RESYNC_KEY)) {
-        sessionStorage.setItem(RESYNC_KEY, '1');
-        resyncPush(props.url).catch(() => {});
-    }
+    // El permiso del navegador puede ser de otra persona que usó este móvil:
+    // el servidor dice si avisa a este invitado.
+    state.value = await guestPushState(props.url).catch(() =>
+        initialPushState(),
+    );
 });
 
 async function run(action: () => Promise<PushState>) {

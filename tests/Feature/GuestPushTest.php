@@ -78,6 +78,33 @@ test('the same phone moves to the last player who turned it on', function () {
         ->and(PushSubscription::sole()->player_id)->toBe($this->ana->id);
 });
 
+test('al abrir el enlace en un móvil compartido, la re-sincronización no quita los avisos a otro jugador', function () {
+    $this->meetup->update(['status' => 'open']);
+
+    // Ana activa los avisos en este móvil.
+    $this->postJson(($this->pushUrl)($this->anaInvite), ($this->subscription)())->assertJson(['subscribed' => true]);
+
+    // Miki abre su enlace en el mismo móvil: el navegador tiene permiso, pero
+    // no es suyo y no se le pasa.
+    $this->postJson(($this->pushUrl)($this->mikiInvite), [...($this->subscription)(), 'resync' => true])
+        ->assertJson(['subscribed' => false]);
+    expect(PushSubscription::sole()->player_id)->toBe($this->ana->id);
+
+    // Ana, al volver, lo ve activado.
+    $this->postJson(($this->pushUrl)($this->anaInvite), [...($this->subscription)(), 'resync' => true])
+        ->assertJson(['subscribed' => true]);
+
+    // Si el servidor lo había perdido, la re-sincronización lo recupera.
+    PushSubscription::query()->delete();
+    $this->postJson(($this->pushUrl)($this->mikiInvite), [...($this->subscription)(), 'resync' => true])
+        ->assertJson(['subscribed' => true]);
+    expect(PushSubscription::sole()->player_id)->toBe($this->miki->id);
+
+    // Activarlo con un toque sí lo pasa a quien lo activa.
+    $this->postJson(($this->pushUrl)($this->anaInvite), ($this->subscription)())->assertJson(['subscribed' => true]);
+    expect(PushSubscription::sole()->player_id)->toBe($this->ana->id);
+});
+
 test('only browser push services are accepted as destinations', function (string $endpoint) {
     $this->meetup->update(['status' => 'open']);
 
@@ -110,12 +137,13 @@ test('a guest can turn notifications off, only for their own phone', function ()
 
     $this->deleteJson(route('meetups.public.guest.push.destroy', MeetupJourney::routeParams($this->meetup, $this->mikiInvite)), [
         'endpoint' => 'https://fcm.googleapis.com/fcm/send/ana',
-    ])->assertOk();
+    ])->assertOk()->assertJson(['still_used' => true]);
+    // El móvil sigue avisando a Ana: el navegador no debe retirar el permiso.
     expect(PushSubscription::count())->toBe(2);
 
     $this->deleteJson(route('meetups.public.guest.push.destroy', MeetupJourney::routeParams($this->meetup, $this->mikiInvite)), [
         'endpoint' => 'https://fcm.googleapis.com/fcm/send/abc123',
-    ])->assertOk();
+    ])->assertOk()->assertJson(['still_used' => false]);
     expect(PushSubscription::pluck('player_id')->all())->toBe([$this->ana->id]);
 });
 
