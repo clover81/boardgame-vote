@@ -289,6 +289,8 @@ class MeetupController extends Controller
                     : null,
                 'can_edit' => $canEdit,
                 'skip_voting' => $meetup->skip_voting,
+                // Pasado el día ya no se preparan ni abren votaciones.
+                'has_passed' => $meetup->hasPassed(),
                 'google_calendar_url' => $canEdit ? MeetupCalendar::googleUrl($meetup) : null,
                 'response_deadline' => $meetup->response_deadline_at
                     ?->setTimezone($meetup->timezone)

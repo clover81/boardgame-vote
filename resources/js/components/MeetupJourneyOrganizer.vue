@@ -16,6 +16,7 @@ const props = defineProps<{
         has_second_game: boolean;
         skip_voting: boolean;
         can_edit: boolean;
+        has_passed?: boolean;
     };
     polls: NextStepPoll[];
 }>();

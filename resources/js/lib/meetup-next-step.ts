@@ -6,6 +6,9 @@ export interface NextStepMeetup {
     has_second_game: boolean;
     skip_voting: boolean;
     can_edit: boolean;
+    // Pasado el día ya no se preparan ni abren votaciones: solo queda
+    // registrar lo que se jugó.
+    has_passed?: boolean;
 }
 
 export interface NextStepPoll {
@@ -168,7 +171,10 @@ export function meetupNextStep(
         }
     }
 
-    for (const slot of slots) {
+    // Antes de la quedada, primero que todos los juegos queden decididos
+    // (preparar y abrir votaciones); registrar partidas va después de
+    // jugar. Pasado el día, solo queda registrar.
+    for (const slot of meetup.has_passed ? [] : slots) {
         const poll = pollFor(slot);
 
         if (!poll) {
@@ -183,7 +189,12 @@ export function meetupNextStep(
             }
 
             return {
-                text: `Siguiente paso: preparar la votación${gameLabel(slot)}. Verás las sugerencias de cada invitado y tú decides los juegos.`,
+                text: [
+                    decided(slot),
+                    `Siguiente paso: preparar la votación${gameLabel(slot)}. Verás las sugerencias de cada invitado y tú decides los juegos.`,
+                ]
+                    .filter(Boolean)
+                    .join(' '),
                 label: 'Preparar votación',
                 href: `/polls/create?meetup_id=${meetup.id}&meetup_slot=${slot}&propuestas=1#poll-candidates`,
             };
@@ -191,13 +202,22 @@ export function meetupNextStep(
 
         if (poll.status === 'draft') {
             return {
-                text: `La votación${gameLabel(slot)} está en borrador. Ábrela y aparecerá en el enlace de cada invitado.`,
+                text: [
+                    decided(slot),
+                    `La votación${gameLabel(slot)} está en borrador. Ábrela y aparecerá en el enlace de cada invitado.`,
+                ]
+                    .filter(Boolean)
+                    .join(' '),
                 label: 'Revisar y abrir votación',
                 href: pollUrl(poll.id, '&propuestas=1#candidatos'),
             };
         }
+    }
 
-        if (poll.status === 'closed' && !poll.has_registered_play) {
+    for (const slot of slots) {
+        const poll = pollFor(slot);
+
+        if (poll?.status === 'closed' && !poll.has_registered_play) {
             const chosen =
                 decided() || `Ya hay juego elegido${gameLabel(slot)}.`;
 

@@ -2584,7 +2584,7 @@ class PollController extends Controller
     {
         return match (true) {
             $meetup->status === 'cancelled' => 'La partida está cancelada.',
-            $meetup->starts_on->toDateString() < now($meetup->timezone)->toDateString() => 'Ya ha pasado la fecha de la partida.',
+            $meetup->hasPassed() => 'Ya ha pasado la fecha de la partida.',
             $slot === 2 && ! $meetup->has_second_game => 'La segunda partida ya no está programada.',
             default => null,
         };
