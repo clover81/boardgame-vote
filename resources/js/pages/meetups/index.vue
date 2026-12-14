@@ -5,11 +5,10 @@ import {
     CalendarPlus,
     ChevronRight,
     UsersRound,
-    Utensils,
+    CalendarHeart,
     Vote,
 } from '@lucide/vue';
 import AppLayout from '@/layouts/AppLayout.vue';
-import MeetupHero from '@/components/MeetupHero.vue';
 import InvitedMeetups from '@/components/InvitedMeetups.vue';
 import type { InvitedMeetup } from '@/components/InvitedMeetups.vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
@@ -177,15 +176,32 @@ const statusLabel = (meetup: Meetup & { displayStatus: string }) =>
         <div
             class="clover-premium meetup-premium mx-auto box-border w-full max-w-7xl min-w-0 px-4 pt-4 pb-24 sm:px-6 sm:pt-6"
         >
-            <MeetupHero
-                title="Quedadas"
-                :subtitle="
-                    guestOnly
-                        ? 'Las quedadas a las que te invitan.'
-                        : 'Organiza tu próxima sesión de juegos.'
-                "
-                compact
-            />
+            <div
+                class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+            >
+                <div class="min-w-0">
+                    <h1
+                        class="premium-heading text-2xl font-black tracking-tight sm:text-3xl"
+                    >
+                        {{ guestOnly ? 'Quedadas' : 'Mis quedadas' }}
+                    </h1>
+                    <p class="premium-metadata mt-1 text-sm">
+                        {{
+                            guestOnly
+                                ? 'Las quedadas a las que te invitan.'
+                                : 'Organiza tu próxima sesión de juegos.'
+                        }}
+                    </p>
+                </div>
+                <Link
+                    v-if="!guestOnly"
+                    href="/meetups/create"
+                    class="premium-primary inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-5 py-2 font-bold sm:min-h-12 sm:w-auto"
+                >
+                    <CalendarPlus class="size-5 shrink-0" aria-hidden="true" />
+                    Nueva quedada
+                </Link>
+            </div>
 
             <InvitedMeetups
                 class="mt-4"
@@ -215,16 +231,6 @@ const statusLabel = (meetup: Meetup & { displayStatus: string }) =>
                     </Link>
                 </p>
             </template>
-
-            <div v-else class="mt-3 flex justify-end">
-                <Link
-                    href="/meetups/create"
-                    class="premium-primary inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-5 py-3 font-bold sm:w-auto"
-                >
-                    <CalendarPlus class="size-5 shrink-0" aria-hidden="true" />
-                    Nueva quedada
-                </Link>
-            </div>
 
             <div
                 v-if="meetups.length"
@@ -391,7 +397,7 @@ const statusLabel = (meetup: Meetup & { displayStatus: string }) =>
                 v-else-if="!guestOnly"
                 class="premium-panel mt-6 rounded-2xl p-6 text-center"
             >
-                <Utensils
+                <CalendarHeart
                     class="premium-metadata mx-auto size-9"
                     aria-hidden="true"
                 />

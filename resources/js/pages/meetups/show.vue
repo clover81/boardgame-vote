@@ -24,7 +24,6 @@ import {
     UsersRound,
 } from '@lucide/vue';
 import AppLayout from '@/layouts/AppLayout.vue';
-import MeetupHero from '@/components/MeetupHero.vue';
 import GuestAccountInvite from '@/components/GuestAccountInvite.vue';
 import MeetupGuestEditor from '@/components/MeetupGuestEditor.vue';
 import MeepleIcon from '@/components/icons/MeepleIcon.vue';
@@ -474,12 +473,18 @@ const meetupBackLink = computed(() =>
                 ← {{ meetupBackLink.label }}
             </Link>
 
-            <MeetupHero
-                class="mt-3"
-                :title="meetup.name"
-                :subtitle="dateLabel"
-                compact
-            >
+            <header class="mt-3">
+                <h1
+                    class="premium-heading text-2xl font-black tracking-tight wrap-anywhere sm:text-3xl"
+                >
+                    {{ meetup.name }}
+                </h1>
+                <p
+                    v-if="dateLabel"
+                    class="premium-metadata mt-1 text-sm font-semibold"
+                >
+                    {{ dateLabel }}
+                </p>
                 <span
                     class="meetup-status mt-3 inline-flex rounded-full px-3 py-1 text-xs font-bold"
                     :data-status="
@@ -495,7 +500,7 @@ const meetupBackLink = computed(() =>
                         displayStatus
                     }}
                 </span>
-            </MeetupHero>
+            </header>
 
             <MeetupJourneyOrganizer
                 v-if="journey"
