@@ -31,7 +31,30 @@ final class MeetupGuestNotifier
     /** La quedada se ha abierto: toca confirmar asistencia. */
     public function meetupOpened(Meetup $meetup): void
     {
-        $this->send($meetup, $this->recipients($meetup), fn (MeetupInvitation $guest) => [
+        $this->sendInvitation($meetup, $this->recipients($meetup));
+    }
+
+    /**
+     * Invitados añadidos con la quedada ya abierta: reciben la misma
+     * invitación que el resto al abrirla. Solo ellos, y solo si aún se
+     * aceptan respuestas.
+     *
+     * @param  list<int>  $invitationIds
+     */
+    public function guestsAdded(Meetup $meetup, array $invitationIds): void
+    {
+        if ($meetup->status !== 'open' || $invitationIds === []) {
+            return;
+        }
+
+        $this->sendInvitation($meetup, $this->recipients($meetup)
+            ->filter(fn (MeetupInvitation $guest) => in_array((int) $guest->id, $invitationIds, true)));
+    }
+
+    /** @param Collection<int, MeetupInvitation> $recipients */
+    private function sendInvitation(Meetup $meetup, Collection $recipients): void
+    {
+        $this->send($meetup, $recipients, fn (MeetupInvitation $guest) => [
             'subject' => "Clover · Te invitan a {$meetup->name}",
             'eyebrow' => '📅 NUEVA QUEDADA',
             'heading' => "¿Te apuntas a {$meetup->name}?",
@@ -262,7 +285,9 @@ final class MeetupGuestNotifier
                 && (int) $guest->player->created_by === (int) $meetup->created_by
                 && ! in_array((int) $guest->player_id, $organizerPlayerIds, true)
                 && ($guest->player->notifiableEmail() !== null || in_array((int) $guest->player_id, $withPush, true)))
-            ->unique(fn (MeetupInvitation $guest) => $guest->player?->notifiableEmail() ?? 'player:'.$guest->player_id)
+            // Sin quitar repetidos por correo: dos jugadores pueden compartir
+            // dirección (una familia) y cada uno tiene su enlace personal y su
+            // derecho a cada aviso (p. ej., solo uno está en la votación).
             ->values();
     }
 

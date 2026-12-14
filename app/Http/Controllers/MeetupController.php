@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Notifications\MeetupPhaseChanged;
 use App\Notifications\MeetupResponseReceived;
 use App\Services\GuestPushSender;
+use App\Services\MeetupGuestNotifier;
 use App\Support\FriendInvitations;
 use App\Support\MeetupCalendar;
 use App\Support\MeetupGameSuggestions;
@@ -710,15 +711,20 @@ class MeetupController extends Controller
                 $guest->delete();
             }
 
+            $added = [];
             foreach ($players as $player) {
                 if (! in_array($player->id, $existingIds, true)) {
-                    $locked->invitations()->create([
+                    $added[] = (int) $locked->invitations()->create([
                         'player_id' => $player->id,
                         'display_name' => $player->name,
                         'color' => $player->color,
-                    ]);
+                    ])->id;
                 }
             }
+
+            // Con la quedada ya abierta, los nuevos reciben la invitación
+            // (al confirmarse la transacción); los demás no la repiten.
+            rescue(fn () => app(MeetupGuestNotifier::class)->guestsAdded($locked, $added));
 
             // No se modifican las respuestas ni los enlaces
             // personales de los invitados que se conservan.
