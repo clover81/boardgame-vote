@@ -23,7 +23,9 @@ import {
     Share2,
     Trophy,
     Copy,
+    Check,
     ChevronRight,
+    ExternalLink,
     RotateCcw,
 } from '@lucide/vue';
 
@@ -1928,7 +1930,7 @@ const modeLabel = (mode: string): string => {
                         <!-- ENLACES INDIVIDUALES -->
 
                         <div
-                            class="mt-5 rounded-2xl border border-zinc-200 p-4 dark:border-zinc-800"
+                            class="mt-5 rounded-2xl border border-zinc-200 p-3 sm:p-4 dark:border-zinc-800"
                         >
                             <h3
                                 ref="participantLinksHeading"
@@ -1945,106 +1947,142 @@ const modeLabel = (mode: string): string => {
                             </p>
 
                             <div class="mt-4 space-y-3">
+                                <!-- Una fila por jugador (buena forma): nombre y
+                                     estado a la izquierda, sus acciones a la derecha. -->
                                 <div
                                     v-for="participant in poll.participants"
                                     :key="participant.id"
-                                    class="@container/vote-link rounded-xl bg-zinc-50 p-3 dark:bg-zinc-900"
+                                    class="@container/vote-link rounded-xl bg-zinc-50 px-3 py-2 dark:bg-zinc-900"
                                 >
                                     <div
-                                        class="flex flex-wrap items-center justify-between gap-2 font-semibold"
+                                        class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5"
                                     >
-                                        <span
-                                            :class="[
-                                                'inline-flex min-w-0 items-center gap-1.5 wrap-anywhere',
-                                                playerNameColor(
-                                                    participant.display_name,
-                                                    participant.color,
-                                                ),
-                                            ]"
-                                            ><MeepleIcon
+                                        <div
+                                            class="min-w-0 flex-1 basis-[4.5rem]"
+                                        >
+                                            <p
                                                 :class="[
-                                                    'h-3.5 w-3.5 shrink-0',
-                                                    playerMeepleColor(
+                                                    'flex min-w-0 items-center gap-1.5 font-semibold break-words',
+                                                    playerNameColor(
                                                         participant.display_name,
                                                         participant.color,
                                                     ),
                                                 ]"
-                                            />{{
-                                                participant.display_name
-                                            }}</span
-                                        >
-                                        <span
-                                            class="rounded-full px-2 py-1 text-xs font-semibold"
-                                            :class="
-                                                participant.has_voted
-                                                    ? 'bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-300'
-                                                    : 'bg-orange-100 text-orange-800 dark:bg-orange-950 dark:text-orange-300'
-                                            "
-                                        >
-                                            {{
-                                                participant.has_voted
-                                                    ? 'Votado'
-                                                    : 'Pendiente'
-                                            }}
-                                        </span>
-                                    </div>
+                                            >
+                                                <MeepleIcon
+                                                    :class="[
+                                                        'h-3.5 w-3.5 shrink-0',
+                                                        playerMeepleColor(
+                                                            participant.display_name,
+                                                            participant.color,
+                                                        ),
+                                                    ]"
+                                                />{{ participant.display_name }}
+                                            </p>
+                                            <p
+                                                class="mt-0.5 flex items-center gap-1 text-xs font-semibold"
+                                                :class="
+                                                    participant.has_voted
+                                                        ? 'text-green-700 dark:text-green-300'
+                                                        : 'text-orange-700 dark:text-orange-300'
+                                                "
+                                            >
+                                                <span
+                                                    class="size-1.5 rounded-full bg-current"
+                                                    aria-hidden="true"
+                                                ></span>
+                                                {{
+                                                    participant.has_voted
+                                                        ? 'Votado'
+                                                        : 'Pendiente'
+                                                }}
+                                            </p>
+                                        </div>
 
-                                    <div
-                                        v-if="participant.vote_token"
-                                        class="mt-2 grid grid-cols-2 gap-1.5 @min-[28rem]/vote-link:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)] @min-[28rem]/vote-link:gap-2"
-                                    >
-                                        <button
-                                            type="button"
-                                            class="col-span-2 inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-brand px-3 text-center text-sm font-semibold whitespace-nowrap text-white hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-50 @min-[28rem]/vote-link:col-span-1"
-                                            :disabled="participantLinkPending"
-                                            :aria-label="`Compartir enlace de ${participant.display_name}`"
-                                            @click="
-                                                useParticipantLink(
-                                                    participant,
-                                                    true,
-                                                )
-                                            "
+                                        <div
+                                            v-if="participant.vote_token"
+                                            class="flex shrink-0 items-center gap-0.5"
                                         >
-                                            <Share2
-                                                class="size-4 shrink-0"
-                                                aria-hidden="true"
-                                            />
-                                            Compartir
-                                        </button>
-                                        <button
-                                            type="button"
-                                            class="min-h-11 rounded-xl bg-violet-100 px-3 text-center text-sm font-semibold whitespace-nowrap text-brand-ink hover:bg-violet-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-50 dark:bg-violet-950 dark:text-violet-200"
-                                            :disabled="participantLinkPending"
-                                            :aria-label="
-                                                copiedParticipantId ===
-                                                participant.id
-                                                    ? `Copiado: enlace de ${participant.display_name}`
-                                                    : `Copiar enlace de ${participant.display_name}`
-                                            "
-                                            @click="
-                                                useParticipantLink(participant)
-                                            "
-                                        >
-                                            {{
-                                                copiedParticipantId ===
-                                                participant.id
-                                                    ? 'Copiado'
-                                                    : 'Copiar'
-                                            }}
-                                        </button>
-                                        <a
-                                            :href="
-                                                participantVotePath(
-                                                    participant.vote_token,
-                                                )
-                                            "
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            class="inline-flex min-h-11 items-center justify-center rounded-xl px-3 text-center text-sm font-semibold whitespace-nowrap text-brand-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:text-highlight-ink"
-                                            :aria-label="`Abrir enlace de ${participant.display_name} (nueva pestaña)`"
-                                        >
-                                            Abrir
-                                        </a>
+                                            <button
+                                                type="button"
+                                                class="inline-flex size-11 items-center justify-center rounded-xl text-brand-ink hover:bg-brand/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-50 dark:text-highlight-ink dark:hover:bg-highlight/10"
+                                                :disabled="
+                                                    participantLinkPending
+                                                "
+                                                :title="
+                                                    copiedParticipantId ===
+                                                    participant.id
+                                                        ? 'Copiado'
+                                                        : 'Copiar enlace'
+                                                "
+                                                :aria-label="
+                                                    copiedParticipantId ===
+                                                    participant.id
+                                                        ? `Copiado: enlace de ${participant.display_name}`
+                                                        : `Copiar enlace de ${participant.display_name}`
+                                                "
+                                                @click="
+                                                    useParticipantLink(
+                                                        participant,
+                                                    )
+                                                "
+                                            >
+                                                <Check
+                                                    v-if="
+                                                        copiedParticipantId ===
+                                                        participant.id
+                                                    "
+                                                    class="size-5"
+                                                    aria-hidden="true"
+                                                />
+                                                <Copy
+                                                    v-else
+                                                    class="size-5"
+                                                    aria-hidden="true"
+                                                />
+                                            </button>
+                                            <a
+                                                :href="
+                                                    participantVotePath(
+                                                        participant.vote_token,
+                                                    )
+                                                "
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                title="Abrir enlace"
+                                                class="inline-flex size-11 items-center justify-center rounded-xl text-brand-ink hover:bg-brand/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:text-highlight-ink dark:hover:bg-highlight/10"
+                                                :aria-label="`Abrir enlace de ${participant.display_name} (nueva pestaña)`"
+                                            >
+                                                <ExternalLink
+                                                    class="size-5"
+                                                    aria-hidden="true"
+                                                />
+                                            </a>
+                                            <button
+                                                type="button"
+                                                class="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl bg-brand px-3 text-sm font-semibold whitespace-nowrap text-white hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-50"
+                                                :disabled="
+                                                    participantLinkPending
+                                                "
+                                                :aria-label="`Compartir enlace de ${participant.display_name}`"
+                                                @click="
+                                                    useParticipantLink(
+                                                        participant,
+                                                        true,
+                                                    )
+                                                "
+                                            >
+                                                <Share2
+                                                    class="size-4 shrink-0"
+                                                    aria-hidden="true"
+                                                />
+                                                <!-- En el móvil, solo el icono: así el nombre cabe en la fila. -->
+                                                <span
+                                                    class="hidden @min-[22rem]/vote-link:inline"
+                                                    >Compartir</span
+                                                >
+                                            </button>
+                                        </div>
                                     </div>
                                     <p
                                         :id="`vote-link-status-${participant.id}`"
@@ -2114,18 +2152,6 @@ const modeLabel = (mode: string): string => {
                                 Podrás cerrarla cuando haya al menos un voto
                                 completo.
                             </p>
-                            <button
-                                type="button"
-                                :disabled="refreshingVotes"
-                                class="min-h-11 font-semibold text-brand-ink underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-brand disabled:opacity-50 dark:text-violet-200"
-                                @click="refreshVotes"
-                            >
-                                {{
-                                    refreshingVotes
-                                        ? 'Actualizando…'
-                                        : 'Actualizar votos'
-                                }}
-                            </button>
                         </div>
                     </div>
                 </div>
