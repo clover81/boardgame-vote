@@ -315,3 +315,62 @@ test('the organizer sees which guests get emails and their whatsapp number', fun
                 'Yo' => [true, null],
             ]));
 });
+
+test('dos jugadores con el mismo correo reciben cada uno su aviso con su enlace', function () {
+    // Miki comparte el correo de la familia con Ana, pero solo él vota.
+    $this->miki->update(['contact_email' => 'ana@example.com']);
+    $this->meetup->update(['status' => 'closed']);
+    $poll = guestPoll($this->meetup, [$this->miki, $this->me], $this->games->all());
+
+    $this->actingAs($this->owner)->patch(route('polls.open', $poll))->assertSessionHasNoErrors();
+
+    expect(notifiedEmails())->toBe(['ana@example.com']);
+    Notification::assertSentTo(new AnonymousNotifiable, MeetupPhaseChanged::class,
+        fn (MeetupPhaseChanged $notification) => $notification->playerId === $this->miki->id
+            && $notification->email === 'ana@example.com');
+});
+
+test('al abrir la quedada, cada jugador de un correo compartido recibe su invitación', function () {
+    $this->miki->update(['contact_email' => 'ana@example.com']);
+
+    $this->actingAs($this->owner)->patch(route('meetups.open', $this->meetup))->assertRedirect();
+
+    $players = [];
+    Notification::assertSentTo(new AnonymousNotifiable, MeetupPhaseChanged::class,
+        function (MeetupPhaseChanged $notification) use (&$players) {
+            $players[] = $notification->playerId;
+
+            return true;
+        });
+    sort($players);
+    expect($players)->toBe([$this->ana->id, $this->miki->id]);
+});
+
+test('los invitados añadidos con la quedada abierta reciben la invitación, solo ellos', function (string $status, bool $sent) {
+    $this->meetup->update(['status' => $status]);
+    $leo = Player::create(['created_by' => $this->owner->id, 'name' => 'Leo', 'is_active' => true, 'contact_email' => 'leo@example.com']);
+    $meetup = $this->meetup->fresh();
+
+    $this->actingAs($this->owner)->patch(route('meetups.update', $meetup), [
+        'name' => $meetup->name,
+        'starts_on' => $meetup->starts_on->toDateString(),
+        'first_game_time' => null,
+        'has_second_game' => false,
+        'has_dinner' => false,
+        'notify_by_email' => true,
+        'submission_key' => (string) Str::uuid(),
+        'player_ids' => [$this->ana->id, $this->miki->id, $this->dani->id, $this->me->id, $leo->id],
+    ])->assertSessionHasNoErrors();
+
+    if ($sent) {
+        expect(notifiedEmails())->toBe(['leo@example.com']);
+        Notification::assertSentTo(new AnonymousNotifiable, MeetupPhaseChanged::class,
+            fn (MeetupPhaseChanged $notification) => $notification->heading === '¿Te apuntas a Sábado de juegos?');
+    } else {
+        Notification::assertNothingSent();
+    }
+})->with([
+    'abierta' => ['open', true],
+    'en borrador' => ['draft', false],
+    'con las confirmaciones cerradas' => ['closed', false],
+]);
