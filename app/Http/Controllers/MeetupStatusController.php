@@ -227,7 +227,7 @@ class MeetupStatusController extends Controller
             if (! $skip && $locked->skip_voting
                 && Play::query()->where('meetup_id', $locked->id)->exists()) {
                 throw ValidationException::withMessages([
-                    'skip_voting' => 'Ya hay partidas registradas en esta quedada sin votación. Para volver a la votación, borra antes esas partidas.',
+                    'skip_voting' => 'Esta quedada tiene partidas registradas. Para volver a activar la votación, edítalas y desvincúlalas de la quedada. Se conservarán en tu historial.',
                 ])->redirectTo(route('meetups.show', $meetup));
             }
 

@@ -871,6 +871,25 @@ test('pasado el día sin votación abierta, la quedada sigue pendiente hasta reg
     $this->get('/dashboard')->assertInertia(fn (Assert $page) => $page->where('nextMeetup', null));
 });
 
+test('pasado el día sin votación abierta, cuenta quien confirmó cualquier partida programada', function (bool $hasSecondGame, ?string $first, ?string $second, ?string $dinner, bool $pending) {
+    $this->meetup->update(['starts_on' => now('Europe/Madrid')->subDay()->toDateString(), 'has_second_game' => $hasSecondGame]);
+    $this->meetup->invitations()->update([
+        'first_game' => $first,
+        'second_game' => $second,
+        'dinner' => $dinner,
+        'responded_at' => now(),
+    ]);
+
+    expect(MeetupJourney::forOrganizer($this->meetup->fresh())->playPending())->toBe($pending);
+})->with([
+    'solo la 1.ª partida' => [true, 'yes', 'no', null, true],
+    'solo la 2.ª partida' => [true, 'no', 'yes', null, true],
+    'las dos partidas' => [true, 'yes', 'yes', null, true],
+    'solo la cena' => [true, 'no', 'no', 'yes', false],
+    'nadie juega' => [true, 'no', 'no', 'no', false],
+    '2.ª confirmada sin 2.ª partida programada' => [false, 'no', 'yes', null, false],
+]);
+
 test('una quedada pasada que sí votó no se marca pendiente por esta vía', function () {
     $this->meetup->update(['starts_on' => now('Europe/Madrid')->subDay()->toDateString()]);
     $poll = journeyPoll($this->meetup, $this->players->take(2)->all(), $this->games->all(), 'closed');
@@ -884,20 +903,24 @@ test('con partidas sin votación registradas no se puede volver a la votación',
     $play = Play::create(['game_id' => $this->games[0]->id, 'played_at' => $this->meetup->starts_on, 'created_by' => $this->owner->id, 'meetup_id' => $this->meetup->id]);
 
     $this->actingAs($this->owner)->get(route('meetups.show', $this->meetup))
-        ->assertInertia(fn (Assert $page) => $page->where('meetup.has_manual_plays', true));
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('meetup.has_manual_plays', true)
+            ->where('meetup.manual_plays', [['id' => $play->id, 'game' => $this->games[0]->name]]));
 
     $this->patch(route('meetups.voting', $this->meetup), ['skip_voting' => false])
-        ->assertSessionHasErrors(['skip_voting' => 'Ya hay partidas registradas en esta quedada sin votación. Para volver a la votación, borra antes esas partidas.']);
+        ->assertSessionHasErrors(['skip_voting' => 'Esta quedada tiene partidas registradas. Para volver a activar la votación, edítalas y desvincúlalas de la quedada. Se conservarán en tu historial.']);
     expect($this->meetup->fresh()->skip_voting)->toBeTrue();
 
     // La partida sigue en el recorrido de los invitados.
     $this->get(($this->url)($this->guests[0]))
         ->assertInertia(fn (Assert $page) => $page->has('journeyView.plays', 1));
 
-    // Sin partidas, sí.
-    $play->delete();
+    // Desvinculada (sin borrarla), sí.
+    $play->update(['meetup_id' => null]);
     $this->get(route('meetups.show', $this->meetup))
-        ->assertInertia(fn (Assert $page) => $page->where('meetup.has_manual_plays', false));
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('meetup.has_manual_plays', false)
+            ->where('meetup.manual_plays', []));
     $this->patch(route('meetups.voting', $this->meetup), ['skip_voting' => false])
         ->assertSessionHasNoErrors();
     expect($this->meetup->fresh()->skip_voting)->toBeFalse();

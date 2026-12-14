@@ -19,6 +19,7 @@ const props = defineProps<{
         can_change_voting_mode: boolean;
         has_passed?: boolean;
         has_manual_plays?: boolean;
+        manual_plays?: { id: number; game: string }[];
     };
     polls: NextStepPoll[];
 }>();
@@ -198,8 +199,22 @@ const toggleVoting = () => {
                     id="skip-voting-locked"
                     class="mt-1 block text-xs font-semibold text-orange-800 dark:text-orange-300"
                 >
-                    Ya hay partidas registradas en esta quedada. Para volver a
-                    la votación, borra antes esas partidas.
+                    Esta quedada tiene partidas registradas. Para volver a
+                    activar la votación, edítalas y desvincúlalas de la quedada.
+                    Se conservarán en tu historial.
+                    <span
+                        v-if="meetup.manual_plays?.length"
+                        class="mt-1 flex flex-wrap gap-x-3 gap-y-1"
+                    >
+                        <Link
+                            v-for="play in meetup.manual_plays"
+                            :key="play.id"
+                            :href="`/plays/${play.id}/edit`"
+                            class="underline underline-offset-2"
+                        >
+                            Editar {{ play.game }}
+                        </Link>
+                    </span>
                 </span>
                 <span
                     v-else-if="votingForm.errors.skip_voting"
