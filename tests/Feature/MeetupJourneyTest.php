@@ -749,6 +749,7 @@ test('el día después, la quedada con la partida pendiente sigue en Inicio y en
 
     $this->actingAs($this->owner)->get('/dashboard')->assertInertia(fn (Assert $page) => $page
         ->where('nextMeetup.id', $this->meetup->id)
+        ->where('nextMeetup.has_passed', true)
         ->where('nextMeetup.polls.0.play', null)
         ->where('upcomingMeetups.0.id', $later->id));
     $this->actingAs($this->owner)->get('/meetups')->assertInertia(fn (Assert $page) => $page
@@ -782,3 +783,31 @@ test('el panel de la quedada indica si ya pasó su día', function () {
     $this->get(route('meetups.show', $this->meetup))
         ->assertInertia(fn (Assert $page) => $page->where('meetup.has_passed', false));
 });
+
+test('sin votación, registrar al día siguiente desde Inicio cierra la quedada de ayer', function (bool $keepsMeetupDate) {
+    $this->meetup->update(['starts_on' => now('Europe/Madrid')->subDay()->toDateString(), 'skip_voting' => true]);
+    GameCollection::create(['created_by' => $this->owner->id, 'name' => 'Mis juegos'])
+        ->games()->attach($this->games->pluck('id')->all());
+
+    $this->actingAs($this->owner)->get('/dashboard')->assertInertia(fn (Assert $page) => $page
+        ->where('nextMeetup.id', $this->meetup->id)
+        ->where('nextMeetup.has_passed', true)
+        ->where('nextMeetup.skip_voting', true));
+
+    // El botón de Inicio abre el formulario con el día de la quedada, no hoy.
+    $this->get(route('plays.create', ['meetup' => $this->meetup->id]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('meetup.id', $this->meetup->id)
+            ->where('meetup.starts_on', now('Europe/Madrid')->subDay()->toDateString()));
+
+    // Aunque se cambie la fecha, la partida va con su quedada.
+    $this->post(route('plays.store'), [
+        'game_ids' => [$this->games[0]->id],
+        'played_at' => $keepsMeetupDate ? $this->meetup->starts_on->toDateString() : now('Europe/Madrid')->toDateString(),
+        'player_ids' => [$this->players[0]->id, $this->players[1]->id],
+        'meetup_id' => $this->meetup->id,
+    ])->assertRedirect(route('meetups.show', $this->meetup));
+
+    expect(MeetupJourney::forOrganizer($this->meetup->fresh())->playPending())->toBeFalse();
+    $this->get('/dashboard')->assertInertia(fn (Assert $page) => $page->where('nextMeetup', null));
+})->with(['con el día de la quedada' => true, 'con la fecha de hoy' => false]);

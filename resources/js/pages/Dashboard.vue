@@ -102,6 +102,7 @@ interface MeetupSummary {
 interface NextMeetup extends MeetupSummary {
     has_second_game: boolean;
     skip_voting: boolean;
+    has_passed: boolean;
     can_edit: boolean;
     polls: NextStepPoll[];
     journey: MeetupJourney | null;

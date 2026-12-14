@@ -319,6 +319,8 @@ class DashboardController extends Controller
                 ...$summary($next),
                 'has_second_game' => $next->has_second_game,
                 'skip_voting' => $next->skip_voting,
+                // Puede ser la quedada de ayer con la partida pendiente.
+                'has_passed' => $next->hasPassed(),
                 'can_edit' => true,
                 'polls' => $polls,
                 'journey' => $journey?->toArray(),
