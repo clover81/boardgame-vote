@@ -173,8 +173,8 @@ test('el resumen de la ultima quedada de un amigo incluye las partidas sin votac
         ->assertInertia(fn (Assert $page) => $page
             ->where('friend.last_meetup.name', 'Sin votación')
             ->where('friend.last_meetup.games', [
-                ['game' => 'Azul', 'winners' => ['Alejo']],
-                ['game' => 'Cascadia', 'winners' => ['Alejandro']],
+                ['game' => 'Azul', 'winners' => ['Alejo'], 'team_result' => null],
+                ['game' => 'Cascadia', 'winners' => ['Alejandro'], 'team_result' => null],
             ]));
 });
 
@@ -195,7 +195,7 @@ test('sin invitaciones a la vista, el Inicio de un amigo cuenta cómo acabó su 
             ->has('friend.meetups', 0)
             ->where('friend.last_meetup.name', 'Sábado pasado')
             ->where('friend.last_meetup.url', '/group/activity/'.$past->id.'/invitation')
-            ->where('friend.last_meetup.games', [['game' => 'Azul', 'winners' => ['Alejo']]]));
+            ->where('friend.last_meetup.games', [['game' => 'Azul', 'winners' => ['Alejo'], 'team_result' => null]]));
 
     // Con una invitación a la vista, eso es lo que importa.
     Meetup::create(['created_by' => $this->owner->id, 'name' => 'Próxima', 'starts_on' => now('Europe/Madrid')->addDays(2)->toDateString(), 'status' => 'open'])
