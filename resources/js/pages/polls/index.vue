@@ -942,7 +942,7 @@ const confirmPollDeletion = () => {
                                                     `/polls/${poll.id}/register-play`,
                                                 )
                                             "
-                                            class="inline-flex min-h-11 items-center justify-center rounded-xl bg-highlight px-2 py-2 text-center text-sm font-black text-black transition hover:bg-lime-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                                            class="inline-flex min-h-11 items-center justify-center rounded-xl bg-highlight px-2 py-2 text-center text-sm font-black text-black transition hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                                         >
                                             Registrar partida
                                         </Link>
@@ -966,7 +966,7 @@ const confirmPollDeletion = () => {
                                     <Link
                                         @start="cancelScheduledFilters"
                                         :href="group.pendingSecondGameUrl"
-                                        class="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl bg-highlight px-3 py-2 text-sm font-black text-black hover:bg-lime-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                                        class="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl bg-highlight px-3 py-2 text-sm font-black text-black hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                                     >
                                         Preparar votación
                                     </Link>
@@ -1198,7 +1198,7 @@ const confirmPollDeletion = () => {
                                                 `/polls/create?parent_poll_id=${poll.id}`,
                                             )
                                         "
-                                        class="inline-flex min-h-11 items-center justify-center rounded-xl bg-highlight px-2 py-2.5 text-center text-sm font-black text-black transition hover:bg-lime-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:px-4"
+                                        class="inline-flex min-h-11 items-center justify-center rounded-xl bg-highlight px-2 py-2.5 text-center text-sm font-black text-black transition hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:px-4"
                                     >
                                         Preparar segunda votación
                                     </Link>
@@ -1256,7 +1256,7 @@ const confirmPollDeletion = () => {
                                                 `/polls/${poll.id}/register-play`,
                                             )
                                         "
-                                        class="inline-flex min-h-11 items-center justify-center rounded-xl bg-highlight px-2 py-2.5 text-center text-sm font-black text-black transition-all duration-200 hover:bg-lime-300 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:px-4"
+                                        class="inline-flex min-h-11 items-center justify-center rounded-xl bg-highlight px-2 py-2.5 text-center text-sm font-black text-black transition-all duration-200 hover:shadow-md hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:px-4"
                                     >
                                         <span>Registrar partida</span>
                                     </Link>

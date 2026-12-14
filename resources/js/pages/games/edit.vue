@@ -1173,7 +1173,7 @@ const confirmDeleteGame = () => {
 
                                     <span
                                         v-if="expansion.bgg_id"
-                                        class="rounded-full bg-highlight px-2 py-1 text-xs font-black text-black"
+                                        class="rounded-full bg-zinc-100 px-2 py-1 text-xs font-black text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
                                     >
                                         BGG
                                     </span>

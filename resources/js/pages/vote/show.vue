@@ -926,7 +926,7 @@ const myChoiceLabel = (candidateId: number): string | null => {
                         class="inline-flex w-fit max-w-full items-center gap-2.5 rounded-xl bg-hero-deep/85 pr-3 sm:bg-transparent sm:pr-0"
                     >
                         <span
-                            class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-highlight text-brand-ink sm:size-11"
+                            class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-white/15 text-highlight ring-1 ring-white/25 sm:size-11"
                             aria-hidden="true"
                         >
                             <CalendarHeart

@@ -388,7 +388,7 @@ const quickLinks = [
                     <!-- Misma firma que las cabeceras con foto del resto de páginas. -->
                     <div class="flex items-center gap-3">
                         <span
-                            class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-highlight text-black shadow-sm"
+                            class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand/10 text-brand-ink dark:bg-highlight/10 dark:text-highlight-ink"
                             aria-hidden="true"
                         >
                             <House class="size-5" />
@@ -558,7 +558,7 @@ const quickLinks = [
                             class="flex flex-wrap items-center gap-2 text-xs font-bold tracking-wide uppercase"
                         >
                             <span
-                                class="rounded-full bg-highlight px-2.5 py-1 text-black"
+                                class="rounded-full bg-white/15 px-2.5 py-1 text-white ring-1 ring-white/25"
                             >
                                 {{ whenLabel(nextMeetup.starts_on) }}
                             </span>
@@ -617,7 +617,7 @@ const quickLinks = [
                                     </span>
                                     <span
                                         v-if="!row.voting"
-                                        class="shrink-0 rounded-full bg-highlight px-2.5 py-0.5 text-xs font-bold text-black"
+                                        class="shrink-0 rounded-full bg-white/15 px-2.5 py-0.5 text-xs font-bold text-white ring-1 ring-white/25"
                                     >
                                         {{ nextMeetup.attending_count }}
                                         {{

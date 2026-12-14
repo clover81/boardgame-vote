@@ -261,7 +261,7 @@ const tutorialUrl = (game: Game): string =>
 
                 <div class="flex shrink-0 items-center gap-2 sm:gap-3">
                     <span
-                        class="flex size-9 shrink-0 items-center justify-center rounded-xl bg-highlight text-brand-ink shadow-sm sm:size-11 sm:rounded-2xl"
+                        class="flex size-9 shrink-0 items-center justify-center rounded-xl bg-white/15 text-highlight ring-1 ring-white/25 sm:size-11 sm:rounded-2xl"
                         aria-hidden="true"
                     >
                         <PlayingCardsFanIcon

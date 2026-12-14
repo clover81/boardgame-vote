@@ -140,7 +140,7 @@ async function activate() {
                 >
                     <div class="flex items-center gap-3">
                         <span
-                            class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-highlight text-brand-ink"
+                            class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-white/15 text-highlight ring-1 ring-white/25"
                         >
                             <RollingDicesIcon class="size-8" />
                         </span>
