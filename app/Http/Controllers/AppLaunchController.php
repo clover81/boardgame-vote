@@ -150,18 +150,22 @@ class AppLaunchController extends Controller
             ->where('meetups.created_by', $ownerId)
             ->whereIn('meetups.status', ['open', 'closed'])
             ->with('meetup');
+        // El límite exclusivo incluye todo el día de margen, incluso cuando
+        // SQLite guarda la fecha con la hora de medianoche.
+        $now = now()->toImmutable();
+        $upperBound = $now->addDays(2)->toDateString();
         $upcoming = fn () => $query()
-            ->where('meetups.starts_on', '>=', now()->subDay()->toDateString())
+            ->where('meetups.starts_on', '>=', $now->subDay()->toDateString())
             ->orderBy('meetups.starts_on')
             ->orderBy('meetups.id');
 
         $day = fn (MeetupInvitation $guest): string => $guest->meetup->starts_on->toDateString();
-        $today = fn (MeetupInvitation $guest): string => now($guest->meetup->timezone ?: 'Europe/Madrid')->toDateString();
+        $today = fn (MeetupInvitation $guest): string => $now->setTimezone($guest->meetup->timezone ?: 'Europe/Madrid')->toDateString();
         $ahead = fn (MeetupInvitation $guest): bool => $guest->meetup !== null && $day($guest) >= $today($guest);
 
         // 1. La de hoy.
         $chosen = self::firstMatching(
-            $upcoming()->where('meetups.starts_on', '<=', now()->addDay()->toDateString()),
+            $upcoming()->where('meetups.starts_on', '<', $upperBound),
             fn (MeetupInvitation $guest) => $guest->meetup !== null && $day($guest) === $today($guest),
         );
 
@@ -172,7 +176,7 @@ class AppLaunchController extends Controller
         $chosen ??= self::firstMatching($upcoming(), $ahead)
             ?? self::firstMatching(
                 $query()
-                    ->where('meetups.starts_on', '<=', now()->addDay()->toDateString())
+                    ->where('meetups.starts_on', '<', $upperBound)
                     ->orderByDesc('meetups.starts_on')
                     ->orderByDesc('meetups.id'),
                 fn (MeetupInvitation $guest) => $guest->meetup !== null && $day($guest) < $today($guest),
