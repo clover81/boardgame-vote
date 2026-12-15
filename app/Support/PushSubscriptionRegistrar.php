@@ -37,8 +37,10 @@ class PushSubscriptionRegistrar
     /**
      * Liga el móvil al jugador. Al activarlo con un toque se lo queda este
      * jugador aunque antes avisara a otro (móvil compartido). Al
-     * re-sincronizarlo sin que nadie toque nada ($resync), nunca cambia de
-     * destinatario: si es de otro jugador se deja como está y devuelve null.
+     * re-sincronizarlo sin que nadie toque nada ($resync) solo se refrescan
+     * las claves si ya avisa a este jugador: nunca se liga de nuevo, porque
+     * el permiso del navegador puede seguir vivo para la cuenta después de
+     * que el invitado desactivara sus avisos. Si no es suyo devuelve null.
      *
      * @param  array{endpoint: string, keys: array{p256dh: string, auth: string}, contentEncoding?: string|null}  $validated
      */
@@ -49,7 +51,7 @@ class PushSubscriptionRegistrar
                 ->where('endpoint_hash', PushSubscription::hashEndpoint($validated['endpoint']))
                 ->value('player_id');
 
-            if ($current !== null && (int) $current !== $playerId) {
+            if ($current === null || (int) $current !== $playerId) {
                 return null;
             }
         }

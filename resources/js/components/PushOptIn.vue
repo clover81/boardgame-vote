@@ -1,11 +1,10 @@
 <script setup lang="ts">
-import { BellRing, BellOff, Share, X } from '@lucide/vue';
+import { BellRing, BellOff, CircleHelp, Share, X } from '@lucide/vue';
 import { onMounted, ref } from 'vue';
 import {
     disablePush,
     enablePush,
     guestPushState,
-    initialPushState,
 } from '@/lib/push-subscription';
 import type { PushState } from '@/lib/push-subscription';
 import { pushDescription } from '@/lib/push-copy';
@@ -28,13 +27,18 @@ const busy = ref(false);
 const failed = ref(false);
 const dismissed = ref(false);
 
+// El permiso del navegador puede ser de otra persona que usó este móvil, o
+// seguir vivo solo para la cuenta: el servidor dice si avisa a este invitado.
+// Si no responde, no se da por activado.
+async function check() {
+    state.value = await guestPushState(props.url).catch(
+        (): PushState => 'unknown',
+    );
+}
+
 onMounted(async () => {
     dismissed.value = localStorage.getItem(DISMISS_KEY) === '1';
-    // El permiso del navegador puede ser de otra persona que usó este móvil:
-    // el servidor dice si avisa a este invitado.
-    state.value = await guestPushState(props.url).catch(() =>
-        initialPushState(),
-    );
+    await check();
 });
 
 async function run(action: () => Promise<PushState>) {
@@ -135,6 +139,24 @@ function dismiss() {
             @click="dismiss"
         >
             <X class="size-4" aria-hidden="true" />
+        </button>
+    </div>
+
+    <div
+        v-else-if="state === 'unknown'"
+        class="mt-3 flex items-center gap-2 border-t border-violet-100 pt-3 text-sm text-zinc-600"
+        role="status"
+    >
+        <CircleHelp class="size-4 shrink-0 text-zinc-400" aria-hidden="true" />
+        <p class="min-w-0 flex-1">
+            No hemos podido comprobar los avisos de este móvil.
+        </p>
+        <button
+            type="button"
+            class="min-h-11 shrink-0 rounded-lg px-2 text-sm font-semibold text-brand underline-offset-2 hover:underline"
+            @click="check"
+        >
+            Reintentar
         </button>
     </div>
 

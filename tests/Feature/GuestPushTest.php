@@ -98,11 +98,12 @@ test('al abrir el enlace en un móvil compartido, la re-sincronización no quita
     $this->postJson(($this->pushUrl)($this->anaInvite), [...($this->subscription)(), 'resync' => true])
         ->assertJson(['subscribed' => true]);
 
-    // Si el servidor lo había perdido, la re-sincronización lo recupera.
+    // Sin registro en el servidor, la re-sincronización no liga a nadie:
+    // hace falta un toque.
     PushSubscription::query()->delete();
     $this->postJson(($this->pushUrl)($this->mikiInvite), [...($this->subscription)(), 'resync' => true])
-        ->assertJson(['subscribed' => true]);
-    expect(PushSubscription::sole()->player_id)->toBe($this->miki->id);
+        ->assertJson(['subscribed' => false]);
+    expect(PushSubscription::count())->toBe(0);
 
     // Activarlo con un toque sí lo pasa a quien lo activa.
     $this->postJson(($this->pushUrl)($this->anaInvite), ($this->subscription)())->assertJson(['subscribed' => true]);
@@ -319,4 +320,29 @@ test('las votaciones del primer y segundo juego llegan con su propia etiqueta y 
     $id = $this->meetup->id;
     expect($tags)->toBe(["meetup-{$id}-1", "meetup-{$id}-2"])
         ->and(MeetupGuestNotifier::pushTag($this->meetup, null))->toBe("meetup-{$id}");
+});
+
+test('tras desactivar los avisos de invitado, volver al enlace no los reactiva aunque la cuenta siga usando el móvil', function () {
+    $this->meetup->update(['status' => 'open']);
+    $user = User::factory()->create();
+    $this->ana->update(['created_by' => $this->owner->id]);
+
+    // Avisos de invitado y de cuenta en el mismo móvil.
+    $this->postJson(($this->pushUrl)($this->anaInvite), ($this->subscription)())->assertJson(['subscribed' => true]);
+    PushSubscription::sole()->update(['user_id' => $user->id]);
+
+    // Desactiva solo los de invitado: el móvil sigue para la cuenta.
+    $this->deleteJson(route('meetups.public.guest.push.destroy', MeetupJourney::routeParams($this->meetup->fresh(), $this->anaInvite)),
+        ['endpoint' => ($this->subscription)()['endpoint']])
+        ->assertJson(['subscribed' => false, 'still_used' => true]);
+    expect(PushSubscription::sole())->player_id->toBeNull()->user_id->toBe($user->id);
+
+    // Recarga el enlace: la comprobación automática no le liga de nuevo.
+    $this->postJson(($this->pushUrl)($this->anaInvite), [...($this->subscription)(), 'resync' => true])
+        ->assertJson(['subscribed' => false]);
+    expect(PushSubscription::sole())->player_id->toBeNull()->user_id->toBe($user->id);
+
+    // Solo un toque explícito los vuelve a activar, sin quitárselos a la cuenta.
+    $this->postJson(($this->pushUrl)($this->anaInvite), ($this->subscription)())->assertJson(['subscribed' => true]);
+    expect(PushSubscription::sole())->player_id->toBe($this->ana->id)->user_id->toBe($user->id);
 });

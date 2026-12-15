@@ -21,7 +21,7 @@ class GuestPushController extends Controller
         abort_unless(GuestPushSender::enabled() && $guest->player_id !== null, 404);
 
         // Al abrir el enlace, el navegador re-sincroniza su permiso: solo
-        // cuenta como de este invitado si no es de otro jugador.
+        // refresca el de este invitado, nunca lo liga sin un toque.
         $saved = PushSubscriptionRegistrar::store(
             $request,
             (int) $guest->player_id,
