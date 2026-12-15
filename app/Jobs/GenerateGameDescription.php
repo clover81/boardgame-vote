@@ -12,13 +12,14 @@ use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\Jobs\DatabaseJob;
+use Illuminate\Queue\Jobs\SyncJob;
 use Illuminate\Queue\Middleware\RateLimited;
 use Illuminate\Queue\SerializesModels;
-use Illuminate\Queue\SyncQueue;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Str;
 
 class GenerateGameDescription implements ShouldBeUnique, ShouldQueue
 {
@@ -83,19 +84,7 @@ class GenerateGameDescription implements ShouldBeUnique, ShouldQueue
     {
         // Descartar trabajos innecesarios antes del limitador.
         // Así no consumen ni cuota diaria ni créditos de IA.
-        $game = Game::query()
-            ->whereKey($this->gameId)
-            ->where('is_active', true)
-            ->first();
-
-        if (
-            ! $game ||
-            (int) $game->bgg_id !== $this->bggId ||
-            $game->description_source !== 'bgg' ||
-            $game->full_description !== null ||
-            trim($this->bggDescription) === '' ||
-            ! $this->stillInCollection()
-        ) {
+        if ($this->eligibleGame() === null) {
             return [];
         }
 
@@ -132,27 +121,33 @@ class GenerateGameDescription implements ShouldBeUnique, ShouldQueue
         return $cooldown > 0 ? $cooldown : null;
     }
 
-    /**
-     * Devuelve el trabajo a la cola como copia nueva, con los intentos a
-     * cero: una pausa larga no debe acabar marcándolo como fallido. El
-     * original se elimina, así que no queda duplicado.
-     */
+    /** Aplazar el mismo trabajo conserva el bloqueo de ShouldBeUnique. */
     public function postpone(int $seconds): void
     {
-        $connection = $this->job?->getConnectionName() ?? $this->connection ?? config('queue.default');
-
-        // En una cola síncrona no hay dónde esperar: la copia se ejecutaría
-        // al instante, una y otra vez. El juego sigue pendiente y se volverá
-        // a enviar más adelante.
-        $queue = Queue::connection($connection);
-
-        if (! $queue instanceof SyncQueue) {
-            $copy = new self($this->gameId, $this->bggId, $this->bggDescription, $this->ownerId);
-
-            $queue->laterOn($this->job?->getQueue() ?? $this->queue ?? 'descriptions', $seconds, $copy);
+        $job = $this->job;
+        if ($job === null || $job instanceof SyncJob) {
+            return;
         }
 
-        $this->delete();
+        if (! $job instanceof DatabaseJob) {
+            $this->release($seconds);
+
+            return;
+        }
+
+        // La cola de base de datos reinserta el mismo payload al liberar.
+        // Descontar solo esta espera, sin borrar los intentos reales previos.
+        $connection = $job->getConnectionName();
+        $database = DB::connection(config("queue.connections.{$connection}.connection"));
+        $table = config("queue.connections.{$connection}.table", 'jobs');
+        $database->transaction(function () use ($database, $table, $job, $seconds) {
+            $this->release($seconds);
+            $database->table($table)
+                ->where('queue', $job->getQueue())
+                ->whereNull('reserved_at')
+                ->where('payload', $job->getRawBody())
+                ->update(['attempts' => max(0, $job->attempts() - 1)]);
+        });
     }
 
     public static function failedGameKey(int $gameId): string
@@ -180,7 +175,7 @@ class GenerateGameDescription implements ShouldBeUnique, ShouldQueue
         );
     }
 
-    private function stillInCollection(): bool
+    private function stillInCollection(bool $lock): bool
     {
         $query = DB::table('game_collection_game as gcg')
             ->join('game_collections as gc', 'gc.id', '=', 'gcg.game_collection_id')
@@ -192,44 +187,55 @@ class GenerateGameDescription implements ShouldBeUnique, ShouldQueue
             $query->where('gc.created_by', $this->ownerId);
         }
 
+        if ($lock) {
+            return $query->lockForUpdate()->first(['gcg.game_id']) !== null;
+        }
+
         return $query->exists();
+    }
+
+    private function eligibleGame(bool $lock = false): ?Game
+    {
+        if (trim($this->bggDescription) === '') {
+            return null;
+        }
+
+        $query = Game::query()->where('is_active', true);
+        if ($lock) {
+            $query->lockForUpdate();
+        }
+
+        $game = $query->find($this->gameId);
+        if (
+            ! $game ||
+            (int) $game->bgg_id !== $this->bggId ||
+            $game->description_source !== 'bgg' ||
+            $game->full_description !== null ||
+            $game->short_description !== Str::limit($this->bggDescription, 240) ||
+            ! $this->stillInCollection($lock)
+        ) {
+            return null;
+        }
+
+        return $game;
     }
 
     public function handle(
         GameDescriptionGenerator $generator
     ): void {
-        // Si la IA está desactivada, en pausa o esperando tras un 429, el
-        // trabajo espera en la cola: nunca se da por hecho sin generar nada.
+        // Sin middleware, el trabajador todavía llama a handle. Descartar
+        // también los trabajos obsoletos cuando la IA está en pausa.
+        $game = $this->eligibleGame();
+        if ($game === null) {
+            return;
+        }
+
         $wait = self::waitSeconds();
         if ($wait !== null) {
             $this->postpone($wait);
 
             return;
         }
-
-        $game = Game::query()
-            ->whereKey($this->gameId)
-            ->where('is_active', true)
-            ->first();
-
-        if (! $game) {
-            return;
-        }
-
-        // Verificar identidad y procedencia.
-        if (
-            (int) $game->bgg_id !== $this->bggId ||
-            $game->description_source !== 'bgg' ||
-            $game->full_description !== null ||
-            trim($this->bggDescription) === '' ||
-            ! $this->stillInCollection()
-        ) {
-            return;
-        }
-
-        // Recordar el texto existente para detectar
-        // posibles modificaciones durante la generación.
-        $originalShort = $game->short_description;
 
         // Generar los dos textos en español.
         try {
@@ -279,32 +285,19 @@ class GenerateGameDescription implements ShouldBeUnique, ShouldQueue
             throw $e;
         }
 
-        // Guardar solamente si el juego sigue intacto.
-        DB::table('games')
-            ->where('id', $this->gameId)
-            ->where('bgg_id', $this->bggId)
-            ->where('description_source', 'bgg')
-            ->whereNull('full_description')
-            ->where('short_description', $originalShort)
-            ->where('is_active', true)
-            ->whereExists(function ($query) {
-                $query->selectRaw('1')
-                    ->from('game_collection_game as gcg')
-                    ->join('game_collections as gc', 'gc.id', '=', 'gcg.game_collection_id')
-                    ->whereColumn('gcg.game_id', 'games.id');
+        // La llamada externa ya terminó. Comparar de forma estricta bajo
+        // bloqueo, incluso si MySQL ignora mayúsculas o acentos.
+        DB::transaction(function () use ($game, $result) {
+            $current = $this->eligibleGame(lock: true);
+            if ($current === null || $current->name !== $game->name) {
+                return;
+            }
 
-                if (isset($this->ownerId)) {
-                    $query->where('gc.created_by', $this->ownerId);
-                }
-            })
-            ->update([
+            $current->update([
                 'short_description' => $result['short_description'],
-
                 'full_description' => $result['full_description'],
-
                 'description_source' => 'generated',
-
-                'updated_at' => now(),
             ]);
+        });
     }
 }
