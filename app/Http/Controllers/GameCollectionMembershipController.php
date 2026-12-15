@@ -51,7 +51,12 @@ class GameCollectionMembershipController extends Controller
         /*
          * Solo añadimos. Nunca quitamos colecciones existentes.
          */
-        $changes = $game->collections()->syncWithoutDetaching($collectionIds);
+        $changes = DB::transaction(function () use ($game, $collectionIds) {
+            $lockedGame = Game::query()->lockForUpdate()->findOrFail($game->id);
+            $lockedGame->ensureActiveForCollections();
+
+            return $lockedGame->collections()->syncWithoutDetaching($collectionIds);
+        });
         $message = $changes['attached'] === []
             ? 'El juego ya estaba en las colecciones seleccionadas.'
             : 'Juego añadido a las colecciones seleccionadas.';
@@ -149,31 +154,15 @@ class GameCollectionMembershipController extends Controller
                 )
                 ->pluck('id');
 
-        DB::transaction(
-            function () use (
-                $game,
-                $allUserCollectionIds,
-                $ownedCollectionIds
-            ) {
-                /*
-                 * Quitamos únicamente sus colecciones.
-                 */
-                $game
-                    ->collections()
-                    ->detach(
-                        $allUserCollectionIds
-                    );
+        DB::transaction(function () use ($game, $allUserCollectionIds, $ownedCollectionIds) {
+            $lockedGame = Game::query()->lockForUpdate()->findOrFail($game->id);
+            $lockedGame->ensureActiveForCollections($ownedCollectionIds->all());
 
-                /*
-                 * Añadimos la nueva selección.
-                 */
-                $game
-                    ->collections()
-                    ->attach(
-                        $ownedCollectionIds
-                    );
+            $lockedGame->collections()->detach($allUserCollectionIds->diff($ownedCollectionIds));
+            if ($lockedGame->is_active) {
+                $lockedGame->collections()->syncWithoutDetaching($ownedCollectionIds);
             }
-        );
+        });
 
         return back()->with(
             'success',
