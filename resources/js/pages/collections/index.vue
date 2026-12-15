@@ -2493,8 +2493,14 @@ watch(
                     <p class="font-bold">✓ No perderás los datos del juego.</p>
 
                     <p class="mt-2">
-                        Su ficha, expansiones, partidas registradas y datos de
-                        votaciones se conservarán.
+                        Su ficha, partidas registradas y datos de votaciones se
+                        conservarán.
+                    </p>
+
+                    <p class="mt-2">
+                        Sus expansiones seguirán en tu colección: si aún las
+                        tienes en BGG quedarán pendientes de su juego base; si
+                        no, podrás retirarlas desde la revisión de bajas.
                     </p>
                 </div>
 

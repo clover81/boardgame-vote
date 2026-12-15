@@ -287,15 +287,44 @@ class BggCollectionService
             }
 
             $items = [];
+            $received = 0;
 
             foreach ($xml->item as $item) {
-                $id = (int) $item['objectid'];
+                $received++;
+                $objectId = trim((string) $item['objectid']);
 
-                if ($id > 0) {
-                    $items[$id] = [
-                        'bgg_id' => $id,
-                        'name' => trim((string) $item->name),
-                    ];
+                // Un identificador ausente o no válido indica una respuesta
+                // defectuosa: no se descarta en silencio, porque la lista
+                // decide qué juegos se ofrecen para retirar.
+                if (! ctype_digit($objectId) || (int) $objectId <= 0) {
+                    throw new RuntimeException(
+                        'BGG ha devuelto un elemento de la colección sin identificador válido. '
+                        .'No se ha modificado nada; vuelve a intentarlo más adelante.'
+                    );
+                }
+
+                $id = (int) $objectId;
+
+                // Varias copias del mismo juego cuentan una sola vez.
+                $items[$id] = [
+                    'bgg_id' => $id,
+                    'name' => trim((string) $item->name),
+                ];
+            }
+
+            // BGG indica cuántos elementos tiene la colección. Si llegan
+            // menos (o más), la respuesta está incompleta y no sirve para
+            // decidir altas ni bajas. Cero elementos con totalitems="0" es
+            // una colección vacía legítima.
+            $total = $xml['totalitems'];
+            if ($total !== null) {
+                $total = trim((string) $total);
+
+                if (! ctype_digit($total) || (int) $total !== $received) {
+                    throw new RuntimeException(
+                        "BGG ha devuelto una colección incompleta ({$received} de {$total} elementos). "
+                        .'No se ha modificado nada; vuelve a intentarlo más adelante.'
+                    );
                 }
             }
 

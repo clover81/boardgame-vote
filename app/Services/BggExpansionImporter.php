@@ -100,6 +100,13 @@ class BggExpansionImporter
             true
         );
 
+        // Expansiones ya asociadas a esta colección: si su juego base se
+        // retiró, se conservan y se explican como pendientes de su base.
+        $associatedIds = array_fill_keys(
+            $collection->expansions()->allRelatedIds()->map(fn ($id) => (int) $id)->all(),
+            true
+        );
+
         $newIds = array_values(array_diff($ids, $existingIds));
 
         $details = $newIds === []
@@ -134,7 +141,9 @@ class BggExpansionImporter
                     $result['pending'][] = [
                         'bgg_id' => $bggId,
                         'name' => $item['name'],
-                        'reason' => 'El juego base no pertenece a esta colección.',
+                        'reason' => isset($associatedIds[(int) $existingExpansion->id])
+                            ? 'Se conserva en tu colección, pero su juego base ya no está en ella.'
+                            : 'El juego base no pertenece a esta colección.',
                     ];
 
                     continue;
