@@ -5,6 +5,8 @@ namespace App\Notifications;
 use App\Models\Meetup;
 use App\Models\MeetupInvitation;
 use App\Models\Player;
+use App\Services\MeetupGuestNotifier;
+use App\Support\GuestNoticeRelevance;
 use App\Support\MeetupCalendar;
 use App\Support\MeetupPersonalLink;
 use Illuminate\Bus\Queueable;
@@ -43,6 +45,7 @@ class MeetupPhaseChanged extends Notification implements ShouldBeEncrypted, Shou
     /**
      * @param  list<string>  $lines
      * @param  int|null  $calendarInvitationId  Invitación cuyo evento de calendario se adjunta.
+     * @param  array{kind: string, invitation: int, poll?: int|null}|null  $context  Para comprobar al enviar que sigue teniendo sentido.
      */
     public function __construct(
         public readonly int $playerId,
@@ -56,6 +59,7 @@ class MeetupPhaseChanged extends Notification implements ShouldBeEncrypted, Shou
         public readonly string $actionUrl,
         public readonly string $unsubscribeUrl,
         public readonly ?int $calendarInvitationId = null,
+        public readonly ?array $context = null,
     ) {}
 
     /** @return list<'mail'> */
@@ -64,13 +68,15 @@ class MeetupPhaseChanged extends Notification implements ShouldBeEncrypted, Shou
         return ['mail'];
     }
 
-    // El organizador puede haber cambiado el correo, o el invitado haberse
-    // dado de baja, mientras el aviso esperaba en la cola.
+    // Mientras el aviso esperaba en la cola, el organizador puede haber
+    // cambiado el correo, el invitado haberse dado de baja, o la quedada o la
+    // votación haber cambiado de modo que el aviso ya no tiene sentido.
     public function shouldSend(object $notifiable, string $channel): bool
     {
         return $channel === 'mail'
             && $notifiable instanceof AnonymousNotifiable
-            && Player::query()->find($this->playerId)?->notifiableEmail() === $this->email;
+            && Player::query()->find($this->playerId)?->notifiableEmail() === $this->email
+            && GuestNoticeRelevance::stillRelevant($this->context);
     }
 
     public function toMail(object $notifiable): MailMessage
@@ -82,7 +88,7 @@ class MeetupPhaseChanged extends Notification implements ShouldBeEncrypted, Shou
             ->view('emails.meetup-phase', [
                 'eyebrow' => $this->eyebrow,
                 'heading' => $this->heading,
-                'meetupLine' => $this->meetupLine,
+                'meetupLine' => $this->currentMeetupLine(),
                 'lines' => $this->lines,
                 'actionLabel' => $this->actionLabel,
                 'actionUrl' => $this->actionUrl,
@@ -103,6 +109,15 @@ class MeetupPhaseChanged extends Notification implements ShouldBeEncrypted, Shou
         }
 
         return $message;
+    }
+
+    /** Con la fecha vigente al enviar, igual que el calendario adjunto. */
+    private function currentMeetupLine(): string
+    {
+        $meetup = $this->context === null ? null
+            : MeetupInvitation::query()->find($this->context['invitation'])?->meetup;
+
+        return $meetup instanceof Meetup ? MeetupGuestNotifier::meetupLine($meetup) : $this->meetupLine;
     }
 
     /**

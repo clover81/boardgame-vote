@@ -374,3 +374,90 @@ test('los invitados añadidos con la quedada abierta reciben la invitación, sol
     'en borrador' => ['draft', false],
     'con las confirmaciones cerradas' => ['closed', false],
 ]);
+
+/** El aviso que se encoló para Ana, para comprobarlo «al salir de la cola». */
+function queuedNoticeFor(Player $player): MeetupPhaseChanged
+{
+    $sent = Notification::sent(new AnonymousNotifiable, MeetupPhaseChanged::class)
+        ->filter(fn (MeetupPhaseChanged $notification) => $notification->playerId === $player->id);
+
+    expect($sent)->toHaveCount(1);
+
+    return $sent->first();
+}
+
+function stillSends(MeetupPhaseChanged $notification): bool
+{
+    return $notification->shouldSend((new AnonymousNotifiable)->route('mail', $notification->email), 'mail');
+}
+
+test('una invitación en cola no sale si la quedada se cancela o el invitado se retira', function () {
+    $this->actingAs($this->owner)->patch(route('meetups.open', $this->meetup))->assertRedirect();
+    $invitation = queuedNoticeFor($this->ana);
+
+    expect(stillSends($invitation))->toBeTrue();
+
+    $this->meetup->update(['status' => 'cancelled']);
+    expect(stillSends($invitation))->toBeFalse();
+
+    $this->meetup->update(['status' => 'open']);
+    $this->meetup->invitations()->where('player_id', $this->ana->id)->delete();
+    expect(stillSends($invitation))->toBeFalse();
+});
+
+test('el aviso de cancelación sale aunque la quedada ya esté cancelada', function () {
+    $this->meetup->update(['status' => 'open']);
+    $this->actingAs($this->owner)->patch(route('meetups.cancel', $this->meetup))->assertRedirect();
+
+    expect(stillSends(queuedNoticeFor($this->ana)))->toBeTrue();
+});
+
+test('el recordatorio de asistencia en cola no sale si el invitado ya respondió', function () {
+    $this->meetup->update(['status' => 'open', 'response_deadline_at' => now()->addHour()]);
+    app(MeetupGuestNotifier::class)->attendanceReminder($this->meetup->fresh());
+    $reminder = queuedNoticeFor($this->ana);
+
+    expect(stillSends($reminder))->toBeTrue();
+
+    $this->meetup->invitations()->where('player_id', $this->ana->id)->update(['responded_at' => now()]);
+    expect(stillSends($reminder))->toBeFalse();
+});
+
+test('un aviso de votación en cola no sale si la votación ya se cerró', function () {
+    $this->meetup->update(['status' => 'closed']);
+    $poll = guestPoll($this->meetup, [$this->ana, $this->miki], $this->games->all());
+    $this->actingAs($this->owner)->patch(route('polls.open', $poll))->assertRedirect();
+    $notice = queuedNoticeFor($this->ana);
+
+    expect(stillSends($notice))->toBeTrue();
+
+    $poll->update(['status' => 'closed']);
+    expect(stillSends($notice))->toBeFalse();
+});
+
+test('el recordatorio de votar en cola no sale si el jugador ya votó', function () {
+    $this->meetup->update(['status' => 'closed']);
+    $poll = guestPoll($this->meetup, [$this->ana, $this->miki], $this->games->all(), 'open');
+    $poll->update(['voting_deadline_at' => now()->addHour()]);
+    app(MeetupGuestNotifier::class)->votingReminder($poll->fresh());
+    $reminder = queuedNoticeFor($this->ana);
+
+    expect(stillSends($reminder))->toBeTrue();
+
+    $participant = $poll->participants()->where('player_id', $this->ana->id)->first();
+    $participant->votes()->create(['poll_id' => $poll->id, 'poll_candidate_id' => $poll->candidates()->first()->id, 'position' => 1]);
+    expect(stillSends($reminder))->toBeFalse();
+});
+
+test('el texto del correo lleva la fecha vigente al enviarse, igual que el calendario', function () {
+    $this->actingAs($this->owner)->patch(route('meetups.open', $this->meetup))->assertRedirect();
+    $invitation = queuedNoticeFor($this->ana);
+
+    $newDate = now('Europe/Madrid')->addDays(10);
+    $this->meetup->update(['starts_on' => $newDate->toDateString()]);
+
+    $html = (string) $invitation->toMail(new AnonymousNotifiable)->render();
+    $expected = ucfirst($newDate->settings(['locale' => 'es'])->isoFormat('dddd D [de] MMMM'));
+
+    expect($html)->toContain(e($expected));
+});

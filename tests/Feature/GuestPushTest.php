@@ -233,3 +233,23 @@ test('the organizer sees who gets notifications on the phone', function () {
             ->where('invitations.0.push_alerts', false)
             ->where('invitations.1.push_alerts', true));
 });
+
+test('una notificación en cola no sale, ni por correo, si la quedada se cancela mientras espera', function () {
+    $this->meetup->update(['status' => 'open']);
+    $guest = $this->meetup->invitations()->where('player_id', $this->ana->id)->first();
+    $fallback = new MeetupPhaseChanged(
+        playerId: $this->ana->id, email: 'ana@example.com', subject: 'S', eyebrow: 'E', heading: 'H',
+        meetupLine: 'M', lines: ['L'], actionLabel: 'A', actionUrl: 'https://example.com', unsubscribeUrl: 'https://example.com/baja',
+        context: ['kind' => 'invitation', 'invitation' => $guest->id],
+    );
+    $job = new SendGuestPush($this->ana->id, ['title' => 'H', 'body' => 'B', 'url' => '/', 'tag' => 't'], $fallback,
+        ['kind' => 'invitation', 'invitation' => $guest->id]);
+
+    $this->meetup->update(['status' => 'cancelled']);
+
+    $sender = Mockery::mock(GuestPushSender::class);
+    $sender->shouldNotReceive('send');
+    $job->handle($sender);
+
+    Notification::assertNothingSent();
+});
