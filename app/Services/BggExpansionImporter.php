@@ -17,6 +17,8 @@ use Throwable;
  */
 class BggExpansionImporter
 {
+    private const INACTIVE_BASE = 'El juego base está desactivado. La expansión queda pendiente sin modificar la colección.';
+
     public function __construct(
         private BggCollectionService $collections
     ) {}
@@ -74,14 +76,21 @@ class BggExpansionImporter
         // Juegos que pertenecen a esta colección
         // y siguen marcados como propios en BGG.
         $localBases = [];
+        $inactiveBases = [];
 
         foreach (
             $collection->games()
-                ->get(['games.id', 'games.bgg_id', 'games.name']) as $game
+                ->get(['games.id', 'games.bgg_id', 'games.name', 'games.is_active']) as $game
         ) {
             $bggId = (int) $game->bgg_id;
 
             if ($bggId > 0 && isset($ownedBaseIds[$bggId])) {
+                if (! $game->is_active) {
+                    $inactiveBases[$bggId] = (int) $game->id;
+
+                    continue;
+                }
+
                 $localBases[$bggId] = [
                     'id' => $game->id,
                     'name' => $game->name,
@@ -105,6 +114,7 @@ class BggExpansionImporter
             ->map(fn ($id) => (int) $id)
             ->all();
 
+        $inactiveBaseGameIds = array_flip($inactiveBases);
         $ownedBaseGameIds = array_fill_keys(
             array_map('intval', array_column($localBases, 'id')),
             true
@@ -167,6 +177,16 @@ class BggExpansionImporter
                     continue;
                 }
 
+                if (isset($inactiveBaseGameIds[(int) $existingExpansion->game_id])) {
+                    $result['pending'][] = [
+                        'bgg_id' => $bggId,
+                        'name' => $item['name'],
+                        'reason' => self::INACTIVE_BASE,
+                    ];
+
+                    continue;
+                }
+
                 // La expansión solo puede asociarse si su juego base
                 // pertenece a esta colección y está marcado como propio en BGG.
                 if (! isset(
@@ -197,9 +217,9 @@ class BggExpansionImporter
 
                         // Mantener el mismo orden de bloqueo en ambas ramas.
                         $base = DB::table('games')->where('id', $baseId)
-                            ->lockForUpdate()->first(['bgg_id']);
+                            ->lockForUpdate()->first(['bgg_id', 'is_active']);
 
-                        if ($base === null || (int) ($localBases[(int) $base->bgg_id]['id'] ?? 0) !== $baseId) {
+                        if ($base === null || ! $base->is_active || (int) ($localBases[(int) $base->bgg_id]['id'] ?? 0) !== $baseId) {
                             return null;
                         }
 
@@ -217,7 +237,7 @@ class BggExpansionImporter
                             ->lockForUpdate()
                             ->find($existingExpansion->id);
 
-                        if ($current === null || (int) $current->game_id !== $baseId || (int) $current->bgg_id !== $bggId) {
+                        if ($current === null || ! $current->is_active || (int) $current->game_id !== $baseId || (int) $current->bgg_id !== $bggId) {
                             return null;
                         }
 
@@ -239,7 +259,7 @@ class BggExpansionImporter
                         $result['pending'][] = [
                             'bgg_id' => $bggId,
                             'name' => $item['name'],
-                            'reason' => 'La expansión o su juego base cambió durante la importación.',
+                            'reason' => 'La expansión o su juego base cambió o se desactivó durante la importación.',
                         ];
 
                         continue;
@@ -292,10 +312,13 @@ class BggExpansionImporter
             // Elegir únicamente juegos base que son propios
             // y que están registrados en esta colección.
             $matchingBases = [];
+            $hasInactiveBase = false;
 
             foreach ($detail['parent_bgg_ids'] as $parentId) {
                 if (isset($localBases[$parentId])) {
                     $matchingBases[$parentId] = $localBases[$parentId];
+                } elseif (isset($inactiveBases[$parentId])) {
+                    $hasInactiveBase = true;
                 }
             }
 
@@ -303,9 +326,11 @@ class BggExpansionImporter
                 $result['pending'][] = [
                     'bgg_id' => $bggId,
                     'name' => $item['name'],
-                    'reason' => count($matchingBases) === 0
-                      ? 'No se encontró un juego base propio.'
-                      : 'Hay varios juegos base posibles.',
+                    'reason' => match (true) {
+                        $matchingBases !== [] => 'Hay varios juegos base posibles.',
+                        $hasInactiveBase => self::INACTIVE_BASE,
+                        default => 'No se encontró un juego base propio.',
+                    },
                     'possible_bases' => array_keys($matchingBases),
                 ];
 
@@ -343,9 +368,9 @@ class BggExpansionImporter
                 ) {
                     // El identificador BGG del juego base tambien puede haber cambiado.
                     $base = DB::table('games')->where('id', $parent['id'])
-                        ->lockForUpdate()->first(['bgg_id']);
+                        ->lockForUpdate()->first(['bgg_id', 'is_active']);
 
-                    if ($base === null || (int) $base->bgg_id !== $parentId) {
+                    if ($base === null || ! $base->is_active || (int) $base->bgg_id !== $parentId) {
                         return null;
                     }
 
@@ -405,7 +430,7 @@ class BggExpansionImporter
                     $result['pending'][] = [
                         'bgg_id' => $bggId,
                         'name' => $item['name'],
-                        'reason' => 'El juego base de la expansión ya no coincide con esta colección.',
+                        'reason' => 'El juego base se desactivó o ya no coincide con esta colección.',
                     ];
 
                     continue;
