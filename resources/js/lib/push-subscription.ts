@@ -4,7 +4,14 @@
  * Un mismo móvil puede servir para los dos usos.
  */
 
-export type PushState = 'unsupported' | 'ios-install' | 'denied' | 'off' | 'on';
+export type PushState =
+    | 'unsupported'
+    | 'ios-install'
+    | 'denied'
+    | 'off'
+    | 'on'
+    // No se ha podido preguntar al servidor si este móvil avisa a quien mira.
+    | 'unknown';
 
 const SW_URL = '/sw.js';
 
@@ -121,22 +128,22 @@ function contentEncoding(): string {
 }
 
 /**
- * Registra el móvil en el servidor. Con resync solo se refresca: si el
- * permiso de este navegador avisa a otra persona, no cambia de destinatario.
- * Devuelve si queda ligado a esta identidad.
+ * Registra el móvil en el servidor. Con resync solo se refrescan las claves
+ * si ya avisa a esta identidad: nunca se liga sin un toque. Devuelve si queda
+ * ligado a esta identidad, o null si el servidor no lo ha dicho.
  */
 export async function saveSubscription(
     url: string,
     subscription: PushSubscription,
     resync = false,
-): Promise<boolean> {
+): Promise<boolean | null> {
     const result = await send(url, 'POST', {
         ...subscription.toJSON(),
         contentEncoding: contentEncoding(),
         ...(resync ? { resync: true } : {}),
     });
 
-    return result.subscribed !== false;
+    return typeof result.subscribed === 'boolean' ? result.subscribed : null;
 }
 
 export async function enablePush(
@@ -226,7 +233,19 @@ export async function guestPushState(url: string): Promise<PushState> {
         return 'off';
     }
 
-    return (await saveSubscription(url, subscription, true)) ? 'on' : 'off';
+    return pushStateFromServer(await saveSubscription(url, subscription, true));
+}
+
+/**
+ * Lo que diga el servidor manda sobre el permiso del navegador. Sin
+ * respuesta clara no se da por activado: puede no avisar a esta persona.
+ */
+export function pushStateFromServer(subscribed: boolean | null): PushState {
+    if (subscribed === null) {
+        return 'unknown';
+    }
+
+    return subscribed ? 'on' : 'off';
 }
 
 export type ResumeResult = {
