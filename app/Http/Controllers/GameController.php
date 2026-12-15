@@ -9,11 +9,11 @@ use App\Models\Player;
 use App\Models\Poll;
 use App\Services\BggGameNumbers;
 use App\Services\BggService;
+use App\Services\GameCollectionMembershipService;
 use App\Services\GroupStatisticsService;
 use App\Support\PollReturn;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -448,20 +448,8 @@ class GameController extends Controller
                 403
             );
 
-            $currentOwnedCollectionIds = GameCollection::query()
-                ->where('created_by', $userId)
-                ->whereIn('id', $ownedCollectionIds)
-                ->orderBy('id')
-                ->lockForUpdate()
-                ->pluck('id');
-
-            if ($currentOwnedCollectionIds->count() !== $ownedCollectionIds->count()) {
-                throw ValidationException::withMessages([
-                    'collection_ids' => 'Alguna colección seleccionada no te pertenece.',
-                ]);
-            }
-
-            $game->ensureActiveForCollections($currentOwnedCollectionIds->all());
+            $game->ensureActiveForCollections($ownedCollectionIds->all());
+            GameCollectionMembershipService::apply($game, $userId, $ownedCollectionIds->all(), replace: true);
 
             if (! $globalFieldsReadOnly) {
                 $modes = $validated['game_modes'];
@@ -477,34 +465,7 @@ class GameController extends Controller
                 }
 
                 $game->update($validated);
-            }
 
-            /*
-             * Solo modificamos las colecciones del usuario actual.
-             * Conservamos las pertenencias a colecciones de otros usuarios.
-             */
-            $userCollectionIds = GameCollection::query()
-                ->where('created_by', $userId)
-                ->pluck('id');
-
-            DB::table('game_collection_game')
-                ->where('game_id', $game->id)
-                ->whereIn('game_collection_id', $userCollectionIds)
-                ->whereNotIn('game_collection_id', $ownedCollectionIds)
-                ->delete();
-
-            $rows = $ownedCollectionIds
-                ->map(fn ($collectionId) => [
-                    'game_id' => $game->id,
-                    'game_collection_id' => $collectionId,
-                ])
-                ->all();
-
-            if ($game->is_active && $rows) {
-                DB::table('game_collection_game')->insertOrIgnore($rows);
-            }
-
-            if (! $globalFieldsReadOnly) {
                 $game->idealPlayerCounts()->delete();
 
                 foreach ($idealPlayerCounts as $playerCount) {
@@ -933,17 +894,24 @@ class GameController extends Controller
 
         abort_unless($collection->created_by === $userId, 403);
 
-        $belongs = DB::table('game_collection_game')
-            ->where('game_id', $game->id)
-            ->where('game_collection_id', $collection->id)
-            ->exists();
+        $removed = DB::transaction(function () use ($game, $collection, $userId) {
+            $lockedGame = Game::query()->lockForUpdate()->findOrFail($game->id);
+            $current = GameCollection::query()->where('created_by', $userId)
+                ->lockForUpdate()->findOrFail($collection->id);
 
-        abort_unless($belongs, 404);
+            if (GameCollectionMembershipService::busy($current)) {
+                return false;
+            }
 
-        DB::table('game_collection_game')
-            ->where('game_id', $game->id)
-            ->where('game_collection_id', $collection->id)
-            ->delete();
+            abort_unless($lockedGame->collections()->detach($current->id) === 1, 404);
+
+            return true;
+        });
+
+        if (! $removed) {
+            return back()->withErrors(['collection_ids' => GameCollectionMembershipService::BUSY])
+                ->with('error', GameCollectionMembershipService::BUSY);
+        }
 
         if ($this->userHasGame($userId, (int) $game->id)) {
             return back()->with('success', 'Juego eliminado de la colección.');
@@ -1037,6 +1005,10 @@ class GameController extends Controller
                 ->where('game_id', $current->id)
                 ->exists()) {
                 return 'No puedes eliminar este juego porque aparece en una votación. Puedes quitarlo de tus colecciones sin alterar sus resultados.';
+            }
+
+            if (GameCollectionMembershipService::blocksDeletion($current)) {
+                return GameCollectionMembershipService::BUSY;
             }
 
             // El juego nunca se ha utilizado: borrado permitido.
@@ -1190,10 +1162,10 @@ class GameController extends Controller
                 ->first();
 
             if ($existingBggGame) {
-                DB::transaction(function () use ($existingBggGame, $bggId, $ownedCollectionIds) {
+                DB::transaction(function () use ($existingBggGame, $bggId, $ownedCollectionIds, $userId) {
                     $game = Game::query()->where('bgg_id', $bggId)->lockForUpdate()->findOrFail($existingBggGame->id);
                     $game->ensureActiveForCollections();
-                    $this->attachGameToCollections($game, $ownedCollectionIds);
+                    GameCollectionMembershipService::apply($game, $userId, $ownedCollectionIds->all());
                 });
 
                 return redirect()
@@ -1253,6 +1225,7 @@ class GameController extends Controller
 
                 DB::transaction(function () use (
                     $legacyGame,
+                    $userId,
                     $validated,
                     $bggId,
                     $ownedCollectionIds
@@ -1283,7 +1256,7 @@ class GameController extends Controller
 
                     $legacyGame->save();
 
-                    $this->attachGameToCollections($legacyGame, $ownedCollectionIds);
+                    GameCollectionMembershipService::apply($legacyGame, $userId, $ownedCollectionIds->all());
                 });
 
                 return redirect()
@@ -1394,7 +1367,7 @@ class GameController extends Controller
                 'is_active' => true,
             ]);
 
-            $this->attachGameToCollections($game, $ownedCollectionIds);
+            GameCollectionMembershipService::apply($game, $userId, $ownedCollectionIds->all());
 
             // Preparar la IA solo para el texto original de BGG.
             if ($bggDescription !== null) {
@@ -1557,23 +1530,6 @@ class GameController extends Controller
         }
 
         return $filters;
-    }
-
-    /** @param Collection<int, int> $collectionIds */
-    private function attachGameToCollections(Game $game, Collection $collectionIds): void
-    {
-        $rows = $collectionIds
-            ->map(fn ($collectionId) => [
-                'game_id' => $game->id,
-                'game_collection_id' => (int) $collectionId,
-            ])
-            ->all();
-
-        if (! $rows) {
-            return;
-        }
-
-        DB::table('game_collection_game')->insertOrIgnore($rows);
     }
 
     private function userHasGame(int $userId, int $gameId): bool
