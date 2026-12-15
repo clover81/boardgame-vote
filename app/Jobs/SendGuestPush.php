@@ -38,7 +38,7 @@ class SendGuestPush implements ShouldBeEncrypted, ShouldQueue
     {
         // La quedada o la votación pueden haber cambiado mientras esperaba:
         // si el aviso ya no tiene sentido, no sale ni al móvil ni por correo.
-        if (! GuestNoticeRelevance::stillRelevant($this->context)) {
+        if (! GuestNoticeRelevance::stillRelevant($this->context())) {
             return;
         }
 
@@ -49,5 +49,16 @@ class SendGuestPush implements ShouldBeEncrypted, ShouldQueue
         if ($this->fallback !== null && MeetupPhaseChanged::enabled()) {
             Notification::route('mail', $this->fallback->email)->notify($this->fallback);
         }
+    }
+
+    /**
+     * Un aviso encolado antes de existir $context se deserializa sin esa
+     * propiedad, y leerla directamente lanzaría un error: ?? lo tolera.
+     *
+     * @return array{kind: string, invitation: int, poll?: int|null, deadline?: string|null}|null
+     */
+    private function context(): ?array
+    {
+        return $this->context ?? null;
     }
 }
