@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Meetup;
 use App\Models\MeetupInvitation;
+use App\Models\Poll;
 use App\Models\PushSubscription;
 use App\Support\MeetupJourney;
 use App\Support\MeetupPersonalLink;
@@ -122,36 +123,52 @@ class AppLaunchController extends Controller
         return self::latestInvitation($guest->player_id, $meetup->created_by) ?? [$meetup, $guest];
     }
 
+    /** Quedadas próximas que se examinan como mucho al abrir la app. */
+    private const UPCOMING_LIMIT = 20;
+
     /**
      * La quedada que más le sirve al abrir la app: la de hoy; si no, la
      * próxima en la que tiene algo pendiente (confirmar o votar); si no, la
      * próxima; y si no hay ninguna por delante, la última celebrada.
      *
+     * Solo se leen las próximas (y una de las pasadas si no hay próximas),
+     * nunca todo el historial. «Hoy» depende de la zona horaria de cada
+     * quedada, así que la base de datos filtra con un día de margen y el
+     * corte exacto se hace después.
+     *
      * @return array{Meetup, MeetupInvitation}|null
      */
     private static function latestInvitation(int $playerId, int $ownerId): ?array
     {
-        $invitations = MeetupInvitation::query()
+        $query = fn () => MeetupInvitation::query()
             ->select('meetup_invitations.*')
             ->join('meetups', 'meetups.id', '=', 'meetup_invitations.meetup_id')
             ->where('meetup_invitations.player_id', $playerId)
             ->where('meetups.created_by', $ownerId)
             ->whereIn('meetups.status', ['open', 'closed'])
-            ->orderBy('meetups.starts_on')
-            ->orderBy('meetups.id')
-            ->with('meetup')
-            ->get()
-            ->filter(fn (MeetupInvitation $guest) => $guest->meetup !== null);
+            ->with('meetup');
 
         $day = fn (MeetupInvitation $guest): string => $guest->meetup->starts_on->toDateString();
         $today = fn (MeetupInvitation $guest): string => now($guest->meetup->timezone ?: 'Europe/Madrid')->toDateString();
 
-        $upcoming = $invitations->filter(fn (MeetupInvitation $guest) => $day($guest) >= $today($guest));
+        $upcoming = $query()
+            ->where('meetups.starts_on', '>=', now()->subDay()->toDateString())
+            ->orderBy('meetups.starts_on')
+            ->orderBy('meetups.id')
+            ->limit(self::UPCOMING_LIMIT)
+            ->get()
+            ->filter(fn (MeetupInvitation $guest) => $guest->meetup !== null && $day($guest) >= $today($guest));
 
         $chosen = $upcoming->first(fn (MeetupInvitation $guest) => $day($guest) === $today($guest))
             ?? $upcoming->first(fn (MeetupInvitation $guest) => self::hasPendingAction($guest))
             ?? $upcoming->first()
-            ?? $invitations->last();
+            ?? $query()
+                ->where('meetups.starts_on', '<=', now()->addDay()->toDateString())
+                ->orderByDesc('meetups.starts_on')
+                ->orderByDesc('meetups.id')
+                ->limit(3)
+                ->get()
+                ->first(fn (MeetupInvitation $guest) => $guest->meetup !== null && $day($guest) < $today($guest));
 
         return $chosen === null ? null : [$chosen->meetup, $chosen];
     }
@@ -160,6 +177,14 @@ class AppLaunchController extends Controller
     {
         if ($guest->meetup->acceptsResponses() && $guest->responded_at === null) {
             return true;
+        }
+
+        // Sin votaciones abiertas no hace falta montar el recorrido entero.
+        if (! $guest->meetup->polls()->where('status', 'open')->exists()
+            && ! Poll::query()->where('status', 'open')
+                ->whereHas('originalPoll', fn ($q) => $q->where('meetup_id', $guest->meetup->id))
+                ->exists()) {
+            return false;
         }
 
         return MeetupJourney::forGuest($guest->meetup, $guest)->votePending();
