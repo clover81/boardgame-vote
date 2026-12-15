@@ -341,3 +341,25 @@ test('no empieza un juego que podría no terminar antes del límite de tiempo', 
         ->and($result['errors'])->toBe([]);
     Sleep::assertNeverSlept();
 });
+
+test('una ficha desactivada no se asocia, reactiva ni importa de nuevo', function () {
+    $inactive = Game::create(['bgg_id' => 100, 'name' => 'Ficha retirada', 'min_players' => 1, 'max_players' => 4, 'is_active' => false]);
+    $active = Game::create(['bgg_id' => 101, 'name' => 'Ficha activa', 'min_players' => 1, 'max_players' => 4, 'is_active' => true]);
+    $this->mock(BggService::class)->shouldNotReceive('game');
+
+    $result = app(BggCollectionImporter::class)->importGames($this->collection, 20, [
+        'games' => [['bgg_id' => 100, 'name' => 'Ficha retirada'], ['bgg_id' => 101, 'name' => 'Ficha activa']],
+    ]);
+
+    expect(array_column($result['associated'], 'id'))->toBe([$active->id])
+        ->and($result['inactive'])->toBe([[
+            'id' => $inactive->id,
+            'bgg_id' => 100,
+            'name' => 'Ficha retirada',
+            'reason' => 'La ficha está desactivada en la aplicación: no se ha añadido ni reactivado.',
+        ]])
+        ->and($result['remaining_before_import'])->toBe(0)
+        ->and($this->collection->games()->pluck('games.id')->all())->toBe([$active->id])
+        ->and($inactive->fresh()->is_active)->toBeFalse();
+    $this->assertDatabaseCount('games', 2);
+});

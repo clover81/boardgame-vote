@@ -35,6 +35,7 @@ class BggCollectionImporter
      * @return array{
      *     existing: int,
      *     associated?: list<array{id: int, bgg_id: int, name: string, reused: true}>,
+     *     inactive?: list<array{id: int, bgg_id: int, name: string, reason: string}>,
      *     imported: list<array{id: int, bgg_id: int, name: string}>,
      *     errors: list<array{bgg_id: int, name: string, error: string, invalid_player_range?: true, service?: true}>,
      *     remaining_before_import: int,
@@ -73,14 +74,18 @@ class BggCollectionImporter
         // Asociar los juegos ya existentes sin modificar sus fichas.
         $ownedBggIds = array_column($ownedGames, 'bgg_id');
 
-        $existingGames = Game::query()
+        $knownGames = Game::query()
             ->whereIn('bgg_id', $ownedBggIds)
-            ->get(['id', 'bgg_id', 'name']);
+            ->get(['id', 'bgg_id', 'name', 'is_active']);
+
+        // Una ficha desactivada conserva su estado: no se asocia, no se
+        // reactiva ni se importa de nuevo. Se informa para revisarla.
+        [$existingGames, $inactiveGames] = $knownGames->partition(fn (Game $game) => $game->is_active);
 
         $existingIds = $existingGames->pluck('id')->all();
 
         $existingBggIds = array_fill_keys(
-            $existingGames->pluck('bgg_id')->map(
+            $knownGames->pluck('bgg_id')->map(
                 fn ($id) => (int) $id
             )->all(),
             true
@@ -113,6 +118,12 @@ class BggCollectionImporter
         $result = [
             'existing' => count($existingIds),
             'associated' => $associated,
+            'inactive' => array_values(array_map(fn (Game $game) => [
+                'id' => $game->id,
+                'bgg_id' => (int) $game->bgg_id,
+                'name' => $game->name,
+                'reason' => 'La ficha está desactivada en la aplicación: no se ha añadido ni reactivado.',
+            ], $inactiveGames->all())),
             'imported' => [],
             'errors' => [],
             'remaining_before_import' => count($newGames),

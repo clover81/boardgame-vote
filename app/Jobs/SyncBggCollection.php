@@ -115,6 +115,11 @@ class SyncBggCollection implements ShouldBeUnique, ShouldQueue
             $added = array_merge($result['associated'] ?? [], $result['imported']);
             $totalGames += count($added);
 
+            // Fichas desactivadas: la misma lista en cada lote.
+            if (($result['inactive'] ?? []) !== []) {
+                $report['games_inactive'] = $result['inactive'];
+            }
+
             if ($added !== [] || ! empty($result['errors'])) {
                 $report['games_added'] = array_merge(
                     $report['games_added'],

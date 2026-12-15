@@ -3,7 +3,9 @@
 namespace App\Services;
 
 use App\Models\GameCollection;
+use App\Support\BggResponse;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Sleep;
 use RuntimeException;
 use SimpleXMLElement;
 
@@ -55,7 +57,7 @@ class BggGameModeClassifier
 
         foreach ($games->chunk(20) as $index => $batch) {
             if ($index > 0) {
-                sleep(5);
+                Sleep::sleep(5);
             }
 
             $ids = $batch->pluck('bgg_id')
@@ -81,16 +83,11 @@ class BggGameModeClassifier
                 }
 
                 if ($attempt < 5) {
-                    sleep(10);
+                    Sleep::sleep(10);
                 }
             }
 
-            if (! $response->successful()) {
-                throw new RuntimeException(
-                    'Error consultando BGG: HTTP '
-                    .$response->status()
-                );
-            }
+            BggResponse::ensureReady($response, 'Error consultando BGG:');
 
             $previous = libxml_use_internal_errors(true);
 

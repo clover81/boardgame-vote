@@ -68,6 +68,7 @@ interface BggSyncReport {
     expansions_added: BggSyncItem[];
     expansions_pending: BggSyncItem[];
     games_errors?: BggSyncItem[];
+    games_inactive?: BggSyncItem[];
     expansions_errors?: BggSyncItem[];
     removal_candidates?: BggPreview['removal_candidates'];
     expansion_removal_candidates?: BggPreview['expansion_removal_candidates'];
@@ -580,6 +581,10 @@ const explainBggItemError = (message?: string): string => {
 
     if (/HTTP 5\d\d/i.test(message)) {
         return 'BGG ha respondido con un error temporal del servidor. Prueba más adelante.';
+    }
+
+    if (/HTTP 202\b/i.test(message)) {
+        return 'BGG todavía está preparando los datos. Prueba en unos minutos.';
     }
 
     if (/timeout|timed out|tiempo de espera/i.test(message)) {
@@ -1900,6 +1905,51 @@ watch(
                                     "
                                 />
                             </div>
+
+                            <details
+                                v-if="
+                                    (selectedBggCollection.bgg_sync_report
+                                        ?.games_inactive?.length ?? 0) > 0
+                                "
+                                class="group mt-4 rounded-xl border border-amber-300 bg-amber-50 dark:border-amber-800 dark:bg-amber-950/40"
+                            >
+                                <summary
+                                    class="flex cursor-pointer list-none items-center justify-between gap-3 p-4 font-semibold text-amber-950 dark:text-amber-200 [&::-webkit-details-marker]:hidden"
+                                >
+                                    <span>
+                                        Fichas desactivadas pendientes de
+                                        revisión ({{
+                                            selectedBggCollection
+                                                .bgg_sync_report?.games_inactive
+                                                ?.length
+                                        }})
+                                    </span>
+                                    <ChevronDown
+                                        class="size-5 shrink-0 transition-transform group-open:rotate-180"
+                                        aria-hidden="true"
+                                    />
+                                </summary>
+                                <div
+                                    class="border-t border-amber-300 p-4 text-sm leading-6 text-amber-950 dark:border-amber-800 dark:text-amber-200"
+                                >
+                                    <p>
+                                        Están en tu BGG, pero su ficha está
+                                        desactivada en la aplicación. No se han
+                                        añadido ni reactivado.
+                                    </p>
+                                    <ul class="mt-2 list-disc space-y-1 pl-5">
+                                        <li
+                                            v-for="item in selectedBggCollection
+                                                .bgg_sync_report
+                                                ?.games_inactive ?? []"
+                                            :key="item.bgg_id"
+                                            class="wrap-break-word"
+                                        >
+                                            {{ item.name }}
+                                        </li>
+                                    </ul>
+                                </div>
+                            </details>
 
                             <details
                                 v-if="bggImportErrorItems.length > 0"
