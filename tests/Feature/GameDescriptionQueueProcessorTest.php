@@ -7,7 +7,8 @@ use Illuminate\Support\Facades\DB;
 
 beforeEach(function () {
     config([
-        'services.game_descriptions.enabled' => false,
+        'services.game_descriptions.enabled' => true,
+        'services.game_descriptions.scheduled' => true,
         'services.game_descriptions.auto_refill' => false,
         'queue.connections.database.retry_after' => 1900,
     ]);
@@ -40,9 +41,6 @@ test('no inicia el trabajador si no hay descripciones disponibles', function ($s
     Artisan::shouldReceive('call')->never();
 
     app(GameDescriptionQueueProcessor::class)->run();
-
-    expect(config('services.game_descriptions.enabled'))
-        ->toBeFalse();
 })->with([
     'cola vacia' => 'empty',
     'otra cola' => 'other',
@@ -70,17 +68,9 @@ test('procesa trabajos disponibles o reservas caducadas', function (bool $expire
             '--once' => true,
             '--timeout' => 180,
         ])
-        ->andReturnUsing(function () {
-            expect(config('services.game_descriptions.enabled'))
-                ->toBeTrue();
-
-            return 0;
-        });
+        ->andReturn(0);
 
     app(GameDescriptionQueueProcessor::class)->run();
-
-    expect(config('services.game_descriptions.enabled'))
-        ->toBeFalse();
 })->with([false, true]);
 
 test('comprueba la cola despues de la reposicion automatica', function () {
@@ -111,3 +101,24 @@ test('comprueba la cola despues de la reposicion automatica', function () {
 
     app(GameDescriptionQueueProcessor::class)->run();
 });
+
+test('con la IA o el procesamiento horario desactivados no repone ni procesa, y conserva la cola', function (string $flag) {
+    config(["services.game_descriptions.{$flag}" => false, 'services.game_descriptions.auto_refill' => true]);
+
+    DB::table('jobs')->insert([
+        'queue' => 'descriptions',
+        'payload' => '{}',
+        'attempts' => 0,
+        'reserved_at' => null,
+        'available_at' => now()->timestamp,
+        'created_at' => now()->timestamp,
+    ]);
+
+    $this->mock(GameDescriptionAutoRefill::class)->shouldNotReceive('refillIfNeeded');
+    Artisan::shouldReceive('call')->never();
+
+    app(GameDescriptionQueueProcessor::class)->run();
+
+    expect(config('services.game_descriptions.enabled'))->toBe($flag !== 'enabled')
+        ->and(DB::table('jobs')->where('queue', 'descriptions')->count())->toBe(1);
+})->with(['interruptor general' => 'enabled', 'procesamiento horario' => 'scheduled']);
