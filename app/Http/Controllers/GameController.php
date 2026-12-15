@@ -475,6 +475,8 @@ class GameController extends Controller
                 ]);
             }
 
+            $game->ensureActiveForCollections($currentOwnedCollectionIds->all());
+
             if (! $globalFieldsReadOnly) {
                 $modes = $validated['game_modes'];
                 $validated['game_mode'] = in_array($game->game_mode, $modes, true)
@@ -502,6 +504,7 @@ class GameController extends Controller
             DB::table('game_collection_game')
                 ->where('game_id', $game->id)
                 ->whereIn('game_collection_id', $userCollectionIds)
+                ->whereNotIn('game_collection_id', $ownedCollectionIds)
                 ->delete();
 
             $rows = $ownedCollectionIds
@@ -511,7 +514,7 @@ class GameController extends Controller
                 ])
                 ->all();
 
-            if ($rows) {
+            if ($game->is_active && $rows) {
                 DB::table('game_collection_game')->insertOrIgnore($rows);
             }
 
@@ -1201,7 +1204,11 @@ class GameController extends Controller
                 ->first();
 
             if ($existingBggGame) {
-                $this->attachGameToCollections($existingBggGame, $ownedCollectionIds);
+                DB::transaction(function () use ($existingBggGame, $bggId, $ownedCollectionIds) {
+                    $game = Game::query()->where('bgg_id', $bggId)->lockForUpdate()->findOrFail($existingBggGame->id);
+                    $game->ensureActiveForCollections();
+                    $this->attachGameToCollections($game, $ownedCollectionIds);
+                });
 
                 return redirect()
                     ->route('games.show', ['game' => $existingBggGame, ...$showQuery])
@@ -1264,6 +1271,8 @@ class GameController extends Controller
                     $bggId,
                     $ownedCollectionIds
                 ) {
+                    $legacyGame = Game::query()->whereNull('bgg_id')->lockForUpdate()->findOrFail($legacyGame->id);
+                    $legacyGame->ensureActiveForCollections();
                     $legacyGame->bgg_id = $bggId;
 
                     // Rellenamos huecos sin sustituir datos introducidos manualmente.
