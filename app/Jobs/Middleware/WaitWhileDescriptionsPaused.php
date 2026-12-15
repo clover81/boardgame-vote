@@ -7,9 +7,8 @@ use Closure;
 
 /**
  * Con la IA desactivada, en pausa o esperando tras un HTTP 429 de OpenAI,
- * el trabajo no se ejecuta ni se da por terminado: vuelve a la cola como
- * copia nueva, antes de gastar cuota del limitador y sin agotar sus
- * intentos.
+ * el trabajo no se ejecuta ni se da por terminado: se aplaza en la cola
+ * de base de datos sin consumir cuota ni intentos.
  */
 class WaitWhileDescriptionsPaused
 {
