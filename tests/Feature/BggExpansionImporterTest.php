@@ -362,6 +362,8 @@ test('revalida una expansion existente si sus datos cambian tras la consulta agr
 
         match ($change) {
             'membership' => $this->collection->games()->detach($this->ownGame->id),
+            'inactive base' => $this->ownGame->update(['is_active' => false]),
+            'inactive expansion' => $this->expansion->update(['is_active' => false]),
             'base link' => $this->ownGame->update(['bgg_id' => 9001]),
             'expansion link' => $this->expansion->update(['bgg_id' => 9002]),
             'parent' => $this->expansion->update(['game_id' => $this->otherGame->id]),
@@ -378,9 +380,9 @@ test('revalida una expansion existente si sus datos cambian tras la consulta agr
 
     $this->assertDatabaseCount('game_collection_expansion', 0);
     Http::assertSentCount(0);
-})->with(['membership', 'base link', 'expansion link', 'parent']);
+})->with(['membership', 'base link', 'expansion link', 'parent', 'inactive base', 'inactive expansion']);
 
-test('una expansion nueva queda pendiente si cambia la vinculacion BGG de su juego base', function () {
+test('una expansion nueva queda pendiente si cambia su juego base durante la consulta', function (array $update) {
     $this->ownedBggPreview['expansions'] = [
         ['bgg_id' => 4004, 'name' => 'Expansión BGG'],
     ];
@@ -388,14 +390,14 @@ test('una expansion nueva queda pendiente si cambia la vinculacion BGG de su jue
     $this->bggThingXml = '<items><item id="4004"><name type="primary" value="Expansión BGG"/><link type="boardgameexpansion" id="1001" inbound="true"/></item></items>';
     $changed = false;
 
-    DB::listen(function ($query) use (&$changed) {
+    DB::listen(function ($query) use (&$changed, $update) {
         if (
             ! $changed
             && str_starts_with(strtolower($query->sql), 'select')
             && preg_match('/\bfrom\s+[`"]?expansions\b/i', $query->sql)
         ) {
             $changed = true;
-            $this->ownGame->update(['bgg_id' => 9001]);
+            $this->ownGame->update($update);
         }
     });
 
@@ -408,6 +410,59 @@ test('una expansion nueva queda pendiente si cambia la vinculacion BGG de su jue
 
     $this->assertDatabaseMissing('expansions', ['bgg_id' => 4004]);
     $this->assertDatabaseCount('game_collection_expansion', 0);
+})->with([
+    'cambio de identificador' => [['bgg_id' => 9001]],
+    'desactivación' => [['is_active' => false]],
+]);
+
+test('una base inactiva deja las expansiones pendientes y conserva las asociaciones anteriores', function (bool $dryRun) {
+    $this->ownGame->update(['is_active' => false]);
+    $this->expansion->update(['game_id' => $this->ownGame->id]);
+    $kept = $this->ownGame->expansions()->create(['bgg_id' => 3004, 'name' => 'Conservada']);
+    $this->collection->expansions()->attach($kept->id);
+    $this->ownedBggPreview['expansions'][] = ['bgg_id' => 3004, 'name' => 'Conservada'];
+    $this->ownedBggPreview['expansions'][] = ['bgg_id' => 4004, 'name' => 'Nueva'];
+    $this->bggThingXml = '<items><item id="4004"><name type="primary" value="Nueva"/><link type="boardgameexpansion" id="1001" inbound="true"/></item></items>';
+
+    $result = app(BggExpansionImporter::class)->run($this->collection, $dryRun);
+
+    expect(array_column($result['pending'], 'bgg_id'))->toBe([3003, 3004, 4004])
+        ->and($result['ready'])->toBe([])
+        ->and($result['associated'])->toBe([])
+        ->and($result['imported'])->toBe([])
+        ->and($result['errors'])->toBe([])
+        ->and($this->collection->expansions()->sole()->id)->toBe($kept->id)
+        ->and($this->ownGame->fresh()->is_active)->toBeFalse()
+        ->and($this->expansion->fresh()->is_informational)->toBeTrue();
+    foreach ($result['pending'] as $entry) {
+        expect($entry['reason'])->toContain('juego base está desactivado');
+    }
+    $this->assertDatabaseMissing('expansions', ['bgg_id' => 4004]);
+})->with([true, false]);
+
+test('elige la única base activa y permite reanudar al reactivar otra base', function () {
+    $this->ownGame->update(['is_active' => false]);
+    $this->collection->games()->attach($this->otherGame->id);
+    $this->ownedBggPreview['games'][] = ['bgg_id' => 2002, 'name' => 'Otra base'];
+    $this->ownedBggPreview['expansions'] = [
+        ['bgg_id' => 4004, 'name' => 'Compatible con ambas'],
+        ['bgg_id' => 4005, 'name' => 'Solo primera base'],
+    ];
+    $this->bggThingXml = '<items>
+        <item id="4004"><link type="boardgameexpansion" id="1001" inbound="true"/><link type="boardgameexpansion" id="2002" inbound="true"/></item>
+        <item id="4005"><link type="boardgameexpansion" id="1001" inbound="true"/></item>
+    </items>';
+    $importer = app(BggExpansionImporter::class);
+    $first = $importer->run($this->collection, false);
+    expect(array_column($first['pending'], 'bgg_id'))->toBe([4005])
+        ->and(array_column($first['imported'], 'game_id'))->toBe([$this->otherGame->id]);
+
+    $this->ownGame->update(['is_active' => true]);
+    $second = $importer->run($this->collection, false, $this->ownedBggPreview);
+    expect($second['pending'])->toBe([])
+        ->and($second['errors'])->toBe([])
+        ->and(array_column($second['imported'], 'game_id'))->toBe([$this->ownGame->id])
+        ->and($this->collection->expansions()->count())->toBe(2);
 });
 
 test('una expansión desactivada queda pendiente sin asociarse ni reactivarse', function () {
