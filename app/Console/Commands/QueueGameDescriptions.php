@@ -16,6 +16,8 @@ class QueueGameDescriptions extends Command
 
     protected $description = 'Generar descripciones pendientes de BGG';
 
+    private const CHUNK = 100;
+
     public function handle(): int
     {
         $limit = (int) $this->option('limit');
@@ -55,9 +57,15 @@ class QueueGameDescriptions extends Command
             return self::FAILURE;
         }
 
-        $pending = [];
-
+        // Validar todo el archivo antes de enviar nada.
+        $entries = [];
         foreach ($items as $item) {
+            if (! is_array($item)) {
+                $this->error('El JSON de BGG contiene un juego con datos inválidos.');
+
+                return self::FAILURE;
+            }
+
             $id = filter_var($item['id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
             $bggId = filter_var($item['bgg_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
             if ($id === false || $bggId === false
@@ -68,37 +76,48 @@ class QueueGameDescriptions extends Command
                 return self::FAILURE;
             }
 
-            $game = Game::query()
-                ->where('is_active', true)
-                ->whereHas('collections')
-                ->find($id);
-
-            if (! $game) {
-                continue;
-            }
-
-            // Proteger juegos modificados o ya procesados.
-            if (
-                (int) $game->bgg_id !== $bggId
-                || $game->name !== $item['name']
-                || $game->description_source !== 'bgg'
-                || $game->full_description !== null
-                || $game->short_description !== ($item['short_description_current'] ?? null)
-                || $game->short_description !== Str::limit($item['description_bgg'], 240)
-                || trim($item['description_bgg']) === ''
-            ) {
-                continue;
-            }
-
-            $pending[] = [
-                'game' => $game,
+            $entries[] = [
+                'id' => $id,
+                'bgg_id' => $bggId,
+                'name' => $item['name'],
                 'description' => $item['description_bgg'],
+                'short_current' => $item['short_description_current'] ?? null,
             ];
         }
 
-        $this->info('Juegos pendientes aptos: '.count($pending));
+        $pending = [];
 
-        $selected = array_slice($pending, 0, $limit);
+        // Los juegos se consultan por bloques y se para al llegar al límite:
+        // con --limit=1 no hace falta recorrer todo el archivo.
+        foreach (array_chunk($entries, self::CHUNK) as $chunk) {
+            $games = Game::query()
+                ->where('is_active', true)
+                ->whereHas('collections')
+                ->whereIn('id', array_column($chunk, 'id'))
+                ->get()
+                ->keyBy('id');
+
+            foreach ($chunk as $entry) {
+                $game = $games->get($entry['id']);
+
+                if (! $game || ! $this->eligible($game, $entry)) {
+                    continue;
+                }
+
+                $pending[] = [
+                    'game' => $game,
+                    'description' => $entry['description'],
+                ];
+
+                if (count($pending) >= $limit) {
+                    break 2;
+                }
+            }
+        }
+
+        $this->info('Juegos aptos seleccionados: '.count($pending).' (límite '.$limit.')');
+
+        $selected = $pending;
 
         foreach ($selected as $item) {
             $this->line('- '.$item['game']->name);
@@ -127,5 +146,21 @@ class QueueGameDescriptions extends Command
         $this->info(count($selected).' trabajos enviados a la cola.');
 
         return self::SUCCESS;
+    }
+
+    /**
+     * Protege juegos modificados o ya procesados.
+     *
+     * @param  array{id: int, bgg_id: int, name: string, description: string, short_current: mixed}  $entry
+     */
+    private function eligible(Game $game, array $entry): bool
+    {
+        return (int) $game->bgg_id === $entry['bgg_id']
+            && $game->name === $entry['name']
+            && $game->description_source === 'bgg'
+            && $game->full_description === null
+            && $game->short_description === $entry['short_current']
+            && $game->short_description === Str::limit($entry['description'], 240)
+            && trim($entry['description']) !== '';
     }
 }
