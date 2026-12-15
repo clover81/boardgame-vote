@@ -62,6 +62,17 @@ class MeetupPhaseChanged extends Notification implements ShouldBeEncrypted, Shou
         public readonly ?array $context = null,
     ) {}
 
+    /**
+     * Un aviso encolado antes de existir $context se deserializa sin esa
+     * propiedad, y leerla directamente lanzaría un error: ?? lo tolera.
+     *
+     * @return array{kind: string, invitation: int, poll?: int|null, deadline?: string|null}|null
+     */
+    private function context(): ?array
+    {
+        return $this->context ?? null;
+    }
+
     /** @return list<'mail'> */
     public function via(object $notifiable): array
     {
@@ -76,7 +87,7 @@ class MeetupPhaseChanged extends Notification implements ShouldBeEncrypted, Shou
         return $channel === 'mail'
             && $notifiable instanceof AnonymousNotifiable
             && Player::query()->find($this->playerId)?->notifiableEmail() === $this->email
-            && GuestNoticeRelevance::stillRelevant($this->context);
+            && GuestNoticeRelevance::stillRelevant($this->context());
     }
 
     public function toMail(object $notifiable): MailMessage
@@ -114,8 +125,9 @@ class MeetupPhaseChanged extends Notification implements ShouldBeEncrypted, Shou
     /** Con la fecha vigente al enviar, igual que el calendario adjunto. */
     private function currentMeetupLine(): string
     {
-        $meetup = $this->context === null ? null
-            : MeetupInvitation::query()->find($this->context['invitation'])?->meetup;
+        $context = $this->context();
+        $meetup = $context === null ? null
+            : MeetupInvitation::query()->find($context['invitation'])?->meetup;
 
         return $meetup instanceof Meetup ? MeetupGuestNotifier::meetupLine($meetup) : $this->meetupLine;
     }

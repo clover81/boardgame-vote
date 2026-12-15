@@ -346,3 +346,35 @@ test('tras desactivar los avisos de invitado, volver al enlace no los reactiva a
     $this->postJson(($this->pushUrl)($this->anaInvite), ($this->subscription)())->assertJson(['subscribed' => true]);
     expect(PushSubscription::sole())->player_id->toBe($this->ana->id)->user_id->toBe($user->id);
 });
+
+/** Deserializa el objeto como si se hubiera encolado antes de existir $context. */
+function withoutContext(object $object): object
+{
+    $serialized = serialize($object);
+    $class = get_class($object);
+    $prefix = 'O:'.strlen($class).':"'.$class.'":';
+
+    // Quita la propiedad y descuenta una del total de la clase.
+    $serialized = preg_replace('/s:7:"context";(N|a:\d+:\{[^}]*\});/', '', $serialized, 1, $removed);
+    expect($removed)->toBe(1);
+    $serialized = preg_replace_callback('/^'.preg_quote($prefix, '/').'(\d+):/',
+        fn (array $m) => $prefix.((int) $m[1] - 1).':', $serialized);
+
+    return unserialize($serialized);
+}
+
+test('los avisos encolados antes de existir el contexto se siguen enviando', function () {
+    $notification = withoutContext(new MeetupPhaseChanged(
+        playerId: $this->ana->id, email: 'ana@example.com', subject: 'S', eyebrow: 'E', heading: 'H',
+        meetupLine: 'Línea encolada', lines: ['L'], actionLabel: 'A', actionUrl: 'https://example.com', unsubscribeUrl: 'https://example.com/baja',
+    ));
+    $notifiable = (new AnonymousNotifiable)->route('mail', 'ana@example.com');
+
+    expect($notification->shouldSend($notifiable, 'mail'))->toBeTrue()
+        ->and((string) $notification->toMail($notifiable)->render())->toContain('Línea encolada');
+
+    $job = withoutContext(new SendGuestPush($this->ana->id, ['title' => 'H', 'body' => 'B', 'url' => '/', 'tag' => 't'], $notification));
+    $job->handle(Mockery::mock(GuestPushSender::class, ['send' => false]));
+
+    Notification::assertSentTo(new AnonymousNotifiable, MeetupPhaseChanged::class);
+});
