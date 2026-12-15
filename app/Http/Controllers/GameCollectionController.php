@@ -647,8 +647,11 @@ class GameCollectionController extends Controller
         }
 
         $ownedIds = array_fill_keys(array_map('intval', array_column($preview['expansions'], 'bgg_id')), true);
-        [$owned, $gone] = $expansions->partition(
-            fn ($expansion) => $expansion->bgg_id !== null && isset($ownedIds[(int) $expansion->bgg_id])
+        [$identified, $unknown] = $expansions->partition(
+            fn ($expansion) => $expansion->bgg_id !== null
+        );
+        [$owned, $gone] = $identified->partition(
+            fn ($expansion) => isset($ownedIds[(int) $expansion->bgg_id])
         );
         $names = fn ($list) => $list->pluck('name')->join(', ', ' y ');
 
@@ -661,6 +664,11 @@ class GameCollectionController extends Controller
         if ($gone->isNotEmpty()) {
             $notice .= ' '.$names($gone).' ya no figura'.($gone->count() === 1 ? '' : 'n')
                 .' en tu BGG: puedes retirarla'.($gone->count() === 1 ? '' : 's').' desde la revisión de bajas.';
+        }
+
+        if ($unknown->isNotEmpty()) {
+            $notice .= ' Se conserva'.($unknown->count() === 1 ? '' : 'n').' '.$names($unknown)
+                .'. No se pudo comprobar su estado en BGG por falta de identificador.';
         }
 
         return $notice;
