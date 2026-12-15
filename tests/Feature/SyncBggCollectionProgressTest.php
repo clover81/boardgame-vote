@@ -255,3 +255,28 @@ test('al agotar el tiempo para juegos guarda lo añadido y termina como incomple
         ->and($collection->bgg_sync_report['games_added'])->toHaveCount(2)
         ->and($collection->bgg_sync_error)->toContain('quedan unos 28 más');
 });
+
+test('el informe guarda las fichas desactivadas una sola vez', function () {
+    $inactive = [['id' => 7, 'bgg_id' => 70, 'name' => 'Ficha retirada', 'reason' => 'desactivada']];
+    $this->mock(BggCollectionImporter::class)
+        ->shouldReceive('importGames')
+        ->once()
+        ->andReturn([
+            'imported' => [], 'associated' => [], 'errors' => [],
+            'inactive' => $inactive,
+            'remaining_before_import' => 0,
+        ]);
+    $this->mock(BggExpansionImporter::class)->shouldReceive('run')->once()
+        ->andReturn(['imported' => [], 'associated' => [], 'pending' => [], 'errors' => []]);
+
+    (new SyncBggCollection($this->collection->id))->handle(
+        app(BggCollectionImporter::class),
+        app(BggExpansionImporter::class),
+        app(BggCollectionService::class)
+    );
+
+    $collection = $this->collection->fresh();
+    expect($collection->bgg_sync_status)->toBe('completed')
+        ->and($collection->bgg_sync_report['games_inactive'])->toEqual($inactive)
+        ->and($collection->bgg_sync_games_added)->toBe(0);
+});

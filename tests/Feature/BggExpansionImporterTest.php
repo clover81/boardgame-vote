@@ -408,3 +408,22 @@ test('una expansion nueva queda pendiente si cambia la vinculacion BGG de su jue
     $this->assertDatabaseMissing('expansions', ['bgg_id' => 4004]);
     $this->assertDatabaseCount('game_collection_expansion', 0);
 });
+
+test('una expansión desactivada queda pendiente sin asociarse ni reactivarse', function () {
+    $mine = $this->ownGame->expansions()->create(['name' => 'Expansión retirada', 'bgg_id' => 3004, 'is_active' => false]);
+
+    $this->ownedBggPreview = [
+        'games' => [['bgg_id' => 1001, 'name' => 'Juego propio']],
+        'expansions' => [['bgg_id' => 3004, 'name' => 'Expansión retirada']],
+    ];
+
+    $result = app(BggExpansionImporter::class)->run($this->collection, false);
+
+    expect($result['pending'])->toBe([[
+        'bgg_id' => 3004,
+        'name' => 'Expansión retirada',
+        'reason' => 'La ficha de la expansión está desactivada en la aplicación: no se ha asociado ni reactivado.',
+    ]])
+        ->and($this->collection->expansions()->count())->toBe(0)
+        ->and($mine->fresh()->is_active)->toBeFalse();
+});

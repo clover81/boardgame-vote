@@ -4,8 +4,10 @@ namespace App\Services;
 
 use App\Models\Expansion;
 use App\Models\GameCollection;
+use App\Support\BggResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Sleep;
 use RuntimeException;
 use SimpleXMLElement;
 use Throwable;
@@ -88,7 +90,7 @@ class BggExpansionImporter
 
         $existingExpansions = Expansion::query()
             ->whereIn('bgg_id', $ids)
-            ->get(['id', 'bgg_id', 'game_id', 'name'])
+            ->get(['id', 'bgg_id', 'game_id', 'name', 'is_active'])
             ->keyBy('bgg_id');
 
         $existingIds = $existingExpansions->keys()
@@ -133,6 +135,18 @@ class BggExpansionImporter
               ?? Expansion::where('bgg_id', $bggId)->first();
 
             if ($existingExpansion) {
+                // Una ficha desactivada conserva su estado: no se asocia ni
+                // se reactiva. Queda pendiente para revisarla.
+                if (! $existingExpansion->is_active) {
+                    $result['pending'][] = [
+                        'bgg_id' => $bggId,
+                        'name' => $item['name'],
+                        'reason' => 'La ficha de la expansión está desactivada en la aplicación: no se ha asociado ni reactivado.',
+                    ];
+
+                    continue;
+                }
+
                 // La expansión solo puede asociarse si su juego base
                 // pertenece a esta colección y está marcado como propio en BGG.
                 if (! isset(
@@ -418,7 +432,7 @@ class BggExpansionImporter
 
         foreach (array_chunk($ids, 20) as $index => $chunk) {
             if ($index > 0) {
-                sleep(5);
+                Sleep::sleep(5);
             }
 
             $cooldown->ensureAvailable();
@@ -431,12 +445,7 @@ class BggExpansionImporter
                 );
             $cooldown->observe($response);
 
-            if (! $response->successful()) {
-                throw new RuntimeException(
-                    'Error al consultar expansiones BGG. HTTP '
-                      .$response->status()
-                );
-            }
+            BggResponse::ensureReady($response, 'Error al consultar expansiones BGG.');
 
             $previous = libxml_use_internal_errors(true);
 

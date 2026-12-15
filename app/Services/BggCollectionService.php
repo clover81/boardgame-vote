@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Expansion;
 use App\Models\Game;
 use App\Models\GameCollection;
+use App\Support\BggResponse;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Sleep;
 use RuntimeException;
@@ -264,12 +265,9 @@ class BggCollectionService
             );
         }
 
-        if (! $response->successful()) {
-            throw new RuntimeException(
-                'BGG ha respondido con HTTP '
-                .$response->status()
-            );
-        }
+        // Tras los reintentos del 202 y el aviso propio del 429, el resto
+        // de respuestas se interpreta igual que en los demás servicios.
+        BggResponse::ensureReady($response);
 
         $previous = libxml_use_internal_errors(true);
 
