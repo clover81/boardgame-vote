@@ -489,3 +489,36 @@ test('no empieza una consulta de detalles que podría no terminar antes de la ho
     Http::assertSentCount(1);
     Sleep::assertNeverSlept();
 });
+
+test('al vencer el plazo durante una escritura guarda la primera expansión y reanuda sin duplicados', function () {
+    $this->freezeTime();
+    $this->ownedBggPreview['expansions'] = [
+        ['bgg_id' => 6001, 'name' => 'Primera'],
+        ['bgg_id' => 6002, 'name' => 'Segunda'],
+    ];
+    $this->bggThingXml = '<items>
+        <item id="6001"><name type="primary" value="Primera"/><link type="boardgameexpansion" id="1001" inbound="true"/></item>
+        <item id="6002"><name type="primary" value="Segunda"/><link type="boardgameexpansion" id="1001" inbound="true"/></item>
+    </items>';
+    Expansion::created(function (Expansion $expansion) {
+        if ((int) $expansion->bgg_id === 6001) {
+            $this->travel(100)->seconds();
+        }
+    });
+
+    $importer = app(BggExpansionImporter::class);
+    $first = $importer->run($this->collection, false, null, now()->getTimestamp() + 100);
+
+    expect($first['stopped'])->toBe('time')
+        ->and($first['unchecked'])->toBe(1)
+        ->and(array_column($first['imported'], 'bgg_id'))->toBe([6001])
+        ->and(array_column($first['pending'], 'bgg_id'))->toBe([6002])
+        ->and(Expansion::where('bgg_id', 6002)->exists())->toBeFalse();
+
+    $second = $importer->run($this->collection, false, $this->ownedBggPreview, now()->getTimestamp() + 100);
+
+    expect(array_column($second['imported'], 'bgg_id'))->toBe([6002])
+        ->and($second['pending'])->toBe([])
+        ->and($second['errors'])->toBe([])
+        ->and($this->collection->expansions()->count())->toBe(2);
+});
