@@ -112,6 +112,19 @@ class SyncBggCollection implements ShouldBeUnique, ShouldQueue
         // tiempo máximo del proceso; otra sincronización sigue donde se
         // quedó esta.
         for ($batch = 1; $batch <= self::MAX_BATCHES; $batch++) {
+            // La vista previa o el lote anterior pueden haber agotado el plazo.
+            // El importador también escribe asociaciones antes de consultar fichas.
+            if (now()->getTimestamp() >= $deadline) {
+                $this->finishPartial(
+                    $collection,
+                    $report,
+                    'Se ha agotado el tiempo para revisar los juegos. Vuelve a sincronizar para continuar.',
+                    ['bgg_sync_games_added' => $totalGames],
+                );
+
+                return;
+            }
+
             $result = $gamesImporter->importGames(
                 $collection,
                 20,
@@ -238,16 +251,14 @@ class SyncBggCollection implements ShouldBeUnique, ShouldQueue
             );
         }
 
-        // Juegos completos; algunas expansiones nuevas se quedaron sin
-        // consultar por tiempo. Lo ya añadido se conserva.
+        // La pausa puede ocurrir al consultar BGG o al guardar las fichas.
         if (($expansions['stopped'] ?? null) === 'time') {
             $unchecked = $expansions['unchecked'] ?? 0;
             $this->finishPartial(
                 $collection,
                 $report,
-                "Se han añadido {$totalGames} juegos y {$totalExpansions} expansiones, pero quedan {$unchecked} "
-                    .($unchecked === 1 ? 'expansión' : 'expansiones').' por consultar en BGG. '
-                    .'Vuelve a sincronizar para seguir: lo ya añadido no se repite.',
+                ($unchecked === 1 ? 'Queda 1 expansión' : "Quedan {$unchecked} expansiones")
+                    .' por procesar. Vuelve a sincronizar para continuar. Se conserva lo ya añadido.',
                 [
                     'bgg_sync_games_added' => $totalGames,
                     'bgg_sync_expansions_added' => $totalExpansions,
@@ -262,6 +273,17 @@ class SyncBggCollection implements ShouldBeUnique, ShouldQueue
             throw new RuntimeException(
                 'Se procesaron los juegos y las expansiones disponibles. Algunos juegos quedaron pendientes por un rango de jugadores inválido en BGG.'
             );
+        }
+
+        if (now()->getTimestamp() >= $deadline) {
+            $this->finishPartial(
+                $collection,
+                $report,
+                'Se ha guardado el progreso. Vuelve a sincronizar para revisar las bajas.',
+                ['bgg_sync_games_added' => $totalGames],
+            );
+
+            return;
         }
 
         // El informe reutiliza la misma consulta que la importación. No
