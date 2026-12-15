@@ -1,11 +1,15 @@
 <?php
 
+use App\Models\Game;
 use App\Models\Meetup;
 use App\Models\MeetupInvitation;
 use App\Models\Player;
+use App\Models\Poll;
 use App\Models\User;
 use App\Support\MeetupPersonalLink;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
@@ -149,6 +153,53 @@ it('does not prefer an open meetup whose response deadline has passed', function
     $expired->update(['response_deadline_at' => now()->subHour()]);
 
     // Sin confirmar, pero ya no puede: no es algo pendiente.
+    $this->get(($this->appPath)($past, $pastInvite))
+        ->assertRedirect(MeetupPersonalLink::url($next, $nextInvite));
+});
+
+it('does not load the whole history to pick a meetup', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-12-14 10:00', 'Europe/Madrid'));
+    foreach (range(1, 40) as $daysAgo) {
+        ($this->makeMeetup)(now()->subDays($daysAgo + 1)->toDateString(), 'closed');
+    }
+    [$last, $lastInvite] = ($this->makeMeetup)('2026-12-12', 'closed');
+
+    DB::enableQueryLog();
+    $this->get(($this->appPath)($last, $lastInvite))
+        ->assertRedirect(MeetupPersonalLink::url($last, $lastInvite));
+
+    // Las invitaciones leídas son las próximas (ninguna) y unas pocas pasadas.
+    $loaded = collect(DB::getQueryLog())
+        ->filter(fn (array $q) => preg_match('/from [`"]meetup_invitations[`"] inner join/', $q['query']) === 1);
+    expect($loaded)->toHaveCount(2)
+        ->and($loaded->every(fn (array $q) => str_contains($q['query'], 'limit')))->toBeTrue();
+});
+
+it('prefers the next meetup where the guest still has to vote', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-12-14 10:00', 'Europe/Madrid'));
+    [$past, $pastInvite] = ($this->makeMeetup)('2026-12-10', 'closed');
+    [$next, $nextInvite] = ($this->makeMeetup)('2026-12-15', 'closed');
+    [$voting, $votingInvite] = ($this->makeMeetup)('2026-12-20', 'closed');
+    $votingInvite->forceFill(['responded_at' => now(), 'first_game' => 'yes'])->save();
+
+    $poll = Poll::create([
+        'created_by' => $this->owner->id,
+        'name' => 'Votación',
+        'token' => Str::upper(Str::random(10)),
+        'status' => 'open',
+        'single_choice' => true,
+        'ranking_slots' => 1,
+        'meetup_id' => $voting->id,
+        'meetup_slot' => 1,
+    ]);
+    $poll->participants()->create(['player_id' => $this->ana->id, 'display_name' => 'Ana']);
+    $poll->candidates()->create(['game_id' => Game::create(['name' => 'Azul', 'min_players' => 2, 'max_players' => 4, 'is_active' => true])->id]);
+
+    $this->get(($this->appPath)($past, $pastInvite))
+        ->assertRedirect(MeetupPersonalLink::url($voting, $votingInvite));
+
+    // Al cerrarse la votación ya no hay nada pendiente: la próxima.
+    $poll->update(['status' => 'closed']);
     $this->get(($this->appPath)($past, $pastInvite))
         ->assertRedirect(MeetupPersonalLink::url($next, $nextInvite));
 });
