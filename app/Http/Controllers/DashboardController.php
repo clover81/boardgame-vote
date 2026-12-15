@@ -22,6 +22,10 @@ class DashboardController extends Controller
 
     public function index(Request $request): Response
     {
+        // La ruta reutiliza la instancia del controlador: nada de una
+        // petición anterior.
+        $this->journeys = [];
+
         $userId = $request->user()->id;
 
         $openPollsQuery = Poll::query()
@@ -73,17 +77,18 @@ class DashboardController extends Controller
         $pendingPlaysCount = (clone $pendingPlaysQuery)->count();
 
         $pendingPlays = $pendingPlaysQuery
-            ->with('meetup:id,has_second_game')
+            ->with(['meetup:id,has_second_game', 'candidates', 'tieBreakPoll.candidates'])
             ->latest()
             ->take(5)
-            ->get()
-            ->map(fn (Poll $poll) => [
-                'id' => $poll->id,
-                'name' => self::pollName($poll),
-                'slot_label' => self::slotLabel($poll),
-                // Con empate no toca registrar la partida, sino resolverlo.
-                'is_tied' => PollDecision::hasUnresolvedTie($poll),
-            ]);
+            ->get();
+        $ties = PollDecision::unresolvedTies($pendingPlays);
+        $pendingPlays = $pendingPlays->map(fn (Poll $poll) => [
+            'id' => $poll->id,
+            'name' => self::pollName($poll),
+            'slot_label' => self::slotLabel($poll),
+            // Con empate no toca registrar la partida, sino resolverlo.
+            'is_tied' => $ties[$poll->id],
+        ]);
 
         $recentPlays = $this->recentPlays($userId);
 
@@ -267,7 +272,7 @@ class DashboardController extends Controller
             ->orderByDesc('starts_on')
             ->orderByDesc('id')
             ->get()
-            ->first(fn (Meetup $meetup) => MeetupJourney::forOrganizer($meetup)->playPending());
+            ->first(fn (Meetup $meetup) => $this->journey($meetup)->playPending());
 
         if ($recent !== null) {
             $meetups = $meetups->take(3)->prepend($recent);
@@ -283,7 +288,7 @@ class DashboardController extends Controller
             'responded_count' => (int) $meetup->getAttribute('responded_count'),
             'attending_count' => (int) $meetup->getAttribute('attending_count'),
             'phase_label' => in_array($meetup->status, ['open', 'closed'], true)
-                ? MeetupJourney::forOrganizer($meetup)->phaseLabel()
+                ? $this->journey($meetup)->phaseLabel()
                 : null,
         ];
 
@@ -299,21 +304,27 @@ class DashboardController extends Controller
             ->whereNull('tie_break_for_poll_id')
             ->orderBy('meetup_slot')
             ->withExists('plays as has_registered_play')
+            ->with(['candidates.game', 'tieBreakPoll.candidates'])
             ->get(['id', 'status', 'meetup_slot', 'tie_break_for_poll_id', 'tie_break_draw_winner_game_id', 'single_choice', 'ranking_slots', 'scoring_version'])
-            ->map(fn (Poll $poll) => [
-                'id' => $poll->id,
-                'status' => $poll->status,
-                'meetup_slot' => $poll->meetup_slot,
-                'has_registered_play' => (bool) $poll->getAttribute('has_registered_play'),
-                'is_tied' => PollDecision::hasUnresolvedTie($poll),
-                ...PollDecision::outcome($poll),
-                'plays' => PollDecision::playSummaries($poll),
-            ])
+            ->map(function (Poll $poll) {
+                // Los votos se cuentan una vez: el empate sale del resultado.
+                $outcome = PollDecision::outcome($poll);
+
+                return [
+                    'id' => $poll->id,
+                    'status' => $poll->status,
+                    'meetup_slot' => $poll->meetup_slot,
+                    'has_registered_play' => (bool) $poll->getAttribute('has_registered_play'),
+                    'is_tied' => $outcome['tied_games'] !== [],
+                    ...$outcome,
+                    'plays' => PollDecision::playSummaries($poll),
+                ];
+            })
             ->values()
             ->all();
 
         $journey = in_array($next->status, ['open', 'closed'], true)
-            ? MeetupJourney::forOrganizer($next)
+            ? $this->journey($next)
             : null;
 
         return [
@@ -331,6 +342,15 @@ class DashboardController extends Controller
             ],
             array_values($meetups->slice(1)->map($summary)->all()),
         ];
+    }
+
+    /** @var array<int, MeetupJourney> */
+    private array $journeys = [];
+
+    /** El recorrido de cada quedada se monta una sola vez por petición. */
+    private function journey(Meetup $meetup): MeetupJourney
+    {
+        return $this->journeys[$meetup->id] ??= MeetupJourney::forOrganizer($meetup);
     }
 
     /** "Juego 2" cuando la quedada tiene dos: el nombre largo se corta en el móvil. */

@@ -8,6 +8,7 @@ use App\Models\Poll;
 use App\Models\PollCandidate;
 use App\Models\Vote;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
 
 /**
@@ -220,7 +221,7 @@ final class PollDecision
         }
 
         $poll->loadMissing(['candidates.game', 'tieBreakPoll.candidates']);
-        $counts = self::voteCountsWithTieBreaks(new \Illuminate\Database\Eloquent\Collection([$poll]));
+        $counts = self::voteCountsWithTieBreaks(new EloquentCollection([$poll]));
         $result = self::resolve($poll, $counts, tieBreakVoteCounts: $counts);
 
         if ($result['winner_id'] !== null) {
@@ -301,6 +302,24 @@ final class PollDecision
             ->all());
     }
 
+    /**
+     * hasUnresolvedTie() para varias votaciones con un solo recuento de votos.
+     *
+     * @param  EloquentCollection<int, Poll>  $polls
+     * @return array<int, bool> Por id de votación.
+     */
+    public static function unresolvedTies(EloquentCollection $polls): array
+    {
+        $closed = $polls->filter(fn (Poll $poll) => $poll->status === 'closed' && $poll->tie_break_for_poll_id === null);
+        $closed->loadMissing(['candidates', 'tieBreakPoll.candidates']);
+        $counts = $closed->isEmpty() ? collect() : self::voteCountsWithTieBreaks($closed);
+
+        return $polls->mapWithKeys(fn (Poll $poll) => [
+            $poll->id => $closed->contains($poll)
+                && self::resolve($poll, $counts, tieBreakVoteCounts: $counts)['is_tied'],
+        ])->all();
+    }
+
     /** Votación cerrada con votos pero sin ganador: falta desempate o sorteo. */
     public static function hasUnresolvedTie(Poll $poll): bool
     {
@@ -309,7 +328,7 @@ final class PollDecision
         }
 
         $poll->loadMissing(['candidates', 'tieBreakPoll.candidates']);
-        $counts = self::voteCountsWithTieBreaks(new \Illuminate\Database\Eloquent\Collection([$poll]));
+        $counts = self::voteCountsWithTieBreaks(new EloquentCollection([$poll]));
 
         return self::resolve($poll, $counts, tieBreakVoteCounts: $counts)['is_tied'];
     }
