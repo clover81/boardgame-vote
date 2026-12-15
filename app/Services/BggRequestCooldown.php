@@ -2,10 +2,10 @@
 
 namespace App\Services;
 
+use App\Exceptions\BggServiceUnavailable;
 use App\Support\RetryAfter;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
-use RuntimeException;
 
 class BggRequestCooldown
 {
@@ -28,7 +28,7 @@ class BggRequestCooldown
         $remaining = $this->secondsRemaining();
 
         if ($remaining > 0) {
-            throw new RuntimeException(app(BggRetryCooldown::class)->message($remaining));
+            throw new BggServiceUnavailable(app(BggRetryCooldown::class)->message($remaining));
         }
     }
 

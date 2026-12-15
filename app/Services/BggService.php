@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Exceptions\BggServiceUnavailable;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -364,11 +365,11 @@ class BggService
         $cooldown->observe($response);
 
         if ($response->failed()) {
-            throw new RuntimeException(
-                'BGG ha respondido con HTTP '
-                  .$response->status()
-                  .'.'
-            );
+            $message = 'BGG ha respondido con HTTP '.$response->status().'.';
+
+            throw BggServiceUnavailable::affectsService($response)
+                ? new BggServiceUnavailable($message)
+                : new RuntimeException($message);
         }
 
         $previousXmlErrorHandling =
@@ -797,9 +798,11 @@ class BggService
         $cooldown->observe($response);
 
         if (! $response->successful()) {
-            throw new RuntimeException(
-                "Error BGG HTTP {$response->status()}."
-            );
+            $message = "Error BGG HTTP {$response->status()}.";
+
+            throw BggServiceUnavailable::affectsService($response)
+                ? new BggServiceUnavailable($message)
+                : new RuntimeException($message);
         }
 
         $previousXmlErrorHandling = libxml_use_internal_errors(true);

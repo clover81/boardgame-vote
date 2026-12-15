@@ -78,7 +78,13 @@ interface Collection {
     id: number;
     name: string;
     bgg_username: string | null;
-    bgg_sync_status: 'idle' | 'pending' | 'running' | 'completed' | 'failed';
+    bgg_sync_status:
+        | 'idle'
+        | 'pending'
+        | 'running'
+        | 'completed'
+        | 'partial'
+        | 'failed';
     bgg_sync_started_at: string | null;
     bgg_last_synced_at: string | null;
     bgg_sync_error: string | null;
@@ -482,6 +488,7 @@ watch(
             status === 'pending' ||
             status === 'running' ||
             status === 'failed' ||
+            status === 'partial' ||
             (status === 'completed' &&
                 ((pending ?? 0) > 0 ||
                     (gameRemovals ?? 0) > 0 ||
@@ -498,6 +505,7 @@ const bggStatusLabels: Record<string, string> = {
     pending: 'Pendiente',
     running: 'Sincronizando...',
     completed: 'Sincronización completada',
+    partial: 'Quedan juegos por añadir',
     failed: 'Falló el último intento',
 };
 
@@ -1597,7 +1605,10 @@ watch(
                                             : selectedBggCollection?.bgg_sync_status ===
                                                 'failed'
                                               ? 'Reintentar sincronización'
-                                              : 'Sincronizar con BGG'
+                                              : selectedBggCollection?.bgg_sync_status ===
+                                                  'partial'
+                                                ? 'Continuar sincronización'
+                                                : 'Sincronizar con BGG'
                             }}
                         </button>
                     </div>
@@ -1780,6 +1791,8 @@ watch(
                                     'bg-amber-100 text-amber-800':
                                         selectedBggCollection.bgg_sync_status ===
                                             'pending' ||
+                                        selectedBggCollection.bgg_sync_status ===
+                                            'partial' ||
                                         (selectedBggCollection.bgg_sync_status ===
                                             'completed' &&
                                             selectedBggCollection.bgg_sync_expansions_pending >
@@ -1833,7 +1846,7 @@ watch(
 
                         <template
                             v-if="
-                                ['completed', 'failed'].includes(
+                                ['completed', 'partial', 'failed'].includes(
                                     selectedBggCollection.bgg_sync_status,
                                 )
                             "
@@ -1950,6 +1963,22 @@ watch(
                                     </ul>
                                 </div>
                             </details>
+
+                            <p
+                                v-if="
+                                    selectedBggCollection.bgg_sync_status ===
+                                    'partial'
+                                "
+                                role="status"
+                                class="mt-4 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm font-medium text-amber-950 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200"
+                            >
+                                {{
+                                    selectedBggCollection.bgg_sync_error ||
+                                    'Quedan juegos por añadir. Vuelve a sincronizar para seguir: lo ya añadido no se repite.'
+                                }}
+                                Las expansiones y la revisión de bajas llegarán
+                                cuando se completen los juegos.
+                            </p>
 
                             <p
                                 v-if="
