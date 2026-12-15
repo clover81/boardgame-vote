@@ -4,16 +4,19 @@ use App\Jobs\SendDevicePush;
 use App\Jobs\SendGuestPush;
 use App\Models\Meetup;
 use App\Models\Player;
+use App\Models\Poll;
 use App\Models\PushSubscription;
 use App\Models\User;
 use App\Notifications\MeetupPhaseChanged;
 use App\Services\GuestPushSender;
+use App\Services\MeetupGuestNotifier;
 use App\Support\MeetupJourney;
 use GuzzleHttp\Psr7\Request as Psr7Request;
 use GuzzleHttp\Psr7\Response as Psr7Response;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Str;
 use Minishlink\WebPush\MessageSentReport;
 use Minishlink\WebPush\VAPID;
 use Minishlink\WebPush\WebPush;
@@ -280,4 +283,40 @@ test('el envío a un móvil concreto no llega a los demás móviles del jugador'
     (new SendDevicePush($new->id, ['title' => 'H', 'body' => 'B', 'url' => '/', 'tag' => 't']))->handle($sender);
 
     expect($sent)->toBe(['https://fcm.googleapis.com/fcm/send/new-phone']);
+});
+
+test('las votaciones del primer y segundo juego llegan con su propia etiqueta y no se sustituyen', function () {
+    $this->meetup->update(['status' => 'closed', 'has_second_game' => true]);
+    ($this->subscribe)($this->ana);
+
+    $polls = collect([1, 2])->map(function (int $slot) {
+        $poll = Poll::create([
+            'created_by' => $this->owner->id,
+            'name' => "Sábado de juegos · Juego {$slot}",
+            'token' => Str::upper(Str::random(10)),
+            'status' => 'open',
+            'single_choice' => true,
+            'ranking_slots' => 1,
+            'meetup_id' => $this->meetup->id,
+            'meetup_slot' => $slot,
+        ]);
+        $poll->participants()->create(['player_id' => $this->ana->id, 'display_name' => 'Ana']);
+
+        return $poll;
+    });
+
+    foreach ($polls as $poll) {
+        app(MeetupGuestNotifier::class)->pollOpened($poll);
+    }
+
+    $tags = [];
+    Queue::assertPushed(SendGuestPush::class, function (SendGuestPush $job) use (&$tags) {
+        $tags[] = $job->payload['tag'];
+
+        return true;
+    });
+
+    $id = $this->meetup->id;
+    expect($tags)->toBe(["meetup-{$id}-1", "meetup-{$id}-2"])
+        ->and(MeetupGuestNotifier::pushTag($this->meetup, null))->toBe("meetup-{$id}");
 });
