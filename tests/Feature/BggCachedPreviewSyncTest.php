@@ -36,7 +36,7 @@ test('la sincronización reutiliza una vista previa reciente y no prolonga su ca
         ->once()->with(Mockery::type(GameCollection::class), 20, $this->preview, Mockery::type('int'))
         ->andReturn(['imported' => [['bgg_id' => 1001]], 'errors' => [], 'remaining_before_import' => 1]);
     $this->mock(BggExpansionImporter::class)->shouldReceive('run')
-        ->once()->with(Mockery::type(GameCollection::class), false, $this->preview)
+        ->once()->with(Mockery::type(GameCollection::class), false, $this->preview, Mockery::type('int'))
         ->andReturn(['imported' => [['bgg_id' => 2001]], 'pending' => [], 'errors' => []]);
 
     (new SyncBggCollection($this->collection->id))->handle(
@@ -88,7 +88,7 @@ test('la sincronización consulta BGG si no tiene una vista previa válida propi
         ->once()->with(Mockery::type(GameCollection::class), 20, $fresh, Mockery::type('int'))
         ->andReturn(['imported' => [], 'errors' => [], 'remaining_before_import' => 0]);
     $this->mock(BggExpansionImporter::class)->shouldReceive('run')
-        ->once()->with(Mockery::type(GameCollection::class), false, $fresh)
+        ->once()->with(Mockery::type(GameCollection::class), false, $fresh, Mockery::type('int'))
         ->andReturn(['imported' => [], 'pending' => [], 'errors' => []]);
 
     (new SyncBggCollection($this->collection->id))->handle(

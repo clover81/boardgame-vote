@@ -31,11 +31,18 @@ class SyncBggCollection implements ShouldBeUnique, ShouldQueue
     public const MAX_BATCHES = 20;
 
     /**
-     * Tiempo para importar juegos base. Deja margen dentro de $timeout para
-     * las expansiones y el guardado: al agotarse, la sincronización se
-     * detiene de forma ordenada y la siguiente continúa.
+     * Hora límite única para todo el trabajo, contada desde el inicio de
+     * handle(): consulta de la colección, juegos y expansiones. Deja margen
+     * bajo $timeout para guardar. Al agotarse, la sincronización se detiene
+     * de forma ordenada y la siguiente continúa donde se quedó.
      */
-    public const GAMES_BUDGET_SECONDS = 20 * 60;
+    public const TOTAL_BUDGET_SECONDS = 26 * 60;
+
+    /** Tiempo que los juegos dejan libre para las expansiones. */
+    public const EXPANSIONS_RESERVE_SECONDS = 5 * 60;
+
+    /** Por debajo de este margen no se empiezan las expansiones. */
+    public const MIN_EXPANSIONS_SECONDS = 90;
 
     public function __construct(
         public int $collectionId
@@ -56,6 +63,9 @@ class SyncBggCollection implements ShouldBeUnique, ShouldQueue
         BggExpansionImporter $expansionsImporter,
         BggCollectionService $collections
     ): void {
+        // Antes de cualquier consulta a BGG: la vista previa también cuenta.
+        $deadline = now()->getTimestamp() + self::TOTAL_BUDGET_SECONDS;
+
         $collection = GameCollection::findOrFail(
             $this->collectionId
         );
@@ -92,7 +102,7 @@ class SyncBggCollection implements ShouldBeUnique, ShouldQueue
         $preview ??= $collections->preview(trim((string) $collection->bgg_username));
 
         $gamesPreview = $preview;
-        $stopAt = now()->getTimestamp() + self::GAMES_BUDGET_SECONDS;
+        $stopAt = $deadline - self::EXPANSIONS_RESERVE_SECONDS;
         $totalGames = 0;
         $completed = false;
         $remaining = 0;
@@ -176,7 +186,27 @@ class SyncBggCollection implements ShouldBeUnique, ShouldQueue
         }
 
         if (! $completed) {
-            $this->finishPartial($collection, $report, $totalGames, $remaining);
+            $this->finishPartial(
+                $collection,
+                $report,
+                "Se han añadido {$totalGames} juegos, pero en BGG quedan unos {$remaining} más. "
+                    .'Vuelve a sincronizar para seguir: lo ya añadido no se repite. '
+                    .'Las expansiones se revisarán después.',
+                ['bgg_sync_games_added' => $totalGames],
+            );
+
+            return;
+        }
+
+        // Juegos completos, pero sin tiempo para empezar las expansiones.
+        if (now()->getTimestamp() + self::MIN_EXPANSIONS_SECONDS > $deadline) {
+            $this->finishPartial(
+                $collection,
+                $report,
+                "Se han añadido {$totalGames} juegos y no quedan más en BGG, pero no ha dado tiempo a revisar las expansiones. "
+                    .'Vuelve a sincronizar para seguir: lo ya añadido no se repite.',
+                ['bgg_sync_games_added' => $totalGames],
+            );
 
             return;
         }
@@ -186,7 +216,8 @@ class SyncBggCollection implements ShouldBeUnique, ShouldQueue
         $expansions = $expansionsImporter->run(
             $collection,
             false,
-            $preview
+            $preview,
+            $deadline
         );
 
         $report['expansions_added'] = array_merge($expansions['associated'] ?? [], $expansions['imported']);
@@ -205,6 +236,26 @@ class SyncBggCollection implements ShouldBeUnique, ShouldQueue
                 'Error importando expansiones BGG: '
                     .json_encode($expansions['errors'])
             );
+        }
+
+        // Juegos completos; algunas expansiones nuevas se quedaron sin
+        // consultar por tiempo. Lo ya añadido se conserva.
+        if (($expansions['stopped'] ?? null) === 'time') {
+            $unchecked = $expansions['unchecked'] ?? 0;
+            $this->finishPartial(
+                $collection,
+                $report,
+                "Se han añadido {$totalGames} juegos y {$totalExpansions} expansiones, pero quedan {$unchecked} "
+                    .($unchecked === 1 ? 'expansión' : 'expansiones').' por consultar en BGG. '
+                    .'Vuelve a sincronizar para seguir: lo ya añadido no se repite.',
+                [
+                    'bgg_sync_games_added' => $totalGames,
+                    'bgg_sync_expansions_added' => $totalExpansions,
+                    'bgg_sync_expansions_pending' => count($expansions['pending']),
+                ],
+            );
+
+            return;
         }
 
         if ($report['games_errors'] !== []) {
@@ -244,26 +295,25 @@ class SyncBggCollection implements ShouldBeUnique, ShouldQueue
     }
 
     /**
-     * Parada ordenada con juegos aún por añadir: no es un fallo. Se guarda
-     * lo añadido y se explica cómo seguir; las expansiones y la revisión de
-     * bajas esperan a la sincronización que complete los juegos.
+     * Parada ordenada con elementos aún por añadir: no es un fallo. Se
+     * guarda lo añadido y se explica cómo seguir; la revisión de bajas
+     * espera a una sincronización completa.
      *
      * @param  array<string, mixed>  $report
+     * @param  array<string, int>  $counts
      */
-    private function finishPartial(GameCollection $collection, array $report, int $totalGames, int $remaining): void
+    private function finishPartial(GameCollection $collection, array $report, string $message, array $counts): void
     {
         $collection->forceFill([
             'bgg_sync_status' => 'partial',
-            'bgg_sync_error' => "Se han añadido {$totalGames} juegos, pero en BGG quedan unos {$remaining} más. "
-                .'Vuelve a sincronizar para seguir: lo ya añadido no se repite.',
-            'bgg_sync_games_added' => $totalGames,
+            'bgg_sync_error' => $message,
             'bgg_sync_report' => $report,
+            ...$counts,
         ])->save();
 
-        Log::info('Sincronización BGG detenida con juegos pendientes', [
+        Log::info('Sincronización BGG detenida con elementos pendientes', [
             'collection_id' => $collection->id,
-            'games_added' => $totalGames,
-            'remaining' => $remaining,
+            'mensaje' => $message,
         ]);
     }
 

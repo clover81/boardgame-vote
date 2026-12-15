@@ -22,7 +22,12 @@ beforeEach(function () {
         ->shouldReceive('preview')
         ->once()
         ->with('usuario_bgg')
-        ->andReturnUsing(fn () => $this->bggPreviewResult);
+        ->andReturnUsing(function () {
+            // Permite simular lo que tarda la consulta a BGG.
+            ($this->onPreview ?? fn () => null)();
+
+            return $this->bggPreviewResult;
+        });
 });
 
 test('conserva el contador de juegos si falla un lote parcialmente', function () {
@@ -130,7 +135,7 @@ test('comparte una consulta BGG entre lotes y expansiones', function () {
     $this->mock(BggExpansionImporter::class)
         ->shouldReceive('run')
         ->once()
-        ->with(Mockery::type(GameCollection::class), false, $preview)
+        ->with(Mockery::type(GameCollection::class), false, $preview, Mockery::type('int'))
         ->andReturn([
             'imported' => [['bgg_id' => 3001]],
             'errors' => [],
@@ -224,7 +229,7 @@ test('una colección muy grande se detiene en el tope y explica cómo seguir', f
 
     $collection = $this->collection->fresh();
     expect($collection->bgg_sync_status)->toBe('partial')
-        ->and($collection->bgg_sync_error)->toBe('Se han añadido 400 juegos, pero en BGG quedan unos 50 más. Vuelve a sincronizar para seguir: lo ya añadido no se repite.')
+        ->and($collection->bgg_sync_error)->toBe('Se han añadido 400 juegos, pero en BGG quedan unos 50 más. Vuelve a sincronizar para seguir: lo ya añadido no se repite. Las expansiones se revisarán después.')
         ->and($collection->bgg_sync_games_added)->toBe(400)
         ->and((string) $collection->bgg_last_synced_at)->toContain('2026-11-02 18:53:03');
 });
@@ -234,7 +239,7 @@ test('al agotar el tiempo para juegos guarda lo añadido y termina como incomple
     $this->mock(BggCollectionImporter::class)
         ->shouldReceive('importGames')
         ->once()
-        ->withArgs(fn ($collection, $limit, $preview, $stopAt) => $stopAt === now()->getTimestamp() + SyncBggCollection::GAMES_BUDGET_SECONDS)
+        ->withArgs(fn ($collection, $limit, $preview, $stopAt) => $stopAt === now()->getTimestamp() + SyncBggCollection::TOTAL_BUDGET_SECONDS - SyncBggCollection::EXPANSIONS_RESERVE_SECONDS)
         ->andReturn([
             'imported' => [['id' => 11, 'bgg_id' => 1], ['id' => 12, 'bgg_id' => 2]],
             'errors' => [],
@@ -279,4 +284,85 @@ test('el informe guarda las fichas desactivadas una sola vez', function () {
     expect($collection->bgg_sync_status)->toBe('completed')
         ->and($collection->bgg_sync_report['games_inactive'])->toEqual($inactive)
         ->and($collection->bgg_sync_games_added)->toBe(0);
+});
+
+test('la hora límite se fija antes de consultar la colección en BGG', function () {
+    $this->freezeTime();
+    $start = now()->getTimestamp();
+    // La consulta de la colección tarda 6 minutos.
+    $this->onPreview = fn () => $this->travel(6)->minutes();
+
+    $this->mock(BggCollectionImporter::class)
+        ->shouldReceive('importGames')
+        ->once()
+        ->withArgs(fn ($collection, $limit, $preview, $stopAt) => $stopAt === $start + SyncBggCollection::TOTAL_BUDGET_SECONDS - SyncBggCollection::EXPANSIONS_RESERVE_SECONDS)
+        ->andReturn(['imported' => [], 'errors' => [], 'remaining_before_import' => 0]);
+    $this->mock(BggExpansionImporter::class)->shouldReceive('run')
+        ->once()
+        ->withArgs(fn ($collection, $dryRun, $preview, $stopAt) => $stopAt === $start + SyncBggCollection::TOTAL_BUDGET_SECONDS)
+        ->andReturn(['imported' => [], 'associated' => [], 'pending' => [], 'errors' => []]);
+
+    (new SyncBggCollection($this->collection->id))->handle(
+        app(BggCollectionImporter::class),
+        app(BggExpansionImporter::class),
+        app(BggCollectionService::class)
+    );
+
+    expect($this->collection->fresh()->bgg_sync_status)->toBe('completed');
+});
+
+test('con los juegos completos pero sin tiempo para expansiones termina como incompleta', function () {
+    $this->freezeTime();
+    $this->mock(BggCollectionImporter::class)
+        ->shouldReceive('importGames')
+        ->once()
+        ->andReturnUsing(function () {
+            // Los juegos agotan casi todo el tiempo.
+            $this->travel(SyncBggCollection::TOTAL_BUDGET_SECONDS - 30)->seconds();
+
+            return ['imported' => [['id' => 1, 'bgg_id' => 1]], 'errors' => [], 'remaining_before_import' => 1];
+        });
+    $this->mock(BggExpansionImporter::class)->shouldNotReceive('run');
+
+    (new SyncBggCollection($this->collection->id))->handle(
+        app(BggCollectionImporter::class),
+        app(BggExpansionImporter::class),
+        app(BggCollectionService::class)
+    );
+
+    $collection = $this->collection->fresh();
+    expect($collection->bgg_sync_status)->toBe('partial')
+        ->and($collection->bgg_sync_games_added)->toBe(1)
+        ->and($collection->bgg_sync_error)->toContain('no ha dado tiempo a revisar las expansiones');
+});
+
+test('si las expansiones se quedan sin tiempo, guarda lo añadido y termina como incompleta', function () {
+    $this->mock(BggCollectionImporter::class)
+        ->shouldReceive('importGames')
+        ->once()
+        ->andReturn(['imported' => [['id' => 1, 'bgg_id' => 1]], 'errors' => [], 'remaining_before_import' => 1]);
+    $this->mock(BggExpansionImporter::class)->shouldReceive('run')->once()->andReturn([
+        'imported' => [['id' => 9, 'bgg_id' => 9, 'name' => 'Añadida', 'game_id' => 1, 'base_game' => 'Base']],
+        'associated' => [],
+        'pending' => [
+            ['bgg_id' => 10, 'name' => 'Sin consultar 1', 'reason' => 'x'],
+            ['bgg_id' => 11, 'name' => 'Sin consultar 2', 'reason' => 'x'],
+        ],
+        'errors' => [],
+        'stopped' => 'time',
+        'unchecked' => 2,
+    ]);
+
+    (new SyncBggCollection($this->collection->id))->handle(
+        app(BggCollectionImporter::class),
+        app(BggExpansionImporter::class),
+        app(BggCollectionService::class)
+    );
+
+    $collection = $this->collection->fresh();
+    expect($collection->bgg_sync_status)->toBe('partial')
+        ->and($collection->bgg_sync_expansions_added)->toBe(1)
+        ->and($collection->bgg_sync_expansions_pending)->toBe(2)
+        ->and($collection->bgg_sync_error)->toBe('Se han añadido 1 juegos y 1 expansiones, pero quedan 2 expansiones por consultar en BGG. Vuelve a sincronizar para seguir: lo ya añadido no se repite.')
+        ->and($collection->bgg_sync_report)->not->toHaveKey('removal_candidates');
 });

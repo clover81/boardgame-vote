@@ -34,13 +34,21 @@ class BggExpansionImporter
      *     existing: list<array{bgg_id: int, name: string}>,
      *     associated?: list<array{id: int, bgg_id: int, name: string, game_id: int, reused: true}>,
      *     pending: list<array{bgg_id: int, name: string, reason: string, possible_bases?: list<int>}>,
-     *     errors: list<array{bgg_id: int, name: string, game_id: int, base_game: string, error: string}>
+     *     errors: list<array{bgg_id: int, name: string, game_id: int, base_game: string, error: string}>,
+     *     stopped?: 'time',
+     *     unchecked?: int
      * }
+     *
+     * Con $stopAt (marca de tiempo), no se empieza una consulta a BGG que
+     * podría no terminar a tiempo: las expansiones nuevas sin consultar
+     * quedan pendientes ('stopped' => 'time') para la siguiente
+     * sincronización.
      */
     public function run(
         GameCollection $collection,
         bool $dryRun = true,
-        ?array $preview = null
+        ?array $preview = null,
+        ?int $stopAt = null
     ): array {
         $username = trim((string) $collection->bgg_username);
 
@@ -111,9 +119,11 @@ class BggExpansionImporter
 
         $newIds = array_values(array_diff($ids, $existingIds));
 
+        $unfetched = [];
         $details = $newIds === []
           ? []
-          : $this->fetchDetails($newIds);
+          : $this->fetchDetails($newIds, $stopAt, $unfetched);
+        $unfetched = array_fill_keys($unfetched, true);
 
         // Mientras se consultaba BGG, otra sincronización pudo crear alguna
         // de las expansiones nuevas: una segunda consulta agrupada las
@@ -251,6 +261,18 @@ class BggExpansionImporter
                     'bgg_id' => $bggId,
                     'name' => $item['name'],
                 ];
+
+                continue;
+            }
+
+            if (isset($unfetched[$bggId])) {
+                $result['pending'][] = [
+                    'bgg_id' => $bggId,
+                    'name' => $item['name'],
+                    'reason' => 'No ha dado tiempo a consultarla en esta sincronización; se revisará en la siguiente.',
+                ];
+                $result['stopped'] = 'time';
+                $result['unchecked'] = ($result['unchecked'] ?? 0) + 1;
 
                 continue;
             }
@@ -423,11 +445,18 @@ class BggExpansionImporter
         return $result;
     }
 
+    /** Pausa entre consultas de detalles a BGG. */
+    public const PAUSE_SECONDS = 5;
+
+    /** Tiempo máximo previsible de una consulta de detalles, con margen. */
+    public const SECONDS_PER_REQUEST = 70;
+
     /**
      * @param  list<int>  $ids
+     * @param  list<int>  $unfetched  Identificadores que no dio tiempo a consultar.
      * @return array<int, array{name: string, image_url: string|null, parent_bgg_ids: list<int>}>
      */
-    private function fetchDetails(array $ids): array
+    private function fetchDetails(array $ids, ?int $stopAt = null, array &$unfetched = []): array
     {
         $token = (string) config('services.bgg.token');
 
@@ -440,9 +469,19 @@ class BggExpansionImporter
         $details = [];
         $cooldown = app(BggRequestCooldown::class);
 
-        foreach (array_chunk($ids, 20) as $index => $chunk) {
-            if ($index > 0) {
-                Sleep::sleep(5);
+        $chunks = array_chunk($ids, 20);
+
+        foreach ($chunks as $index => $chunk) {
+            $pause = $index > 0 ? self::PAUSE_SECONDS : 0;
+
+            // Sin tiempo para otra consulta: el resto queda para la siguiente.
+            if ($stopAt !== null && now()->getTimestamp() + $pause + self::SECONDS_PER_REQUEST > $stopAt) {
+                $unfetched = array_merge(...array_slice($chunks, $index));
+                break;
+            }
+
+            if ($pause > 0) {
+                Sleep::sleep($pause);
             }
 
             $cooldown->ensureAvailable();

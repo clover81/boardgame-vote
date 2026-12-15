@@ -2026,8 +2026,8 @@ watch(
                                     selectedBggCollection.bgg_sync_error ||
                                     'Quedan juegos por añadir. Vuelve a sincronizar para seguir: lo ya añadido no se repite.'
                                 }}
-                                Las expansiones y la revisión de bajas llegarán
-                                cuando se completen los juegos.
+                                La revisión de bajas llegará cuando termine una
+                                sincronización completa.
                             </p>
 
                             <p
