@@ -154,6 +154,21 @@ class BggExpansionImporter
             // creadas por otra importación mientras se consultaba BGG.
             $existingExpansion = $existingExpansions->get($bggId);
 
+            // Las escrituras también consumen tiempo. Terminar la transacción
+            // en curso y aplazar el resto sin iniciar nuevas asociaciones.
+            if ((! $existingExpansion && isset($unfetched[$bggId]))
+                || ($stopAt !== null && now()->getTimestamp() >= $stopAt)) {
+                $result['pending'][] = [
+                    'bgg_id' => $bggId,
+                    'name' => $item['name'],
+                    'reason' => 'No ha dado tiempo a procesarla en esta sincronización; se revisará en la siguiente.',
+                ];
+                $result['stopped'] = 'time';
+                $result['unchecked'] = ($result['unchecked'] ?? 0) + 1;
+
+                continue;
+            }
+
             if ($existingExpansion) {
                 // Una ficha desactivada conserva su estado: no se asocia ni
                 // se reactiva. Queda pendiente para revisarla.
@@ -261,18 +276,6 @@ class BggExpansionImporter
                     'bgg_id' => $bggId,
                     'name' => $item['name'],
                 ];
-
-                continue;
-            }
-
-            if (isset($unfetched[$bggId])) {
-                $result['pending'][] = [
-                    'bgg_id' => $bggId,
-                    'name' => $item['name'],
-                    'reason' => 'No ha dado tiempo a consultarla en esta sincronización; se revisará en la siguiente.',
-                ];
-                $result['stopped'] = 'time';
-                $result['unchecked'] = ($result['unchecked'] ?? 0) + 1;
 
                 continue;
             }
