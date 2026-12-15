@@ -143,6 +143,7 @@ final class MeetupGuestNotifier
             'action' => 'Votar ahora',
             'url' => MeetupJourney::phaseUrl($meetup, $guest, 'voting', $slot),
             'kind' => 'poll_opened',
+            'slot' => $slot,
             'poll' => (int) $poll->id,
         ]);
     }
@@ -173,6 +174,7 @@ final class MeetupGuestNotifier
             'action' => 'Votar ahora',
             'url' => MeetupJourney::phaseUrl($meetup, $guest, 'voting', $slot),
             'kind' => 'voting_reminder',
+            'slot' => $slot,
             'poll' => (int) $poll->id,
         ]);
     }
@@ -220,6 +222,7 @@ final class MeetupGuestNotifier
             'action' => $winner !== null ? 'Descubrir el ganador' : 'Ver el resultado',
             'url' => MeetupJourney::phaseUrl($meetup, $guest, 'result', $slot),
             'kind' => 'poll_decided',
+            'slot' => $slot,
         ]);
     }
 
@@ -250,6 +253,9 @@ final class MeetupGuestNotifier
 
                 $lines = array_values($meetupPlays->map(fn (Play $play) => $this->playSummary($play))->all());
                 $slot = $first->poll !== null ? MeetupJourney::slotForPoll($meetup, $first->poll) : null;
+                // Si se registran a la vez las dos partidas, el aviso es de las dos.
+                $slots = $meetupPlays->map(fn (Play $play) => $play->poll !== null ? MeetupJourney::slotForPoll($meetup, $play->poll) : null)->unique();
+                $tagSlot = $slots->count() === 1 ? $slots->first() : null;
 
                 $this->send($meetup, $recipients, fn (MeetupInvitation $guest) => [
                     'subject' => "Clover · Partida registrada en {$meetup->name}",
@@ -259,6 +265,7 @@ final class MeetupGuestNotifier
                     'action' => 'Ver la partida',
                     'url' => MeetupJourney::phaseUrl($meetup, $guest, 'play', $slot),
                     'kind' => 'plays',
+                    'slot' => $tagSlot,
                 ]);
             });
     }
@@ -308,6 +315,18 @@ final class MeetupGuestNotifier
         return $this->recipients($meetup, $withOrganizerSelf)->filter(fn (MeetupInvitation $guest) => $playerIds->contains((int) $guest->player_id));
     }
 
+    /**
+     * Cada notificación sustituye en el móvil a la anterior con la misma
+     * etiqueta. La votación, el resultado y la partida de cada juego van con
+     * la suya, para que abrir la del segundo no borre la del primero; los
+     * avisos de la quedada (invitación, recordatorio, cancelación) con la
+     * general.
+     */
+    public static function pushTag(Meetup $meetup, ?int $slot): string
+    {
+        return 'meetup-'.$meetup->id.($slot !== null ? '-'.$slot : '');
+    }
+
     /** «Sábado de juegos · Viernes 12 de diciembre», con la fecha vigente. */
     public static function meetupLine(Meetup $meetup): string
     {
@@ -316,7 +335,7 @@ final class MeetupGuestNotifier
 
     /**
      * @param  Collection<int, MeetupInvitation>  $recipients
-     * @param  \Closure(MeetupInvitation): array{subject: string, eyebrow: string, heading: string, lines: list<string>, action: string, url: string, kind: string, poll?: int, calendar?: bool}  $message
+     * @param  \Closure(MeetupInvitation): array{subject: string, eyebrow: string, heading: string, lines: list<string>, action: string, url: string, kind: string, poll?: int, slot?: int|null, calendar?: bool}  $message
      */
     private function send(Meetup $meetup, Collection $recipients, \Closure $message): void
     {
@@ -360,7 +379,7 @@ final class MeetupGuestNotifier
                     'title' => $content['heading'],
                     'body' => $meetup->name.' · '.($content['lines'][0] ?? ''),
                     'url' => $content['url'],
-                    'tag' => 'meetup-'.$meetup->id,
+                    'tag' => self::pushTag($meetup, $content['slot'] ?? null),
                 ], $mailEnabled ? $notification : null, $context);
 
                 DB::afterCommit(fn () => rescue(fn () => dispatch($push)));
