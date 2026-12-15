@@ -4,6 +4,8 @@ use App\Models\Game;
 use App\Models\GameCollection;
 use App\Models\User;
 use App\Services\BggService;
+use App\Services\GameCollectionMembershipService;
+use Illuminate\Support\Facades\DB;
 
 beforeEach(function () {
     $this->user = User::factory()->create();
@@ -224,3 +226,108 @@ test('BGG previews explain why an inactive game cannot be added', function ($sou
             ->assertUnprocessable()->assertJsonPath('message', Game::INACTIVE_COLLECTION_MESSAGE);
     }
 })->with(['url', 'search', 'manual']);
+
+test('active BGG sync rejects manual membership changes atomically', function ($status, $route) {
+    $target = $route === 'games.collections.attach' ? 1 : 0;
+    $this->ownedCollections[$target]->forceFill(['bgg_username' => 'player', 'bgg_sync_status' => $status])->save();
+    $before = DB::table('game_collection_game')->orderBy('id')->get()->toJson();
+    $this->actingAs($this->user);
+    $payload = ['collection_ids' => [$this->ownedCollections[1]->id]];
+    $response = match ($route) {
+        'games.collections.attach' => $this->post(route($route, $this->game), $payload),
+        'games.collections.detach' => $this->delete(route($route, [$this->game, $this->ownedCollections[0]])),
+        default => $this->put(route($route, $this->game), $payload),
+    };
+
+    $response->assertSessionHasErrors(['collection_ids' => GameCollectionMembershipService::BUSY]);
+    expect(DB::table('game_collection_game')->orderBy('id')->get()->toJson())->toBe($before);
+})->with(['pending', 'running'])->with(['games.collections.attach', 'games.collections.detach', 'games.collections.update', 'games.update']);
+
+test('unchanged syncing memberships and foreign rows keep their original ids and timestamps', function ($route) {
+    $this->ownedCollections[0]->forceFill(['bgg_username' => 'player', 'bgg_sync_status' => 'running'])->save();
+    $snapshot = fn () => DB::table('game_collection_game')->whereIn('game_collection_id', $this->originalCollectionIds)
+        ->orderBy('id')->get()->toJson();
+    $before = $snapshot();
+    $this->travel(1)->minute();
+    $this->actingAs($this->user);
+
+    foreach ([[0, 1], [0, 1], [0]] as $selection) {
+        $this->put(route($route, $this->game), [
+            'collection_ids' => $this->ownedCollections->only($selection)->pluck('id')->all(),
+        ])->assertSessionHasNoErrors()->assertRedirect();
+        expect($snapshot())->toBe($before);
+        $this->assertDatabaseCount('game_collection_game', count($selection) + 1);
+    }
+})->with(['games.collections.update', 'games.update']);
+
+test('a sync starting after collection validation prevents the write', function () {
+    $target = $this->ownedCollections[1];
+    $started = false;
+    DB::listen(function ($query) use ($target, &$started) {
+        $sql = strtolower(str_replace(['`', '"'], '', $query->sql));
+        if (! $started && str_starts_with($sql, 'select id from game_collections') && str_contains($sql, ' in (')) {
+            $started = true;
+            $target->forceFill(['bgg_username' => 'player', 'bgg_sync_status' => 'pending'])->save();
+        }
+    });
+
+    $this->actingAs($this->user)->post(route('games.collections.attach', $this->game), [
+        'collection_ids' => [$target->id],
+    ])->assertSessionHasErrors(['collection_ids' => GameCollectionMembershipService::BUSY]);
+
+    expect($started)->toBeTrue();
+    $this->assertDatabaseCount('game_collection_game', 2);
+});
+
+test('manual changes resume when a sync is no longer active', function ($status) {
+    $target = $this->ownedCollections[1];
+    $target->forceFill(['bgg_username' => 'player', 'bgg_sync_status' => $status])->save();
+    $this->actingAs($this->user)->post(route('games.collections.attach', $this->game), [
+        'collection_ids' => [$target->id],
+    ])->assertSessionHasNoErrors()->assertRedirect();
+    $this->assertDatabaseCount('game_collection_game', 3);
+})->with(['completed', 'failed', 'partial']);
+
+test('a busy collection rolls back game creation and individual BGG imports', function ($source) {
+    $target = $this->ownedCollections[1];
+    $target->forceFill(['bgg_username' => 'player', 'bgg_sync_status' => 'running'])->save();
+    if ($source === 'manual') {
+        $this->game->collections()->detach($this->foreignCollection);
+        $this->game->update(['bgg_id' => null]);
+    }
+    $before = $this->game->fresh()->load('collections')->toArray();
+    $this->actingAs($this->user)->post(route('games.store'), [
+        'name' => $source === 'new' ? 'Heat' : 'The White Castle',
+        'min_players' => 1,
+        'max_players' => 4,
+        'game_modes' => ['competitive'],
+        'ideal_player_counts' => [3, 4],
+        'collection_ids' => [$target->id],
+        'bgg_id' => $source === 'new' ? null : 371942,
+    ])->assertSessionHasErrors(['collection_ids' => GameCollectionMembershipService::BUSY]);
+
+    $this->assertDatabaseCount('games', 1);
+    expect($this->game->fresh()->load('collections')->toArray())->toBe($before);
+})->with(['new', 'manual', 'existing']);
+
+test('global deletion cannot cascade into an expansion collection during sync', function ($kind) {
+    $this->game->collections()->detach($this->foreignCollection);
+    $target = $this->ownedCollections[1];
+    $target->forceFill(['bgg_username' => 'player', 'bgg_sync_status' => 'pending'])->save();
+    $expansion = $this->game->expansions()->create(['name' => 'Matcha']);
+    $target->expansions()->attach($expansion);
+    $this->actingAs($this->user);
+
+    if ($kind === 'game') {
+        $this->delete(route('games.destroy', $this->game))
+            ->assertSessionHasErrors(['game' => GameCollectionMembershipService::BUSY]);
+    } else {
+        $this->delete(route('games.expansions.destroy', [$this->game, $expansion]))
+            ->assertSessionHas('error', GameCollectionMembershipService::BUSY);
+    }
+
+    $this->assertDatabaseHas('game_collection_expansion', [
+        'game_collection_id' => $target->id,
+        'expansion_id' => $expansion->id,
+    ]);
+})->with(['game', 'expansion']);
