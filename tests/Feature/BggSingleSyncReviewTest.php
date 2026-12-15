@@ -51,7 +51,7 @@ test('la sincronización guarda posibles bajas sin nuevas consultas ni desvincul
         ->once()->with(Mockery::type(GameCollection::class), 20, $preview, Mockery::type('int'))
         ->andReturn(['imported' => [], 'errors' => [], 'remaining_before_import' => 0]);
     $this->mock(BggExpansionImporter::class)->shouldReceive('run')
-        ->once()->with(Mockery::type(GameCollection::class), false, $preview)
+        ->once()->with(Mockery::type(GameCollection::class), false, $preview, Mockery::type('int'))
         ->andReturn(['imported' => [], 'pending' => [], 'errors' => []]);
 
     (new SyncBggCollection($this->collection->id))->handle(

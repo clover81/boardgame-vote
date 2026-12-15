@@ -8,6 +8,7 @@ use App\Services\BggCollectionService;
 use App\Services\BggExpansionImporter;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Sleep;
 
 beforeEach(function () {
     $user = User::factory()->create();
@@ -466,4 +467,25 @@ test('una expansión creada por otra sincronización mientras se consultaba BGG 
     expect(Expansion::query()->where('bgg_id', 4004)->count())->toBe(1)
         ->and($result['imported'])->toBe([])
         ->and($this->collection->expansions()->pluck('expansions.id')->all())->toBe([$this->concurrent->id]);
+});
+
+test('no empieza una consulta de detalles que podría no terminar antes de la hora límite', function () {
+    Sleep::fake();
+    $this->freezeTime();
+    // 25 expansiones nuevas: dos consultas de 20 y 5.
+    $this->ownedBggPreview['expansions'] = array_map(fn ($i) => ['bgg_id' => 6000 + $i, 'name' => "Nueva {$i}"], range(1, 25));
+
+    $result = app(BggExpansionImporter::class)->run(
+        $this->collection,
+        true,
+        null,
+        now()->getTimestamp() + BggExpansionImporter::SECONDS_PER_REQUEST + 2
+    );
+
+    $unchecked = array_values(array_filter($result['pending'], fn ($p) => str_contains($p['reason'], 'No ha dado tiempo')));
+    expect($result['stopped'])->toBe('time')
+        ->and($result['unchecked'])->toBe(5)
+        ->and(array_column($unchecked, 'bgg_id'))->toBe(range(6021, 6025));
+    Http::assertSentCount(1);
+    Sleep::assertNeverSlept();
 });
