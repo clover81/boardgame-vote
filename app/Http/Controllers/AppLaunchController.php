@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Meetup;
 use App\Models\MeetupInvitation;
 use App\Models\PushSubscription;
+use App\Support\MeetupJourney;
 use App\Support\MeetupPersonalLink;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
@@ -18,7 +19,7 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
  * Punto de arranque de la app instalada en el móvil.
  *
  * El organizador entra en su panel; un invitado sin cuenta vuelve a su
- * enlace personal (el de la quedada más reciente a la que está invitado).
+ * enlace personal: el de la quedada de hoy o la próxima a la que está invitado.
  */
 class AppLaunchController extends Controller
 {
@@ -121,24 +122,46 @@ class AppLaunchController extends Controller
         return self::latestInvitation($guest->player_id, $meetup->created_by) ?? [$meetup, $guest];
     }
 
-    /** @return array{Meetup, MeetupInvitation}|null */
+    /**
+     * La quedada que más le sirve al abrir la app: la de hoy; si no, la
+     * próxima en la que tiene algo pendiente (confirmar o votar); si no, la
+     * próxima; y si no hay ninguna por delante, la última celebrada.
+     *
+     * @return array{Meetup, MeetupInvitation}|null
+     */
     private static function latestInvitation(int $playerId, int $ownerId): ?array
     {
-        $latest = MeetupInvitation::query()
+        $invitations = MeetupInvitation::query()
             ->select('meetup_invitations.*')
             ->join('meetups', 'meetups.id', '=', 'meetup_invitations.meetup_id')
             ->where('meetup_invitations.player_id', $playerId)
             ->where('meetups.created_by', $ownerId)
             ->whereIn('meetups.status', ['open', 'closed'])
-            ->orderByDesc('meetups.starts_on')
-            ->orderByDesc('meetups.id')
+            ->orderBy('meetups.starts_on')
+            ->orderBy('meetups.id')
             ->with('meetup')
-            ->first();
+            ->get()
+            ->filter(fn (MeetupInvitation $guest) => $guest->meetup !== null);
 
-        if ($latest === null || $latest->meetup === null) {
-            return null;
+        $day = fn (MeetupInvitation $guest): string => $guest->meetup->starts_on->toDateString();
+        $today = fn (MeetupInvitation $guest): string => now($guest->meetup->timezone ?: 'Europe/Madrid')->toDateString();
+
+        $upcoming = $invitations->filter(fn (MeetupInvitation $guest) => $day($guest) >= $today($guest));
+
+        $chosen = $upcoming->first(fn (MeetupInvitation $guest) => $day($guest) === $today($guest))
+            ?? $upcoming->first(fn (MeetupInvitation $guest) => self::hasPendingAction($guest))
+            ?? $upcoming->first()
+            ?? $invitations->last();
+
+        return $chosen === null ? null : [$chosen->meetup, $chosen];
+    }
+
+    private static function hasPendingAction(MeetupInvitation $guest): bool
+    {
+        if ($guest->meetup->status === 'open' && $guest->responded_at === null) {
+            return true;
         }
 
-        return [$latest->meetup, $latest];
+        return MeetupJourney::forGuest($guest->meetup, $guest)->votePending();
     }
 }

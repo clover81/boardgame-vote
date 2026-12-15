@@ -5,6 +5,7 @@ use App\Models\MeetupInvitation;
 use App\Models\Player;
 use App\Models\User;
 use App\Support\MeetupPersonalLink;
+use Carbon\CarbonImmutable;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
@@ -103,4 +104,39 @@ it('links the guest manifest from the personal page', function () {
 
 it('keeps the generic manifest elsewhere', function () {
     $this->get('/app')->assertSee('href="/site.webmanifest?v=2"', false);
+});
+
+it('opens the next meetup instead of the furthest one', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-12-14 10:00', 'Europe/Madrid'));
+    [$weekly, $weeklyInvite] = ($this->makeMeetup)('2026-12-15', 'closed');
+    ($this->makeMeetup)('2026-12-20', 'closed');
+    [$kings, $kingsInvite] = ($this->makeMeetup)('2027-01-06', 'closed');
+
+    $this->get(($this->appPath)($kings, $kingsInvite))
+        ->assertRedirect(MeetupPersonalLink::url($weekly, $weeklyInvite));
+});
+
+it('prefers today, then a meetup with something pending, then the next one, then the last one held', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-12-14 10:00', 'Europe/Madrid'));
+    [$past, $pastInvite] = ($this->makeMeetup)('2026-12-10', 'closed');
+
+    // Solo una ya celebrada: esa.
+    $this->get(($this->appPath)($past, $pastInvite))
+        ->assertRedirect(MeetupPersonalLink::url($past, $pastInvite));
+
+    [$next, $nextInvite] = ($this->makeMeetup)('2026-12-15', 'closed');
+    [$pending, $pendingInvite] = ($this->makeMeetup)('2026-12-20', 'open');
+
+    // La del 20 está abierta y aún no ha confirmado: va antes que la del 15.
+    $this->get(($this->appPath)($past, $pastInvite))
+        ->assertRedirect(MeetupPersonalLink::url($pending, $pendingInvite));
+
+    $pendingInvite->forceFill(['responded_at' => now()])->save();
+    $this->get(($this->appPath)($past, $pastInvite))
+        ->assertRedirect(MeetupPersonalLink::url($next, $nextInvite));
+
+    [$today, $todayInvite] = ($this->makeMeetup)('2026-12-14', 'closed');
+    $pendingInvite->forceFill(['responded_at' => null])->save();
+    $this->get(($this->appPath)($past, $pastInvite))
+        ->assertRedirect(MeetupPersonalLink::url($today, $todayInvite));
 });
