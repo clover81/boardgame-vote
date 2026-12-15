@@ -168,10 +168,11 @@ it('does not load the whole history to pick a meetup', function () {
     $this->get(($this->appPath)($last, $lastInvite))
         ->assertRedirect(MeetupPersonalLink::url($last, $lastInvite));
 
-    // Las invitaciones leídas son las próximas (ninguna) y unas pocas pasadas.
+    // Una consulta acotada por criterio (hoy, asistencia pendiente,
+    // próxima y última celebrada), nunca el historial entero.
     $loaded = collect(DB::getQueryLog())
         ->filter(fn (array $q) => preg_match('/from [`"]meetup_invitations[`"] inner join/', $q['query']) === 1);
-    expect($loaded)->toHaveCount(2)
+    expect($loaded)->toHaveCount(4)
         ->and($loaded->every(fn (array $q) => str_contains($q['query'], 'limit')))->toBeTrue();
 });
 
@@ -203,3 +204,38 @@ it('prefers the next meetup where the guest still has to vote', function () {
     $this->get(($this->appPath)($past, $pastInvite))
         ->assertRedirect(MeetupPersonalLink::url($next, $nextInvite));
 });
+
+it('finds a pending meetup behind many upcoming ones already answered', function (string $pending) {
+    $this->travelTo(CarbonImmutable::parse('2026-12-14 10:00', 'Europe/Madrid'));
+    [$past, $pastInvite] = ($this->makeMeetup)('2026-12-10', 'closed');
+
+    // 25 quedadas por delante ya confirmadas y sin nada que hacer.
+    foreach (range(1, 25) as $daysAhead) {
+        [, $invite] = ($this->makeMeetup)(now()->addDays($daysAhead)->toDateString());
+        $invite->forceFill(['responded_at' => now(), 'first_game' => 'yes'])->save();
+    }
+
+    // La vigesimosexta tiene algo pendiente.
+    [$target, $targetInvite] = ($this->makeMeetup)('2027-01-09', $pending === 'asistencia' ? 'open' : 'closed');
+    if ($pending === 'votación') {
+        $targetInvite->forceFill(['responded_at' => now(), 'first_game' => 'yes'])->save();
+        $poll = Poll::create([
+            'created_by' => $this->owner->id,
+            'name' => 'Votación',
+            'token' => Str::upper(Str::random(10)),
+            'status' => 'open',
+            'single_choice' => true,
+            'ranking_slots' => 1,
+            'meetup_id' => $target->id,
+            'meetup_slot' => 1,
+        ]);
+        $poll->participants()->create(['player_id' => $this->ana->id, 'display_name' => 'Ana']);
+    }
+
+    DB::enableQueryLog();
+    $this->get(($this->appPath)($past, $pastInvite))
+        ->assertRedirect(MeetupPersonalLink::url($target, $targetInvite));
+
+    // Sin consultas por cada quedada examinada.
+    expect(count(DB::getQueryLog()))->toBeLessThan(15);
+})->with(['asistencia', 'votación']);
