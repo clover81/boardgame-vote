@@ -118,3 +118,81 @@ test('saving without selected BGG expansions does not contact BGG', function ($s
     $this->assertDatabaseCount('games', 1);
     $this->assertDatabaseCount('expansions', 0);
 })->with(['empty' => [[]], 'null' => [null]]);
+
+test('adding verified expansions to an owned game is repeatable and preserves its data', function ($manual) {
+    $game = Game::create([
+        'name' => $this->payload['name'],
+        'bgg_id' => $manual ? null : 123,
+        'min_players' => 2,
+        'max_players' => 5,
+        'short_description' => 'Mi texto',
+    ]);
+    $this->collection->games()->attach($game);
+    $this->mock(BggService::class)->shouldReceive('expansionsForGame')
+        ->twice()->with(123)->andReturn($this->expansions);
+
+    $this->actingAs($this->user);
+    $this->post(route('games.store'), $this->payload)
+        ->assertSessionHasNoErrors()->assertRedirect(route('games.show', $game));
+    $expansion = $game->expansions()->sole();
+    $expansion->update(['name' => 'Mi nombre', 'notes' => 'Mis notas']);
+    $this->post(route('games.store'), $this->payload)->assertSessionHasNoErrors();
+
+    $this->assertDatabaseCount('games', 1);
+    $this->assertDatabaseCount('expansions', 1);
+    $this->assertDatabaseCount('game_collection_game', 1);
+    $this->assertDatabaseCount('game_collection_expansion', 0);
+    $this->assertDatabaseHas('games', [
+        'id' => $game->id, 'bgg_id' => 123, 'short_description' => 'Mi texto', 'min_players' => 2,
+    ]);
+    $this->assertDatabaseHas('expansions', [
+        'game_id' => $game->id, 'bgg_id' => 101, 'name' => 'Mi nombre', 'notes' => 'Mis notas',
+    ]);
+})->with(['manual' => true, 'imported' => false]);
+
+test('conflicts roll back the BGG link and the entire expansion selection', function ($conflict) {
+    $game = Game::create(['name' => $this->payload['name'], 'min_players' => 1, 'max_players' => 4]);
+    $this->collection->games()->attach($game);
+    $base = $conflict === 'other'
+        ? Game::create(['name' => 'Otro juego', 'min_players' => 2, 'max_players' => 4])
+        : $game;
+    $original = $base->expansions()->create([
+        'name' => $this->expansions[1]['name'],
+        'bgg_id' => $conflict === 'manual' ? null : 102,
+        'is_active' => $conflict !== 'inactive',
+        'notes' => 'Conservar',
+    ]);
+    $before = $original->fresh()->getAttributes();
+    $this->payload['bgg_expansion_ids'] = [101, 102];
+    $this->mock(BggService::class)->shouldReceive('expansionsForGame')->once()->with(123)->andReturn($this->expansions);
+
+    $this->actingAs($this->user)->post(route('games.store'), $this->payload)
+        ->assertSessionHasErrors('bgg_expansion_ids');
+
+    expect($game->fresh()->bgg_id)->toBeNull()
+        ->and($original->fresh()->getAttributes())->toBe($before);
+    $this->assertDatabaseCount('expansions', 1);
+})->with(['manual', 'inactive', 'other']);
+
+test('a shared game cannot gain expansions from a collection request', function ($route) {
+    $game = Game::create(['name' => $this->payload['name'], 'bgg_id' => 123, 'min_players' => 1, 'max_players' => 4]);
+    $other = GameCollection::create(['name' => 'Ajena', 'created_by' => User::factory()->create()->id]);
+    $other->games()->attach($game);
+    $this->mock(BggService::class)->shouldReceive('expansionsForGame')
+        ->times($route === 'games.store' ? 1 : 0)->andReturn($this->expansions);
+    $url = $route === 'games.store' ? route($route) : route($route, $game);
+
+    $this->actingAs($this->user)->post($url, $this->payload)
+        ->assertSessionHasErrors('bgg_expansion_ids');
+
+    $this->assertDatabaseCount('expansions', 0);
+    expect($game->collections->modelKeys())->toBe([$other->id]);
+})->with(['games.store', 'games.collections.attach']);
+
+test('expansion selection without a BGG base id is never silently ignored', function () {
+    unset($this->payload['bgg_id']);
+    $this->mock(BggService::class)->shouldNotReceive('expansionsForGame');
+    $this->actingAs($this->user)->post(route('games.store'), $this->payload)
+        ->assertSessionHasErrors('bgg_expansion_ids');
+    $this->assertDatabaseCount('games', 0);
+});
