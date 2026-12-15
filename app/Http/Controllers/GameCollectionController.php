@@ -623,7 +623,47 @@ class GameCollectionController extends Controller
         return back()->with(
             'success',
             "El juego {$game->name} se ha retirado de tu colección en esta aplicación. Su ficha e historial se conservan."
+                .self::orphanedExpansionsNotice($collection, $game, $second)
         );
+    }
+
+    /**
+     * Las expansiones del juego retirado no se quitan en silencio: alguien
+     * puede tener una expansión sin su juego base. Las que siguen en BGG
+     * quedan pendientes de juego base; las que ya no están se ofrecen para
+     * retirar con su propia confirmación.
+     *
+     * @param  array{expansions: list<array{bgg_id: int, ...}>, ...}  $preview
+     */
+    private static function orphanedExpansionsNotice(GameCollection $collection, Game $game, array $preview): string
+    {
+        $expansions = $collection->expansions()
+            ->where('expansions.game_id', $game->id)
+            ->orderBy('expansions.name')
+            ->get(['expansions.name', 'expansions.bgg_id']);
+
+        if ($expansions->isEmpty()) {
+            return '';
+        }
+
+        $ownedIds = array_fill_keys(array_map('intval', array_column($preview['expansions'], 'bgg_id')), true);
+        [$owned, $gone] = $expansions->partition(
+            fn ($expansion) => $expansion->bgg_id !== null && isset($ownedIds[(int) $expansion->bgg_id])
+        );
+        $names = fn ($list) => $list->pluck('name')->join(', ', ' y ');
+
+        $notice = '';
+        if ($owned->isNotEmpty()) {
+            $notice .= ' Se conserva'.($owned->count() === 1 ? '' : 'n').' '.$names($owned)
+                .': sigue'.($owned->count() === 1 ? '' : 'n').' en tu BGG y quedará'.($owned->count() === 1 ? '' : 'n')
+                .' pendiente'.($owned->count() === 1 ? '' : 's').' de su juego base.';
+        }
+        if ($gone->isNotEmpty()) {
+            $notice .= ' '.$names($gone).' ya no figura'.($gone->count() === 1 ? '' : 'n')
+                .' en tu BGG: puedes retirarla'.($gone->count() === 1 ? '' : 's').' desde la revisión de bajas.';
+        }
+
+        return $notice;
     }
 
     public function confirmBggExpansionRemoval(

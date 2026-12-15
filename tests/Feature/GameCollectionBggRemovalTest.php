@@ -4,6 +4,7 @@ use App\Models\Game;
 use App\Models\GameCollection;
 use App\Models\User;
 use App\Services\BggCollectionService;
+use App\Services\BggExpansionImporter;
 use Illuminate\Support\Facades\Cache;
 
 beforeEach(function () {
@@ -179,3 +180,49 @@ test('no aplica la baja si cambia la sincronización durante la comprobación', 
     'juego con nueva sincronización completada' => ['completed', false],
     'expansión con nueva sincronización completada' => ['completed', true],
 ]);
+
+test('retirar un juego base conserva sus expansiones y explica qué pasará con ellas', function () {
+    // Terraforming Mars con Preludio (sigue en BGG) y Venus Next (ya no).
+    $other = Game::create(['bgg_id' => 999, 'name' => 'Otro juego', 'min_players' => 1, 'max_players' => 4, 'game_mode' => 'competitive']);
+    $this->collection->games()->attach($other->id);
+    $this->game->update(['name' => 'Terraforming Mars']);
+    $this->expansion->update(['name' => 'Preludio']);
+    $venus = $this->game->expansions()->create(['bgg_id' => 457, 'name' => 'Venus Next']);
+    $this->collection->expansions()->attach($venus->id);
+
+    $preview = ['games' => [['bgg_id' => 999]], 'expansions' => [['bgg_id' => 456]]];
+    Cache::put($this->collection->bggPreviewCacheKey(), $preview, now()->addMinutes(5));
+    $this->mock(BggCollectionService::class)->shouldReceive('preview')
+        ->once()->with('clover81')->andReturn($preview);
+
+    $this->actingAs($this->user)
+        ->post(route('collections.bgg.remove', [$this->collection, $this->game]))
+        ->assertRedirect()->assertSessionHasNoErrors()
+        ->assertSessionHas('success', fn (string $message) => str_contains($message, 'Se conserva Preludio: sigue en tu BGG y quedará pendiente de su juego base.')
+            && str_contains($message, 'Venus Next ya no figura en tu BGG: puedes retirarla desde la revisión de bajas.'));
+
+    // El juego sale de la colección; las expansiones no se quitan en silencio.
+    $this->assertDatabaseMissing('game_collection_game', ['game_collection_id' => $this->collection->id, 'game_id' => $this->game->id]);
+    expect($this->collection->expansions()->pluck('expansions.id')->sort()->values()->all())
+        ->toBe([$this->expansion->id, $venus->id]);
+
+    // La que ya no está en BGG se ofrece para retirar; la otra no.
+    expect(array_column(BggCollectionService::expansionRemovalCandidatesFromPreview($this->collection, $preview), 'bgg_id'))
+        ->toBe([457]);
+});
+
+test('la siguiente sincronización muestra la expansión conservada como pendiente de su juego base', function () {
+    $this->collection->games()->detach($this->game->id);
+
+    $result = app(BggExpansionImporter::class)->run($this->collection, false, [
+        'games' => [['bgg_id' => 999, 'name' => 'Otro juego']],
+        'expansions' => [['bgg_id' => 456, 'name' => 'Preludio']],
+    ]);
+
+    expect($result['pending'])->toBe([[
+        'bgg_id' => 456,
+        'name' => 'Preludio',
+        'reason' => 'Se conserva en tu colección, pero su juego base ya no está en ella.',
+    ]])
+        ->and($this->collection->expansions()->pluck('expansions.id')->all())->toBe([$this->expansion->id]);
+});

@@ -55,8 +55,6 @@ test('collection previews distinguish games and expansions without changing loca
                     <item objectid="100"><name> Juego existente </name></item>
                     <item objectid="101"><name>Nuevo &amp; especial</name></item>
                     <item objectid="100"><name> Juego existente </name></item>
-                    <item objectid="0"><name>Inválido</name></item>
-                    <item objectid="-1"><name>Inválido</name></item>
                 </items>
                 XML);
         }
@@ -163,3 +161,42 @@ test('invalid collection XML restores the previous libxml error handling', funct
     'wrong root with warnings enabled' => ['<errors><error>Usuario inválido</error></errors>', false],
     'wrong root with internal errors enabled' => ['<errors/>', true],
 ]);
+
+test('una colección con menos elementos que totalitems no se da por buena', function () {
+    // BGG dice 150 elementos, pero solo llega uno: no sirve para decidir
+    // altas ni bajas, aunque se repita igual dos veces.
+    Http::fake(['*' => Http::response('<items totalitems="150"><item objectid="123"><name>Juego A</name></item></items>')]);
+
+    expect(fn () => app(BggCollectionService::class)->preview('mi-usuario'))
+        ->toThrow(RuntimeException::class, 'BGG ha devuelto una colección incompleta (1 de 150 elementos).');
+    Http::assertSentCount(1);
+});
+
+test('totalitems cuenta las copias repetidas antes de agruparlas', function () {
+    Http::fake(['*' => Http::sequence()
+        ->push('<items totalitems="3"><item objectid="1"><name>A</name></item><item objectid="1"><name>A</name></item><item objectid="2"><name>B</name></item></items>')
+        ->push('<items totalitems="0"></items>'),
+    ]);
+
+    $preview = app(BggCollectionService::class)->preview('mi-usuario');
+
+    // Cero expansiones es una colección legítima.
+    expect(array_column($preview['games'], 'bgg_id'))->toBe([1, 2])
+        ->and($preview['expansions'])->toBe([]);
+});
+
+test('un elemento sin identificador válido invalida la respuesta', function (string $objectId) {
+    Http::fake(['*' => Http::response(
+        '<items totalitems="2"><item objectid="1"><name>A</name></item><item objectid="'.$objectId.'"><name>B</name></item></items>'
+    )]);
+
+    expect(fn () => app(BggCollectionService::class)->preview('mi-usuario'))
+        ->toThrow(RuntimeException::class, 'sin identificador válido');
+})->with(['cero' => '0', 'negativo' => '-1', 'vacío' => '', 'texto' => 'abc']);
+
+test('un totalitems que no es un número invalida la respuesta', function () {
+    Http::fake(['*' => Http::response('<items totalitems="muchos"><item objectid="1"><name>A</name></item></items>')]);
+
+    expect(fn () => app(BggCollectionService::class)->preview('mi-usuario'))
+        ->toThrow(RuntimeException::class, 'colección incompleta');
+});
