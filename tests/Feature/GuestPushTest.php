@@ -1,5 +1,6 @@
 <?php
 
+use App\Jobs\SendDevicePush;
 use App\Jobs\SendGuestPush;
 use App\Models\Meetup;
 use App\Models\Player;
@@ -252,4 +253,31 @@ test('una notificación en cola no sale, ni por correo, si la quedada se cancela
     $job->handle($sender);
 
     Notification::assertNothingSent();
+});
+
+test('el envío a un móvil concreto no llega a los demás móviles del jugador', function () {
+    ($this->subscribe)($this->ana, 'https://fcm.googleapis.com/fcm/send/tablet');
+    $new = ($this->subscribe)($this->ana, 'https://fcm.googleapis.com/fcm/send/new-phone');
+
+    $sent = [];
+    $client = Mockery::mock(WebPush::class);
+    $client->shouldReceive('sendOneNotification')->andReturnUsing(function ($subscription) use (&$sent) {
+        $sent[] = $subscription->getEndpoint();
+
+        return new MessageSentReport(new Psr7Request('POST', $subscription->getEndpoint()), new Psr7Response(201), true);
+    });
+
+    $sender = new class($client) extends GuestPushSender
+    {
+        public function __construct(private WebPush $fake) {}
+
+        protected function client(): WebPush
+        {
+            return $this->fake;
+        }
+    };
+
+    (new SendDevicePush($new->id, ['title' => 'H', 'body' => 'B', 'url' => '/', 'tag' => 't']))->handle($sender);
+
+    expect($sent)->toBe(['https://fcm.googleapis.com/fcm/send/new-phone']);
 });

@@ -1,6 +1,6 @@
 <?php
 
-use App\Jobs\SendGuestPush;
+use App\Jobs\SendDevicePush;
 use App\Models\Meetup;
 use App\Models\Player;
 use App\Models\PushSubscription;
@@ -127,7 +127,7 @@ test('activar avisos guarda el móvil, envía un aviso de prueba y gasta el enla
 
     expect(PushSubscription::sole()->player_id)->toBe($this->ana->id)
         ->and($this->ana->fresh()->alerts_token_hash)->toBeNull();
-    Queue::assertPushed(SendGuestPush::class, fn (SendGuestPush $job) => $job->playerId === $this->ana->id);
+    Queue::assertPushed(SendDevicePush::class, fn (SendDevicePush $job) => $job->subscriptionId === PushSubscription::sole()->id);
 
     // El mismo enlace en otro móvil ya no sirve.
     $this->postJson(($this->alertsUrl)($token, 'player-alerts.subscribe'), ($this->subscription)('https://fcm.googleapis.com/fcm/send/other'))
@@ -210,7 +210,7 @@ test('al unirse, la cuenta invitada puede activar avisos en su móvil', function
         ->assertOk();
 
     expect(PushSubscription::sole()->player_id)->toBe($this->ana->id);
-    Queue::assertPushed(SendGuestPush::class);
+    Queue::assertPushed(SendDevicePush::class, fn (SendDevicePush $job) => $job->subscriptionId === PushSubscription::sole()->id);
 });
 
 test('una cuenta con otro correo no puede activar avisos desde una invitación ajena', function () {
@@ -284,4 +284,22 @@ test('con la sesión de organizador iniciada, un enlace de avisos ya usado lleva
     $this->actingAs($this->owner)
         ->get(($this->alertsUrl)($token))
         ->assertRedirect(route('dashboard'));
+});
+
+test('la bienvenida llega solo al móvil recién activado, no a los que ya tenía', function () {
+    $tablet = 'https://fcm.googleapis.com/fcm/send/tablet';
+    PushSubscription::create([
+        'player_id' => $this->ana->id,
+        'endpoint' => $tablet,
+        'endpoint_hash' => PushSubscription::hashEndpoint($tablet),
+        'public_key' => 'key',
+        'auth_token' => 'auth',
+    ]);
+    $token = ($this->issue)();
+
+    $this->postJson(($this->alertsUrl)($token, 'player-alerts.subscribe'), ($this->subscription)())->assertOk();
+
+    $new = PushSubscription::query()->where('endpoint_hash', PushSubscription::hashEndpoint('https://fcm.googleapis.com/fcm/send/ana-phone'))->sole();
+    Queue::assertPushed(SendDevicePush::class, 1);
+    Queue::assertPushed(SendDevicePush::class, fn (SendDevicePush $job) => $job->subscriptionId === $new->id);
 });
