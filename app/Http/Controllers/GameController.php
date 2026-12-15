@@ -255,28 +255,14 @@ class GameController extends Controller
                     'is_default'
                 )
                 ->orderBy('name')
-                ->get([
-                    'id',
-                    'name',
-                    'is_default',
-                ]);
+                ->select(['id', 'name', 'is_default'])
+                ->withCount([
+                    'expansions as game_expansions_count' => fn ($query) => $query
+                        ->where('expansions.game_id', $game->id),
+                ])
+                ->get();
 
-        /*
-     * Solo las colecciones de ESTE usuario
-     * donde está incluido el juego.
-     */
-        $gameCollectionIds =
-            $game
-                ->collections()
-                ->whereIn(
-                    'game_collections.id',
-                    $collections
-                        ->pluck('id')
-                )
-                ->pluck(
-                    'game_collections.id'
-                )
-                ->values();
+        $gameCollectionIds = $game->collections->modelKeys();
 
         return Inertia::render(
             'games/edit',
