@@ -61,6 +61,7 @@ final class MeetupGuestNotifier
             'lines' => ['Confirma si vienes y propón a qué te apetece jugar.'],
             'action' => 'Confirmar asistencia',
             'url' => MeetupJourney::phaseUrl($meetup, $guest, 'attendance'),
+            'kind' => 'invitation',
             'calendar' => true,
         ]);
     }
@@ -86,6 +87,7 @@ final class MeetupGuestNotifier
             'lines' => ["El plazo para confirmar acaba {$deadline} y aún no has respondido."],
             'action' => 'Confirmar ahora',
             'url' => MeetupJourney::phaseUrl($meetup, $guest, 'attendance'),
+            'kind' => 'attendance_reminder',
         ]);
     }
 
@@ -106,6 +108,7 @@ final class MeetupGuestNotifier
             'lines' => ['El organizador ha cancelado la quedada. ¡Otra vez será!'],
             'action' => 'Ver la quedada',
             'url' => MeetupJourney::phaseUrl($meetup, $guest),
+            'kind' => 'cancelled',
         ]);
     }
 
@@ -139,6 +142,8 @@ final class MeetupGuestNotifier
             'lines' => $lines,
             'action' => 'Votar ahora',
             'url' => MeetupJourney::phaseUrl($meetup, $guest, 'voting', $slot),
+            'kind' => 'poll_opened',
+            'poll' => (int) $poll->id,
         ]);
     }
 
@@ -167,6 +172,8 @@ final class MeetupGuestNotifier
             'lines' => ["La votación se cierra {$deadline}. Si no votas, se decidirá sin tu voto."],
             'action' => 'Votar ahora',
             'url' => MeetupJourney::phaseUrl($meetup, $guest, 'voting', $slot),
+            'kind' => 'voting_reminder',
+            'poll' => (int) $poll->id,
         ]);
     }
 
@@ -212,6 +219,7 @@ final class MeetupGuestNotifier
                 : 'El organizador lo decidirá por sorteo. Te avisaremos con el resultado.'],
             'action' => $winner !== null ? 'Descubrir el ganador' : 'Ver el resultado',
             'url' => MeetupJourney::phaseUrl($meetup, $guest, 'result', $slot),
+            'kind' => 'poll_decided',
         ]);
     }
 
@@ -250,6 +258,7 @@ final class MeetupGuestNotifier
                     'lines' => $lines,
                     'action' => 'Ver la partida',
                     'url' => MeetupJourney::phaseUrl($meetup, $guest, 'play', $slot),
+                    'kind' => 'plays',
                 ]);
             });
     }
@@ -299,9 +308,15 @@ final class MeetupGuestNotifier
         return $this->recipients($meetup, $withOrganizerSelf)->filter(fn (MeetupInvitation $guest) => $playerIds->contains((int) $guest->player_id));
     }
 
+    /** «Sábado de juegos · Viernes 12 de diciembre», con la fecha vigente. */
+    public static function meetupLine(Meetup $meetup): string
+    {
+        return $meetup->name.' · '.ucfirst($meetup->starts_on->settings(['locale' => 'es'])->isoFormat('dddd D [de] MMMM'));
+    }
+
     /**
      * @param  Collection<int, MeetupInvitation>  $recipients
-     * @param  \Closure(MeetupInvitation): array{subject: string, eyebrow: string, heading: string, lines: list<string>, action: string, url: string, calendar?: bool}  $message
+     * @param  \Closure(MeetupInvitation): array{subject: string, eyebrow: string, heading: string, lines: list<string>, action: string, url: string, kind: string, poll?: int, calendar?: bool}  $message
      */
     private function send(Meetup $meetup, Collection $recipients, \Closure $message): void
     {
@@ -314,11 +329,13 @@ final class MeetupGuestNotifier
 
         $withPush = $pushEnabled ? GuestPushSender::playersWithDevices($recipients->pluck('player_id')) : [];
 
-        $meetupLine = $meetup->name.' · '.ucfirst($meetup->starts_on->settings(['locale' => 'es'])->isoFormat('dddd D [de] MMMM'));
+        $meetupLine = self::meetupLine($meetup);
 
         foreach ($recipients as $guest) {
             $email = (string) $guest->player?->notifiableEmail();
             $content = $message($guest);
+            // Para comprobar, al salir de la cola, que el aviso sigue teniendo sentido.
+            $context = ['kind' => $content['kind'], 'invitation' => (int) $guest->id, 'poll' => $content['poll'] ?? null];
 
             $notification = $email === '' ? null : new MeetupPhaseChanged(
                 playerId: (int) $guest->player_id,
@@ -332,6 +349,7 @@ final class MeetupGuestNotifier
                 actionUrl: $content['url'],
                 unsubscribeUrl: self::unsubscribeUrl((int) $guest->player_id, $email),
                 calendarInvitationId: ($content['calendar'] ?? false) ? (int) $guest->id : null,
+                context: $context,
             );
 
             // Con notificaciones activas en el móvil no se duplica con el
@@ -343,7 +361,7 @@ final class MeetupGuestNotifier
                     'body' => $meetup->name.' · '.($content['lines'][0] ?? ''),
                     'url' => $content['url'],
                     'tag' => 'meetup-'.$meetup->id,
-                ], $mailEnabled ? $notification : null);
+                ], $mailEnabled ? $notification : null, $context);
 
                 DB::afterCommit(fn () => rescue(fn () => dispatch($push)));
 

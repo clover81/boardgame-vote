@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Notifications\MeetupPhaseChanged;
 use App\Services\GuestPushSender;
+use App\Support\GuestNoticeRelevance;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -22,15 +23,25 @@ class SendGuestPush implements ShouldBeEncrypted, ShouldQueue
 
     public int $tries = 1;
 
-    /** @param array{title: string, body: string, url: string, tag: string} $payload */
+    /**
+     * @param  array{title: string, body: string, url: string, tag: string}  $payload
+     * @param  array{kind: string, invitation: int, poll?: int|null}|null  $context  Para comprobar al enviar que sigue teniendo sentido.
+     */
     public function __construct(
         public readonly int $playerId,
         public readonly array $payload,
         public readonly ?MeetupPhaseChanged $fallback = null,
+        public readonly ?array $context = null,
     ) {}
 
     public function handle(GuestPushSender $sender): void
     {
+        // La quedada o la votación pueden haber cambiado mientras esperaba:
+        // si el aviso ya no tiene sentido, no sale ni al móvil ni por correo.
+        if (! GuestNoticeRelevance::stillRelevant($this->context)) {
+            return;
+        }
+
         if ($sender->send($this->playerId, $this->payload)) {
             return;
         }
