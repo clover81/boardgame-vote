@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Expansion;
 use App\Models\GameCollection;
 use App\Support\BggResponse;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Sleep;
@@ -17,6 +18,8 @@ use Throwable;
  */
 class BggExpansionImporter
 {
+    private const INACTIVE_BASE = 'El juego base está desactivado. La expansión queda pendiente sin modificar la colección.';
+
     public function __construct(
         private BggCollectionService $collections
     ) {}
@@ -74,14 +77,21 @@ class BggExpansionImporter
         // Juegos que pertenecen a esta colección
         // y siguen marcados como propios en BGG.
         $localBases = [];
+        $inactiveBases = [];
 
         foreach (
             $collection->games()
-                ->get(['games.id', 'games.bgg_id', 'games.name']) as $game
+                ->get(['games.id', 'games.bgg_id', 'games.name', 'games.is_active']) as $game
         ) {
             $bggId = (int) $game->bgg_id;
 
             if ($bggId > 0 && isset($ownedBaseIds[$bggId])) {
+                if (! $game->is_active) {
+                    $inactiveBases[$bggId] = (int) $game->id;
+
+                    continue;
+                }
+
                 $localBases[$bggId] = [
                     'id' => $game->id,
                     'name' => $game->name,
@@ -105,6 +115,7 @@ class BggExpansionImporter
             ->map(fn ($id) => (int) $id)
             ->all();
 
+        $inactiveBaseGameIds = array_flip($inactiveBases);
         $ownedBaseGameIds = array_fill_keys(
             array_map('intval', array_column($localBases, 'id')),
             true
@@ -137,6 +148,20 @@ class BggExpansionImporter
             );
         }
 
+        // Dos fichas de BGG con el mismo título y juego base requieren revisión.
+        $titleCounts = [];
+        foreach ($ownedExpansions as $item) {
+            $detail = $details[(int) $item['bgg_id']] ?? null;
+            if ($detail === null) {
+                continue;
+            }
+
+            $title = trim($detail['name'] ?: $item['name']);
+            foreach ($detail['parent_bgg_ids'] as $baseId) {
+                $titleCounts[$baseId][$title] = ($titleCounts[$baseId][$title] ?? 0) + 1;
+            }
+        }
+
         $result = [
             'total_bgg' => count($ownedExpansions),
             'ready' => [],
@@ -154,6 +179,21 @@ class BggExpansionImporter
             // creadas por otra importación mientras se consultaba BGG.
             $existingExpansion = $existingExpansions->get($bggId);
 
+            // Las escrituras también consumen tiempo. Terminar la transacción
+            // en curso y aplazar el resto sin iniciar nuevas asociaciones.
+            if ((! $existingExpansion && isset($unfetched[$bggId]))
+                || ($stopAt !== null && now()->getTimestamp() >= $stopAt)) {
+                $result['pending'][] = [
+                    'bgg_id' => $bggId,
+                    'name' => $item['name'],
+                    'reason' => 'No ha dado tiempo a procesarla en esta sincronización; se revisará en la siguiente.',
+                ];
+                $result['stopped'] = 'time';
+                $result['unchecked'] = ($result['unchecked'] ?? 0) + 1;
+
+                continue;
+            }
+
             if ($existingExpansion) {
                 // Una ficha desactivada conserva su estado: no se asocia ni
                 // se reactiva. Queda pendiente para revisarla.
@@ -162,6 +202,16 @@ class BggExpansionImporter
                         'bgg_id' => $bggId,
                         'name' => $item['name'],
                         'reason' => 'La ficha de la expansión está desactivada en la aplicación: no se ha asociado ni reactivado.',
+                    ];
+
+                    continue;
+                }
+
+                if (isset($inactiveBaseGameIds[(int) $existingExpansion->game_id])) {
+                    $result['pending'][] = [
+                        'bgg_id' => $bggId,
+                        'name' => $item['name'],
+                        'reason' => self::INACTIVE_BASE,
                     ];
 
                     continue;
@@ -197,9 +247,9 @@ class BggExpansionImporter
 
                         // Mantener el mismo orden de bloqueo en ambas ramas.
                         $base = DB::table('games')->where('id', $baseId)
-                            ->lockForUpdate()->first(['bgg_id']);
+                            ->lockForUpdate()->first(['bgg_id', 'is_active']);
 
-                        if ($base === null || (int) ($localBases[(int) $base->bgg_id]['id'] ?? 0) !== $baseId) {
+                        if ($base === null || ! $base->is_active || (int) ($localBases[(int) $base->bgg_id]['id'] ?? 0) !== $baseId) {
                             return null;
                         }
 
@@ -217,7 +267,7 @@ class BggExpansionImporter
                             ->lockForUpdate()
                             ->find($existingExpansion->id);
 
-                        if ($current === null || (int) $current->game_id !== $baseId || (int) $current->bgg_id !== $bggId) {
+                        if ($current === null || ! $current->is_active || (int) $current->game_id !== $baseId || (int) $current->bgg_id !== $bggId) {
                             return null;
                         }
 
@@ -239,7 +289,7 @@ class BggExpansionImporter
                         $result['pending'][] = [
                             'bgg_id' => $bggId,
                             'name' => $item['name'],
-                            'reason' => 'La expansión o su juego base cambió durante la importación.',
+                            'reason' => 'La expansión o su juego base cambió o se desactivó durante la importación.',
                         ];
 
                         continue;
@@ -265,18 +315,6 @@ class BggExpansionImporter
                 continue;
             }
 
-            if (isset($unfetched[$bggId])) {
-                $result['pending'][] = [
-                    'bgg_id' => $bggId,
-                    'name' => $item['name'],
-                    'reason' => 'No ha dado tiempo a consultarla en esta sincronización; se revisará en la siguiente.',
-                ];
-                $result['stopped'] = 'time';
-                $result['unchecked'] = ($result['unchecked'] ?? 0) + 1;
-
-                continue;
-            }
-
             if (! isset($details[$bggId])) {
                 $result['pending'][] = [
                     'bgg_id' => $bggId,
@@ -292,10 +330,13 @@ class BggExpansionImporter
             // Elegir únicamente juegos base que son propios
             // y que están registrados en esta colección.
             $matchingBases = [];
+            $hasInactiveBase = false;
 
             foreach ($detail['parent_bgg_ids'] as $parentId) {
                 if (isset($localBases[$parentId])) {
                     $matchingBases[$parentId] = $localBases[$parentId];
+                } elseif (isset($inactiveBases[$parentId])) {
+                    $hasInactiveBase = true;
                 }
             }
 
@@ -303,9 +344,11 @@ class BggExpansionImporter
                 $result['pending'][] = [
                     'bgg_id' => $bggId,
                     'name' => $item['name'],
-                    'reason' => count($matchingBases) === 0
-                      ? 'No se encontró un juego base propio.'
-                      : 'Hay varios juegos base posibles.',
+                    'reason' => match (true) {
+                        $matchingBases !== [] => 'Hay varios juegos base posibles.',
+                        $hasInactiveBase => self::INACTIVE_BASE,
+                        default => 'No se encontró un juego base propio.',
+                    },
                     'possible_bases' => array_keys($matchingBases),
                 ];
 
@@ -319,6 +362,17 @@ class BggExpansionImporter
                 $detail['name'] ?: $item['name']
             );
 
+            $ambiguous = ($titleCounts[$parentId][$name] ?? 0) > 1;
+            if ($ambiguous || $name === '') {
+                $result['pending'][] = [
+                    'bgg_id' => $bggId,
+                    'name' => $item['name'],
+                    'reason' => 'BGG no permite identificar la expansión de forma inequívoca por su nombre.',
+                ];
+
+                continue;
+            }
+
             $entry = [
                 'bgg_id' => $bggId,
                 'name' => $name,
@@ -327,6 +381,13 @@ class BggExpansionImporter
             ];
 
             if ($dryRun) {
+                $match = Expansion::query()->where('game_id', $parent['id'])->where('name', $name)->first();
+                if ($match && ! $this->canLinkManual($match, $collection, $name, $bggId)) {
+                    $result['pending'][] = $this->nameConflict($bggId, $name);
+
+                    continue;
+                }
+
                 $result['ready'][] = $entry;
 
                 continue;
@@ -343,9 +404,9 @@ class BggExpansionImporter
                 ) {
                     // El identificador BGG del juego base tambien puede haber cambiado.
                     $base = DB::table('games')->where('id', $parent['id'])
-                        ->lockForUpdate()->first(['bgg_id']);
+                        ->lockForUpdate()->first(['bgg_id', 'is_active']);
 
-                    if ($base === null || (int) $base->bgg_id !== $parentId) {
+                    if ($base === null || ! $base->is_active || (int) $base->bgg_id !== $parentId) {
                         return null;
                     }
 
@@ -360,14 +421,33 @@ class BggExpansionImporter
                         return null;
                     }
 
-                    // No sobrescribir expansiones existentes.
-                    $expansion = Expansion::firstOrCreate(
+                    // La clave única local es (game_id, name). Bloquear la ficha
+                    // manual y vincularla en la misma transacción que la asociación.
+                    $match = Expansion::query()
+                        ->where('game_id', $parent['id'])
+                        ->where('name', $name)
+                        ->lockForUpdate()
+                        ->first();
+
+                    $url = "https://boardgamegeek.com/boardgameexpansion/{$bggId}";
+                    if ($match && (int) $match->bgg_id !== $bggId) {
+                        if (! $this->canLinkManual($match, $collection, $name, $bggId)) {
+                            return false;
+                        }
+
+                        $match->bgg_id = $bggId;
+                        $match->bgg_url = $match->bgg_url ?: $url;
+                        $match->image_url = $match->image_url ?: $detail['image_url'];
+                        $match->save();
+                    }
+
+                    $expansion = $match ?? Expansion::firstOrCreate(
                         ['bgg_id' => $bggId],
                         [
                             'game_id' => $parent['id'],
                             'name' => $name,
                             'image_url' => $detail['image_url'],
-                            'bgg_url' => "https://boardgamegeek.com/boardgameexpansion/{$bggId}",
+                            'bgg_url' => $url,
                             'is_active' => true,
                             'is_informational' => false,
                         ]
@@ -380,6 +460,10 @@ class BggExpansionImporter
                     $expansion = Expansion::query()
                         ->lockForUpdate()
                         ->findOrFail($expansion->id);
+
+                    if (! $expansion->is_active) {
+                        return false;
+                    }
 
                     if ((int) $expansion->game_id !== (int) $parent['id'] || (int) $expansion->bgg_id !== $bggId) {
                         return null;
@@ -401,11 +485,17 @@ class BggExpansionImporter
                     ];
                 }, 3);
 
+                if ($saved === false) {
+                    $result['pending'][] = $this->nameConflict($bggId, $name);
+
+                    continue;
+                }
+
                 if ($saved === null) {
                     $result['pending'][] = [
                         'bgg_id' => $bggId,
                         'name' => $item['name'],
-                        'reason' => 'El juego base de la expansión ya no coincide con esta colección.',
+                        'reason' => 'El juego base se desactivó o ya no coincide con esta colección.',
                     ];
 
                     continue;
@@ -434,6 +524,15 @@ class BggExpansionImporter
                         ];
                     }
                 }
+            } catch (UniqueConstraintViolationException $e) {
+                // Una ficha pudo aparecer durante la escritura. Solo tratar
+                // como conflicto las colisiones de identidad verificables.
+                if (Expansion::query()->where('game_id', $parent['id'])->where('name', $name)
+                    ->where(fn ($query) => $query->whereNull('bgg_id')->orWhere('bgg_id', '<>', $bggId))->exists()) {
+                    $result['pending'][] = $this->nameConflict($bggId, $name);
+                } else {
+                    $result['errors'][] = [...$entry, 'error' => $e->getMessage()];
+                }
             } catch (Throwable $e) {
                 $result['errors'][] = [
                     ...$entry,
@@ -443,6 +542,45 @@ class BggExpansionImporter
         }
 
         return $result;
+    }
+
+    /** @return array{bgg_id: int, name: string, reason: string} */
+    private function nameConflict(int $bggId, string $name): array
+    {
+        return [
+            'bgg_id' => $bggId,
+            'name' => $name,
+            'reason' => 'Ya existe una ficha que requiere revisión. Comprueba su vinculación con BGG en el juego base.',
+        ];
+    }
+
+    private function canLinkManual(Expansion $match, GameCollection $collection, string $name, int $bggId): bool
+    {
+        // La comparación SQL puede ignorar acentos o mayúsculas en MySQL.
+        if ($match->bgg_id !== null || ! $match->is_active || $match->name !== $name) {
+            return false;
+        }
+
+        if ($match->bgg_url && ! preg_match("~^https?://(?:www[.])?boardgamegeek[.]com/boardgameexpansion/{$bggId}(?:/|$)~i", $match->bgg_url)) {
+            return false;
+        }
+
+        // Una sincronización automática nunca modifica una ficha compartida.
+        $owner = $collection->created_by;
+        $base = $match->game_id;
+
+        return ! DB::table('game_collection_game as g')
+            ->join('game_collections as c', 'c.id', '=', 'g.game_collection_id')
+            ->where('g.game_id', $base)->where('c.created_by', '<>', $owner)->exists()
+            && ! DB::table('game_collection_expansion as x')
+                ->join('game_collections as c', 'c.id', '=', 'x.game_collection_id')
+                ->join('expansions as e', 'e.id', '=', 'x.expansion_id')
+                ->where('e.game_id', $base)->where('c.created_by', '<>', $owner)->exists()
+            && ! DB::table('plays')->where('game_id', $base)
+                ->where(fn ($q) => $q->whereNull('created_by')->orWhere('created_by', '<>', $owner))->exists()
+            && ! DB::table('poll_candidates as pc')->join('polls as p', 'p.id', '=', 'pc.poll_id')
+                ->where('pc.game_id', $base)
+                ->where(fn ($q) => $q->whereNull('p.created_by')->orWhere('p.created_by', '<>', $owner))->exists();
     }
 
     /** Pausa entre consultas de detalles a BGG. */
