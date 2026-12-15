@@ -26,6 +26,9 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
  */
 class AppLaunchController extends Controller
 {
+    /** Candidatas leídas por consulta al buscar la quedada que abrir. */
+    private const CHUNK = 5;
+
     public function start(Request $request): RedirectResponse|Response
     {
         if ($request->user() !== null) {
@@ -130,10 +133,11 @@ class AppLaunchController extends Controller
      * próxima en la que tiene algo pendiente (confirmar o votar); si no, la
      * próxima; y si no hay ninguna por delante, la última celebrada.
      *
-     * Cada criterio es una consulta acotada: nunca se recorre todo el
-     * historial ni se examinan las quedadas una a una. «Hoy» depende de la
-     * zona horaria de cada quedada, así que la base de datos filtra con un
-     * día de margen y el corte exacto se hace después.
+     * Cada criterio lee sus candidatas en bloques pequeños y se detiene en
+     * la primera válida: nunca se carga todo el historial, y un límite fijo
+     * tampoco puede dejar fuera la buena. «Hoy» depende de la zona horaria
+     * de cada quedada, así que la base de datos filtra con un día de margen
+     * y el corte exacto se hace después, bloque a bloque.
      *
      * @return array{Meetup, MeetupInvitation}|null
      */
@@ -156,11 +160,10 @@ class AppLaunchController extends Controller
         $ahead = fn (MeetupInvitation $guest): bool => $guest->meetup !== null && $day($guest) >= $today($guest);
 
         // 1. La de hoy.
-        $chosen = $upcoming()
-            ->where('meetups.starts_on', '<=', now()->addDay()->toDateString())
-            ->limit(10)
-            ->get()
-            ->first(fn (MeetupInvitation $guest) => $guest->meetup !== null && $day($guest) === $today($guest));
+        $chosen = self::firstMatching(
+            $upcoming()->where('meetups.starts_on', '<=', now()->addDay()->toDateString()),
+            fn (MeetupInvitation $guest) => $guest->meetup !== null && $day($guest) === $today($guest),
+        );
 
         // 2. La primera con algo pendiente, sea confirmar o votar.
         $chosen ??= collect([self::firstPendingAttendance($upcoming(), $ahead), self::firstPendingVote($upcoming(), $ahead, $playerId)])
@@ -169,16 +172,29 @@ class AppLaunchController extends Controller
             ->first();
 
         // 3. La próxima; 4. la última celebrada.
-        $chosen ??= $upcoming()->limit(3)->get()->first($ahead)
-            ?? $query()
-                ->where('meetups.starts_on', '<=', now()->addDay()->toDateString())
-                ->orderByDesc('meetups.starts_on')
-                ->orderByDesc('meetups.id')
-                ->limit(3)
-                ->get()
-                ->first(fn (MeetupInvitation $guest) => $guest->meetup !== null && $day($guest) < $today($guest));
+        $chosen ??= self::firstMatching($upcoming(), $ahead)
+            ?? self::firstMatching(
+                $query()
+                    ->where('meetups.starts_on', '<=', now()->addDay()->toDateString())
+                    ->orderByDesc('meetups.starts_on')
+                    ->orderByDesc('meetups.id'),
+                fn (MeetupInvitation $guest) => $guest->meetup !== null && $day($guest) < $today($guest),
+            );
 
         return $chosen === null ? null : [$chosen->meetup, $chosen];
+    }
+
+    /**
+     * La primera fila, en el orden de la consulta, que cumple la condición.
+     * Se lee por bloques y se para en cuanto aparece: lo normal es una sola
+     * consulta, y las descartadas nunca ocultan a las siguientes.
+     *
+     * @param  Builder<MeetupInvitation>  $query
+     * @param  Closure(MeetupInvitation): bool  $accept
+     */
+    private static function firstMatching(Builder $query, Closure $accept): ?MeetupInvitation
+    {
+        return $query->lazy(self::CHUNK)->first($accept);
     }
 
     /**
@@ -190,14 +206,14 @@ class AppLaunchController extends Controller
      */
     private static function firstPendingAttendance(Builder $upcoming, Closure $ahead): ?MeetupInvitation
     {
-        return $upcoming
-            ->where('meetups.status', 'open')
-            ->whereNull('meetup_invitations.responded_at')
-            ->where(fn (Builder $q) => $q->whereNull('meetups.response_deadline_at')
-                ->orWhere('meetups.response_deadline_at', '>', now()))
-            ->limit(3)
-            ->get()
-            ->first(fn (MeetupInvitation $guest) => $ahead($guest) && $guest->meetup->acceptsResponses());
+        return self::firstMatching(
+            $upcoming
+                ->where('meetups.status', 'open')
+                ->whereNull('meetup_invitations.responded_at')
+                ->where(fn (Builder $q) => $q->whereNull('meetups.response_deadline_at')
+                    ->orWhere('meetups.response_deadline_at', '>', now())),
+            fn (MeetupInvitation $guest) => $ahead($guest) && $guest->meetup->acceptsResponses(),
+        );
     }
 
     /**
@@ -227,12 +243,10 @@ class AppLaunchController extends Controller
             return null;
         }
 
-        return $upcoming
-            ->whereIn('meetups.id', $meetupIds)
-            ->where('meetups.skip_voting', false)
-            ->limit(20)
-            ->get()
-            ->first(fn (MeetupInvitation $guest) => $ahead($guest)
-                && MeetupJourney::forGuest($guest->meetup, $guest)->votePending());
+        return self::firstMatching(
+            $upcoming->whereIn('meetups.id', $meetupIds)->where('meetups.skip_voting', false),
+            fn (MeetupInvitation $guest) => $ahead($guest)
+                && MeetupJourney::forGuest($guest->meetup, $guest)->votePending(),
+        );
     }
 }

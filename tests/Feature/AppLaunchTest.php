@@ -239,3 +239,46 @@ it('finds a pending meetup behind many upcoming ones already answered', function
     // Sin consultas por cada quedada examinada.
     expect(count(DB::getQueryLog()))->toBeLessThan(15);
 })->with(['asistencia', 'votación']);
+
+it('finds the next meetup behind several from yesterday', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-12-15 10:00', 'Europe/Madrid'));
+    [$past, $pastInvite] = ($this->makeMeetup)('2026-12-14', 'closed');
+    ($this->makeMeetup)('2026-12-14', 'closed');
+    ($this->makeMeetup)('2026-12-14', 'closed');
+    foreach (range(1, 6) as $i) {
+        ($this->makeMeetup)('2026-12-14', 'closed');
+    }
+    [$next, $nextInvite] = ($this->makeMeetup)('2026-12-17', 'closed');
+
+    // Las de ayer entran en la consulta por el margen de zona horaria, pero
+    // ya han pasado: no pueden tapar a la del 17.
+    $this->get(($this->appPath)($past, $pastInvite))
+        ->assertRedirect(MeetupPersonalLink::url($next, $nextInvite));
+});
+
+it('finds today behind many meetups from yesterday', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-12-15 10:00', 'Europe/Madrid'));
+    [$past, $pastInvite] = ($this->makeMeetup)('2026-12-14', 'closed');
+    foreach (range(1, 12) as $i) {
+        ($this->makeMeetup)('2026-12-14', 'closed');
+    }
+    [$today, $todayInvite] = ($this->makeMeetup)('2026-12-15', 'closed');
+    ($this->makeMeetup)('2026-12-16', 'open');
+
+    // Hoy va antes que la de mañana, aunque esa tenga la asistencia pendiente.
+    $this->get(($this->appPath)($past, $pastInvite))
+        ->assertRedirect(MeetupPersonalLink::url($today, $todayInvite));
+});
+
+it('finds a pending attendance behind meetups that no longer accept answers', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-12-15 10:00', 'Europe/Madrid'));
+    [$past, $pastInvite] = ($this->makeMeetup)('2026-12-10', 'closed');
+    foreach (range(1, 6) as $i) {
+        ($this->makeMeetup)('2026-12-14');
+    }
+    ($this->makeMeetup)('2026-12-16', 'closed');
+    [$pending, $pendingInvite] = ($this->makeMeetup)('2026-12-20');
+
+    $this->get(($this->appPath)($past, $pastInvite))
+        ->assertRedirect(MeetupPersonalLink::url($pending, $pendingInvite));
+});
