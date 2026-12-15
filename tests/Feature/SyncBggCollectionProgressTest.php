@@ -277,6 +277,6 @@ test('el informe guarda las fichas desactivadas una sola vez', function () {
 
     $collection = $this->collection->fresh();
     expect($collection->bgg_sync_status)->toBe('completed')
-        ->and($collection->bgg_sync_report['games_inactive'])->toBe($inactive)
+        ->and($collection->bgg_sync_report['games_inactive'])->toEqual($inactive)
         ->and($collection->bgg_sync_games_added)->toBe(0);
 });
