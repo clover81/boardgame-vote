@@ -157,3 +157,51 @@ test('detaching nonexistent games or collections returns not found', function ($
 
     $this->assertDatabaseCount('game_collection_game', 1);
 })->with(['game', 'collection']);
+
+test('editing counts only expansions linked to the game and each owned collection', function () {
+    $this->game->collections()->attach($this->collections->last());
+    $first = $this->game->expansions()->create(['name' => 'Matcha']);
+    $second = $this->game->expansions()->create(['name' => 'Promo']);
+    $this->game->expansions()->create(['name' => 'Solo ficha']);
+    $this->collections->first()->expansions()->attach([$first->id, $second->id]);
+    $this->foreignCollection->expansions()->attach($first);
+    $other = Game::create([
+        'name' => 'Heat',
+        'min_players' => 1,
+        'max_players' => 6,
+        'game_mode' => 'competitive',
+    ]);
+    $this->collections->last()->expansions()->attach($other->expansions()->create(['name' => 'Heavy Rain']));
+
+    $this->actingAs($this->user)->get(route('games.edit', $this->game))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('collections', 2)
+            ->where('collections.0.id', $this->collections->first()->id)
+            ->where('collections.0.game_expansions_count', 2)
+            ->where('collections.1.id', $this->collections->last()->id)
+            ->where('collections.1.game_expansions_count', 0)
+        );
+});
+
+test('manual removal preserves expansion memberships even without another base game', function ($action) {
+    $expansion = $this->game->expansions()->create(['name' => 'Matcha']);
+    $this->collections->first()->expansions()->attach($expansion);
+    $this->foreignCollection->expansions()->attach($expansion);
+    $snapshot = fn () => DB::table('game_collection_expansion')->orderBy('game_collection_id')->get()->toJson();
+    $before = $snapshot();
+
+    $this->actingAs($this->user)->get(route('games.edit', $this->game))
+        ->assertInertia(fn (Assert $page) => $page->where('collections.0.game_expansions_count', 1));
+
+    if ($action === 'detach') {
+        $this->delete($this->url)->assertRedirect(route('games.index'))->assertSessionHasNoErrors();
+    } else {
+        $this->put(route('games.update', $this->game), ['collection_ids' => []])
+            ->assertRedirect(route('games.index'))->assertSessionHasNoErrors();
+    }
+
+    expect($snapshot())->toBe($before);
+    $this->assertDatabaseCount('game_collection_game', 0);
+    $this->assertDatabaseHas('expansions', ['id' => $expansion->id, 'game_id' => $this->game->id]);
+})->with(['detach', 'edit']);
