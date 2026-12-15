@@ -161,8 +161,8 @@ class PlayerInvitationController extends Controller
             403
         );
 
-        PushSubscriptionRegistrar::store($request, $player->id, PushSubscriptionRegistrar::validate($request));
-        PlayerAlertsController::sendWelcome($player);
+        $device = PushSubscriptionRegistrar::store($request, $player->id, PushSubscriptionRegistrar::validate($request));
+        PlayerAlertsController::sendWelcome($player, $device);
 
         return response()->json(['subscribed' => true]);
     }

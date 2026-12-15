@@ -118,6 +118,16 @@ class GuestPushSender
     }
 
     /**
+     * A un único móvil, si sigue registrado.
+     *
+     * @param  array{title: string, body: string, url: string, tag: string}  $payload
+     */
+    public function sendToDevice(int $subscriptionId, array $payload): bool
+    {
+        return $this->deliver(PushSubscription::query()->whereKey($subscriptionId), $payload);
+    }
+
+    /**
      * @param  Builder<PushSubscription>  $query
      * @param  array{title: string, body: string, url: string, tag: string}  $payload
      */

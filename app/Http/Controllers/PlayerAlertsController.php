@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Jobs\SendGuestPush;
+use App\Jobs\SendDevicePush;
 use App\Models\Player;
 use App\Models\PushSubscription;
 use App\Services\GuestPushSender;
@@ -122,23 +122,30 @@ class PlayerAlertsController extends Controller
 
         $validated = PushSubscriptionRegistrar::validate($request);
 
-        DB::transaction(function () use ($request, $found, $token, $validated): void {
+        $device = DB::transaction(function () use ($request, $found, $token, $validated): ?PushSubscription {
             abort_unless(PlayerAlertsLink::consume($found, $token), 404);
 
-            PushSubscriptionRegistrar::store($request, $found->id, $validated);
+            return PushSubscriptionRegistrar::store($request, $found->id, $validated);
         });
 
-        self::sendWelcome($found);
+        self::sendWelcome($found, $device);
 
         return response()->json(['subscribed' => true]);
     }
 
-    /** Primer aviso, para que vea que le llegan. */
-    public static function sendWelcome(Player $player): void
+    /**
+     * Primer aviso, para que vea que le llegan. Solo al móvil que se acaba de
+     * activar: sus otros móviles ya tenían los avisos.
+     */
+    public static function sendWelcome(Player $player, ?PushSubscription $device): void
     {
+        if ($device === null) {
+            return;
+        }
+
         $organizer = $player->creator?->name;
 
-        $push = new SendGuestPush($player->id, [
+        $push = new SendDevicePush((int) $device->id, [
             'title' => 'Avisos activados',
             'body' => $organizer
                 ? "Te avisaremos aquí cuando {$organizer} te invite a una quedada."
