@@ -141,6 +141,10 @@ class BggImportController extends Controller
             null;
 
         if ($existingGame) {
+            if (! $existingGame->is_active) {
+                throw ValidationException::withMessages(['url' => Game::INACTIVE_COLLECTION_MESSAGE]);
+            }
+
             $existingGame->load([
                 'collections' => function ($query) use (
                     $request
