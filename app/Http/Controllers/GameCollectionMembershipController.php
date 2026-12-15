@@ -27,6 +27,7 @@ class GameCollectionMembershipController extends Controller
         );
 
         $validated = $request->validate([
+            'bgg_expansion_ids' => ['prohibited'],
             'collection_ids' => [
                 'required',
                 'array',
@@ -36,6 +37,8 @@ class GameCollectionMembershipController extends Controller
                 'integer',
                 'distinct',
             ],
+        ], [
+            'bgg_expansion_ids.prohibited' => 'Esta acción solo añade el juego. Puedes gestionar sus expansiones desde la ficha si tienes permiso de edición.',
         ]);
 
         $collectionIds = GameCollection::query()
