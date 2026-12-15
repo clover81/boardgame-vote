@@ -1,6 +1,7 @@
 <?php
 
 use App\Services\GameDescriptionAutoRefill;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -33,19 +34,43 @@ test('no repone trabajos si la cola ya tiene pendientes', function () {
     app(GameDescriptionAutoRefill::class)->refillIfNeeded();
 });
 
-test('no repone trabajos si hubo un fallo reciente', function () {
-    config()->set('services.game_descriptions.auto_refill', true);
+function insertDescriptionFailures(int $count, ?CarbonInterface $at = null): void
+{
+    foreach (range(1, $count) as $_) {
+        DB::table('failed_jobs')->insert([
+            'uuid' => (string) Str::uuid(),
+            'connection' => 'database',
+            'queue' => 'descriptions',
+            'payload' => '{}',
+            'exception' => 'Fallo simulado',
+            'failed_at' => $at ?? now(),
+        ]);
+    }
+}
 
-    DB::table('failed_jobs')->insert([
-        'uuid' => (string) Str::uuid(),
-        'connection' => 'database',
-        'queue' => 'descriptions',
-        'payload' => '{}',
-        'exception' => 'Fallo simulado',
-        'failed_at' => now(),
-    ]);
+test('un fallo aislado no detiene el rellenado: ese juego se aparta y se sigue', function () {
+    config()->set('services.game_descriptions.auto_refill', true);
+    insertDescriptionFailures(GameDescriptionAutoRefill::SYSTEMIC_FAILURES - 1);
+
+    Artisan::shouldReceive('call')->once()->andReturn(0);
+
+    app(GameDescriptionAutoRefill::class)->refillIfNeeded();
+});
+
+test('varios fallos en un día detienen el rellenado por ser un problema general', function () {
+    config()->set('services.game_descriptions.auto_refill', true);
+    insertDescriptionFailures(GameDescriptionAutoRefill::SYSTEMIC_FAILURES);
 
     Artisan::shouldReceive('call')->never();
+
+    app(GameDescriptionAutoRefill::class)->refillIfNeeded();
+});
+
+test('los fallos de hace más de un día no cuentan', function () {
+    config()->set('services.game_descriptions.auto_refill', true);
+    insertDescriptionFailures(GameDescriptionAutoRefill::SYSTEMIC_FAILURES, now()->subDay()->subMinute());
+
+    Artisan::shouldReceive('call')->once()->andReturn(0);
 
     app(GameDescriptionAutoRefill::class)->refillIfNeeded();
 });

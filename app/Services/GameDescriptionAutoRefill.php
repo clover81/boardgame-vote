@@ -13,6 +13,9 @@ class GameDescriptionAutoRefill
     /** Un mismo fallo se registra como mucho una vez al día, no cada hora. */
     private const FAILURE_LOG_KEY = 'game-descriptions:refill-failure-logged';
 
+    /** Fallos en 24 h a partir de los cuales se detiene el rellenado. */
+    public const SYSTEMIC_FAILURES = 3;
+
     public function refillIfNeeded(): void
     {
         if (! config('services.game_descriptions.auto_refill', false)) {
@@ -23,11 +26,13 @@ class GameDescriptionAutoRefill
             return;
         }
 
+        // Un fallo aislado es de ese juego: queda apartado y se sigue con
+        // los demás. Varios en un día apuntan a un problema general.
         if (
             $this->failedJobs()
                 ->where('queue', 'descriptions')
                 ->where('failed_at', '>=', now()->subDay())
-                ->exists()
+                ->count() >= self::SYSTEMIC_FAILURES
         ) {
             return;
         }

@@ -115,6 +115,18 @@ class BggExpansionImporter
           ? []
           : $this->fetchDetails($newIds);
 
+        // Mientras se consultaba BGG, otra sincronización pudo crear alguna
+        // de las expansiones nuevas: una segunda consulta agrupada las
+        // recoge todas. La escritura sigue protegida con bloqueos.
+        if ($newIds !== []) {
+            $existingExpansions = $existingExpansions->union(
+                Expansion::query()
+                    ->whereIn('bgg_id', $newIds)
+                    ->get(['id', 'bgg_id', 'game_id', 'name', 'is_active'])
+                    ->keyBy('bgg_id')
+            );
+        }
+
         $result = [
             'total_bgg' => count($ownedExpansions),
             'ready' => [],
@@ -128,11 +140,9 @@ class BggExpansionImporter
         foreach ($ownedExpansions as $item) {
             $bggId = (int) $item['bgg_id'];
 
-            // Respetar expansiones registradas previamente.
-            // Reutilizar la carga agrupada. Si no estaba registrada,
-            // comprobar si otra importacion la ha creado mientras tanto.
-            $existingExpansion = $existingExpansions->get($bggId)
-              ?? Expansion::where('bgg_id', $bggId)->first();
+            // Respetar expansiones registradas previamente, incluidas las
+            // creadas por otra importación mientras se consultaba BGG.
+            $existingExpansion = $existingExpansions->get($bggId);
 
             if ($existingExpansion) {
                 // Una ficha desactivada conserva su estado: no se asocia ni

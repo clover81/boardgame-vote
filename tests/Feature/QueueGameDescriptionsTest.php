@@ -94,3 +94,24 @@ test('una entrada inválida al final del archivo impide enviar nada', function (
 
     Queue::assertNothingPushed();
 });
+
+test('un juego que falló hace poco se aparta y se sigue con el siguiente', function () {
+    $items = collect(range(1, 3))->map(fn (int $n) => ($this->entry)($n))->all();
+    file_put_contents($this->path, json_encode($items));
+
+    // El primero falla de forma definitiva.
+    $failing = new GenerateGameDescription($items[0]['id'], $items[0]['bgg_id'], 'x');
+    $failing->failed(new RuntimeException('OpenAI HTTP 400'));
+
+    $this->artisan('games:descriptions-queue', ['--limit' => 1, '--apply' => true])
+        ->expectsOutputToContain('Omitidos por un fallo reciente: 1')
+        ->assertSuccessful();
+    Queue::assertPushed(GenerateGameDescription::class, fn ($job) => $job->gameId === $items[1]['id']);
+    Queue::assertNotPushed(GenerateGameDescription::class, fn ($job) => $job->gameId === $items[0]['id']);
+
+    // Pasado el plazo, vuelve a intentarse.
+    $this->travel(GenerateGameDescription::FAILED_GAME_SECONDS + 1)->seconds();
+    Queue::fake();
+    $this->artisan('games:descriptions-queue', ['--limit' => 1, '--apply' => true])->assertSuccessful();
+    Queue::assertPushed(GenerateGameDescription::class, fn ($job) => $job->gameId === $items[0]['id']);
+});

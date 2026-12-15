@@ -46,6 +46,12 @@ class GenerateGameDescription implements ShouldBeUnique, ShouldQueue
     /** Pausa cuando OpenAI indica saldo o cuota económica agotados. */
     public const QUOTA_PAUSE_SECONDS = 24 * 60 * 60;
 
+    /**
+     * Tras fallar del todo, el juego se aparta del rellenado automático
+     * durante una semana: los demás siguen avanzando y después se reintenta.
+     */
+    public const FAILED_GAME_SECONDS = 7 * 24 * 60 * 60;
+
     /** Espera entre comprobaciones mientras la IA está desactivada o en pausa. */
     public const WAIT_SECONDS = 60 * 60;
 
@@ -147,6 +153,31 @@ class GenerateGameDescription implements ShouldBeUnique, ShouldQueue
         }
 
         $this->delete();
+    }
+
+    public static function failedGameKey(int $gameId): string
+    {
+        return "game-descriptions:failed-game:{$gameId}";
+    }
+
+    /** El juego falló hace poco y no debe volver a seleccionarse todavía. */
+    public static function recentlyFailed(int $gameId): bool
+    {
+        return Cache::has(self::failedGameKey($gameId));
+    }
+
+    /**
+     * Laravel lo llama cuando el trabajo falla definitivamente (error
+     * permanente o reintentos agotados). El fallo es de este juego: se
+     * registra para que la selección automática pase al siguiente.
+     */
+    public function failed(?\Throwable $exception): void
+    {
+        Cache::put(
+            self::failedGameKey($this->gameId),
+            mb_substr($exception?->getMessage() ?? 'Fallo sin detalle', 0, 500),
+            self::FAILED_GAME_SECONDS
+        );
     }
 
     private function stillInCollection(): bool
