@@ -289,6 +289,31 @@ test('un desempate abierto aparece en el mismo enlace', function () {
         );
 });
 
+test('en una cooperativa una marca individual antigua no muestra corona ni cambia el orden', function () {
+    $this->meetup->update(['status' => 'closed']);
+    $poll = journeyPoll($this->meetup, $this->players->take(2)->all(), $this->games->all(), 'closed');
+
+    $play = Play::create([
+        'created_by' => $this->owner->id,
+        'poll_id' => $poll->id,
+        'game_id' => $this->games[0]->id,
+        'played_at' => $this->meetup->starts_on->toDateString(),
+        'team_result' => 'lost',
+    ]);
+    $play->players()->attach([
+        $this->players[0]->id => ['is_winner' => false],
+        $this->players[1]->id => ['is_winner' => true],
+    ]);
+
+    $this->get(($this->url)($this->guests[0]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('journeyView.plays.0.team_result', 'lost')
+            ->where('journeyView.plays.0.players.0.name', $this->players[0]->name)
+            ->where('journeyView.plays.0.players.0.is_winner', false)
+            ->where('journeyView.plays.0.players.1.is_winner', false)
+        );
+});
+
 test('al registrar la partida se desbloquea la fase final con ganadores', function () {
     $this->meetup->update(['status' => 'closed']);
     $poll = journeyPoll($this->meetup, $this->players->take(2)->all(), $this->games->all(), 'closed');

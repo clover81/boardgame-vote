@@ -619,6 +619,10 @@ final class MeetupJourney
 
         $plays->load(['game:id,name,image_url', 'expansion:id,name', 'players:id,name,color']);
 
+        // En una cooperativa gana o pierde el equipo: una marca individual
+        // antigua no se muestra ni decide el orden, igual que en el historial.
+        $wins = fn (Play $play, $player): bool => $play->team_result === null && (bool) $player->pivot->is_winner;
+
         return array_values($plays->map(fn (Play $play) => [
             'id' => $play->id,
             'played_at' => $play->played_at->toDateString(),
@@ -629,11 +633,11 @@ final class MeetupJourney
             ],
             'expansion_name' => $play->expansion?->name,
             'players' => $play->players
-                ->sortByDesc(fn ($player) => (bool) $player->pivot->is_winner)
+                ->sortByDesc(fn ($player) => $wins($play, $player))
                 ->map(fn ($player) => [
                     'name' => $player->name,
                     'color' => $player->color,
-                    'is_winner' => (bool) $player->pivot->is_winner,
+                    'is_winner' => $wins($play, $player),
                     // El propio invitado, para que se encuentre de un vistazo.
                     'is_you' => $this->guest?->player_id !== null && (int) $player->id === (int) $this->guest->player_id,
                 ])
