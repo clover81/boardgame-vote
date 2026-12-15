@@ -29,7 +29,7 @@ beforeEach(function () {
         'name' => 'Juego de prueba',
         'min_players' => 2,
         'max_players' => 4,
-        'short_description' => 'Original BGG',
+        'short_description' => 'Descripción original de BGG',
         'description_source' => 'bgg',
         'is_active' => true,
     ]);
@@ -68,8 +68,8 @@ test('una clave rechazada pausa el procesamiento y conserva el trabajo', functio
     $job->handle(app(GameDescriptionGenerator::class));
 
     $job->assertNotFailed();
-    $job->assertDeleted();
-    Queue::assertPushedOn('descriptions', GenerateGameDescription::class);
+    $job->assertReleased(GenerateGameDescription::PAUSE_SECONDS);
+    Queue::assertNothingPushed();
     expect(Cache::has(GenerateGameDescription::PAUSE_KEY))->toBeTrue();
 
     // Mientras dura la pausa, la tarea horaria no procesa nada.
@@ -86,8 +86,8 @@ test('sin clave configurada también se pausa sin llamar a la IA', function () {
     $job->handle(app(GameDescriptionGenerator::class));
 
     Http::assertNothingSent();
-    $job->assertDeleted();
-    Queue::assertPushedOn('descriptions', GenerateGameDescription::class);
+    $job->assertReleased(GenerateGameDescription::PAUSE_SECONDS);
+    Queue::assertNothingPushed();
     expect(Cache::has(GenerateGameDescription::PAUSE_KEY))->toBeTrue();
 });
 
@@ -127,8 +127,8 @@ test('un 429 por límite de uso respeta el Retry-After sin gastar intentos', fun
 
     // No cuenta como error del juego ni pausa todo el procesamiento.
     $job->assertNotFailed();
-    $job->assertDeleted();
-    Queue::assertPushedOn('descriptions', GenerateGameDescription::class);
+    $job->assertReleased($expected);
+    Queue::assertNothingPushed();
     expect(Cache::has(GenerateGameDescription::PAUSE_KEY))->toBeFalse()
         ->and(app(OpenAiCooldown::class)->secondsRemaining())->toBe($expected)
         ->and(GenerateGameDescription::waitSeconds())->toBe($expected);
@@ -191,8 +191,8 @@ test('un 429 por saldo agotado pausa un día y no reintenta en minutos', functio
     $job->handle(app(GameDescriptionGenerator::class));
 
     $job->assertNotFailed();
-    $job->assertDeleted();
-    Queue::assertPushedOn('descriptions', GenerateGameDescription::class);
+    $job->assertReleased(GenerateGameDescription::QUOTA_PAUSE_SECONDS);
+    Queue::assertNothingPushed();
     expect(Cache::get(GenerateGameDescription::PAUSE_KEY))->toContain('insufficient_quota')
         ->and(app(OpenAiCooldown::class)->secondsRemaining())->toBe(0);
 
@@ -233,6 +233,9 @@ test('con la IA desactivada o en pausa un trabajador directo conserva el trabajo
     // gastar intentos, y no se marca como fallido.
     foreach (range(1, 3) as $pass) {
         runDescriptionWorker();
+
+        GenerateGameDescription::dispatch($this->game->id, 987654, 'Descripción original de BGG')
+            ->onQueue('descriptions');
 
         $rows = DB::table('jobs')->where('queue', 'descriptions')->get();
         expect($rows)->toHaveCount(1)
@@ -290,4 +293,46 @@ test('un fallo definitivo aparta el juego del rellenado durante una semana', fun
 
     $this->travel(GenerateGameDescription::FAILED_GAME_SECONDS + 1)->seconds();
     expect(GenerateGameDescription::recentlyFailed($this->game->id))->toBeFalse();
+});
+
+test('un trabajo antiguo sin propietario sobrevive a la pausa sin duplicarse y libera su bloqueo al terminar', function () {
+    config(['services.game_descriptions.enabled' => false, 'queue.default' => 'database']);
+    Http::fake();
+    $legacy = new GenerateGameDescription($this->game->id, 987654, 'Descripción original de BGG');
+    unset($legacy->ownerId);
+    dispatch($legacy)->onQueue('descriptions');
+
+    runDescriptionWorker();
+    GenerateGameDescription::dispatch($this->game->id, 987654, 'Descripción original de BGG')->onQueue('descriptions');
+    $row = DB::table('jobs')->where('queue', 'descriptions')->sole();
+    expect((int) $row->attempts)->toBe(0);
+    $this->assertDatabaseCount('failed_jobs', 0);
+
+    // Si la ficha cambia durante la pausa, se descarta incluso con la IA apagada.
+    $this->game->update(['short_description' => 'Nuevo texto BGG']);
+    $this->travel(GenerateGameDescription::WAIT_SECONDS + 1)->seconds();
+    runDescriptionWorker();
+    $this->assertDatabaseCount('jobs', 0);
+    GenerateGameDescription::dispatch($this->game->id, 987654, 'Nuevo texto BGG')->onQueue('descriptions');
+    $this->assertDatabaseCount('jobs', 1);
+    $this->assertDatabaseCount('failed_jobs', 0);
+    Http::assertNothingSent();
+});
+
+test('aplazar tras un 429 mantiene el bloqueo y los intentos previos del trabajo', function () {
+    config(['queue.default' => 'database']);
+    Http::fake(['api.openai.com/*' => Http::response(
+        ['error' => ['code' => 'rate_limit_exceeded']], 429, ['Retry-After' => '120']
+    )]);
+    GenerateGameDescription::dispatch($this->game->id, 987654, 'Descripción original de BGG')->onQueue('descriptions');
+    DB::table('jobs')->where('queue', 'descriptions')->update(['attempts' => 2]);
+
+    runDescriptionWorker();
+    GenerateGameDescription::dispatch($this->game->id, 987654, 'Descripción original de BGG')->onQueue('descriptions');
+
+    $row = DB::table('jobs')->where('queue', 'descriptions')->sole();
+    expect((int) $row->attempts)->toBe(2)
+        ->and((int) $row->available_at)->toBeGreaterThan(now()->getTimestamp());
+    Http::assertSentCount(1);
+    $this->assertDatabaseCount('failed_jobs', 0);
 });
