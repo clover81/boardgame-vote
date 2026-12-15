@@ -982,7 +982,6 @@ const submit = () => {
                             <button
                                 v-if="
                                     !existingBggGame &&
-                                    !legacyBggGame &&
                                     availableBggExpansions === null
                                 "
                                 type="button"
@@ -1082,7 +1081,8 @@ const submit = () => {
                 <p class="mt-1 text-sm text-zinc-600 dark:text-zinc-300">
                     {{ existingBggGame.name }} ya existe. Puedes añadirlo a
                     otras colecciones conservando sus datos, su historial y las
-                    asociaciones que ya tiene.
+                    asociaciones que ya tiene. Si puedes editar la ficha,
+                    gestiona allí sus expansiones.
                 </p>
             </div>
 
@@ -1194,6 +1194,13 @@ const submit = () => {
                                         ? 'Puedes añadir el juego a otras colecciones.'
                                         : 'Añádelo a una de tus colecciones para abrir su ficha.'
                                 }}
+                            </p>
+
+                            <p
+                                class="mt-2 text-sm text-zinc-600 dark:text-zinc-300"
+                            >
+                                Aquí solo se añade el juego. Si puedes editar su
+                                ficha, gestiona allí sus expansiones.
                             </p>
 
                             <!-- YA ESTÁ -->
@@ -1344,8 +1351,9 @@ const submit = () => {
                         <p
                             class="mt-1 text-sm text-zinc-500 dark:text-zinc-400"
                         >
-                            Marca únicamente las expansiones que quieras añadir
-                            a tu colección.
+                            Marca las expansiones que quieras incluir en la
+                            ficha del juego. Esto no las marca como propias en
+                            BGG.
                         </p>
 
                         <div class="mt-4 grid gap-3 sm:grid-cols-2">
