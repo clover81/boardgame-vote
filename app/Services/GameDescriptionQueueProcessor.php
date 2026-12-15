@@ -2,7 +2,9 @@
 
 namespace App\Services;
 
+use App\Jobs\GenerateGameDescription;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 class GameDescriptionQueueProcessor
@@ -16,6 +18,11 @@ class GameDescriptionQueueProcessor
     {
         if (! config('services.game_descriptions.enabled')
             || ! config('services.game_descriptions.scheduled', true)) {
+            return;
+        }
+
+        // En pausa tras un error de clave o configuración de OpenAI.
+        if (Cache::has(GenerateGameDescription::PAUSE_KEY)) {
             return;
         }
 

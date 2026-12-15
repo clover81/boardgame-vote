@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Exceptions\GameDescriptionFailed;
 use App\Models\Game;
 use App\Services\GameDescriptionGenerator;
 use Illuminate\Bus\Queueable;
@@ -12,7 +13,9 @@ use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\Middleware\RateLimited;
 use Illuminate\Queue\Middleware\ThrottlesExceptions;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class GenerateGameDescription implements ShouldBeUnique, ShouldQueue
 {
@@ -21,9 +24,32 @@ class GenerateGameDescription implements ShouldBeUnique, ShouldQueue
     use Queueable;
     use SerializesModels;
 
+    /**
+     * Intentos totales, incluidas las veces que el limitador (cuota diaria,
+     * bloqueo por 429) lo devuelve a la cola sin llamar a la IA.
+     */
     public int $tries = 100;
 
+    /** Errores reales del proveedor o de la respuesta antes de darlo por fallido. */
+    public int $maxExceptions = 3;
+
     public int $timeout = 150;
+
+    /** Pausa del procesamiento cuando falta la clave o el proveedor la rechaza. */
+    public const PAUSE_KEY = 'game-descriptions:paused';
+
+    public const PAUSE_SECONDS = 6 * 60 * 60;
+
+    /**
+     * Entre errores reales, cada vez más espera (1 h, 3 h, 6 h): la cola se
+     * procesa cada hora y no se insiste con el mismo juego.
+     *
+     * @return list<int>
+     */
+    public function backoff(): array
+    {
+        return [60 * 60, 3 * 60 * 60, 6 * 60 * 60];
+    }
 
     public function __construct(
         public int $gameId,
@@ -123,10 +149,33 @@ class GenerateGameDescription implements ShouldBeUnique, ShouldQueue
         $originalShort = $game->short_description;
 
         // Generar los dos textos en español.
-        $result = $generator->generate(
-            $game->name,
-            $this->bggDescription
-        );
+        try {
+            $result = $generator->generate(
+                $game->name,
+                $this->bggDescription
+            );
+        } catch (GameDescriptionFailed $e) {
+            if ($e->kind === 'config') {
+                // No es culpa del juego: se pausa todo y el trabajo espera.
+                Log::error('Descripciones con IA en pausa: revisa la configuración de OpenAI', [
+                    'motivo' => $e->getMessage(),
+                ]);
+                Cache::put(self::PAUSE_KEY, $e->getMessage(), self::PAUSE_SECONDS);
+                $this->release(self::PAUSE_SECONDS);
+
+                return;
+            }
+
+            if ($e->kind === 'permanent') {
+                // Repetir la misma petición daría el mismo error.
+                $this->fail($e);
+
+                return;
+            }
+
+            // Transitorio o 429: reintentos limitados o su limitador.
+            throw $e;
+        }
 
         // Guardar solamente si el juego sigue intacto.
         DB::table('games')
