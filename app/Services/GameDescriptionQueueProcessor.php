@@ -4,7 +4,6 @@ namespace App\Services;
 
 use App\Jobs\GenerateGameDescription;
 use Illuminate\Support\Facades\Artisan;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 class GameDescriptionQueueProcessor
@@ -21,8 +20,9 @@ class GameDescriptionQueueProcessor
             return;
         }
 
-        // En pausa tras un error de clave o configuración de OpenAI.
-        if (Cache::has(GenerateGameDescription::PAUSE_KEY)) {
+        // En pausa (clave, configuración o saldo de OpenAI) o esperando el
+        // Retry-After de un HTTP 429.
+        if (GenerateGameDescription::waitSeconds() !== null) {
             return;
         }
 

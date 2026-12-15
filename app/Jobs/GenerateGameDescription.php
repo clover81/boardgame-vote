@@ -6,14 +6,15 @@ use App\Exceptions\GameDescriptionFailed;
 use App\Jobs\Middleware\WaitWhileDescriptionsPaused;
 use App\Models\Game;
 use App\Services\GameDescriptionGenerator;
+use App\Services\OpenAiCooldown;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\Middleware\RateLimited;
-use Illuminate\Queue\Middleware\ThrottlesExceptions;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Queue\SyncQueue;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -27,8 +28,8 @@ class GenerateGameDescription implements ShouldBeUnique, ShouldQueue
     use SerializesModels;
 
     /**
-     * Intentos totales, incluidas las veces que el limitador (cuota diaria,
-     * bloqueo por 429) lo devuelve a la cola sin llamar a la IA.
+     * Intentos totales, incluidas las veces que el limitador preventivo
+     * (cuota diaria propia) lo devuelve a la cola sin llamar a la IA.
      */
     public int $tries = 100;
 
@@ -41,6 +42,9 @@ class GenerateGameDescription implements ShouldBeUnique, ShouldQueue
     public const PAUSE_KEY = 'game-descriptions:paused';
 
     public const PAUSE_SECONDS = 6 * 60 * 60;
+
+    /** Pausa cuando OpenAI indica saldo o cuota económica agotados. */
+    public const QUOTA_PAUSE_SECONDS = 24 * 60 * 60;
 
     /** Espera entre comprobaciones mientras la IA está desactivada o en pausa. */
     public const WAIT_SECONDS = 60 * 60;
@@ -68,7 +72,7 @@ class GenerateGameDescription implements ShouldBeUnique, ShouldQueue
         return "game-description:{$this->gameId}";
     }
 
-    /** @return list<WaitWhileDescriptionsPaused|RateLimited|ThrottlesExceptions> */
+    /** @return list<WaitWhileDescriptionsPaused|RateLimited> */
     public function middleware(): array
     {
         // Descartar trabajos innecesarios antes del limitador.
@@ -90,30 +94,36 @@ class GenerateGameDescription implements ShouldBeUnique, ShouldQueue
         }
 
         return [
-            // Con la IA desactivada o en pausa, esperar sin gastar cuota.
+            // Con la IA desactivada, en pausa o esperando tras un 429 de
+            // OpenAI, esperar sin gastar cuota.
             new WaitWhileDescriptionsPaused,
-
-            // Después comprobar si OpenAI sigue bloqueado.
-            (new ThrottlesExceptions(1, 6 * 60 * 60))
-                ->by('openai-game-descriptions')
-                ->backoff(360)
-                ->when(
-                    fn (\Throwable $e) => str_contains(
-                        $e->getMessage(),
-                        'OpenAI HTTP 429'
-                    )
-                ),
 
             // Después aplicar los límites preventivos.
             new RateLimited('game-descriptions-ai'),
         ];
     }
 
-    /** La IA está desactivada o en pausa tras un error de configuración. */
+    /** La IA está desactivada o en pausa tras un error de configuración o de saldo. */
     public static function paused(): bool
     {
         return ! config('services.game_descriptions.enabled')
             || Cache::has(self::PAUSE_KEY);
+    }
+
+    /**
+     * Segundos que el trabajo debe esperar antes de llamar a la IA, o null
+     * si puede seguir: en pausa, se vuelve a mirar cada hora; tras un 429
+     * por límite de uso, lo que indicó OpenAI en Retry-After.
+     */
+    public static function waitSeconds(): ?int
+    {
+        if (self::paused()) {
+            return self::WAIT_SECONDS;
+        }
+
+        $cooldown = app(OpenAiCooldown::class)->secondsRemaining();
+
+        return $cooldown > 0 ? $cooldown : null;
     }
 
     /**
@@ -123,10 +133,18 @@ class GenerateGameDescription implements ShouldBeUnique, ShouldQueue
      */
     public function postpone(int $seconds): void
     {
-        $copy = new self($this->gameId, $this->bggId, $this->bggDescription, $this->ownerId);
+        $connection = $this->job?->getConnectionName() ?? $this->connection ?? config('queue.default');
 
-        Queue::connection($this->job?->getConnectionName() ?? $this->connection)
-            ->laterOn($this->job?->getQueue() ?? $this->queue ?? 'descriptions', $seconds, $copy);
+        // En una cola síncrona no hay dónde esperar: la copia se ejecutaría
+        // al instante, una y otra vez. El juego sigue pendiente y se volverá
+        // a enviar más adelante.
+        $queue = Queue::connection($connection);
+
+        if (! $queue instanceof SyncQueue) {
+            $copy = new self($this->gameId, $this->bggId, $this->bggDescription, $this->ownerId);
+
+            $queue->laterOn($this->job?->getQueue() ?? $this->queue ?? 'descriptions', $seconds, $copy);
+        }
 
         $this->delete();
     }
@@ -149,10 +167,11 @@ class GenerateGameDescription implements ShouldBeUnique, ShouldQueue
     public function handle(
         GameDescriptionGenerator $generator
     ): void {
-        // Si la IA está desactivada o en pausa, el trabajo espera en la
-        // cola: nunca se da por hecho sin haber generado nada.
-        if (self::paused()) {
-            $this->postpone(self::WAIT_SECONDS);
+        // Si la IA está desactivada, en pausa o esperando tras un 429, el
+        // trabajo espera en la cola: nunca se da por hecho sin generar nada.
+        $wait = self::waitSeconds();
+        if ($wait !== null) {
+            $this->postpone($wait);
 
             return;
         }
@@ -199,6 +218,25 @@ class GenerateGameDescription implements ShouldBeUnique, ShouldQueue
                 return;
             }
 
+            if ($e->kind === 'quota') {
+                // Saldo agotado: esperar minutos no sirve. Se pausa un día.
+                Log::error('Descripciones con IA en pausa: el saldo o la cuota de OpenAI se ha agotado', [
+                    'motivo' => $e->getMessage(),
+                ]);
+                Cache::put(self::PAUSE_KEY, $e->getMessage(), self::QUOTA_PAUSE_SECONDS);
+                $this->postpone(self::QUOTA_PAUSE_SECONDS);
+
+                return;
+            }
+
+            if ($e->kind === 'rate_limit') {
+                // Límite de uso temporal: esperar lo que pidió OpenAI, sin
+                // contarlo como error del juego.
+                $this->postpone(max(1, app(OpenAiCooldown::class)->secondsRemaining()));
+
+                return;
+            }
+
             if ($e->kind === 'permanent') {
                 // Repetir la misma petición daría el mismo error.
                 $this->fail($e);
@@ -206,7 +244,7 @@ class GenerateGameDescription implements ShouldBeUnique, ShouldQueue
                 return;
             }
 
-            // Transitorio o 429: reintentos limitados o su limitador.
+            // Transitorio: pocos reintentos y cada vez más espaciados.
             throw $e;
         }
 

@@ -2,8 +2,7 @@
 
 namespace App\Services;
 
-use DateTimeImmutable;
-use DateTimeZone;
+use App\Support\RetryAfter;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
 use RuntimeException;
@@ -40,22 +39,7 @@ class BggRequestCooldown
         }
 
         $now = now()->getTimestamp();
-        $header = trim((string) $response->header('Retry-After'));
-        $seconds = BggRetryCooldown::SECONDS;
-
-        if (ctype_digit($header)) {
-            $parsed = filter_var(ltrim($header, '0') ?: '0', FILTER_VALIDATE_INT, [
-                'options' => ['min_range' => 0, 'max_range' => PHP_INT_MAX - $now],
-            ]);
-            if ($parsed !== false) {
-                $seconds = max($seconds, $parsed);
-            }
-        } elseif ($header !== '') {
-            $date = DateTimeImmutable::createFromFormat(DATE_RFC7231, $header, new DateTimeZone('UTC'));
-            if ($date !== false) {
-                $seconds = max($seconds, $date->getTimestamp() - $now);
-            }
-        }
+        $seconds = max(BggRetryCooldown::SECONDS, RetryAfter::seconds($response, $now) ?? 0);
 
         $until = $now + $seconds;
 
