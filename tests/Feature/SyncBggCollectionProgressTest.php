@@ -363,6 +363,40 @@ test('si las expansiones se quedan sin tiempo, guarda lo añadido y termina como
     expect($collection->bgg_sync_status)->toBe('partial')
         ->and($collection->bgg_sync_expansions_added)->toBe(1)
         ->and($collection->bgg_sync_expansions_pending)->toBe(2)
-        ->and($collection->bgg_sync_error)->toBe('Se han añadido 1 juegos y 1 expansiones, pero quedan 2 expansiones por consultar en BGG. Vuelve a sincronizar para seguir: lo ya añadido no se repite.')
+        ->and($collection->bgg_sync_error)->toBe('Quedan 2 expansiones por procesar. Vuelve a sincronizar para continuar. Se conserva lo ya añadido.')
+        ->and($collection->bgg_sync_report)->not->toHaveKey('removal_candidates');
+});
+
+test('si la vista previa agota el plazo no inicia escrituras de juegos ni expansiones', function () {
+    $this->freezeTime();
+    $this->onPreview = fn () => $this->travel(SyncBggCollection::TOTAL_BUDGET_SECONDS)->seconds();
+    $this->mock(BggCollectionImporter::class)->shouldNotReceive('importGames');
+    $this->mock(BggExpansionImporter::class)->shouldNotReceive('run');
+
+    app()->call([new SyncBggCollection($this->collection->id), 'handle']);
+
+    $collection = $this->collection->fresh();
+    expect($collection->bgg_sync_status)->toBe('partial')
+        ->and($collection->bgg_last_synced_at)->toBe('2026-11-02 18:53:03')
+        ->and($collection->bgg_sync_report)->not->toHaveKey('removal_candidates');
+});
+
+test('si el último guardado agota el plazo conserva los contadores sin iniciar la revisión de bajas', function () {
+    $this->freezeTime();
+    $this->bggPreviewResult['games'] = [['bgg_id' => 1, 'name' => 'Base']];
+    $this->mock(BggCollectionImporter::class)->shouldReceive('importGames')->once()
+        ->andReturn(['imported' => [], 'errors' => [], 'remaining_before_import' => 0]);
+    $this->mock(BggExpansionImporter::class)->shouldReceive('run')->once()
+        ->andReturnUsing(function () {
+            $this->travel(SyncBggCollection::TOTAL_BUDGET_SECONDS)->seconds();
+
+            return ['imported' => [['id' => 9, 'bgg_id' => 9, 'name' => 'Añadida']], 'pending' => [], 'errors' => []];
+        });
+
+    app()->call([new SyncBggCollection($this->collection->id), 'handle']);
+
+    $collection = $this->collection->fresh();
+    expect($collection->bgg_sync_status)->toBe('partial')
+        ->and($collection->bgg_sync_expansions_added)->toBe(1)
         ->and($collection->bgg_sync_report)->not->toHaveKey('removal_candidates');
 });
