@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Exceptions\GameDescriptionFailed;
+use App\Jobs\Middleware\WaitWhileDescriptionsPaused;
 use App\Models\Game;
 use App\Services\GameDescriptionGenerator;
 use Illuminate\Bus\Queueable;
@@ -16,6 +17,7 @@ use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Queue;
 
 class GenerateGameDescription implements ShouldBeUnique, ShouldQueue
 {
@@ -40,6 +42,9 @@ class GenerateGameDescription implements ShouldBeUnique, ShouldQueue
 
     public const PAUSE_SECONDS = 6 * 60 * 60;
 
+    /** Espera entre comprobaciones mientras la IA está desactivada o en pausa. */
+    public const WAIT_SECONDS = 60 * 60;
+
     /**
      * Entre errores reales, cada vez más espera (1 h, 3 h, 6 h): la cola se
      * procesa cada hora y no se insiste con el mismo juego.
@@ -63,7 +68,7 @@ class GenerateGameDescription implements ShouldBeUnique, ShouldQueue
         return "game-description:{$this->gameId}";
     }
 
-    /** @return list<RateLimited|ThrottlesExceptions> */
+    /** @return list<WaitWhileDescriptionsPaused|RateLimited|ThrottlesExceptions> */
     public function middleware(): array
     {
         // Descartar trabajos innecesarios antes del limitador.
@@ -85,7 +90,10 @@ class GenerateGameDescription implements ShouldBeUnique, ShouldQueue
         }
 
         return [
-            // Primero comprobar si OpenAI sigue bloqueado.
+            // Con la IA desactivada o en pausa, esperar sin gastar cuota.
+            new WaitWhileDescriptionsPaused,
+
+            // Después comprobar si OpenAI sigue bloqueado.
             (new ThrottlesExceptions(1, 6 * 60 * 60))
                 ->by('openai-game-descriptions')
                 ->backoff(360)
@@ -99,6 +107,28 @@ class GenerateGameDescription implements ShouldBeUnique, ShouldQueue
             // Después aplicar los límites preventivos.
             new RateLimited('game-descriptions-ai'),
         ];
+    }
+
+    /** La IA está desactivada o en pausa tras un error de configuración. */
+    public static function paused(): bool
+    {
+        return ! config('services.game_descriptions.enabled')
+            || Cache::has(self::PAUSE_KEY);
+    }
+
+    /**
+     * Devuelve el trabajo a la cola como copia nueva, con los intentos a
+     * cero: una pausa larga no debe acabar marcándolo como fallido. El
+     * original se elimina, así que no queda duplicado.
+     */
+    public function postpone(int $seconds): void
+    {
+        $copy = new self($this->gameId, $this->bggId, $this->bggDescription, $this->ownerId);
+
+        Queue::connection($this->job?->getConnectionName() ?? $this->connection)
+            ->laterOn($this->job?->getQueue() ?? $this->queue ?? 'descriptions', $seconds, $copy);
+
+        $this->delete();
     }
 
     private function stillInCollection(): bool
@@ -119,8 +149,11 @@ class GenerateGameDescription implements ShouldBeUnique, ShouldQueue
     public function handle(
         GameDescriptionGenerator $generator
     ): void {
-        // No generar textos si la función está desactivada.
-        if (! config('services.game_descriptions.enabled')) {
+        // Si la IA está desactivada o en pausa, el trabajo espera en la
+        // cola: nunca se da por hecho sin haber generado nada.
+        if (self::paused()) {
+            $this->postpone(self::WAIT_SECONDS);
+
             return;
         }
 
@@ -161,7 +194,7 @@ class GenerateGameDescription implements ShouldBeUnique, ShouldQueue
                     'motivo' => $e->getMessage(),
                 ]);
                 Cache::put(self::PAUSE_KEY, $e->getMessage(), self::PAUSE_SECONDS);
-                $this->release(self::PAUSE_SECONDS);
+                $this->postpone(self::PAUSE_SECONDS);
 
                 return;
             }

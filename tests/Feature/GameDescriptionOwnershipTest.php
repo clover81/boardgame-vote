@@ -1,6 +1,7 @@
 <?php
 
 use App\Jobs\GenerateGameDescription;
+use App\Jobs\Middleware\WaitWhileDescriptionsPaused;
 use App\Models\Game;
 use App\Models\GameCollection;
 use App\Models\User;
@@ -160,7 +161,7 @@ test('un trabajo retirado no consume cuota del limitador', function () {
     expect($job->middleware())->toBe([]);
 });
 
-test('un trabajo valido conserva los dos limitadores', function () {
+test('un trabajo valido espera la pausa y conserva los dos limitadores', function () {
     $this->collection->games()->attach($this->game->id);
 
     $job = new GenerateGameDescription(
@@ -172,11 +173,15 @@ test('un trabajo valido conserva los dos limitadores', function () {
 
     $middleware = $job->middleware();
 
-    expect($middleware)->toHaveCount(2)
+    // La espera por IA desactivada o en pausa va antes que los limitadores.
+    expect($middleware)->toHaveCount(3)
         ->and($middleware[0])->toBeInstanceOf(
-            ThrottlesExceptions::class
+            WaitWhileDescriptionsPaused::class
         )
         ->and($middleware[1])->toBeInstanceOf(
+            ThrottlesExceptions::class
+        )
+        ->and($middleware[2])->toBeInstanceOf(
             RateLimited::class
         );
 });
