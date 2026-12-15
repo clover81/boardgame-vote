@@ -2,9 +2,9 @@
 
 namespace App\Services;
 
+use App\Exceptions\GameDescriptionFailed;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
-use RuntimeException;
 
 class GameDescriptionGenerator
 {
@@ -15,22 +15,25 @@ class GameDescriptionGenerator
     ): array {
         // No consumir la API si no está activada.
         if (! config('services.game_descriptions.enabled')) {
-            throw new RuntimeException(
-                'La generación automática está desactivada.'
+            throw new GameDescriptionFailed(
+                'La generación automática está desactivada.',
+                'config'
             );
         }
 
         $apiKey = config('services.game_descriptions.api_key');
 
         if (! $apiKey) {
-            throw new RuntimeException(
-                'Falta configurar OPENAI_API_KEY.'
+            throw new GameDescriptionFailed(
+                'Falta configurar OPENAI_API_KEY.',
+                'config'
             );
         }
 
         if (trim($bggDescription) === '') {
-            throw new RuntimeException(
-                'El juego no tiene descripción de BGG.'
+            throw new GameDescriptionFailed(
+                'El juego no tiene descripción de BGG.',
+                'permanent'
             );
         }
 
@@ -134,11 +137,12 @@ TEXT;
             $retryAfter = $response->header('Retry-After');
             $espera = $retryAfter === '' ? 'no_indicada' : $retryAfter;
 
-            throw new RuntimeException(
+            throw new GameDescriptionFailed(
                 "OpenAI HTTP {$response->status()}".
                 " | codigo: {$codigo}".
                 " | tipo: {$tipo}".
-                " | espera: {$espera}"
+                " | espera: {$espera}",
+                GameDescriptionFailed::kindForStatus($response->status())
             );
         }
 
@@ -151,8 +155,9 @@ TEXT;
                 ?? $payload['error']['message']
                 ?? 'sin detalles';
 
-            throw new RuntimeException(
-                "La generación no se completó. Estado: {$status}. Motivo: {$reason}"
+            throw new GameDescriptionFailed(
+                "La generación no se completó. Estado: {$status}. Motivo: {$reason}",
+                'transient'
             );
         }
 
@@ -173,8 +178,9 @@ TEXT;
         }
 
         if (! is_string($content['text'] ?? null)) {
-            throw new RuntimeException(
-                'OpenAI no devolvió un texto válido.'
+            throw new GameDescriptionFailed(
+                'OpenAI no devolvió un texto válido.',
+                'transient'
             );
         }
 
@@ -194,8 +200,9 @@ TEXT;
             mb_strlen($full) < 100 ||
             mb_strlen($full) > 2500
         ) {
-            throw new RuntimeException(
-                'Los textos generados no cumplen los límites.'
+            throw new GameDescriptionFailed(
+                'Los textos generados no cumplen los límites.',
+                'transient'
             );
         }
 
