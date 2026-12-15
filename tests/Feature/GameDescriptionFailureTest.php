@@ -276,3 +276,18 @@ test('al reactivar la IA el trabajo conservado genera la descripción', function
     expect(DB::table('jobs')->where('queue', 'descriptions')->count())->toBe(0)
         ->and($this->game->fresh()->description_source)->toBe('generated');
 });
+
+test('un fallo definitivo aparta el juego del rellenado durante una semana', function () {
+    ($this->respond)(400);
+    config(['queue.default' => 'database']);
+    GenerateGameDescription::dispatch($this->game->id, 987654, 'Descripción original de BGG')->onQueue('descriptions');
+
+    runDescriptionWorker();
+
+    expect(DB::table('failed_jobs')->count())->toBe(1)
+        ->and(GenerateGameDescription::recentlyFailed($this->game->id))->toBeTrue()
+        ->and(Cache::get(GenerateGameDescription::failedGameKey($this->game->id)))->toContain('OpenAI HTTP 400');
+
+    $this->travel(GenerateGameDescription::FAILED_GAME_SECONDS + 1)->seconds();
+    expect(GenerateGameDescription::recentlyFailed($this->game->id))->toBeFalse();
+});

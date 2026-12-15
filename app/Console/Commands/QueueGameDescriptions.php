@@ -86,6 +86,7 @@ class QueueGameDescriptions extends Command
         }
 
         $pending = [];
+        $skippedFailed = 0;
 
         // Los juegos se consultan por bloques y se para al llegar al límite:
         // con --limit=1 no hace falta recorrer todo el archivo.
@@ -104,6 +105,14 @@ class QueueGameDescriptions extends Command
                     continue;
                 }
 
+                // Falló hace poco: se pasa al siguiente y se reintentará
+                // cuando caduque el registro del fallo.
+                if (GenerateGameDescription::recentlyFailed($game->id)) {
+                    $skippedFailed++;
+
+                    continue;
+                }
+
                 $pending[] = [
                     'game' => $game,
                     'description' => $entry['description'],
@@ -116,6 +125,10 @@ class QueueGameDescriptions extends Command
         }
 
         $this->info('Juegos aptos seleccionados: '.count($pending).' (límite '.$limit.')');
+
+        if ($skippedFailed > 0) {
+            $this->line("Omitidos por un fallo reciente: {$skippedFailed}");
+        }
 
         $selected = $pending;
 

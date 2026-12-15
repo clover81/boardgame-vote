@@ -427,3 +427,43 @@ test('una expansión desactivada queda pendiente sin asociarse ni reactivarse', 
         ->and($this->collection->expansions()->count())->toBe(0)
         ->and($mine->fresh()->is_active)->toBeFalse();
 });
+
+test('las expansiones nuevas se comprueban con una consulta agrupada, no una por expansión', function () {
+    // 15 expansiones nuevas cuyo juego base no es de la colección: quedan
+    // pendientes sin escribir nada, así solo cuentan las lecturas.
+    $this->ownedBggPreview['expansions'] = array_map(
+        fn ($i) => ['bgg_id' => 5000 + $i, 'name' => "Nueva {$i}"],
+        range(1, 15)
+    );
+    $this->bggThingXml = '<items>'.implode('', array_map(
+        fn ($i) => '<item id="'.(5000 + $i).'"><name type="primary" value="Nueva '.$i.'"/><link type="boardgameexpansion" id="2002" inbound="true"/></item>',
+        range(1, 15)
+    )).'</items>';
+
+    DB::enableQueryLog();
+    $result = app(BggExpansionImporter::class)->run($this->collection, true);
+    $reads = collect(DB::getQueryLog())
+        ->filter(fn (array $q) => preg_match('/\bfrom\s+[`"]?expansions\b/i', $q['query']) === 1)
+        ->count();
+    DB::disableQueryLog();
+
+    expect($result['pending'])->toHaveCount(15)
+        ->and($reads)->toBe(2);
+});
+
+test('una expansión creada por otra sincronización mientras se consultaba BGG se reutiliza', function () {
+    $this->ownedBggPreview['expansions'] = [['bgg_id' => 4004, 'name' => 'Expansión nueva']];
+
+    // Mientras llega la respuesta de BGG, otra importación crea la ficha.
+    Http::fake(function () {
+        $this->concurrent = $this->ownGame->expansions()->create(['bgg_id' => 4004, 'name' => 'Creada por otra sincronización']);
+
+        return Http::response('<items><item id="4004"><name type="primary" value="Expansión nueva"/><link type="boardgameexpansion" id="1001" inbound="true"/></item></items>', 200);
+    });
+
+    $result = app(BggExpansionImporter::class)->run($this->collection, false);
+
+    expect(Expansion::query()->where('bgg_id', 4004)->count())->toBe(1)
+        ->and($result['imported'])->toBe([])
+        ->and($this->collection->expansions()->pluck('expansions.id')->all())->toBe([$this->concurrent->id]);
+});
