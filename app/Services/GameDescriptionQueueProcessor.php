@@ -7,31 +7,30 @@ use Illuminate\Support\Facades\DB;
 
 class GameDescriptionQueueProcessor
 {
+    /**
+     * Procesa un trabajo de la cola de descripciones cada hora. El
+     * interruptor general de la IA manda: si está desactivado no se repone
+     * ni se procesa nada, y los trabajos pendientes esperan en la cola.
+     */
     public function run(): void
     {
-        $previousEnabled = config('services.game_descriptions.enabled');
-
-        config()->set('services.game_descriptions.enabled', true);
-
-        try {
-            app(GameDescriptionAutoRefill::class)->refillIfNeeded();
-
-            if (! $this->hasAvailableJobs()) {
-                return;
-            }
-
-            Artisan::call('queue:work', [
-                'connection' => 'database',
-                '--queue' => 'descriptions',
-                '--once' => true,
-                '--timeout' => 180,
-            ]);
-        } finally {
-            config()->set(
-                'services.game_descriptions.enabled',
-                $previousEnabled
-            );
+        if (! config('services.game_descriptions.enabled')
+            || ! config('services.game_descriptions.scheduled', true)) {
+            return;
         }
+
+        app(GameDescriptionAutoRefill::class)->refillIfNeeded();
+
+        if (! $this->hasAvailableJobs()) {
+            return;
+        }
+
+        Artisan::call('queue:work', [
+            'connection' => 'database',
+            '--queue' => 'descriptions',
+            '--once' => true,
+            '--timeout' => 180,
+        ]);
     }
 
     private function hasAvailableJobs(): bool

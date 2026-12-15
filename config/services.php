@@ -17,8 +17,14 @@ return [
     ],
 
     'game_descriptions' => [
+        // Interruptor general: desactivado, nada llama a la IA y los
+        // trabajos pendientes se conservan en la cola.
         'enabled' => env('GAME_DESCRIPTIONS_AI_ENABLED', false),
 
+        // Procesamiento horario de la cola (solo con el general activado).
+        'scheduled' => env('GAME_DESCRIPTIONS_SCHEDULED_ENABLED', true),
+
+        // Rellenar la cola cuando se vacía (solo con el horario activado).
         'auto_refill' => env('GAME_DESCRIPTIONS_AUTO_REFILL', false),
 
         'api_key' => env('OPENAI_API_KEY'),
