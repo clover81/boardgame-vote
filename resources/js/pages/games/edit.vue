@@ -25,6 +25,7 @@ interface Collection {
     id: number;
     name: string;
     is_default: boolean;
+    game_expansions_count: number;
 }
 
 interface Expansion {
@@ -385,6 +386,19 @@ const currentCollections = computed(() =>
         props.game_collection_ids.includes(collection.id),
     ),
 );
+
+const affectedCollections = computed(() =>
+    currentCollections.value.filter(
+        (collection) =>
+            collection.game_expansions_count > 0 &&
+            !form.collection_ids.includes(collection.id),
+    ),
+);
+
+const expansionNotice = ({ game_expansions_count: count }: Collection) =>
+    count === 1
+        ? 'Se conservará 1 expansión sin el juego base.'
+        : `Se conservarán ${count} expansiones sin el juego base.`;
 
 const detachCollection = (collection: Collection) => {
     if (
@@ -1042,6 +1056,17 @@ const confirmDeleteGame = () => {
                     :error="form.errors.collection_ids"
                 />
 
+                <div aria-live="polite">
+                    <p
+                        v-for="collection in affectedCollections"
+                        :key="collection.id"
+                        class="mt-2 text-sm text-amber-800 dark:text-amber-300"
+                    >
+                        <strong>{{ collection.name }}</strong>
+                        · {{ expansionNotice(collection) }}
+                    </p>
+                </div>
+
                 <div
                     v-if="form.hasErrors || saveConnectionError"
                     ref="saveError"
@@ -1390,9 +1415,23 @@ const confirmDeleteGame = () => {
                         :key="collection.id"
                         class="flex items-center justify-between gap-4 py-3"
                     >
-                        <span class="font-semibold">{{ collection.name }}</span>
+                        <div class="min-w-0">
+                            <strong>{{ collection.name }}</strong>
+                            <p
+                                v-if="collection.game_expansions_count"
+                                :id="`notice-${collection.id}`"
+                                class="mt-1 text-sm text-amber-800 dark:text-amber-300"
+                            >
+                                {{ expansionNotice(collection) }}
+                            </p>
+                        </div>
                         <button
                             type="button"
+                            :aria-describedby="
+                                collection.game_expansions_count
+                                    ? `notice-${collection.id}`
+                                    : undefined
+                            "
                             :aria-label="`Quitar ${game.name} de ${collection.name}`"
                             :disabled="
                                 deleting ||
