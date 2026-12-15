@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Validation\ValidationException;
 
 /**
  * @property int $id
@@ -35,6 +36,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class Game extends Model
 {
+    public const INACTIVE_COLLECTION_MESSAGE = 'Este juego está desactivado y no se puede añadir a nuevas colecciones.';
+
     public const CATALOG_CARD_COLUMNS = [
         'id',
         'name',
@@ -76,6 +79,23 @@ class Game extends Model
         'youtube_url',
         'is_active',
     ];
+
+    /** @param  array<int, int>|null  $selection */
+    public function ensureActiveForCollections(?array $selection = null): void
+    {
+        if ($this->is_active) {
+            return;
+        }
+
+        // Al editar se permite conservar o quitar asociaciones anteriores.
+        if ($selection !== null && array_diff($selection, $this->collections()->allRelatedIds()->all()) === []) {
+            return;
+        }
+
+        throw ValidationException::withMessages([
+            'collection_ids' => self::INACTIVE_COLLECTION_MESSAGE,
+        ]);
+    }
 
     public function usesTeamResult(): bool
     {
