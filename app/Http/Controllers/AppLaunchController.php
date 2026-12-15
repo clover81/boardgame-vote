@@ -166,10 +166,7 @@ class AppLaunchController extends Controller
         );
 
         // 2. La primera con algo pendiente, sea confirmar o votar.
-        $chosen ??= collect([self::firstPendingAttendance($upcoming(), $ahead), self::firstPendingVote($upcoming(), $ahead, $playerId)])
-            ->filter()
-            ->sortBy(fn (MeetupInvitation $guest) => [$day($guest), $guest->meetup_id])
-            ->first();
+        $chosen ??= self::firstPending($upcoming(), $ahead, $playerId);
 
         // 3. La próxima; 4. la última celebrada.
         $chosen ??= self::firstMatching($upcoming(), $ahead)
@@ -198,55 +195,36 @@ class AppLaunchController extends Controller
     }
 
     /**
-     * Primera quedada por delante con la asistencia sin responder. La base
-     * de datos descarta las cerradas, respondidas o con el plazo vencido.
+     * Asistencia y voto comparten el orden de fecha e identificador.
+     * La subconsulta incluye los desempates sin traer a PHP una lista
+     * de todas las votaciones pendientes del jugador.
      *
      * @param  Builder<MeetupInvitation>  $upcoming
      * @param  Closure(MeetupInvitation): bool  $ahead
      */
-    private static function firstPendingAttendance(Builder $upcoming, Closure $ahead): ?MeetupInvitation
+    private static function firstPending(Builder $upcoming, Closure $ahead, int $playerId): ?MeetupInvitation
     {
-        return self::firstMatching(
-            $upcoming
-                ->where('meetups.status', 'open')
-                ->whereNull('meetup_invitations.responded_at')
-                ->where(fn (Builder $q) => $q->whereNull('meetups.response_deadline_at')
-                    ->orWhere('meetups.response_deadline_at', '>', now())),
-            fn (MeetupInvitation $guest) => $ahead($guest) && $guest->meetup->acceptsResponses(),
-        );
-    }
-
-    /**
-     * Primera quedada por delante con una votación abierta en la que este
-     * jugador participa y aún no ha votado. Una sola consulta encuentra las
-     * candidatas (votaciones y desempates abiertos sin su voto); el
-     * recorrido completo solo confirma, en orden, hasta dar con una.
-     *
-     * @param  Builder<MeetupInvitation>  $upcoming
-     * @param  Closure(MeetupInvitation): bool  $ahead
-     */
-    private static function firstPendingVote(Builder $upcoming, Closure $ahead, int $playerId): ?MeetupInvitation
-    {
-        $meetupIds = Poll::query()
-            ->from('polls')
+        $pendingVotes = Poll::query()
             ->leftJoin('polls as original', 'original.id', '=', 'polls.tie_break_for_poll_id')
             ->where('polls.status', 'open')
             ->whereHas('participants', fn (Builder $q) => $q->where('player_id', $playerId)->whereDoesntHave('votes'))
-            ->selectRaw('coalesce(original.meetup_id, polls.meetup_id) as meetup')
-            ->distinct()
-            ->pluck('meetup')
-            ->filter()
-            ->map(fn ($id) => (int) $id)
-            ->all();
+            ->selectRaw('coalesce(original.meetup_id, polls.meetup_id)');
 
-        if ($meetupIds === []) {
-            return null;
-        }
+        $upcoming->where(function (Builder $pending) use ($pendingVotes) {
+            $pending->where(function (Builder $attendance) {
+                $attendance->where('meetups.status', 'open')
+                    ->whereNull('meetup_invitations.responded_at')
+                    ->where(fn (Builder $q) => $q->whereNull('meetups.response_deadline_at')
+                        ->orWhere('meetups.response_deadline_at', '>', now()));
+            })->orWhere(fn (Builder $vote) => $vote->where('meetups.skip_voting', false)
+                ->whereIn('meetups.id', $pendingVotes));
+        });
 
         return self::firstMatching(
-            $upcoming->whereIn('meetups.id', $meetupIds)->where('meetups.skip_voting', false),
+            $upcoming,
             fn (MeetupInvitation $guest) => $ahead($guest)
-                && MeetupJourney::forGuest($guest->meetup, $guest)->votePending(),
+                && (($guest->responded_at === null && $guest->meetup->acceptsResponses())
+                    || MeetupJourney::forGuest($guest->meetup, $guest)->votePending()),
         );
     }
 }
