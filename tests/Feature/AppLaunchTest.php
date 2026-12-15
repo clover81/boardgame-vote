@@ -5,6 +5,7 @@ use App\Models\Meetup;
 use App\Models\MeetupInvitation;
 use App\Models\Player;
 use App\Models\Poll;
+use App\Models\PushSubscription;
 use App\Models\User;
 use App\Support\MeetupPersonalLink;
 use Carbon\CarbonImmutable;
@@ -58,7 +59,8 @@ it('opens the guest personal link from the installed app', function () {
         ->assertHeader('Cache-Control', 'no-store, private');
 });
 
-it('jumps to the newest meetup of the same organiser', function () {
+it('jumps to the next meetup of the same organiser', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-12-14 10:00', 'Europe/Madrid'));
     [$old, $oldInvite] = ($this->makeMeetup)('2026-12-01', 'closed');
     [$new, $newInvite] = ($this->makeMeetup)('2026-12-20');
     ($this->makeMeetup)('2026-12-30', 'draft');
@@ -168,7 +170,7 @@ it('does not load the whole history to pick a meetup', function () {
     $this->get(($this->appPath)($last, $lastInvite))
         ->assertRedirect(MeetupPersonalLink::url($last, $lastInvite));
 
-    // Una consulta acotada por criterio (hoy, asistencia pendiente,
+    // Una consulta acotada por criterio (hoy, tareas pendientes,
     // próxima y última celebrada), nunca el historial entero.
     $loaded = collect(DB::getQueryLog())
         ->filter(fn (array $q) => preg_match('/from [`"]meetup_invitations[`"] inner join/', $q['query']) === 1);
@@ -282,3 +284,81 @@ it('finds a pending attendance behind meetups that no longer accept answers', fu
     $this->get(($this->appPath)($past, $pastInvite))
         ->assertRedirect(MeetupPersonalLink::url($pending, $pendingInvite));
 });
+
+it('orders pending attendance and votes together without loading all poll ids', function ($voteDate, $tieBreak, $voteWins) {
+    $this->travelTo(CarbonImmutable::parse('2026-12-15 10:00', 'Europe/Madrid'));
+    [$past, $original] = ($this->makeMeetup)('2026-12-10', 'closed');
+    ($this->makeMeetup)('2026-12-16', 'closed');
+    [$attendance, $guest] = ($this->makeMeetup)('2026-12-20');
+    [$voting, $voter] = ($this->makeMeetup)($voteDate, 'closed');
+    $voter->update(['responded_at' => now(), 'first_game' => 'yes']);
+
+    $attributes = [
+        'created_by' => $this->owner->id,
+        'name' => 'Votación',
+        'single_choice' => true,
+        'ranking_slots' => 1,
+    ];
+    $poll = Poll::create([
+        ...$attributes,
+        'token' => Str::upper(Str::random(10)),
+        'status' => $tieBreak ? 'closed' : 'open',
+        'meetup_id' => $voting->id,
+        'meetup_slot' => 1,
+    ]);
+    if ($tieBreak) {
+        $poll = Poll::create([
+            ...$attributes,
+            'token' => Str::upper(Str::random(10)),
+            'status' => 'open',
+            'tie_break_for_poll_id' => $poll->id,
+        ]);
+    }
+    $poll->participants()->create(['player_id' => $this->ana->id, 'display_name' => 'Ana']);
+
+    DB::enableQueryLog();
+    $this->get(($this->appPath)($past, $original))
+        ->assertRedirect($voteWins
+            ? MeetupPersonalLink::url($voting, $voter)
+            : MeetupPersonalLink::url($attendance, $guest));
+
+    // La consulta de votos pendientes debe formar parte de la búsqueda paginada.
+    $queries = collect(DB::getQueryLog())->pluck('query')
+        ->filter(fn ($sql) => str_contains(strtolower($sql), 'tie_break_for_poll_id') && str_contains(strtolower($sql), 'coalesce'));
+    expect($queries)->toHaveCount(1)
+        ->and($queries->first())->toContain('meetup_invitations', 'limit');
+})->with([
+    'voto anterior' => ['2026-12-18', false, true],
+    'desempate anterior' => ['2026-12-19', true, true],
+    'asistencia anterior' => ['2026-12-21', false, false],
+    'misma fecha y menor id de asistencia' => ['2026-12-20', true, false],
+]);
+
+it('uses the local day across batches for personal links and mobile resume', function ($zone, $localDay) {
+    $this->travelTo(CarbonImmutable::parse('2026-12-15 23:30', 'UTC'));
+    [$past, $original] = ($this->makeMeetup)('2026-12-10', 'closed');
+    foreach (range(1, 21) as $i) {
+        [$expired] = ($this->makeMeetup)('2026-12-15', 'closed');
+        $expired->update(['timezone' => 'Europe/Madrid']);
+    }
+    [$today, $guest] = ($this->makeMeetup)($localDay, 'closed');
+    $today->update(['timezone' => $zone]);
+    ($this->makeMeetup)('2026-12-17');
+
+    $endpoint = 'https://example.test/ana';
+    PushSubscription::create([
+        'player_id' => $this->ana->id,
+        'endpoint' => $endpoint,
+        'endpoint_hash' => PushSubscription::hashEndpoint($endpoint),
+        'public_key' => 'test',
+        'auth_token' => 'test',
+    ]);
+
+    $url = MeetupPersonalLink::url($today, $guest);
+    $this->get(($this->appPath)($past, $original))->assertRedirect($url);
+    $this->postJson(route('app.resume'), ['endpoint' => $endpoint])
+        ->assertOk()->assertJsonPath('url', $url);
+})->with([
+    'Canarias' => ['Atlantic/Canary', '2026-12-15'],
+    'Península' => ['Europe/Madrid', '2026-12-16'],
+]);
