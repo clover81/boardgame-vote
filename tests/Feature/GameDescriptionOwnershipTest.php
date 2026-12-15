@@ -196,3 +196,46 @@ test('un trabajo antiguo retirado tampoco consume cuota', function () {
 
     expect($restored->middleware())->toBe([]);
 });
+
+test('un resumen BGG sustituido antes de ejecutar no consume cuota ni llama a la IA', function () {
+    $this->collection->games()->attach($this->game->id);
+    $job = new GenerateGameDescription($this->game->id, 987654, 'Original BGG', $this->owner->id);
+    $this->game->update(['short_description' => 'Nuevo texto BGG']);
+    $generator = $this->mock(GameDescriptionGenerator::class);
+    $generator->shouldNotReceive('generate');
+
+    expect($job->middleware())->toBe([]);
+    $job->handle($generator);
+    expect($this->game->fresh()->short_description)->toBe('Nuevo texto BGG');
+});
+
+test('la respuesta de IA no sobrescribe cambios realizados durante la petición', function (array $changes) {
+    $this->collection->games()->attach($this->game->id);
+    $generator = $this->mock(GameDescriptionGenerator::class);
+    $generator->shouldReceive('generate')->once()->andReturnUsing(function () use ($changes) {
+        $this->game->update($changes);
+
+        return ['short_description' => 'Generado', 'full_description' => 'Respuesta antigua'];
+    });
+
+    (new GenerateGameDescription($this->game->id, 987654, 'Original BGG', $this->owner->id))->handle($generator);
+    $this->assertDatabaseHas('games', ['id' => $this->game->id, 'full_description' => null, ...$changes]);
+    expect($this->game->fresh()->short_description)->toBe($changes['short_description'] ?? 'Original BGG');
+})->with([
+    'nombre' => [['name' => 'Nuevo título']],
+    'mayúsculas' => [['short_description' => 'ORIGINAL BGG']],
+    'edición manual' => [['description_source' => 'manual', 'short_description' => 'Mi texto']],
+    'otro juego BGG' => [['bgg_id' => 987655]],
+]);
+
+test('un texto largo sigue siendo válido con el resumen de 240 caracteres del importador', function () {
+    $description = str_repeat('Descripción de BGG. ', 22);
+    $this->collection->games()->attach($this->game->id);
+    $this->game->update(['short_description' => Illuminate\Support\Str::limit($description, 240)]);
+    $generator = $this->mock(GameDescriptionGenerator::class);
+    $generator->shouldReceive('generate')->once()->with($this->game->name, $description)
+        ->andReturn(['short_description' => 'Resumen', 'full_description' => 'Completa']);
+
+    (new GenerateGameDescription($this->game->id, 987654, $description))->handle($generator);
+    expect($this->game->fresh()->full_description)->toBe('Completa');
+});
