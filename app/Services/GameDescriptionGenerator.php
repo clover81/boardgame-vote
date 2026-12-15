@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Exceptions\GameDescriptionFailed;
+use App\Support\RetryAfter;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
@@ -128,21 +129,25 @@ TEXT;
             );
 
         if (! $response->successful()) {
-            $codigo = $response->json('error.code')
-                ?? 'no_disponible';
+            $codigo = $response->json('error.code');
+            $tipo = $response->json('error.type');
+            $kind = GameDescriptionFailed::kindForStatus(
+                $response->status(),
+                is_string($codigo) ? $codigo : null,
+                is_string($tipo) ? $tipo : null
+            );
 
-            $tipo = $response->json('error.type')
-                ?? 'no_disponible';
-
-            $retryAfter = $response->header('Retry-After');
-            $espera = $retryAfter === '' ? 'no_indicada' : $retryAfter;
+            // Límite de uso: se registra la espera que pide OpenAI.
+            $espera = $kind === 'rate_limit'
+                ? app(OpenAiCooldown::class)->observe($response).' s'
+                : (RetryAfter::seconds($response) ?? 'no_indicada');
 
             throw new GameDescriptionFailed(
                 "OpenAI HTTP {$response->status()}".
-                " | codigo: {$codigo}".
-                " | tipo: {$tipo}".
+                ' | codigo: '.($codigo ?? 'no_disponible').
+                ' | tipo: '.($tipo ?? 'no_disponible').
                 " | espera: {$espera}",
-                GameDescriptionFailed::kindForStatus($response->status())
+                $kind
             );
         }
 

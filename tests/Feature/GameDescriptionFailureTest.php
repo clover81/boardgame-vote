@@ -7,6 +7,7 @@ use App\Models\GameCollection;
 use App\Models\User;
 use App\Services\GameDescriptionGenerator;
 use App\Services\GameDescriptionQueueProcessor;
+use App\Services\OpenAiCooldown;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -100,7 +101,109 @@ test('un error del proveedor se reintenta pocas veces y cada vez más espaciado'
     $job->assertNotFailed();
     expect($job->maxExceptions)->toBe(3)
         ->and($job->backoff())->toBe([3600, 10800, 21600]);
-})->with([500, 503, 429]);
+})->with([500, 503]);
+
+test('en una cola síncrona la pausa no repite el trabajo sin fin', function () {
+    config(['services.game_descriptions.enabled' => false, 'queue.default' => 'sync']);
+    Http::fake();
+
+    GenerateGameDescription::dispatch($this->game->id, 987654, 'Descripción original de BGG');
+
+    Http::assertNothingSent();
+    expect($this->game->fresh()->description_source)->toBe('bgg');
+});
+
+test('un 429 por límite de uso respeta el Retry-After sin gastar intentos', function (?string $header, int $expected) {
+    $this->freezeTime();
+    Http::fake(['api.openai.com/*' => Http::response(
+        ['error' => ['code' => 'rate_limit_exceeded', 'type' => 'requests']],
+        429,
+        $header === null ? [] : ['Retry-After' => $header]
+    )]);
+    Queue::fake();
+    $job = ($this->job)();
+
+    $job->handle(app(GameDescriptionGenerator::class));
+
+    // No cuenta como error del juego ni pausa todo el procesamiento.
+    $job->assertNotFailed();
+    $job->assertDeleted();
+    Queue::assertPushedOn('descriptions', GenerateGameDescription::class);
+    expect(Cache::has(GenerateGameDescription::PAUSE_KEY))->toBeFalse()
+        ->and(app(OpenAiCooldown::class)->secondsRemaining())->toBe($expected)
+        ->and(GenerateGameDescription::waitSeconds())->toBe($expected);
+
+    // Mientras dura la espera, la tarea horaria no procesa nada…
+    Artisan::shouldReceive('call')->never();
+    app(GameDescriptionQueueProcessor::class)->run();
+
+    // …y al terminar se puede volver a llamar a la IA.
+    $this->travel($expected + 1)->seconds();
+    expect(GenerateGameDescription::waitSeconds())->toBeNull();
+})->with([
+    'segundos' => ['20', 20],
+    'fecha HTTP' => [fn () => now()->addMinutes(5)->toRfc7231String(), 300],
+    'sin cabecera' => [null, OpenAiCooldown::DEFAULT_SECONDS],
+]);
+
+test('un 429 posterior más corto no acorta la espera registrada', function () {
+    $this->freezeTime();
+    Queue::fake();
+    Http::fakeSequence('api.openai.com/*')
+        ->push(['error' => ['code' => 'rate_limit_exceeded']], 429, ['Retry-After' => '600'])
+        ->push(['error' => ['code' => 'rate_limit_exceeded']], 429, ['Retry-After' => '5']);
+
+    ($this->job)()->handle(app(GameDescriptionGenerator::class));
+    ($this->job)()->handle(app(GameDescriptionGenerator::class));
+
+    expect(app(OpenAiCooldown::class)->secondsRemaining())->toBe(600);
+});
+
+test('un trabajador directo espera el Retry-After antes de volver a llamar a OpenAI', function () {
+    config(['queue.default' => 'database']);
+    Http::fake(['api.openai.com/*' => Http::response(['error' => ['code' => 'rate_limit_exceeded']], 429, ['Retry-After' => '120'])]);
+    GenerateGameDescription::dispatch($this->game->id, 987654, 'Descripción original de BGG')
+        ->onQueue('descriptions');
+
+    runDescriptionWorker();
+    Http::assertSentCount(1);
+
+    // Antes de que pase la espera, el trabajo sigue en la cola sin llamar.
+    $this->travel(121)->seconds();
+    $row = DB::table('jobs')->where('queue', 'descriptions')->first();
+    expect($row)->not->toBeNull()
+        ->and((int) $row->attempts)->toBe(0)
+        ->and(DB::table('failed_jobs')->count())->toBe(0);
+
+    runDescriptionWorker();
+    Http::assertSentCount(2);
+});
+
+test('un 429 por saldo agotado pausa un día y no reintenta en minutos', function (string $field) {
+    Http::fake(['api.openai.com/*' => Http::response(
+        ['error' => [$field => 'insufficient_quota', 'message' => 'You exceeded your current quota']],
+        429,
+        ['Retry-After' => '20']
+    )]);
+    Queue::fake();
+    $job = ($this->job)();
+
+    $job->handle(app(GameDescriptionGenerator::class));
+
+    $job->assertNotFailed();
+    $job->assertDeleted();
+    Queue::assertPushedOn('descriptions', GenerateGameDescription::class);
+    expect(Cache::get(GenerateGameDescription::PAUSE_KEY))->toContain('insufficient_quota')
+        ->and(app(OpenAiCooldown::class)->secondsRemaining())->toBe(0);
+
+    // Pasados los 20 s del Retry-After sigue en pausa…
+    $this->travel(GenerateGameDescription::PAUSE_SECONDS + 60)->seconds();
+    expect(GenerateGameDescription::paused())->toBeTrue();
+
+    // …hasta que se cumple el día.
+    $this->travel(GenerateGameDescription::QUOTA_PAUSE_SECONDS)->seconds();
+    expect(GenerateGameDescription::paused())->toBeFalse();
+})->with(['code', 'type']);
 
 /**
  * Ejecuta el trabajo en un trabajador real, como haría uno lanzado a mano
