@@ -45,7 +45,7 @@ class MeetupPhaseChanged extends Notification implements ShouldBeEncrypted, Shou
     /**
      * @param  list<string>  $lines
      * @param  int|null  $calendarInvitationId  Invitación cuyo evento de calendario se adjunta.
-     * @param  array{kind: string, invitation: int, poll?: int|null}|null  $context  Para comprobar al enviar que sigue teniendo sentido.
+     * @param  array{kind: string, invitation: int, poll?: int|null, deadline?: string|null}|null  $context  Para comprobar al enviar que sigue teniendo sentido.
      */
     public function __construct(
         public readonly int $playerId,

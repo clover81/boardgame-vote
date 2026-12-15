@@ -43,7 +43,8 @@ final class MeetupGuestNotifier
      */
     public function guestsAdded(Meetup $meetup, array $invitationIds): void
     {
-        if ($meetup->status !== 'open' || $invitationIds === []) {
+        // Con el plazo vencido o la fecha pasada ya no podrían responder.
+        if (! $meetup->acceptsResponses() || $invitationIds === []) {
             return;
         }
 
@@ -88,6 +89,7 @@ final class MeetupGuestNotifier
             'action' => 'Confirmar ahora',
             'url' => MeetupJourney::phaseUrl($meetup, $guest, 'attendance'),
             'kind' => 'attendance_reminder',
+            'deadline' => $meetup->response_deadline_at->toIso8601String(),
         ]);
     }
 
@@ -174,6 +176,7 @@ final class MeetupGuestNotifier
             'action' => 'Votar ahora',
             'url' => MeetupJourney::phaseUrl($meetup, $guest, 'voting', $slot),
             'kind' => 'voting_reminder',
+            'deadline' => $poll->voting_deadline_at->toIso8601String(),
             'slot' => $slot,
             'poll' => (int) $poll->id,
         ]);
@@ -335,7 +338,7 @@ final class MeetupGuestNotifier
 
     /**
      * @param  Collection<int, MeetupInvitation>  $recipients
-     * @param  \Closure(MeetupInvitation): array{subject: string, eyebrow: string, heading: string, lines: list<string>, action: string, url: string, kind: string, poll?: int, slot?: int|null, calendar?: bool}  $message
+     * @param  \Closure(MeetupInvitation): array{subject: string, eyebrow: string, heading: string, lines: list<string>, action: string, url: string, kind: string, poll?: int, slot?: int|null, deadline?: string|null, calendar?: bool}  $message
      */
     private function send(Meetup $meetup, Collection $recipients, \Closure $message): void
     {
@@ -354,7 +357,13 @@ final class MeetupGuestNotifier
             $email = (string) $guest->player?->notifiableEmail();
             $content = $message($guest);
             // Para comprobar, al salir de la cola, que el aviso sigue teniendo sentido.
-            $context = ['kind' => $content['kind'], 'invitation' => (int) $guest->id, 'poll' => $content['poll'] ?? null];
+            $context = [
+                'kind' => $content['kind'],
+                'invitation' => (int) $guest->id,
+                'poll' => $content['poll'] ?? null,
+                // El plazo que anuncia un recordatorio: si cambia, el aviso sobra.
+                ...(array_key_exists('deadline', $content) ? ['deadline' => $content['deadline']] : []),
+            ];
 
             $notification = $email === '' ? null : new MeetupPhaseChanged(
                 playerId: (int) $guest->player_id,

@@ -461,3 +461,63 @@ test('el texto del correo lleva la fecha vigente al enviarse, igual que el calen
 
     expect($html)->toContain(e($expected));
 });
+
+test('un invitado añadido con el plazo de respuesta vencido no recibe la invitación', function () {
+    $this->meetup->update(['status' => 'open', 'response_deadline_at' => now()->subHour()]);
+    $leo = Player::create(['created_by' => $this->owner->id, 'name' => 'Leo', 'is_active' => true, 'contact_email' => 'leo@example.com']);
+    $invitation = $this->meetup->invitations()->create(['player_id' => $leo->id, 'display_name' => 'Leo']);
+
+    app(MeetupGuestNotifier::class)->guestsAdded($this->meetup->fresh(), [$invitation->id]);
+
+    Notification::assertNothingSent();
+});
+
+test('una invitación en cola no sale si el plazo de respuesta vence mientras espera', function () {
+    $this->meetup->update(['response_deadline_at' => now()->addDay()]);
+    $this->actingAs($this->owner)->patch(route('meetups.open', $this->meetup))->assertRedirect();
+    $invitation = queuedNoticeFor($this->ana);
+
+    expect(stillSends($invitation))->toBeTrue();
+
+    $this->travel(2)->days();
+    expect(stillSends($invitation))->toBeFalse();
+});
+
+test('el recordatorio de asistencia en cola no sale si el plazo cambia, desaparece o vence', function () {
+    $deadline = now()->addHour()->startOfMinute();
+    $this->meetup->update(['status' => 'open', 'response_deadline_at' => $deadline]);
+    app(MeetupGuestNotifier::class)->attendanceReminder($this->meetup->fresh());
+    $reminder = queuedNoticeFor($this->ana);
+
+    expect(stillSends($reminder))->toBeTrue();
+
+    $this->meetup->update(['response_deadline_at' => $deadline->copy()->addDay()]);
+    expect(stillSends($reminder))->toBeFalse();
+
+    $this->meetup->update(['response_deadline_at' => null]);
+    expect(stillSends($reminder))->toBeFalse();
+
+    $this->meetup->update(['response_deadline_at' => $deadline]);
+    expect(stillSends($reminder))->toBeTrue();
+
+    $this->travel(2)->hours();
+    expect(stillSends($reminder))->toBeFalse();
+});
+
+test('el recordatorio de votar en cola no sale si el plazo de la votación cambia o vence', function () {
+    $this->meetup->update(['status' => 'closed']);
+    $deadline = now()->addHour()->startOfMinute();
+    $poll = guestPoll($this->meetup, [$this->ana, $this->miki], $this->games->all(), 'open');
+    $poll->update(['voting_deadline_at' => $deadline]);
+    app(MeetupGuestNotifier::class)->votingReminder($poll->fresh());
+    $reminder = queuedNoticeFor($this->ana);
+
+    expect(stillSends($reminder))->toBeTrue();
+
+    $poll->update(['voting_deadline_at' => $deadline->copy()->addDay()]);
+    expect(stillSends($reminder))->toBeFalse();
+
+    $poll->update(['voting_deadline_at' => $deadline]);
+    $this->travel(2)->hours();
+    expect(stillSends($reminder))->toBeFalse();
+});
