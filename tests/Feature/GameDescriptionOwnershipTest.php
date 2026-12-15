@@ -7,6 +7,7 @@ use App\Models\GameCollection;
 use App\Models\User;
 use App\Services\GameDescriptionGenerator;
 use Illuminate\Queue\Middleware\RateLimited;
+use Illuminate\Support\Str;
 
 beforeEach(function () {
     config()->set('services.game_descriptions.enabled', true);
@@ -231,7 +232,7 @@ test('la respuesta de IA no sobrescribe cambios realizados durante la petición'
 test('un texto largo sigue siendo válido con el resumen de 240 caracteres del importador', function () {
     $description = str_repeat('Descripción de BGG. ', 22);
     $this->collection->games()->attach($this->game->id);
-    $this->game->update(['short_description' => Illuminate\Support\Str::limit($description, 240)]);
+    $this->game->update(['short_description' => Str::limit($description, 240)]);
     $generator = $this->mock(GameDescriptionGenerator::class);
     $generator->shouldReceive('generate')->once()->with($this->game->name, $description)
         ->andReturn(['short_description' => 'Resumen', 'full_description' => 'Completa']);
