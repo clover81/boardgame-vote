@@ -158,7 +158,7 @@ class AppLaunchController extends Controller
 
     private static function hasPendingAction(MeetupInvitation $guest): bool
     {
-        if ($guest->meetup->status === 'open' && $guest->responded_at === null) {
+        if ($guest->meetup->acceptsResponses() && $guest->responded_at === null) {
             return true;
         }
 

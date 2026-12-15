@@ -140,3 +140,15 @@ it('prefers today, then a meetup with something pending, then the next one, then
     $this->get(($this->appPath)($past, $pastInvite))
         ->assertRedirect(MeetupPersonalLink::url($today, $todayInvite));
 });
+
+it('does not prefer an open meetup whose response deadline has passed', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-12-14 10:00', 'Europe/Madrid'));
+    [$past, $pastInvite] = ($this->makeMeetup)('2026-12-10', 'closed');
+    [$next, $nextInvite] = ($this->makeMeetup)('2026-12-15', 'closed');
+    [$expired] = ($this->makeMeetup)('2026-12-20', 'open');
+    $expired->update(['response_deadline_at' => now()->subHour()]);
+
+    // Sin confirmar, pero ya no puede: no es algo pendiente.
+    $this->get(($this->appPath)($past, $pastInvite))
+        ->assertRedirect(MeetupPersonalLink::url($next, $nextInvite));
+});
