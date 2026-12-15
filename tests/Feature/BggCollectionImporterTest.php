@@ -1,11 +1,15 @@
 <?php
 
+use App\Exceptions\BggServiceUnavailable;
 use App\Models\Game;
 use App\Models\GameCollection;
 use App\Models\User;
 use App\Services\BggCollectionImporter;
 use App\Services\BggCollectionService;
 use App\Services\BggService;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Sleep;
 
 beforeEach(function () {
     $this->collection = GameCollection::forceCreate([
@@ -267,3 +271,73 @@ test('imported ideal player counts respect catalog limits without lossy conversi
         [2, 3, 4, 6],
     ],
 ]);
+
+test('un error que afecta a todo BGG detiene el lote sin esperas inútiles', function (Throwable $error) {
+    Sleep::fake();
+    $this->mock(BggService::class)->shouldReceive('game')->once()->with(100)->andThrow($error);
+
+    $result = app(BggCollectionImporter::class)->importGames($this->collection, 20, [
+        'games' => array_map(fn ($i) => ['bgg_id' => 99 + $i, 'name' => "Juego {$i}"], range(1, 20)),
+    ]);
+
+    expect($result['stopped'])->toBe('service')
+        ->and($result['errors'])->toHaveCount(1)
+        ->and($result['errors'][0]['service'])->toBeTrue()
+        ->and($result['remaining_before_import'])->toBe(20);
+    Sleep::assertNeverSlept();
+})->with([
+    'HTTP 429' => fn () => new BggServiceUnavailable('BGG ha respondido con HTTP 429.'),
+    'espera compartida activa' => fn () => new BggServiceUnavailable('BoardGameGeek está limitando las consultas (HTTP 429).'),
+    'sin conexión' => fn () => new ConnectionException('cURL error 28'),
+]);
+
+test('un error de un juego concreto no detiene el resto del lote', function () {
+    Sleep::fake();
+    $this->mock(BggService::class)->shouldReceive('game')->twice()->andReturnUsing(
+        fn (int $id) => $id === 100
+            ? throw new RuntimeException('BGG no ha devuelto el juego solicitado.')
+            : [...$this->details, 'bgg_id' => 101]
+    );
+
+    $result = app(BggCollectionImporter::class)->importGames($this->collection, 20, [
+        'games' => [['bgg_id' => 100, 'name' => 'Inexistente'], ['bgg_id' => 101, 'name' => 'Bueno']],
+    ]);
+
+    expect($result)->not->toHaveKey('stopped')
+        ->and($result['errors'])->toHaveCount(1)
+        ->and($result['errors'][0])->not->toHaveKey('service')
+        ->and($result['imported'])->toHaveCount(1);
+    Sleep::assertSleptTimes(1);
+});
+
+test('con el servicio real, un 429 hace una sola petición aunque queden más juegos', function () {
+    Sleep::fake();
+    config(['services.bgg.token' => 'token-de-prueba']);
+    Http::fake(['*' => Http::response('', 429, ['Retry-After' => '60'])]);
+
+    $result = app(BggCollectionImporter::class)->importGames($this->collection, 20, [
+        'games' => array_map(fn ($i) => ['bgg_id' => 200 + $i, 'name' => "Juego {$i}"], range(1, 20)),
+    ]);
+
+    expect($result['stopped'])->toBe('service')
+        ->and($result['errors'])->toHaveCount(1)
+        ->and($result['errors'][0]['error'])->toContain('HTTP 429');
+    Http::assertSentCount(1);
+    Sleep::assertNeverSlept();
+});
+
+test('no empieza un juego que podría no terminar antes del límite de tiempo', function () {
+    Sleep::fake();
+    $this->freezeTime();
+    $this->mock(BggService::class)->shouldReceive('game')->once()->andReturn($this->details);
+
+    // Hay tiempo para el primero (30 s), no para la pausa y el segundo.
+    $result = app(BggCollectionImporter::class)->importGames($this->collection, 20, [
+        'games' => [['bgg_id' => 100, 'name' => 'Primero'], ['bgg_id' => 101, 'name' => 'Segundo']],
+    ], now()->getTimestamp() + BggCollectionImporter::SECONDS_PER_GAME + 2);
+
+    expect($result['stopped'])->toBe('time')
+        ->and($result['imported'])->toHaveCount(1)
+        ->and($result['errors'])->toBe([]);
+    Sleep::assertNeverSlept();
+});

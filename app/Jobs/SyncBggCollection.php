@@ -30,6 +30,13 @@ class SyncBggCollection implements ShouldBeUnique, ShouldQueue
 
     public const MAX_BATCHES = 20;
 
+    /**
+     * Tiempo para importar juegos base. Deja margen dentro de $timeout para
+     * las expansiones y el guardado: al agotarse, la sincronización se
+     * detiene de forma ordenada y la siguiente continúa.
+     */
+    public const GAMES_BUDGET_SECONDS = 20 * 60;
+
     public function __construct(
         public int $collectionId
     ) {}
@@ -85,18 +92,21 @@ class SyncBggCollection implements ShouldBeUnique, ShouldQueue
         $preview ??= $collections->preview(trim((string) $collection->bgg_username));
 
         $gamesPreview = $preview;
+        $stopAt = now()->getTimestamp() + self::GAMES_BUDGET_SECONDS;
         $totalGames = 0;
         $completed = false;
         $remaining = 0;
 
-        // Importar juegos base por lotes. El tope (20 × 20 fichas nuevas)
-        // protege de los límites de BGG y del tiempo máximo del proceso;
-        // otra sincronización sigue donde se quedó esta.
+        // Importar juegos base por lotes. El tope (20 × 20 fichas nuevas) y
+        // el presupuesto de tiempo protegen de los límites de BGG y del
+        // tiempo máximo del proceso; otra sincronización sigue donde se
+        // quedó esta.
         for ($batch = 1; $batch <= self::MAX_BATCHES; $batch++) {
             $result = $gamesImporter->importGames(
                 $collection,
                 20,
-                $gamesPreview
+                $gamesPreview,
+                $stopAt
             );
 
             // Las fichas reutilizadas también son altas de la colección,
@@ -148,6 +158,11 @@ class SyncBggCollection implements ShouldBeUnique, ShouldQueue
                 ));
             }
 
+            // Sin tiempo para otro juego: parada ordenada.
+            if (($result['stopped'] ?? null) === 'time') {
+                break;
+            }
+
             if ($processed === 0) {
                 throw new RuntimeException(
                     'La importación no ha avanzado.'
@@ -156,10 +171,9 @@ class SyncBggCollection implements ShouldBeUnique, ShouldQueue
         }
 
         if (! $completed) {
-            throw new RuntimeException(
-                "Se han añadido {$totalGames} juegos, pero en BGG quedan unos {$remaining} más. "
-                    .'Vuelve a sincronizar para seguir: lo ya añadido no se repite.'
-            );
+            $this->finishPartial($collection, $report, $totalGames, $remaining);
+
+            return;
         }
 
         // Importar únicamente las expansiones
@@ -221,6 +235,30 @@ class SyncBggCollection implements ShouldBeUnique, ShouldQueue
             'games_added' => $totalGames,
             'expansions_added' => $totalExpansions,
             'expansions_pending' => count($expansions['pending']),
+        ]);
+    }
+
+    /**
+     * Parada ordenada con juegos aún por añadir: no es un fallo. Se guarda
+     * lo añadido y se explica cómo seguir; las expansiones y la revisión de
+     * bajas esperan a la sincronización que complete los juegos.
+     *
+     * @param  array<string, mixed>  $report
+     */
+    private function finishPartial(GameCollection $collection, array $report, int $totalGames, int $remaining): void
+    {
+        $collection->forceFill([
+            'bgg_sync_status' => 'partial',
+            'bgg_sync_error' => "Se han añadido {$totalGames} juegos, pero en BGG quedan unos {$remaining} más. "
+                .'Vuelve a sincronizar para seguir: lo ya añadido no se repite.',
+            'bgg_sync_games_added' => $totalGames,
+            'bgg_sync_report' => $report,
+        ])->save();
+
+        Log::info('Sincronización BGG detenida con juegos pendientes', [
+            'collection_id' => $collection->id,
+            'games_added' => $totalGames,
+            'remaining' => $remaining,
         ]);
     }
 

@@ -2,10 +2,13 @@
 
 namespace App\Services;
 
+use App\Exceptions\BggServiceUnavailable;
 use App\Jobs\GenerateGameDescription;
 use App\Models\Game;
 use App\Models\GameCollection;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Sleep;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
 use RuntimeException;
@@ -13,6 +16,15 @@ use Throwable;
 
 class BggCollectionImporter
 {
+    /** Pausa entre juegos para no saturar a BGG. */
+    public const PAUSE_SECONDS = 3;
+
+    /**
+     * Tiempo máximo previsible de un juego: la consulta a BGG (hasta 20 s)
+     * y su guardado, con margen.
+     */
+    public const SECONDS_PER_GAME = 30;
+
     public function __construct(
         private BggCollectionService $collections,
         private BggService $bgg
@@ -24,14 +36,21 @@ class BggCollectionImporter
      *     existing: int,
      *     associated?: list<array{id: int, bgg_id: int, name: string, reused: true}>,
      *     imported: list<array{id: int, bgg_id: int, name: string}>,
-     *     errors: list<array{bgg_id: int, name: string, error: string, invalid_player_range?: true}>,
-     *     remaining_before_import: int
+     *     errors: list<array{bgg_id: int, name: string, error: string, invalid_player_range?: true, service?: true}>,
+     *     remaining_before_import: int,
+     *     stopped?: 'time'|'service'
      * }
+     *
+     * Con $stopAt (marca de tiempo), el lote se detiene antes de empezar un
+     * juego que podría no terminar a tiempo: 'stopped' => 'time'. Un error
+     * que afecta a todo BGG (límite, token, servidor caído) también lo
+     * detiene: 'stopped' => 'service'.
      */
     public function importGames(
         GameCollection $collection,
         int $limit = 5,
-        ?array $preview = null
+        ?array $preview = null,
+        ?int $stopAt = null
     ): array {
         if ($limit < 1 || $limit > 20) {
             throw new InvalidArgumentException(
@@ -102,9 +121,16 @@ class BggCollectionImporter
         foreach ($batch as $index => $item) {
             $bggId = (int) $item['bgg_id'];
 
+            // No empezar un juego que podría no terminar antes del límite.
+            $pause = $index > 0 ? self::PAUSE_SECONDS : 0;
+            if ($stopAt !== null && now()->getTimestamp() + $pause + self::SECONDS_PER_GAME > $stopAt) {
+                $result['stopped'] = 'time';
+                break;
+            }
+
             // Evitar demasiadas peticiones seguidas a BGG.
-            if ($index > 0) {
-                sleep(3);
+            if ($pause > 0) {
+                Sleep::for($pause)->seconds();
             }
 
             try {
@@ -234,6 +260,16 @@ class BggCollectionImporter
                     'bgg_id' => $bggId,
                     'name' => $game->name,
                 ];
+            } catch (BggServiceUnavailable|ConnectionException $exception) {
+                // Afecta a todo BGG: el resto del lote fallaría igual.
+                $result['errors'][] = [
+                    'bgg_id' => $bggId,
+                    'name' => $item['name'],
+                    'error' => $exception->getMessage(),
+                    'service' => true,
+                ];
+                $result['stopped'] = 'service';
+                break;
             } catch (Throwable $exception) {
                 $result['errors'][] = [
                     'bgg_id' => $bggId,

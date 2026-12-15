@@ -33,7 +33,7 @@ test('la sincronización reutiliza una vista previa reciente y no prolonga su ca
 
     $this->mock(BggCollectionService::class)->shouldNotReceive('preview');
     $this->mock(BggCollectionImporter::class)->shouldReceive('importGames')
-        ->once()->with(Mockery::type(GameCollection::class), 20, $this->preview)
+        ->once()->with(Mockery::type(GameCollection::class), 20, $this->preview, Mockery::type('int'))
         ->andReturn(['imported' => [['bgg_id' => 1001]], 'errors' => [], 'remaining_before_import' => 1]);
     $this->mock(BggExpansionImporter::class)->shouldReceive('run')
         ->once()->with(Mockery::type(GameCollection::class), false, $this->preview)
@@ -85,7 +85,7 @@ test('la sincronización consulta BGG si no tiene una vista previa válida propi
     $this->mock(BggCollectionService::class)->shouldReceive('preview')
         ->once()->with($this->collection->bgg_username)->andReturn($fresh);
     $this->mock(BggCollectionImporter::class)->shouldReceive('importGames')
-        ->once()->with(Mockery::type(GameCollection::class), 20, $fresh)
+        ->once()->with(Mockery::type(GameCollection::class), 20, $fresh, Mockery::type('int'))
         ->andReturn(['imported' => [], 'errors' => [], 'remaining_before_import' => 0]);
     $this->mock(BggExpansionImporter::class)->shouldReceive('run')
         ->once()->with(Mockery::type(GameCollection::class), false, $fresh)
@@ -110,7 +110,7 @@ test('una importación interrumpida no reutiliza la misma vista previa en otro i
 
     $this->mock(BggCollectionService::class)->shouldNotReceive('preview');
     $this->mock(BggCollectionImporter::class)->shouldReceive('importGames')
-        ->once()->with(Mockery::type(GameCollection::class), 20, $this->preview)
+        ->once()->with(Mockery::type(GameCollection::class), 20, $this->preview, Mockery::type('int'))
         ->andThrow(new RuntimeException('Fallo de prueba'));
     $this->mock(BggExpansionImporter::class)->shouldNotReceive('run');
 
