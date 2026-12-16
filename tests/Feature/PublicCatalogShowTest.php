@@ -246,3 +246,36 @@ test('la migracion deja de considerar informativas las expansiones con coleccion
     expect($enColeccion->fresh()->is_informational)->toBeFalse()
         ->and($suelta->fresh()->is_informational)->toBeTrue();
 });
+
+test('la ficha conserva el juego pero oculta la expansión al perder su última colección pública válida', function (string $change) {
+    $other = GameCollection::forceCreate([
+        'created_by' => $this->owner->id,
+        'name' => 'Segunda colección',
+        'is_public' => true,
+    ]);
+    $other->games()->attach($this->game);
+    $expansion = $this->game->expansions()->create([
+        'name' => 'Matcha',
+        'is_active' => true,
+        'is_informational' => false,
+        'notes' => 'Notas de la expansión',
+    ]);
+    $other->expansions()->attach($expansion);
+    $url = route('catalog.games.show', [$this->token, $this->game->id]);
+    $this->get($url)->assertInertia(fn (Assert $page) => $page
+        ->has('game.collections', 2)
+        ->where('game.expansions.0.name', 'Matcha')
+        ->missing('game.expansions.0.notes'));
+
+    if ($change === 'privada') {
+        $other->forceFill(['is_public' => false])->save();
+    } else {
+        $other->games()->detach($this->game);
+    }
+
+    $this->get($url)->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->has('game.collections', 1)
+        ->where('game.collections.0.id', $this->collection->id)
+        ->has('game.expansions', 0));
+    expect($other->expansions()->whereKey($expansion->id)->exists())->toBeTrue();
+})->with(['privada', 'juego retirado']);

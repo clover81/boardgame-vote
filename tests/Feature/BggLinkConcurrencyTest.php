@@ -133,3 +133,45 @@ test('linking still allows an intentional relink when the association has not ch
 
     expect($this->game->fresh()->bgg_id)->toBe(371942);
 });
+
+test('la vinculación desde el editor no acepta una ficha cambiada durante la consulta', function () {
+    $this->withoutVite();
+    $version = $this->actingAs($this->user)->get($this->returnUrl)->inertiaProps('editVersion');
+    $this->mock(BggService::class)->shouldReceive('gameForLink')->once()->with(371942)
+        ->andReturnUsing(function () {
+            $this->game->fresh()->update(['name' => 'Nombre actualizado']);
+
+            return $this->data;
+        });
+
+    $this->post($this->linkUrl, ['edit_version' => $version])->assertSessionHasErrors('bgg_link');
+    expect($this->game->fresh()->name)->toBe('Nombre actualizado')
+        ->and($this->game->fresh()->bgg_id)->toBeNull();
+});
+
+test('la versión devuelta por BGG no incorpora una edición posterior al guardado', function () {
+    $this->withoutVite();
+    $version = $this->actingAs($this->user)->get($this->returnUrl)->inertiaProps('editVersion');
+    $this->mock(BggService::class)->shouldReceive('gameForLink')->once()->with(371942)->andReturn($this->data);
+    $this->post($this->linkUrl, ['edit_version' => $version])->assertSessionHasNoErrors();
+
+    $linked = $this->game->fresh()->editVersion();
+    expect($linked)->not->toBe($version);
+    $this->game->fresh()->update(['name' => 'Cambio antes de la redirección']);
+    $page = $this->get($this->returnUrl);
+    expect($page->inertiaProps('linkedEditVersion'))->toBe($linked)
+        ->and($page->inertiaProps('editVersion'))->not->toBe($linked);
+
+    $this->put(route('games.update', $this->game), [
+        'name' => 'Formulario antiguo',
+        'min_players' => 2,
+        'max_players' => 4,
+        'game_modes' => ['competitive'],
+        'ideal_player_counts' => [],
+        'original_collection_ids' => [$this->collection->id],
+        'collection_ids' => [$this->collection->id],
+        'edit_version' => $linked,
+    ])->assertSessionHasErrors('edit_version');
+
+    expect($this->game->fresh()->name)->toBe('Cambio antes de la redirección');
+});
