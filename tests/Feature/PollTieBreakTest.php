@@ -7,6 +7,7 @@ use App\Models\Play;
 use App\Models\Player;
 use App\Models\Poll;
 use App\Models\User;
+use App\Support\PollDecision;
 use App\Support\PollTieBreakOutcome;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
@@ -620,6 +621,14 @@ test('el sorteo rechaza estados invalidos y usuarios ajenos', function () {
 });
 
 test('el sorteo excluye candidatos que no lideran', function () {
+    $meetup = Meetup::create([
+        'created_by' => $this->owner->id,
+        'name' => 'Sábado de juegos',
+        'starts_on' => now('Europe/Madrid')->addDays(3)->toDateString(),
+        'status' => 'open',
+    ]);
+    $this->poll->update(['meetup_id' => $meetup->id, 'meetup_slot' => 1]);
+
     // Crear un empate original entre tres juegos: 3-3-3.
     foreach ([0, 1, 2, 2, 2] as $index => $gameIndex) {
         $participant = $this->poll->participants()->create([
@@ -657,6 +666,18 @@ test('el sorteo excluye candidatos que no lideran', function () {
     }
 
     $round->update(['status' => 'closed']);
+
+    $finalists = $candidates->take(2)->load('game')->pluck('game.name')->sort()->values()->all();
+    $this->get(route('meetups.show', $meetup))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('meetupPolls.0.is_tied', true)
+            ->where('meetupPolls.0.winner', null)
+            ->where('meetupPolls.0.tied_games', $finalists));
+    $this->get(route('dashboard'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('nextMeetup.polls.0.tied_games', $finalists));
 
     $this->post(route('polls.tie-break.draw', $this->poll))
         ->assertSessionHasNoErrors();
@@ -720,3 +741,24 @@ test('el panel de la quedada reconoce el ganador del sorteo', function () {
             ->where('nextMeetup.polls.0.is_tied', false)
             ->where('nextMeetup.polls.0.winner', $winner->name));
 });
+
+test('una ronda sin decisión mantiene el empate original en el resumen', function (string $status) {
+    $this->actingAs($this->owner)
+        ->post(route('polls.tie-break.store', $this->poll))
+        ->assertSessionHasNoErrors();
+
+    $round = $this->poll->tieBreakPoll()->firstOrFail();
+    $round->update(['status' => $status]);
+    if ($status === 'open') {
+        $round->participants()->firstOrFail()->votes()->create([
+            'poll_id' => $round->id,
+            'poll_candidate_id' => $round->candidates()->firstOrFail()->id,
+            'position' => 1,
+        ]);
+    }
+
+    expect(PollDecision::outcome($this->poll->fresh()))->toBe([
+        'winner' => null,
+        'tied_games' => ['Coloma', 'Rococo'],
+    ]);
+})->with(['draft', 'open', 'closed']);
