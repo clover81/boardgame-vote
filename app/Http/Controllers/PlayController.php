@@ -255,21 +255,6 @@ class PlayController extends Controller
         );
     }
 
-    private function hasRegisteredPlays(Poll $poll): bool
-    {
-        // El historial puede contener partidas antiguas vinculadas a la ronda auxiliar.
-        $rounds = Poll::query()
-            ->where('created_by', $poll->created_by)
-            ->where('tie_break_for_poll_id', $poll->id)
-            ->select('id');
-
-        return Play::query()
-            ->where('created_by', $poll->created_by)
-            ->where(fn ($query) => $query->where('poll_id', $poll->id)
-                ->orWhereIn('poll_id', $rounds))
-            ->exists();
-    }
-
     public function createFromPoll(
         Request $request,
         Poll $poll
@@ -297,7 +282,7 @@ class PlayController extends Controller
             ]);
         }
 
-        if ($this->hasRegisteredPlays($poll)) {
+        if (Play::forPollRegistration($poll)->exists()) {
             return redirect()
                 ->route('polls.show', [$poll, ...$this->pollReturnQuery($request)])
                 ->withErrors([
@@ -766,7 +751,7 @@ class PlayController extends Controller
                         ]);
                     }
 
-                    if ($this->hasRegisteredPlays($poll)) {
+                    if (Play::forPollRegistration($poll)->exists()) {
                         return false;
                     }
                 }

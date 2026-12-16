@@ -528,6 +528,13 @@ test('una partida antigua de la ronda de desempate bloquea otro registro en la o
     $this->post(route('plays.store'), $this->payload)
         ->assertRedirect(route('polls.show', $this->poll))->assertSessionHasErrors('play');
 
+    $this->get(route('polls.show', $this->poll))->assertInertia(fn (Assert $page) => $page
+        ->where('poll.registered_play.id', $play->id)
+        ->has('poll.plays', 1)
+        ->where('poll.plays.0.id', $play->id));
+    $rows = collect($this->get(route('polls.index'))->inertiaProps('polls'));
+    expect($rows->firstWhere('id', $this->poll->id)['has_registered_play'])->toBeTrue()
+        ->and($rows->firstWhere('id', $round->id)['has_registered_play'])->toBeTrue();
     expect(Play::sole()->id)->toBe($play->id);
     $ranking = app(GroupPlayerStatisticsService::class)->summarize($this->player)['ranking'];
     expect($ranking[0]['total_plays'])->toBe(1)->and($ranking[0]['wins'])->toBe(1);

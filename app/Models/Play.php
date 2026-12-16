@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -121,6 +122,21 @@ class Play extends Model
     public function isIndividualWinner(Player $participant): bool
     {
         return $this->team_result === null && (bool) data_get($participant, 'pivot.is_winner');
+    }
+
+    /** @return Builder<Play> */
+    public static function forPollRegistration(Poll $poll): Builder
+    {
+        // El historial puede contener partidas antiguas vinculadas a la ronda auxiliar.
+        $rounds = Poll::query()
+            ->where('created_by', $poll->created_by)
+            ->where('tie_break_for_poll_id', $poll->id)
+            ->select('id');
+
+        return Play::query()
+            ->where('created_by', $poll->created_by)
+            ->where(fn ($query) => $query->where('poll_id', $poll->id)
+                ->orWhereIn('poll_id', $rounds));
     }
 
     /** @return BelongsToMany<Player, $this> */
