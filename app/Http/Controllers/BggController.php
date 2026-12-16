@@ -393,8 +393,9 @@ class BggController extends Controller
                 ]);
         }
 
+        $linkedVersion = null;
         try {
-            $error = DB::transaction(function () use ($request, $game, $bggId, $data): ?string {
+            $error = DB::transaction(function () use ($request, $game, $bggId, $data, &$linkedVersion): ?string {
                 // BGG puede tardar: no reutilizar la ficha ni los permisos anteriores.
                 $originalBggId = $game->bgg_id;
                 $game = Game::query()->lockForUpdate()->findOrFail($game->id);
@@ -492,6 +493,11 @@ class BggController extends Controller
                  */
                 $game->save();
 
+                // La redirección puede leer una edición posterior de otra pestaña.
+                if ($request->has('edit_version')) {
+                    $linkedVersion = $game->refresh()->editVersion();
+                }
+
                 return null;
             }, 3);
         } catch (UniqueConstraintViolationException $exception) {
@@ -505,6 +511,10 @@ class BggController extends Controller
 
         if ($error !== null) {
             return back()->withErrors(['bgg_link' => $error]);
+        }
+
+        if ($linkedVersion !== null) {
+            $request->session()->flash('bgg_link_version.'.$game->id, $linkedVersion);
         }
 
         return back()->with(

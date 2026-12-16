@@ -331,6 +331,7 @@ class GameController extends Controller
                 'collections' => $collections,
 
                 'game_collection_ids' => $gameCollectionIds,
+                'linkedEditVersion' => $request->session()->get('bgg_link_version.'.$game->id),
                 'editVersion' => $globalFieldsReadOnly ? 'collections' : $game->editVersion(),
 
                 'globalFieldsReadOnly' => $globalFieldsReadOnly,

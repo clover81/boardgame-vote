@@ -78,6 +78,7 @@ const props = defineProps<{
     collections: Collection[];
     game_collection_ids: number[];
     editVersion: string;
+    linkedEditVersion: string | null;
     globalFieldsReadOnly: boolean;
     sharedGame: boolean;
 }>();
@@ -184,7 +185,12 @@ const linkWithBgg = (result: BggSearchResult) => {
             onSuccess: () => {
                 bggResults.value = [];
                 bggSearchCompleted.value = false;
-                form.edit_version = props.editVersion;
+                if (props.linkedEditVersion !== props.editVersion) {
+                    bggError.value =
+                        'Se ha vinculado el juego, pero la ficha ha cambiado. Recarga la página antes de guardar.';
+                    return;
+                }
+                form.edit_version = props.linkedEditVersion;
                 form.bgg_url = props.game.bgg_url ?? '';
                 if (!form.image_url) {
                     form.image_url = props.game.image_url ?? '';
