@@ -103,6 +103,7 @@ class PublicMeetupController extends Controller
                 'response_deadline' => $meetup->response_deadline_at
                     ?->setTimezone($meetup->timezone)->format('d/m/Y H:i'),
             ],
+            'responseVersion' => MeetupResponseService::responseVersion($meetup, $guest),
             'ownResponse' => $guest->only([
                 'id', 'display_name', 'color', 'first_game', 'second_game', 'dinner', 'comment',
             ]),
@@ -290,13 +291,22 @@ class PublicMeetupController extends Controller
     {
         [$meetup, $guest] = MeetupPersonalLink::find($token, $invitation, $credential);
         // The form cannot select or override a participant.
-        $request->validate(['invitation_id' => ['prohibited']]);
+        $validated = $request->validate([
+            'invitation_id' => ['prohibited'],
+            'response_version' => [
+                $request->headers->has('X-Inertia') ? 'required' : 'sometimes',
+                'string',
+                'size:64',
+            ],
+        ], [
+            'response_version.required' => 'Actualiza la invitación antes de responder.',
+        ]);
         $url = MeetupPersonalLink::url($meetup, $guest);
 
         try {
             $service->respond($meetup, $guest->id, $credential, $request->only([
                 'first_game', 'second_game', 'dinner', 'comment',
-            ]));
+            ]), $validated['response_version'] ?? null);
         } catch (HttpExceptionInterface $exception) {
             if ($exception->getStatusCode() === 409) {
                 return redirect()->to($url)->with('error', 'La quedada ya no admite respuestas.');

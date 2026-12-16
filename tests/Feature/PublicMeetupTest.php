@@ -197,3 +197,49 @@ test('el organizador recibe enlaces diferentes y estables para todos los invitad
             ->missing('meetup.public_url')->missing('invitations.0.response_token_hash'));
     $this->actingAs(User::factory()->create())->get(route('meetups.show', $this->meetup))->assertForbidden();
 });
+
+test('una pestaña antigua no sobrescribe la asistencia ni el comentario actuales', function (string $field, string $value) {
+    $this->meetup->update(['notify_by_email' => false]);
+    $this->post($this->respondUrl, $this->answers)->assertSessionHasNoErrors();
+    $version = $this->get($this->url)->inertiaProps('responseVersion');
+    $this->guest->fresh()->update([$field => $value]);
+    $data = [...$this->answers, 'dinner' => 'no', 'response_version' => $version];
+
+    $this->from($this->url)->withHeader('X-Inertia', 'true')->post($this->respondUrl, $data)
+        ->assertSessionHasErrors('response_version');
+    expect($this->guest->fresh()->getAttribute($field))->toBe($value)
+        ->and($this->guest->fresh()->dinner)->toBe('yes');
+
+    $this->flushHeaders();
+    $current = $this->get($this->url)->inertiaProps('responseVersion');
+    $this->post($this->respondUrl, [...$data, $field => $value, 'response_version' => $current])
+        ->assertSessionHasNoErrors();
+    expect($this->guest->fresh()->dinner)->toBe('no');
+})->with([['first_game', 'no'], ['comment', 'Ahora llego más tarde']]);
+
+test('repetir una confirmación idéntica con la versión inicial conserva la hora', function () {
+    $this->meetup->update(['notify_by_email' => false]);
+    $data = [...$this->answers, 'response_version' => $this->get($this->url)->inertiaProps('responseVersion')];
+    $this->post($this->respondUrl, $data)->assertSessionHasNoErrors();
+    $first = $this->guest->fresh()->responded_at;
+    $this->travel(2)->minutes();
+    $this->post($this->respondUrl, $data)->assertSessionHasNoErrors();
+    expect($this->guest->fresh()->responded_at->equalTo($first))->toBeTrue();
+});
+
+test('la asistencia exige revisar los cambios de horario y actividades', function (bool $extra) {
+    $this->meetup->update(['has_dinner' => false, 'notify_by_email' => false]);
+    $version = $this->get($this->url)->inertiaProps('responseVersion');
+    $this->meetup->update($extra ? ['has_dinner' => true] : ['first_game_time' => '19:30']);
+    $data = $this->answers;
+    unset($data['dinner']);
+    $this->from($this->url)->post($this->respondUrl, [...$data, 'response_version' => $version])
+        ->assertSessionHasErrors('response_version');
+    expect($this->guest->fresh()->responded_at)->toBeNull();
+})->with([false, true]);
+
+test('una confirmación de Inertia sin versión exige actualizar la invitación', function () {
+    $this->from($this->url)->withHeader('X-Inertia', 'true')->post($this->respondUrl, $this->answers)
+        ->assertSessionHasErrors('response_version');
+    expect($this->guest->fresh()->hasResponded())->toBeFalse();
+});
