@@ -341,3 +341,31 @@ test('la asistencia de whatsapp y del grupo comparte exactamente la misma invita
         ->where('ownResponse.first_game', 'maybe')
         ->where('ownResponse.comment', 'Llegaré tarde'));
 });
+
+test('el grupo comprueba el permiso vigente aunque la cuenta ya se haya cargado', function (string $path) {
+    $this->actingAs($this->friend);
+    $this->friend->fresh()->forceFill(['group_statistics_player_id' => null])->save();
+
+    $this->get($path)->assertForbidden();
+})->with(['/group', '/group/statistics', '/group/activity']);
+
+test('retirar solo las estadísticas conserva la invitación personal vigente', function () {
+    $meetup = ($this->meetup)('Partida propia');
+    $this->actingAs($this->friend);
+    $this->friend->fresh()->forceFill(['group_statistics_player_id' => null])->save();
+
+    $this->get(route('group.activity.invitation', $meetup->id))
+        ->assertRedirect(MeetupPersonalLink::url($meetup, $meetup->invitations()->firstOrFail()));
+});
+
+test('la invitación y el grupo comprueban la vinculación y verificación vigentes', function (array $changes) {
+    $meetup = ($this->meetup)('Partida protegida');
+    $this->actingAs($this->friend);
+    $this->friend->fresh()->forceFill($changes)->save();
+
+    $this->get(route('group.activity.invitation', $meetup->id))->assertForbidden();
+    $this->get('/group/statistics')->assertForbidden();
+})->with([
+    'cuenta desvinculada' => [['profile_player_id' => null, 'group_statistics_player_id' => null]],
+    'correo pendiente de verificar' => [['email_verified_at' => null]],
+]);
