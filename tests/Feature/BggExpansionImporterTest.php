@@ -672,7 +672,7 @@ test('la sincronización reconoce ambos enlaces oficiales sin sustituir el enlac
     $this->ownedBggPreview['expansions'] = [['bgg_id' => 4004, 'name' => 'Preludio']];
     $this->bggThingXml = '<items><item id="4004"><name type="primary" value="Preludio"/><link type="boardgameexpansion" id="1001" inbound="true"/></item></items>';
 
-    $result = app(BggExpansionImporter::class)->run($this->collection, false, $this->ownedBggPreview);
+    $result = app(BggExpansionImporter::class)->run($this->collection, false);
     expect($result['pending'])->toBe([])
         ->and($manual->refresh()->bgg_id)->toBe(4004)
         ->and($manual->bgg_url)->toBe($url)
