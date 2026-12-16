@@ -561,7 +561,7 @@ class BggExpansionImporter
             return false;
         }
 
-        if ($match->bgg_url && ! preg_match("~^https?://(?:www[.])?boardgamegeek[.]com/boardgameexpansion/{$bggId}(?:/|$)~i", $match->bgg_url)) {
+        if ($match->bgg_url && ! Expansion::matchesBggUrl($match->bgg_url, $bggId)) {
             return false;
         }
 

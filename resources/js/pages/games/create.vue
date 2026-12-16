@@ -423,7 +423,9 @@ const loadBggGame = async (result: BggSearchResult) => {
          * Solo en juegos nuevos precargamos la recomendación BGG.
          * Para los existentes, el backend conserva sus ideales actuales.
          */
-        if (!data.existing_game && !data.legacy_game) {
+        if (data.existing_game || data.legacy_game) {
+            form.ideal_player_counts = [];
+        } else {
             form.ideal_player_counts = game.suggested_ideal_player_counts ?? [];
         }
 
@@ -480,13 +482,6 @@ const importFromBgg = async () => {
         |--------------------------------------------------------------------------
         */
 
-        resetBggExpansionLookup();
-        form.bgg_expansion_ids = [];
-        existingBggGame.value = null;
-        legacyBggGame.value = null;
-        selectedBggId.value = null;
-        selectedBggGame.value = null;
-
         if (data.existing_game) {
             const existingGame: ExistingBggGame = data.existing_game;
             existingImportedBggGame.value = existingGame;
@@ -497,20 +492,23 @@ const importFromBgg = async () => {
                     (id) => !existingGame.collection_ids.includes(id),
                 );
 
-            /*
-             * Limpiamos los datos de una importación anterior.
-             */
-            form.bgg_id = null;
-            bggDescription.value = '';
-
+            // El borrador anterior queda oculto hasta que se recupere.
             return;
         }
 
-        // No es duplicado.
         existingImportedBggGame.value = null;
+        resetBggExpansionLookup();
+        form.bgg_expansion_ids = [];
+        existingBggGame.value = null;
+        legacyBggGame.value = null;
+        selectedBggId.value = null;
+        selectedBggGame.value = null;
 
         const game = data.game as BggImportedGame;
 
+        if (form.bgg_id !== null && form.bgg_id !== game.bgg_id) {
+            form.ideal_player_counts = [];
+        }
         form.bgg_id = game.bgg_id;
 
         availableBggExpansions.value = game.expansions ?? [];
@@ -529,7 +527,7 @@ const importFromBgg = async () => {
         form.bgg_url = game.bgg_url;
 
         /*
-         * No tocamos game_modes, ideal_player_counts, youtube_url ni
+         * No tocamos game_modes, youtube_url ni
          * additional_information porque BGG no nos da una equivalencia
          * segura para nuestra lógica interna.
          */
@@ -629,6 +627,7 @@ const goToGameForm = () => {
 };
 
 const submit = () => {
+    if (existingImportedBggGame.value) return;
     if (bggBusy.value || form.processing || existingGameForm.processing) return;
 
     saveConnectionError.value = '';
@@ -821,7 +820,7 @@ const submit = () => {
                 </div>
 
                 <section
-                    v-if="selectedBggGame"
+                    v-if="!existingImportedBggGame && selectedBggGame"
                     class="mt-6 overflow-hidden rounded-2xl border border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900"
                 >
                     <div class="grid gap-0 sm:grid-cols-[180px_1fr]">
@@ -1044,6 +1043,7 @@ const submit = () => {
 
             <div
                 v-if="
+                    !existingImportedBggGame &&
                     form.bgg_id &&
                     !existingBggGame &&
                     !legacyBggGame &&
@@ -1071,7 +1071,7 @@ const submit = () => {
             </div>
 
             <div
-                v-if="existingBggGame"
+                v-if="!existingImportedBggGame && existingBggGame"
                 class="mt-5 rounded-2xl border border-orange-200 bg-orange-50 p-4 dark:border-orange-900 dark:bg-orange-950/20"
             >
                 <p class="font-black text-orange-700 dark:text-orange-300">
@@ -1087,7 +1087,7 @@ const submit = () => {
             </div>
 
             <div
-                v-if="legacyBggGame"
+                v-if="!existingImportedBggGame && legacyBggGame"
                 role="status"
                 class="mt-5 rounded-2xl border border-orange-200 bg-orange-50 p-4 dark:border-orange-900 dark:bg-orange-950/20"
             >
@@ -1301,6 +1301,15 @@ const submit = () => {
                         ✓ Este juego ya está incluido en todas tus colecciones.
                     </div>
 
+                    <button
+                        type="button"
+                        class="mt-5 block font-bold text-brand-ink hover:underline dark:text-highlight-ink"
+                        :disabled="bggBusy"
+                        @click="existingImportedBggGame = null"
+                    >
+                        Volver al formulario anterior
+                    </button>
+
                     <Link
                         v-if="existingImportedBggGame.collection_ids.length > 0"
                         :href="`/games/${existingImportedBggGame.id}${gameListReturnQuery}`"
@@ -1311,7 +1320,7 @@ const submit = () => {
                 </div>
 
                 <div
-                    v-if="bggDescription"
+                    v-if="!existingImportedBggGame && bggDescription"
                     class="mt-5 rounded-xl bg-zinc-100 p-4 dark:bg-zinc-900"
                 >
                     <p class="font-bold text-zinc-900 dark:text-zinc-100">
@@ -1335,7 +1344,13 @@ const submit = () => {
                 <!-- EXPANSIONES BGG                                    -->
                 <!-- ================================================== -->
 
-                <div v-if="availableBggExpansions?.length" class="mt-6">
+                <div
+                    v-if="
+                        !existingImportedBggGame &&
+                        availableBggExpansions?.length
+                    "
+                    class="mt-6"
+                >
                     <div
                         class="border-t border-zinc-200 pt-5 dark:border-zinc-800"
                     >
@@ -1434,7 +1449,10 @@ const submit = () => {
                 </div>
 
                 <div
-                    v-else-if="availableBggExpansions !== null"
+                    v-else-if="
+                        !existingImportedBggGame &&
+                        availableBggExpansions !== null
+                    "
                     class="mt-5 rounded-xl bg-zinc-100 p-4 text-sm text-zinc-500 dark:bg-zinc-900 dark:text-zinc-400"
                 >
                     BGG no ha devuelto expansiones relacionadas con este juego.
@@ -1442,6 +1460,7 @@ const submit = () => {
             </section>
 
             <form
+                v-if="!existingImportedBggGame"
                 ref="gameForm"
                 tabindex="-1"
                 class="premium-panel mt-6 scroll-mt-4 space-y-6 rounded-2xl p-4 sm:p-6"
