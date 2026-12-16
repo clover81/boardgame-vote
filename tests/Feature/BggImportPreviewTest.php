@@ -51,6 +51,8 @@ test('invalid BGG preview inputs are rejected before contacting the service', fu
         ]);
 })->with([
     'zero' => ['0'],
+    'overflow ID' => ['99999999999999999999999'],
+    'overflow URL' => ['https://boardgamegeek.com/boardgame/99999999999999999999999'],
     'negative ID' => ['-371942'],
     'text' => ['The White Castle'],
     'foreign host' => ['https://example.com/boardgame/371942'],
@@ -139,3 +141,81 @@ test('BGG preview does not modify a legacy game', function (bool $partial) {
 
     expect($legacy->fresh()->getAttributes())->toBe($before);
 })->with(['full BGG data' => false, 'partial cached data' => true]);
+
+test('BGG preview prefers the exact identifier over older links even when inactive', function (bool $active) {
+    $fields = ['min_players' => 1, 'max_players' => 4, 'game_mode' => 'competitive'];
+    Game::create([...$fields, 'name' => 'Manual', 'bgg_url' => $this->bggGame['bgg_url']]);
+    Game::create([...$fields, 'name' => 'Otra ficha', 'bgg_id' => 999, 'bgg_url' => $this->bggGame['bgg_url']]);
+    $linked = Game::create([...$fields, 'name' => 'Vinculado', 'bgg_id' => 371942, 'is_active' => $active]);
+    $service = $this->mock(BggService::class);
+    $service->shouldReceive('game')->once()->with(371942)->andReturn($this->bggGame);
+    $service->shouldReceive('expansionsForGame')->once()->with(371942)->andReturn([]);
+
+    $response = $this->actingAs($this->user)->getJson(route('games.import-bgg', ['url' => '371942']));
+    if ($active) {
+        $response->assertOk()->assertJsonPath('existing_game.id', $linked->id);
+    } else {
+        $response->assertUnprocessable()->assertJsonPath('errors.url.0', Game::INACTIVE_COLLECTION_MESSAGE);
+    }
+})->with([true, false]);
+
+test('BGG preview validates legacy URLs and never overrides a different ID', function ($url, $id, $matches) {
+    $game = Game::create([
+        'name' => 'Ficha anterior',
+        'bgg_id' => $id,
+        'bgg_url' => $url,
+        'min_players' => 1,
+        'max_players' => 4,
+        'game_mode' => 'competitive',
+    ]);
+    $service = $this->mock(BggService::class);
+    $service->shouldReceive('game')->once()->with(371942)->andReturn($this->bggGame);
+    $service->shouldReceive('expansionsForGame')->once()->with(371942)->andReturn([]);
+
+    $response = $this->actingAs($this->user)->getJson(route('games.import-bgg', ['url' => '371942']))->assertOk();
+    if ($matches) {
+        $response->assertJsonPath('existing_game.id', $game->id);
+    } else {
+        $response->assertJsonPath('existing_game', null);
+    }
+    expect($game->refresh()->bgg_id)->toBe($id);
+})->with([
+    'different ID' => ['https://boardgamegeek.com/boardgame/371942', 999, false],
+    'foreign host' => ['https://example.com/boardgame/371942/title', null, false],
+    'query only' => ['https://boardgamegeek.com/?next=/boardgame/371942/title', null, false],
+    'longer ID' => ['https://boardgamegeek.com/boardgame/3719420/title', null, false],
+    'suffix' => ['https://boardgamegeek.com/boardgame/371942abc', null, false],
+    'query and fragment' => ['https://www.boardgamegeek.com/boardgame/371942?ref=collection#top', null, true],
+    'title' => ['HTTP://BOARDGAMEGEEK.COM/boardgame/371942/the-white-castle', null, true],
+]);
+
+test('BGG preview reports ambiguous manual links without selecting or changing a game', function () {
+    foreach (['', '/the-white-castle'] as $suffix) {
+        Game::create([
+            'name' => 'Manual'.$suffix,
+            'bgg_url' => $this->bggGame['bgg_url'].$suffix,
+            'min_players' => 1,
+            'max_players' => 4,
+            'game_mode' => 'competitive',
+        ]);
+    }
+    $service = $this->mock(BggService::class);
+    $service->shouldReceive('game')->once()->with(371942)->andReturn($this->bggGame);
+    $service->shouldReceive('expansionsForGame')->once()->with(371942)->andReturn([]);
+
+    $this->actingAs($this->user)->getJson(route('games.import-bgg', ['url' => '371942']))
+        ->assertUnprocessable()->assertJsonValidationErrors('url');
+    expect(Game::whereNull('bgg_id')->count())->toBe(2);
+});
+
+test('BGG preview rejects conflicting service data before requesting expansions', function ($field, $value) {
+    $service = $this->mock(BggService::class);
+    $service->shouldReceive('game')->once()->with(371942)->andReturn([...$this->bggGame, $field => $value]);
+    $service->shouldNotReceive('expansionsForGame');
+
+    $this->actingAs($this->user)->getJson(route('games.import-bgg', ['url' => '371942']))
+        ->assertUnprocessable()->assertJsonValidationErrors('url');
+})->with([
+    'different ID' => ['bgg_id', 999],
+    'different URL' => ['bgg_url', 'https://boardgamegeek.com/boardgame/999'],
+]);
