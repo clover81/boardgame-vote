@@ -127,6 +127,12 @@ final class MeetupJourney
             $phase = $default;
         }
 
+        // Si hay dos votaciones abiertas, entrar en una en la que pueda votar.
+        // Un turno elegido expresamente en el enlace conserva la prioridad.
+        if ($phase === 'voting' && $requestedSlot === null && $pendingVote !== []) {
+            $requestedSlot = array_values($pendingVote)[0]['slot'];
+        }
+
         $slot = self::selectSlot($slots, $phase, $requestedSlot);
 
         return new self($meetup, $guest, $slots, $statuses, $phase, $current, $slot, $plays);
@@ -506,6 +512,8 @@ final class MeetupJourney
     {
         return hash('sha256', json_encode([
             $this->statuses,
+            // Una nueva partida manual no cambia la fase si ya había otra.
+            $this->plays->modelKeys(),
             array_map(fn (array $slot) => [
                 $slot['slot'],
                 $slot['state'],

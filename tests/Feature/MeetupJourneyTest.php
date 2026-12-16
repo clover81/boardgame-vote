@@ -586,6 +586,51 @@ test('el estado del recorrido cambia de huella al desbloquear una fase', functio
         ->assertNotFound();
 });
 
+test('si solo participa en el segundo turno entra en él aunque los dos estén abiertos', function () {
+    $this->meetup->update(['status' => 'closed', 'has_second_game' => true]);
+    $dani = $this->guests[2];
+    $dani->update(['second_game' => 'yes']);
+    journeyPoll($this->meetup, $this->players->take(2)->all(), $this->games->all());
+    $second = journeyPoll($this->meetup, $this->players->slice(1)->all(), $this->games->all(), 'open', [
+        'meetup_slot' => 2,
+    ]);
+
+    $this->get(($this->url)($dani))->assertInertia(fn (Assert $page) => $page
+        ->component('vote/show')
+        ->where('journey.slot', 2)
+        ->where('poll.id', $second->id));
+
+    $this->get(($this->url)($dani, ['fase' => 'votacion', 'juego' => 1]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('journey.slot', 1)
+            ->where('journeyView.mode', 'waiting')
+            ->missing('voteUrl'));
+});
+
+test('la segunda partida manual actualiza el enlace sin cambiar de fase', function () {
+    $this->meetup->update(['status' => 'closed', 'skip_voting' => true, 'has_second_game' => true]);
+    $guest = $this->guests[0];
+    $url = route('meetups.public.guest.journey', MeetupJourney::routeParams($this->meetup, $guest));
+    $signature = fn () => $this->getJson($url)->assertOk()->assertJsonPath('current', 'play')->json('signature');
+    $register = fn (Game $game) => Play::create([
+        'created_by' => $this->owner->id,
+        'game_id' => $game->id,
+        'meetup_id' => $this->meetup->id,
+        'played_at' => $this->meetup->starts_on->toDateString(),
+    ]);
+
+    $register($this->games[0]);
+    $before = $signature();
+    $second = $register($this->games[1]);
+    expect($signature())->not->toBe($before);
+    $this->get(($this->url)($guest))->assertInertia(fn (Assert $page) => $page
+        ->has('journeyView.plays', 2)
+        ->where('journeyView.plays.1.id', $second->id));
+
+    $second->update(['meetup_id' => null]);
+    expect($signature())->toBe($before);
+});
+
 test('con dos juegos el invitado puede cambiar entre las votaciones de cada turno', function () {
     $this->meetup->update(['status' => 'closed', 'has_second_game' => true]);
     $this->guests[0]->update(['second_game' => 'yes']);
