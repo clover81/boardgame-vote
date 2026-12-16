@@ -59,7 +59,11 @@ const loadError = ref('');
 const catalogMessage = ref('');
 const saveMessage = ref('');
 const drafts = ref<Record<number, number[]>>({});
-const form = useForm({ game_ids: [] as number[] });
+const originals = ref<Record<number, number[]>>({});
+const form = useForm({
+    game_ids: [] as number[],
+    original_ids: [] as number[],
+});
 const query = ref('');
 const playerFilters = ref<Record<number, number | 'auto' | 'all'>>({});
 const playerFilter = computed({
@@ -107,7 +111,8 @@ const selectedGames = computed(() =>
 const pendingSlots = computed(() =>
     props.slots
         .filter((current) => {
-            if (!current.save_url) return false;
+            if (!current.save_url || !drafts.value[current.slot])
+                return false;
 
             const ids = selectedFor(current);
             return (
@@ -155,10 +160,12 @@ const loadGames = () => {
     loadError.value = '';
     catalogMessage.value = '';
     router.reload({
-        only: ['suggestionGames'],
+        only: ['suggestionGames', 'suggestionSlots'],
         onSuccess: (page) => {
             const previousCount = selected.value.length;
             games.value = page.props.suggestionGames as Game[];
+            openGame.value = null;
+            gameDetails.value = {};
 
             if (updating) {
                 catalogMessage.value =
@@ -230,7 +237,16 @@ const selectSlot = (number: number) => {
     saveMessage.value = '';
 };
 
+const discardDraft = () => {
+    delete drafts.value[slot.value.slot];
+    delete originals.value[slot.value.slot];
+    form.clearErrors();
+    saveMessage.value = '';
+    loadGames();
+};
+
 const toggleGame = (id: number) => {
+    originals.value[slot.value.slot] ??= [...slot.value.game_ids];
     drafts.value[slot.value.slot] = selected.value.includes(id)
         ? selected.value.filter((selectedId) => selectedId !== id)
         : [...selected.value, id];
@@ -248,6 +264,7 @@ const save = () => {
     )
         return;
 
+    form.original_ids = originals.value[current.slot] ?? current.game_ids;
     form.game_ids = selected.value;
     saveMessage.value = '';
     form.post(current.save_url, {
@@ -261,6 +278,7 @@ const save = () => {
         },
         onSuccess: () => {
             delete drafts.value[current.slot];
+            delete originals.value[current.slot];
             saveMessage.value = 'Propuestas guardadas.';
         },
         onNetworkError: () => {
@@ -736,6 +754,15 @@ const control =
                         {{ saveMessage }}
                     </p>
                 </template>
+                <button
+                    v-if="form.errors.original_ids"
+                    type="button"
+                    class="mt-2 min-h-11 text-sm font-bold text-brand-ink"
+                    :disabled="loading || form.processing || attendanceBusy"
+                    @click="discardDraft"
+                >
+                    Descartar mi borrador y ver las propuestas actuales
+                </button>
                 <InputError
                     :message="Object.values(form.errors)[0]"
                     class="mt-2"
