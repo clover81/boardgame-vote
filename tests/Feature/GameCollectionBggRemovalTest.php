@@ -226,3 +226,32 @@ test('la siguiente sincronización muestra la expansión conservada como pendien
     ]])
         ->and($this->collection->expansions()->pluck('expansions.id')->all())->toBe([$this->expansion->id]);
 });
+
+test('las expansiones sin identificador se conservan sin atribuirles una baja en BGG', function ($mixed) {
+    $other = Game::create(['bgg_id' => 999, 'name' => 'Otro juego', 'min_players' => 1, 'max_players' => 4]);
+    $this->collection->games()->attach($other);
+    $this->expansion->update(['bgg_id' => null, 'name' => 'Promo']);
+    $preview = ['games' => [['bgg_id' => 999]], 'expansions' => [['bgg_id' => 457]]];
+    if ($mixed) {
+        foreach (['Manual' => null, 'Venus' => 457, 'Preludio' => 458] as $name => $id) {
+            $this->collection->expansions()->attach($this->game->expansions()->create(['name' => $name, 'bgg_id' => $id]));
+        }
+    }
+
+    Cache::put($this->collection->bggPreviewCacheKey(), $preview, now()->addMinutes(5));
+    $this->mock(BggCollectionService::class)->shouldReceive('preview')->once()->with('clover81')->andReturn($preview);
+    $this->actingAs($this->user)->post(route('collections.bgg.remove', [$this->collection, $this->game]))
+        ->assertSessionHasNoErrors()->assertRedirect()->assertSessionHas('success');
+
+    $message = session('success');
+    expect($message)->toContain('No se pudo comprobar su estado en BGG por falta de identificador.');
+    if ($mixed) {
+        expect($message)->toContain('Se conservan Manual y Promo.', 'Se conserva Venus: sigue en tu BGG', 'Preludio ya no figura en tu BGG');
+    } else {
+        expect($message)->toContain('Se conserva Promo.')->not->toContain('ya no figura', 'revisión de bajas');
+    }
+
+    expect($this->collection->expansions()->count())->toBe($mixed ? 4 : 1)
+        ->and(array_column(BggCollectionService::expansionRemovalCandidatesFromPreview($this->collection, $preview), 'bgg_id'))
+        ->toBe($mixed ? [458] : []);
+})->with([true, false]);

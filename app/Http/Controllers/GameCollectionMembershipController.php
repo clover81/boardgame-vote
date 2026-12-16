@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Game;
 use App\Models\GameCollection;
+use App\Services\GameCollectionMembershipService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -26,6 +27,7 @@ class GameCollectionMembershipController extends Controller
         );
 
         $validated = $request->validate([
+            'bgg_expansion_ids' => ['prohibited'],
             'collection_ids' => [
                 'required',
                 'array',
@@ -35,6 +37,8 @@ class GameCollectionMembershipController extends Controller
                 'integer',
                 'distinct',
             ],
+        ], [
+            'bgg_expansion_ids.prohibited' => 'Esta acción solo añade el juego. Puedes gestionar sus expansiones desde la ficha si tienes permiso de edición.',
         ]);
 
         $collectionIds = GameCollection::query()
@@ -51,8 +55,13 @@ class GameCollectionMembershipController extends Controller
         /*
          * Solo añadimos. Nunca quitamos colecciones existentes.
          */
-        $changes = $game->collections()->syncWithoutDetaching($collectionIds);
-        $message = $changes['attached'] === []
+        $added = DB::transaction(function () use ($request, $game, $collectionIds) {
+            $lockedGame = Game::query()->lockForUpdate()->findOrFail($game->id);
+            $lockedGame->ensureActiveForCollections();
+
+            return GameCollectionMembershipService::apply($lockedGame, (int) $request->user()->id, $collectionIds->all());
+        });
+        $message = ! $added
             ? 'El juego ya estaba en las colecciones seleccionadas.'
             : 'Juego añadido a las colecciones seleccionadas.';
 
@@ -125,55 +134,14 @@ class GameCollectionMembershipController extends Controller
             ]);
         }
 
-        /*
-        |--------------------------------------------------------------------------
-        | IMPORTANTE
-        |--------------------------------------------------------------------------
-        |
-        | No hacemos:
-        |
-        | $game->collections()->sync(...)
-        |
-        | porque en el futuro el mismo juego podría estar
-        | también en colecciones pertenecientes a otros usuarios.
-        |
-        | Solo modificamos las relaciones del usuario actual.
-        |
-        */
+        DB::transaction(function () use ($request, $game, $ownedCollectionIds) {
+            $lockedGame = Game::query()->lockForUpdate()->findOrFail($game->id);
+            $userId = (int) $request->user()->id;
+            abort_unless($lockedGame->collections()->where('game_collections.created_by', $userId)->exists(), 403);
+            $lockedGame->ensureActiveForCollections($ownedCollectionIds->all());
 
-        $allUserCollectionIds =
-            GameCollection::query()
-                ->where(
-                    'created_by',
-                    $request->user()->id
-                )
-                ->pluck('id');
-
-        DB::transaction(
-            function () use (
-                $game,
-                $allUserCollectionIds,
-                $ownedCollectionIds
-            ) {
-                /*
-                 * Quitamos únicamente sus colecciones.
-                 */
-                $game
-                    ->collections()
-                    ->detach(
-                        $allUserCollectionIds
-                    );
-
-                /*
-                 * Añadimos la nueva selección.
-                 */
-                $game
-                    ->collections()
-                    ->attach(
-                        $ownedCollectionIds
-                    );
-            }
-        );
+            GameCollectionMembershipService::apply($lockedGame, $userId, $ownedCollectionIds->all(), replace: true);
+        });
 
         return back()->with(
             'success',

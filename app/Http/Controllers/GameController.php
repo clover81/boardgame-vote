@@ -9,11 +9,12 @@ use App\Models\Player;
 use App\Models\Poll;
 use App\Services\BggGameNumbers;
 use App\Services\BggService;
+use App\Services\GameCollectionMembershipService;
 use App\Services\GroupStatisticsService;
 use App\Support\PollReturn;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -255,28 +256,14 @@ class GameController extends Controller
                     'is_default'
                 )
                 ->orderBy('name')
-                ->get([
-                    'id',
-                    'name',
-                    'is_default',
-                ]);
+                ->select(['id', 'name', 'is_default'])
+                ->withCount([
+                    'expansions as game_expansions_count' => fn ($query) => $query
+                        ->where('expansions.game_id', $game->id),
+                ])
+                ->get();
 
-        /*
-     * Solo las colecciones de ESTE usuario
-     * donde está incluido el juego.
-     */
-        $gameCollectionIds =
-            $game
-                ->collections()
-                ->whereIn(
-                    'game_collections.id',
-                    $collections
-                        ->pluck('id')
-                )
-                ->pluck(
-                    'game_collections.id'
-                )
-                ->values();
+        $gameCollectionIds = $game->collections->modelKeys();
 
         return Inertia::render(
             'games/edit',
@@ -462,18 +449,8 @@ class GameController extends Controller
                 403
             );
 
-            $currentOwnedCollectionIds = GameCollection::query()
-                ->where('created_by', $userId)
-                ->whereIn('id', $ownedCollectionIds)
-                ->orderBy('id')
-                ->lockForUpdate()
-                ->pluck('id');
-
-            if ($currentOwnedCollectionIds->count() !== $ownedCollectionIds->count()) {
-                throw ValidationException::withMessages([
-                    'collection_ids' => 'Alguna colección seleccionada no te pertenece.',
-                ]);
-            }
+            $game->ensureActiveForCollections($ownedCollectionIds->all());
+            GameCollectionMembershipService::apply($game, $userId, $ownedCollectionIds->all(), replace: true);
 
             if (! $globalFieldsReadOnly) {
                 $modes = $validated['game_modes'];
@@ -489,33 +466,7 @@ class GameController extends Controller
                 }
 
                 $game->update($validated);
-            }
 
-            /*
-             * Solo modificamos las colecciones del usuario actual.
-             * Conservamos las pertenencias a colecciones de otros usuarios.
-             */
-            $userCollectionIds = GameCollection::query()
-                ->where('created_by', $userId)
-                ->pluck('id');
-
-            DB::table('game_collection_game')
-                ->where('game_id', $game->id)
-                ->whereIn('game_collection_id', $userCollectionIds)
-                ->delete();
-
-            $rows = $ownedCollectionIds
-                ->map(fn ($collectionId) => [
-                    'game_id' => $game->id,
-                    'game_collection_id' => $collectionId,
-                ])
-                ->all();
-
-            if ($rows) {
-                DB::table('game_collection_game')->insertOrIgnore($rows);
-            }
-
-            if (! $globalFieldsReadOnly) {
                 $game->idealPlayerCounts()->delete();
 
                 foreach ($idealPlayerCounts as $playerCount) {
@@ -944,17 +895,24 @@ class GameController extends Controller
 
         abort_unless($collection->created_by === $userId, 403);
 
-        $belongs = DB::table('game_collection_game')
-            ->where('game_id', $game->id)
-            ->where('game_collection_id', $collection->id)
-            ->exists();
+        $removed = DB::transaction(function () use ($game, $collection, $userId) {
+            $lockedGame = Game::query()->lockForUpdate()->findOrFail($game->id);
+            $current = GameCollection::query()->where('created_by', $userId)
+                ->lockForUpdate()->findOrFail($collection->id);
 
-        abort_unless($belongs, 404);
+            if (GameCollectionMembershipService::busy($current)) {
+                return false;
+            }
 
-        DB::table('game_collection_game')
-            ->where('game_id', $game->id)
-            ->where('game_collection_id', $collection->id)
-            ->delete();
+            abort_unless($lockedGame->collections()->detach($current->id) === 1, 404);
+
+            return true;
+        });
+
+        if (! $removed) {
+            return back()->withErrors(['collection_ids' => GameCollectionMembershipService::BUSY])
+                ->with('error', GameCollectionMembershipService::BUSY);
+        }
 
         if ($this->userHasGame($userId, (int) $game->id)) {
             return back()->with('success', 'Juego eliminado de la colección.');
@@ -1048,6 +1006,10 @@ class GameController extends Controller
                 ->where('game_id', $current->id)
                 ->exists()) {
                 return 'No puedes eliminar este juego porque aparece en una votación. Puedes quitarlo de tus colecciones sin alterar sus resultados.';
+            }
+
+            if (GameCollectionMembershipService::blocksDeletion($current)) {
+                return GameCollectionMembershipService::BUSY;
             }
 
             // El juego nunca se ha utilizado: borrado permitido.
@@ -1195,13 +1157,55 @@ class GameController extends Controller
 
         $bggId = isset($validated['bgg_id']) ? (int) $validated['bgg_id'] : null;
 
+        if (! $bggId && ! empty($validated['bgg_expansion_ids'])) {
+            throw ValidationException::withMessages([
+                'bgg_expansion_ids' => 'Indica el juego base de BGG antes de elegir expansiones.',
+            ]);
+        }
+
+        $selectedBggExpansions = [];
+
+        if ($bggId && ! empty($validated['bgg_expansion_ids'])) {
+            try {
+                $available = collect($bggService->expansionsForGame($bggId))->keyBy('bgg_id');
+            } catch (RuntimeException $exception) {
+                report($exception);
+
+                throw ValidationException::withMessages([
+                    'bgg_expansion_ids' => 'No se han podido consultar las expansiones en BoardGameGeek.',
+                ]);
+            }
+
+            foreach ($validated['bgg_expansion_ids'] as $id) {
+                $expansion = $available->get((int) $id);
+                if ($expansion === null) {
+                    throw ValidationException::withMessages([
+                        'bgg_expansion_ids' => 'Una de las expansiones seleccionadas no pertenece a este juego en BoardGameGeek.',
+                    ]);
+                }
+                $selectedBggExpansions[] = $expansion;
+            }
+        }
+
         if ($bggId) {
             $existingBggGame = Game::query()
                 ->where('bgg_id', $bggId)
                 ->first();
 
             if ($existingBggGame) {
-                $this->attachGameToCollections($existingBggGame, $ownedCollectionIds);
+                DB::transaction(function () use ($existingBggGame, $bggId, $ownedCollectionIds, $userId, $selectedBggExpansions) {
+                    $game = Game::query()->where('bgg_id', $bggId)->lockForUpdate()->findOrFail($existingBggGame->id);
+                    $game->ensureActiveForCollections();
+                    if ($selectedBggExpansions !== []) {
+                        if (! $this->userHasGame($userId, $game->id) || $this->hasForeignGameReferences($game, $userId)) {
+                            throw ValidationException::withMessages([
+                                'bgg_expansion_ids' => 'Esta ficha ya existe y no puedes modificar sus expansiones. Desmarca la selección para añadir solo el juego.',
+                            ]);
+                        }
+                        $this->saveBggExpansions($game, $selectedBggExpansions);
+                    }
+                    GameCollectionMembershipService::apply($game, $userId, $ownedCollectionIds->all());
+                });
 
                 return redirect()
                     ->route('games.show', ['game' => $existingBggGame, ...$showQuery])
@@ -1221,49 +1225,24 @@ class GameController extends Controller
                 ->first();
 
             if ($legacyGame) {
-                // No vincular globalmente un juego usado por otra cuenta.
-                $foreignGame = DB::table('game_collection_game as gcg')
-                    ->join('game_collections as gc', 'gc.id', '=', 'gcg.game_collection_id')
-                    ->where('gcg.game_id', $legacyGame->id)
-                    ->where('gc.created_by', '<>', $userId)
-                    ->exists();
-
-                $foreignExpansion = DB::table('expansions as e')
-                    ->join('game_collection_expansion as gce', 'gce.expansion_id', '=', 'e.id')
-                    ->join('game_collections as gc', 'gc.id', '=', 'gce.game_collection_id')
-                    ->where('e.game_id', $legacyGame->id)
-                    ->where('gc.created_by', '<>', $userId)
-                    ->exists();
-
-                $foreignPlays = DB::table('plays')
-                    ->where('game_id', $legacyGame->id)
-                    ->where(function ($query) use ($userId) {
-                        $query->where('created_by', '<>', $userId)
-                            ->orWhereNull('created_by');
-                    })
-                    ->exists();
-
-                $foreignPolls = DB::table('poll_candidates as pc')
-                    ->join('polls as p', 'p.id', '=', 'pc.poll_id')
-                    ->where('pc.game_id', $legacyGame->id)
-                    ->where(function ($query) use ($userId) {
-                        $query->where('p.created_by', '<>', $userId)
-                            ->orWhereNull('p.created_by');
-                    })
-                    ->exists();
-
-                if ($foreignGame || $foreignExpansion || $foreignPlays || $foreignPolls) {
-                    return back()->withErrors([
-                        'bgg_id' => 'Este juego está compartido con otra cuenta. No se puede modificar su vinculación BGG.',
-                    ])->withInput();
-                }
-
                 DB::transaction(function () use (
                     $legacyGame,
+                    $selectedBggExpansions,
+                    $userId,
                     $validated,
                     $bggId,
                     $ownedCollectionIds
                 ) {
+                    $legacyGame = Game::query()->whereNull('bgg_id')
+                        ->where('name', trim($validated['name']))
+                        ->lockForUpdate()->findOrFail($legacyGame->id);
+                    abort_unless($this->userHasGame($userId, $legacyGame->id), 403);
+                    if ($this->hasForeignGameReferences($legacyGame, $userId)) {
+                        throw ValidationException::withMessages([
+                            'bgg_id' => 'Este juego está compartido con otra cuenta. No se puede modificar su vinculación BGG.',
+                        ]);
+                    }
+                    $legacyGame->ensureActiveForCollections();
                     $legacyGame->bgg_id = $bggId;
 
                     // Rellenamos huecos sin sustituir datos introducidos manualmente.
@@ -1287,48 +1266,14 @@ class GameController extends Controller
                     ));
 
                     $legacyGame->save();
+                    $this->saveBggExpansions($legacyGame, $selectedBggExpansions);
 
-                    $this->attachGameToCollections($legacyGame, $ownedCollectionIds);
+                    GameCollectionMembershipService::apply($legacyGame, $userId, $ownedCollectionIds->all());
                 });
 
                 return redirect()
                     ->route('games.show', ['game' => $legacyGame, ...$showQuery])
                     ->with('success', 'El juego que ya tenías se ha vinculado con BoardGameGeek.');
-            }
-        }
-
-        /*
-        |--------------------------------------------------------------------------
-        | EXPANSIONES BGG SELECCIONADAS
-        |--------------------------------------------------------------------------
-        */
-
-        $selectedBggExpansions = collect();
-
-        if (! empty($validated['bgg_id']) && ! empty($validated['bgg_expansion_ids'])) {
-            try {
-                $availableBggExpansions = collect(
-                    $bggService->expansionsForGame(
-                        (int) $validated['bgg_id']
-                    )
-                )->keyBy('bgg_id');
-            } catch (RuntimeException $exception) {
-                report($exception);
-
-                throw ValidationException::withMessages([
-                    'bgg_expansion_ids' => 'No se han podido consultar las expansiones en BoardGameGeek.',
-                ]);
-            }
-
-            $selectedBggExpansions = collect((array) $validated['bgg_expansion_ids'])
-                ->map(fn ($id) => $availableBggExpansions->get((int) $id))
-                ->filter()
-                ->values();
-
-            if ($selectedBggExpansions->count() !== count($validated['bgg_expansion_ids'])) {
-                throw ValidationException::withMessages([
-                    'bgg_expansion_ids' => 'Una de las expansiones seleccionadas no pertenece a este juego en BoardGameGeek.',
-                ]);
             }
         }
 
@@ -1399,7 +1344,9 @@ class GameController extends Controller
                 'is_active' => true,
             ]);
 
-            $this->attachGameToCollections($game, $ownedCollectionIds);
+            GameCollectionMembershipService::apply($game, $userId, $ownedCollectionIds->all());
+
+            $this->saveBggExpansions($game, $selectedBggExpansions);
 
             // Preparar la IA solo para el texto original de BGG.
             if ($bggDescription !== null) {
@@ -1419,32 +1366,45 @@ class GameController extends Controller
                 ]);
             }
 
-            /*
-            |--------------------------------------------------------------------------
-            | CREAR EXPANSIONES IMPORTADAS DE BGG
-            |--------------------------------------------------------------------------
-            */
-
-            foreach ($selectedBggExpansions as $expansion) {
-                $game->expansions()->firstOrCreate(
-                    ['name' => $expansion['name']],
-                    [
-                        'bgg_id' => $expansion['bgg_id'],
-                        'bgg_url' => $expansion['bgg_url'] ?? null,
-                        'image_url' => $expansion['image_url'] ?? null,
-                        'youtube_url' => null,
-                        'notes' => null,
-                        'is_active' => true,
-                    ]
-                );
-            }
-
             return $game;
         });
 
         return redirect()
             ->route('games.index', $returnFilters)
             ->with('success', 'Juego añadido correctamente.');
+    }
+
+    /**
+     * Solo se crean fichas informativas. Nunca reasignar una expansión de
+     * otro juego ni sobrescribir una ficha manual con el mismo nombre.
+     *
+     * @param  array<int, array{bgg_id: int, name: string, bgg_url?: string|null, image_url?: string|null}>  $selected
+     */
+    private function saveBggExpansions(Game $game, array $selected): void
+    {
+        foreach ($selected as $expansion) {
+            try {
+                $saved = $game->expansions()->firstOrCreate(
+                    ['bgg_id' => $expansion['bgg_id']],
+                    [
+                        'name' => $expansion['name'],
+                        'bgg_url' => $expansion['bgg_url'] ?? null,
+                        'image_url' => $expansion['image_url'] ?? null,
+                        'is_active' => true,
+                    ]
+                );
+            } catch (UniqueConstraintViolationException) {
+                throw ValidationException::withMessages([
+                    'bgg_expansion_ids' => 'Hay una expansión con el mismo nombre o identificador BGG. Revisa la selección antes de guardar.',
+                ]);
+            }
+
+            if (! $saved->is_active) {
+                throw ValidationException::withMessages([
+                    'bgg_expansion_ids' => 'Una de las expansiones seleccionadas está desactivada.',
+                ]);
+            }
+        }
     }
 
     private function hasForeignGameReferences(Game $game, int $userId): bool
@@ -1562,23 +1522,6 @@ class GameController extends Controller
         }
 
         return $filters;
-    }
-
-    /** @param Collection<int, int> $collectionIds */
-    private function attachGameToCollections(Game $game, Collection $collectionIds): void
-    {
-        $rows = $collectionIds
-            ->map(fn ($collectionId) => [
-                'game_id' => $game->id,
-                'game_collection_id' => (int) $collectionId,
-            ])
-            ->all();
-
-        if (! $rows) {
-            return;
-        }
-
-        DB::table('game_collection_game')->insertOrIgnore($rows);
     }
 
     private function userHasGame(int $userId, int $gameId): bool

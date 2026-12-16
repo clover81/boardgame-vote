@@ -227,6 +227,7 @@ class BggController extends Controller
                 ->first([
                     'id',
                     'name',
+                    'is_active',
                 ]);
 
             /*
@@ -254,7 +255,13 @@ class BggController extends Controller
                     ->first([
                         'id',
                         'name',
+                        'is_active',
                     ]);
+            }
+
+            $match = $existingGame ?? $legacyGame;
+            if ($match && ! $match->is_active) {
+                return response()->json(['message' => Game::INACTIVE_COLLECTION_MESSAGE], 422);
             }
 
             return response()->json([

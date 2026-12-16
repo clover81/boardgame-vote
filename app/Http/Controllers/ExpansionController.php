@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Expansion;
 use App\Models\Game;
+use App\Services\GameCollectionMembershipService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -163,6 +164,10 @@ class ExpansionController extends Controller
             }
 
             // Si no hay referencias ajenas, se conserva el historial de esta cuenta.
+            if (GameCollectionMembershipService::blocksDeletion($game, $current->id)) {
+                return GameCollectionMembershipService::BUSY;
+            }
+
             DB::table('plays')
                 ->where('expansion_id', $current->id)
                 ->update(['expansion_id' => null]);
