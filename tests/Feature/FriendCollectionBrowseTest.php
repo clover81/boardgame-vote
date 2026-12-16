@@ -87,9 +87,11 @@ test('una coleccion privada ajena no se puede consultar ni siquiera por URL dire
 });
 
 test('al hacer privada una coleccion desaparece y se revoca el acceso anterior', function () {
-    $this->actingAs($this->owner)
-        ->patch(route('collections.public.toggle', $this->collection))
-        ->assertRedirect();
+    $this->actingAs($this->owner);
+    foreach (range(1, 2) as $attempt) {
+        $this->patch(route('collections.public.toggle', $this->collection), ['is_public' => false])
+            ->assertRedirect()->assertSessionHasNoErrors();
+    }
 
     $this->assertDatabaseHas('game_collections', [
         'id' => $this->collection->id,

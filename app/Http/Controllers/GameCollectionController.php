@@ -273,7 +273,17 @@ class GameCollectionController extends Controller
         // Solo el propietario puede compartir la colección.
         abort_unless((int) $collection->created_by === $ownerId, 403);
 
-        $isPublic = DB::transaction(function () use ($ownerId, $collection): bool {
+        // Una pestaña antigua no indica qué opción eligió el propietario.
+        if (! $request->has('is_public')) {
+            return back()->withErrors([
+                'collection' => 'No se ha cambiado la visibilidad. Actualiza la página y vuelve a elegir la opción.',
+            ]);
+        }
+
+        $validated = $request->validate(['is_public' => ['required', 'boolean']]);
+        $isPublic = (bool) $validated['is_public'];
+
+        DB::transaction(function () use ($ownerId, $collection, $isPublic) {
             // Mismo orden de bloqueo que makeDefault() y destroy().
             $owner = User::query()->lockForUpdate()->findOrFail($ownerId);
             $current = GameCollection::query()
@@ -281,18 +291,18 @@ class GameCollectionController extends Controller
                 ->lockForUpdate()
                 ->findOrFail($collection->id);
 
-            // Aplicar la alternancia al estado actual, no al modelo de la ruta.
-            $current->is_public = ! (bool) $current->is_public;
-            $current->save();
+            // Repetir «Hacer privada» desde otra pestaña nunca debe publicarla.
+            if ((bool) $current->is_public !== $isPublic) {
+                $current->is_public = $isPublic;
+                $current->save();
+            }
 
             // Todas las colecciones del propietario comparten un unico token.
-            if ($current->is_public && ! $owner->catalog_share_token) {
+            if ($isPublic && ! $owner->catalog_share_token) {
                 $owner->forceFill([
                     'catalog_share_token' => (string) Str::uuid(),
                 ])->save();
             }
-
-            return (bool) $current->is_public;
         }, 3);
 
         // Sincronizar el usuario autenticado con el token persistido.
