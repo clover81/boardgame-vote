@@ -261,6 +261,61 @@ test('el enlace de voto clásico redirige al recorrido de la quedada', function 
         );
 });
 
+test('cancelar retira el voto del enlace personal y conserva la votación independiente', function (int $slot, bool $tieBreak) {
+    $this->meetup->update(['status' => 'closed', 'has_second_game' => true]);
+    $players = $this->players->take(2)->all();
+    $original = journeyPoll($this->meetup, $players, $this->games->all(), $tieBreak ? 'closed' : 'open', [
+        'meetup_slot' => $slot,
+    ]);
+    $poll = $tieBreak ? journeyPoll($this->meetup, $players, $this->games->all(), 'open', [
+        'meetup_id' => null,
+        'meetup_slot' => null,
+        'tie_break_for_poll_id' => $original->id,
+    ]) : $original;
+
+    $guest = $this->guests[0];
+    $participant = $poll->participants()->where('player_id', $guest->player_id)->sole();
+    [$first, $second] = $poll->candidates()->orderBy('id')->get()->all();
+    $voteUrl = route('meetups.public.guest.vote', [
+        ...MeetupJourney::routeParams($this->meetup, $guest),
+        'poll' => $poll->id,
+    ]);
+    $this->post($voteUrl, ['first_candidate_id' => $first->id])->assertSessionHasNoErrors();
+
+    $this->actingAs($this->owner)->patch(route('meetups.cancel', $this->meetup))
+        ->assertRedirect(route('meetups.show', $this->meetup));
+    auth()->logout();
+
+    foreach ([[], ['fase' => 'votacion', 'juego' => $slot]] as $query) {
+        $this->get(($this->url)($guest, $query))->assertInertia(fn (Assert $page) => $page
+            ->component('meetups/public')
+            ->where('meetup.status', 'cancelled')
+            ->where('journey.phase', 'attendance')
+            ->where('journey.steps.1.status', 'locked')
+            ->missing('voteUrl'));
+    }
+
+    // Un formulario que seguía abierto no debe sustituir el voto anterior.
+    $this->post($voteUrl, ['first_candidate_id' => $second->id])
+        ->assertRedirect(($this->url)($guest))
+        ->assertSessionHasErrors('vote');
+    expect($participant->votes()->sole()->poll_candidate_id)->toBe($first->id);
+
+    $params = [$poll->token, $participant->vote_token];
+    $this->get(route('vote.participant.show', $params))->assertInertia(fn (Assert $page) => $page
+        ->component('vote/show')
+        ->where('poll.id', $poll->id)
+        ->missing('journey'));
+    $this->post(route('vote.participant.store', $params), ['first_candidate_id' => $second->id])
+        ->assertRedirect(route('vote.participant.show', $params))
+        ->assertSessionHasNoErrors();
+    expect($participant->votes()->sole()->poll_candidate_id)->toBe($second->id);
+})->with([
+    'primer juego' => [1, false],
+    'segundo juego' => [2, false],
+    'desempate del segundo juego' => [2, true],
+]);
+
 test('un desempate abierto aparece en el mismo enlace', function () {
     $this->meetup->update(['status' => 'closed']);
     $poll = journeyPoll($this->meetup, $this->players->take(2)->all(), $this->games->all(), 'closed');

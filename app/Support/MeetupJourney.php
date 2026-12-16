@@ -102,7 +102,10 @@ final class MeetupJourney
         mixed $requestedSlot
     ): self {
         $slotNumbers = self::slotNumbers($meetup);
-        $polls = $meetup->skip_voting ? collect() : self::slotPolls($meetup);
+        // Tras cancelar, las votaciones se gestionan por separado. El enlace
+        // personal solo muestra la cancelación, aunque haya un turno abierto.
+        $cancelled = $meetup->status === 'cancelled';
+        $polls = $cancelled || $meetup->skip_voting ? collect() : self::slotPolls($meetup);
         $plays = self::plays($meetup, $polls);
         $playedPollIds = $plays->pluck('poll_id')->filter()->map(fn ($id) => (int) $id)->values()->all();
 
@@ -161,6 +164,10 @@ final class MeetupJourney
      */
     private static function plays(Meetup $meetup, Collection $polls): EloquentCollection
     {
+        if ($meetup->status === 'cancelled') {
+            return new EloquentCollection;
+        }
+
         $query = Play::query()->where('created_by', $meetup->created_by);
 
         if ($meetup->skip_voting) {
@@ -686,7 +693,7 @@ final class MeetupJourney
      */
     public static function slotForPoll(Meetup $meetup, Poll $poll): ?int
     {
-        if ($meetup->skip_voting) {
+        if ($meetup->status === 'cancelled' || $meetup->skip_voting) {
             return null;
         }
 
