@@ -97,6 +97,21 @@ class Game extends Model
         ]);
     }
 
+    /** Solo los campos que puede sobrescribir el editor, incluidos los ideales. */
+    public function editVersion(): string
+    {
+        $this->loadMissing('idealPlayerCounts');
+
+        return hash('sha256', json_encode([
+            $this->only([
+                'id', 'bgg_id', 'name', 'image_url', 'min_players', 'max_players',
+                'min_playtime', 'max_playtime', 'complexity', 'game_mode', 'game_modes',
+                'short_description', 'additional_information', 'bgg_url', 'youtube_url',
+            ]),
+            $this->idealPlayerCounts->pluck('player_count')->sort()->values()->all(),
+        ], JSON_THROW_ON_ERROR));
+    }
+
     public function usesTeamResult(): bool
     {
         $modes = $this->game_modes ?: [$this->game_mode];

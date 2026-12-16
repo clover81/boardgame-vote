@@ -135,6 +135,8 @@ interface Collection {
 
 const props = defineProps<{
     game: Game;
+    sharedGame: boolean;
+    globalFieldsReadOnly: boolean;
     return_player_id: number | null;
 
     history: History;
@@ -785,6 +787,14 @@ const formatGameMode = (modes: string[], maxPlayers: number): string => {
                     </p>
                 </div>
 
+                <p
+                    v-if="globalFieldsReadOnly"
+                    class="mt-3 text-sm text-zinc-600 dark:text-zinc-300"
+                >
+                    Otra cuenta utiliza esta ficha. Puedes consultar sus
+                    expansiones, pero no modificarlas.
+                </p>
+
                 <!-- LISTADO -->
 
                 <div
@@ -797,7 +807,10 @@ const formatGameMode = (modes: string[], maxPlayers: number): string => {
                         class="premium-card overflow-hidden rounded-2xl"
                     >
                         <div
-                            v-if="editingExpansionId !== expansion.id"
+                            v-if="
+                                globalFieldsReadOnly ||
+                                editingExpansionId !== expansion.id
+                            "
                             class="flex min-w-0"
                         >
                             <!-- IMAGEN -->
@@ -892,7 +905,10 @@ const formatGameMode = (modes: string[], maxPlayers: number): string => {
 
                                 <!-- ACCIONES -->
 
-                                <div class="mt-auto flex gap-4 pt-2">
+                                <div
+                                    v-if="!globalFieldsReadOnly"
+                                    class="mt-auto flex gap-4 pt-2"
+                                >
                                     <button
                                         type="button"
                                         class="inline-flex min-h-11 items-center text-sm font-semibold text-brand-ink hover:underline dark:text-highlight-ink"
@@ -909,6 +925,7 @@ const formatGameMode = (modes: string[], maxPlayers: number): string => {
                                     </button>
 
                                     <button
+                                        v-if="!sharedGame"
                                         type="button"
                                         class="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-red-600 hover:underline dark:text-red-400"
                                         :aria-label="`Eliminar ${expansion.name}`"
@@ -1006,12 +1023,13 @@ const formatGameMode = (modes: string[], maxPlayers: number): string => {
 
                 <!-- Primero lo que ya hay; después, las formas de añadir más. -->
                 <BggExpansionsImporter
+                    v-if="!globalFieldsReadOnly"
                     class="mt-6"
                     :game-id="game.id"
                     :bgg-id="game.bgg_id"
                 />
 
-                <div class="mt-6">
+                <div v-if="!globalFieldsReadOnly" class="mt-6">
                     <button
                         type="button"
                         :aria-expanded="manualExpansionOpen"
@@ -1028,7 +1046,7 @@ const formatGameMode = (modes: string[], maxPlayers: number): string => {
                 </div>
 
                 <form
-                    v-if="manualExpansionOpen"
+                    v-if="!globalFieldsReadOnly && manualExpansionOpen"
                     id="manual-expansion-form"
                     class="premium-panel mt-4 rounded-2xl p-4 sm:p-6"
                     @submit.prevent="submitExpansion"
@@ -1375,7 +1393,7 @@ const formatGameMode = (modes: string[], maxPlayers: number): string => {
                 compact-on-mobile
             />
         </div>
-        <Dialog v-model:open="deleteExpansionDialogOpen">
+        <Dialog v-if="!sharedGame" v-model:open="deleteExpansionDialogOpen">
             <DialogContent class="sm:max-w-md">
                 <DialogHeader>
                     <div

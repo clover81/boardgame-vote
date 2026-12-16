@@ -607,3 +607,48 @@ test('editing an expansion rejects URLs exceeding the database limit', function 
     'bgg_url',
     'youtube_url',
 ]);
+
+test('la ficha y la edición aplican los mismos permisos a las expansiones compartidas', function (bool $admin) {
+    $this->withoutVite();
+    config(['auth.catalog_admin_user_id' => $admin ? $this->user->id : null]);
+    $other = GameCollection::create(['created_by' => User::factory()->create()->id, 'name' => 'Otra colección']);
+    $this->actingAs($this->user);
+    $show = route('games.show', $this->game);
+
+    $this->get($show)->assertInertia(fn (Assert $page) => $page
+        ->where('sharedGame', false)
+        ->where('globalFieldsReadOnly', false));
+
+    $other->expansions()->attach($this->expansion);
+    foreach ([$show, $this->editUrl] as $url) {
+        $this->get($url)->assertInertia(fn (Assert $page) => $page
+            ->where('sharedGame', true)
+            ->where('globalFieldsReadOnly', ! $admin)
+            ->where('game.expansions.0.name', 'Zeta'));
+    }
+})->with([false, true]);
+
+test('el alta manual revisa la pertenencia y el uso compartido al bloquear el juego', function (string $change) {
+    $other = GameCollection::create(['created_by' => User::factory()->create()->id, 'name' => 'Otra colección']);
+    Route::bind('game', fn () => $this->game);
+    $original = Game::getEventDispatcher();
+    $dispatcher = clone $original;
+    $dispatcher->listen('eloquent.retrieved: '.Game::class, function (Game $game) use ($change, $other) {
+        if ($change === 'retirado') {
+            $this->collection->games()->detach($game->id);
+        } else {
+            $other->games()->syncWithoutDetaching([$game->id]);
+        }
+    });
+    Game::setEventDispatcher($dispatcher);
+
+    try {
+        $this->actingAs($this->user)->post(route('expansions.store', $this->game), [
+            'name' => 'Nueva expansión',
+        ])->assertForbidden();
+    } finally {
+        Game::setEventDispatcher($original);
+    }
+
+    $this->assertDatabaseMissing('expansions', ['game_id' => $this->game->id, 'name' => 'Nueva expansión']);
+})->with(['retirado', 'compartido']);

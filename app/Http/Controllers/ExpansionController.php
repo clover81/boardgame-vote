@@ -32,12 +32,18 @@ class ExpansionController extends Controller
             'notes' => ['nullable', 'string', 'max:2000'],
         ]);
 
-        // La relación fija game_id; nunca aceptar el identificador del formulario.
-        // No asignar bgg_id: solo el proceso de importación de BGG puede hacerlo.
-        $game->expansions()->create([
-            ...$validated,
-            'is_active' => true,
-        ]);
+        DB::transaction(function () use ($request, $game, $validated) {
+            // El juego puede haberse compartido o retirado durante la validación.
+            $base = Game::query()->lockForUpdate()->findOrFail($game->id);
+            $this->authorizeGame($request, $base);
+            $this->authorizeUnsharedMutation($request, $base);
+
+            // La relación fija game_id. Solo la importación asigna bgg_id.
+            $base->expansions()->create([
+                ...$validated,
+                'is_active' => true,
+            ]);
+        }, 3);
 
         return back()->with('success', 'Expansión añadida.');
     }
@@ -175,7 +181,7 @@ class ExpansionController extends Controller
                 return 'No se ha eliminado la expansión: figura en partidas o votaciones de otra cuenta.';
             }
 
-            if ($this->hasForeignGameReferences($game, $userId)) {
+            if (GameCollectionMembershipService::hasForeignGameReferences($game, $userId)) {
                 return 'No se ha eliminado la expansión: otra cuenta utiliza la ficha de este juego.';
             }
 
@@ -216,7 +222,7 @@ class ExpansionController extends Controller
 
         $userId = (int) $request->user()->id;
 
-        $sharedGame = $this->hasForeignGameReferences($game, $userId);
+        $sharedGame = GameCollectionMembershipService::hasForeignGameReferences($game, $userId);
 
         // Proteger también expansiones asociadas a colecciones ajenas.
         $sharedExpansion = $expansion !== null
@@ -251,52 +257,6 @@ class ExpansionController extends Controller
             403,
             'No puedes modificar una expansión compartida con otra cuenta.'
         );
-    }
-
-    private function hasForeignGameReferences(Game $game, int $userId): bool
-    {
-        // Una ficha global compartida no puede modificarse desde otra cuenta.
-        $usedByAnotherUser = DB::table('game_collection_game as gcg')
-            ->join('game_collections as gc', 'gc.id', '=', 'gcg.game_collection_id')
-            ->where('gcg.game_id', $game->id)
-            ->where('gc.created_by', '<>', $userId)
-            ->exists();
-
-        // Una expansión puede seguir en otra colección aunque
-        // el juego base ya se haya quitado de ella.
-        if (! $usedByAnotherUser) {
-            $usedByAnotherUser = DB::table('expansions as e')
-                ->join('game_collection_expansion as gce', 'gce.expansion_id', '=', 'e.id')
-                ->join('game_collections as gc', 'gc.id', '=', 'gce.game_collection_id')
-                ->where('e.game_id', $game->id)
-                ->where('gc.created_by', '<>', $userId)
-                ->exists();
-        }
-
-        // Una partida de otra cuenta también conserva esta ficha global.
-        if (! $usedByAnotherUser) {
-            $usedByAnotherUser = DB::table('plays')
-                ->where('game_id', $game->id)
-                ->where(function ($query) use ($userId) {
-                    $query->where('created_by', '<>', $userId)
-                        ->orWhereNull('created_by');
-                })
-                ->exists();
-        }
-
-        // Comprobar igualmente las votaciones históricas ajenas.
-        if (! $usedByAnotherUser) {
-            $usedByAnotherUser = DB::table('poll_candidates as pc')
-                ->join('polls as p', 'p.id', '=', 'pc.poll_id')
-                ->where('pc.game_id', $game->id)
-                ->where(function ($query) use ($userId) {
-                    $query->where('p.created_by', '<>', $userId)
-                        ->orWhereNull('p.created_by');
-                })
-                ->exists();
-        }
-
-        return $usedByAnotherUser;
     }
 
     private function authorizeGame(

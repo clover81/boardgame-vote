@@ -189,7 +189,7 @@ const togglePublic = (collection: Collection) => {
 
     router.patch(
         `/collections/${collection.id}/public`,
-        {},
+        { is_public: !collection.is_public },
         {
             preserveScroll: true,
             onStart: () => {

@@ -187,6 +187,7 @@ test('seleccionar la predeterminada normaliza su marca historica', function () {
 test('compartir dos colecciones con un propietario desactualizado conserva el primer token', function () {
     $this->owner->forceFill(['catalog_share_token' => null])->save();
 
+    $this->collectionRequest->merge(['is_public' => true]);
     $this->controller->togglePublic($this->collectionRequest, $this->first);
     $token = $this->owner->fresh()->catalog_share_token;
 
@@ -201,12 +202,17 @@ test('compartir dos colecciones con un propietario desactualizado conserva el pr
         ->and((bool) $this->second->fresh()->is_public)->toBeTrue();
 });
 
-test('alternar privacidad con un modelo desactualizado utiliza el estado actual', function () {
+test('hacer privada una colección con un modelo desactualizado respeta la decisión explícita', function () {
     $stale = $this->first->fresh();
 
+    $this->collectionRequest->merge(['is_public' => true]);
     $this->controller->togglePublic($this->collectionRequest, $this->first);
     $token = $this->owner->fresh()->catalog_share_token;
 
+    expect($token)->not->toBeNull();
+    expect((bool) $this->first->fresh()->is_public)->toBeTrue();
+
+    $this->collectionRequest->merge(['is_public' => false]);
     $this->controller->togglePublic($this->collectionRequest, $stale);
 
     expect((bool) $this->first->fresh()->is_public)->toBeFalse()
@@ -214,6 +220,7 @@ test('alternar privacidad con un modelo desactualizado utiliza el estado actual'
 });
 
 test('no se puede alternar la privacidad de una coleccion ajena', function () {
+    $this->collectionRequest->merge(['is_public' => true]);
     expect(fn () => $this->controller->togglePublic(
         $this->collectionRequest,
         $this->foreign

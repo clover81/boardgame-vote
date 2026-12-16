@@ -731,3 +731,93 @@ test('game updates recheck permissions and selected collections after validation
     'shared access removed',
     'selected collection removed',
 ]);
+
+test('una segunda pestaña no sobrescribe la ficha ni los ideales aunque coincida el segundo', function (string $change) {
+    $this->withoutVite();
+    $this->freezeTime();
+    config(['auth.catalog_admin_user_id' => $this->user->id]);
+    $url = route('games.update', $this->game);
+    $edit = route('games.edit', $this->game);
+    $opened = $this->actingAs($this->user)->get($edit);
+    $ids = $opened->inertiaProps('game_collection_ids');
+    $payload = [
+        ...$this->payload,
+        'edit_version' => $opened->inertiaProps('editVersion'),
+        'original_collection_ids' => $ids,
+        'collection_ids' => $ids,
+    ];
+    $this->from($edit)->put($url, $payload)->assertSessionHasNoErrors();
+
+    $fresh = $this->get($edit)->inertiaProps('editVersion');
+    if ($change === 'ideales') {
+        $this->game->idealPlayerCounts()->delete();
+        $this->game->idealPlayerCounts()->create(['player_count' => 2]);
+    } else {
+        $this->game->fresh()->update(['name' => 'Edición más reciente']);
+    }
+
+    $this->from($edit)->put($url, [
+        ...$payload,
+        'edit_version' => $fresh,
+        'collection_ids' => [$this->ownedCollections[2]->id],
+    ])->assertSessionHasErrors('edit_version');
+
+    expect($this->game->fresh()->name)->toBe($change === 'ideales' ? $payload['name'] : 'Edición más reciente')
+        ->and($this->game->idealPlayerCounts()->orderBy('player_count')->pluck('player_count')->all())
+        ->toBe($change === 'ideales' ? [2] : [3, 4])
+        ->and($this->game->collections()->allRelatedIds()->all())->toEqualCanonicalizing($this->originalCollectionIds);
+})->with(['nombre', 'ideales']);
+
+test('una selección antigua no deshace altas ni bajas personales', function (bool $added) {
+    $this->withoutVite();
+    $edit = route('games.edit', $this->game);
+    $opened = $this->actingAs($this->user)->get($edit);
+    $ids = $opened->inertiaProps('game_collection_ids');
+    if ($added) {
+        $this->game->collections()->attach($this->ownedCollections[2]);
+    } else {
+        $this->game->collections()->detach($this->ownedCollections[1]);
+    }
+    $current = $this->game->collections()->allRelatedIds()->all();
+
+    $this->from($edit)->put(route('games.update', $this->game), [
+        'edit_version' => $opened->inertiaProps('editVersion'),
+        'original_collection_ids' => $ids,
+        'collection_ids' => $ids,
+    ])->assertSessionHasErrors('collection_ids');
+
+    expect($this->game->collections()->allRelatedIds()->all())->toEqualCanonicalizing($current);
+})->with([true, false]);
+
+test('una edición del administrador no impide cambiar solo las colecciones propias', function () {
+    $this->withoutVite();
+    $opened = $this->actingAs($this->user)->get(route('games.edit', $this->game));
+    $this->game->fresh()->update(['name' => 'Nombre corregido']);
+
+    $this->put(route('games.update', $this->game), [
+        ...$this->payload,
+        'edit_version' => $opened->inertiaProps('editVersion'),
+        'original_collection_ids' => array_reverse($opened->inertiaProps('game_collection_ids')),
+        'collection_ids' => [$this->ownedCollections[2]->id],
+    ])->assertSessionHasNoErrors();
+
+    expect($this->game->fresh()->name)->toBe('Nombre corregido')
+        ->and($this->game->collections()->allRelatedIds()->all())
+        ->toEqualCanonicalizing([$this->foreignCollection->id, $this->ownedCollections[2]->id]);
+});
+
+test('una pestaña de solo lectura no escribe datos globales al dejar de compartir la ficha', function () {
+    $this->withoutVite();
+    $opened = $this->actingAs($this->user)->get(route('games.edit', $this->game));
+    $this->game->collections()->detach($this->foreignCollection);
+
+    $this->put(route('games.update', $this->game), [
+        ...$this->payload,
+        'edit_version' => $opened->inertiaProps('editVersion'),
+        'original_collection_ids' => $opened->inertiaProps('game_collection_ids'),
+        'collection_ids' => [],
+    ])->assertSessionHasErrors('edit_version');
+
+    expect($this->game->fresh()->name)->toBe('The White Castle')
+        ->and($this->game->collections()->count())->toBe(2);
+});
