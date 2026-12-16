@@ -521,3 +521,86 @@ test('linking a manual game preserves a coherent playtime range', function (
     'both missing' => [null, null, 30, 60, 30, 60],
     'both preserved' => [30, 45, 60, 90, 30, 45],
 ]);
+
+test('a conflicting BGG link is rejected before attaching or creating a game', function ($url) {
+    $game = Game::create([
+        'name' => 'The White Castle',
+        'bgg_id' => 371942,
+        'min_players' => 1,
+        'max_players' => 4,
+        'game_mode' => 'competitive',
+    ]);
+
+    $this->actingAs($this->user)->post(route('games.store'), array_replace($this->payload, [
+        'bgg_id' => '371942',
+        'bgg_url' => $url,
+    ]))->assertSessionHasErrors('bgg_url');
+
+    $this->assertDatabaseCount('games', 1);
+    expect($game->collections()->exists())->toBeFalse();
+})->with([
+    'different game' => 'https://boardgamegeek.com/boardgame/999/other',
+    'different host' => 'https://example.com/boardgame/371942',
+    'expansion' => 'https://boardgamegeek.com/boardgameexpansion/371942',
+    'invalid suffix' => 'https://boardgamegeek.com/boardgame/371942abc',
+    'overflow' => 'https://boardgamegeek.com/boardgame/9999999999999999999999999',
+]);
+
+test('only an official game path can supply a missing BGG identifier', function ($url, $expected) {
+    $this->payload['bgg_url'] = $url;
+    $this->actingAs($this->user)->post(route('games.store'), $this->payload)
+        ->assertSessionHasNoErrors();
+
+    expect(Game::sole()->bgg_id)->toBe($expected);
+})->with([
+    'official path' => ['https://www.boardgamegeek.com/boardgame/371942?ref=collection#top', 371942],
+    'unrelated host' => ['https://example.com/boardgame/371942', null],
+    'path in query' => ['https://example.com/?next=/boardgame/371942', null],
+]);
+
+test('editing a linked game checks its stored identity and leaves rejected changes untouched', function () {
+    $game = Game::create([
+        'name' => 'The White Castle',
+        'bgg_id' => 371942,
+        'bgg_url' => $this->payload['bgg_url'],
+        'min_players' => 1,
+        'max_players' => 4,
+        'game_mode' => 'competitive',
+    ]);
+    $game->collections()->attach($this->collection);
+    $this->actingAs($this->user)->put(route('games.update', $game), array_replace($this->payload, [
+        'bgg_id' => 999,
+        'bgg_url' => 'https://boardgamegeek.com/boardgame/999',
+        'name' => 'Otro juego',
+        'collection_ids' => [],
+    ]))->assertSessionHasErrors('bgg_url');
+
+    expect($game->refresh()->name)->toBe('The White Castle')
+        ->and($game->bgg_id)->toBe(371942)
+        ->and($game->bgg_url)->toBe($this->payload['bgg_url'])
+        ->and($game->collections->modelKeys())->toBe([$this->collection->id]);
+
+    foreach (['https://www.boardgamegeek.com/boardgame/371942/', null] as $url) {
+        $this->payload['bgg_url'] = $url;
+        $this->put(route('games.update', $game), $this->payload)->assertSessionHasNoErrors();
+        expect($game->refresh()->bgg_url)->toBe($url)->and($game->bgg_id)->toBe(371942);
+    }
+});
+
+test('matching a manual game by name does not bind it to a conflicting BGG link', function () {
+    $game = Game::create([
+        'name' => 'The White Castle',
+        'bgg_url' => 'https://boardgamegeek.com/boardgame/999',
+        'min_players' => 1,
+        'max_players' => 4,
+        'game_mode' => 'competitive',
+    ]);
+    $game->collections()->attach($this->collection);
+
+    $this->actingAs($this->user)->post(route('games.store'), $this->payload)
+        ->assertSessionHasErrors('bgg_url');
+
+    expect($game->refresh()->bgg_id)->toBeNull()
+        ->and($game->bgg_url)->toBe('https://boardgamegeek.com/boardgame/999');
+    $this->assertDatabaseCount('games', 1);
+});
