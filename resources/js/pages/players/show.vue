@@ -595,7 +595,7 @@ const formatDate = (date: string | null): string => {
             <!-- CUENTA: se usa pocas veces, por eso va al final -->
             <PlayerAccountPanel
                 v-if="!selfPlayer.is_self"
-                :key="player.id"
+                :key="accountLink.version"
                 :player="player"
                 :account-link="accountLink"
             />

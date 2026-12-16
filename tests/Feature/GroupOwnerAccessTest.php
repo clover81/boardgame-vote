@@ -190,8 +190,9 @@ test('un amigo con jugadores propios no conserva el acceso ajeno tras revocar el
     ]);
     $this->actingAs($this->friend)->get('/group')->assertInertia(fn (Assert $page) => $page
         ->where('groupView.is_owner', false)->where('plays.total', 2));
-    $this->friend->forceFill(['group_statistics_player_id' => null])->save();
-    $this->actingAs($this->friend->fresh())->get('/group')->assertOk()->assertInertia(fn (Assert $page) => $page
+    // La revocación se guarda desde otra instancia, sin refrescar la cuenta autenticada.
+    $this->friend->fresh()->forceFill(['group_statistics_player_id' => null])->save();
+    $this->get('/group')->assertOk()->assertInertia(fn (Assert $page) => $page
         ->where('groupView.is_owner', true)->where('plays.total', 0)
         ->where('groupView.players.0.name', 'Jugador propio'));
     $this->get('/group/statistics?preview_player_id='.$this->player->id)->assertNotFound();
