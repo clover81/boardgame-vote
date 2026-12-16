@@ -164,7 +164,6 @@ test('revocar una invitacion pendiente de un jugador inactivo impide su uso al r
 });
 
 test('regenerar una invitación conserva la opción de estadísticas al volver a abrir la ficha', function (bool $share) {
-    $this->withoutVite();
     $show = route('players.show', $this->player);
     $invite = route('players.account.invite', $this->player);
     $this->actingAs($this->owner);
@@ -193,7 +192,6 @@ test('regenerar una invitación conserva la opción de estadísticas al volver a
 })->with([false, true]);
 
 test('una ficha anterior no revoca ni sustituye una invitación regenerada', function (string $action) {
-    $this->withoutVite();
     $service = app(PlayerAccountLinkService::class);
     $service->invite($this->owner, $this->player, $this->friend->email, false);
     $show = route('players.show', $this->player);
@@ -217,7 +215,6 @@ test('una ficha anterior no revoca ni sustituye una invitación regenerada', fun
 })->with(['revocar', 'regenerar']);
 
 test('una ficha antigua no cambia permisos ni desvincula a otra cuenta', function (string $action) {
-    $this->withoutVite();
     $this->friend->forceFill(['profile_player_id' => $this->player->id])->save();
     $show = route('players.show', $this->player);
     $version = $this->actingAs($this->owner)->get($show)->inertiaProps('accountLink.version');
@@ -243,3 +240,29 @@ test('una ficha antigua no cambia permisos ni desvincula a otra cuenta', functio
     ])->assertSessionHasNoErrors();
     expect($new->fresh()->group_statistics_player_id)->toBe($this->player->id);
 })->with(['desvincular', 'compartir']);
+
+test('una ficha de Inertia sin versión no puede desvincular la cuenta', function () {
+    $this->friend->forceFill(['profile_player_id' => $this->player->id])->save();
+    $this->actingAs($this->owner)
+        ->from(route('players.show', $this->player))
+        ->withHeader('X-Inertia', 'true')
+        ->delete(route('players.account.unlink', $this->player))
+        ->assertSessionHasErrors('account_version');
+
+    expect($this->friend->fresh()->profile_player_id)->toBe($this->player->id);
+});
+
+test('la ficha detecta un cambio de permisos aunque siga vinculada la misma cuenta', function () {
+    $this->friend->forceFill(['profile_player_id' => $this->player->id])->save();
+    $show = route('players.show', $this->player);
+    $version = $this->actingAs($this->owner)->get($show)->inertiaProps('accountLink.version');
+    $this->friend->forceFill(['group_statistics_player_id' => $this->player->id])->save();
+
+    $this->from($show)->withHeader('X-Inertia', 'true')
+        ->patch(route('players.account.update', $this->player), [
+            'account_version' => $version,
+            'share_statistics' => false,
+        ])->assertSessionHasErrors('account_version');
+
+    expect($this->friend->fresh()->group_statistics_player_id)->toBe($this->player->id);
+});
