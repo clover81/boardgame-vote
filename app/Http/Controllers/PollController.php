@@ -1494,7 +1494,7 @@ class PollController extends Controller
                         'players' => $play->players->map(fn ($player) => [
                             'id' => $player->id,
                             'name' => $player->name,
-                            'is_winner' => (bool) $player->pivot->is_winner,
+                            'is_winner' => $play->isIndividualWinner($player),
                         ])->values(),
                     ])->values(),
 
@@ -1518,7 +1518,7 @@ class PollController extends Controller
                                 ->map(fn ($player) => [
                                     'id' => $player->id,
                                     'name' => $player->name,
-                                    'is_winner' => (bool) $player->pivot->is_winner,
+                                    'is_winner' => $registeredPlay->isIndividualWinner($player),
                                 ])
                                 ->values(),
                             'was_candidate' => $candidateGameIds->contains($registeredPlay->game_id),

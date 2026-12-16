@@ -142,3 +142,61 @@ test('editing cooperative legacy notes preserves recorded winners until a team r
     $this->put(route('plays.update', $play), $payload + ['team_result' => 'won'])->assertSessionHasNoErrors();
     expect((bool) $play->players()->sole()->pivot->is_winner)->toBeFalse();
 });
+
+test('el resultado del equipo prevalece en todas las vistas y al quitarlo no reaparecen coronas', function (string $result) {
+    $play = Play::create([
+        'created_by' => $this->user->id,
+        'game_id' => $this->cooperative->id,
+        'poll_id' => $this->poll->id,
+        'played_at' => $this->details['played_at'],
+        'team_result' => $result,
+    ]);
+    $play->players()->attach($this->player, ['is_winner' => true]);
+
+    $this->get(route('plays.index'))->assertInertia(fn (Assert $page) => $page
+        ->where('plays.0.team_result', $result)
+        ->where('plays.0.players.0.is_winner', false));
+    $this->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page
+        ->where('recentPlays.0.team_result', $result)
+        ->where('recentPlays.0.players.0.is_winner', false));
+    $this->get(route('games.show', $this->cooperative))->assertInertia(fn (Assert $page) => $page
+        ->where('history.plays.0.players.0.is_winner', false));
+    $this->get(route('polls.show', $this->poll))->assertInertia(fn (Assert $page) => $page
+        ->where('poll.plays.0.players.0.is_winner', false)
+        ->where('poll.registered_play.players.0.is_winner', false));
+    $this->get(route('plays.edit', $play))->assertInertia(fn (Assert $page) => $page
+        ->where('play.team_result', $result)
+        ->where('play.winner_player_ids', []));
+
+    expect((bool) $play->players()->sole()->pivot->is_winner)->toBeTrue();
+    $this->put(route('plays.update', $play), $this->details + [
+        'game_id' => $this->cooperative->id,
+        'team_result' => null,
+    ])->assertSessionHasNoErrors();
+
+    expect($play->fresh()->team_result)->toBeNull()
+        ->and((bool) $play->players()->sole()->pivot->is_winner)->toBeFalse();
+})->with(['won', 'lost']);
+
+test('editar las notas mantiene los ganadores compartidos sin resultado de equipo', function () {
+    $other = Player::create(['created_by' => $this->user->id, 'name' => 'Luis', 'is_active' => true]);
+    $play = Play::create([
+        'created_by' => $this->user->id,
+        'game_id' => $this->competitive->id,
+        'played_at' => $this->details['played_at'],
+    ]);
+    $ids = [$this->player->id, $other->id];
+    $play->players()->attach($ids, ['is_winner' => true]);
+
+    $this->put(route('plays.update', $play), [
+        ...$this->details,
+        'player_ids' => $ids,
+        'game_id' => $this->competitive->id,
+    ])->assertSessionHasNoErrors();
+
+    $this->get(route('plays.edit', $play))->assertInertia(fn (Assert $page) => $page
+        ->where('play.winner_player_ids', fn ($winners) => collect($winners)->sort()->values()->all() === $ids));
+    $this->get(route('plays.index'))->assertInertia(fn (Assert $page) => $page
+        ->where('plays.0.players.0.is_winner', true)
+        ->where('plays.0.players.1.is_winner', true));
+});

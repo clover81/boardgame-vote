@@ -106,7 +106,7 @@ class PlayController extends Controller
 
                                     'name' => $player->name,
 
-                                    'is_winner' => (bool) $player->pivot->is_winner,
+                                    'is_winner' => $play->isIndividualWinner($player),
                                 ]
                             )
                             ->values(),
@@ -1117,7 +1117,7 @@ class PlayController extends Controller
                         ->values(),
 
                     'winner_player_ids' => $play->players
-                        ->filter(fn ($player) => (bool) $player->pivot->is_winner)
+                        ->filter(fn ($player) => $play->isIndividualWinner($player))
                         ->pluck('id')
                         ->values(),
                 ],
@@ -1274,15 +1274,18 @@ class PlayController extends Controller
             ]);
         }
 
-        // Mantener los ganadores anteriores si un cliente antiguo
-        // todavía no envía este campo.
-        $winnerIds = array_key_exists('winner_player_ids', $validated)
-            ? array_map('intval', $validated['winner_player_ids'])
-            : $play->players()
+        // Si se borra un resultado de equipo, no recuperar marcas individuales
+        // antiguas. Sin resultado de equipo se respeta el historial del cliente.
+        $winnerIds = [];
+        if (array_key_exists('winner_player_ids', $validated)) {
+            $winnerIds = array_map('intval', $validated['winner_player_ids']);
+        } elseif ($play->team_result === null) {
+            $winnerIds = $play->players()
                 ->wherePivot('is_winner', true)
                 ->pluck('players.id')
                 ->map(fn ($id) => (int) $id)
                 ->all();
+        }
 
         $selectedIds = array_map('intval', $validated['player_ids']);
         $validWinnerIds = array_values(array_intersect(

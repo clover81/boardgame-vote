@@ -145,7 +145,7 @@ class DashboardController extends Controller
                         'id' => $player->id,
                         'name' => $player->name,
                         'color' => $player->color,
-                        'is_winner' => (bool) data_get($player, 'pivot.is_winner'),
+                        'is_winner' => $play->isIndividualWinner($player),
                     ])
                     ->values(),
             ])
