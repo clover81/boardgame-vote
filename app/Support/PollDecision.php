@@ -235,12 +235,21 @@ final class PollDecision
             return $none;
         }
 
+        // Tras un segundo empate solo siguen en el sorteo los líderes de la ronda.
+        // Si la ronda sigue abierta o terminó sin votos, permanece el empate original.
+        $round = $poll->tieBreakPoll;
+        $names = self::leadingCandidates($poll, $counts)
+            ->map(fn (PollCandidate $candidate) => (string) $candidate->game?->name);
+        if ($round?->status === 'closed') {
+            $finalists = PollTieBreakOutcome::firstChoiceLeaders($round, $counts);
+            if ($finalists->isNotEmpty()) {
+                $names = $finalists->map(fn (array $leader) => $leader['game_name']);
+            }
+        }
+
         return [
             'winner' => null,
-            'tied_games' => array_values(self::leadingCandidates($poll, $counts)
-                ->map(fn (PollCandidate $candidate) => (string) $candidate->game?->name)
-                ->sort(SORT_NATURAL | SORT_FLAG_CASE)
-                ->all()),
+            'tied_games' => array_values($names->sort(SORT_NATURAL | SORT_FLAG_CASE)->all()),
         ];
     }
 
