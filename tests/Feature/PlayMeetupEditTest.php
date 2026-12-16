@@ -6,6 +6,7 @@ use App\Models\Play;
 use App\Models\Player;
 use App\Models\Poll;
 use App\Models\User;
+use App\Services\GroupPlayerStatisticsService;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
@@ -99,4 +100,52 @@ test('una partida de votación conserva su vinculación', function () {
     $this->put(route('plays.update', $this->play), ($this->payload)(['meetup_id' => null]))
         ->assertSessionHasNoErrors();
     expect($this->play->fresh())->poll_id->toBe($poll->id)->meetup_id->toBeNull();
+});
+
+test('una ficha antigua no deshace correcciones de la partida ni del historial', function (string $change) {
+    $edit = route('plays.edit', $this->play);
+    $update = route('plays.update', $this->play);
+    $version = $this->actingAs($this->owner)->get($edit)->inertiaProps('play.version');
+    $other = Player::create(['created_by' => $this->owner->id, 'name' => 'Luis', 'is_active' => true]);
+
+    match ($change) {
+        'ganador' => $this->play->players()->updateExistingPivot($this->player->id, ['is_winner' => false]),
+        'participantes' => $this->play->players()->attach($other->id),
+        'quedada' => $this->play->update(['meetup_id' => $this->evening->id]),
+        'notas' => $this->play->update(['notes' => 'Corrección posterior']),
+    };
+
+    $this->from($edit)->withHeader('X-Inertia', 'true')->put($update, ($this->payload)([
+        'play_version' => $version,
+        'notes' => 'Edición antigua',
+        'meetup_id' => $this->morning->id,
+    ]))->assertSessionHasErrors('play_version');
+
+    $current = $this->play->fresh();
+    expect($current->notes)->toBe($change === 'notas' ? 'Corrección posterior' : null)
+        ->and($current->meetup_id)->toBe($change === 'quedada' ? $this->evening->id : $this->morning->id)
+        ->and($current->players)->toHaveCount($change === 'participantes' ? 2 : 1);
+    $ranking = app(GroupPlayerStatisticsService::class)->summarize($this->player)['ranking'];
+    expect($ranking[0]['wins'])->toBe($change === 'ganador' ? 0 : 1)
+        ->and($ranking[0]['win_rate'])->toBe($change === 'ganador' ? null : 100);
+})->with(['ganador', 'participantes', 'quedada', 'notas']);
+
+test('una edición actual permite actualizar el ganador y la quedada', function () {
+    $edit = route('plays.edit', $this->play);
+    $version = $this->actingAs($this->owner)->get($edit)->inertiaProps('play.version');
+    $this->from($edit)->withHeader('X-Inertia', 'true')
+        ->put(route('plays.update', $this->play), ($this->payload)([
+            'play_version' => $version,
+            'winner_player_ids' => [],
+            'meetup_id' => $this->evening->id,
+        ]))->assertSessionHasNoErrors();
+    expect($this->play->fresh()->meetup_id)->toBe($this->evening->id)
+        ->and((bool) $this->play->players()->sole()->pivot->is_winner)->toBeFalse();
+});
+
+test('la edición de Inertia exige una versión antes de guardar', function () {
+    $this->actingAs($this->owner)->from(route('plays.edit', $this->play))->withHeader('X-Inertia', 'true')
+        ->put(route('plays.update', $this->play), ($this->payload)(['notes' => 'Anterior']))
+        ->assertSessionHasErrors('play_version');
+    expect($this->play->fresh()->notes)->toBeNull();
 });

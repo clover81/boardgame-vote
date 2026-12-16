@@ -6,6 +6,7 @@ use App\Models\Play;
 use App\Models\Player;
 use App\Models\Poll;
 use App\Models\User;
+use App\Services\GroupPlayerStatisticsService;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
@@ -501,4 +502,48 @@ test('invalid expansion in second game rolls back the entire registration', func
 
     $this->assertDatabaseCount('plays', 0);
     $this->assertDatabaseCount('play_player', 0);
+});
+
+test('una partida antigua de la ronda de desempate bloquea otro registro en la original', function () {
+    $this->withoutVite();
+    $round = Poll::create([
+        'created_by' => $this->user->id,
+        'name' => 'Desempate',
+        'token' => 'LEGACYROUND',
+        'status' => 'closed',
+        'tie_break_for_poll_id' => $this->poll->id,
+        'single_choice' => true,
+        'ranking_slots' => 1,
+    ]);
+    $play = Play::create([
+        'created_by' => $this->user->id,
+        'poll_id' => $round->id,
+        'game_id' => $this->game->id,
+        'played_at' => $this->payload['played_at'],
+    ]);
+    $play->players()->attach($this->player->id, ['is_winner' => true]);
+
+    $this->actingAs($this->user)->get(route('plays.create-from-poll', $this->poll))
+        ->assertRedirect(route('polls.show', $this->poll))->assertSessionHasErrors('play');
+    $this->post(route('plays.store'), $this->payload)
+        ->assertRedirect(route('polls.show', $this->poll))->assertSessionHasErrors('play');
+
+    expect(Play::sole()->id)->toBe($play->id);
+    $ranking = app(GroupPlayerStatisticsService::class)->summarize($this->player)['ranking'];
+    expect($ranking[0]['total_plays'])->toBe(1)->and($ranking[0]['wins'])->toBe(1);
+});
+
+test('la ronda de desempate sin partidas permite registrar la original una sola vez', function () {
+    Poll::create([
+        'created_by' => $this->user->id,
+        'name' => 'Desempate',
+        'token' => 'EMPTYROUND',
+        'status' => 'closed',
+        'tie_break_for_poll_id' => $this->poll->id,
+        'single_choice' => true,
+        'ranking_slots' => 1,
+    ]);
+    $this->actingAs($this->user)->post(route('plays.store'), $this->payload)->assertSessionHasNoErrors();
+    $this->post(route('plays.store'), $this->payload)->assertSessionHasErrors('play');
+    expect(Play::sole()->poll_id)->toBe($this->poll->id);
 });

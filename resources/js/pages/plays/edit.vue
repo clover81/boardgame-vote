@@ -37,6 +37,7 @@ interface Player {
 
 interface Play {
     id: number;
+    version: string;
     game_id: number;
 
     expansion_id: number | null;
@@ -68,6 +69,7 @@ const props = defineProps<{
 */
 
 const form = useForm({
+    play_version: props.play.version,
     game_id: props.play.game_id,
 
     expansion_id: props.play.expansion_id,
@@ -237,7 +239,10 @@ const handleSaveConnectionError = () => {
     return false;
 };
 
+const reloadPlay = () => window.location.reload();
+
 const submit = () => {
+    if (form.errors.play_version) return;
     if (form.processing || !selectedGame.value || form.player_ids.length === 0)
         return;
 
@@ -676,6 +681,14 @@ const submit = () => {
                                 : []),
                         ]"
                     />
+                    <button
+                        v-if="form.errors.play_version"
+                        type="button"
+                        class="mt-2 min-h-11 font-bold text-brand-ink"
+                        @click="reloadPlay"
+                    >
+                        Descartar mi edición y ver la partida actual
+                    </button>
                 </div>
 
                 <p role="status" class="sr-only">
@@ -706,6 +719,7 @@ const submit = () => {
                         type="submit"
                         :disabled="
                             form.processing ||
+                            !!form.errors.play_version ||
                             !selectedGame ||
                             form.player_ids.length === 0
                         "
