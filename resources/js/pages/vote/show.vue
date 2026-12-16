@@ -369,7 +369,18 @@ const hasPreviousVote = computed(() => {
 |--------------------------------------------------------------------------
 */
 
+const storedVote = (): Record<number, number> =>
+    Object.fromEntries(
+        (selectedParticipant.value?.votes ?? []).map((vote) => [
+            vote.position,
+            vote.candidate_id,
+        ]),
+    );
+
+const reloadVote = () => window.location.reload();
+
 const form = useForm({
+    original_vote: storedVote(),
     participant_id: null as number | null,
 
     first_candidate_id: null as number | null,
@@ -502,6 +513,7 @@ watch(
     () => {
         voteSaved.value = false;
 
+        form.original_vote = storedVote();
         form.participant_id = selectedParticipantId.value;
 
         form.first_candidate_id = null;
@@ -594,7 +606,8 @@ const selectThird = (id: number) => selectPreference(3, id);
 |--------------------------------------------------------------------------
 */
 
-const cancelVoteEdit = async () => {
+const restoreSavedVote = () => {
+    form.original_vote = storedVote();
     const savedVotes = selectedParticipant.value?.votes ?? [];
 
     form.first_candidate_id =
@@ -606,7 +619,10 @@ const cancelVoteEdit = async () => {
     form.clearErrors();
     voteConnectionError.value = '';
     voteSaved.value = true;
+};
 
+const cancelVoteEdit = async () => {
+    restoreSavedVote();
     await focusVoteRegion(
         () => voteConfirmation.value,
         () => savedVotePanel.value,
@@ -649,6 +665,7 @@ const refreshVoteStatus = () => {
                 return;
             }
 
+            restoreSavedVote();
             resultStatus.value = 'open';
         },
 
@@ -703,6 +720,8 @@ const submit = () => {
         },
 
         onSuccess: async () => {
+            await nextTick();
+            form.original_vote = storedVote();
             voteSaved.value = true;
             await focusVoteRegion(
                 () => voteConfirmation.value,
@@ -2911,6 +2930,14 @@ const myChoiceLabel = (candidateId: number): string | null => {
                                     : Object.values(form.errors)
                             "
                         />
+                        <button
+                            v-if="form.errors.original_vote"
+                            type="button"
+                            class="mt-2 min-h-11 font-bold text-brand-ink"
+                            @click="reloadVote"
+                        >
+                            Descartar mi edición y ver el voto actual
+                        </button>
                     </div>
 
                     <p role="status" class="sr-only">
