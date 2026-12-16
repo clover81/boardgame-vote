@@ -263,6 +263,7 @@ final class PollDecision
     public static function playSummaries(Poll $poll): array
     {
         return self::summarize(Play::query()
+            ->where('created_by', $poll->created_by)
             ->whereIn('poll_id', array_filter([$poll->id, $poll->tieBreakPoll?->id])));
     }
 
@@ -287,7 +288,7 @@ final class PollDecision
     private static function summarize(Builder $query): array
     {
         return array_values($query
-            ->with(['game:id,name', 'players:id,name'])
+            ->with(['game:id,name', 'players:id,name,created_by'])
             ->orderBy('id')
             ->get()
             ->map(function (Play $play) {
@@ -302,7 +303,9 @@ final class PollDecision
                     // En una cooperativa cuenta el resultado del equipo: una marca
                     // individual antigua no la convierte en victoria de nadie.
                     'winners' => $teamResult !== null ? [] : array_values($play->players
-                        ->filter(fn ($player) => (bool) $player->pivot->is_winner)
+                        ->filter(fn ($player) => $player->created_by !== null
+                            && $player->created_by === (int) $play->created_by
+                            && (bool) $player->pivot->is_winner)
                         ->map(fn ($player) => (string) $player->name)
                         ->all()),
                     'team_result' => $teamResult,
