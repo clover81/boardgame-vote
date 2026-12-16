@@ -1198,3 +1198,17 @@ test('inicio y resúmenes compartidos excluyen a los jugadores de otro organizad
         ->where('friend.group_plays.0.players.0.id', $this->players[0]->id)
         ->where('friend.group_plays.0.players.0.is_winner', true));
 })->with([true, false]);
+
+test('dos pestañas de la invitación no sustituyen el voto sin revisar la preferencia actual', function () {
+    $this->meetup->update(['status' => 'closed']);
+    $poll = journeyPoll($this->meetup, $this->players->take(2)->all(), $this->games->all());
+    $guest = $this->guests[0];
+    $url = $this->get(($this->url)($guest))->inertiaProps('voteUrl');
+    $ids = $poll->candidates()->orderBy('id')->pluck('id');
+    $this->withHeader('X-Inertia', 'true');
+    $this->post($url, ['original_vote' => [], 'first_candidate_id' => $ids[0]])->assertSessionHasNoErrors();
+    $this->post($url, ['original_vote' => [], 'first_candidate_id' => $ids[1]])
+        ->assertSessionHasErrors('original_vote');
+    $participant = $poll->participants()->where('player_id', $this->players[0]->id)->sole();
+    expect($participant->votes()->pluck('poll_candidate_id')->all())->toBe([$ids[0]]);
+});

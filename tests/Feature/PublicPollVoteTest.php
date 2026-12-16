@@ -479,3 +479,36 @@ test('a closed poll and a poll owned by someone else cannot have their voting mo
 
     expect($this->poll->refresh()->single_choice)->toBeFalse();
 });
+
+test('un voto antiguo no sustituye un orden de preferencias más reciente', function () {
+    $old = [1 => $this->candidates[0]->id, 2 => $this->candidates[1]->id];
+    $this->from($this->publicUrl)->withHeader('X-Inertia', 'true');
+    $this->post($this->voteUrl, [
+        'original_vote' => $old,
+        'first_candidate_id' => $old[2],
+        'second_candidate_id' => $old[1],
+    ])->assertSessionHasNoErrors();
+
+    $new = [...$this->payload, 'first_candidate_id' => $this->candidates[2]->id];
+    $this->post($this->voteUrl, [...$new, 'original_vote' => $old])->assertSessionHasErrors('original_vote');
+    expect($this->participant->votes()->orderBy('position')->pluck('poll_candidate_id')->all())
+        ->toBe([$old[2], $old[1]]);
+    $this->post($this->voteUrl, [...$new, 'original_vote' => [1 => $old[2], 2 => $old[1]]])
+        ->assertSessionHasNoErrors();
+    expect($this->participant->votes()->orderBy('position')->pluck('poll_candidate_id')->all())
+        ->toBe([$this->candidates[2]->id, $old[2]]);
+});
+
+test('un reintento idéntico conserva los registros del voto original', function () {
+    $this->from($this->publicUrl)->withHeader('X-Inertia', 'true')
+        ->post($this->voteUrl, [...$this->payload, 'original_vote' => []])
+        ->assertSessionHasNoErrors()->assertSessionHas('success');
+    expect($this->participant->votes()->orderBy('position')->get()->toArray())->toBe($this->originalVotes);
+});
+
+test('un formulario de Inertia sin estado inicial no reemplaza el voto', function () {
+    $this->from($this->publicUrl)->withHeader('X-Inertia', 'true')
+        ->post($this->voteUrl, [...$this->payload, 'first_candidate_id' => $this->candidates[2]->id])
+        ->assertSessionHasErrors('original_vote');
+    expect($this->participant->votes()->orderBy('position')->get()->toArray())->toBe($this->originalVotes);
+});

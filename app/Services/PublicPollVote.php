@@ -49,6 +49,8 @@ class PublicPollVote
         }
 
         $validated = $request->validate([
+            'original_vote' => [$request->headers->has('X-Inertia') ? 'present' : 'sometimes', 'array:1,2,3'],
+            'original_vote.*' => ['integer', 'min:1'],
             'first_candidate_id' => ['required', 'integer'],
             'second_candidate_id' => ['nullable', 'integer'],
             'third_candidate_id' => ['nullable', 'integer'],
@@ -106,6 +108,23 @@ class PublicPollVote
             }
 
             $selected[] = $candidateId;
+        }
+
+        if (isset($validated['original_vote'])) {
+            $saved = $participant->votes()->orderBy('position')
+                ->pluck('poll_candidate_id', 'position')->map(fn ($id) => (int) $id)->all();
+            $original = array_map('intval', $validated['original_vote']);
+            ksort($original);
+
+            if ($saved === array_combine(range(1, count($selected)), $selected)) {
+                return redirect($participantUrl)->with('success', 'Voto guardado correctamente.');
+            }
+
+            if ($saved !== $original) {
+                return redirect($participantUrl)->withErrors([
+                    'original_vote' => 'El voto ha cambiado desde que abriste la página. Tu edición no se ha guardado.',
+                ]);
+            }
         }
 
         $mailOrganizer = (bool) config('mail.poll_vote_notifications');
