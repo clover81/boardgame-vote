@@ -330,19 +330,23 @@ class MeetupController extends Controller
                 ->withExists('plays as has_registered_play')
                 ->with('participants:id,poll_id,player_id,display_name')
                 ->get()
-                ->map(fn (Poll $poll) => [
-                    ...$poll->only(['id', 'name', 'status', 'meetup_slot']),
-                    'has_registered_play' => (bool) $poll->getAttribute('has_registered_play'),
-                    'is_tied' => PollDecision::hasUnresolvedTie($poll),
-                    ...PollDecision::outcome($poll),
-                    'plays' => PollDecision::playSummaries($poll),
-                    'participants_count' => $poll->participants->count(),
-                    // Mientras está abierta, cuántos han votado ya del todo.
-                    'voted_count' => $poll->status === 'open'
-                        ? $poll->participants()->withCompletedVote($poll->requiredVoteCount($poll->candidates()->count()))->count()
-                        : null,
-                    ...Arr::except(MeetupPollAttendance::differences($poll, $availableInvitations), 'missing_invitations'),
-                ]),
+                ->map(function (Poll $poll) use ($availableInvitations) {
+                    $outcome = PollDecision::outcome($poll);
+
+                    return [
+                        ...$poll->only(['id', 'name', 'status', 'meetup_slot']),
+                        'has_registered_play' => (bool) $poll->getAttribute('has_registered_play'),
+                        'is_tied' => $outcome['tied_games'] !== [],
+                        ...$outcome,
+                        'plays' => PollDecision::playSummaries($poll),
+                        'participants_count' => $poll->participants->count(),
+                        // Mientras está abierta, cuántos han votado ya del todo.
+                        'voted_count' => $poll->status === 'open'
+                            ? $poll->participants()->withCompletedVote($poll->requiredVoteCount($poll->candidates()->count()))->count()
+                            : null,
+                        ...Arr::except(MeetupPollAttendance::differences($poll, $availableInvitations), 'missing_invitations'),
+                    ];
+                }),
 
             'invitations' => $invitations->map(
                 fn ($invitation) => [...$invitation->only([

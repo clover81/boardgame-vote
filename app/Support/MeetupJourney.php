@@ -38,6 +38,9 @@ use Illuminate\Support\Facades\Auth;
  */
 final class MeetupJourney
 {
+    /** @var array<int, bool> Empates de esta instantánea de la quedada. */
+    private array $ties = [];
+
     /** @var list<Phase> */
     public const PHASES = ['attendance', 'voting', 'result', 'play'];
 
@@ -346,14 +349,17 @@ final class MeetupJourney
 
     private function resultTied(): bool
     {
-        return self::slotTied($this->selectedSlot());
+        return $this->slotTied($this->selectedSlot());
     }
 
     /** @param  Slot  $slot */
-    private static function slotTied(array $slot): bool
+    private function slotTied(array $slot): bool
     {
-        return $slot['state'] === 'result' && $slot['original'] !== null
-            && PollDecision::hasUnresolvedTie($slot['original']);
+        if ($slot['state'] !== 'result' || $slot['original'] === null) {
+            return false;
+        }
+
+        return $this->ties[$slot['slot']] ??= PollDecision::hasUnresolvedTie($slot['original']);
     }
 
     /** @return Slot */
@@ -428,7 +434,7 @@ final class MeetupJourney
 
         return match (true) {
             $has('voting') => 'Votación abierta',
-            array_filter($this->slots, fn (array $slot) => self::slotTied($slot)) !== [] => 'Empate pendiente',
+            array_filter($this->slots, fn (array $slot) => $this->slotTied($slot)) !== [] => 'Empate pendiente',
             $has('result') => 'Juego elegido',
             $this->statuses['attendance'] === 'current' => 'Confirmación abierta',
             $this->meetup->skip_voting => $has('played') ? 'Partida registrada' : 'Pendiente de partida',
@@ -504,6 +510,9 @@ final class MeetupJourney
                 $slot['state'],
                 $slot['poll']?->id,
                 $slot['poll']?->status,
+                // Un desempate puede terminar y el sorteo decidirse sin cambiar de fase.
+                $slot['original']?->tieBreakPoll?->status === 'closed' ? $slot['original']->tieBreakPoll->id : null,
+                $slot['original']?->tie_break_draw_winner_game_id,
             ], $this->slots),
             $this->meetup->status,
         ], JSON_THROW_ON_ERROR));
@@ -550,7 +559,7 @@ final class MeetupJourney
                     'label' => 'Juego '.$slot['slot'],
                     'state' => $slot['state'],
                     // Resultado aún sin ganador: el botón dice "Empate".
-                    'tied' => self::slotTied($slot),
+                    'tied' => $this->slotTied($slot),
                     // El organizador cambia de juego en la vista previa de su quedada.
                     'url' => $guest
                         ? self::phaseUrl($this->meetup, $guest, $this->phase, $slot['slot'])

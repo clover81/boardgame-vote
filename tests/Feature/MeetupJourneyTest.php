@@ -992,3 +992,78 @@ test('el resumen de una partida cooperativa da el resultado del equipo, no marca
         ['game' => $this->games[0]->name, 'winners' => [$this->players[1]->name], 'team_result' => null],
     ]);
 });
+
+function journeyFirstChoices(Poll $poll, array $choices): void
+{
+    $candidates = $poll->candidates()->orderBy('id')->get();
+    foreach ($poll->participants()->orderBy('id')->get() as $i => $participant) {
+        $participant->votes()->create([
+            'poll_id' => $poll->id,
+            'poll_candidate_id' => $candidates[$choices[$i]]->id,
+            'position' => 1,
+        ]);
+    }
+}
+
+test('el enlace detecta el cierre del desempate y el sorteo aunque siga en resultados', function () {
+    $this->meetup->update(['status' => 'closed']);
+    $players = $this->players->take(2)->all();
+    $poll = journeyPoll($this->meetup, $players, $this->games->all(), 'closed');
+    $round = journeyPoll($this->meetup, $players, $this->games->all(), 'draft', [
+        'meetup_id' => null,
+        'meetup_slot' => null,
+        'tie_break_for_poll_id' => $poll->id,
+    ]);
+
+    $guest = $this->guests[0];
+    $url = route('meetups.public.guest.journey', MeetupJourney::routeParams($this->meetup, $guest));
+    $signature = fn () => $this->getJson($url)->assertOk()->assertJsonPath('current', 'result')->json('signature');
+
+    journeyFirstChoices($poll, [0, 1]);
+    $before = $signature();
+    $round->update(['status' => 'open']);
+    journeyFirstChoices($round, [0, 1]);
+
+    $round->update(['status' => 'closed']);
+    $tied = $signature();
+    expect($tied)->not->toBe($before);
+    $this->get(($this->url)($guest))->assertInertia(fn (Assert $page) => $page
+        ->where('journey.signature', $tied)
+        ->where('journey.tied', true));
+
+    $this->actingAs($this->owner)->post(route('polls.tie-break.draw', $poll))->assertSessionHasNoErrors();
+    auth()->logout();
+
+    $decided = $signature();
+    expect($decided)->not->toBe($tied);
+    expect($signature())->toBe($decided);
+    $this->get(($this->url)($guest))->assertInertia(fn (Assert $page) => $page
+        ->where('journey.signature', $decided)
+        ->where('journey.tied', false));
+});
+
+test('la etiqueta y los dos turnos reutilizan el recuento de cada votación cerrada', function () {
+    $this->meetup->update(['status' => 'closed', 'has_second_game' => true]);
+    foreach ([1, 2] as $slot) {
+        $poll = journeyPoll($this->meetup, $this->players->take(2)->all(), $this->games->all(), 'closed', [
+            'meetup_slot' => $slot,
+        ]);
+        journeyFirstChoices($poll, $slot === 1 ? [0, 1] : [0, 0]);
+    }
+
+    $journey = MeetupJourney::forOrganizer($this->meetup);
+    $counts = 0;
+    DB::listen(function (QueryExecuted $query) use (&$counts) {
+        if (str_contains(strtolower($query->sql), 'as first_votes')) {
+            $counts++;
+        }
+    });
+
+    $journey->signature();
+    expect($counts)->toBe(0);
+    $data = $journey->toArray();
+    expect($data['phase_label'])->toBe('Empate pendiente')
+        ->and($data['tied'])->toBeTrue()
+        ->and(array_column($data['games'], 'tied'))->toBe([true, false])
+        ->and($counts)->toBe(2);
+});
