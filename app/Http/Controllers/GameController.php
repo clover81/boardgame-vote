@@ -33,6 +33,8 @@ class GameController extends Controller
 
         $userId = (int) $request->user()->id;
 
+        $sharedGame = GameCollectionMembershipService::hasForeignGameReferences($game, $userId);
+
         $game->load([
             'idealPlayerCounts',
 
@@ -70,6 +72,8 @@ class GameController extends Controller
         return Inertia::render(
             'games/show',
             [
+                'sharedGame' => $sharedGame,
+                'globalFieldsReadOnly' => $sharedGame && ! $request->user()->canEditSharedCatalog(),
                 'return_player_id' => $this->gameReturnPlayerId($request),
                 'game' => [
                     'id' => $game->id,
@@ -236,7 +240,7 @@ class GameController extends Controller
         $this->authorizeGame($request, $game);
 
         $userId = (int) $request->user()->id;
-        $sharedGame = $this->hasForeignGameReferences($game, $userId);
+        $sharedGame = GameCollectionMembershipService::hasForeignGameReferences($game, $userId);
         $globalFieldsReadOnly = $sharedGame && ! $request->user()->canEditSharedCatalog();
 
         $game->load([
@@ -341,7 +345,7 @@ class GameController extends Controller
         $userId = (int) $request->user()->id;
 
         $globalFieldsReadOnly = ! $request->user()->canEditSharedCatalog()
-            && $this->hasForeignGameReferences($game, $userId);
+            && GameCollectionMembershipService::hasForeignGameReferences($game, $userId);
 
         $validated = $request->validate($globalFieldsReadOnly
             ? [
@@ -445,7 +449,7 @@ class GameController extends Controller
             abort_if(
                 ! $globalFieldsReadOnly
                 && ! $request->user()->canEditSharedCatalog()
-                && $this->hasForeignGameReferences($game, $userId),
+                && GameCollectionMembershipService::hasForeignGameReferences($game, $userId),
                 403
             );
 
@@ -1226,7 +1230,7 @@ class GameController extends Controller
                     $game = Game::query()->where('bgg_id', $bggId)->lockForUpdate()->findOrFail($existingBggGame->id);
                     $game->ensureActiveForCollections();
                     if ($selectedBggExpansions !== []) {
-                        if (! $this->userHasGame($userId, $game->id) || $this->hasForeignGameReferences($game, $userId)) {
+                        if (! $this->userHasGame($userId, $game->id) || GameCollectionMembershipService::hasForeignGameReferences($game, $userId)) {
                             throw ValidationException::withMessages([
                                 'bgg_expansion_ids' => 'Esta ficha ya existe y no puedes modificar sus expansiones. Desmarca la selección para añadir solo el juego.',
                             ]);
@@ -1266,7 +1270,7 @@ class GameController extends Controller
                         ->where('name', trim($validated['name']))
                         ->lockForUpdate()->findOrFail($legacyGame->id);
                     abort_unless($this->userHasGame($userId, $legacyGame->id), 403);
-                    if ($this->hasForeignGameReferences($legacyGame, $userId)) {
+                    if (GameCollectionMembershipService::hasForeignGameReferences($legacyGame, $userId)) {
                         throw ValidationException::withMessages([
                             'bgg_id' => 'Este juego está compartido con otra cuenta. No se puede modificar su vinculación BGG.',
                         ]);
@@ -1440,52 +1444,6 @@ class GameController extends Controller
                 ]);
             }
         }
-    }
-
-    private function hasForeignGameReferences(Game $game, int $userId): bool
-    {
-        // Una ficha global compartida no puede modificarse desde otra cuenta.
-        $usedByAnotherUser = DB::table('game_collection_game as gcg')
-            ->join('game_collections as gc', 'gc.id', '=', 'gcg.game_collection_id')
-            ->where('gcg.game_id', $game->id)
-            ->where('gc.created_by', '<>', $userId)
-            ->exists();
-
-        // Una expansión puede seguir en otra colección aunque
-        // el juego base ya se haya quitado de ella.
-        if (! $usedByAnotherUser) {
-            $usedByAnotherUser = DB::table('expansions as e')
-                ->join('game_collection_expansion as gce', 'gce.expansion_id', '=', 'e.id')
-                ->join('game_collections as gc', 'gc.id', '=', 'gce.game_collection_id')
-                ->where('e.game_id', $game->id)
-                ->where('gc.created_by', '<>', $userId)
-                ->exists();
-        }
-
-        // Una partida de otra cuenta también conserva esta ficha global.
-        if (! $usedByAnotherUser) {
-            $usedByAnotherUser = DB::table('plays')
-                ->where('game_id', $game->id)
-                ->where(function ($query) use ($userId) {
-                    $query->where('created_by', '<>', $userId)
-                        ->orWhereNull('created_by');
-                })
-                ->exists();
-        }
-
-        // Comprobar igualmente las votaciones históricas ajenas.
-        if (! $usedByAnotherUser) {
-            $usedByAnotherUser = DB::table('poll_candidates as pc')
-                ->join('polls as p', 'p.id', '=', 'pc.poll_id')
-                ->where('pc.game_id', $game->id)
-                ->where(function ($query) use ($userId) {
-                    $query->where('p.created_by', '<>', $userId)
-                        ->orWhereNull('p.created_by');
-                })
-                ->exists();
-        }
-
-        return $usedByAnotherUser;
     }
 
     private function gamePollReturnUrl(Request $request, Game $game): ?string

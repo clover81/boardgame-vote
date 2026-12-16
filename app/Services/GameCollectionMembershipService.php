@@ -88,4 +88,35 @@ final class GameCollectionMembershipService
             ->get(['id', 'bgg_sync_status'])
             ->contains(fn (GameCollection $collection) => self::busy($collection));
     }
+
+    /** Referencias que impiden modificar una ficha global desde otra cuenta. */
+    public static function hasForeignGameReferences(Game $game, int $userId): bool
+    {
+        $collections = DB::table('game_collection_game as gcg')
+            ->join('game_collections as gc', 'gc.id', '=', 'gcg.game_collection_id')
+            ->where('gcg.game_id', $game->id)
+            ->where('gc.created_by', '<>', $userId)
+            ->selectRaw('1');
+
+        // Una expansión puede seguir en una colección sin su juego base.
+        $expansions = DB::table('expansions as e')
+            ->join('game_collection_expansion as gce', 'gce.expansion_id', '=', 'e.id')
+            ->join('game_collections as gc', 'gc.id', '=', 'gce.game_collection_id')
+            ->where('e.game_id', $game->id)
+            ->where('gc.created_by', '<>', $userId)
+            ->selectRaw('1');
+
+        $plays = DB::table('plays')
+            ->where('game_id', $game->id)
+            ->where(fn ($query) => $query->where('created_by', '<>', $userId)->orWhereNull('created_by'))
+            ->selectRaw('1');
+
+        $polls = DB::table('poll_candidates as pc')
+            ->join('polls as p', 'p.id', '=', 'pc.poll_id')
+            ->where('pc.game_id', $game->id)
+            ->where(fn ($query) => $query->where('p.created_by', '<>', $userId)->orWhereNull('p.created_by'))
+            ->selectRaw('1');
+
+        return $collections->unionAll($expansions)->unionAll($plays)->unionAll($polls)->exists();
+    }
 }
