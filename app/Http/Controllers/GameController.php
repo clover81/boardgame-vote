@@ -449,6 +449,11 @@ class GameController extends Controller
                 403
             );
 
+            if (! $globalFieldsReadOnly && isset($validated['bgg_url']) && $validated['bgg_url'] !== $game->bgg_url) {
+                // Comprobar la identidad actual sin vincular automáticamente al editar.
+                $this->checkBggLink($game->bgg_id, $validated['bgg_url']);
+            }
+
             $game->ensureActiveForCollections($ownedCollectionIds->all());
             GameCollectionMembershipService::apply($game, $userId, $ownedCollectionIds->all(), replace: true);
 
@@ -1034,6 +1039,41 @@ class GameController extends Controller
             ->with('success', 'Juego eliminado definitivamente.');
     }
 
+    /** Solo una ficha de juego de BGG puede aportar un identificador. */
+    private function gameIdFromBggUrl(?string $url): ?int
+    {
+        if ($url === null || $url === '') {
+            return null;
+        }
+
+        $parts = parse_url($url);
+        if (! in_array(strtolower($parts['host'] ?? ''), ['boardgamegeek.com', 'www.boardgamegeek.com'], true)) {
+            return null;
+        }
+
+        if (in_array(strtolower($parts['scheme'] ?? ''), ['http', 'https'], true)
+            && preg_match('~^/boardgame/([1-9][0-9]*)(?:/|$)~', $parts['path'] ?? '', $matches)
+            && (string) (int) $matches[1] === $matches[1]) {
+            return (int) $matches[1];
+        }
+
+        throw ValidationException::withMessages([
+            'bgg_url' => 'Usa el enlace de la ficha del juego en BoardGameGeek.',
+        ]);
+    }
+
+    private function checkBggLink(?int $bggId, ?string $url): ?int
+    {
+        $linkedId = $this->gameIdFromBggUrl($url);
+        if ($bggId !== null && $url !== null && $url !== '' && $linkedId !== $bggId) {
+            throw ValidationException::withMessages([
+                'bgg_url' => 'El enlace no corresponde al juego seleccionado en BoardGameGeek. Corrígelo o deja el campo vacío.',
+            ]);
+        }
+
+        return $bggId ?? $linkedId;
+    }
+
     public function store(
         Request $request,
         BggService $bggService
@@ -1126,19 +1166,10 @@ class GameController extends Controller
             ])->withInput();
         }
 
-        /*
-        |--------------------------------------------------------------------------
-        | EXTRAER BGG ID DE LA URL SI HACE FALTA
-        |--------------------------------------------------------------------------
-        */
-
-        if (
-            empty($validated['bgg_id']) &&
-            ! empty($validated['bgg_url']) &&
-            preg_match('#/boardgame/(\d+)#', $validated['bgg_url'], $matches)
-        ) {
-            $validated['bgg_id'] = (int) $matches[1];
-        }
+        $bggId = $this->checkBggLink(
+            isset($validated['bgg_id']) ? (int) $validated['bgg_id'] : null,
+            $validated['bgg_url'] ?? null,
+        );
 
         /*
         |--------------------------------------------------------------------------
@@ -1154,8 +1185,6 @@ class GameController extends Controller
         $showQuery = $returnFilters === []
             ? []
             : ['back' => route('games.index', $returnFilters, false)];
-
-        $bggId = isset($validated['bgg_id']) ? (int) $validated['bgg_id'] : null;
 
         if (! $bggId && ! empty($validated['bgg_expansion_ids'])) {
             throw ValidationException::withMessages([
@@ -1243,6 +1272,12 @@ class GameController extends Controller
                         ]);
                     }
                     $legacyGame->ensureActiveForCollections();
+                    $previousId = $this->gameIdFromBggUrl($legacyGame->bgg_url);
+                    if ($previousId !== null && $previousId !== $bggId) {
+                        throw ValidationException::withMessages([
+                            'bgg_url' => 'La ficha manual tiene un enlace a otro juego de BGG. Revisa esa ficha antes de vincularla.',
+                        ]);
+                    }
                     $legacyGame->bgg_id = $bggId;
 
                     // Rellenamos huecos sin sustituir datos introducidos manualmente.
@@ -1318,7 +1353,7 @@ class GameController extends Controller
             $userId
         ) {
             $game = Game::create([
-                'bgg_id' => $validated['bgg_id'] ?? null,
+                'bgg_id' => $bggId,
                 'name' => $validated['name'],
                 'image_url' => $validated['image_url'] ?? null,
                 'min_players' => $validated['min_players'],
