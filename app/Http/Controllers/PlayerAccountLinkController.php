@@ -19,6 +19,21 @@ class PlayerAccountLinkController extends Controller
         );
     }
 
+    private function panelVersion(Request $request): ?string
+    {
+        if (! $request->headers->has('X-Inertia') && ! $request->has('account_version')) {
+            return null;
+        }
+
+        $validated = $request->validate([
+            'account_version' => ['required', 'string', 'size:64'],
+        ], [
+            'account_version.required' => 'Actualiza la ficha antes de gestionar la cuenta.',
+        ]);
+
+        return $validated['account_version'];
+    }
+
     public function invite(
         Request $request,
         Player $player,
@@ -35,7 +50,8 @@ class PlayerAccountLinkController extends Controller
             $request->user(),
             $player,
             $validated['email'],
-            (bool) $validated['share_statistics']
+            (bool) $validated['share_statistics'],
+            $this->panelVersion($request)
         );
 
         return redirect()
@@ -61,7 +77,8 @@ class PlayerAccountLinkController extends Controller
         $service->updateAccess(
             $request->user(),
             $player,
-            (bool) $validated['share_statistics']
+            (bool) $validated['share_statistics'],
+            $this->panelVersion($request)
         );
 
         return redirect()
@@ -76,7 +93,7 @@ class PlayerAccountLinkController extends Controller
     ): RedirectResponse {
         $this->authorizeOwner($request, $player);
 
-        $service->revokeInvitation($request->user(), $player);
+        $service->revokeInvitation($request->user(), $player, $this->panelVersion($request));
 
         return redirect()
             ->route('players.show', $player)
@@ -90,7 +107,7 @@ class PlayerAccountLinkController extends Controller
     ): RedirectResponse {
         $this->authorizeOwner($request, $player);
 
-        $service->unlink($request->user(), $player);
+        $service->unlink($request->user(), $player, $this->panelVersion($request));
 
         return redirect()
             ->route('players.show', $player)

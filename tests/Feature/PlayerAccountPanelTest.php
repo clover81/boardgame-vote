@@ -162,3 +162,84 @@ test('revocar una invitacion pendiente de un jugador inactivo impide su uso al r
     $this->player->update(['is_active' => true]);
     $this->get(route('players.account.join', $token))->assertNotFound();
 });
+
+test('regenerar una invitación conserva la opción de estadísticas al volver a abrir la ficha', function (bool $share) {
+    $this->withoutVite();
+    $show = route('players.show', $this->player);
+    $invite = route('players.account.invite', $this->player);
+    $this->actingAs($this->owner);
+    $version = $this->get($show)->inertiaProps('accountLink.version');
+    $this->post($invite, [
+        'email' => $this->friend->email,
+        'share_statistics' => $share,
+        'account_version' => $version,
+    ])->assertSessionHasNoErrors();
+
+    $this->get($show)->assertOk();
+    $panel = $this->get($show)->inertiaProps('accountLink');
+    expect($panel['pending']['share_statistics'])->toBe($share)
+        ->and($panel['pending'])->not->toHaveKey('token_hash')
+        ->and($panel['invitation_url'])->toBeNull()
+        ->and($panel['version'])->not->toBe($version);
+
+    $this->post($invite, [
+        'email' => $panel['pending']['email'],
+        'share_statistics' => $panel['pending']['share_statistics'],
+        'account_version' => $panel['version'],
+    ])->assertSessionHasNoErrors();
+    $token = session('player_account_invitation')['token'];
+    $this->actingAs($this->friend)->post(route('players.account.accept', $token))->assertSessionHasNoErrors();
+    expect($this->friend->fresh()->group_statistics_player_id)->toBe($share ? $this->player->id : null);
+})->with([false, true]);
+
+test('una ficha anterior no revoca ni sustituye una invitación regenerada', function (string $action) {
+    $this->withoutVite();
+    $service = app(PlayerAccountLinkService::class);
+    $service->invite($this->owner, $this->player, $this->friend->email, false);
+    $show = route('players.show', $this->player);
+    $version = $this->actingAs($this->owner)->get($show)->inertiaProps('accountLink.version');
+    $current = $service->invite($this->owner, $this->player, $this->friend->email, false);
+
+    $this->from($show);
+    $response = $action === 'revocar'
+        ? $this->delete(route('players.account.invitation.revoke', $this->player), ['account_version' => $version])
+        : $this->post(route('players.account.invite', $this->player), [
+            'account_version' => $version,
+            'email' => $this->friend->email,
+            'share_statistics' => true,
+        ]);
+    $response->assertSessionHasErrors('account_version');
+    $this->assertDatabaseHas('player_account_invitations', [
+        'player_id' => $this->player->id,
+        'token_hash' => hash('sha256', $current),
+        'share_statistics' => false,
+    ]);
+})->with(['revocar', 'regenerar']);
+
+test('una ficha antigua no cambia permisos ni desvincula a otra cuenta', function (string $action) {
+    $this->withoutVite();
+    $this->friend->forceFill(['profile_player_id' => $this->player->id])->save();
+    $show = route('players.show', $this->player);
+    $version = $this->actingAs($this->owner)->get($show)->inertiaProps('accountLink.version');
+    $this->friend->forceFill(['profile_player_id' => null])->save();
+    $new = User::factory()->create(['name' => $this->friend->name]);
+    $new->forceFill(['profile_player_id' => $this->player->id])->save();
+
+    $this->from($show);
+    $response = $action === 'desvincular'
+        ? $this->delete(route('players.account.unlink', $this->player), ['account_version' => $version])
+        : $this->patch(route('players.account.update', $this->player), [
+            'account_version' => $version,
+            'share_statistics' => true,
+        ]);
+    $response->assertSessionHasErrors('account_version');
+    expect($new->fresh()->profile_player_id)->toBe($this->player->id)
+        ->and($new->fresh()->group_statistics_player_id)->toBeNull();
+
+    $current = $this->get($show)->inertiaProps('accountLink.version');
+    $this->patch(route('players.account.update', $this->player), [
+        'account_version' => $current,
+        'share_statistics' => true,
+    ])->assertSessionHasNoErrors();
+    expect($new->fresh()->group_statistics_player_id)->toBe($this->player->id);
+})->with(['desvincular', 'compartir']);
