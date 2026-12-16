@@ -249,7 +249,7 @@ final class PollDecision
 
         return [
             'winner' => null,
-            'tied_games' => $names->sort(SORT_NATURAL | SORT_FLAG_CASE)->values()->all(),
+            'tied_games' => array_values($names->sort(SORT_NATURAL | SORT_FLAG_CASE)->all()),
         ];
     }
 
