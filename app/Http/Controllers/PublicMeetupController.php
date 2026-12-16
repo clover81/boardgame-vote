@@ -162,9 +162,15 @@ class PublicMeetupController extends Controller
         int $poll,
         PublicPollVote $votes
     ): RedirectResponse {
-        [$meetup, $guest] = MeetupPersonalLink::find($token, $invitation, $credential);
+        return DB::transaction(function () use ($request, $token, $invitation, $credential, $poll, $votes): RedirectResponse {
+            // Validar el enlace dentro de la transacción, antes de bloquear la
+            // votación, para coordinar el voto con la cancelación y las bajas.
+            [$meetup, $guest] = MeetupPersonalLink::find($token, $invitation, $credential, sharedLock: true);
+            if ($meetup->status === 'cancelled') {
+                return redirect()->to(MeetupPersonalLink::url($meetup, $guest))
+                    ->withErrors(['vote' => 'La quedada está cancelada.']);
+            }
 
-        return DB::transaction(function () use ($request, $meetup, $guest, $poll, $votes): RedirectResponse {
             $locked = Poll::query()->lockForUpdate()->findOrFail($poll);
             $slot = MeetupJourney::slotForPoll($meetup, $locked);
             abort_if($slot === null || $guest->player_id === null, 404);

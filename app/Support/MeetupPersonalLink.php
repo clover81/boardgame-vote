@@ -82,11 +82,15 @@ final class MeetupPersonalLink
     }
 
     /** @return array{Meetup, MeetupInvitation} */
-    public static function find(string $token, int $invitation, string $credential): array
+    public static function find(string $token, int $invitation, string $credential, bool $sharedLock = false): array
     {
         $meetup = Meetup::query()->where('public_token', $token)
-            ->where('status', '!=', 'draft')->firstOrFail();
-        $guest = $meetup->invitations()->whereKey($invitation)->firstOrFail();
+            ->where('status', '!=', 'draft')
+            ->when($sharedLock, fn ($query) => $query->sharedLock())
+            ->firstOrFail();
+        $guest = $meetup->invitations()->whereKey($invitation)
+            ->when($sharedLock, fn ($query) => $query->sharedLock())
+            ->firstOrFail();
         abort_unless(self::matches($meetup, $guest, $credential), 404);
 
         return [$meetup, $guest];

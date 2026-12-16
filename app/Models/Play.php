@@ -117,6 +117,12 @@ class Play extends Model
     |--------------------------------------------------------------------------
     */
 
+    /** El resultado del equipo prevalece sobre las marcas individuales antiguas. */
+    public function isIndividualWinner(Player $participant): bool
+    {
+        return $this->team_result === null && (bool) data_get($participant, 'pivot.is_winner');
+    }
+
     /** @return BelongsToMany<Player, $this> */
     public function players(): BelongsToMany
     {
