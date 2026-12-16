@@ -9,6 +9,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class ExpansionController extends Controller
 {
@@ -94,7 +95,22 @@ class ExpansionController extends Controller
             ],
         ]);
 
-        $expansion->update($validated);
+        DB::transaction(function () use ($request, $game, $expansion, $validated) {
+            $base = Game::query()->lockForUpdate()->findOrFail($game->id);
+            $current = $base->expansions()->lockForUpdate()->findOrFail($expansion->id);
+            $this->authorizeGame($request, $base);
+            $this->authorizeUnsharedMutation($request, $base, $current);
+
+            $url = $validated['bgg_url'] ?? null;
+            if ($current->bgg_id !== null && $url !== null && $url !== $current->bgg_url
+                && ! Expansion::matchesBggUrl($url, $current->bgg_id)) {
+                throw ValidationException::withMessages([
+                    'bgg_url' => 'El enlace no corresponde a esta expansión de BGG. Corrígelo o deja el campo vacío.',
+                ]);
+            }
+
+            $current->update($validated);
+        }, 3);
 
         return back()->with(
             'success',
