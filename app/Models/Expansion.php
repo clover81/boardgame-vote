@@ -39,6 +39,17 @@ class Expansion extends Model
         'is_informational',
     ];
 
+    /** BGG usa las dos rutas para una misma expansión. */
+    public static function matchesBggUrl(string $url, int $bggId): bool
+    {
+        $parts = parse_url($url);
+
+        return $bggId > 0
+            && in_array(strtolower($parts['scheme'] ?? ''), ['http', 'https'], true)
+            && in_array(strtolower($parts['host'] ?? ''), ['boardgamegeek.com', 'www.boardgamegeek.com'], true)
+            && preg_match("~^/(?:boardgame|boardgameexpansion)/{$bggId}(?:/|$)~", $parts['path'] ?? '') === 1;
+    }
+
     /**
      * @param  Builder<Expansion>  $query
      * @param  list<int>  $collectionIds
