@@ -216,7 +216,7 @@ class GameController extends Controller
                                                 'name' => $player
                                                     ->name,
 
-                                                'is_winner' => (bool) $player->pivot->is_winner,
+                                                'is_winner' => $play->isIndividualWinner($player),
                                             ]
                                         )
                                         ->values(),

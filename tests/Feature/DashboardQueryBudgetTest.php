@@ -17,6 +17,8 @@ use Inertia\Testing\AssertableInertia as Assert;
  */
 beforeEach(function () {
     $this->withoutVite();
+    // Todas las votaciones comparten segundo de creación.
+    $this->freezeTime();
     $this->owner = User::factory()->create();
     $today = now('Europe/Madrid')->startOfDay();
 
@@ -76,9 +78,9 @@ beforeEach(function () {
     $meetup('Dentro de una semana', 7, 'open');
     $meetup('Borrador', 14, 'draft');
 
-    foreach (range(1, 5) as $i) {
-        $poll(null, 1, $i % 2 ? [0, 0, 1] : [0, 1, 2]);
-    }
+    $this->pendingIds = collect(range(1, 5))
+        ->map(fn ($i) => $poll(null, 1, $i % 2 ? [0, 0, 1] : [0, 1, 2])->id)
+        ->reverse()->values()->all();
 
     $played = Play::create(['created_by' => $this->owner->id, 'game_id' => $games[0]->id, 'played_at' => $today->copy()->subDays(10)]);
     $played->players()->attach($players->pluck('id')->mapWithKeys(fn ($id) => [$id => ['is_winner' => $id === $players[0]->id]])->all());
@@ -91,6 +93,8 @@ test('el panel se resuelve con un número acotado de consultas y los mismos dato
     // Medido: 57 consultas antes de reutilizar cálculos, 37 después.
     expect(count(DB::getQueryLog()))->toBeLessThanOrEqual(40);
 
+    expect(array_column($response->inertiaProps('pendingPlays'), 'id'))->toBe($this->pendingIds);
+
     $response->assertInertia(fn (Assert $page) => $page
         // La de ayer, con la partida pendiente, va delante.
         ->where('nextMeetup.name', 'Ayer')
@@ -101,4 +105,18 @@ test('el panel se resuelve con un número acotado de consultas y los mismos dato
         ->has('pendingPlays', 5)
         ->where('pendingPlays', fn ($plays) => collect($plays)->where('is_tied', true)->count() === 2
             && collect($plays)->where('is_tied', false)->count() === 3));
+});
+
+test('Inicio muestra las cinco votaciones abiertas más recientes aunque coincida la hora', function () {
+    $ids = collect(range(1, 6))->map(fn ($i) => Poll::create([
+        'created_by' => $this->owner->id,
+        'name' => 'Abierta '.$i,
+        'token' => Str::upper(Str::random(10)),
+        'status' => 'open',
+    ])->id);
+
+    $response = $this->actingAs($this->owner)->get(route('dashboard'))->assertOk();
+
+    expect(array_column($response->inertiaProps('openPolls'), 'id'))
+        ->toBe($ids->reverse()->take(5)->values()->all());
 });
