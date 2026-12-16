@@ -111,8 +111,9 @@ const selectedGames = computed(() =>
 const pendingSlots = computed(() =>
     props.slots
         .filter((current) => {
-            if (!current.save_url || !drafts.value[current.slot])
+            if (!current.save_url || !drafts.value[current.slot]) {
                 return false;
+            }
 
             const ids = selectedFor(current);
             return (
