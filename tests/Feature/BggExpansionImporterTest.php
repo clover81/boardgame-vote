@@ -662,3 +662,23 @@ test('al vencer el plazo durante una escritura guarda la primera expansión y re
         ->and($second['errors'])->toBe([])
         ->and($this->collection->expansions()->count())->toBe(2);
 });
+
+test('la sincronización reconoce ambos enlaces oficiales sin sustituir el enlace manual', function ($url) {
+    $manual = $this->ownGame->expansions()->create([
+        'name' => 'Preludio',
+        'bgg_url' => $url,
+        'notes' => 'Primera edición',
+    ]);
+    $this->ownedBggPreview['expansions'] = [['bgg_id' => 4004, 'name' => 'Preludio']];
+    $this->bggThingXml = '<items><item id="4004"><name type="primary" value="Preludio"/><link type="boardgameexpansion" id="1001" inbound="true"/></item></items>';
+
+    $result = app(BggExpansionImporter::class)->run($this->collection, false);
+    expect($result['pending'])->toBe([])
+        ->and($manual->refresh()->bgg_id)->toBe(4004)
+        ->and($manual->bgg_url)->toBe($url)
+        ->and($manual->notes)->toBe('Primera edición')
+        ->and($this->collection->expansions()->sole()->id)->toBe($manual->id);
+})->with([
+    'https://boardgamegeek.com/boardgame/4004/preludio',
+    'https://www.boardgamegeek.com/boardgameexpansion/4004?ref=me',
+]);

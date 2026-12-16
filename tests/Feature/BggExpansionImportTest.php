@@ -354,3 +354,78 @@ test('foreign historical references prevent BGG expansion importing', function (
     'partida ajena' => 'play',
     'votacion ajena' => 'poll',
 ]);
+
+test('editing a linked expansion checks its stored ID and preserves rejected changes', function ($url, $valid) {
+    $expansion = $this->game->expansions()->create([
+        'bgg_id' => 123,
+        'name' => 'Matcha',
+        'bgg_url' => $this->bggExpansion['bgg_url'],
+        'notes' => 'Mis notas',
+    ]);
+    $before = $expansion->fresh()->getAttributes();
+    $response = $this->actingAs($this->user)->patch(route('games.expansions.update', [$this->game, $expansion]), [
+        'name' => 'Matcha local',
+        'bgg_id' => 999,
+        'bgg_url' => $url,
+    ]);
+
+    if (! $valid) {
+        $response->assertSessionHasErrors('bgg_url');
+        expect($expansion->fresh()->getAttributes())->toBe($before);
+
+        return;
+    }
+
+    $response->assertSessionHasNoErrors();
+    expect($expansion->refresh()->bgg_id)->toBe(123)
+        ->and($expansion->bgg_url)->toBe($url)
+        ->and($expansion->notes)->toBe('Mis notas');
+})->with([
+    'alternative path' => ['https://www.boardgamegeek.com/boardgameexpansion/123?ref=me', true],
+    'standard path' => ['https://boardgamegeek.com/boardgame/123/matcha', true],
+    'clear link' => [null, true],
+    'other expansion' => ['https://boardgamegeek.com/boardgame/999', false],
+    'shared prefix' => ['https://boardgamegeek.com/boardgameexpansion/1234', false],
+    'other host' => ['https://example.com/boardgame/123', false],
+]);
+
+test('conflicting expansion data never overwrites a manual or linked expansion', function ($id, $url) {
+    $expansion = $this->game->expansions()->create([
+        'name' => 'Matcha',
+        'bgg_id' => $id,
+        'bgg_url' => $url,
+        'notes' => 'Primera edición',
+        'is_active' => false,
+    ]);
+    $before = $expansion->fresh()->getAttributes();
+    $this->mock(BggService::class)->shouldReceive('expansionsForGame')
+        ->once()->with(371942)->andReturn([$this->bggExpansion]);
+
+    $this->actingAs($this->user)->post($this->url)->assertSessionHasErrors('bgg_expansion');
+    expect(Expansion::sole()->getAttributes())->toBe($before);
+})->with([
+    'manual with conflicting link' => [null, 'https://boardgamegeek.com/boardgameexpansion/999'],
+    'linked with conflicting link' => [123, 'https://boardgamegeek.com/boardgame/999'],
+    'same name but different ID' => [999, null],
+]);
+
+test('a base game relinked during the BGG request cannot receive the old expansion', function () {
+    $this->mock(BggService::class)->shouldReceive('expansionsForGame')
+        ->once()->with(371942)->andReturnUsing(function () {
+            $this->game->update(['bgg_id' => 999]);
+
+            return [$this->bggExpansion];
+        });
+
+    $this->actingAs($this->user)->post($this->url)->assertSessionHasErrors('bgg_expansion');
+    $this->assertDatabaseCount('expansions', 0);
+});
+
+test('a conflicting expansion URL from BGG cannot create a record', function () {
+    $this->bggExpansion['bgg_url'] = 'https://boardgamegeek.com/boardgame/999';
+    $this->mock(BggService::class)->shouldReceive('expansionsForGame')
+        ->once()->with(371942)->andReturn([$this->bggExpansion]);
+
+    $this->actingAs($this->user)->post($this->url)->assertSessionHasErrors('bgg_expansion');
+    $this->assertDatabaseCount('expansions', 0);
+});

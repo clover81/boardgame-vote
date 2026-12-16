@@ -104,92 +104,93 @@ class BggController extends Controller
         int $bggId,
         BggService $bgg
     ): RedirectResponse {
-        $userId = (int) $request->user()->id;
-
-        $belongsToUser = DB::table('game_collection_game as gcg')
-            ->join('game_collections as gc', 'gc.id', '=', 'gcg.game_collection_id')
-            ->where('gcg.game_id', $game->id)
-            ->where('gc.created_by', $userId)
-            ->exists();
-
-        abort_unless($belongsToUser, 403);
+        $this->authorizeUserGame($request, $game);
         $this->authorizeUnsharedGame($request, $game);
 
-        if (! $game->bgg_id) {
+        $baseId = $game->bgg_id;
+        if (! $baseId) {
             return back()->withErrors([
                 'bgg_expansion' => 'El juego base no está vinculado con BGG.',
             ]);
         }
 
         try {
-            $available = collect($bgg->expansionsForGame($game->bgg_id));
-            $data = $available->firstWhere('bgg_id', $bggId);
-
-            if (! $data) {
-                return back()->withErrors([
-                    'bgg_expansion' => 'BoardGameGeek no reconoce esta expansión para este juego.',
-                ]);
-            }
-
-            /*
-             * Primero por bgg_id.
-             */
-            $expansion = Expansion::query()
-                ->where('bgg_id', $bggId)
-                ->first();
-
-            if ($expansion && $expansion->game_id !== $game->id) {
-                return back()->withErrors([
-                    'bgg_expansion' => 'Esta expansión ya está asociada a otro juego.',
-                ]);
-            }
-
-            /*
-             * Compatibilidad con expansiones creadas manualmente anteriormente.
-             */
-            if (! $expansion) {
-                $expansion = Expansion::query()
-                    ->where('game_id', $game->id)
-                    ->whereNull('bgg_id')
-                    ->where('name', $data['name'])
-                    ->first();
-            }
-
-            if ($expansion) {
-                $expansion->bgg_id = $data['bgg_id'];
-
-                // Conservamos los valores introducidos manualmente.
-                if (! $expansion->image_url) {
-                    $expansion->image_url = $data['image_url'];
-                }
-
-                if (! $expansion->bgg_url) {
-                    $expansion->bgg_url = $data['bgg_url'];
-                }
-
-                $expansion->is_active = true;
-                $expansion->save();
-
-                return back()->with('success', 'La expansión existente se ha vinculado con BoardGameGeek.');
-            }
-
-            Expansion::create([
-                'game_id' => $game->id,
-                'bgg_id' => $data['bgg_id'],
-                'name' => $data['name'],
-                'image_url' => $data['image_url'],
-                'bgg_url' => $data['bgg_url'],
-                'youtube_url' => null,
-                'notes' => null,
-                'is_active' => true,
-            ]);
-
-            return back()->with('success', 'Expansión importada desde BoardGameGeek.');
+            $data = collect($bgg->expansionsForGame($baseId))->firstWhere('bgg_id', $bggId);
         } catch (RuntimeException $exception) {
             report($exception);
 
             return back()->withErrors([
                 'bgg_expansion' => 'No se ha podido importar la expansión desde BoardGameGeek.',
+            ]);
+        }
+
+        if (! $data || ! Expansion::matchesBggUrl($data['bgg_url'], $bggId)) {
+            return back()->withErrors([
+                'bgg_expansion' => 'BoardGameGeek no reconoce esta expansión para este juego.',
+            ]);
+        }
+
+        try {
+            return DB::transaction(function () use ($request, $game, $baseId, $bggId, $data) {
+                // La consulta externa puede haber tardado. Revisar de nuevo la ficha y los permisos.
+                $base = Game::query()->lockForUpdate()->findOrFail($game->id);
+                $this->authorizeUserGame($request, $base);
+                $this->authorizeUnsharedGame($request, $base);
+
+                if ($base->bgg_id !== $baseId) {
+                    return back()->withErrors([
+                        'bgg_expansion' => 'Ha cambiado el juego vinculado a BGG. Vuelve a consultar las expansiones.',
+                    ]);
+                }
+
+                $expansion = Expansion::query()->where('bgg_id', $bggId)->lockForUpdate()->first();
+                if ($expansion && $expansion->game_id !== $base->id) {
+                    return back()->withErrors([
+                        'bgg_expansion' => 'Esta expansión ya está asociada a otro juego.',
+                    ]);
+                }
+
+                if (! $expansion) {
+                    $expansion = $base->expansions()->where('name', $data['name'])->lockForUpdate()->first();
+                    if ($expansion && ($expansion->bgg_id !== null || $expansion->name !== $data['name'])) {
+                        return back()->withErrors([
+                            'bgg_expansion' => 'Ya hay una expansión con ese nombre. Revisa su vinculación con BGG.',
+                        ]);
+                    }
+                }
+
+                if ($expansion) {
+                    // Conservar los enlaces personales antiguos que no son fichas de BGG.
+                    $url = $expansion->bgg_url;
+                    if ($url && in_array(strtolower((string) parse_url($url, PHP_URL_HOST)), ['boardgamegeek.com', 'www.boardgamegeek.com'], true)
+                        && ! Expansion::matchesBggUrl($url, $bggId)) {
+                        return back()->withErrors([
+                            'bgg_expansion' => 'La expansión tiene otro enlace de BGG. Revisa su ficha antes de importarla.',
+                        ]);
+                    }
+
+                    $expansion->bgg_id = $bggId;
+                    $expansion->image_url = $expansion->image_url ?: $data['image_url'];
+                    $expansion->bgg_url = $url ?: $data['bgg_url'];
+                    $expansion->is_active = true;
+                    $expansion->save();
+
+                    return back()->with('success', 'La expansión existente se ha vinculado con BoardGameGeek.');
+                }
+
+                $base->expansions()->create([
+                    'bgg_id' => $bggId,
+                    'name' => $data['name'],
+                    'image_url' => $data['image_url'],
+                    'bgg_url' => $data['bgg_url'],
+                    'is_active' => true,
+                ]);
+
+                return back()->with('success', 'Expansión importada desde BoardGameGeek.');
+            }, 3);
+        } catch (UniqueConstraintViolationException) {
+            return back()->withErrors([
+                'bgg_expansion' => 'Ya existe una expansión con ese nombre o identificador. Recarga la ficha.',
             ]);
         }
     }
