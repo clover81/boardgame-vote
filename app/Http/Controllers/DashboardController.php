@@ -38,6 +38,7 @@ class DashboardController extends Controller
             ->with('meetup:id,has_second_game')
             ->withCount(['participants', 'candidates'])
             ->latest()
+            ->orderByDesc('id')
             ->take(5)
             ->get();
 
@@ -79,6 +80,7 @@ class DashboardController extends Controller
         $pendingPlays = $pendingPlaysQuery
             ->with(['meetup:id,has_second_game', 'candidates', 'tieBreakPoll.candidates'])
             ->latest()
+            ->orderByDesc('id')
             ->take(5)
             ->get();
         $ties = PollDecision::unresolvedTies($pendingPlays);
