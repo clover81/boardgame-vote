@@ -15,6 +15,7 @@ import {
 import InputError from '@/components/InputError.vue';
 
 export interface AccountLink {
+    version: string;
     conflict: boolean;
     account: {
         name: string;
@@ -24,6 +25,7 @@ export interface AccountLink {
     } | null;
     pending: {
         email: string;
+        share_statistics: boolean;
         expires_at: string;
     } | null;
     invitation_url: string | null;
@@ -40,14 +42,16 @@ const props = defineProps<{
 
 const inviteForm = useForm({
     email: props.accountLink.pending?.email ?? '',
-    share_statistics: true,
+    account_version: props.accountLink.version,
+    share_statistics: props.accountLink.pending?.share_statistics ?? true,
 });
 
 const accessForm = useForm({
+    account_version: props.accountLink.version,
     share_statistics: props.accountLink.account?.share_statistics ?? false,
 });
 
-const actionForm = useForm({});
+const actionForm = useForm({ account_version: props.accountLink.version });
 
 const confirmation = ref<'unlink' | 'revoke' | null>(null);
 const copied = ref(false);
@@ -168,6 +172,14 @@ const whatsappUrl = computed(() => {
                 </p>
             </div>
         </div>
+
+        <p
+            v-if="$page.props.errors.account_version"
+            role="alert"
+            class="mt-4 text-sm font-semibold text-red-700 dark:text-red-300"
+        >
+            {{ $page.props.errors.account_version }}
+        </p>
 
         <div
             v-if="accountLink.conflict"

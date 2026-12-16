@@ -1167,3 +1167,34 @@ test('la etiqueta y los dos turnos reutilizan el recuento de cada votación cerr
         ->and(array_column($data['games'], 'tied'))->toBe([true, false])
         ->and($counts)->toBe(2);
 });
+
+test('inicio y resúmenes compartidos excluyen a los jugadores de otro organizador', function (bool $manual) {
+    $friend = User::factory()->create();
+    $friend->forceFill([
+        'profile_player_id' => $this->players[0]->id,
+        'group_statistics_player_id' => $this->players[0]->id,
+    ])->save();
+    $other = User::factory()->create();
+    $foreign = Player::create(['created_by' => $other->id, 'name' => 'Jugador ajeno', 'is_active' => true]);
+    $this->meetup->update(['skip_voting' => $manual]);
+    $poll = $manual ? null : journeyPoll($this->meetup, [$this->players[0]], [$this->games[0]], 'closed');
+    $data = [
+        'played_at' => now()->toDateString(),
+        'meetup_id' => $this->meetup->id,
+        'poll_id' => $poll?->id,
+    ];
+    $play = Play::create([...$data, 'created_by' => $this->owner->id, 'game_id' => $this->games[0]->id]);
+    $play->players()->attach([$this->players[0]->id, $foreign->id], ['is_winner' => true]);
+    Play::create([...$data, 'created_by' => $other->id, 'game_id' => $this->games[1]->id]);
+
+    $summaries = $poll === null
+        ? PollDecision::manualPlaySummaries($this->meetup)
+        : PollDecision::playSummaries($poll);
+    expect($summaries)->toBe([['game' => 'Azul', 'winners' => ['Ana'], 'team_result' => null]]);
+
+    $this->actingAs($friend)->get('/dashboard')->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->has('friend.group_plays', 1)
+        ->has('friend.group_plays.0.players', 1)
+        ->where('friend.group_plays.0.players.0.id', $this->players[0]->id)
+        ->where('friend.group_plays.0.players.0.is_winner', true));
+})->with([true, false]);

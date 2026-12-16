@@ -7,6 +7,7 @@ use App\Models\Player;
 use App\Models\User;
 use App\Notifications\MeetupPhaseChanged;
 use App\Services\GuestPushSender;
+use App\Services\PlayerAccountLinkService;
 use App\Support\PhoneNumber;
 use App\Support\PlayerAlertsLink;
 use Illuminate\Http\RedirectResponse;
@@ -153,7 +154,7 @@ class PlayerController extends Controller
             ->where('player_id', $player->id)
             ->whereNull('consumed_at')
             ->where('expires_at', '>', now())
-            ->first(['email', 'expires_at', 'token_hash']);
+            ->first(['email', 'expires_at', 'token_hash', 'share_statistics']);
 
         $generated = $request->hasSession()
             ? $request->session()->get('player_account_invitation')
@@ -213,6 +214,7 @@ class PlayerController extends Controller
                 'can_mark' => $player->is_active && $linkedAccounts->isEmpty() && $request->user()->self_player_id === null,
             ],
             'accountLink' => [
+                'version' => PlayerAccountLinkService::panelVersion($player, $linkedAccounts, $pendingInvitation?->token_hash),
                 'conflict' => $linkedAccounts->count() > 1,
                 'account' => $linkedAccount ? [
                     'name' => $linkedAccount->name,
@@ -224,6 +226,7 @@ class PlayerController extends Controller
                 ] : null,
                 'pending' => $pendingInvitation ? [
                     'email' => $pendingInvitation->email,
+                    'share_statistics' => (bool) $pendingInvitation->share_statistics,
                     'expires_at' => $pendingInvitation->expires_at,
                 ] : null,
                 'invitation_url' => $invitationUrl,

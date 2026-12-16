@@ -118,11 +118,16 @@ class DashboardController extends Controller
     }
 
     /** @return list<array<string, mixed>> */
-    private function recentPlays(int $ownerId): array
+    private function recentPlays(int $ownerId, bool $shared = false): array
     {
         return array_values(Play::query()
             ->where('created_by', $ownerId)
-            ->with(['game', 'expansion', 'players'])
+            ->with([
+                'game',
+                'expansion',
+                'players' => fn ($query) => $query->when($shared, fn ($players) => $players
+                    ->where('players.created_by', $ownerId)),
+            ])
             ->orderByDesc('played_at')
             ->orderByDesc('id')
             ->take(5)
@@ -178,7 +183,7 @@ class DashboardController extends Controller
             'meetups' => $meetups,
             'group_access' => $groupAccess,
             // Solo si no tiene partidas propias que enseñar.
-            'group_plays' => $groupAccess && $withoutOwnPlays ? $this->recentPlays((int) $player->created_by) : [],
+            'group_plays' => $groupAccess && $withoutOwnPlays ? $this->recentPlays((int) $player->created_by, shared: true) : [],
             // ¿Organiza también él? Si no, sus atajos son los del grupo.
             'organizes' => Player::query()->where('created_by', $user->id)->exists(),
             // Sin nada a la vista, su Inicio no queda vacío: cómo acabó la
@@ -213,6 +218,7 @@ class DashboardController extends Controller
         if (! $meetup->skip_voting) {
             $polls = Poll::query()
                 ->where('meetup_id', $meetup->id)
+                ->where('created_by', $player->created_by)
                 ->whereNull('tie_break_for_poll_id')
                 ->orderBy('meetup_slot')
                 ->get();
