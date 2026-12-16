@@ -57,6 +57,49 @@ class BggImportController extends Controller
         ]);
     }
 
+    private function gameIdFromUrl(string $url): ?int
+    {
+        $parts = parse_url($url);
+        if (! in_array(strtolower($parts['scheme'] ?? ''), ['http', 'https'], true)
+            || ! in_array(strtolower($parts['host'] ?? ''), ['boardgamegeek.com', 'www.boardgamegeek.com'], true)
+            || ! preg_match('~^/boardgame/([1-9][0-9]*)(?:/|$)~', $parts['path'] ?? '', $matches)) {
+            return null;
+        }
+
+        return (string) (int) $matches[1] === $matches[1] ? (int) $matches[1] : null;
+    }
+
+    private function existingGame(int $bggId): ?Game
+    {
+        // La identidad explícita prevalece incluso si la ficha está inactiva.
+        $linked = Game::query()->where('bgg_id', $bggId)->first();
+        if ($linked !== null) {
+            return $linked;
+        }
+
+        // LIKE solo reduce candidatos. La URL completa decide la coincidencia.
+        $candidates = Game::query()
+            ->whereNull('bgg_id')
+            ->where('bgg_url', 'like', "%/boardgame/{$bggId}%")
+            ->cursor();
+
+        $match = null;
+        foreach ($candidates as $candidate) {
+            if ($this->gameIdFromUrl((string) $candidate->bgg_url) !== $bggId) {
+                continue;
+            }
+
+            if ($match !== null) {
+                throw ValidationException::withMessages([
+                    'url' => 'Varias fichas manuales tienen este enlace de BGG. Revisa las fichas antes de añadir el juego.',
+                ]);
+            }
+            $match = $candidate;
+        }
+
+        return $match;
+    }
+
     public function preview(
         Request $request,
         BggService $bggService
@@ -71,35 +114,11 @@ class BggImportController extends Controller
             ]);
 
         $input = trim($validated['url']);
-        $bggId = null;
-
-        // Permitir introducir directamente el ID.
         if (ctype_digit($input)) {
-            $bggId = (int) $input;
+            $digits = ltrim($input, '0');
+            $bggId = (string) (int) $digits === $digits ? (int) $digits : null;
         } else {
-            // O una URL válida de BoardGameGeek.
-            $parts = parse_url($input);
-
-            if (is_array($parts)) {
-                $host = strtolower($parts['host'] ?? '');
-                $scheme = strtolower($parts['scheme'] ?? '');
-                $path = $parts['path'] ?? '';
-
-                if (
-                    in_array($scheme, ['http', 'https'], true) &&
-                    in_array($host, [
-                        'boardgamegeek.com',
-                        'www.boardgamegeek.com',
-                    ], true) &&
-                    preg_match(
-                        '~^/boardgame/([1-9]\d*)(?:/|$)~',
-                        $path,
-                        $matches
-                    )
-                ) {
-                    $bggId = (int) $matches[1];
-                }
-            }
+            $bggId = $this->gameIdFromUrl($input);
         }
 
         if (! $bggId) {
@@ -111,6 +130,10 @@ class BggImportController extends Controller
         try {
             // Métodos actuales del servicio BGG.
             $game = $bggService->game($bggId);
+            if ((isset($game['bgg_id']) && $game['bgg_id'] !== $bggId)
+                || (isset($game['bgg_url']) && $this->gameIdFromUrl($game['bgg_url']) !== $bggId)) {
+                throw new RuntimeException('BGG ha devuelto otra ficha.');
+            }
 
             $game['expansions'] =
                 $bggService->expansionsForGame($bggId);
@@ -122,23 +145,8 @@ class BggImportController extends Controller
             ]);
         }
 
-        /*
-    |--------------------------------------------------------------------------
-    | ¿YA EXISTE?
-    |--------------------------------------------------------------------------
-    */
-
-        $lookupBggId = $game['bgg_id'] ?? $bggId;
-        $lookupBggUrl = $game['bgg_url'] ?? "https://boardgamegeek.com/boardgame/{$lookupBggId}";
-
-        $existingGame = Game::query()
-            ->where('bgg_id', $lookupBggId)
-            ->orWhere('bgg_url', $lookupBggUrl)
-            ->orWhere('bgg_url', 'like', "%/boardgame/{$lookupBggId}/%")
-            ->first();
-
-        $existingGameData =
-            null;
+        $existingGame = $this->existingGame($bggId);
+        $existingGameData = null;
 
         if ($existingGame) {
             if (! $existingGame->is_active) {
