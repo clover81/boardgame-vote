@@ -512,7 +512,8 @@ test('el sorteo registra un ganador una sola vez', function () {
 
     $resultado = PollTieBreakOutcome::forOriginal($original);
 
-    expect($resultado['winner']['game_id'])->toBe($winnerId)
+    expect($resultado['draw_game_ids'])->toBe([])
+        ->and($resultado['winner']['game_id'])->toBe($winnerId)
         ->and($resultado['winner']['method'])->toBe('draw')
         ->and($resultado['winner']['votes'])->toBe(2);
 
@@ -667,7 +668,15 @@ test('el sorteo excluye candidatos que no lideran', function () {
 
     $round->update(['status' => 'closed']);
 
+    $finalistIds = $candidates->take(2)->pluck('game_id')->sort()->values()->all();
     $finalists = $candidates->take(2)->load('game')->pluck('game.name')->sort()->values()->all();
+    $private = $this->get(route('polls.show', $this->poll))->inertiaProps('poll.tie_break_outcome.draw_game_ids');
+    $public = $this->get(route('vote.participant.show', [
+        'token' => $this->poll->token,
+        'voteToken' => $this->participants[0]->vote_token,
+    ]))->inertiaProps('poll.tie_break_outcome.draw_game_ids');
+    expect(collect($private)->sort()->values()->all())->toBe($finalistIds)
+        ->and(collect($public)->sort()->values()->all())->toBe($finalistIds);
     $this->get(route('meetups.show', $meetup))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
@@ -757,6 +766,7 @@ test('una ronda sin decisión mantiene el empate original en el resumen', functi
         ]);
     }
 
+    expect(PollTieBreakOutcome::forOriginal($this->poll->fresh())['draw_game_ids'])->toBe([]);
     expect(PollDecision::outcome($this->poll->fresh()))->toBe([
         'winner' => null,
         'tied_games' => ['Coloma', 'Rococo'],

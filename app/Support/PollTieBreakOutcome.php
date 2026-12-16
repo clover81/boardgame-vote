@@ -13,6 +13,7 @@ use Illuminate\Support\Collection;
  *     poll_id: int,
  *     status: string,
  *     winner: array{game_id: int, game_name: string, votes: int, method: 'votes'|'draw'}|null,
+ *     draw_game_ids: list<int>,
  *     has_counted_votes: bool
  * }
  */
@@ -60,6 +61,7 @@ final class PollTieBreakOutcome
             'poll_id' => (int) $round->id,
             'status' => $round->status,
             'winner' => null,
+            'draw_game_ids' => [],
             'has_counted_votes' => false,
         ];
 
@@ -88,6 +90,10 @@ final class PollTieBreakOutcome
             if ($drawWinner !== null) {
                 $outcome['winner'] = [...$drawWinner, 'method' => 'draw'];
             }
+        }
+
+        if ($outcome['winner'] === null) {
+            $outcome['draw_game_ids'] = array_values($leaders->pluck('game_id')->all());
         }
 
         return $outcome;

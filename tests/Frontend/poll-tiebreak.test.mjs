@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+    drawFinalists,
     getSecondPreferenceTieBreak,
     pollScoringExplanation,
 } from '../../resources/js/lib/poll-tiebreak.ts';
@@ -65,4 +66,16 @@ void test('la explicación del desempate sigue la regla de la votación', () => 
         ),
         'Un voto por persona.',
     );
+});
+
+void test('el sorteo solo anuncia los finalistas del segundo empate', () => {
+    const rows = [
+        { game: { id: 1, name: 'Azul' }, is_top_tie: true },
+        { game: { id: 2, name: 'Heat' }, is_top_tie: true },
+        { game: { id: 3, name: 'Dune' }, is_top_tie: true },
+        { game: { id: 4, name: 'Otro' }, is_top_tie: false },
+    ];
+
+    assert.equal(drawFinalists(rows, [3, 1, 4]), 'Azul · Dune');
+    assert.equal(drawFinalists(rows), '');
 });

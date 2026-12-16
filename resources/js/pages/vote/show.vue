@@ -2,6 +2,7 @@
 import GameModeIcons from '@/components/GameModeIcons.vue';
 import { playerMeepleColor, playerNameColor } from '@/lib/player-colors';
 import {
+    drawFinalists,
     getSecondPreferenceTieBreak,
     pendingTieBreakMessage,
 } from '@/lib/poll-tiebreak';
@@ -152,6 +153,7 @@ interface Poll {
         poll_id: number;
         status: 'draft' | 'open' | 'closed';
         has_counted_votes: boolean;
+        draw_game_ids: number[];
         winner: {
             game_id: number;
             game_name: string;
@@ -808,6 +810,10 @@ const hasRecordedVotes = computed(() =>
     props.results.some((result) => result.points > 0),
 );
 
+const finalists = computed(() =>
+    drawFinalists(props.results, props.poll.tie_break_outcome?.draw_game_ids),
+);
+
 const finalTieBreakWinner = computed(
     () => props.poll.tie_break_outcome?.winner ?? null,
 );
@@ -1383,7 +1389,11 @@ const myChoiceLabel = (candidateId: number): string | null => {
                             Empate en primera posición
                         </p>
 
-                        <p class="mt-2 text-sm font-bold break-words">
+                        <p v-if="finalists" class="mt-2 font-bold break-words">
+                            Finalistas del sorteo · {{ finalists }}
+                        </p>
+
+                        <p v-else class="mt-2 text-sm font-bold break-words">
                             {{
                                 results
                                     .filter((result) => result.is_top_tie)
@@ -1392,7 +1402,7 @@ const myChoiceLabel = (candidateId: number): string | null => {
                             }}
                         </p>
 
-                        <p class="mt-1 text-sm">
+                        <p v-if="!finalists" class="mt-1 text-sm">
                             {{
                                 poll.single_choice || poll.ranking_slots === 1
                                     ? 'Hay varios juegos con el mismo número de votos.'
