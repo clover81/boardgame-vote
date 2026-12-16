@@ -402,6 +402,10 @@ class BggController extends Controller
                 $this->authorizeUserGame($request, $game);
                 $this->authorizeUnsharedGame($request, $game);
 
+                if ($request->has('edit_version') && $request->input('edit_version') !== $game->editVersion()) {
+                    return 'La ficha ha cambiado. Recarga la página antes de vincular el juego.';
+                }
+
                 // No pisar otra vinculación realizada mientras se consultaba BGG.
                 if ($game->bgg_id !== $originalBggId && $game->bgg_id !== $bggId) {
                     return 'La vinculación BGG ha cambiado. Recarga la ficha y vuelve a intentarlo.';

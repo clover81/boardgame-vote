@@ -16,9 +16,15 @@ final class GameCollectionMembershipService
      * El inicio de la sincronización escribe en la misma fila de la colección.
      *
      * @param  array<int, int>  $selected
+     * @param  array<int, int>|null  $expected
      */
-    public static function apply(Game $game, int $userId, array $selected, bool $replace = false): bool
-    {
+    public static function apply(
+        Game $game,
+        int $userId,
+        array $selected,
+        bool $replace = false,
+        ?array $expected = null
+    ): bool {
         $collections = GameCollection::query()
             ->where('created_by', $userId)
             ->where(function ($query) use ($game, $selected, $replace) {
@@ -42,6 +48,12 @@ final class GameCollectionMembershipService
             ->whereIn('game_collection_id', $collections->modelKeys())
             ->lockForUpdate()
             ->pluck('game_collection_id')->all();
+
+        if ($expected !== null && (array_diff($expected, $current) !== [] || array_diff($current, $expected) !== [])) {
+            throw ValidationException::withMessages([
+                'collection_ids' => 'Tus colecciones han cambiado desde que abriste la ficha. Recarga la página y revisa la selección.',
+            ]);
+        }
 
         $toAttach = array_diff($selected, $current);
         $toDetach = $replace ? array_diff($current, $selected) : [];

@@ -331,6 +331,7 @@ class GameController extends Controller
                 'collections' => $collections,
 
                 'game_collection_ids' => $gameCollectionIds,
+                'editVersion' => $globalFieldsReadOnly ? 'collections' : $game->editVersion(),
 
                 'globalFieldsReadOnly' => $globalFieldsReadOnly,
                 'sharedGame' => $sharedGame,
@@ -346,6 +347,26 @@ class GameController extends Controller
 
         $globalFieldsReadOnly = ! $request->user()->canEditSharedCatalog()
             && GameCollectionMembershipService::hasForeignGameReferences($game, $userId);
+
+        // Los formularios de Inertia deben identificar la versión que se abrió.
+        // Se mantienen las solicitudes anteriores sin metadatos de edición.
+        $snapshot = [];
+        if ($request->headers->has('X-Inertia') || $request->hasAny(['edit_version', 'original_collection_ids'])) {
+            $snapshot = $request->validate([
+                'edit_version' => ['required', 'string'],
+                'original_collection_ids' => ['required', 'array'],
+                'original_collection_ids.*' => ['integer', 'distinct'],
+                'collection_ids' => ['present', 'array'],
+            ], [
+                'edit_version.required' => 'Actualiza la página antes de guardar esta ficha.',
+            ]);
+
+            if (($snapshot['edit_version'] === 'collections') !== $globalFieldsReadOnly) {
+                throw ValidationException::withMessages([
+                    'edit_version' => 'Han cambiado los permisos de la ficha. Recarga la página antes de guardar.',
+                ]);
+            }
+        }
 
         $validated = $request->validate($globalFieldsReadOnly
             ? [
@@ -439,6 +460,7 @@ class GameController extends Controller
             $userId,
             $ownedCollectionIds,
             $globalFieldsReadOnly,
+            $snapshot,
             $request
         ) {
             // No confiar en permisos ni datos leídos antes de adquirir el bloqueo.
@@ -453,13 +475,25 @@ class GameController extends Controller
                 403
             );
 
+            if (! $globalFieldsReadOnly && isset($snapshot['edit_version']) && $snapshot['edit_version'] !== $game->editVersion()) {
+                throw ValidationException::withMessages([
+                    'edit_version' => 'La ficha ha cambiado desde que la abriste. Copia tus cambios y recarga la página para revisarlos.',
+                ]);
+            }
+
             if (! $globalFieldsReadOnly && isset($validated['bgg_url']) && $validated['bgg_url'] !== $game->bgg_url) {
                 // Comprobar la identidad actual sin vincular automáticamente al editar.
                 $this->checkBggLink($game->bgg_id, $validated['bgg_url']);
             }
 
             $game->ensureActiveForCollections($ownedCollectionIds->all());
-            GameCollectionMembershipService::apply($game, $userId, $ownedCollectionIds->all(), replace: true);
+            GameCollectionMembershipService::apply(
+                $game,
+                $userId,
+                $ownedCollectionIds->all(),
+                replace: true,
+                expected: isset($snapshot['original_collection_ids']) ? array_map('intval', $snapshot['original_collection_ids']) : null,
+            );
 
             if (! $globalFieldsReadOnly) {
                 $modes = $validated['game_modes'];

@@ -77,11 +77,14 @@ const props = defineProps<{
     return_player_id: number | null;
     collections: Collection[];
     game_collection_ids: number[];
+    editVersion: string;
     globalFieldsReadOnly: boolean;
     sharedGame: boolean;
 }>();
 
 const form = useForm({
+    edit_version: props.editVersion,
+    original_collection_ids: [...props.game_collection_ids],
     name: props.game.name,
 
     image_url: props.game.image_url ?? '',
@@ -175,12 +178,13 @@ const linkWithBgg = (result: BggSearchResult) => {
 
     router.post(
         `/games/${props.game.id}/bgg-link/${result.id}`,
-        {},
+        { edit_version: form.edit_version },
         {
             preserveScroll: true,
             onSuccess: () => {
                 bggResults.value = [];
                 bggSearchCompleted.value = false;
+                form.edit_version = props.editVersion;
                 form.bgg_url = props.game.bgg_url ?? '';
                 if (!form.image_url) {
                     form.image_url = props.game.image_url ?? '';
@@ -419,6 +423,10 @@ const detachCollection = (collection: Collection) => {
                 form.collection_ids = form.collection_ids.filter(
                     (id) => id !== collection.id,
                 );
+                form.original_collection_ids =
+                    form.original_collection_ids.filter(
+                        (id) => id !== collection.id,
+                    );
                 form.defaults('collection_ids', [...props.game_collection_ids]);
             },
             onFinish: () => {

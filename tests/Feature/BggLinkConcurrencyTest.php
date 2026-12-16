@@ -133,3 +133,18 @@ test('linking still allows an intentional relink when the association has not ch
 
     expect($this->game->fresh()->bgg_id)->toBe(371942);
 });
+
+test('la vinculación desde el editor no acepta una ficha cambiada durante la consulta', function () {
+    $this->withoutVite();
+    $version = $this->actingAs($this->user)->get($this->returnUrl)->inertiaProps('editVersion');
+    $this->mock(BggService::class)->shouldReceive('gameForLink')->once()->with(371942)
+        ->andReturnUsing(function () {
+            $this->game->fresh()->update(['name' => 'Nombre actualizado']);
+
+            return $this->data;
+        });
+
+    $this->post($this->linkUrl, ['edit_version' => $version])->assertSessionHasErrors('bgg_link');
+    expect($this->game->fresh()->name)->toBe('Nombre actualizado')
+        ->and($this->game->fresh()->bgg_id)->toBeNull();
+});
