@@ -1295,7 +1295,8 @@ class PollController extends Controller
             && $results->where('is_top_tie', true)->count() > 1;
 
         $candidateGameIds = $poll->candidates->pluck('game_id');
-        $registeredPlays = Play::forPollRegistration($poll)
+        $roundIds = $tieBreakOutcome === null ? [] : [$tieBreakOutcome['poll_id']];
+        $registeredPlays = Play::forPollRegistration($poll, $roundIds)
             ->with(['game', 'expansion', 'players'])
             ->orderBy('id')
             ->get();

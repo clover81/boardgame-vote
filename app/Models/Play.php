@@ -124,11 +124,15 @@ class Play extends Model
         return $this->team_result === null && (bool) data_get($participant, 'pivot.is_winner');
     }
 
-    /** @return Builder<Play> */
-    public static function forPollRegistration(Poll $poll): Builder
+    /**
+     * El historial puede contener partidas antiguas vinculadas a la ronda auxiliar.
+     *
+     * @param  list<int>|null  $roundIds  Rondas ya consultadas en la ficha, o null al registrar.
+     * @return Builder<Play>
+     */
+    public static function forPollRegistration(Poll $poll, ?array $roundIds = null): Builder
     {
-        // El historial puede contener partidas antiguas vinculadas a la ronda auxiliar.
-        $rounds = Poll::query()
+        $rounds = $roundIds ?? Poll::query()
             ->where('created_by', $poll->created_by)
             ->where('tie_break_for_poll_id', $poll->id)
             ->select('id');
