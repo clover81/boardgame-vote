@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useUnsavedChanges } from '@/composables/useUnsavedChanges';
 import { backLink } from '@/lib/back-link';
 import PencilSparklesIcon from '@/components/icons/PencilSparklesIcon.vue';
 import { BuildingComplexPlus, Handshake, Swords } from '@lucide/vue';
@@ -233,6 +234,7 @@ const editExpansion = (expansion: Expansion) => {
     expansionForm.youtube_url = expansion.youtube_url ?? '';
     expansionForm.notes = expansion.notes ?? '';
     expansionForm.is_active = expansion.is_active;
+    expansionForm.defaults();
 };
 
 const cancelExpansionEdit = () => {
@@ -434,6 +436,9 @@ const detachCollection = (collection: Collection) => {
                         (id) => id !== collection.id,
                     );
                 form.defaults('collection_ids', [...props.game_collection_ids]);
+                form.defaults('original_collection_ids', [
+                    ...form.original_collection_ids,
+                ]);
             },
             onFinish: () => {
                 removingCollectionId.value = null;
@@ -484,6 +489,12 @@ const confirmDeleteGame = () => {
         },
     });
 };
+
+useUnsavedChanges(
+    () =>
+        form.isDirty ||
+        (editingExpansionId.value !== null && expansionForm.isDirty),
+);
 </script>
 
 <template>
@@ -673,6 +684,7 @@ const confirmDeleteGame = () => {
                 @submit.prevent="submit"
             >
                 <fieldset
+                    :inert="form.processing"
                     :disabled="globalFieldsReadOnly"
                     class="min-w-0 space-y-6 disabled:opacity-60"
                 >
@@ -1065,6 +1077,7 @@ const confirmDeleteGame = () => {
                 </fieldset>
 
                 <GameCollectionsField
+                    :inert="form.processing"
                     v-model="form.collection_ids"
                     :collections="collections"
                     :error="form.errors.collection_ids"
@@ -1292,6 +1305,7 @@ const confirmDeleteGame = () => {
                         <!-- EDICIÓN -->
 
                         <form
+                            :inert="expansionForm.processing"
                             v-else
                             class="space-y-4"
                             @submit.prevent="saveExpansion(expansion)"

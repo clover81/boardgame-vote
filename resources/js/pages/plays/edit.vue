@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useUnsavedChanges } from '@/composables/useUnsavedChanges';
 import { backLabel } from '@/lib/back-link';
 import { playerNameColor } from '@/lib/player-colors';
 import { gameSearchTerms, matchesGameName } from '@/lib/search-text';
@@ -271,6 +272,8 @@ const submit = () => {
         onNetworkError: handleSaveConnectionError,
     });
 };
+
+useUnsavedChanges(() => form.isDirty);
 </script>
 
 <template>
@@ -303,7 +306,10 @@ const submit = () => {
                 <!-- JUEGO                                              -->
                 <!-- ================================================== -->
 
-                <section class="premium-panel rounded-2xl p-4 sm:p-5">
+                <section
+                    :inert="form.processing"
+                    class="premium-panel rounded-2xl p-4 sm:p-5"
+                >
                     <!-- Selector compacto de juego para edicion -->
                     <div
                         class="flex flex-wrap items-start justify-between gap-3"
@@ -497,6 +503,7 @@ const submit = () => {
 
                 <!-- Expansión y fecha comparten bloque para acortar el formulario. -->
                 <section
+                    :inert="form.processing"
                     class="premium-panel grid gap-5 rounded-2xl p-4 sm:grid-cols-2 sm:p-5"
                 >
                     <div class="min-w-0">
@@ -572,7 +579,10 @@ const submit = () => {
 
                 <!-- PARTICIPANTES -->
 
-                <section class="premium-panel rounded-2xl p-4 sm:p-5">
+                <section
+                    :inert="form.processing"
+                    class="premium-panel rounded-2xl p-4 sm:p-5"
+                >
                     <h2 class="text-xl font-bold">¿Quién jugó?</h2>
 
                     <div
@@ -627,10 +637,12 @@ const submit = () => {
                 </section>
 
                 <PlayTeamResultPicker
+                    :inert="form.processing"
                     v-if="usesTeamResult"
                     v-model="form.team_result"
                 />
                 <PlayWinnersPicker
+                    :inert="form.processing"
                     v-else
                     v-model="form.winner_player_ids"
                     :players="players"
@@ -645,7 +657,10 @@ const submit = () => {
 
                 <!-- NOTAS -->
 
-                <section class="premium-panel rounded-2xl p-4 sm:p-5">
+                <section
+                    :inert="form.processing"
+                    class="premium-panel rounded-2xl p-4 sm:p-5"
+                >
                     <label for="edit-play-notes" class="font-bold">
                         Notas
                     </label>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useUnsavedChanges } from '@/composables/useUnsavedChanges';
 import { backLabel } from '@/lib/back-link';
 import { playerNameColor } from '@/lib/player-colors';
 import { getPollBackPath } from '@/lib/poll-return';
@@ -283,6 +284,8 @@ watch(
     },
     { immediate: true },
 );
+// Las expansiones iniciales forman parte de los valores de partida.
+form.defaults();
 
 const togglePlayer = (playerId: number) => {
     const ids = form.player_ids.map(Number);
@@ -1144,6 +1147,8 @@ const submit = () => {
         },
     );
 };
+
+useUnsavedChanges(() => form.isDirty);
 </script>
 
 <template>
@@ -1327,6 +1332,7 @@ const submit = () => {
                 <!-- ================================================== -->
 
                 <section
+                    :inert="form.processing"
                     class="premium-panel box-border w-full min-w-0 scroll-mt-24 rounded-2xl p-4 sm:p-6"
                 >
                     <div
@@ -1491,6 +1497,7 @@ const submit = () => {
                 <!-- ================================================== -->
 
                 <section
+                    :inert="form.processing"
                     id="poll-collections"
                     class="premium-panel box-border w-full min-w-0 scroll-mt-24 rounded-2xl p-4 sm:p-6"
                 >
@@ -1616,6 +1623,7 @@ const submit = () => {
                 <!-- ================================================== -->
 
                 <section
+                    :inert="form.processing"
                     id="poll-players"
                     class="premium-panel box-border w-full min-w-0 scroll-mt-24 rounded-2xl p-4 sm:p-6"
                 >
@@ -1708,6 +1716,7 @@ const submit = () => {
                 </section>
 
                 <div
+                    :inert="form.processing"
                     v-if="unavailableCandidateGames.length"
                     role="status"
                     class="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-amber-950 sm:p-5 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-100"
@@ -1776,6 +1785,7 @@ const submit = () => {
 
                 <!-- Paso 3 aún bloqueado: así la numeración no salta del 2 al 4. -->
                 <section
+                    :inert="form.processing"
                     v-if="playerCount < 2"
                     class="premium-panel box-border w-full min-w-0 rounded-2xl p-4 opacity-70 sm:p-6"
                     aria-disabled="true"
@@ -1803,6 +1813,7 @@ const submit = () => {
                 </section>
 
                 <section
+                    :inert="form.processing"
                     id="poll-candidates"
                     v-if="playerCount >= 2"
                     class="premium-panel box-border w-full min-w-0 scroll-mt-24 rounded-2xl p-4 sm:p-6"
@@ -2935,6 +2946,7 @@ const submit = () => {
                 <!-- ================================================== -->
 
                 <section
+                    :inert="form.processing"
                     id="poll-review"
                     class="premium-panel box-border w-full min-w-0 scroll-mt-24 rounded-2xl p-4 sm:p-6"
                 >
