@@ -1,4 +1,10 @@
 <script setup lang="ts">
+import {
+    enterCover,
+    leaveCover,
+    resetTilt,
+    tiltCover,
+} from '@/lib/catalog-cover-motion';
 import GameModeIcons from '@/components/GameModeIcons.vue';
 import { vImageFade, vReveal } from '@/lib/reveal-on-scroll';
 import YoutubeLogoIcon from '@/components/icons/YoutubeLogoIcon.vue';
@@ -20,7 +26,7 @@ import {
     ref,
     watch,
 } from 'vue';
-import { Head, Link, router } from '@inertiajs/vue3';
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 import { catalogPlaytime, formatCatalogPlaytime } from '@/lib/catalog-playtime';
 import { normalizeSearchText } from '@/lib/search-text';
@@ -402,11 +408,12 @@ const copyFilteredCatalog = async () => {
 
 const filtersStorageKey = `catalog-filters:${props.catalogToken}`;
 
-// El catálogo público restaura los filtros desde la URL.
-onMounted(() => {
+// La URL de Inertia está disponible también al renderizar en el servidor.
+const params = new URL(usePage().url, 'http://localhost').searchParams;
+const hasSharedFilters = params.get('view') === 'filtered';
+
+const restoreCatalogFilters = () => {
     try {
-        const params = new URLSearchParams(window.location.search);
-        const hasSharedFilters = params.get('view') === 'filtered';
         const filters = hasSharedFilters
             ? Object.fromEntries(params)
             : props.catalogBasePath
@@ -456,7 +463,7 @@ onMounted(() => {
     } catch {
         // Los filtros siguen disponibles aunque no se puedan restaurar.
     }
-});
+};
 
 // Las colecciones de amigos conservan su recuperación por pestaña.
 watch(
@@ -528,6 +535,13 @@ watch(
         catalogUrlTimer = setTimeout(syncCatalogUrl, 300);
     },
 );
+
+// Evitar montar todas las tarjetas antes de aplicar un enlace filtrado.
+if (hasSharedFilters) {
+    restoreCatalogFilters();
+} else if (props.catalogBasePath) {
+    onMounted(restoreCatalogFilters);
+}
 
 onBeforeUnmount(() => {
     stopOpeningListener();
@@ -707,12 +721,25 @@ const rememberCatalogCard = (event: MouseEvent, gameId: number) => {
     );
 };
 
-const restoreCatalogCard = () =>
+onBeforeUnmount(() => {
+    const id = openingGameId.value;
+    if (id !== null)
+        leaveCover(
+            document.querySelector<HTMLImageElement>(`#catalog-cover-${id}`),
+            id,
+            false,
+        );
+});
+
+const restoreCatalogCard = () => {
     restoreListCard(
         catalogCardReturnKey(),
         catalogViewQuery.value,
         'catalog-card-link-',
     );
+
+    enterCover(false);
+};
 
 // Evitar analizar varias veces las mismas direcciones externas.
 const externalUrlCache = new Map<string, string | undefined>();
@@ -1231,10 +1258,11 @@ const tutorialUrl = (game: Game): string =>
                     class="min-w-0"
                 >
                     <article
-                        class="catalog-premium-card group relative flex h-full flex-col overflow-hidden rounded-3xl border border-zinc-200 bg-white shadow-sm transition duration-300 hover:border-brand hover:shadow-xl motion-safe:hover:-translate-y-1 motion-safe:has-[>a:active]:scale-[0.98] motion-reduce:transition-none"
+                        @pointermove="tiltCover"
+                        @pointerleave="resetTilt"
+                        class="catalog-premium-card group relative flex h-full flex-col overflow-hidden rounded-3xl border border-zinc-200 bg-white shadow-sm transition duration-300 hover:border-brand hover:shadow-xl motion-reduce:transition-none"
                         :class="{
-                            'border-brand motion-safe:scale-[0.98]':
-                                openingGameId === game.id,
+                            'border-brand': openingGameId === game.id,
                         }"
                         :aria-busy="openingGameId === game.id"
                     >
@@ -1255,7 +1283,7 @@ const tutorialUrl = (game: Game): string =>
                         >
                             <span
                                 v-if="openingGameId === game.id"
-                                class="absolute inset-0 z-[5] grid place-items-center bg-white/45 backdrop-blur-[2px] dark:bg-black/30"
+                                class="cover-waiting absolute inset-0 z-[5] grid place-items-center bg-white/45 backdrop-blur-[2px] dark:bg-black/30"
                                 aria-hidden="true"
                             >
                                 <span
@@ -1275,7 +1303,8 @@ const tutorialUrl = (game: Game): string =>
                                 :fetchpriority="index === 0 ? 'high' : 'auto'"
                                 decoding="async"
                                 v-image-fade
-                                class="h-full w-full object-contain drop-shadow-xl transition-transform duration-500 motion-safe:group-hover:scale-105 motion-reduce:transition-none"
+                                :id="`catalog-cover-${game.id}`"
+                                class="catalog-box h-full w-full object-contain drop-shadow-xl"
                             />
 
                             <div
@@ -1550,3 +1579,50 @@ const tutorialUrl = (game: Game): string =>
         />
     </div>
 </template>
+
+<style scoped>
+@media (prefers-reduced-motion: no-preference) {
+    .cover-waiting {
+        animation: show-wait 120ms ease-out 160ms backwards;
+    }
+    .catalog-box {
+        transition:
+            opacity 0.52s ease-out,
+            transform 0.39s ease-out;
+    }
+    .reveal-scroll-driven {
+        animation-name: catalog-rise;
+        animation-range: entry 0% entry 55%;
+    }
+    .reveal-on-scroll:not(.is-revealed) {
+        transform: translateY(6px) scale(0.989);
+    }
+    .catalog-premium-card:active .catalog-box {
+        transform: scale(0.986);
+    }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .catalog-premium-card:hover .catalog-box {
+        transform: perspective(900px) rotateX(var(--cover-x, 0deg))
+            rotateY(var(--cover-y, 0deg)) scale(1.026);
+        transition:
+            opacity 0.52s ease-out,
+            transform 0.27s cubic-bezier(0.2, 0.65, 0.3, 1);
+    }
+}
+@keyframes show-wait {
+    from {
+        opacity: 0;
+    }
+}
+@keyframes catalog-rise {
+    from {
+        opacity: 0.35;
+        transform: translateY(6px) scale(0.989);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+</style>

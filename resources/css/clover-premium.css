@@ -1032,3 +1032,28 @@ html:not([data-ui-palette='calm-blue']) .dashboard-hero {
         animation: none;
     }
 }
+
+/* Solo durante el recorrido entre la tarjeta y la ficha pública. */
+.catalog-premium-cover:has(.cover-in-flight),
+.catalog-premium-card:has(.cover-in-flight),
+.catalog-premium .reveal-scroll-driven:has(.cover-in-flight),
+.catalog-premium .reveal-on-scroll:has(.cover-in-flight) {
+    position: relative;
+    z-index: 20;
+    overflow: visible;
+    animation: none;
+    opacity: 1;
+    transform: none;
+}
+
+.catalog-premium
+    .catalog-premium-card
+    .catalog-premium-cover
+    img.cover-in-flight,
+.catalog-premium-cover img.cover-in-flight {
+    position: relative;
+    z-index: 20;
+    pointer-events: none;
+    transition: none;
+    opacity: 1;
+}
