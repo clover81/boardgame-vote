@@ -87,7 +87,7 @@ class MeetupPhaseChanged extends Notification implements ShouldBeEncrypted, Shou
         return $channel === 'mail'
             && $notifiable instanceof AnonymousNotifiable
             && Player::query()->find($this->playerId)?->notifiableEmail() === $this->email
-            && GuestNoticeRelevance::stillRelevant($this->context());
+            && GuestNoticeRelevance::stillRelevant($this->context(), $this->playerId, $this->actionUrl);
     }
 
     public function toMail(object $notifiable): MailMessage

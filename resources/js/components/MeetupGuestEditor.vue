@@ -14,6 +14,7 @@ interface Guest {
     dinner: Answer;
     comment: string | null;
     responded_at: string | null;
+    response_version: string;
 }
 
 const props = defineProps<{
@@ -41,6 +42,7 @@ const form = useForm({
     second_game: null as Answer,
     dinner: null as Answer,
     comment: '',
+    response_version: '',
 });
 
 const recoveryForm = useForm({
@@ -48,6 +50,7 @@ const recoveryForm = useForm({
 });
 
 const beginEditing = () => {
+    form.response_version = props.guest.response_version;
     form.first_game = props.guest.first_game;
     form.second_game = props.guest.second_game;
     form.dinner = props.guest.dinner;
@@ -68,6 +71,7 @@ const save = () => {
     if (
         form.processing ||
         recoveryForm.processing ||
+        form.errors.response_version ||
         !form.first_game ||
         (props.hasSecondGame && !form.second_game) ||
         (props.hasDinner && !form.dinner)
@@ -281,6 +285,16 @@ const copyRecovery = async () => {
                 </button>
 
                 <button
+                    v-if="form.errors.response_version"
+                    type="button"
+                    class="premium-primary min-h-11 rounded-xl px-2 text-sm font-bold"
+                    @click="beginEditing"
+                >
+                    Cargar datos actuales
+                </button>
+
+                <button
+                    v-else
                     type="submit"
                     :disabled="
                         form.processing ||
