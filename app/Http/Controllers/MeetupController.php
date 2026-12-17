@@ -11,6 +11,7 @@ use App\Notifications\MeetupPhaseChanged;
 use App\Notifications\MeetupResponseReceived;
 use App\Services\GuestPushSender;
 use App\Services\MeetupGuestNotifier;
+use App\Services\MeetupResponseService;
 use App\Support\FriendInvitations;
 use App\Support\MeetupCalendar;
 use App\Support\MeetupGameSuggestions;
@@ -365,6 +366,7 @@ class MeetupController extends Controller
                     'share_url' => in_array($meetup->status, ['open', 'closed'], true)
                         ? MeetupPersonalLink::shortUrl($meetup, $invitation)
                         : null,
+                    'response_version' => MeetupResponseService::responseVersion($meetup, $invitation),
                     'whatsapp_phone' => PhoneNumber::forWhatsApp($contacts->get($invitation->player_id)?->contact_phone),
                     'email_alerts' => $contacts->get($invitation->player_id)?->notifiableEmail() !== null,
                     'push_alerts' => in_array((int) $invitation->player_id, $playersWithPush, true),
