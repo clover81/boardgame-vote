@@ -3,6 +3,7 @@
 use App\Models\Game;
 use App\Models\GameCollection;
 use App\Models\Meetup;
+use App\Models\Play;
 use App\Models\Player;
 use App\Models\Poll;
 use App\Models\User;
@@ -250,6 +251,14 @@ test('registering the play tells the invited players who won', function () {
     Notification::assertSentTo(new AnonymousNotifiable, MeetupPhaseChanged::class,
         fn (MeetupPhaseChanged $notification) => $notification->lines === ['Azul: ganó Miki.']
             && str_contains($notification->actionUrl, 'fase=partida'));
+
+    $notice = queuedNoticeFor($this->ana);
+    expect(stillSends($notice))->toBeTrue();
+    $play = Play::sole();
+    $play->update(['notes' => 'Solo cambia una nota privada']);
+    expect(stillSends($notice))->toBeTrue();
+    $play->players()->updateExistingPivot($this->miki->id, ['is_winner' => false]);
+    expect(stillSends($notice))->toBeFalse();
 });
 
 test('a queued email is dropped if the address changed or the guest unsubscribed meanwhile', function () {
@@ -558,3 +567,48 @@ test('descarta el aviso de cancelación si la quedada ya se eliminó', function 
     $this->meetup->delete();
     expect(stillSends($notice))->toBeFalse();
 });
+
+test('un aviso de apertura en cola solo llega si aún se puede votar con ese plazo', function (string $change) {
+    $this->meetup->update(['status' => 'closed']);
+    $poll = guestPoll($this->meetup, [$this->ana, $this->miki], $this->games->all(), 'open');
+    $poll->update(['voting_deadline_at' => now()->addHour()]);
+    app(MeetupGuestNotifier::class)->pollOpened($poll->fresh());
+    $notice = queuedNoticeFor($this->ana);
+    expect(stillSends($notice))->toBeTrue();
+
+    $participant = $poll->participants()->where('player_id', $this->ana->id)->sole();
+    match ($change) {
+        'votó' => $participant->votes()->create([
+            'poll_id' => $poll->id, 'poll_candidate_id' => $poll->candidates()->first()->id, 'position' => 1,
+        ]),
+        'retirado' => $participant->delete(),
+        'aplazado' => $poll->update(['voting_deadline_at' => now()->addHours(2)]),
+        'vencido' => $this->travel(2)->hours(),
+    };
+
+    expect(stillSends($notice))->toBeFalse();
+})->with(['votó', 'retirado', 'aplazado', 'vencido']);
+
+test('el aviso conjunto no anuncia una partida manual eliminada o desvinculada', function (string $change) {
+    $this->meetup->update(['status' => 'closed', 'skip_voting' => true]);
+    foreach ($this->games as $game) {
+        $play = Play::create([
+            'created_by' => $this->owner->id, 'game_id' => $game->id, 'meetup_id' => $this->meetup->id,
+            'played_at' => $this->meetup->starts_on,
+        ]);
+        $play->players()->attach($this->ana->id);
+    }
+
+    $plays = Play::query()->orderBy('id')->get();
+    app(MeetupGuestNotifier::class)->playsRecorded($plays);
+    $notice = queuedNoticeFor($this->ana);
+    expect($notice->lines)->toHaveCount(2)->and(stillSends($notice))->toBeTrue();
+
+    match ($change) {
+        'borrada' => $plays->last()->delete(),
+        'desvinculada' => $plays->last()->update(['meetup_id' => null]),
+        'sin invitado' => $plays->last()->players()->detach($this->ana->id),
+    };
+
+    expect(stillSends($notice))->toBeFalse();
+})->with(['borrada', 'desvinculada', 'sin invitado']);

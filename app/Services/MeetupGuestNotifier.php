@@ -10,6 +10,7 @@ use App\Models\Poll;
 use App\Models\User;
 use App\Notifications\MeetupPhaseChanged;
 use App\Support\DeadlineLabel;
+use App\Support\GuestNoticeRelevance;
 use App\Support\MeetupJourney;
 use App\Support\PollDecision;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
@@ -145,6 +146,7 @@ final class MeetupGuestNotifier
             'action' => 'Votar ahora',
             'url' => MeetupJourney::phaseUrl($meetup, $guest, 'voting', $slot),
             'kind' => 'poll_opened',
+            'deadline' => $poll->voting_deadline_at?->toIso8601String(),
             'slot' => $slot,
             'poll' => (int) $poll->id,
         ]);
@@ -254,6 +256,9 @@ final class MeetupGuestNotifier
                 $recipients = $this->recipients($meetup)
                     ->filter(fn (MeetupInvitation $guest) => $playerIds->contains($guest->player_id));
 
+                $versions = $meetupPlays->mapWithKeys(fn (Play $play) => [
+                    $play->id => GuestNoticeRelevance::playVersion($play),
+                ])->all();
                 $lines = array_values($meetupPlays->map(fn (Play $play) => $this->playSummary($play))->all());
                 $slot = $first->poll !== null ? MeetupJourney::slotForPoll($meetup, $first->poll) : null;
                 // Si se registran a la vez las dos partidas, el aviso es de las dos.
@@ -268,6 +273,7 @@ final class MeetupGuestNotifier
                     'action' => 'Ver la partida',
                     'url' => MeetupJourney::phaseUrl($meetup, $guest, 'play', $slot),
                     'kind' => 'plays',
+                    'plays' => $versions,
                     'slot' => $tagSlot,
                 ]);
             });
@@ -338,7 +344,7 @@ final class MeetupGuestNotifier
 
     /**
      * @param  Collection<int, MeetupInvitation>  $recipients
-     * @param  \Closure(MeetupInvitation): array{subject: string, eyebrow: string, heading: string, lines: list<string>, action: string, url: string, kind: string, poll?: int, slot?: int|null, deadline?: string|null, calendar?: bool}  $message
+     * @param  \Closure(MeetupInvitation): array{subject: string, eyebrow: string, heading: string, lines: list<string>, action: string, url: string, kind: string, poll?: int, slot?: int|null, deadline?: string|null, calendar?: bool, plays?: array<int, string>}  $message
      */
     private function send(Meetup $meetup, Collection $recipients, \Closure $message): void
     {
@@ -361,6 +367,7 @@ final class MeetupGuestNotifier
                 'kind' => $content['kind'],
                 'invitation' => (int) $guest->id,
                 'poll' => $content['poll'] ?? null,
+                ...(isset($content['plays']) ? ['plays' => $content['plays']] : []),
                 // El plazo que anuncia un recordatorio: si cambia, el aviso sobra.
                 ...(array_key_exists('deadline', $content) ? ['deadline' => $content['deadline']] : []),
             ];

@@ -2,7 +2,9 @@
 
 namespace App\Support;
 
+use App\Models\Meetup;
 use App\Models\MeetupInvitation;
+use App\Models\Play;
 use App\Models\Poll;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
@@ -15,7 +17,7 @@ use Carbon\CarbonInterface;
  */
 final class GuestNoticeRelevance
 {
-    /** @param array{kind: string, invitation: int, poll?: int|null, deadline?: string|null}|null $context */
+    /** @param array{kind: string, invitation: int, poll?: int|null, deadline?: string|null, plays?: array<int, string>}|null $context */
     public static function stillRelevant(?array $context, int $playerId, string $actionUrl): bool
     {
         // Avisos encolados antes de este cambio, o sin quedada detrás.
@@ -52,16 +54,58 @@ final class GuestNoticeRelevance
             'invitation' => $meetup->acceptsResponses(),
             'attendance_reminder' => $meetup->acceptsResponses() && $guest->responded_at === null
                 && self::sameDeadline($context, $meetup->response_deadline_at),
-            'poll_opened' => $poll?->status === 'open',
-            'voting_reminder' => $poll?->status === 'open'
-                && $poll->voting_deadline_at?->isFuture() === true
+            'poll_opened', 'voting_reminder' => $poll?->status === 'open'
+                && MeetupJourney::slotForPoll($meetup, $poll) !== null
+                && ($context['kind'] === 'poll_opened' || $poll->voting_deadline_at !== null)
+                && ($poll->voting_deadline_at === null || $poll->voting_deadline_at->isFuture())
                 && self::sameDeadline($context, $poll->voting_deadline_at)
+                && $poll->participants()->where('player_id', $playerId)->exists()
                 && ! $poll->participants()
-                    ->where('player_id', $guest->player_id)
+                    ->where('player_id', $playerId)
                     ->withCompletedVote($poll->requiredVoteCount($poll->candidates()->count()))
                     ->exists(),
+            'plays' => ! isset($context['plays']) || self::samePlays($meetup, $context['plays']),
             default => true,
         };
+    }
+
+    // Las notas privadas no forman parte del aviso. El orden de los jugadores
+    // en la consulta tampoco debe invalidar el mensaje.
+    public static function playVersion(Play $play): string
+    {
+        $players = $play->players->sortBy('id')->map(fn ($player) => [
+            $player->id, $player->name, (bool) data_get($player, 'pivot.is_winner'),
+        ])->values()->all();
+
+        return hash('sha256', json_encode([
+            $play->game_id, $play->game->name ?? null, $play->team_result,
+            $play->poll_id, $play->meetup_id, $players,
+        ], JSON_THROW_ON_ERROR));
+    }
+
+    /** @param array<int, string> $versions */
+    private static function samePlays(Meetup $meetup, array $versions): bool
+    {
+        $plays = Play::query()->where('created_by', $meetup->created_by)
+            ->whereKey(array_keys($versions))
+            ->with(['game:id,name', 'players:id,name', 'poll.originalPoll'])
+            ->get();
+
+        if ($plays->isEmpty() || $plays->count() !== count($versions)) {
+            return false;
+        }
+
+        foreach ($plays as $play) {
+            $linked = $play->poll_id === null
+                ? $meetup->skip_voting && $play->meetup_id === $meetup->id
+                : $play->poll !== null && MeetupJourney::slotForPoll($meetup, $play->poll) !== null;
+
+            if (! $linked || self::playVersion($play) !== $versions[$play->id]) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**
