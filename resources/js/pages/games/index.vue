@@ -165,9 +165,11 @@ const gamesPositionContext = computed(() =>
 const { filterStatus, applyFilters, scheduleFilters, cancelScheduledFilters } =
     useListFilters('/games', () => filterQuery.value);
 
-const scheduleSearch = () => {
-    // Solo la primera letra y la búsqueda vacía se aplican inmediatamente.
-    if (search.value.trim().length <= 1) {
+const scheduleSearch = (event: Event) => {
+    if (event instanceof InputEvent && event.isComposing) return;
+
+    // Agrupar desde la primera letra. Vaciar el campo o pulsar Intro sigue siendo inmediato.
+    if (search.value.trim() === '') {
         applyFilters();
     } else {
         scheduleFilters(220);
