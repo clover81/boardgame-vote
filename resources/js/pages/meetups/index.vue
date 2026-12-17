@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, onBeforeMount, ref, watch } from 'vue';
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import {
     CalendarPlus,
@@ -13,6 +13,7 @@ import PhotoHero from '@/components/PhotoHero.vue';
 import InvitedMeetups from '@/components/InvitedMeetups.vue';
 import type { InvitedMeetup } from '@/components/InvitedMeetups.vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
+import { rememberListCard, restoreListCard } from '@/lib/list-card-return';
 import { meetupDisplayStatus, meetupStatusLabels } from '@/lib/meetup-status';
 
 interface Meetup {
@@ -45,7 +46,14 @@ type MeetupFilter = 'all' | 'upcoming' | 'history';
 const filter = ref<MeetupFilter>('all');
 const filterKey = `meetups-filter:${page.props.auth.user?.id}`;
 
-onMounted(() => {
+const cardReturnKey = `meetups-card-return:${page.props.auth.user?.id}`;
+const positionContext = computed(() => `${filterKey}:${filter.value}`);
+const rememberMeetup = (event: MouseEvent, id: number) =>
+    rememberListCard(cardReturnKey, positionContext.value, event, id);
+const restoreMeetup = () =>
+    restoreListCard(cardReturnKey, positionContext.value, 'meetup-card-');
+
+onBeforeMount(() => {
     try {
         const saved = sessionStorage.getItem(filterKey);
         if (saved === 'upcoming' || saved === 'history') filter.value = saved;
@@ -86,7 +94,7 @@ const filters = computed(() => {
 });
 
 const visibleMeetups = computed(() =>
-    [...props.meetups]
+    props.meetups
         .filter(
             (meetup) =>
                 filter.value === 'all' ||
@@ -113,25 +121,28 @@ const visibleMeetups = computed(() =>
         })),
 );
 
-const datePart = (date: string, part: 'day' | 'month') =>
-    new Intl.DateTimeFormat('es-ES', {
-        [part]: part === 'month' ? 'short' : '2-digit',
+const dateFormatters = {
+    day: new Intl.DateTimeFormat('es-ES', { day: '2-digit', timeZone: 'UTC' }),
+    month: new Intl.DateTimeFormat('es-ES', {
+        month: 'short',
         timeZone: 'UTC',
-    }).format(new Date(date + 'T12:00:00Z'));
-
-const weekday = (date: string) => {
-    const formatted = new Intl.DateTimeFormat('es-ES', {
+    }),
+    weekday: new Intl.DateTimeFormat('es-ES', {
         weekday: 'long',
         timeZone: 'UTC',
-    }).format(new Date(date + 'T12:00:00Z'));
-    return formatted.charAt(0).toUpperCase() + formatted.slice(1);
-};
-
-const fullDate = (date: string) => {
-    const formatted = new Intl.DateTimeFormat('es-ES', {
+    }),
+    full: new Intl.DateTimeFormat('es-ES', {
         dateStyle: 'full',
         timeZone: 'UTC',
-    }).format(new Date(date + 'T12:00:00Z'));
+    }),
+};
+
+const datePart = (date: string, part: keyof typeof dateFormatters) => {
+    const formatted = dateFormatters[part].format(
+        new Date(date + 'T12:00:00Z'),
+    );
+    if (part === 'day' || part === 'month') return formatted;
+
     return formatted.charAt(0).toUpperCase() + formatted.slice(1);
 };
 
@@ -257,6 +268,8 @@ const statusLabel = (meetup: Meetup & { displayStatus: string }) =>
                 <Link
                     v-for="meetup in visibleMeetups"
                     :key="meetup.id"
+                    :id="`meetup-card-${meetup.id}`"
+                    @click="rememberMeetup($event, meetup.id)"
                     :href="`/meetups/${meetup.id}`"
                     class="premium-card group flex min-w-0 flex-col gap-2.5 rounded-2xl p-3 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:p-4"
                 >
@@ -282,10 +295,10 @@ const statusLabel = (meetup: Meetup & { displayStatus: string }) =>
                             </h2>
                             <p class="premium-metadata mt-0.5 text-sm">
                                 <span class="sr-only"
-                                    >{{ fullDate(meetup.starts_on) }} ·
+                                    >{{ datePart(meetup.starts_on, 'full') }} ·
                                 </span>
                                 <span aria-hidden="true">{{
-                                    weekday(meetup.starts_on)
+                                    datePart(meetup.starts_on, 'weekday')
                                 }}</span>
                                 ·
                                 {{
@@ -406,7 +419,8 @@ const statusLabel = (meetup: Meetup & { displayStatus: string }) =>
         </div>
 
         <ScrollToTopProgress
-            :position-context="`${filterKey}:${filter}`"
+            :position-context="positionContext"
+            @position-restored="restoreMeetup"
             compact-on-mobile
         />
     </AppLayout>

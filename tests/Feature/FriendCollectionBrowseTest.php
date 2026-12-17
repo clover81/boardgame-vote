@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\Game;
 use App\Models\GameCollection;
 use App\Models\User;
@@ -50,6 +51,42 @@ test('solo se listan colecciones publicas ajenas sin exponer configuracion BGG',
             ->where('friendCollections.0.owner_name', 'Miki')
             ->missing('friendCollections.0.bgg_username')
         );
+});
+
+test('la actualización de estado de BGG no carga colecciones de amigos', function () {
+    $own = GameCollection::forceCreate([
+        'created_by' => $this->friend->id,
+        'name' => 'Mi colección BGG',
+        'bgg_username' => 'prueba',
+        'bgg_sync_status' => 'completed',
+    ]);
+
+    $loaded = [];
+    GameCollection::retrieved(function (GameCollection $collection) use (&$loaded) {
+        $loaded[] = $collection->id;
+    });
+
+    $this->actingAs($this->friend)
+        ->get(route('collections.index'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('friendCollections.0.id', $this->collection->id)
+        );
+    expect($loaded)->toContain($this->collection->id);
+
+    $loaded = [];
+    $this->get(route('collections.index'), [
+        'X-Inertia' => 'true',
+        'X-Inertia-Partial-Component' => 'collections/index',
+        'X-Inertia-Partial-Data' => 'collections',
+        'X-Inertia-Version' => app(HandleInertiaRequests::class)->version(request()) ?? '',
+    ])
+        ->assertOk()
+        ->assertJsonPath('props.collections.0.id', $own->id)
+        ->assertJsonPath('props.collections.0.bgg_sync_status', 'completed')
+        ->assertJsonMissingPath('props.friendCollections');
+
+    expect($loaded)->toContain($own->id)->not->toContain($this->collection->id);
 });
 
 test('un usuario autenticado puede consultar una coleccion publica ajena', function () {

@@ -29,21 +29,23 @@ const highlighted = computed(
     () => props.meetups.find((meetup) => meetup.pending)?.id ?? null,
 );
 
-const asDate = (date: string) => new Date(`${date}T12:00:00`);
-
-const longDate = (date: string) =>
-    new Intl.DateTimeFormat('es-ES', {
-        weekday: 'long',
-        day: 'numeric',
-        month: 'long',
-    }).format(asDate(date));
-
-const dayTile = (date: string) => ({
-    day: asDate(date).getDate(),
-    month: new Intl.DateTimeFormat('es-ES', { month: 'short' })
-        .format(asDate(date))
-        .replace('.', ''),
+const longDate = new Intl.DateTimeFormat('es-ES', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
 });
+const shortMonth = new Intl.DateTimeFormat('es-ES', { month: 'short' });
+const datedMeetups = computed(() =>
+    props.meetups.map((meetup) => {
+        const date = new Date(`${meetup.starts_on}T12:00:00`);
+        return {
+            ...meetup,
+            day: date.getDate(),
+            month: shortMonth.format(date).replace('.', ''),
+            dateLabel: longDate.format(date),
+        };
+    }),
+);
 </script>
 
 <template>
@@ -58,7 +60,7 @@ const dayTile = (date: string) => ({
         </p>
         <ul class="mt-3 space-y-2">
             <li
-                v-for="meetup in meetups"
+                v-for="meetup in datedMeetups"
                 :key="meetup.id"
                 class="rounded-2xl border border-border bg-card p-3"
             >
@@ -67,10 +69,10 @@ const dayTile = (date: string) => ({
                         class="flex size-12 shrink-0 flex-col items-center justify-center rounded-xl bg-brand/10 leading-none text-brand-ink dark:bg-highlight/10 dark:text-highlight-ink"
                     >
                         <span class="text-[10px] font-bold uppercase">
-                            {{ dayTile(meetup.starts_on).month }}
+                            {{ meetup.month }}
                         </span>
                         <span class="text-lg font-black">
-                            {{ dayTile(meetup.starts_on).day }}
+                            {{ meetup.day }}
                         </span>
                     </span>
                     <span class="min-w-0 flex-1">
@@ -82,7 +84,7 @@ const dayTile = (date: string) => ({
                         <span
                             class="block text-xs text-muted-foreground first-letter:uppercase"
                         >
-                            {{ longDate(meetup.starts_on) }} ·
+                            {{ meetup.dateLabel }} ·
                             {{ meetup.phase }}
                         </span>
                     </span>

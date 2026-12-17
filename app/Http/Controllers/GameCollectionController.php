@@ -80,7 +80,8 @@ class GameCollectionController extends Controller
 
         // Solo colecciones publicas de otras cuentas, en modo lectura.
         // No compartimos credenciales BGG ni datos internos de sincronizacion.
-        $friendCollections = GameCollection::query()
+        // Las recargas de estado de BGG solo piden las colecciones propias.
+        $friendCollections = fn () => GameCollection::query()
             ->select(['id', 'name', 'created_by'])
             ->where('created_by', '!=', $request->user()->id)
             ->where('is_public', true)

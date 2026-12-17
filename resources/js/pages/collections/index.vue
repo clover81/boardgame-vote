@@ -652,9 +652,8 @@ const refreshBggSyncStatus = () => {
 
     if (document.hidden || bggPollInFlight) return;
 
-    const status = selectedBggCollection.value?.bgg_sync_status;
-
-    if (status !== 'pending' && status !== 'running') return;
+    // Una sola recarga actualiza todas las colecciones, incluso si se cambia el selector.
+    if (!bggCollections.value.some(collectionSyncInProgress)) return;
 
     bggPollInFlight = true;
 
