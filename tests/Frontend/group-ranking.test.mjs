@@ -85,19 +85,19 @@ void test('el % de victorias ordena con el valor exacto, no con el redondeado', 
     assert.equal(formatWinRate({ wins: 0, known_results: 0 }), null);
 });
 
-void test('los más jugados mantienen el orden de fecha y comparten puesto', () => {
+void test('el orden por fecha conserva los empates', () => {
     const games = [
-        item(9, 'Zendo', 5),
+        item(9, 'Zombicide', 5),
         item(3, 'Azul', 5),
-        item(2, 'Heat', 2),
+        item(2, 'Heat avanzado', 2),
     ];
     const ranked = rankSortedItems(games, (game) => game.value);
     assert.deepEqual(
         ranked.map((game) => [game.name, game.position]),
         [
-            ['Zendo', 1],
+            ['Zombicide', 1],
             ['Azul', 1],
-            ['Heat', 3],
+            ['Heat avanzado', 3],
         ],
     );
 });
