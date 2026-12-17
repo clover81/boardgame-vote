@@ -15,7 +15,7 @@ import {
     SlidersHorizontal,
     Trophy,
 } from '@lucide/vue';
-import { computed, nextTick, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeMount, ref, watch } from 'vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 
 import AppLayout from '@/layouts/AppLayout.vue';
@@ -203,7 +203,8 @@ const rememberPlay = (event: MouseEvent, playId: number) =>
 const restorePlay = () =>
     restoreListCard(playCardReturnKey, historyView.value, 'play-card-link-');
 
-onMounted(() => {
+// Recuperar la vista antes de montar las tarjetas de la primera página.
+onBeforeMount(() => {
     try {
         const saved = JSON.parse(
             sessionStorage.getItem(historyFiltersKey) ?? '{}',
