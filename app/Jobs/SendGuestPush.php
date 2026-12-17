@@ -38,7 +38,7 @@ class SendGuestPush implements ShouldBeEncrypted, ShouldQueue
     {
         // La quedada o la votación pueden haber cambiado mientras esperaba:
         // si el aviso ya no tiene sentido, no sale ni al móvil ni por correo.
-        if (! GuestNoticeRelevance::stillRelevant($this->context())) {
+        if (! GuestNoticeRelevance::stillRelevant($this->context(), $this->playerId, $this->payload['url'])) {
             return;
         }
 

@@ -521,3 +521,40 @@ test('el recordatorio de votar en cola no sale si el plazo de la votación cambi
     $this->travel(2)->hours();
     expect(stillSends($reminder))->toBeFalse();
 });
+
+test('regenerar el enlace descarta el recordatorio anterior y admite el nuevo', function () {
+    $this->meetup->update(['status' => 'open', 'response_deadline_at' => now()->addHour()]);
+    $guest = $this->meetup->invitations()->where('player_id', $this->ana->id)->sole();
+    $notifier = app(MeetupGuestNotifier::class);
+    $notifier->attendanceReminder($this->meetup->fresh());
+    $previous = queuedNoticeFor($this->ana);
+    expect(stillSends($previous))->toBeTrue();
+
+    $this->actingAs($this->owner)->post(route('meetups.guests.recovery', [$this->meetup, $guest->id]))
+        ->assertSessionHasNoErrors()->assertRedirect();
+    expect(stillSends($previous))->toBeFalse();
+
+    Notification::fake();
+    $notifier->attendanceReminder($this->meetup->fresh());
+    $current = queuedNoticeFor($this->ana);
+    expect($current->actionUrl)->not->toBe($previous->actionUrl)
+        ->and(stillSends($current))->toBeTrue();
+});
+
+test('la invitación en cola sigue vinculada al jugador original', function () {
+    $this->actingAs($this->owner)->patch(route('meetups.open', $this->meetup))->assertRedirect();
+    $notice = queuedNoticeFor($this->ana);
+    $this->meetup->invitations()->where('player_id', $this->ana->id)->update(['player_id' => null]);
+
+    expect(stillSends($notice))->toBeFalse();
+});
+
+test('descarta el aviso de cancelación si la quedada ya se eliminó', function () {
+    $this->meetup->update(['status' => 'open']);
+    $this->actingAs($this->owner)->patch(route('meetups.cancel', $this->meetup))->assertRedirect();
+    $notice = queuedNoticeFor($this->ana);
+    expect(stillSends($notice))->toBeTrue();
+
+    $this->meetup->delete();
+    expect(stillSends($notice))->toBeFalse();
+});
