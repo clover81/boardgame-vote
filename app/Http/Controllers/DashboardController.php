@@ -311,21 +311,21 @@ class DashboardController extends Controller
             ->where('meetup_id', $next->id)
             ->whereNull('tie_break_for_poll_id')
             ->orderBy('meetup_slot')
-            ->withExists('plays as has_registered_play')
             ->with(['candidates.game', 'tieBreakPoll.candidates'])
-            ->get(['id', 'status', 'meetup_slot', 'tie_break_for_poll_id', 'tie_break_draw_winner_game_id', 'single_choice', 'ranking_slots', 'scoring_version'])
+            ->get(['id', 'created_by', 'status', 'meetup_slot', 'tie_break_for_poll_id', 'tie_break_draw_winner_game_id', 'single_choice', 'ranking_slots', 'scoring_version'])
             ->map(function (Poll $poll) {
                 // Los votos se cuentan una vez: el empate sale del resultado.
                 $outcome = PollDecision::outcome($poll);
+                $plays = PollDecision::playSummaries($poll);
 
                 return [
                     'id' => $poll->id,
                     'status' => $poll->status,
                     'meetup_slot' => $poll->meetup_slot,
-                    'has_registered_play' => (bool) $poll->getAttribute('has_registered_play'),
+                    'has_registered_play' => $plays !== [],
                     'is_tied' => $outcome['tied_games'] !== [],
                     ...$outcome,
-                    'plays' => PollDecision::playSummaries($poll),
+                    'plays' => $plays,
                 ];
             })
             ->values()

@@ -762,4 +762,11 @@ test('el panel cuenta la partida del desempate y muestra al ganador del turno', 
             ->where('meetupPolls.0.plays.0.game', $this->game->name)
             ->where('meetupPolls.0.plays.0.winners', ['Ana'])
             ->missing('meetupPolls.0.created_by'));
+
+    $this->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page
+        ->where('nextMeetup.polls.0.id', $poll->id)
+        ->where('nextMeetup.polls.0.has_registered_play', true)
+        ->where('nextMeetup.polls.0.plays.0.game', $this->game->name)
+        ->where('nextMeetup.polls.0.plays.0.winners', ['Ana'])
+        ->missing('nextMeetup.polls.0.created_by'));
 });
