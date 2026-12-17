@@ -16,6 +16,14 @@ export function rankGroupItems<T extends { id: number; name: string }>(
         );
     });
 
+    return rankSortedItems(sorted, metric);
+}
+
+// La fecha de la última partida ordena la lista general sin romper empates.
+export function rankSortedItems<T>(
+    sorted: readonly T[],
+    metric: (item: T) => number | null,
+): (T & { position: number | null })[] {
     let position = 1;
 
     return sorted.map((item, index) => {
@@ -44,10 +52,10 @@ export function formatWinRate(player: {
     wins: number;
     known_results: number;
 }): string | null {
-    const ratio = winRatio(player);
-    if (ratio === null) return null;
+    if (player.known_results <= 0) return null;
 
-    return (Math.round(ratio * 1000) / 10).toLocaleString('es-ES', {
+    const tenths = Math.round((player.wins * 1000) / player.known_results);
+    return (tenths / 10).toLocaleString('es-ES', {
         maximumFractionDigits: 1,
     });
 }

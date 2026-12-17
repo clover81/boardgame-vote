@@ -13,6 +13,7 @@ import {
 } from '@lucide/vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
+import { rankSortedItems } from '@/lib/group-ranking';
 import { rememberListCard, restoreListCard } from '@/lib/list-card-return';
 
 interface GameSummary {
@@ -48,6 +49,10 @@ const rememberLink = (event: MouseEvent, linkId: string) =>
     rememberListCard(cardReturnKey, positionContext, event, linkId);
 const restoreLink = () =>
     restoreListCard(cardReturnKey, positionContext, 'statistics-link-');
+
+const rankedGames = computed(() =>
+    rankSortedItems(props.mostPlayed, (game) => game.times_played),
+);
 
 const maxPlayedCount = computed(() =>
     Math.max(1, ...props.mostPlayed.map((game) => game.times_played)),
@@ -177,13 +182,13 @@ const counters = [
                     </p>
                     <ol v-if="mostPlayed.length" class="mt-5 space-y-2">
                         <li
-                            v-for="(game, index) in mostPlayed"
+                            v-for="game in rankedGames"
                             :key="game.id"
                             class="statistics-premium-row flex items-center gap-2.5 rounded-xl p-2.5 sm:gap-3"
                         >
                             <span
                                 class="premium-pill flex size-7 shrink-0 items-center justify-center rounded-lg text-sm font-black tabular-nums"
-                                >{{ index + 1 }}</span
+                                >{{ game.position }}</span
                             >
                             <div
                                 class="flex h-12 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-zinc-100 sm:h-14 sm:w-12 dark:bg-zinc-800"

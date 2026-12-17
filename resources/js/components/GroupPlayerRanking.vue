@@ -41,7 +41,7 @@ const positions = computed(() => rankGroupItems(props.ranking, metric));
 
 const maximum = computed(() =>
     mode.value === 'win_rate'
-        ? 100
+        ? 1
         : Math.max(
               1,
               ...props.ranking.map((player) => player[mode.value] ?? 0),
@@ -159,7 +159,7 @@ const metricLabel = (value: number | null): string => {
                                 <div
                                     class="statistics-premium-bar h-full rounded-full"
                                     :style="{
-                                        width: `${((player[mode] ?? 0) / maximum) * 100}%`,
+                                        width: `${((metric(player) ?? 0) / maximum) * 100}%`,
                                     }"
                                 />
                             </div>

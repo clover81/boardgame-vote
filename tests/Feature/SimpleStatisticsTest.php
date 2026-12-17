@@ -121,7 +121,9 @@ test('propone candidatos propios sin victoria ni partidas y cuenta sus votacione
 
     $newPoll($user, 'PRIMERA', [$games[0], $games[1], $games[2]], [0, 2, 0]);
     $last = $newPoll($user, 'SEGUNDA', [$games[2], $games[0], $games[1]], [2, 0, 0]);
-    $newPoll($user, 'EMPATE', [$games[1], $games[3]], [1, 1]);
+    $tie = $newPoll($user, 'EMPATE', [$games[1], $games[3]], [1, 1]);
+    // Una ronda vinculada por error a otra cuenta no resuelve este empate.
+    $newPoll($other, 'RONDA-AJENA', [$games[1], $games[3]], [2, 0], ['tie_break_for_poll_id' => $tie->id]);
     $newPoll($user, 'SIN-VOTOS', [$games[1], $games[4]], []);
     $newPoll($other, 'AJENA', [$games[5], $games[1]], [0, 1]);
     $newPoll($user, 'ABIERTA', [$games[1], $games[8]], [2, 0], ['status' => 'open']);

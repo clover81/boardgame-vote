@@ -97,10 +97,15 @@ class SimpleStatisticsController extends Controller
             ->where('created_by', $userId)
             ->where('status', 'closed')
             ->whereNull('tie_break_for_poll_id')
+            // Una votación sin juegos pendientes no puede cambiar las sugerencias.
+            // Para decidir el ganador se conservan todos los candidatos de las demás.
+            ->whereHas('candidates', fn ($query) => $query
+                ->whereIntegerInRaw('game_id', array_keys($availableGames)))
             // Carga agrupada para evitar consultas por cada empate.
             ->with([
                 'candidates:id,poll_id,game_id',
-                'tieBreakPoll:id,tie_break_for_poll_id,status',
+                'tieBreakPoll' => fn ($query) => $query->where('created_by', $userId)
+                    ->select(['id', 'tie_break_for_poll_id', 'status']),
                 'tieBreakPoll.candidates:id,poll_id,game_id',
                 'tieBreakPoll.candidates.game:id,name',
             ])

@@ -113,12 +113,13 @@ class GroupStatisticsService
             ->whereHas('players', fn ($query) => $query->where('players.id', $player->id)
             );
 
-        $wins = $personalPlays === null ? 0 : (clone $personalPlays)
-            ->whereNull('plays.team_result')
-            ->whereHas('players', fn ($query) => $query->where('players.id', $player->id)
-                ->where('play_player.is_winner', true)
-            )
-            ->count();
+        $totals = (clone $groupPlays)->toBase()
+            ->selectRaw('COUNT(*) AS total_plays, COUNT(DISTINCT plays.game_id) AS unique_games')
+            ->firstOrFail();
+
+        // La clasificación ya cuenta las participaciones y victorias individuales.
+        $summary = app(GroupPlayerStatisticsService::class)->summarizeForGroup($ownerId, $player);
+        $personal = $player === null ? null : collect($summary['ranking'])->firstWhere('id', $player->id);
 
         // Los empates en el límite de diez se deciden por nombre, el mismo
         // orden con el que se muestran, no por el identificador interno.
@@ -180,16 +181,13 @@ class GroupStatisticsService
         return [
             'player_name' => $player === null ? 'Organizador' : $player->name,
             'player_color' => $player?->color,
-            'total_plays' => (clone $groupPlays)->count(),
-            'unique_games' => (clone $groupPlays)
-                ->distinct()
-                ->count('game_id'),
-            'personal_plays' => $personalPlays === null ? 0 : (clone $personalPlays)->count(),
-            'personal_wins' => $wins,
+            'total_plays' => (int) $totals->total_plays,
+            'unique_games' => (int) $totals->unique_games,
+            'personal_plays' => $personal['total_plays'] ?? 0,
+            'personal_wins' => $personal['wins'] ?? 0,
             'top_games' => $topGames,
             'recent_plays' => $recent,
-            ...app(GroupPlayerStatisticsService::class)
-                ->summarizeForGroup($ownerId, $player),
+            ...$summary,
         ];
     }
 }
