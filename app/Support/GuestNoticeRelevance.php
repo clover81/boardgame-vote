@@ -17,7 +17,7 @@ use Carbon\CarbonInterface;
  */
 final class GuestNoticeRelevance
 {
-    /** @param array{kind: string, invitation: int, poll?: int|null, deadline?: string|null, plays?: array<int, string>}|null $context */
+    /** @param array{kind: string, invitation: int, poll?: int|null, deadline?: string|null, plays?: array<int, string>, result?: string}|null $context */
     public static function stillRelevant(?array $context, int $playerId, string $actionUrl): bool
     {
         // Avisos encolados antes de este cambio, o sin quedada detrás.
@@ -64,9 +64,44 @@ final class GuestNoticeRelevance
                     ->where('player_id', $playerId)
                     ->withCompletedVote($poll->requiredVoteCount($poll->candidates()->count()))
                     ->exists(),
+            'poll_decided' => ! isset($context['result']) || ($poll !== null
+                && MeetupJourney::slotForPoll($meetup, $poll) !== null
+                && $poll->participants()->where('player_id', $playerId)->exists()
+                && (self::pollResult($poll)['version'] ?? null) === $context['result']),
             'plays' => ! isset($context['plays']) || self::samePlays($meetup, $context['plays']),
             default => true,
         };
+    }
+
+    /** @return array{has_winner: bool, version: string}|null */
+    public static function pollResult(Poll $original): ?array
+    {
+        if ($original->status !== 'closed' || $original->tie_break_for_poll_id !== null) {
+            return null;
+        }
+
+        $original->load(['candidates', 'tieBreakPoll.candidates.game:id,name']);
+        $counts = PollDecision::voteCountsWithTieBreaks(collect([$original]));
+        $decision = PollDecision::resolve($original, $counts, tieBreakVoteCounts: $counts);
+        $winner = $decision['winner_id'];
+        $round = $original->tieBreakPoll;
+
+        // Solo se anuncia un sorteo si hay finalistas con votos y sigue el empate.
+        if ($winner === null) {
+            if (! $decision['is_tied'] || $round === null) {
+                return null;
+            }
+
+            $outcome = PollTieBreakOutcome::forOriginal($original, $counts);
+            if (count($outcome['draw_game_ids'] ?? []) < 2) {
+                return null;
+            }
+        }
+
+        return [
+            'has_winner' => $winner !== null,
+            'version' => implode(':', [$original->meetup_slot, $round?->id, $winner ?? 'draw']),
+        ];
     }
 
     // Las notas privadas no forman parte del aviso. El orden de los jugadores

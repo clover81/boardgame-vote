@@ -12,7 +12,6 @@ use App\Notifications\MeetupPhaseChanged;
 use App\Support\DeadlineLabel;
 use App\Support\GuestNoticeRelevance;
 use App\Support\MeetupJourney;
-use App\Support\PollDecision;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -200,13 +199,8 @@ final class MeetupGuestNotifier
             return;
         }
 
-        $original->load('candidates.game:id,name');
-        $decision = PollDecision::resolve($original, PollDecision::voteCounts($original->candidates->modelKeys()));
-        $winner = $original->candidates->find($decision['winner_id'])?->game?->name;
-
-        // Un empate de la votación principal se resolverá con un desempate,
-        // que avisará al abrirse: no hace falta un correo intermedio.
-        if ($winner === null && $poll->tie_break_for_poll_id === null) {
+        $result = GuestNoticeRelevance::pollResult($original);
+        if ($result === null || (! $result['has_winner'] && $poll->tie_break_for_poll_id === null)) {
             return;
         }
 
@@ -214,19 +208,21 @@ final class MeetupGuestNotifier
 
         $this->send($meetup, $this->pollRecipients($meetup, $original, withOrganizerSelf: $byDeadline), fn (MeetupInvitation $guest) => [
             // Sin destripar el ganador: se descubre en la web, con su confeti.
-            'subject' => $winner !== null
+            'subject' => $result['has_winner']
                 ? "Clover · ¡Ya hay ganador en {$meetup->name}!"
                 : "Clover · Sigue el empate en {$meetup->name}",
             'eyebrow' => '🏆 RESULTADO',
-            'heading' => $winner !== null
+            'heading' => $result['has_winner']
                 ? '¿A qué jugaremos? 🥁'
                 : 'El desempate también ha quedado igualado',
-            'lines' => [$winner !== null
+            'lines' => [$result['has_winner']
                 ? "La votación{$turn} ya tiene ganador. Entra para descubrirlo… ¿será el que tú querías? 😉"
                 : 'El organizador lo decidirá por sorteo. Te avisaremos con el resultado.'],
-            'action' => $winner !== null ? 'Descubrir el ganador' : 'Ver el resultado',
+            'action' => $result['has_winner'] ? 'Descubrir el ganador' : 'Ver el resultado',
             'url' => MeetupJourney::phaseUrl($meetup, $guest, 'result', $slot),
             'kind' => 'poll_decided',
+            'poll' => (int) $original->id,
+            'result' => $result['version'],
             'slot' => $slot,
         ]);
     }
@@ -344,7 +340,7 @@ final class MeetupGuestNotifier
 
     /**
      * @param  Collection<int, MeetupInvitation>  $recipients
-     * @param  \Closure(MeetupInvitation): array{subject: string, eyebrow: string, heading: string, lines: list<string>, action: string, url: string, kind: string, poll?: int, slot?: int|null, deadline?: string|null, calendar?: bool, plays?: array<int, string>}  $message
+     * @param  \Closure(MeetupInvitation): array{subject: string, eyebrow: string, heading: string, lines: list<string>, action: string, url: string, kind: string, poll?: int, slot?: int|null, deadline?: string|null, calendar?: bool, plays?: array<int, string>, result?: string}  $message
      */
     private function send(Meetup $meetup, Collection $recipients, \Closure $message): void
     {
@@ -367,6 +363,7 @@ final class MeetupGuestNotifier
                 'kind' => $content['kind'],
                 'invitation' => (int) $guest->id,
                 'poll' => $content['poll'] ?? null,
+                ...(isset($content['result']) ? ['result' => $content['result']] : []),
                 ...(isset($content['plays']) ? ['plays' => $content['plays']] : []),
                 // El plazo que anuncia un recordatorio: si cambia, el aviso sobra.
                 ...(array_key_exists('deadline', $content) ? ['deadline' => $content['deadline']] : []),

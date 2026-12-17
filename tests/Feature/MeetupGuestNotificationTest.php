@@ -612,3 +612,68 @@ test('el aviso conjunto no anuncia una partida manual eliminada o desvinculada',
 
     expect(stillSends($notice))->toBeFalse();
 })->with(['borrada', 'desvinculada', 'sin invitado']);
+
+test('un resultado pendiente se descarta si cambia la votación o sus participantes', function (string $change) {
+    $this->meetup->update(['status' => 'closed']);
+    $poll = guestPoll($this->meetup, [$this->ana, $this->miki], $this->games->all(), 'closed');
+    $participant = $poll->participants()->where('player_id', $this->miki->id)->sole();
+    $vote = $participant->votes()->create([
+        'poll_id' => $poll->id, 'poll_candidate_id' => $poll->candidates()->first()->id, 'position' => 1,
+    ]);
+    app(MeetupGuestNotifier::class)->pollDecided($poll);
+    $notice = queuedNoticeFor($this->ana);
+    expect(stillSends($notice))->toBeTrue();
+
+    match ($change) {
+        'eliminada' => $poll->delete(),
+        'reabierta' => $poll->update(['status' => 'open']),
+        'retirado' => $poll->participants()->where('player_id', $this->ana->id)->delete(),
+        'otro ganador' => $vote->update(['poll_candidate_id' => $poll->candidates()->orderByDesc('id')->first()->id]),
+    };
+    expect(stillSends($notice))->toBeFalse();
+})->with(['eliminada', 'reabierta', 'retirado', 'otro ganador']);
+
+test('el aviso de empate caduca al sortear y una ronda sin votos no promete sorteo', function () {
+    $this->meetup->update(['status' => 'closed']);
+    $players = [$this->ana, $this->miki];
+    $poll = guestPoll($this->meetup, $players, $this->games->all(), 'closed');
+    $round = Poll::create([
+        'created_by' => $this->owner->id, 'name' => 'Desempate', 'token' => 'NOTICE-ROUND',
+        'status' => 'closed', 'tie_break_for_poll_id' => $poll->id, 'single_choice' => true, 'ranking_slots' => 1,
+    ]);
+    foreach ($players as $i => $player) {
+        $round->participants()->create(['player_id' => $player->id, 'display_name' => $player->name]);
+        $round->candidates()->create(['game_id' => $this->games[$i]->id]);
+    }
+
+    $tie = function (Poll $target) use ($players) {
+        foreach ($players as $i => $player) {
+            $target->participants()->where('player_id', $player->id)->sole()->votes()->create([
+                'poll_id' => $target->id,
+                'poll_candidate_id' => $target->candidates()->where('game_id', $this->games[$i]->id)->sole()->id,
+                'position' => 1,
+            ]);
+        }
+    };
+    $notifier = app(MeetupGuestNotifier::class);
+    $tie($poll);
+    $notifier->pollDecided($round);
+    Notification::assertNothingSent();
+
+    $tie($round);
+    $notifier->pollDecided($round);
+    $pending = queuedNoticeFor($this->ana);
+    expect($pending->actionLabel)->toBe('Ver el resultado')
+        ->and(stillSends($pending))->toBeTrue();
+
+    Notification::fake();
+    $this->actingAs($this->owner)->post(route('polls.tie-break.draw', $poll))
+        ->assertSessionHasNoErrors()->assertRedirect();
+    $final = queuedNoticeFor($this->ana);
+    expect(stillSends($pending))->toBeFalse()
+        ->and(stillSends($final))->toBeTrue()
+        ->and($final->actionLabel)->toBe('Descubrir el ganador');
+
+    $this->post(route('polls.tie-break.draw', $poll))->assertSessionHasNoErrors();
+    expect(queuedNoticeFor($this->ana)->actionLabel)->toBe($final->actionLabel);
+});

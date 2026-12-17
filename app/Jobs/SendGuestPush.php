@@ -25,7 +25,7 @@ class SendGuestPush implements ShouldBeEncrypted, ShouldQueue
 
     /**
      * @param  array{title: string, body: string, url: string, tag: string}  $payload
-     * @param  array{kind: string, invitation: int, poll?: int|null, deadline?: string|null, plays?: array<int, string>}|null  $context  Para comprobar al enviar que sigue teniendo sentido.
+     * @param  array{kind: string, invitation: int, poll?: int|null, deadline?: string|null, plays?: array<int, string>, result?: string}|null  $context  Para comprobar al enviar que sigue teniendo sentido.
      */
     public function __construct(
         public readonly int $playerId,
@@ -55,7 +55,7 @@ class SendGuestPush implements ShouldBeEncrypted, ShouldQueue
      * Un aviso encolado antes de existir $context se deserializa sin esa
      * propiedad, y leerla directamente lanzaría un error: ?? lo tolera.
      *
-     * @return array{kind: string, invitation: int, poll?: int|null, deadline?: string|null, plays?: array<int, string>}|null
+     * @return array{kind: string, invitation: int, poll?: int|null, deadline?: string|null, plays?: array<int, string>, result?: string}|null
      */
     private function context(): ?array
     {

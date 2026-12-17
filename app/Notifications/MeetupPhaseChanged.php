@@ -45,7 +45,7 @@ class MeetupPhaseChanged extends Notification implements ShouldBeEncrypted, Shou
     /**
      * @param  list<string>  $lines
      * @param  int|null  $calendarInvitationId  Invitación cuyo evento de calendario se adjunta.
-     * @param  array{kind: string, invitation: int, poll?: int|null, deadline?: string|null, plays?: array<int, string>}|null  $context  Para comprobar al enviar que sigue teniendo sentido.
+     * @param  array{kind: string, invitation: int, poll?: int|null, deadline?: string|null, plays?: array<int, string>, result?: string}|null  $context  Para comprobar al enviar que sigue teniendo sentido.
      */
     public function __construct(
         public readonly int $playerId,
@@ -66,7 +66,7 @@ class MeetupPhaseChanged extends Notification implements ShouldBeEncrypted, Shou
      * Un aviso encolado antes de existir $context se deserializa sin esa
      * propiedad, y leerla directamente lanzaría un error: ?? lo tolera.
      *
-     * @return array{kind: string, invitation: int, poll?: int|null, deadline?: string|null, plays?: array<int, string>}|null
+     * @return array{kind: string, invitation: int, poll?: int|null, deadline?: string|null, plays?: array<int, string>, result?: string}|null
      */
     private function context(): ?array
     {
