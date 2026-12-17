@@ -60,6 +60,7 @@ const props = defineProps<{
         accepting_responses: boolean;
         response_deadline: string | null;
     };
+    responseVersion: string;
     ownResponse: OwnResponse;
     hasResponded: boolean;
     attendanceProgress: {
@@ -108,6 +109,7 @@ const refreshProgress = (source: 'attendance' | 'suggestions') => {
         only: [
             'meetup',
             'ownResponse',
+            'responseVersion',
             'hasResponded',
             'attendanceProgress',
             'suggestionSlots',
@@ -128,6 +130,7 @@ const refreshProgress = (source: 'attendance' | 'suggestions') => {
 };
 
 const form = useForm({
+    response_version: props.responseVersion,
     first_game: props.ownResponse?.first_game ?? (null as Answer),
     second_game: props.ownResponse?.second_game ?? (null as Answer),
     dinner: props.ownResponse?.dinner ?? (null as Answer),
@@ -242,6 +245,7 @@ const answeredCount = computed(
 const ready = computed(
     () =>
         props.meetup.accepting_responses &&
+        !form.errors.response_version &&
         activities.value.every((activity) => form[activity.key] !== null),
 );
 
@@ -271,7 +275,10 @@ const submit = () => {
 };
 
 const startEditing = async () => {
+    form.clearErrors();
+    networkError.value = '';
     form.defaults({
+        response_version: props.responseVersion,
         first_game: props.ownResponse.first_game,
         second_game: props.ownResponse.second_game,
         dinner: props.ownResponse.dinner,
@@ -744,6 +751,15 @@ const copyPersonalLink = async () => {
                             ...(networkError ? [networkError] : []),
                         ]"
                     />
+
+                    <button
+                        v-if="form.errors.response_version"
+                        type="button"
+                        class="min-h-11 w-full rounded-xl border border-violet-200 bg-white px-4 font-bold text-brand-ink"
+                        @click="startEditing"
+                    >
+                        Descartar mi edición y cargar los datos actuales
+                    </button>
 
                     <button
                         type="submit"

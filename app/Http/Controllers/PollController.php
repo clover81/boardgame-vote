@@ -119,14 +119,14 @@ class PollController extends Controller
                 'plays.poll_id',
                 'plays.created_by as play_owner_id',
                 'played_poll.parent_poll_id',
+                'played_poll.tie_break_for_poll_id',
             ])
             ->distinct()
             ->get();
 
         $playedPollIds = $playLinks
             ->filter(fn ($play) => (int) $play->play_owner_id === (int) $userId)
-            ->pluck('poll_id')
-            ->mapWithKeys(fn ($id) => [(int) $id => true])
+            ->mapWithKeys(fn ($play) => [(int) ($play->tie_break_for_poll_id ?? $play->poll_id) => true])
             ->all();
 
         $allPlayedPollIds = $playLinks
@@ -1211,14 +1211,6 @@ class PollController extends Controller
          * Expansión prevista para el candidato.
          */
             'candidates.expansion',
-
-            'play.game',
-            'play.expansion',
-            'play.players',
-
-            'plays.game',
-            'plays.expansion',
-            'plays.players',
         ]);
 
         $meetupAttendance = null;
@@ -1303,7 +1295,12 @@ class PollController extends Controller
             && $results->where('is_top_tie', true)->count() > 1;
 
         $candidateGameIds = $poll->candidates->pluck('game_id');
-        $registeredPlay = $poll->play;
+        $roundIds = $tieBreakOutcome === null ? [] : [$tieBreakOutcome['poll_id']];
+        $registeredPlays = Play::forPollRegistration($poll, $roundIds)
+            ->with(['game', 'expansion', 'players'])
+            ->orderBy('id')
+            ->get();
+        $registeredPlay = $registeredPlays->first();
 
         $linkedPoll = $poll->parent_poll_id !== null
             ? Poll::query()
@@ -1477,7 +1474,7 @@ class PollController extends Controller
                     'tie_break_outcome' => $tieBreakOutcome,
                     'can_draw_tie_break' => $canDrawTieBreak,
 
-                    'plays' => $poll->plays->map(fn ($play) => [
+                    'plays' => $registeredPlays->map(fn ($play) => [
                         'id' => $play->id,
                         'played_at' => $play->played_at->format('Y-m-d'),
                         'team_result' => $play->team_result,

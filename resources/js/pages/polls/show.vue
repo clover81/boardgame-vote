@@ -7,6 +7,7 @@ import { gameSearchTerms, matchesGameName } from '@/lib/search-text';
 import PencilSparklesIcon from '@/components/icons/PencilSparklesIcon.vue';
 import { playerNameColor, playerMeepleColor } from '@/lib/player-colors';
 import {
+    drawFinalists,
     getSecondPreferenceTieBreak,
     pendingTieBreakMessage,
     pollScoringExplanation,
@@ -188,6 +189,7 @@ interface Poll {
         poll_id: number;
         status: 'draft' | 'open' | 'closed';
         has_counted_votes: boolean;
+        draw_game_ids: number[];
         winner: {
             game_id: number;
             game_name: string;
@@ -438,6 +440,10 @@ const secondPreferenceTieBreak = computed(() =>
     getSecondPreferenceTieBreak(props.results, props.poll.scoring_version),
 );
 
+const finalists = computed(() =>
+    drawFinalists(props.results, props.poll.tie_break_outcome?.draw_game_ids),
+);
+
 const finalTieBreakWinner = computed(
     () => props.poll.tie_break_outcome?.winner ?? null,
 );
@@ -526,6 +532,8 @@ const resultText = computed(() => {
             const names = tied.map(candidateName).join(' y ');
             lines.push(`🤝 Empate en la votación original: ${names}.`);
         }
+    } else if (finalists.value) {
+        lines.push(`🎲 Finalistas del sorteo · ${finalists.value}`);
     } else if (tied.length > 1) {
         const names = tied.map(candidateName).join(' y ');
         lines.push(`🤝 *Empate con ${score(tied[0].points)}:* ${names}`);
@@ -2372,7 +2380,17 @@ const modeLabel = (mode: string): string => {
                                 🤝 Empate en primera posición
                             </p>
 
-                            <p class="mt-2 text-sm font-bold break-words">
+                            <p
+                                v-if="finalists"
+                                class="mt-2 font-bold break-words"
+                            >
+                                Finalistas del sorteo · {{ finalists }}
+                            </p>
+
+                            <p
+                                v-else
+                                class="mt-2 text-sm font-bold break-words"
+                            >
                                 {{
                                     results
                                         .filter((result) => result.is_top_tie)
@@ -2381,7 +2399,7 @@ const modeLabel = (mode: string): string => {
                                 }}
                             </p>
 
-                            <p class="mt-1 text-sm">
+                            <p v-if="!finalists" class="mt-1 text-sm">
                                 {{
                                     poll.single_choice ||
                                     poll.ranking_slots === 1
@@ -3498,10 +3516,9 @@ const modeLabel = (mode: string): string => {
                         ¿Sortear el ganador definitivo?
                     </DialogTitle>
                     <DialogDescription class="pt-2 text-sm leading-6">
-                        La ronda de desempate sigue empatada. Se elegirá
-                        aleatoriamente uno de los juegos empatados en primera
-                        posición y el resultado quedará registrado. No podrás
-                        repetir el sorteo desde la aplicación.
+                        Se elegirá al azar un ganador entre estos juegos.
+                        {{ finalists }}. El resultado quedará registrado y no
+                        podrás repetir el sorteo desde la aplicación.
                     </DialogDescription>
                 </DialogHeader>
 

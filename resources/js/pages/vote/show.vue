@@ -2,6 +2,7 @@
 import GameModeIcons from '@/components/GameModeIcons.vue';
 import { playerMeepleColor, playerNameColor } from '@/lib/player-colors';
 import {
+    drawFinalists,
     getSecondPreferenceTieBreak,
     pendingTieBreakMessage,
 } from '@/lib/poll-tiebreak';
@@ -152,6 +153,7 @@ interface Poll {
         poll_id: number;
         status: 'draft' | 'open' | 'closed';
         has_counted_votes: boolean;
+        draw_game_ids: number[];
         winner: {
             game_id: number;
             game_name: string;
@@ -369,7 +371,18 @@ const hasPreviousVote = computed(() => {
 |--------------------------------------------------------------------------
 */
 
+const storedVote = (): Record<number, number> =>
+    Object.fromEntries(
+        (selectedParticipant.value?.votes ?? []).map((vote) => [
+            vote.position,
+            vote.candidate_id,
+        ]),
+    );
+
+const reloadVote = () => window.location.reload();
+
 const form = useForm({
+    original_vote: storedVote(),
     participant_id: null as number | null,
 
     first_candidate_id: null as number | null,
@@ -502,6 +515,7 @@ watch(
     () => {
         voteSaved.value = false;
 
+        form.original_vote = storedVote();
         form.participant_id = selectedParticipantId.value;
 
         form.first_candidate_id = null;
@@ -594,7 +608,8 @@ const selectThird = (id: number) => selectPreference(3, id);
 |--------------------------------------------------------------------------
 */
 
-const cancelVoteEdit = async () => {
+const restoreSavedVote = () => {
+    form.original_vote = storedVote();
     const savedVotes = selectedParticipant.value?.votes ?? [];
 
     form.first_candidate_id =
@@ -606,7 +621,10 @@ const cancelVoteEdit = async () => {
     form.clearErrors();
     voteConnectionError.value = '';
     voteSaved.value = true;
+};
 
+const cancelVoteEdit = async () => {
+    restoreSavedVote();
     await focusVoteRegion(
         () => voteConfirmation.value,
         () => savedVotePanel.value,
@@ -649,6 +667,7 @@ const refreshVoteStatus = () => {
                 return;
             }
 
+            restoreSavedVote();
             resultStatus.value = 'open';
         },
 
@@ -703,6 +722,8 @@ const submit = () => {
         },
 
         onSuccess: async () => {
+            await nextTick();
+            form.original_vote = storedVote();
             voteSaved.value = true;
             await focusVoteRegion(
                 () => voteConfirmation.value,
@@ -787,6 +808,10 @@ const externalUrl = (url: string | null): string | undefined => {
 
 const hasRecordedVotes = computed(() =>
     props.results.some((result) => result.points > 0),
+);
+
+const finalists = computed(() =>
+    drawFinalists(props.results, props.poll.tie_break_outcome?.draw_game_ids),
 );
 
 const finalTieBreakWinner = computed(
@@ -1364,7 +1389,11 @@ const myChoiceLabel = (candidateId: number): string | null => {
                             Empate en primera posición
                         </p>
 
-                        <p class="mt-2 text-sm font-bold break-words">
+                        <p v-if="finalists" class="mt-2 font-bold break-words">
+                            Finalistas del sorteo · {{ finalists }}
+                        </p>
+
+                        <p v-else class="mt-2 text-sm font-bold break-words">
                             {{
                                 results
                                     .filter((result) => result.is_top_tie)
@@ -1373,7 +1402,7 @@ const myChoiceLabel = (candidateId: number): string | null => {
                             }}
                         </p>
 
-                        <p class="mt-1 text-sm">
+                        <p v-if="!finalists" class="mt-1 text-sm">
                             {{
                                 poll.single_choice || poll.ranking_slots === 1
                                     ? 'Hay varios juegos con el mismo número de votos.'
@@ -2911,6 +2940,14 @@ const myChoiceLabel = (candidateId: number): string | null => {
                                     : Object.values(form.errors)
                             "
                         />
+                        <button
+                            v-if="form.errors.original_vote"
+                            type="button"
+                            class="mt-2 min-h-11 font-bold text-brand-ink"
+                            @click="reloadVote"
+                        >
+                            Descartar mi edición y ver el voto actual
+                        </button>
                     </div>
 
                     <p role="status" class="sr-only">

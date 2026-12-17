@@ -5,6 +5,7 @@ use App\Models\Play;
 use App\Models\Player;
 use App\Models\User;
 use App\Services\GroupStatisticsService;
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
@@ -217,4 +218,78 @@ test('un ganador ajeno al grupo no altera el porcentaje de victorias', function 
     $stats = ($this->stats)();
     expect($stats['ranking'][0]['known_results'])->toBe(0)
         ->and($stats['ranking'][0]['win_rate'])->toBeNull();
+});
+
+test('las victorias compartidas y cooperativas coinciden con el resumen personal', function () {
+    $shared = [
+        $this->miki->id => ['is_winner' => true],
+        $this->miguel->id => ['is_winner' => true],
+    ];
+    ($this->recordPlay)($shared);
+    ($this->recordPlay)([
+        $this->miki->id => ['is_winner' => false],
+        $this->miguel->id => ['is_winner' => true],
+    ]);
+    ($this->recordPlay)([$this->miki->id => ['is_winner' => false]]);
+    ($this->recordPlay)($shared, 'won');
+    ($this->recordPlay)($shared, 'lost');
+
+    $stats = ($this->stats)();
+    $players = collect($stats['ranking'])->keyBy('id');
+    $me = $players->get($this->miki->id);
+    $other = $players->get($this->miguel->id);
+
+    expect($stats['total_plays'])->toBe(5)
+        ->and($stats['unique_games'])->toBe(2)
+        ->and($stats['personal_plays'])->toBe(5)
+        ->and($stats['personal_wins'])->toBe(1)
+        ->and($me['total_plays'])->toBe($stats['personal_plays'])
+        ->and($me['wins'])->toBe($stats['personal_wins'])
+        ->and($me['known_results'])->toBe(2)
+        ->and($me['win_rate'])->toBe(50)
+        ->and($me['team_wins'])->toBe(1)
+        ->and($me['known_team_results'])->toBe(2)
+        ->and($other['wins'])->toBe(2)
+        ->and($other['win_rate'])->toBe(100);
+});
+
+test('una persona sin partidas no hereda los resultados de otros jugadores', function () {
+    ($this->recordPlay)([$this->miguel->id => ['is_winner' => true]]);
+    $stats = ($this->stats)();
+    expect($stats['total_plays'])->toBe(1)
+        ->and($stats['unique_games'])->toBe(1)
+        ->and($stats['personal_plays'])->toBe(0)
+        ->and($stats['personal_wins'])->toBe(0)
+        ->and($stats['recent_plays'])->toBe([]);
+});
+
+test('el resumen no repite recuentos personales ni añade consultas al crecer el historial', function () {
+    $service = app(GroupStatisticsService::class);
+    $measure = function (int $expected) use ($service) {
+        $db = DB::connection();
+        $db->flushQueryLog();
+        $db->enableQueryLog();
+        try {
+            $stats = $service->forGroup($this->owner->id, $this->miki);
+            $queries = $db->getQueryLog();
+        } finally {
+            $db->disableQueryLog();
+            $db->flushQueryLog();
+        }
+
+        expect($stats['personal_plays'])->toBe($expected)
+            ->and($stats['personal_wins'])->toBe($expected)
+            ->and($stats['recent_plays'])->toHaveCount(min(10, $expected));
+
+        return count($queries);
+    };
+
+    $players = [$this->miki->id => ['is_winner' => true]];
+    ($this->recordPlay)($players);
+    $before = $measure(1);
+    foreach (range(1, 15) as $index) {
+        $other = Player::create(['created_by' => $this->owner->id, 'name' => 'Jugador '.$index, 'is_active' => true]);
+        ($this->recordPlay)($players + [$other->id => ['is_winner' => false]]);
+    }
+    expect($measure(16))->toBe($before)->toBeLessThanOrEqual(10);
 });

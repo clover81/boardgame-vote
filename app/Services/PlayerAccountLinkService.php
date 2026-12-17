@@ -12,15 +12,49 @@ use Illuminate\Validation\ValidationException;
 
 class PlayerAccountLinkService
 {
+    /** @param  iterable<User>  $accounts */
+    public static function panelVersion(Player $player, iterable $accounts, ?string $pendingHash): string
+    {
+        $links = [];
+        foreach ($accounts as $account) {
+            $links[] = [$account->id, $account->group_statistics_player_id];
+        }
+
+        // La página no necesita los identificadores de cuenta ni la huella de la invitación.
+        return hash_hmac('sha256', json_encode([
+            'player-account-panel', $player->id, $player->is_active, $links, $pendingHash,
+        ], JSON_THROW_ON_ERROR), (string) config('app.key'));
+    }
+
     private function lockOwnedPlayer(
         User $owner,
-        Player $player
+        Player $player,
+        ?string $expectedVersion
     ): Player {
-        return Player::query()
+        $locked = Player::query()
             ->whereKey($player->id)
             ->where('created_by', $owner->id)
             ->lockForUpdate()
             ->firstOrFail();
+
+        if ($expectedVersion !== null) {
+            $pendingHash = DB::table('player_account_invitations')
+                ->where('player_id', $locked->id)
+                ->whereNull('consumed_at')
+                ->where('expires_at', '>', now())
+                ->lockForUpdate()
+                ->value('token_hash');
+            $accounts = $this->linkedAccounts($locked)->orderBy('id')
+                ->lockForUpdate()->get(['id', 'group_statistics_player_id']);
+
+            if (! hash_equals(self::panelVersion($locked, $accounts, $pendingHash), $expectedVersion)) {
+                throw ValidationException::withMessages([
+                    'account_version' => 'La cuenta, la invitación o los permisos han cambiado. Revisa la ficha antes de repetir la acción.',
+                ]);
+            }
+        }
+
+        return $locked;
     }
 
     /** @return Builder<User> */
@@ -34,15 +68,17 @@ class PlayerAccountLinkService
         User $owner,
         Player $player,
         string $email,
-        bool $shareStatistics
+        bool $shareStatistics,
+        ?string $expectedVersion = null
     ): string {
         return DB::transaction(function () use (
             $owner,
             $player,
             $email,
-            $shareStatistics
+            $shareStatistics,
+            $expectedVersion
         ) {
-            $locked = $this->lockOwnedPlayer($owner, $player);
+            $locked = $this->lockOwnedPlayer($owner, $player, $expectedVersion);
 
             abort_unless($locked->is_active, 403);
 
@@ -179,14 +215,16 @@ class PlayerAccountLinkService
     public function updateAccess(
         User $owner,
         Player $player,
-        bool $shareStatistics
+        bool $shareStatistics,
+        ?string $expectedVersion = null
     ): void {
         DB::transaction(function () use (
             $owner,
             $player,
-            $shareStatistics
+            $shareStatistics,
+            $expectedVersion
         ) {
-            $locked = $this->lockOwnedPlayer($owner, $player);
+            $locked = $this->lockOwnedPlayer($owner, $player, $expectedVersion);
 
             $accounts = $this->linkedAccounts($locked)
                 ->orderBy('id')
@@ -217,10 +255,11 @@ class PlayerAccountLinkService
 
     public function revokeInvitation(
         User $owner,
-        Player $player
+        Player $player,
+        ?string $expectedVersion = null
     ): void {
-        DB::transaction(function () use ($owner, $player) {
-            $locked = $this->lockOwnedPlayer($owner, $player);
+        DB::transaction(function () use ($owner, $player, $expectedVersion) {
+            $locked = $this->lockOwnedPlayer($owner, $player, $expectedVersion);
 
             DB::table('player_account_invitations')
                 ->where('player_id', $locked->id)
@@ -231,10 +270,11 @@ class PlayerAccountLinkService
 
     public function unlink(
         User $owner,
-        Player $player
+        Player $player,
+        ?string $expectedVersion = null
     ): void {
-        DB::transaction(function () use ($owner, $player) {
-            $locked = $this->lockOwnedPlayer($owner, $player);
+        DB::transaction(function () use ($owner, $player, $expectedVersion) {
+            $locked = $this->lockOwnedPlayer($owner, $player, $expectedVersion);
 
             $accounts = $this->linkedAccounts($locked)
                 ->orderBy('id')

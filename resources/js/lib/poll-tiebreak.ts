@@ -46,6 +46,19 @@ export function getSecondPreferenceTieBreak(
     };
 }
 
+export function drawFinalists(
+    results: readonly {
+        game: { id: number; name: string };
+        is_top_tie: boolean;
+    }[],
+    ids: readonly number[] = [],
+): string {
+    return results
+        .filter((row) => row.is_top_tie && ids.includes(row.game.id))
+        .map((row) => row.game.name)
+        .join(' · ');
+}
+
 export function pendingTieBreakMessage(round: {
     status: 'draft' | 'open' | 'closed';
     has_counted_votes: boolean;

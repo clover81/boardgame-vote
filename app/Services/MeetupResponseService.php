@@ -10,9 +10,20 @@ use App\Support\MeetupPersonalLink;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class MeetupResponseService
 {
+    public static function responseVersion(Meetup $meetup, MeetupInvitation $guest): string
+    {
+        return hash_hmac('sha256', json_encode([
+            'meetup-response', $meetup->id, $guest->id, $guest->player_id,
+            $meetup->starts_on->toDateString(), $meetup->timezone, $meetup->first_game_time,
+            $meetup->has_second_game, $meetup->second_game_time, $meetup->has_dinner, $meetup->dinner_time,
+            $guest->hasResponded(), $guest->first_game, $guest->second_game, $guest->dinner, $guest->comment,
+        ], JSON_THROW_ON_ERROR), (string) config('app.key'));
+    }
+
     /**
      * La credencial pertenece exclusivamente a la invitación de la URL.
      * Se comprueba de nuevo bajo bloqueo antes de guardar.
@@ -24,7 +35,8 @@ class MeetupResponseService
         Meetup $meetup,
         int $invitationId,
         string $token,
-        array $answers
+        array $answers,
+        ?string $expectedVersion = null
     ): array {
         abort_unless(
             preg_match('/\A[a-f0-9]{64}\z/', $token) === 1,
@@ -35,7 +47,8 @@ class MeetupResponseService
             $meetup,
             $invitationId,
             $token,
-            $answers
+            $answers,
+            $expectedVersion
         ) {
             // Bloquear primero la partida para coordinar
             // respuestas, cierre y cancelación.
@@ -62,7 +75,10 @@ class MeetupResponseService
                 'El enlace personal no es válido.'
             );
 
-            $validated = Validator::make($answers, [
+            $stale = $expectedVersion !== null
+                && ! hash_equals(self::responseVersion($lockedMeetup, $invitation), $expectedVersion);
+
+            $validator = Validator::make($answers, [
                 'first_game' => [
                     'required',
                     Rule::in(MeetupInvitation::ANSWERS),
@@ -82,7 +98,13 @@ class MeetupResponseService
                     'string',
                     'max:1000',
                 ],
-            ])->validate();
+            ]);
+
+            if ($stale && $validator->fails()) {
+                throw self::staleResponse();
+            }
+
+            $validated = $validator->validate();
 
             $comment = trim($validated['comment'] ?? '');
 
@@ -102,6 +124,10 @@ class MeetupResponseService
                     'dinner',
                     'comment',
                 ]);
+
+            if ($changed && $stale) {
+                throw self::staleResponse();
+            }
 
             // Un reintento idéntico no genera otra confirmación.
             if ($changed) {
@@ -174,6 +200,13 @@ class MeetupResponseService
                 'changed' => $changed,
             ];
         }, 3);
+    }
+
+    private static function staleResponse(): ValidationException
+    {
+        return ValidationException::withMessages([
+            'response_version' => 'Han cambiado la asistencia o los horarios. No se ha guardado tu edición. Carga los datos actuales para revisarlos.',
+        ]);
     }
 
     /** ¿Es este jugador el que el organizador ha marcado como suyo? */

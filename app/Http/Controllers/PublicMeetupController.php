@@ -103,6 +103,7 @@ class PublicMeetupController extends Controller
                 'response_deadline' => $meetup->response_deadline_at
                     ?->setTimezone($meetup->timezone)->format('d/m/Y H:i'),
             ],
+            'responseVersion' => MeetupResponseService::responseVersion($meetup, $guest),
             'ownResponse' => $guest->only([
                 'id', 'display_name', 'color', 'first_game', 'second_game', 'dinner', 'comment',
             ]),
@@ -115,7 +116,10 @@ class PublicMeetupController extends Controller
                 }
 
                 $openSlots = MeetupGameSuggestions::openSlots($meetup, $eligibleSlots);
-                $saved = $guest->suggestedGames()->get(['games.id'])->groupBy('pivot.meetup_slot');
+                $saved = $guest->suggestedGames()
+                    ->whereIn('games.id', MeetupGameSuggestions::games($meetup)->select('games.id'))
+                    ->orderBy('games.id')
+                    ->get(['games.id'])->groupBy('pivot.meetup_slot');
 
                 return array_map(fn (int $slot) => [
                     'slot' => $slot,
@@ -254,12 +258,16 @@ class PublicMeetupController extends Controller
         try {
             $validated = $request->validate([
                 'invitation_id' => ['prohibited'],
+                'original_ids' => [$request->headers->has('X-Inertia') ? 'present' : 'sometimes', 'array', 'list'],
+                'original_ids.*' => ['integer', 'distinct', 'min:1'],
                 'game_ids' => ['present', 'array', 'list'],
                 'game_ids.*' => ['integer', 'distinct', 'min:1'],
             ]);
             $ids = array_map('intval', $validated['game_ids']);
 
-            DB::transaction(function () use ($meetup, $guest, $credential, $slot, $ids) {
+            $original = isset($validated['original_ids']) ? array_map('intval', $validated['original_ids']) : null;
+
+            DB::transaction(function () use ($meetup, $guest, $credential, $slot, $ids, $original) {
                 $current = Meetup::query()->lockForUpdate()->whereKey($meetup->id)->firstOrFail();
                 $guest = $current->invitations()->lockForUpdate()->whereKey($guest->id)->firstOrFail();
                 abort_unless(MeetupPersonalLink::matches($current, $guest, $credential), 404);
@@ -277,7 +285,26 @@ class PublicMeetupController extends Controller
                     ]);
                 }
 
-                $guest->suggestedGames()->withPivotValue('meetup_slot', $slot)->sync($ids);
+                $suggestions = $guest->suggestedGames()->withPivotValue('meetup_slot', $slot);
+                if ($original !== null) {
+                    $saved = (clone $suggestions)
+                        ->whereIn('games.id', MeetupGameSuggestions::games($current)->select('games.id'))
+                        ->orderBy('games.id')->pluck('games.id')->map(fn ($id) => (int) $id)->all();
+                    sort($original);
+                    sort($ids);
+
+                    if ($saved === $ids) {
+                        return;
+                    }
+
+                    if ($saved !== $original) {
+                        throw ValidationException::withMessages([
+                            'original_ids' => 'Las propuestas de este turno han cambiado. Revisa la selección actual antes de guardar.',
+                        ]);
+                    }
+                }
+
+                $suggestions->sync($ids);
             }, 3);
         } catch (ValidationException $exception) {
             throw $exception->redirectTo($url);
@@ -290,13 +317,22 @@ class PublicMeetupController extends Controller
     {
         [$meetup, $guest] = MeetupPersonalLink::find($token, $invitation, $credential);
         // The form cannot select or override a participant.
-        $request->validate(['invitation_id' => ['prohibited']]);
+        $validated = $request->validate([
+            'invitation_id' => ['prohibited'],
+            'response_version' => [
+                $request->headers->has('X-Inertia') ? 'required' : 'sometimes',
+                'string',
+                'size:64',
+            ],
+        ], [
+            'response_version.required' => 'Actualiza la invitación antes de responder.',
+        ]);
         $url = MeetupPersonalLink::url($meetup, $guest);
 
         try {
             $service->respond($meetup, $guest->id, $credential, $request->only([
                 'first_game', 'second_game', 'dinner', 'comment',
-            ]));
+            ]), $validated['response_version'] ?? null);
         } catch (HttpExceptionInterface $exception) {
             if ($exception->getStatusCode() === 409) {
                 return redirect()->to($url)->with('error', 'La quedada ya no admite respuestas.');

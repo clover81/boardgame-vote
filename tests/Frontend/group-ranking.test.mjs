@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
     formatWinRate,
     rankGroupItems,
+    rankSortedItems,
     winRatio,
 } from '../../resources/js/lib/group-ranking.ts';
 
@@ -82,4 +83,25 @@ void test('el % de victorias ordena con el valor exacto, no con el redondeado', 
     assert.equal(formatWinRate(players[1]), '67,3');
     assert.equal(formatWinRate({ wins: 1, known_results: 2 }), '50');
     assert.equal(formatWinRate({ wins: 0, known_results: 0 }), null);
+});
+
+void test('el orden por fecha conserva los empates', () => {
+    const games = [
+        item(9, 'Zombicide', 5),
+        item(3, 'Azul', 5),
+        item(2, 'Heat avanzado', 2),
+    ];
+    const ranked = rankSortedItems(games, (game) => game.value);
+    assert.deepEqual(
+        ranked.map((game) => [game.name, game.position]),
+        [
+            ['Zombicide', 1],
+            ['Azul', 1],
+            ['Heat avanzado', 3],
+        ],
+    );
+});
+
+void test('201 victorias en 400 partidas redondean al 50,3 %', () => {
+    assert.equal(formatWinRate({ wins: 201, known_results: 400 }), '50,3');
 });

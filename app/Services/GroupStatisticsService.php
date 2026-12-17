@@ -33,7 +33,7 @@ class GroupStatisticsService
             return null;
         }
 
-        return $this->linkedPlayer($user);
+        return $this->currentPlayer($user, requireStatistics: true);
     }
 
     /**
@@ -43,6 +43,11 @@ class GroupStatisticsService
      */
     public function linkedPlayer(User $user): ?Player
     {
+        return $this->currentPlayer($user, requireStatistics: false);
+    }
+
+    private function currentPlayer(User $user, bool $requireStatistics): ?Player
+    {
         if (! $user->hasVerifiedEmail() || ! $user->profile_player_id) {
             return null;
         }
@@ -50,6 +55,18 @@ class GroupStatisticsService
         $player = Player::query()
             ->whereKey($user->profile_player_id)
             ->where('is_active', true)
+            // La cuenta pudo cambiar después de cargar el usuario de la petición.
+            ->whereExists(function ($query) use ($user, $requireStatistics) {
+                $query->selectRaw('1')
+                    ->from('users')
+                    ->where('users.id', $user->id)
+                    ->whereNotNull('users.email_verified_at')
+                    ->whereColumn('users.profile_player_id', 'players.id');
+
+                if ($requireStatistics) {
+                    $query->whereColumn('users.group_statistics_player_id', 'players.id');
+                }
+            })
             ->whereNotExists(function ($query) use ($user) {
                 $query->selectRaw('1')
                     ->from('users')
@@ -96,12 +113,13 @@ class GroupStatisticsService
             ->whereHas('players', fn ($query) => $query->where('players.id', $player->id)
             );
 
-        $wins = $personalPlays === null ? 0 : (clone $personalPlays)
-            ->whereNull('plays.team_result')
-            ->whereHas('players', fn ($query) => $query->where('players.id', $player->id)
-                ->where('play_player.is_winner', true)
-            )
-            ->count();
+        $totals = (clone $groupPlays)->toBase()
+            ->selectRaw('COUNT(*) AS total_plays, COUNT(DISTINCT plays.game_id) AS unique_games')
+            ->firstOrFail();
+
+        // La clasificación ya cuenta las participaciones y victorias individuales.
+        $summary = app(GroupPlayerStatisticsService::class)->summarizeForGroup($ownerId, $player);
+        $personal = $player === null ? null : collect($summary['ranking'])->firstWhere('id', $player->id);
 
         // Los empates en el límite de diez se deciden por nombre, el mismo
         // orden con el que se muestran, no por el identificador interno.
@@ -163,16 +181,13 @@ class GroupStatisticsService
         return [
             'player_name' => $player === null ? 'Organizador' : $player->name,
             'player_color' => $player?->color,
-            'total_plays' => (clone $groupPlays)->count(),
-            'unique_games' => (clone $groupPlays)
-                ->distinct()
-                ->count('game_id'),
-            'personal_plays' => $personalPlays === null ? 0 : (clone $personalPlays)->count(),
-            'personal_wins' => $wins,
+            'total_plays' => (int) $totals->total_plays,
+            'unique_games' => (int) $totals->unique_games,
+            'personal_plays' => $personal['total_plays'] ?? 0,
+            'personal_wins' => $personal['wins'] ?? 0,
             'top_games' => $topGames,
             'recent_plays' => $recent,
-            ...app(GroupPlayerStatisticsService::class)
-                ->summarizeForGroup($ownerId, $player),
+            ...$summary,
         ];
     }
 }

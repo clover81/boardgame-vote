@@ -19,6 +19,8 @@ import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 
 import AppLayout from '@/layouts/AppLayout.vue';
+import PlayHistoryPager from '@/components/PlayHistoryPager.vue';
+import { playHistoryPage } from '@/lib/play-history';
 import PlayTeamResultBadge from '@/components/PlayTeamResultBadge.vue';
 import type { TeamResult } from '@/lib/play-results';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
@@ -172,7 +174,8 @@ const historySearchTerms = computed(() => gameSearchTerms(search.value));
 const historyUserId = usePage().props.auth.user?.id;
 const historyFiltersKey = `play-history-filters:${historyUserId}`;
 const playCardReturnKey = `play-card-return:${historyUserId}`;
-const historyPositionContext = computed(() =>
+const currentPage = ref(1);
+const historyView = computed(() =>
     JSON.stringify([
         historyFiltersKey,
         [...historySearchTerms.value].sort().join(' '),
@@ -183,24 +186,27 @@ const historyPositionContext = computed(() =>
     ]),
 );
 
+const historyPositionContext = computed(() =>
+    JSON.stringify([historyView.value, currentPage.value]),
+);
+
+watch(
+    [search, selectedGameId, selectedPlayerId, sortBy],
+    () => {
+        currentPage.value = 1;
+    },
+    { flush: 'sync' },
+);
+
 const rememberPlay = (event: MouseEvent, playId: number) =>
-    rememberListCard(
-        playCardReturnKey,
-        historyPositionContext.value,
-        event,
-        playId,
-    );
+    rememberListCard(playCardReturnKey, historyView.value, event, playId);
 const restorePlay = () =>
-    restoreListCard(
-        playCardReturnKey,
-        historyPositionContext.value,
-        'play-card-link-',
-    );
+    restoreListCard(playCardReturnKey, historyView.value, 'play-card-link-');
 
 onMounted(() => {
     try {
         const saved = JSON.parse(
-            sessionStorage.getItem(historyFiltersKey) ?? 'null',
+            sessionStorage.getItem(historyFiltersKey) ?? '{}',
         );
         if (!saved) return;
 
@@ -212,13 +218,28 @@ onMounted(() => {
             null;
         sortBy.value = saved.sort === 'oldest' ? 'oldest' : 'newest';
         showAdvancedFilters.value = saved.expanded === true;
+        const card = JSON.parse(
+            sessionStorage.getItem(playCardReturnKey) ?? 'null',
+        );
+        currentPage.value = playHistoryPage(
+            filteredPlays.value,
+            saved.page,
+            card?.view === historyView.value ? card.cardId : undefined,
+        ).page;
     } catch {
         // Si el almacenamiento no está disponible, se usan los filtros iniciales.
     }
 });
 
 watch(
-    [search, selectedGameId, selectedPlayerId, sortBy, showAdvancedFilters],
+    [
+        search,
+        selectedGameId,
+        selectedPlayerId,
+        sortBy,
+        showAdvancedFilters,
+        currentPage,
+    ],
     () => {
         try {
             sessionStorage.setItem(
@@ -229,6 +250,7 @@ watch(
                     playerId: selectedPlayerId.value,
                     sort: sortBy.value,
                     expanded: showAdvancedFilters.value,
+                    page: currentPage.value,
                 }),
             );
         } catch {
@@ -281,6 +303,25 @@ const filteredPlays = computed(() => {
                 )),
     );
 });
+
+const visible = computed(() =>
+    playHistoryPage(filteredPlays.value, currentPage.value),
+);
+
+watch(
+    () => visible.value.page,
+    (page) => {
+        currentPage.value = page;
+    },
+);
+
+const resultsStart = ref<HTMLElement | null>(null);
+const changePage = async (page: number) => {
+    currentPage.value = page;
+    await nextTick();
+    resultsStart.value?.focus({ preventScroll: true });
+    resultsStart.value?.scrollIntoView({ block: 'start' });
+};
 
 /*
 |--------------------------------------------------------------------------
@@ -343,22 +384,27 @@ const playToDelete = ref<Play | null>(null);
 const deletePlayDialogOpen = ref(false);
 const deletingPlay = ref(false);
 let deleteTrigger: HTMLButtonElement | null = null;
+let deleteFallback: number | undefined;
 
 const restoreDeleteFocus = (event: Event) => {
     event.preventDefault();
 
-    const target = deleteTrigger?.isConnected
-        ? deleteTrigger
-        : historyHeading.value;
+    const nearby = document.getElementById(`play-card-link-${deleteFallback}`);
+    const fallback = nearby ?? resultsStart.value ?? historyHeading.value;
+    const target = deleteTrigger?.isConnected ? deleteTrigger : fallback;
 
     target?.focus();
     deleteTrigger = null;
+    deleteFallback = undefined;
 };
 
 const deletePlay = (play: Play, event: MouseEvent) => {
     if (deletingPlay.value) return;
     deleteTrigger = event.currentTarget as HTMLButtonElement;
 
+    const list = filteredPlays.value;
+    const index = list.findIndex((item) => item.id === play.id);
+    deleteFallback = list[index + 1]?.id ?? list[index - 1]?.id;
     playToDelete.value = play;
     deletePlayDialogOpen.value = true;
 };
@@ -614,19 +660,19 @@ const confirmDeletePlay = () => {
                         aria-live="polite"
                         class="text-sm text-zinc-500 dark:text-zinc-400"
                     >
-                        Mostrando
+                        <template v-if="visible.pages > 1">
+                            {{ visible.first }}–{{ visible.last }} de
+                        </template>
+                        <template v-else>Mostrando</template>
 
                         <strong class="text-zinc-900 dark:text-zinc-100">
                             {{ filteredPlays.length }}
                         </strong>
 
-                        de
-
-                        <strong class="text-zinc-900 dark:text-zinc-100">
-                            {{ plays.length }}
-                        </strong>
-
                         partidas
+                        <template v-if="filteredPlays.length !== plays.length">
+                            ({{ plays.length }} en total)
+                        </template>
                     </p>
 
                     <button
@@ -644,9 +690,24 @@ const confirmDeletePlay = () => {
             <!-- PARTIDAS                                           -->
             <!-- ================================================== -->
 
-            <div v-if="filteredPlays.length" class="space-y-3 sm:space-y-4">
+            <div
+                v-if="filteredPlays.length"
+                ref="resultsStart"
+                tabindex="-1"
+                class="scroll-mt-24 space-y-3 sm:space-y-4"
+            >
+                <p class="sr-only" aria-live="polite">
+                    Partidas {{ visible.first }} a {{ visible.last }} de
+                    {{ filteredPlays.length }}
+                </p>
+                <PlayHistoryPager
+                    :page="visible.page"
+                    :pages="visible.pages"
+                    label="Páginas del historial, inicio"
+                    @change="changePage"
+                />
                 <article
-                    v-for="play in filteredPlays"
+                    v-for="play in visible.items"
                     :key="play.id"
                     class="premium-card overflow-hidden rounded-2xl"
                 >
@@ -840,6 +901,12 @@ const confirmDeletePlay = () => {
                         </button>
                     </div>
                 </article>
+                <PlayHistoryPager
+                    :page="visible.page"
+                    :pages="visible.pages"
+                    label="Páginas del historial, final"
+                    @change="changePage"
+                />
             </div>
 
             <!-- ================================================== -->

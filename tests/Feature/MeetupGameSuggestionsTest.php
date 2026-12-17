@@ -285,3 +285,59 @@ test('el guardado valida la invitación, la visibilidad y si el turno sigue abie
             ->where('suggestionSlots.1.save_url', ($this->suggestUrl)(2)));
     $this->assertDatabaseCount('meetup_game_suggestions', 0);
 });
+
+test('una selección antigua no borra ni sustituye propuestas recientes del mismo turno', function (bool $clear) {
+    ($this->confirmAna)();
+    $first = ($this->suggestUrl)(1);
+    $this->from($this->guestUrl)->withHeader('X-Inertia', 'true');
+    $this->post($first, ['original_ids' => [], 'game_ids' => [$this->game->id]])->assertSessionHasNoErrors();
+    $this->post($first, [
+        'original_ids' => [],
+        'game_ids' => $clear ? [] : [$this->otherGame->id],
+    ])->assertSessionHasErrors('original_ids');
+    $this->assertDatabaseHas('meetup_game_suggestions', [
+        'meetup_invitation_id' => $this->ana->id, 'meetup_slot' => 1, 'game_id' => $this->game->id,
+    ]);
+    $this->post(($this->suggestUrl)(2), ['original_ids' => [], 'game_ids' => [$this->game->id]])
+        ->assertSessionHasNoErrors();
+    $this->post($first, ['original_ids' => [$this->game->id], 'game_ids' => []])->assertSessionHasNoErrors();
+    $this->assertDatabaseCount('meetup_game_suggestions', 1);
+    $this->assertDatabaseHas('meetup_game_suggestions', ['meetup_slot' => 2, 'game_id' => $this->game->id]);
+})->with([true, false]);
+
+test('repetir las mismas propuestas en otro orden es válido y no las duplica', function () {
+    ($this->confirmAna)();
+    $ids = [$this->otherGame->id, $this->game->id];
+    $this->from($this->guestUrl)->withHeader('X-Inertia', 'true');
+    $this->post(($this->suggestUrl)(1), ['original_ids' => [], 'game_ids' => $ids])->assertSessionHasNoErrors();
+    $this->post(($this->suggestUrl)(1), ['original_ids' => [], 'game_ids' => array_reverse($ids)])
+        ->assertSessionHasNoErrors();
+    $this->assertDatabaseCount('meetup_game_suggestions', 2);
+    $this->post(($this->suggestUrl)(1), ['original_ids' => $ids, 'game_ids' => []])->assertSessionHasNoErrors();
+    $this->assertDatabaseCount('meetup_game_suggestions', 0);
+});
+
+test('la invitación omite propuestas archivadas o retiradas del catálogo público', function (bool $archive) {
+    ($this->confirmAna)();
+    $ids = [$this->game->id, $this->otherGame->id];
+    $this->post(($this->suggestUrl)(1), ['game_ids' => $ids])->assertSessionHasNoErrors();
+    if ($archive) {
+        $this->game->update(['is_active' => false]);
+    } else {
+        $this->game->collections()->detach();
+    }
+
+    $this->get($this->guestUrl)->assertInertia(fn (Assert $page) => $page
+        ->where('suggestionSlots.0.game_ids', [$this->otherGame->id]));
+    $this->from($this->guestUrl)->post(($this->suggestUrl)(1), ['original_ids' => $ids, 'game_ids' => []])
+        ->assertSessionHasErrors('original_ids');
+    $this->assertDatabaseCount('meetup_game_suggestions', 2);
+})->with([true, false]);
+
+test('una pestaña de Inertia sin selección original no puede eliminar propuestas', function () {
+    ($this->confirmAna)();
+    $this->post(($this->suggestUrl)(1), ['game_ids' => [$this->game->id]])->assertSessionHasNoErrors();
+    $this->from($this->guestUrl)->withHeader('X-Inertia', 'true')
+        ->post(($this->suggestUrl)(1), ['game_ids' => []])->assertSessionHasErrors('original_ids');
+    $this->assertDatabaseCount('meetup_game_suggestions', 1);
+});

@@ -282,7 +282,7 @@ class PlayController extends Controller
             ]);
         }
 
-        if (Play::where('poll_id', $poll->id)->exists()) {
+        if (Play::forPollRegistration($poll)->exists()) {
             return redirect()
                 ->route('polls.show', [$poll, ...$this->pollReturnQuery($request)])
                 ->withErrors([
@@ -721,6 +721,7 @@ class PlayController extends Controller
                 // Mismo bloqueo que al cambiar la modalidad.
                 if ($meetup !== null && ! Meetup::query()
                     ->whereKey($meetup->id)
+                    ->where('created_by', $userId)
                     ->where('skip_voting', true)
                     ->whereIn('status', ['open', 'closed'])
                     ->lockForUpdate()
@@ -750,7 +751,7 @@ class PlayController extends Controller
                         ]);
                     }
 
-                    if ($poll->plays()->exists()) {
+                    if (Play::forPollRegistration($poll)->exists()) {
                         return false;
                     }
                 }
@@ -1018,6 +1019,22 @@ class PlayController extends Controller
                 ->where('game_collections.created_by', $userId)));
     }
 
+    private function editVersion(Play $play): string
+    {
+        // Las victorias pueden cambiar en la tabla intermedia sin tocar updated_at.
+        $participants = [];
+        foreach ($play->players as $player) {
+            $participants[$player->id] = (bool) data_get($player, 'pivot.is_winner');
+        }
+        ksort($participants);
+
+        return hash_hmac('sha256', json_encode([
+            'play-edit', $play->id, $play->poll_id, $play->meetup_id,
+            $play->game_id, $play->expansion_id, $play->played_at->toDateString(),
+            $play->notes, $play->team_result, $participants,
+        ], JSON_THROW_ON_ERROR), (string) config('app.key'));
+    }
+
     public function edit(
         Request $request,
         Play $play
@@ -1092,6 +1109,7 @@ class PlayController extends Controller
                 'gameReturn' => $this->editGameReturn($request, $play),
                 'play' => [
                     'id' => $play->id,
+                    'version' => $this->editVersion($play),
 
                     'game_id' => $play->game_id,
 
@@ -1153,6 +1171,11 @@ class PlayController extends Controller
 
         $validated =
             $request->validate([
+                'play_version' => [
+                    $request->headers->has('X-Inertia') ? 'required' : 'sometimes',
+                    'string',
+                    'size:64',
+                ],
                 'game_id' => [
                     'required',
                     'integer',
@@ -1198,6 +1221,8 @@ class PlayController extends Controller
 
                 // Sin el campo, la partida conserva su quedada.
                 'meetup_id' => ['sometimes', 'nullable', 'integer'],
+            ], [
+                'play_version.required' => 'Actualiza la partida antes de guardar.',
             ]);
 
         /*
@@ -1330,6 +1355,18 @@ class PlayController extends Controller
                     throw ValidationException::withMessages([
                         'meetup_id' => 'La quedada seleccionada no está disponible.',
                     ]);
+                }
+
+                if (isset($validated['play_version'])) {
+                    $current = Play::query()->whereKey($play->id)->where('created_by', $userId)
+                        ->lockForUpdate()->firstOrFail();
+                    $current->setRelation('players', $current->players()->lockForUpdate()->get());
+
+                    if (! hash_equals($this->editVersion($current), $validated['play_version'])) {
+                        throw ValidationException::withMessages([
+                            'play_version' => 'La partida ha cambiado desde que abriste la ficha. Revisa la versión actual antes de guardar.',
+                        ]);
+                    }
                 }
 
                 $play->update([
