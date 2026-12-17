@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useUnsavedChanges } from '@/composables/useUnsavedChanges';
 import { backLink } from '@/lib/back-link';
 import PencilSparklesIcon from '@/components/icons/PencilSparklesIcon.vue';
 import { BuildingComplexPlus, Handshake, Swords } from '@lucide/vue';
@@ -215,6 +216,7 @@ const linkWithBgg = (result: BggSearchResult) => {
 };
 
 const editingExpansionId = ref<number | null>(null);
+const expansionConnectionError = ref('');
 const expansionForm = useForm({
     name: '',
     image_url: '',
@@ -225,6 +227,7 @@ const expansionForm = useForm({
 });
 
 const editExpansion = (expansion: Expansion) => {
+    expansionConnectionError.value = '';
     editingExpansionId.value = expansion.id;
     expansionForm.clearErrors();
     expansionForm.name = expansion.name;
@@ -233,6 +236,7 @@ const editExpansion = (expansion: Expansion) => {
     expansionForm.youtube_url = expansion.youtube_url ?? '';
     expansionForm.notes = expansion.notes ?? '';
     expansionForm.is_active = expansion.is_active;
+    expansionForm.defaults();
 };
 
 const cancelExpansionEdit = () => {
@@ -242,10 +246,19 @@ const cancelExpansionEdit = () => {
 };
 
 const saveExpansion = (expansion: Expansion) => {
+    if (expansionForm.processing) return;
+
+    expansionConnectionError.value = '';
+    expansionForm.clearErrors();
     expansionForm.patch(`/games/${props.game.id}/expansions/${expansion.id}`, {
         preserveScroll: true,
         onSuccess: () => {
             editingExpansionId.value = null;
+        },
+        onNetworkError: () => {
+            expansionConnectionError.value =
+                'No se ha podido confirmar si se guardó la expansión. Comprueba tu conexión antes de reintentar.';
+            return false;
         },
     });
 };
@@ -434,6 +447,9 @@ const detachCollection = (collection: Collection) => {
                         (id) => id !== collection.id,
                     );
                 form.defaults('collection_ids', [...props.game_collection_ids]);
+                form.defaults('original_collection_ids', [
+                    ...form.original_collection_ids,
+                ]);
             },
             onFinish: () => {
                 removingCollectionId.value = null;
@@ -484,6 +500,12 @@ const confirmDeleteGame = () => {
         },
     });
 };
+
+useUnsavedChanges(
+    () =>
+        form.isDirty ||
+        (editingExpansionId.value !== null && expansionForm.isDirty),
+);
 </script>
 
 <template>
@@ -673,6 +695,7 @@ const confirmDeleteGame = () => {
                 @submit.prevent="submit"
             >
                 <fieldset
+                    :inert="form.processing"
                     :disabled="globalFieldsReadOnly"
                     class="min-w-0 space-y-6 disabled:opacity-60"
                 >
@@ -1065,6 +1088,7 @@ const confirmDeleteGame = () => {
                 </fieldset>
 
                 <GameCollectionsField
+                    :inert="form.processing"
                     v-model="form.collection_ids"
                     :collections="collections"
                     :error="form.errors.collection_ids"
@@ -1292,6 +1316,7 @@ const confirmDeleteGame = () => {
                         <!-- EDICIÓN -->
 
                         <form
+                            :inert="expansionForm.processing"
                             v-else
                             class="space-y-4"
                             @submit.prevent="saveExpansion(expansion)"
@@ -1403,6 +1428,16 @@ const confirmDeleteGame = () => {
                                 </button>
                             </div>
                         </form>
+                        <p
+                            v-if="
+                                editingExpansionId === expansion.id &&
+                                expansionConnectionError
+                            "
+                            role="alert"
+                            class="mt-3 text-sm text-red-700 dark:text-red-300"
+                        >
+                            {{ expansionConnectionError }}
+                        </p>
                     </article>
                 </div>
             </section>

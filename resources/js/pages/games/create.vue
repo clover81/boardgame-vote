@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useUnsavedChanges } from '@/composables/useUnsavedChanges';
 import { BuildingComplexPlus, Handshake, Swords } from '@lucide/vue';
 import { Link as ChainIcon } from '@lucide/vue';
 import PlayingCardsFanIcon from '@/components/icons/PlayingCardsFanIcon.vue';
@@ -491,6 +492,7 @@ const importFromBgg = async () => {
                 props.default_collection_ids.filter(
                     (id) => !existingGame.collection_ids.includes(id),
                 );
+            existingGameForm.defaults();
 
             // El borrador anterior queda oculto hasta que se recupere.
             return;
@@ -552,6 +554,7 @@ const addExistingToCollections = () => {
         return;
     }
 
+    existingGameForm.clearErrors();
     existingGameForm.post(
         `/games/${existingImportedBggGame.value.id}/collections/attach${gameListReturnQuery.value}`,
         {
@@ -559,6 +562,14 @@ const addExistingToCollections = () => {
             onError: async () => {
                 await nextTick();
                 existingGameError.value?.focus({ preventScroll: true });
+            },
+            onNetworkError: () => {
+                existingGameForm.setError(
+                    'collection_ids',
+                    'No se ha podido confirmar si se añadió el juego. Comprueba tu conexión y revisa las colecciones antes de reintentar.',
+                );
+                void nextTick(() => existingGameError.value?.focus());
+                return false;
             },
         },
     );
@@ -653,6 +664,12 @@ const submit = () => {
         onNetworkError: handleSaveConnectionError,
     });
 };
+
+useUnsavedChanges(
+    () =>
+        form.isDirty ||
+        (existingImportedBggGame.value !== null && existingGameForm.isDirty),
+);
 </script>
 
 <template>
@@ -1241,7 +1258,10 @@ const submit = () => {
                             Añadir a otras colecciones
                         </p>
 
-                        <div class="mt-4 grid gap-3 sm:grid-cols-2">
+                        <div
+                            :inert="existingGameForm.processing"
+                            class="mt-4 grid gap-3 sm:grid-cols-2"
+                        >
                             <label
                                 v-for="collection in availableCollectionsForExisting"
                                 :key="collection.id"
@@ -1269,7 +1289,7 @@ const submit = () => {
                             class="mt-3"
                         >
                             <AlertError
-                                title="No se ha podido añadir el juego a las colecciones"
+                                title="Revisa la incorporación del juego"
                                 :errors="Object.values(existingGameForm.errors)"
                             />
                         </div>
@@ -1466,7 +1486,11 @@ const submit = () => {
                 class="premium-panel mt-6 scroll-mt-4 space-y-6 rounded-2xl p-4 sm:p-6"
                 @submit.prevent="submit"
             >
-                <template v-if="!existingBggGame">
+                <div
+                    v-if="!existingBggGame"
+                    :inert="form.processing"
+                    class="space-y-6"
+                >
                     <!-- Nombre -->
 
                     <div>
@@ -1905,7 +1929,7 @@ const submit = () => {
                             </div>
                         </div>
                     </div>
-                </template>
+                </div>
 
                 <div
                     v-if="alreadyInAllCollections && existingBggGame"
@@ -1920,6 +1944,7 @@ const submit = () => {
                     </Link>
                 </div>
                 <GameCollectionsField
+                    :inert="form.processing"
                     v-else
                     v-model="form.collection_ids"
                     :collections="collectionsForGame"

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useUnsavedChanges } from '@/composables/useUnsavedChanges';
 import { backLink, fromDashboard } from '@/lib/back-link';
 import { getPollBackPath } from '@/lib/poll-return';
 import { today } from '@/lib/local-date';
@@ -235,6 +236,8 @@ watch(
     },
     { immediate: true },
 );
+// Las expansiones iniciales forman parte de los valores de partida.
+form.defaults();
 
 /*
 |--------------------------------------------------------------------------
@@ -326,6 +329,8 @@ const registerBackLink = computed(() =>
                   `/polls/${props.poll.id}${pollReturnQuery.value}`),
     ),
 );
+
+useUnsavedChanges(() => form.isDirty);
 </script>
 
 <template>
@@ -408,7 +413,10 @@ const registerBackLink = computed(() =>
                 <!-- JUEGO                                              -->
                 <!-- ================================================== -->
 
-                <section class="premium-panel rounded-2xl p-4 sm:p-6">
+                <section
+                    :inert="form.processing"
+                    class="premium-panel rounded-2xl p-4 sm:p-6"
+                >
                     <h2 class="text-xl font-bold">Juego jugado</h2>
 
                     <div v-if="candidates.length" class="mt-5">
@@ -580,6 +588,7 @@ const registerBackLink = computed(() =>
 
                 <!-- Solo si algún juego elegido tiene expansiones. -->
                 <section
+                    :inert="form.processing"
                     v-if="selectedGames.some((game) => game.expansions.length)"
                     class="premium-panel rounded-2xl p-4 sm:p-6"
                 >
@@ -637,7 +646,10 @@ const registerBackLink = computed(() =>
                 <!-- FECHA                                              -->
                 <!-- ================================================== -->
 
-                <section class="premium-panel rounded-2xl p-4 sm:p-6">
+                <section
+                    :inert="form.processing"
+                    class="premium-panel rounded-2xl p-4 sm:p-6"
+                >
                     <label for="play-date" class="font-bold">
                         Fecha de la partida
                     </label>
@@ -668,7 +680,10 @@ const registerBackLink = computed(() =>
                 <!-- JUGADORES                                          -->
                 <!-- ================================================== -->
 
-                <section class="premium-panel rounded-2xl p-4 sm:p-6">
+                <section
+                    :inert="form.processing"
+                    class="premium-panel rounded-2xl p-4 sm:p-6"
+                >
                     <h2 class="text-xl font-bold">Participantes</h2>
 
                     <p class="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
@@ -720,7 +735,11 @@ const registerBackLink = computed(() =>
                     <InputError :message="form.errors.player_ids" />
                 </section>
 
-                <div v-if="selectedGames.length" class="space-y-4">
+                <div
+                    :inert="form.processing"
+                    v-if="selectedGames.length"
+                    class="space-y-4"
+                >
                     <template v-for="game in selectedGames" :key="game.id">
                         <PlayTeamResultPicker
                             v-if="game.uses_team_result"
@@ -755,7 +774,10 @@ const registerBackLink = computed(() =>
                 <!-- NOTAS                                              -->
                 <!-- ================================================== -->
 
-                <section class="premium-panel rounded-2xl p-4 sm:p-6">
+                <section
+                    :inert="form.processing"
+                    class="premium-panel rounded-2xl p-4 sm:p-6"
+                >
                     <label for="play-notes" class="font-bold"> Notas </label>
 
                     <textarea
