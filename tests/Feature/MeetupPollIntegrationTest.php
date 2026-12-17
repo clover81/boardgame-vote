@@ -3,6 +3,7 @@
 use App\Models\Game;
 use App\Models\GameCollection;
 use App\Models\Meetup;
+use App\Models\Play;
 use App\Models\Player;
 use App\Models\Poll;
 use App\Models\User;
@@ -179,6 +180,8 @@ test('el panel de la sesión distingue qué turno tiene una partida registrada',
         ->assertInertia(fn (Assert $page) => $page
             ->where('meetupPolls.0.id', $first->id)
             ->where('meetupPolls.0.has_registered_play', true)
+            ->where('meetupPolls.0.plays.0.game', $this->game->name)
+            ->where('meetupPolls.1.plays', [])
             ->where('meetupPolls.1.id', $second->id)
             ->where('meetupPolls.1.has_registered_play', false)
         );
@@ -723,4 +726,40 @@ test('el borrador muestra todos los candidatos incompatibles antes de abrir o a�
         ->where('poll.opening_incompatible_candidate_ids', [$anotherCandidate->id])
         ->where('poll.addition_incompatible_candidate_ids', [$anotherCandidate->id, $onlyTwoCandidate->id])
     );
+});
+
+test('el panel cuenta la partida del desempate y muestra al ganador del turno', function () {
+    $poll = $this->meetup->polls()->create([
+        'created_by' => $this->owner->id,
+        'name' => 'Primer turno',
+        'token' => (string) Str::uuid(),
+        'status' => 'closed',
+        'meetup_slot' => 1,
+    ]);
+    $round = Poll::create([
+        'created_by' => $this->owner->id,
+        'name' => 'Desempate',
+        'token' => (string) Str::uuid(),
+        'status' => 'closed',
+        'tie_break_for_poll_id' => $poll->id,
+        'single_choice' => true,
+        'ranking_slots' => 1,
+    ]);
+    $play = Play::create([
+        'created_by' => $this->owner->id,
+        'poll_id' => $round->id,
+        'game_id' => $this->game->id,
+        'played_at' => now()->toDateString(),
+    ]);
+    $play->players()->attach($this->players[0]->id, ['is_winner' => true]);
+
+    $this->actingAs($this->owner)->get(route('meetups.show', $this->meetup))
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('meetupPolls', 1)
+            ->where('meetupPolls.0.id', $poll->id)
+            ->where('meetupPolls.0.has_registered_play', true)
+            ->has('meetupPolls.0.plays', 1)
+            ->where('meetupPolls.0.plays.0.game', $this->game->name)
+            ->where('meetupPolls.0.plays.0.winners', ['Ana'])
+            ->missing('meetupPolls.0.created_by'));
 });

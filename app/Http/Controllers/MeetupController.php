@@ -326,19 +326,19 @@ class MeetupController extends Controller
                 ->where('created_by', $request->user()->id)
                 ->where('meetup_id', $meetup->id)
                 ->orderBy('meetup_slot')
-                ->select(['id', 'name', 'status', 'meetup_slot', 'tie_break_for_poll_id', 'tie_break_draw_winner_game_id', 'single_choice', 'ranking_slots', 'scoring_version'])
-                ->withExists('plays as has_registered_play')
+                ->select(['id', 'created_by', 'name', 'status', 'meetup_slot', 'tie_break_for_poll_id', 'tie_break_draw_winner_game_id', 'single_choice', 'ranking_slots', 'scoring_version'])
                 ->with('participants:id,poll_id,player_id,display_name')
                 ->get()
                 ->map(function (Poll $poll) use ($availableInvitations) {
                     $outcome = PollDecision::outcome($poll);
+                    $plays = PollDecision::playSummaries($poll);
 
                     return [
                         ...$poll->only(['id', 'name', 'status', 'meetup_slot']),
-                        'has_registered_play' => (bool) $poll->getAttribute('has_registered_play'),
+                        'has_registered_play' => $plays !== [],
                         'is_tied' => $outcome['tied_games'] !== [],
                         ...$outcome,
-                        'plays' => PollDecision::playSummaries($poll),
+                        'plays' => $plays,
                         'participants_count' => $poll->participants->count(),
                         // Mientras está abierta, cuántos han votado ya del todo.
                         'voted_count' => $poll->status === 'open'
