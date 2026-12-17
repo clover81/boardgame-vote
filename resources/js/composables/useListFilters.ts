@@ -59,6 +59,10 @@ export const useListFilters = (
         timer = setTimeout(applyFilters, delay);
     };
 
+    const flushScheduledFilters = () => {
+        if (timer !== null) applyFilters();
+    };
+
     onBeforeUnmount(() => {
         cancelScheduledFilters();
         cancelVisit();
@@ -68,6 +72,7 @@ export const useListFilters = (
         filterStatus,
         applyFilters,
         scheduleFilters,
+        flushScheduledFilters,
         cancelScheduledFilters,
     };
 };

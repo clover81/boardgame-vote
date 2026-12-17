@@ -121,13 +121,18 @@ type StatusFilter = 'all' | PollStatus;
 
 const statusFilter = ref<StatusFilter>(props.filters.status || 'all');
 
-const filteredPolls = computed(() => {
-    if (statusFilter.value === 'all') {
-        return props.polls;
-    }
+const statusCounts = computed(() => {
+    const counts = { draft: 0, open: 0, closed: 0 };
+    for (const poll of props.polls) counts[poll.status]++;
 
-    return props.polls.filter((poll) => poll.status === statusFilter.value);
+    return counts;
 });
+
+const filteredCount = computed(() =>
+    statusFilter.value === 'all'
+        ? props.polls.length
+        : statusCounts.value[statusFilter.value],
+);
 
 /*
 | Una tarjeta por quedada con sus juegos dentro; las votaciones sueltas
@@ -149,7 +154,7 @@ const pollOrder = (poll: Poll, all: Poll[]): number => {
 const withoutGameSuffix = (name: string): string =>
     name.replace(/\s*·\s*Juego\s*[12]$/u, '');
 
-const pollGroups = computed<PollGroup[]>(() => {
+const allPollGroups = computed<PollGroup[]>(() => {
     const groups: PollGroup[] = [];
     const byKey = new Map<string, PollGroup>();
     const byId = new Map(props.polls.map((poll) => [poll.id, poll]));
@@ -227,11 +232,13 @@ const pollGroups = computed<PollGroup[]>(() => {
         );
     }
 
-    if (statusFilter.value === 'all') {
-        return groups;
-    }
+    return groups;
+});
 
-    return groups.filter((group) =>
+const pollGroups = computed(() => {
+    if (statusFilter.value === 'all') return allPollGroups.value;
+
+    return allPollGroups.value.filter((group) =>
         group.polls.some((poll) => poll.status === statusFilter.value),
     );
 });
@@ -270,10 +277,6 @@ const hasNoPolls = computed(
         !props.filters.collection_id &&
         !props.filters.search.trim(),
 );
-
-const countByStatus = (status: PollStatus): number => {
-    return props.polls.filter((poll) => poll.status === status).length;
-};
 
 /*
 |--------------------------------------------------------------------------
@@ -326,8 +329,23 @@ const rememberPoll = (event: MouseEvent, pollId: number) =>
 const restorePoll = () =>
     restoreListCard(pollCardReturnKey(), pollListUrl.value, 'poll-card-link-');
 
-const { filterStatus, applyFilters, scheduleFilters, cancelScheduledFilters } =
-    useListFilters('/polls', () => currentFilters.value);
+const {
+    filterStatus,
+    applyFilters,
+    scheduleFilters,
+    flushScheduledFilters,
+    cancelScheduledFilters,
+} = useListFilters('/polls', () => currentFilters.value);
+
+const scheduleSearch = (event: Event) => {
+    if (event instanceof InputEvent && event.isComposing) return;
+
+    if (search.value.trim() === '') {
+        applyFilters();
+    } else {
+        scheduleFilters(350);
+    }
+};
 
 const selectStatus = (status: StatusFilter) => {
     if (statusFilter.value === status) return;
@@ -378,17 +396,15 @@ const linkedPollStatusLabel = (poll: Poll): string | null =>
 |--------------------------------------------------------------------------
 */
 
-const formatDate = (date: string | null): string => {
-    if (!date) {
-        return 'Sin fecha';
-    }
+const pollDateFormatter = new Intl.DateTimeFormat('es-ES', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+});
 
-    return new Intl.DateTimeFormat('es-ES', {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-    }).format(new Date(date));
-};
+const formatDate = (date: string | null): string =>
+    date ? pollDateFormatter.format(new Date(date)) : 'Sin fecha';
+
 const pollToDelete = ref<Poll | null>(null);
 const deleteDialogOpen = ref(false);
 const deletingPollId = ref<number | null>(null);
@@ -584,7 +600,7 @@ const confirmPollDeletion = () => {
                     >
                         Borradores
                         <span class="poll-list-count">{{
-                            countByStatus('draft')
+                            statusCounts.draft
                         }}</span>
                     </button>
 
@@ -601,7 +617,7 @@ const confirmPollDeletion = () => {
                     >
                         Abiertas
                         <span class="poll-list-count">{{
-                            countByStatus('open')
+                            statusCounts.open
                         }}</span>
                     </button>
 
@@ -618,7 +634,7 @@ const confirmPollDeletion = () => {
                     >
                         Cerradas
                         <span class="poll-list-count">{{
-                            countByStatus('closed')
+                            statusCounts.closed
                         }}</span>
                     </button>
                 </div>
@@ -647,7 +663,11 @@ const confirmPollDeletion = () => {
                                 type="search"
                                 class="premium-control min-h-11 w-full rounded-xl px-3 py-2.5 sm:mt-1"
                                 placeholder="Buscar votación…"
-                                @input="scheduleFilters(350)"
+                                @input="scheduleSearch"
+                                @keydown.enter="
+                                    !$event.isComposing &&
+                                    flushScheduledFilters()
+                                "
                             />
                         </div>
 
@@ -693,9 +713,9 @@ const confirmPollDeletion = () => {
                                 Actualizando votaciones…
                             </template>
                             <template v-else-if="filterStatus === 'idle'">
-                                {{ filteredPolls.length }}
+                                {{ filteredCount }}
                                 {{
-                                    filteredPolls.length === 1
+                                    filteredCount === 1
                                         ? 'votación'
                                         : 'votaciones'
                                 }}
@@ -720,7 +740,7 @@ const confirmPollDeletion = () => {
                             class="text-sm text-red-700 dark:text-red-300"
                         >
                             No se han podido actualizar las votaciones.
-                            <template v-if="filteredPolls.length">
+                            <template v-if="filteredCount">
                                 Sigues viendo los resultados anteriores.
                             </template>
                         </p>
@@ -1269,7 +1289,7 @@ const confirmPollDeletion = () => {
                 <!-- SIN RESULTADOS -->
 
                 <div
-                    v-if="filterStatus === 'idle' && filteredPolls.length === 0"
+                    v-if="filterStatus === 'idle' && filteredCount === 0"
                     class="mt-8 rounded-2xl border border-dashed border-zinc-300 p-10 text-center dark:border-zinc-700"
                 >
                     <p class="text-lg font-black">
