@@ -66,14 +66,16 @@ const markCoverBroken = (id: number) => {
     if (!brokenCoverIds.value.includes(id)) brokenCoverIds.value.push(id);
 };
 
-const formatDate = (date: string | null): string => {
-    if (!date) return 'Sin fecha';
-    return new Intl.DateTimeFormat('es-ES', {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-    }).format(new Date(`${date.slice(0, 10)}T12:00:00`));
-};
+const lastPlayedDate = new Intl.DateTimeFormat('es-ES', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+});
+
+const formatDate = (date: string | null): string =>
+    date
+        ? lastPlayedDate.format(new Date(`${date.slice(0, 10)}T12:00:00`))
+        : 'Sin fecha';
 
 const counters = [
     {
@@ -121,7 +123,9 @@ const counters = [
             >
                 <Link
                     v-if="page.props.can_access_group === true"
+                    id="statistics-link-group"
                     href="/group/statistics"
+                    @click="rememberLink($event, 'group')"
                     class="premium-outline inline-flex min-h-11 items-center gap-2 rounded-xl px-3 py-2 text-sm font-bold"
                 >
                     <UsersRound class="size-4 shrink-0" aria-hidden="true" />
@@ -139,7 +143,9 @@ const counters = [
                 <Link
                     v-for="counter in counters"
                     :key="counter.key"
+                    :id="`statistics-link-counter-${counter.key}`"
                     :href="counter.href"
+                    @click="rememberLink($event, `counter-${counter.key}`)"
                     class="premium-card statistics-premium-counter min-w-0 rounded-2xl p-3 transition-[border-color,box-shadow] sm:p-5"
                 >
                     <div class="flex items-center justify-between gap-2">
@@ -172,7 +178,9 @@ const counters = [
                     <div class="flex items-baseline justify-between gap-3">
                         <h2 class="text-xl font-black">Los más jugados</h2>
                         <Link
+                            id="statistics-link-history"
                             href="/plays"
+                            @click="rememberLink($event, 'history')"
                             class="-my-2 inline-flex min-h-11 shrink-0 items-center text-sm font-bold text-brand-ink hover:underline dark:text-highlight-ink"
                             >Historial</Link
                         >
@@ -277,7 +285,9 @@ const counters = [
                     <div class="flex items-baseline justify-between gap-3">
                         <h2 class="text-xl font-black">Para repescar</h2>
                         <Link
+                            id="statistics-link-new-poll"
                             href="/polls/create?back=%2Fstatistics"
+                            @click="rememberLink($event, 'new-poll')"
                             aria-label="Nueva votación"
                             class="-my-2 inline-flex min-h-11 shrink-0 items-center text-sm font-bold text-brand-ink hover:underline dark:text-highlight-ink"
                             ><span class="min-[25rem]:hidden">Votar</span
