@@ -216,6 +216,7 @@ const linkWithBgg = (result: BggSearchResult) => {
 };
 
 const editingExpansionId = ref<number | null>(null);
+const expansionConnectionError = ref('');
 const expansionForm = useForm({
     name: '',
     image_url: '',
@@ -226,6 +227,7 @@ const expansionForm = useForm({
 });
 
 const editExpansion = (expansion: Expansion) => {
+    expansionConnectionError.value = '';
     editingExpansionId.value = expansion.id;
     expansionForm.clearErrors();
     expansionForm.name = expansion.name;
@@ -244,10 +246,19 @@ const cancelExpansionEdit = () => {
 };
 
 const saveExpansion = (expansion: Expansion) => {
+    if (expansionForm.processing) return;
+
+    expansionConnectionError.value = '';
+    expansionForm.clearErrors();
     expansionForm.patch(`/games/${props.game.id}/expansions/${expansion.id}`, {
         preserveScroll: true,
         onSuccess: () => {
             editingExpansionId.value = null;
+        },
+        onNetworkError: () => {
+            expansionConnectionError.value =
+                'No se ha podido confirmar si se guardó la expansión. Comprueba tu conexión antes de reintentar.';
+            return false;
         },
     });
 };
@@ -1417,6 +1428,16 @@ useUnsavedChanges(
                                 </button>
                             </div>
                         </form>
+                        <p
+                            v-if="
+                                editingExpansionId === expansion.id &&
+                                expansionConnectionError
+                            "
+                            role="alert"
+                            class="mt-3 text-sm text-red-700 dark:text-red-300"
+                        >
+                            {{ expansionConnectionError }}
+                        </p>
                     </article>
                 </div>
             </section>

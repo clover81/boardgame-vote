@@ -554,6 +554,7 @@ const addExistingToCollections = () => {
         return;
     }
 
+    existingGameForm.clearErrors();
     existingGameForm.post(
         `/games/${existingImportedBggGame.value.id}/collections/attach${gameListReturnQuery.value}`,
         {
@@ -561,6 +562,14 @@ const addExistingToCollections = () => {
             onError: async () => {
                 await nextTick();
                 existingGameError.value?.focus({ preventScroll: true });
+            },
+            onNetworkError: () => {
+                existingGameForm.setError(
+                    'collection_ids',
+                    'No se ha podido confirmar si se añadió el juego. Comprueba tu conexión y revisa las colecciones antes de reintentar.',
+                );
+                void nextTick(() => existingGameError.value?.focus());
+                return false;
             },
         },
     );
@@ -1280,7 +1289,7 @@ useUnsavedChanges(
                             class="mt-3"
                         >
                             <AlertError
-                                title="No se ha podido añadir el juego a las colecciones"
+                                title="Revisa la incorporación del juego"
                                 :errors="Object.values(existingGameForm.errors)"
                             />
                         </div>
