@@ -378,3 +378,18 @@ test('los avisos encolados antes de existir el contexto se siguen enviando', fun
 
     Notification::assertSentTo(new AnonymousNotifiable, MeetupPhaseChanged::class);
 });
+
+test('regenerar el enlace descarta el aviso móvil pendiente y su correo de respaldo', function () {
+    ($this->subscribe)($this->ana);
+    $this->actingAs($this->owner)->patch(route('meetups.open', $this->meetup))->assertRedirect();
+    $job = Queue::pushed(SendGuestPush::class)->sole();
+    expect($job->fallback)->not->toBeNull();
+
+    $this->post(route('meetups.guests.recovery', [$this->meetup, $this->anaInvite->id]))
+        ->assertSessionHasNoErrors()->assertRedirect();
+
+    $sender = Mockery::mock(GuestPushSender::class);
+    $sender->shouldNotReceive('send');
+    $job->handle($sender);
+    Notification::assertNothingSent();
+});

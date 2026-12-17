@@ -144,3 +144,65 @@ test('una partida en el juego 2 conserva las dos votaciones de la quedada', func
     $this->assertDatabaseHas('polls', ['id' => $first->id, 'meetup_id' => null, 'parent_poll_id' => null]);
     $this->assertDatabaseHas('polls', ['id' => $second->id, 'meetup_id' => null, 'parent_poll_id' => $first->id]);
 });
+
+test('borrar la quedada conserva la partida manual con su resultado y sus jugadores', function () {
+    $this->meetup->update(['skip_voting' => true]);
+    $game = Game::create(['name' => 'Azul', 'min_players' => 2, 'max_players' => 4]);
+    $play = Play::create([
+        'created_by' => $this->owner->id,
+        'meetup_id' => $this->meetup->id,
+        'game_id' => $game->id,
+        'played_at' => $this->meetup->starts_on,
+        'notes' => 'Partida de prueba',
+    ]);
+    $play->players()->attach($this->player->id, ['is_winner' => true]);
+
+    $this->actingAs($this->owner)->delete($this->deleteUrl, ['confirmation' => 'ELIMINAR'])
+        ->assertRedirect(route('meetups.index'));
+
+    $this->assertModelMissing($this->meetup);
+    $this->assertDatabaseHas('plays', [
+        'id' => $play->id, 'meetup_id' => null, 'poll_id' => null,
+        'game_id' => $game->id, 'notes' => 'Partida de prueba',
+    ]);
+    $this->assertDatabaseHas('play_player', [
+        'play_id' => $play->id, 'player_id' => $this->player->id, 'is_winner' => true,
+    ]);
+});
+
+test('la eliminación comprueba la titularidad y las partidas del desempate', function (bool $ownRound) {
+    $poll = $this->meetup->polls()->create([
+        'created_by' => $this->owner->id, 'name' => 'Original', 'token' => 'KEEPORIGINAL',
+        'status' => 'closed', 'meetup_slot' => 1,
+    ]);
+    $round = Poll::create([
+        'created_by' => $ownRound ? $this->owner->id : User::factory()->create()->id,
+        'name' => 'Desempate', 'token' => 'KEEPROUND', 'status' => 'closed',
+        'tie_break_for_poll_id' => $poll->id, 'single_choice' => true, 'ranking_slots' => 1,
+    ]);
+
+    if (! $ownRound) {
+        $this->actingAs($this->owner)->delete($this->deleteUrl, ['confirmation' => 'ELIMINAR'])
+            ->assertForbidden();
+        $this->assertModelExists($this->meetup);
+        $this->assertModelExists($this->guest);
+        $this->assertModelExists($round);
+        expect($poll->fresh()->meetup_id)->toBe($this->meetup->id);
+
+        return;
+    }
+
+    $game = Game::create(['name' => 'Azul', 'min_players' => 2, 'max_players' => 4]);
+    $play = Play::create([
+        'created_by' => $this->owner->id, 'poll_id' => $round->id,
+        'game_id' => $game->id, 'played_at' => now()->toDateString(),
+    ]);
+
+    $this->actingAs($this->owner)->delete($this->deleteUrl, ['confirmation' => 'ELIMINAR'])
+        ->assertRedirect(route('meetups.index'));
+
+    $this->assertModelMissing($this->meetup);
+    $this->assertDatabaseHas('polls', ['id' => $poll->id, 'meetup_id' => null, 'meetup_slot' => null]);
+    $this->assertDatabaseHas('polls', ['id' => $round->id, 'tie_break_for_poll_id' => $poll->id]);
+    $this->assertDatabaseHas('plays', ['id' => $play->id, 'poll_id' => $round->id]);
+})->with(['ronda propia con partida' => true, 'ronda ajena sin partida' => false]);

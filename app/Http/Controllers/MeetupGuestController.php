@@ -4,11 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Models\Meetup;
 use App\Models\MeetupInvitation;
+use App\Services\MeetupResponseService;
 use App\Support\MeetupPersonalLink;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class MeetupGuestController extends Controller
 {
@@ -38,6 +40,22 @@ class MeetupGuestController extends Controller
                 ->whereKey($invitation)
                 ->lockForUpdate()
                 ->firstOrFail();
+
+            $version = $request->validate([
+                'response_version' => [
+                    $request->headers->has('X-Inertia') ? 'required' : 'sometimes',
+                    'string',
+                    'size:64',
+                ],
+            ], [
+                'response_version.required' => 'Actualiza la quedada antes de editar la asistencia.',
+            ])['response_version'] ?? null;
+
+            if ($version !== null && ! hash_equals(MeetupResponseService::responseVersion($locked, $guest), $version)) {
+                throw ValidationException::withMessages([
+                    'response_version' => 'La asistencia o los horarios han cambiado. No se ha guardado tu edición.',
+                ]);
+            }
 
             $validated = $request->validate([
                 'first_game' => [

@@ -48,6 +48,7 @@ interface Invitation {
     dinner: Answer;
     comment: string | null;
     responded_at: string | null;
+    response_version: string;
     available_for_poll: boolean;
     personal_url: string | null;
     share_url: string | null;

@@ -532,6 +532,10 @@ test('una partida antigua de la ronda de desempate bloquea otro registro en la o
         ->where('poll.registered_play.id', $play->id)
         ->has('poll.plays', 1)
         ->where('poll.plays.0.id', $play->id));
+    $this->get(route('polls.show', $round))->assertInertia(fn (Assert $page) => $page
+        ->where('poll.registered_play.id', $play->id)
+        ->has('poll.plays', 1)
+        ->where('poll.plays.0.id', $play->id));
     $rows = collect($this->get(route('polls.index'))->inertiaProps('polls'));
     expect($rows->firstWhere('id', $this->poll->id)['has_registered_play'])->toBeTrue()
         ->and($rows->firstWhere('id', $round->id)['has_registered_play'])->toBeTrue();
@@ -553,4 +557,33 @@ test('la ronda de desempate sin partidas permite registrar la original una sola 
     $this->actingAs($this->user)->post(route('plays.store'), $this->payload)->assertSessionHasNoErrors();
     $this->post(route('plays.store'), $this->payload)->assertSessionHasErrors('play');
     expect(Play::sole()->poll_id)->toBe($this->poll->id);
+});
+
+test('la ficha del desempate muestra la partida registrada en la original', function () {
+    $this->withoutVite();
+    $round = Poll::create([
+        'created_by' => $this->user->id,
+        'name' => 'Desempate',
+        'token' => 'ROUNDVIEW',
+        'status' => 'closed',
+        'tie_break_for_poll_id' => $this->poll->id,
+        'single_choice' => true,
+        'ranking_slots' => 1,
+    ]);
+    $this->actingAs($this->user)->get(route('polls.show', $round))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('poll.registered_play', null)
+            ->has('poll.plays', 0));
+
+    $this->post(route('plays.store'), $this->payload)->assertSessionHasNoErrors();
+    $play = Play::sole();
+
+    $this->get(route('polls.show', $round))->assertInertia(fn (Assert $page) => $page
+        ->where('poll.original_poll.id', $this->poll->id)
+        ->where('poll.registered_play.id', $play->id)
+        ->has('poll.plays', 1)
+        ->where('poll.plays.0.id', $play->id)
+        ->where('poll.plays.0.game.id', $this->game->id));
+    $rows = collect($this->get(route('polls.index'))->inertiaProps('polls'));
+    expect($rows->firstWhere('id', $round->id)['has_registered_play'])->toBeTrue();
 });

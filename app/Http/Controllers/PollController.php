@@ -1285,7 +1285,7 @@ class PollController extends Controller
         $originalPoll = $poll->tie_break_for_poll_id !== null
             ? Poll::query()
                 ->where('created_by', $poll->created_by)
-                ->find($poll->tie_break_for_poll_id, ['id', 'name'])
+                ->find($poll->tie_break_for_poll_id, ['id', 'name', 'created_by'])
             : null;
 
         $canCreateTieBreak = $poll->status === 'closed'
@@ -1295,8 +1295,13 @@ class PollController extends Controller
             && $results->where('is_top_tie', true)->count() > 1;
 
         $candidateGameIds = $poll->candidates->pluck('game_id');
-        $roundIds = $tieBreakOutcome === null ? [] : [$tieBreakOutcome['poll_id']];
-        $registeredPlays = Play::forPollRegistration($poll, $roundIds)
+        $roundIds = match (true) {
+            $originalPoll !== null => [$poll->id],
+            $tieBreakOutcome !== null => [$tieBreakOutcome['poll_id']],
+            default => [],
+        };
+
+        $registeredPlays = Play::forPollRegistration($originalPoll ?? $poll, $roundIds)
             ->with(['game', 'expansion', 'players'])
             ->orderBy('id')
             ->get();

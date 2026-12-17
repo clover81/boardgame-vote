@@ -11,6 +11,7 @@ use App\Notifications\MeetupPhaseChanged;
 use App\Notifications\MeetupResponseReceived;
 use App\Services\GuestPushSender;
 use App\Services\MeetupGuestNotifier;
+use App\Services\MeetupResponseService;
 use App\Support\FriendInvitations;
 use App\Support\MeetupCalendar;
 use App\Support\MeetupGameSuggestions;
@@ -326,19 +327,19 @@ class MeetupController extends Controller
                 ->where('created_by', $request->user()->id)
                 ->where('meetup_id', $meetup->id)
                 ->orderBy('meetup_slot')
-                ->select(['id', 'name', 'status', 'meetup_slot', 'tie_break_for_poll_id', 'tie_break_draw_winner_game_id', 'single_choice', 'ranking_slots', 'scoring_version'])
-                ->withExists('plays as has_registered_play')
+                ->select(['id', 'created_by', 'name', 'status', 'meetup_slot', 'tie_break_for_poll_id', 'tie_break_draw_winner_game_id', 'single_choice', 'ranking_slots', 'scoring_version'])
                 ->with('participants:id,poll_id,player_id,display_name')
                 ->get()
                 ->map(function (Poll $poll) use ($availableInvitations) {
                     $outcome = PollDecision::outcome($poll);
+                    $plays = PollDecision::playSummaries($poll);
 
                     return [
                         ...$poll->only(['id', 'name', 'status', 'meetup_slot']),
-                        'has_registered_play' => (bool) $poll->getAttribute('has_registered_play'),
+                        'has_registered_play' => $plays !== [],
                         'is_tied' => $outcome['tied_games'] !== [],
                         ...$outcome,
-                        'plays' => PollDecision::playSummaries($poll),
+                        'plays' => $plays,
                         'participants_count' => $poll->participants->count(),
                         // Mientras está abierta, cuántos han votado ya del todo.
                         'voted_count' => $poll->status === 'open'
@@ -365,6 +366,7 @@ class MeetupController extends Controller
                     'share_url' => in_array($meetup->status, ['open', 'closed'], true)
                         ? MeetupPersonalLink::shortUrl($meetup, $invitation)
                         : null,
+                    'response_version' => MeetupResponseService::responseVersion($meetup, $invitation),
                     'whatsapp_phone' => PhoneNumber::forWhatsApp($contacts->get($invitation->player_id)?->contact_phone),
                     'email_alerts' => $contacts->get($invitation->player_id)?->notifiableEmail() !== null,
                     'push_alerts' => in_array((int) $invitation->player_id, $playersWithPush, true),

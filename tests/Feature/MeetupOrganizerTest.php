@@ -276,3 +276,36 @@ test('otra cuenta no puede cancelar una partida', function () {
 
     expect($this->meetup->fresh()->status)->toBe('open');
 });
+
+test('una edición antigua del organizador no sustituye la asistencia más reciente', function () {
+    $url = route('meetups.show', $this->meetup);
+    $version = $this->actingAs($this->owner)->get($url)->inertiaProps('invitations.0.response_version');
+    expect($version)->toBeString()->toHaveLength(64);
+
+    $this->from($url)->patch($this->updateUrl, [...$this->answers, 'response_version' => $version])
+        ->assertSessionHasNoErrors();
+
+    $correction = [...$this->answers, 'first_game' => 'no', 'comment' => 'No llego al primer turno.'];
+    $this->patch($this->updateUrl, [...$correction, 'response_version' => $version])
+        ->assertRedirect($url)->assertSessionHasErrors('response_version');
+    expect($this->guest->fresh()->first_game)->toBe('yes')
+        ->and($this->guest->fresh()->comment)->toBe($this->answers['comment']);
+
+    $current = $this->get($url)->inertiaProps('invitations.0.response_version');
+    $this->patch($this->updateUrl, [...$correction, 'response_version' => $current])
+        ->assertSessionHasNoErrors();
+    expect($this->guest->fresh()->first_game)->toBe('no')
+        ->and($this->guest->fresh()->comment)->toBe($correction['comment']);
+});
+
+test('el editor del organizador necesita la versión de la asistencia y del horario', function () {
+    $version = $this->actingAs($this->owner)->get(route('meetups.show', $this->meetup))
+        ->inertiaProps('invitations.0.response_version');
+    $this->withHeader('X-Inertia', 'true')->patch($this->updateUrl, $this->answers)
+        ->assertSessionHasErrors('response_version');
+
+    $this->meetup->update(['starts_on' => now('Europe/Madrid')->addDays(5)->toDateString()]);
+    $this->patch($this->updateUrl, [...$this->answers, 'response_version' => $version])
+        ->assertSessionHasErrors('response_version');
+    expect($this->guest->fresh()->responded_at)->toBeNull();
+});

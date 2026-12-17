@@ -30,30 +30,26 @@ class MeetupStatusController extends Controller
                 ->lockForUpdate()->firstOrFail();
             abort_unless($locked->created_by === $userId, 403);
 
-            // Una nueva votación de esta sesión también bloquea primero la partida.
-            $polls = Poll::query()->where('meetup_id', $locked->id);
+            // Esperamos al registro de partidas antes de decidir qué se conserva.
+            // Una lectura sin bloqueo anterior podría fijar una vista antigua en MySQL.
+            $polls = Poll::query()->where('meetup_id', $locked->id)
+                ->orderBy('id')->lockForUpdate()->get(['id', 'created_by', 'meetup_slot']);
+            $pollIds = $polls->modelKeys();
+            $rounds = Poll::query()->whereIn('tie_break_for_poll_id', $pollIds)
+                ->orderBy('id')->lockForUpdate()->get(['id', 'created_by']);
 
-            abort_if((clone $polls)->where(function ($query) use ($userId) {
-                $query->where('created_by', '<>', $userId)->orWhereNull('created_by');
-            })->exists(), 403);
+            // Al borrar una original también se borran sus desempates en cascada.
+            abort_if($polls->contains(fn (Poll $poll) => $poll->created_by !== $userId)
+                || $rounds->contains(fn (Poll $round) => $round->created_by !== $userId), 403);
 
-            $pollIds = (clone $polls)->lockForUpdate()->pluck('id')->all();
-
-            // Las votaciones de la quedada forman una sesión: si alguna (o su
-            // ronda de desempate) tiene partidas, se conservan todas sueltas
-            // para no perder el historial. Si no, se borran con la quedada.
             $hasPlays = $pollIds !== [] && DB::table('plays')
-                ->whereIn('poll_id', Poll::query()
-                    ->whereIn('id', $pollIds)
-                    ->orWhereIn('tie_break_for_poll_id', $pollIds)
-                    ->select('id'))
-                ->exists();
+                ->whereIn('poll_id', [...$pollIds, ...$rounds->modelKeys()])
+                ->lockForUpdate()->first(['id']) !== null;
 
             if ($hasPlays) {
                 // Fuera de la quedada, el juego 2 sigue unido al juego 1 para
                 // que la sesión se vea junta en la lista de votaciones.
-                $slots = Poll::query()->whereIn('id', $pollIds)
-                    ->pluck('id', 'meetup_slot');
+                $slots = $polls->pluck('id', 'meetup_slot');
                 $first = $slots->get(1);
                 $second = $slots->get(2);
 
@@ -61,7 +57,7 @@ class MeetupStatusController extends Controller
                 // se comprueba antes que el juego 1 no tenga ya un juego 2.
                 if (
                     $first !== null && $second !== null
-                    && ! Poll::query()->where('parent_poll_id', $first)->exists()
+                    && Poll::query()->where('parent_poll_id', $first)->lockForUpdate()->first(['id']) === null
                 ) {
                     Poll::query()->whereKey($second)
                         ->whereNull('parent_poll_id')
