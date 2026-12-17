@@ -1,9 +1,10 @@
 <script setup lang="ts">
+import { enterCover, leaveCover } from '@/lib/catalog-cover-motion';
 import GameModeIcons from '@/components/GameModeIcons.vue';
 import YoutubeLogoIcon from '@/components/icons/YoutubeLogoIcon.vue';
 import { Link as ChainIcon, BrainCog } from '@lucide/vue';
 import PlayingCardsFanIcon from '@/components/icons/PlayingCardsFanIcon.vue';
-import { computed, nextTick, ref } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useResizeObserver } from '@vueuse/core';
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
@@ -53,6 +54,18 @@ const imageDialog = ref<HTMLDialogElement | null>(null);
 const coverHasError = ref(false);
 const coverButton = ref<HTMLButtonElement | null>(null);
 const coverFallback = ref<HTMLElement | null>(null);
+
+onMounted(() => {
+    const frame = requestAnimationFrame(() => enterCover(true, props.game.id));
+    onBeforeUnmount(() => {
+        cancelAnimationFrame(frame);
+        leaveCover(
+            coverButton.value?.querySelector('img') ?? null,
+            props.game.id,
+            true,
+        );
+    });
+});
 
 const handleCoverError = async () => {
     const hadFocus = document.activeElement === coverButton.value;
@@ -304,6 +317,7 @@ const tutorialUrl = (game: Game): string =>
                         <img
                             :src="game.image_url"
                             :alt="`Portada de ${game.name}`"
+                            data-detail-cover
                             @error="handleCoverError"
                             class="max-h-[220px] w-full object-contain transition-transform duration-300 motion-safe:group-hover:scale-105 motion-reduce:transition-none sm:max-h-[440px]"
                         />
