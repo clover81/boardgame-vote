@@ -58,10 +58,8 @@ class DashboardController extends Controller
                 'candidates_count' => $poll->candidates_count,
             ]);
 
-        $registeredPollIds = Play::query()
-            ->where('created_by', $userId)
-            ->whereNotNull('poll_id')
-            ->pluck('poll_id');
+        // Comprobar la existencia sin cargar en PHP todos los IDs del historial.
+        $ownPlays = fn ($plays) => $plays->where('plays.created_by', $userId);
 
         // Solo votaciones originales: la partida de un desempate se registra
         // en la original, así que la ronda nunca queda «pendiente». Tampoco
@@ -70,10 +68,10 @@ class DashboardController extends Controller
             ->where('created_by', $userId)
             ->where('status', 'closed')
             ->whereNull('tie_break_for_poll_id')
-            ->whereNotIn('id', $registeredPollIds)
+            ->whereDoesntHave('plays', $ownPlays)
             ->whereDoesntHave('tieBreakPoll', fn ($query) => $query->where(fn ($round) => $round
                 ->where('status', 'open')
-                ->orWhereIn('id', $registeredPollIds)));
+                ->orWhereHas('plays', $ownPlays)));
 
         $pendingPlaysCount = (clone $pendingPlaysQuery)->count();
 
