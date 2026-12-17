@@ -20,7 +20,7 @@ import {
     ref,
     watch,
 } from 'vue';
-import { Head, Link, router } from '@inertiajs/vue3';
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 import { catalogPlaytime, formatCatalogPlaytime } from '@/lib/catalog-playtime';
 import { normalizeSearchText } from '@/lib/search-text';
@@ -402,11 +402,12 @@ const copyFilteredCatalog = async () => {
 
 const filtersStorageKey = `catalog-filters:${props.catalogToken}`;
 
-// El catálogo público restaura los filtros desde la URL.
-onMounted(() => {
+// La URL de Inertia está disponible también al renderizar en el servidor.
+const params = new URL(usePage().url, 'http://localhost').searchParams;
+const hasSharedFilters = params.get('view') === 'filtered';
+
+const restoreCatalogFilters = () => {
     try {
-        const params = new URLSearchParams(window.location.search);
-        const hasSharedFilters = params.get('view') === 'filtered';
         const filters = hasSharedFilters
             ? Object.fromEntries(params)
             : props.catalogBasePath
@@ -456,7 +457,7 @@ onMounted(() => {
     } catch {
         // Los filtros siguen disponibles aunque no se puedan restaurar.
     }
-});
+};
 
 // Las colecciones de amigos conservan su recuperación por pestaña.
 watch(
@@ -528,6 +529,13 @@ watch(
         catalogUrlTimer = setTimeout(syncCatalogUrl, 300);
     },
 );
+
+// Evitar montar todas las tarjetas antes de aplicar un enlace filtrado.
+if (hasSharedFilters) {
+    restoreCatalogFilters();
+} else if (props.catalogBasePath) {
+    onMounted(restoreCatalogFilters);
+}
 
 onBeforeUnmount(() => {
     stopOpeningListener();
