@@ -4,7 +4,6 @@ import { playerMeepleColor, playerNameColor } from '@/lib/player-colors';
 import {
     drawFinalists,
     getSecondPreferenceTieBreak,
-    pendingTieBreakMessage,
 } from '@/lib/poll-tiebreak';
 import MeepleIcon from '@/components/icons/MeepleIcon.vue';
 import YoutubeLogoIcon from '@/components/icons/YoutubeLogoIcon.vue';
@@ -42,6 +41,15 @@ import PushOptIn from '@/components/PushOptIn.vue';
 import MeetupJourney from '@/components/MeetupJourney.vue';
 import type { MeetupJourney as Journey } from '@/types/meetup-journey';
 import { normalizeSearchText } from '@/lib/search-text';
+import {
+    externalUrl,
+    formatPlayerRange,
+    formatPlaytime,
+    tutorialUrl,
+} from '@/lib/vote-format';
+import VoteWinnerCard from '@/components/vote/VoteWinnerCard.vue';
+import VoteTieNotice from '@/components/vote/VoteTieNotice.vue';
+import VoteResultRow from '@/components/vote/VoteResultRow.vue';
 
 /*
 |--------------------------------------------------------------------------
@@ -49,151 +57,18 @@ import { normalizeSearchText } from '@/lib/search-text';
 |--------------------------------------------------------------------------
 */
 
-interface Vote {
-    candidate_id: number;
-    position: number;
-}
-
-interface Participant {
-    id: number;
-    display_name: string;
-    color: string | null;
-    votes: Vote[];
-}
-
-interface Expansion {
-    id: number;
-    name: string;
-}
-
-interface Game {
-    id: number;
-    name: string;
-    image_url: string | null;
-
-    min_players: number;
-    max_players: number;
-
-    min_playtime: number | null;
-    max_playtime: number | null;
-
-    complexity: string | number | null;
-
-    game_mode: string | null;
-    game_modes: string[];
-
-    short_description: string | null;
-
-    bgg_url: string | null;
-    youtube_url: string | null;
-
-    ideal_player_counts: number[];
-}
-
-interface CandidateHistoryParticipant {
-    participant_id: number;
-    display_name: string;
-
-    play_count: number;
-
-    tracked: boolean;
-}
-
-interface CandidateHistory {
-    total_plays: number;
-
-    last_played_at: string | null;
-
-    participants: CandidateHistoryParticipant[];
-}
-
-interface Candidate {
-    id: number;
-    note: string | null;
-
-    expansion: Expansion | null;
-
-    game: Game;
-
-    history: CandidateHistory;
-}
-
-interface Result {
-    candidate_id: number;
-
-    game: {
-        id: number;
-        name: string;
-        image_url: string | null;
-    };
-
-    first_votes: number;
-    second_votes: number;
-    third_votes: number;
-
-    points: number;
-
-    rank: number;
-
-    is_winner: boolean;
-    is_top_tie: boolean;
-}
-
-interface Poll {
-    id: number;
-    name: string;
-    token: string;
-    session_position: 1 | 2 | null;
-
-    status: 'draft' | 'open' | 'closed';
-    voting_deadline_label?: string | null;
-
-    has_clear_winner: boolean;
-    tie_break_outcome: {
-        poll_id: number;
-        status: 'draft' | 'open' | 'closed';
-        has_counted_votes: boolean;
-        draw_game_ids: number[];
-        winner: {
-            game_id: number;
-            game_name: string;
-            votes: number;
-            method: 'votes' | 'draw';
-        } | null;
-    } | null;
-    single_choice: boolean;
-    ranking_slots: number | null;
-    scoring_version: number;
-    required_vote_count: number;
-
-    participants: Participant[];
-    candidates: Candidate[];
-}
-
-interface LinkedSession {
-    name: string;
-    status: 'open' | 'closed';
-    is_tied: boolean;
-    session_position: 1 | 2;
-    candidates: Array<{
-        id: number;
-        is_winner: boolean;
-        note: string | null;
-        expansion_name: string | null;
-        game: Pick<
-            Game,
-            | 'name'
-            | 'image_url'
-            | 'min_players'
-            | 'max_players'
-            | 'min_playtime'
-            | 'max_playtime'
-            | 'short_description'
-            | 'youtube_url'
-            | 'bgg_url'
-        >;
-    }>;
-}
+import type {
+    VoteCandidate as Candidate,
+    VoteCandidateHistory as CandidateHistory,
+    VoteCandidateHistoryParticipant as CandidateHistoryParticipant,
+    VoteExpansion as Expansion,
+    VoteGame as Game,
+    VoteLinkedSession as LinkedSession,
+    VoteParticipant as Participant,
+    VotePoll as Poll,
+    VoteRecord as Vote,
+    VoteResult as Result,
+} from '@/types/vote';
 
 const props = defineProps<{
     poll: Poll;
@@ -777,35 +652,6 @@ const formatDate = (date: string | null): string => {
         year: 'numeric',
     }).format(new Date(`${date}T12:00:00`));
 };
-const formatPlayerRange = ({
-    min_players: min,
-    max_players: max,
-}: Pick<Game, 'min_players' | 'max_players'>): string =>
-    min === max ? String(min) : `${min}–${max}`;
-
-const formatPlaytime = ({
-    min_playtime: min,
-    max_playtime: max,
-}: Pick<Game, 'min_playtime' | 'max_playtime'>): string => {
-    if (min && max && min !== max) return `${min}–${max} min`;
-    return `${min || max} min`;
-};
-
-// Admitir únicamente enlaces web externos válidos.
-const externalUrl = (url: string | null): string | undefined => {
-    if (!url) return undefined;
-
-    try {
-        const parsed = new URL(url);
-
-        return ['http:', 'https:'].includes(parsed.protocol)
-            ? parsed.href
-            : undefined;
-    } catch {
-        return undefined;
-    }
-};
-
 const hasRecordedVotes = computed(() =>
     props.results.some((result) => result.points > 0),
 );
@@ -884,14 +730,6 @@ const resultUnit = (points: number): string =>
         : points === 1
           ? 'punto'
           : 'puntos';
-
-// Si no hay tutorial guardado, enlazamos a una búsqueda de YouTube,
-// identificada claramente como búsqueda, nunca como vídeo verificado.
-const tutorialUrl = (game: Pick<Game, 'name' | 'youtube_url'>): string =>
-    externalUrl(game.youtube_url) ??
-    `https://www.youtube.com/results?search_query=${encodeURIComponent(
-        `tutorial juego de mesa ${game.name} español`,
-    )}`;
 
 const myChoiceLabel = (candidateId: number): string | null => {
     const position = selectedParticipant.value?.votes.find(
@@ -1186,237 +1024,33 @@ const myChoiceLabel = (candidateId: number): string | null => {
                     v-if="hasRecordedVotes || featuredWinnerName"
                     class="mt-5 mb-5"
                 >
-                    <div
+                    <VoteWinnerCard
                         v-if="featuredWinnerName"
-                        class="overflow-hidden rounded-2xl border border-lime-200 bg-[#F7FAED] p-4 text-zinc-900 shadow-sm sm:p-5"
-                    >
-                        <span
-                            class="inline-flex items-center gap-1.5 rounded-full bg-highlight px-3 py-1.5 text-xs font-black text-zinc-950"
-                        >
-                            <Trophy
-                                class="size-4 shrink-0 text-brand-ink"
-                                :stroke-width="2.2"
-                                aria-hidden="true"
-                            />
-                            {{
-                                winningResult
-                                    ? 'Juego ganador'
-                                    : 'Ganador definitivo'
-                            }}
-                        </span>
+                        :winner-name="featuredWinnerName"
+                        :candidate="winningCandidate"
+                        :result="winningResult"
+                        :final-tie-break-winner="finalTieBreakWinner"
+                        :second-preference-tie-break="secondPreferenceTieBreak"
+                        :cover-broken="
+                            !!winningCandidate &&
+                            brokenCoverIds.includes(winningCandidate.id)
+                        "
+                        :result-unit="resultUnit"
+                        @cover-error="
+                            winningCandidate &&
+                            markCoverAsBroken(winningCandidate.id)
+                        "
+                    />
 
-                        <div
-                            class="mt-4 flex min-w-0 items-start gap-4 sm:gap-5"
-                        >
-                            <img
-                                v-if="
-                                    winningCandidate &&
-                                    winningGame?.image_url &&
-                                    !brokenCoverIds.includes(
-                                        winningCandidate.id,
-                                    )
-                                "
-                                :src="winningGame.image_url"
-                                :alt="`Portada de ${winningGame.name}`"
-                                loading="lazy"
-                                class="h-28 w-20 shrink-0 rounded-lg border border-zinc-200/70 object-contain shadow-sm sm:h-36 sm:w-28"
-                                @error="
-                                    winningCandidate &&
-                                    markCoverAsBroken(winningCandidate.id)
-                                "
-                            />
-                            <div
-                                v-else
-                                class="flex h-28 w-20 shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-zinc-100 sm:h-36 sm:w-28"
-                                role="img"
-                                :aria-label="`Sin portada de ${featuredWinnerName}`"
-                            >
-                                <PlayingCardsFanIcon
-                                    class="size-8 text-violet-700"
-                                    aria-hidden="true"
-                                />
-                            </div>
-
-                            <div class="min-w-0 flex-1">
-                                <h3
-                                    class="text-xl leading-snug font-black break-words sm:text-2xl"
-                                >
-                                    {{ featuredWinnerName }}
-                                </h3>
-                                <p
-                                    v-if="winningCandidate?.expansion"
-                                    class="mt-1 text-sm font-semibold wrap-anywhere text-brand-ink"
-                                >
-                                    Con expansión ·
-                                    {{ winningCandidate.expansion.name }}
-                                </p>
-                                <p
-                                    v-if="winningResult"
-                                    class="mt-2 text-sm font-bold text-zinc-700"
-                                >
-                                    {{ winningResult.points }}
-                                    {{ resultUnit(winningResult.points) }}
-                                </p>
-                                <p
-                                    v-else-if="finalTieBreakWinner"
-                                    class="mt-2 text-sm font-bold text-zinc-700"
-                                >
-                                    <template
-                                        v-if="
-                                            finalTieBreakWinner.method ===
-                                            'draw'
-                                        "
-                                    >
-                                        Sorteo tras empatar a
-                                        {{ finalTieBreakWinner.votes }}
-                                        {{
-                                            finalTieBreakWinner.votes === 1
-                                                ? 'voto'
-                                                : 'votos'
-                                        }}
-                                        en la ronda de desempate.
-                                    </template>
-                                    <template v-else>
-                                        Ganó la ronda de desempate con
-                                        {{ finalTieBreakWinner.votes }}
-                                        {{
-                                            finalTieBreakWinner.votes === 1
-                                                ? 'voto'
-                                                : 'votos'
-                                        }}.
-                                    </template>
-                                </p>
-                                <p
-                                    v-if="
-                                        winningResult &&
-                                        secondPreferenceTieBreak
-                                    "
-                                    class="mt-2 text-sm font-bold text-lime-900"
-                                >
-                                    Desempate resuelto por más segundas opciones
-                                    ({{
-                                        secondPreferenceTieBreak.winnerSecondVotes
-                                    }}
-                                    frente a
-                                    {{
-                                        secondPreferenceTieBreak.nextBestSecondVotes
-                                    }}).
-                                </p>
-
-                                <div
-                                    v-if="winningGame"
-                                    class="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-xs font-medium text-zinc-600 sm:text-sm"
-                                >
-                                    <span
-                                        class="inline-flex items-center gap-1.5"
-                                    >
-                                        <UsersRound
-                                            class="size-4 text-brand-ink"
-                                            aria-hidden="true"
-                                        />
-                                        {{ formatPlayerRange(winningGame) }}
-                                        {{
-                                            winningGame.max_players === 1
-                                                ? 'jugador'
-                                                : 'jugadores'
-                                        }}
-                                    </span>
-                                    <span
-                                        v-if="
-                                            winningGame.min_playtime ||
-                                            winningGame.max_playtime
-                                        "
-                                        class="inline-flex items-center gap-1.5"
-                                    >
-                                        <HourglassCog
-                                            class="size-4 text-blue-700"
-                                            aria-hidden="true"
-                                        />
-                                        {{ formatPlaytime(winningGame) }}
-                                    </span>
-                                </div>
-                            </div>
-                        </div>
-
-                        <p
-                            v-if="winningGame?.short_description"
-                            class="mt-4 line-clamp-3 text-sm leading-relaxed text-zinc-700 sm:text-base"
-                        >
-                            {{ winningGame.short_description }}
-                        </p>
-
-                        <div
-                            class="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center"
-                        >
-                            <a
-                                v-if="winningGame"
-                                :href="tutorialUrl(winningGame)"
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                class="vote-premium-primary inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-brand px-4 py-3 text-center text-sm font-bold text-white shadow-sm transition-colors hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-                            >
-                                <YoutubeLogoIcon
-                                    class="size-5 shrink-0"
-                                    aria-hidden="true"
-                                />
-                                {{
-                                    externalUrl(winningGame.youtube_url)
-                                        ? 'Ver tutorial del ganador'
-                                        : 'Buscar tutorial del ganador'
-                                }}
-                            </a>
-
-                            <a
-                                href="#session-games"
-                                class="inline-flex min-h-11 items-center justify-center rounded-xl px-3 py-2 text-center text-sm font-bold text-brand-ink underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-                            >
-                                Ver todos los juegos
-                                <span class="ml-2" aria-hidden="true">↓</span>
-                            </a>
-                        </div>
-                    </div>
-
-                    <div
+                    <VoteTieNotice
                         v-else
-                        class="rounded-2xl bg-orange-100 p-5 text-orange-900"
-                    >
-                        <p class="font-black">
-                            <CircleStar
-                                class="mr-1 inline-block size-4 shrink-0 align-[-0.15em]"
-                                :stroke-width="2.2"
-                                aria-hidden="true"
-                            />
-                            Empate en primera posición
-                        </p>
-
-                        <p v-if="finalists" class="mt-2 font-bold break-words">
-                            Finalistas del sorteo · {{ finalists }}
-                        </p>
-
-                        <p v-else class="mt-2 text-sm font-bold break-words">
-                            {{
-                                results
-                                    .filter((result) => result.is_top_tie)
-                                    .map((result) => result.game.name)
-                                    .join(' · ')
-                            }}
-                        </p>
-
-                        <p v-if="!finalists" class="mt-1 text-sm">
-                            {{
-                                poll.single_choice || poll.ranking_slots === 1
-                                    ? 'Hay varios juegos con el mismo número de votos.'
-                                    : 'Hay varios juegos con los mismos puntos y el mismo número de primeras y segundas opciones.'
-                            }}
-                        </p>
-
-                        <p
-                            v-if="poll.tie_break_outcome"
-                            class="mt-3 text-sm font-semibold"
-                        >
-                            {{ pendingTieBreakMessage(poll.tie_break_outcome) }}
-                        </p>
-                    </div>
+                        :results="results"
+                        :finalists="finalists"
+                        :single-vote="
+                            poll.single_choice || poll.ranking_slots === 1
+                        "
+                        :tie-break-outcome="poll.tie_break_outcome"
+                    />
                 </div>
 
                 <PushOptIn
@@ -1468,151 +1102,21 @@ const myChoiceLabel = (candidateId: number): string | null => {
                         >
                     </summary>
                     <div class="mt-4 space-y-4">
-                        <article
+                        <VoteResultRow
                             v-for="result in results"
                             :key="result.candidate_id"
-                            class="group flex min-w-0 items-center gap-2 rounded-2xl border border-zinc-200 bg-white p-3 shadow-sm transition-[border-color,box-shadow,transform] duration-200 hover:border-violet-400 hover:shadow-[0_12px_30px_rgba(82,0,255,0.10)] motion-safe:hover:-translate-y-0.5 sm:gap-4 sm:p-5"
-                        >
-                            <!-- POSICIÓN -->
-
-                            <div
-                                class="flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-black sm:size-14 sm:text-xl"
-                                :class="{
-                                    'bg-highlight text-black': result.is_winner,
-
-                                    'bg-orange-100 text-orange-800':
-                                        result.is_top_tie,
-
-                                    'bg-zinc-100 text-zinc-700':
-                                        !result.is_winner && !result.is_top_tie,
-                                }"
-                            >
-                                <span v-if="result.is_winner">
-                                    <span class="sr-only"
-                                        >Primera posición, ganador</span
-                                    >
-                                    <Medal
-                                        class="inline-block size-4 text-brand-ink"
-                                        :stroke-width="2"
-                                        aria-hidden="true"
-                                    />
-                                </span>
-
-                                <span v-else-if="result.is_top_tie">
-                                    <span class="sr-only"
-                                        >Empate en primera posición</span
-                                    >
-                                    <CircleStar
-                                        class="inline-block size-4 text-brand-ink"
-                                        :stroke-width="2"
-                                        aria-hidden="true"
-                                    />
-                                </span>
-
-                                <span v-else>
-                                    <span class="sr-only">Posición </span>
-                                    {{ result.rank }}
-                                </span>
-                            </div>
-
-                            <!-- PORTADA -->
-
-                            <img
-                                v-if="
-                                    result.game.image_url &&
-                                    !brokenCoverIds.includes(
-                                        result.candidate_id,
-                                    )
-                                "
-                                :src="result.game.image_url"
-                                :alt="`Portada de ${result.game.name}`"
-                                loading="lazy"
-                                class="h-14 w-10 shrink-0 rounded-lg bg-zinc-100 object-contain transition-transform duration-300 motion-safe:group-hover:scale-[1.04] sm:h-20 sm:w-16"
-                                @error="markCoverAsBroken(result.candidate_id)"
-                            />
-                            <div
-                                v-else
-                                class="flex h-14 w-10 shrink-0 items-center justify-center rounded-lg bg-zinc-100 text-lg sm:h-20 sm:w-16"
-                                role="img"
-                                :aria-label="`Sin portada de ${result.game.name}`"
-                            >
-                                <PlayingCardsFanIcon
-                                    class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-violet-700"
-                                    aria-hidden="true"
-                                />
-                            </div>
-
-                            <!-- INFO -->
-
-                            <div class="min-w-0 flex-1">
-                                <h3
-                                    class="text-base leading-snug font-bold wrap-anywhere sm:text-lg"
-                                >
-                                    {{ result.game.name }}
-                                </h3>
-
-                                <p
-                                    v-if="resultExpansion(result.candidate_id)"
-                                    class="mt-1 text-sm font-bold text-brand-ink"
-                                >
-                                    <BuildingComplexPlus
-                                        class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-brand-ink-strong"
-                                        :stroke-width="2"
-                                        aria-hidden="true"
-                                    />
-                                    {{
-                                        resultExpansion(result.candidate_id)
-                                            ?.name
-                                    }}
-                                </p>
-
-                                <p
-                                    v-if="needsSecondChoice"
-                                    class="mt-1 flex flex-wrap gap-x-2 gap-y-1 text-xs text-zinc-600 sm:text-sm"
-                                >
-                                    <span class="whitespace-nowrap"
-                                        >{{ result.first_votes }}
-                                        {{
-                                            result.first_votes === 1
-                                                ? 'primera'
-                                                : 'primeras'
-                                        }}</span
-                                    >
-                                    <span class="whitespace-nowrap"
-                                        >{{ result.second_votes }}
-                                        {{
-                                            result.second_votes === 1
-                                                ? 'segunda'
-                                                : 'segundas'
-                                        }}</span
-                                    >
-                                    <span
-                                        v-if="needsThirdChoice"
-                                        class="whitespace-nowrap"
-                                        >{{ result.third_votes }}
-                                        {{
-                                            result.third_votes === 1
-                                                ? 'tercera'
-                                                : 'terceras'
-                                        }}</span
-                                    >
-                                </p>
-                            </div>
-
-                            <!-- PUNTOS -->
-
-                            <div class="shrink-0 text-right">
-                                <p
-                                    class="text-xl font-black text-brand-ink sm:text-3xl"
-                                >
-                                    {{ result.points }}
-                                </p>
-
-                                <p class="text-xs text-zinc-500">
-                                    {{ resultUnit(result.points) }}
-                                </p>
-                            </div>
-                        </article>
+                            :result="result"
+                            :expansion="resultExpansion(result.candidate_id)"
+                            :cover-broken="
+                                brokenCoverIds.includes(result.candidate_id)
+                            "
+                            :needs-second-choice="needsSecondChoice"
+                            :needs-third-choice="needsThirdChoice"
+                            :unit="resultUnit(result.points)"
+                            @cover-error="
+                                markCoverAsBroken(result.candidate_id)
+                            "
+                        />
                     </div>
                 </details>
 
