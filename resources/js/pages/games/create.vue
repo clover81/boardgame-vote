@@ -474,6 +474,13 @@ const existingGamePanel = ref<InstanceType<typeof BggExistingGame> | null>(
     null,
 );
 
+// Al volver, el foco pasa al campo de URL desde el que se importó.
+const closeExistingImportedGame = async () => {
+    existingImportedBggGame.value = null;
+    await nextTick();
+    document.getElementById('bgg-import-url')?.focus();
+};
+
 const addExistingToCollections = () => {
     if (
         !existingImportedBggGame.value ||
@@ -745,7 +752,7 @@ useUnsavedChanges(
                     :processing="existingGameForm.processing"
                     :busy="bggBusy"
                     @add="addExistingToCollections"
-                    @back="existingImportedBggGame = null"
+                    @back="closeExistingImportedGame"
                 />
 
                 <div
