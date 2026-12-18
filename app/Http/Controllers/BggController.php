@@ -470,13 +470,10 @@ class BggController extends Controller
                     $data['max_playtime']
                 ));
 
-                if (
-                    $game->complexity === null
-                    &&
-                    $data['complexity'] !== null
-                ) {
-                    $game->complexity =
-                        (string) $data['complexity'];
+                $complexity = (string) $data['complexity'];
+
+                if ($game->complexity === null && is_numeric($complexity)) {
+                    $game->complexity = $complexity;
                 }
 
                 /*

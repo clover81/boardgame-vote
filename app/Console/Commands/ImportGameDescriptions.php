@@ -18,7 +18,7 @@ class ImportGameDescriptions extends Command
 
     public function handle(): int
     {
-        $path = $this->argument('file');
+        $path = $this->input->getArgument('file');
         if (! is_string($path) || $path === '') {
             $this->error('Indica la ruta al archivo JSON de descripciones.');
 
