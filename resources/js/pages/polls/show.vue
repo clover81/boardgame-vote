@@ -2,7 +2,6 @@
 import { backLink } from '@/lib/back-link';
 import PollDeadlineControl from '@/components/PollDeadlineControl.vue';
 import { getPollBackPath } from '@/lib/poll-return';
-import PencilSparklesIcon from '@/components/icons/PencilSparklesIcon.vue';
 import { playerNameColor, playerMeepleColor } from '@/lib/player-colors';
 import {
     drawFinalists,
@@ -12,7 +11,6 @@ import {
 } from '@/lib/poll-tiebreak';
 import MeepleIcon from '@/components/icons/MeepleIcon.vue';
 import {
-    BuildingComplexPlus,
     LibraryBig,
     Link as ChainIcon,
     CalendarHeart,
@@ -31,16 +29,18 @@ import { computed, nextTick, ref, watch } from 'vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 
 import AppLayout from '@/layouts/AppLayout.vue';
-import PlayTeamResultBadge from '@/components/PlayTeamResultBadge.vue';
-import type { TeamResult } from '@/lib/play-results';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 import PollCandidateCard from '@/components/polls/PollCandidateCard.vue';
 import PollRedoPanel from '@/components/polls/PollRedoPanel.vue';
+import PollRegisteredPlays from '@/components/polls/PollRegisteredPlays.vue';
+import PollResultRow from '@/components/polls/PollResultRow.vue';
 import PollCandidateSearch from '@/components/polls/PollCandidateSearch.vue';
 import type {
     PollAvailableGame,
     PollCandidate,
     PollExpansion,
+    PollRegisteredPlay,
+    PollResult,
 } from '@/types/poll';
 import {
     Dialog,
@@ -70,49 +70,7 @@ interface Collection {
     name: string;
 }
 
-interface Result {
-    candidate_id: number;
-
-    game: {
-        id: number;
-        name: string;
-        image_url: string | null;
-    };
-
-    first_votes: number;
-    second_votes: number;
-    third_votes: number;
-
-    points: number;
-
-    rank: number;
-
-    is_winner: boolean;
-    is_top_tie: boolean;
-}
-
-interface RegisteredPlayPlayer {
-    id: number;
-    name: string;
-    is_winner: boolean;
-}
-
-interface RegisteredPlay {
-    id: number;
-    played_at: string;
-    team_result: TeamResult | null;
-    game: {
-        id: number;
-        name: string;
-    };
-    expansion: {
-        id: number;
-        name: string;
-    } | null;
-    players: RegisteredPlayPlayer[];
-}
-
-interface RegisteredPlayDetails extends RegisteredPlay {
+interface RegisteredPlayDetails extends PollRegisteredPlay {
     id: number;
     played_at: string;
     game: {
@@ -197,13 +155,13 @@ interface Poll {
     participants: Participant[];
     candidates: PollCandidate[];
     collections: Collection[];
-    plays: RegisteredPlay[];
+    plays: PollRegisteredPlay[];
     registered_play: RegisteredPlayDetails | null;
 }
 
 const props = defineProps<{
     poll: Poll;
-    results: Result[];
+    results: PollResult[];
     availableGames: PollAvailableGame[];
     canAddCandidates: boolean;
     canRemoveCandidates: boolean;
@@ -211,14 +169,6 @@ const props = defineProps<{
     canChangeVotingMode: boolean;
     sharedResultsUrl: string | null;
 }>();
-
-const formatPlayedDate = (date: string): string => {
-    return new Intl.DateTimeFormat('es-ES', {
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric',
-    }).format(new Date(`${date}T12:00:00`));
-};
 
 const page = usePage();
 const pollQuery = computed(
@@ -428,7 +378,7 @@ const resultText = computed(() => {
     const winner = results.find((result) => result.is_winner);
     const finalWinner = finalTieBreakWinner.value;
     const tied = results.filter((result) => result.is_top_tie);
-    const candidateName = (result: Result) =>
+    const candidateName = (result: PollResult) =>
         resultGameName(result.game.name, resultExpansion(result.candidate_id));
 
     const score = (points: number, compact = false) => {
@@ -749,15 +699,6 @@ const candidateIncompatibility = (
         : props.poll.addition_incompatible_candidate_ids.includes(candidateId)
           ? 'addition'
           : null;
-
-// Si BGG no sirve una imagen, mostramos la alternativa sin iconos rotos.
-const failedGameImageIds = ref<number[]>([]);
-
-const markGameImageFailed = (gameId: number) => {
-    if (!failedGameImageIds.value.includes(gameId)) {
-        failedGameImageIds.value.push(gameId);
-    }
-};
 
 const pollError = computed(() => {
     const errors = page.props.errors as Record<string, string>;
@@ -2297,149 +2238,18 @@ const statusLabel = (status: Poll['status']): string => {
                 </div>
 
                 <div v-if="results.length" class="space-y-4">
-                    <article
+                    <PollResultRow
                         v-for="result in results"
                         :key="result.candidate_id"
-                        class="poll-premium-card group flex flex-col gap-4 rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm transition-all duration-200 focus-within:ring-2 focus-within:ring-violet-500/30 hover:border-violet-400 hover:shadow-lg hover:shadow-violet-500/10 motion-safe:hover:-translate-y-0.5 max-sm:grid max-sm:grid-cols-[2.5rem_4rem_minmax(0,1fr)] max-sm:items-center max-sm:gap-3 max-sm:p-3 sm:flex-row sm:items-center dark:border-zinc-800 dark:bg-zinc-950 dark:hover:border-violet-500"
-                    >
-                        <!-- POSICIÓN -->
-
-                        <div
-                            class="flex h-14 w-14 shrink-0 items-center justify-center rounded-full text-xl font-black max-sm:h-10 max-sm:w-10 max-sm:text-base"
-                            :class="{
-                                'bg-highlight text-black': result.is_winner,
-
-                                'bg-orange-100 text-orange-800':
-                                    result.is_top_tie,
-
-                                'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200':
-                                    !result.is_winner && !result.is_top_tie,
-                            }"
-                        >
-                            <span v-if="result.is_winner"> 🥇 </span>
-
-                            <span v-else-if="result.is_top_tie"> 🤝 </span>
-
-                            <span v-else>
-                                {{ result.rank }}
-                            </span>
-                        </div>
-
-                        <!-- PORTADA -->
-
-                        <div
-                            class="premium-cover h-24 w-24 shrink-0 overflow-hidden rounded-xl max-sm:h-20 max-sm:w-16"
-                        >
-                            <img
-                                v-if="
-                                    result.game.image_url &&
-                                    !failedGameImageIds.includes(result.game.id)
-                                "
-                                :src="result.game.image_url"
-                                :alt="result.game.name"
-                                class="h-full w-full object-contain p-1 transition-transform duration-300 motion-safe:group-hover:scale-[1.04]"
-                                loading="lazy"
-                                @error="markGameImageFailed(result.game.id)"
-                            />
-
-                            <div
-                                v-else
-                                class="flex h-full flex-col items-center justify-center gap-1 text-xs text-zinc-500 dark:text-zinc-400"
-                            >
-                                <span aria-hidden="true"
-                                    ><PlayingCardsFanIcon
-                                        class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-violet-600 dark:text-violet-300"
-                                        aria-hidden="true"
-                                /></span>
-                                <span>Sin portada</span>
-                            </div>
-                        </div>
-
-                        <!-- INFO -->
-
-                        <div class="flex-1 max-sm:min-w-0">
-                            <h3
-                                class="text-lg font-bold max-sm:text-base max-sm:leading-snug"
-                            >
-                                <Link
-                                    :href="`/games/${result.game.id}?poll_return=${encodeURIComponent(page.url)}`"
-                                    class="rounded text-zinc-900 transition-colors hover:text-brand-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:text-zinc-100 dark:hover:text-violet-300"
-                                >
-                                    {{ result.game.name }}
-                                </Link>
-                            </h3>
-
-                            <p
-                                v-if="resultExpansion(result.candidate_id)"
-                                class="mt-1 text-sm font-semibold text-brand-ink dark:text-violet-300"
-                            >
-                                <BuildingComplexPlus
-                                    class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-brand-ink-strong dark:text-highlight-ink"
-                                    :stroke-width="2"
-                                    aria-hidden="true"
-                                />
-                                {{ resultExpansion(result.candidate_id)?.name }}
-                            </p>
-
-                            <p
-                                v-if="!poll.single_choice"
-                                class="mt-2 text-sm text-zinc-500 max-sm:mt-1 max-sm:text-xs dark:text-zinc-400"
-                            >
-                                🥇
-                                {{ result.first_votes }}
-                                primeras · 🥈
-                                {{ result.second_votes }}
-                                segundas
-                                <template v-if="poll.required_vote_count === 3">
-                                    · 🥉 {{ result.third_votes }} terceras
-                                </template>
-                            </p>
-
-                            <!-- En móvil, los puntos acompañan al título en vez de ocupar otra fila. -->
-                            <p
-                                class="mt-1 flex items-baseline gap-1.5 sm:hidden"
-                            >
-                                <span
-                                    class="text-xl font-black text-brand-ink dark:text-highlight-ink"
-                                    >{{ result.points }}</span
-                                >
-                                <span
-                                    class="text-xs font-semibold text-zinc-500 dark:text-zinc-400"
-                                    >{{
-                                        poll.single_choice ||
-                                        poll.ranking_slots === 1
-                                            ? result.points === 1
-                                                ? 'voto'
-                                                : 'votos'
-                                            : 'puntos'
-                                    }}</span
-                                >
-                            </p>
-                        </div>
-
-                        <!-- PUNTOS -->
-
-                        <div class="max-sm:hidden sm:text-right">
-                            <p
-                                class="text-3xl font-black text-brand-ink dark:text-highlight-ink"
-                            >
-                                {{ result.points }}
-                            </p>
-
-                            <p
-                                class="text-xs font-semibold text-zinc-500 dark:text-zinc-400"
-                            >
-                                {{
-                                    poll.single_choice ||
-                                    poll.ranking_slots === 1
-                                        ? result.points === 1
-                                            ? 'voto'
-                                            : 'votos'
-                                        : 'puntos'
-                                }}
-                            </p>
-                        </div>
-                    </article>
+                        :result="result"
+                        :expansion="resultExpansion(result.candidate_id)"
+                        :game-url="`/games/${result.game.id}?poll_return=${encodeURIComponent(page.url)}`"
+                        :show-preferences="!poll.single_choice"
+                        :show-third-votes="poll.required_vote_count === 3"
+                        :counts-votes="
+                            poll.single_choice || poll.ranking_slots === 1
+                        "
+                    />
                 </div>
 
                 <p
@@ -2451,127 +2261,13 @@ const statusLabel = (status: Poll['status']): string => {
 
                 <!-- PARTIDAS REALMENTE JUGADAS -->
 
-                <div
+                <PollRegisteredPlays
                     v-if="poll.plays.length"
-                    class="premium-panel mt-6 rounded-2xl p-4 sm:p-5"
-                >
-                    <p
-                        class="text-sm font-bold tracking-wide text-brand-ink uppercase"
-                    >
-                        <PlayingCardsFanIcon
-                            class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-violet-600 dark:text-violet-300"
-                            aria-hidden="true"
-                        />
-                        {{
-                            poll.plays.length === 1
-                                ? 'Partida registrada'
-                                : 'Partidas registradas'
-                        }}
-                    </p>
-
-                    <div class="mt-4 space-y-3">
-                        <div
-                            v-for="play in poll.plays"
-                            :key="play.id"
-                            class="rounded-xl bg-zinc-50 p-4 dark:bg-zinc-900"
-                        >
-                            <Link
-                                :href="`/games/${play.game.id}?poll_return=${encodeURIComponent(page.url)}`"
-                                class="font-bold text-brand-ink hover:underline dark:text-highlight-ink"
-                            >
-                                {{ play.game.name }} →
-                            </Link>
-
-                            <p
-                                v-if="play.expansion"
-                                class="mt-1 text-sm text-zinc-500 dark:text-zinc-400"
-                            >
-                                <BuildingComplexPlus
-                                    class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-brand-ink-strong dark:text-highlight-ink"
-                                    :stroke-width="2"
-                                    aria-hidden="true"
-                                />
-                                {{ play.expansion.name }}
-                            </p>
-
-                            <p
-                                class="mt-1 text-sm text-zinc-500 dark:text-zinc-400"
-                            >
-                                <CalendarHeart
-                                    class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-lime-700 dark:text-highlight-ink"
-                                    :stroke-width="2.2"
-                                    aria-hidden="true"
-                                />
-                                {{ formatPlayedDate(play.played_at) }}
-                            </p>
-
-                            <p
-                                v-if="play.players.length"
-                                class="mt-1 text-sm text-zinc-500 dark:text-zinc-400"
-                            >
-                                <UsersRound
-                                    class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-brand-ink-strong dark:text-brand-ink-soft"
-                                    :stroke-width="2.2"
-                                    role="img"
-                                    aria-label="Jugadores"
-                                />
-                                {{
-                                    play.players
-                                        .map((player) => player.name)
-                                        .join(', ')
-                                }}
-                            </p>
-
-                            <div v-if="play.team_result" class="mt-2">
-                                <PlayTeamResultBadge
-                                    :result="play.team_result"
-                                />
-                            </div>
-                            <p
-                                v-else-if="
-                                    play.players.some(
-                                        (player) => player.is_winner,
-                                    )
-                                "
-                                class="mt-2 inline-flex flex-wrap items-center gap-1.5 text-sm font-semibold text-amber-700 dark:text-amber-300"
-                            >
-                                <Trophy
-                                    class="h-4 w-4 shrink-0"
-                                    aria-hidden="true"
-                                />
-                                {{
-                                    play.players.filter(
-                                        (player) => player.is_winner,
-                                    ).length > 1
-                                        ? 'Ganaron:'
-                                        : 'Ganó:'
-                                }}
-                                {{
-                                    play.players
-                                        .filter((player) => player.is_winner)
-                                        .map((player) => player.name)
-                                        .join(', ')
-                                }}
-                            </p>
-
-                            <Link
-                                :href="
-                                    fromMeetup
-                                        ? `/plays/${play.id}/edit?from=meetup`
-                                        : `/plays/${play.id}/edit?from=poll&back=${encodeURIComponent(fromHistory ? '/plays' : backToPolls)}`
-                                "
-                                class="mt-3 inline-block text-sm font-semibold text-brand-ink hover:underline dark:text-highlight-ink"
-                            >
-                                <span
-                                    class="inline-flex items-center justify-center gap-1.5"
-                                    ><PencilSparklesIcon
-                                        class="h-4 w-4 shrink-0 text-violet-500 dark:text-highlight-ink"
-                                    />Editar registro</span
-                                >
-                            </Link>
-                        </div>
-                    </div>
-                </div>
+                    :plays="poll.plays"
+                    :return-url="page.url"
+                    :from-meetup="fromMeetup"
+                    :edit-back="fromHistory ? '/plays' : backToPolls"
+                />
 
                 <!-- TODAVÍA NO REGISTRADA -->
 
