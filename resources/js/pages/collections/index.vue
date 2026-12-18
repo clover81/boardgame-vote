@@ -7,29 +7,16 @@ import { Link as ChainIcon } from '@lucide/vue';
 import PlayingCardsFanIcon from '@/components/icons/PlayingCardsFanIcon.vue';
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 
-import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
+import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 
 import AppLayout from '@/layouts/AppLayout.vue';
-import {
-    ChevronDown,
-    FolderUser,
-    Globe2,
-    LockKeyhole,
-    MoreHorizontal,
-    Star,
-    Trash2,
-} from '@lucide/vue';
+import { ChevronDown } from '@lucide/vue';
+import CollectionCard from '@/components/collections/CollectionCard.vue';
+import FriendCollectionCard from '@/components/collections/FriendCollectionCard.vue';
 import InputError from '@/components/InputError.vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 import BggSyncResultCard from '@/components/BggSyncResultCard.vue';
 import { rememberListCard, restoreListCard } from '@/lib/list-card-return';
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuSeparator,
-    DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
 import {
     Dialog,
     DialogContent,
@@ -1182,176 +1169,17 @@ watch(
                 v-if="collections.length"
                 class="mt-4 space-y-3 sm:mt-6 sm:space-y-4"
             >
-                <article
+                <CollectionCard
                     v-for="collection in collections"
                     :key="collection.id"
-                    class="premium-card collection-premium-card group rounded-2xl p-3.5 transition-[border-color,box-shadow,transform] duration-200 motion-safe:hover:-translate-y-0.5 sm:p-6"
-                >
-                    <div
-                        class="flex flex-col gap-3 sm:gap-5 @min-[38rem]/collections:flex-row @min-[38rem]/collections:items-center @min-[38rem]/collections:justify-between"
-                    >
-                        <!-- INFO -->
-
-                        <div class="flex min-w-0 items-start gap-3">
-                            <span
-                                class="premium-pill collection-premium-icon flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-xl shadow-sm transition-colors duration-200"
-                                aria-hidden="true"
-                            >
-                                <FolderUser
-                                    class="size-6 text-current"
-                                    aria-hidden="true"
-                                />
-                            </span>
-                            <div class="min-w-0">
-                                <div class="flex flex-wrap items-center gap-2">
-                                    <h2
-                                        class="premium-heading min-w-0 text-xl font-bold wrap-anywhere"
-                                    >
-                                        {{ collection.name }}
-                                    </h2>
-                                    <span
-                                        v-if="collection.is_default"
-                                        class="premium-ideal rounded-full px-3 py-1 text-xs font-bold"
-                                    >
-                                        Predeterminada
-                                    </span>
-                                </div>
-                                <div
-                                    class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1"
-                                >
-                                    <p
-                                        class="premium-metadata text-sm font-medium"
-                                    >
-                                        <PlayingCardsFanIcon
-                                            class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-violet-600 dark:text-violet-300"
-                                            aria-hidden="true"
-                                        />
-                                        {{ collection.games_count }}
-                                        {{
-                                            collection.games_count === 1
-                                                ? 'juego'
-                                                : 'juegos'
-                                        }}
-                                    </p>
-                                    <p
-                                        class="inline-flex items-center gap-1.5 text-xs font-semibold"
-                                        :class="
-                                            collection.is_public
-                                                ? 'text-emerald-700 dark:text-emerald-300'
-                                                : 'text-zinc-500 dark:text-zinc-400'
-                                        "
-                                    >
-                                        <Globe2
-                                            v-if="collection.is_public"
-                                            class="size-4 shrink-0"
-                                            aria-hidden="true"
-                                        />
-                                        <LockKeyhole
-                                            v-else
-                                            class="size-4 shrink-0"
-                                            aria-hidden="true"
-                                        />
-                                        <span>{{
-                                            collection.is_public
-                                                ? 'Pública'
-                                                : 'Privada'
-                                        }}</span>
-                                    </p>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- ACCIÓN PRINCIPAL + OPCIONES DE ADMINISTRACIÓN -->
-                        <div
-                            class="flex w-full items-center gap-2 @min-[38rem]/collections:w-auto @min-[38rem]/collections:shrink-0 @min-[38rem]/collections:justify-end"
-                        >
-                            <Link
-                                :id="`collection-games-link-${collection.id}`"
-                                :href="`/games?collection_id=${collection.id}`"
-                                @click="
-                                    rememberCollection($event, collection.id)
-                                "
-                                :aria-label="`Ver juegos de ${collection.name}`"
-                                class="premium-primary inline-flex min-h-11 flex-1 items-center justify-center rounded-xl px-5 py-2 text-sm font-bold @min-[38rem]/collections:flex-initial"
-                            >
-                                Ver juegos
-                            </Link>
-
-                            <DropdownMenu>
-                                <DropdownMenuTrigger as-child>
-                                    <button
-                                        type="button"
-                                        :aria-label="`Opciones de ${collection.name}`"
-                                        class="premium-outline inline-flex size-11 shrink-0 items-center justify-center rounded-xl"
-                                    >
-                                        <MoreHorizontal
-                                            class="size-5"
-                                            aria-hidden="true"
-                                        />
-                                    </button>
-                                </DropdownMenuTrigger>
-                                <DropdownMenuContent align="end" class="w-64">
-                                    <DropdownMenuItem
-                                        v-if="!collection.is_default"
-                                        @select="makeDefault(collection)"
-                                    >
-                                        <Star
-                                            class="size-4"
-                                            aria-hidden="true"
-                                        />
-                                        Marcar como predeterminada
-                                    </DropdownMenuItem>
-                                    <DropdownMenuItem
-                                        :disabled="changingVisibility"
-                                        @select="togglePublic(collection)"
-                                    >
-                                        <LockKeyhole
-                                            v-if="collection.is_public"
-                                            class="size-4"
-                                            aria-hidden="true"
-                                        />
-                                        <Globe2
-                                            v-else
-                                            class="size-4"
-                                            aria-hidden="true"
-                                        />
-                                        {{
-                                            collection.is_public
-                                                ? 'Hacer privada'
-                                                : 'Publicar colección'
-                                        }}
-                                    </DropdownMenuItem>
-                                    <template v-if="!collection.is_default">
-                                        <DropdownMenuSeparator />
-                                        <DropdownMenuItem
-                                            variant="destructive"
-                                            :disabled="
-                                                collectionSyncInProgress(
-                                                    collection,
-                                                )
-                                            "
-                                            @select="
-                                                deleteCollection(collection)
-                                            "
-                                        >
-                                            <Trash2
-                                                class="size-4"
-                                                aria-hidden="true"
-                                            />
-                                            {{
-                                                collectionSyncInProgress(
-                                                    collection,
-                                                )
-                                                    ? 'Eliminar (BGG en curso)'
-                                                    : 'Eliminar colección'
-                                            }}
-                                        </DropdownMenuItem>
-                                    </template>
-                                </DropdownMenuContent>
-                            </DropdownMenu>
-                        </div>
-                    </div>
-                </article>
+                    :collection="collection"
+                    :changing-visibility="changingVisibility"
+                    :sync-in-progress="collectionSyncInProgress(collection)"
+                    @open-games="rememberCollection($event, collection.id)"
+                    @make-default="makeDefault(collection)"
+                    @toggle-public="togglePublic(collection)"
+                    @delete="deleteCollection(collection)"
+                />
             </div>
 
             <!-- SIN COLECCIONES -->
@@ -1381,53 +1209,14 @@ watch(
                 </h2>
 
                 <div class="space-y-4">
-                    <article
+                    <FriendCollectionCard
                         v-for="friendCollection in friendCollections"
                         :key="friendCollection.id"
-                        class="premium-card collection-premium-card rounded-2xl p-4 sm:p-6"
-                    >
-                        <div
-                            class="flex flex-col gap-4 @min-[38rem]/collections:flex-row @min-[38rem]/collections:items-center @min-[38rem]/collections:justify-between"
-                        >
-                            <div class="min-w-0">
-                                <h3
-                                    class="premium-heading text-lg font-bold wrap-anywhere"
-                                >
-                                    {{ friendCollection.name }}
-                                </h3>
-                                <p
-                                    class="mt-1 text-sm text-zinc-500 dark:text-zinc-400"
-                                >
-                                    De {{ friendCollection.owner_name }} ·
-                                    {{ friendCollection.games_count }}
-                                    {{
-                                        friendCollection.games_count === 1
-                                            ? 'juego'
-                                            : 'juegos'
-                                    }}
-                                </p>
-                                <p
-                                    class="mt-1 text-xs font-semibold text-violet-600 dark:text-violet-300"
-                                >
-                                    Solo consulta
-                                </p>
-                            </div>
-                            <Link
-                                :id="`collection-games-link-${friendCollection.id}`"
-                                :href="`/friends/collections/${friendCollection.id}`"
-                                @click="
-                                    rememberCollection(
-                                        $event,
-                                        friendCollection.id,
-                                    )
-                                "
-                                :aria-label="`Ver juegos de ${friendCollection.name}`"
-                                class="premium-primary inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl px-5 py-2 text-sm font-bold"
-                            >
-                                Ver juegos
-                            </Link>
-                        </div>
-                    </article>
+                        :collection="friendCollection"
+                        @open-games="
+                            rememberCollection($event, friendCollection.id)
+                        "
+                    />
                 </div>
             </section>
 
