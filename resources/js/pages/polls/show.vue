@@ -16,7 +16,6 @@ import {
     CalendarHeart,
     UsersRound,
     Share2,
-    Trophy,
     Copy,
     Check,
     ChevronRight,
@@ -34,6 +33,7 @@ import PollCandidateCard from '@/components/polls/PollCandidateCard.vue';
 import PollRedoPanel from '@/components/polls/PollRedoPanel.vue';
 import PollRegisteredPlays from '@/components/polls/PollRegisteredPlays.vue';
 import PollResultRow from '@/components/polls/PollResultRow.vue';
+import PollWinnerBanner from '@/components/polls/PollWinnerBanner.vue';
 import PollCandidateSearch from '@/components/polls/PollCandidateSearch.vue';
 import type {
     PollAvailableGame,
@@ -41,6 +41,8 @@ import type {
     PollExpansion,
     PollRegisteredPlay,
     PollResult,
+    PollTieBreakLink,
+    PollTieBreakOutcome,
 } from '@/types/poll';
 import {
     Dialog,
@@ -99,22 +101,8 @@ interface Poll {
     has_clear_winner: boolean;
     can_create_tie_break: boolean;
     can_draw_tie_break: boolean;
-    tie_break_outcome: {
-        poll_id: number;
-        status: 'draft' | 'open' | 'closed';
-        has_counted_votes: boolean;
-        draw_game_ids: number[];
-        winner: {
-            game_id: number;
-            game_name: string;
-            votes: number;
-            method: 'votes' | 'draw';
-        } | null;
-    } | null;
-    tie_break_poll: {
-        id: number;
-        status: 'draft' | 'open' | 'closed';
-    } | null;
+    tie_break_outcome: PollTieBreakOutcome | null;
+    tie_break_poll: PollTieBreakLink | null;
     original_poll: {
         id: number;
         name: string;
@@ -2066,175 +2054,33 @@ const statusLabel = (status: Poll['status']): string => {
                         />
                     </div>
 
-                    <div
+                    <PollWinnerBanner
                         v-if="results.length && poll.status === 'closed'"
-                        class="mb-5"
-                    >
-                        <div
-                            v-if="poll.has_clear_winner"
-                            class="rounded-2xl border border-lime-200 bg-[#F7FAED] p-5 text-zinc-900 shadow-sm dark:border-lime-900 dark:bg-lime-950/30 dark:text-zinc-100"
-                        >
-                            <p
-                                class="inline-flex items-center gap-2 rounded-full border border-lime-300 bg-lime-100 px-3 py-1.5 text-xs font-black text-lime-950 uppercase dark:border-lime-700 dark:bg-lime-900/60 dark:text-lime-100"
-                            >
-                                <Trophy
-                                    class="size-4 shrink-0"
-                                    :stroke-width="2.2"
-                                    aria-hidden="true"
-                                />
-                                Ganador
-                            </p>
-
-                            <p class="mt-3 text-xl font-black break-words">
-                                {{ results[0].game.name }}
-                            </p>
-                            <p
-                                v-if="secondPreferenceTieBreak"
-                                class="mt-2 text-sm font-semibold text-lime-900 dark:text-lime-200"
-                            >
-                                Desempate resuelto por más segundas opciones ({{
-                                    secondPreferenceTieBreak.winnerSecondVotes
-                                }}
-                                frente a
-                                {{
-                                    secondPreferenceTieBreak.nextBestSecondVotes
-                                }}).
-                            </p>
-                        </div>
-
-                        <div
-                            v-else-if="finalTieBreakWinner"
-                            class="rounded-2xl border border-lime-200 bg-[#F7FAED] p-5 text-zinc-900 dark:border-lime-900 dark:bg-lime-950/30 dark:text-zinc-100"
-                        >
-                            <p class="font-black">
-                                🏆 Ganador definitivo tras desempate
-                            </p>
-                            <p class="mt-2 text-xl font-black break-words">
-                                {{ finalTieBreakWinner.game_name }}
-                            </p>
-                            <p class="mt-2 text-sm">
-                                <template
-                                    v-if="finalTieBreakWinner.method === 'draw'"
-                                >
-                                    Ganador elegido por sorteo tras persistir el
-                                    empate ({{ finalTieBreakWinner.votes }}
-                                    votos).
-                                </template>
-                                <template v-else>
-                                    Ganó la ronda adicional con
-                                    {{ finalTieBreakWinner.votes }}
-                                    {{
-                                        finalTieBreakWinner.votes === 1
-                                            ? 'voto'
-                                            : 'votos'
-                                    }}.
-                                </template>
-                                La clasificación original se conserva.
-                            </p>
-                            <Link
-                                v-if="poll.tie_break_poll"
-                                :href="
-                                    pollNavigationUrl(poll.tie_break_poll.id)
-                                "
-                                class="mt-3 inline-flex min-h-11 items-center text-sm font-bold text-brand-ink hover:underline dark:text-highlight-ink"
-                            >
-                                Ver resultados del desempate
-                            </Link>
-                        </div>
-
-                        <div
-                            v-else
-                            class="rounded-2xl bg-orange-100 p-5 text-orange-900 dark:bg-orange-950/30 dark:text-orange-200"
-                        >
-                            <p class="font-black">
-                                🤝 Empate en primera posición
-                            </p>
-
-                            <p
-                                v-if="finalists"
-                                class="mt-2 font-bold break-words"
-                            >
-                                Finalistas del sorteo · {{ finalists }}
-                            </p>
-
-                            <p
-                                v-else
-                                class="mt-2 text-sm font-bold break-words"
-                            >
-                                {{
-                                    results
-                                        .filter((result) => result.is_top_tie)
-                                        .map((result) => result.game.name)
-                                        .join(' · ')
-                                }}
-                            </p>
-
-                            <p v-if="!finalists" class="mt-1 text-sm">
-                                {{
-                                    poll.single_choice ||
-                                    poll.ranking_slots === 1
-                                        ? 'Hay varios juegos con el mismo número de votos.'
-                                        : 'Hay varios juegos con los mismos puntos y el mismo número de primeras y segundas opciones.'
-                                }}
-                            </p>
-
-                            <p
-                                v-if="poll.tie_break_outcome"
-                                class="mt-3 text-sm font-semibold"
-                            >
-                                {{
-                                    pendingTieBreakMessage(
-                                        poll.tie_break_outcome,
-                                    )
-                                }}
-                            </p>
-
-                            <div v-if="poll.can_create_tie_break" class="mt-4">
-                                <button
-                                    type="button"
-                                    class="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-brand px-4 py-3 text-sm font-bold text-white transition-colors hover:bg-brand-hover disabled:opacity-60 sm:w-auto"
-                                    :disabled="creatingTieBreak"
-                                    @click="createTieBreak"
-                                >
-                                    {{
-                                        creatingTieBreak
-                                            ? 'Preparando desempate…'
-                                            : 'Crear votación de desempate'
-                                    }}
-                                </button>
-                                <p class="mt-2 text-xs">
-                                    Solo participarán los juegos empatados. Los
-                                    votos originales se conservarán.
-                                </p>
-                            </div>
-
-                            <Link
-                                v-else-if="poll.tie_break_poll"
-                                :href="
-                                    pollNavigationUrl(poll.tie_break_poll.id)
-                                "
-                                class="mt-4 inline-flex min-h-11 items-center rounded-xl bg-brand px-4 py-3 text-sm font-bold text-white hover:bg-brand-hover"
-                            >
-                                Ver desempate ({{
-                                    statusLabel(poll.tie_break_poll.status)
-                                }})
-                            </Link>
-
-                            <div v-if="poll.can_draw_tie_break" class="mt-4">
-                                <button
-                                    type="button"
-                                    class="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-brand px-4 py-3 text-sm font-bold text-white hover:bg-brand-hover sm:w-auto"
-                                    @click="drawDialogOpen = true"
-                                >
-                                    Sortear ganador definitivo
-                                </button>
-                                <p class="mt-2 text-xs">
-                                    El sorteo será entre los juegos empatados en
-                                    primer lugar.
-                                </p>
-                            </div>
-                        </div>
-                    </div>
+                        :results="results"
+                        :has-clear-winner="poll.has_clear_winner"
+                        :second-preference-tie-break="secondPreferenceTieBreak"
+                        :final-tie-break-winner="finalTieBreakWinner"
+                        :finalists="finalists"
+                        :single-vote="
+                            poll.single_choice || poll.ranking_slots === 1
+                        "
+                        :tie-break-outcome="poll.tie_break_outcome"
+                        :tie-break-url="
+                            poll.tie_break_poll
+                                ? pollNavigationUrl(poll.tie_break_poll.id)
+                                : null
+                        "
+                        :tie-break-status="
+                            poll.tie_break_poll
+                                ? statusLabel(poll.tie_break_poll.status)
+                                : null
+                        "
+                        :can-create-tie-break="poll.can_create_tie_break"
+                        :can-draw-tie-break="poll.can_draw_tie_break"
+                        :creating-tie-break="creatingTieBreak"
+                        @create-tie-break="createTieBreak"
+                        @draw="drawDialogOpen = true"
+                    />
                 </div>
 
                 <div v-if="results.length" class="space-y-4">
