@@ -17,7 +17,6 @@ import { Head, Link, router, usePage } from '@inertiajs/vue3';
 
 import AppLayout from '@/layouts/AppLayout.vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
-import PollCandidateCard from '@/components/polls/PollCandidateCard.vue';
 import PollRedoPanel from '@/components/polls/PollRedoPanel.vue';
 import PollRegisteredPlays from '@/components/polls/PollRegisteredPlays.vue';
 import PollResultRow from '@/components/polls/PollResultRow.vue';
@@ -32,7 +31,7 @@ import PollVotingModeForm from '@/components/polls/PollVotingModeForm.vue';
 import PollParticipants from '@/components/polls/PollParticipants.vue';
 import PollAttendanceDifferences from '@/components/polls/PollAttendanceDifferences.vue';
 import PollDraftPanel from '@/components/polls/PollDraftPanel.vue';
-import PollCandidateSearch from '@/components/polls/PollCandidateSearch.vue';
+import PollCandidates from '@/components/polls/PollCandidates.vue';
 import type {
     PollParticipant,
     PollAvailableGame,
@@ -358,132 +357,12 @@ const openSuggestedCandidates =
     props.poll.status === 'draft' &&
     pollQuery.value.get('propuestas') === '1';
 const addCandidateOpen = ref(openSuggestedCandidates);
-const addCandidateButton = ref<HTMLButtonElement | null>(null);
-const candidatesHeading = ref<HTMLHeadingElement | null>(null);
-const candidateReview = ref<'opening' | 'addition' | null>(null);
-
-const candidateReviewIds = computed(() => {
-    if (candidateReview.value === 'opening')
-        return props.poll.opening_incompatible_candidate_ids;
-    if (candidateReview.value === 'addition')
-        return props.poll.addition_incompatible_candidate_ids;
-
-    return [];
-});
-const visibleCandidates = computed(() =>
-    candidateReviewIds.value.length
-        ? props.poll.candidates.filter((candidate) =>
-              candidateReviewIds.value.includes(candidate.id),
-          )
-        : props.poll.candidates,
-);
-
-watch(candidateReviewIds, (ids) => {
-    if (ids.length === 0) candidateReview.value = null;
-});
-
-const reviewCandidates = async (review: 'opening' | 'addition' | null) => {
-    if (review !== null) addCandidateOpen.value = false;
-
-    candidateReview.value = review;
-    await nextTick();
-    candidatesHeading.value?.scrollIntoView({ block: 'start' });
-    candidatesHeading.value?.focus({ preventScroll: true });
-};
-const candidateSearch = ref<InstanceType<typeof PollCandidateSearch> | null>(
-    null,
-);
-
-const toggleCandidateSearch = () => {
-    candidateSearch.value?.setContext(null);
-    addCandidateOpen.value = !addCandidateOpen.value;
-};
-
-const findAlternative = async (group: 'current' | 'expanded') => {
-    candidateSearch.value?.reset(group);
-    addCandidateOpen.value = true;
-    await nextTick();
-    candidateSearch.value?.focus();
-};
 const addingCandidateId = ref<number | null>(null);
-const candidateError = computed(() => {
-    const errors = page.props.errors as Record<string, string>;
-    return errors.game_id ?? null;
-});
-
-const candidateErrorAlert = ref<HTMLParagraphElement | null>(null);
-
-const addCandidate = (gameId: number) => {
-    if (
-        !props.canAddCandidates ||
-        addingCandidateId.value !== null ||
-        refreshingVotes.value
-    )
-        return;
-
-    router.post(
-        withPollReturn(`/polls/${props.poll.id}/candidates`),
-        { game_id: gameId },
-        {
-            preserveScroll: true,
-            onStart: () => {
-                addingCandidateId.value = gameId;
-            },
-            onSuccess: async () => {
-                if (
-                    candidateSearch.value?.isSuggestedOnly() &&
-                    props.canAddCandidates
-                ) {
-                    await nextTick();
-                    candidateSearch.value.focus();
-                    return;
-                }
-
-                candidateSearch.value?.reset();
-                addCandidateOpen.value = false;
-
-                await nextTick();
-                (addCandidateButton.value ?? candidatesHeading.value)?.focus();
-            },
-            onError: async () => {
-                if (!props.canAddCandidates) addCandidateOpen.value = false;
-
-                await nextTick();
-                candidateErrorAlert.value?.focus();
-            },
-            onFinish: () => {
-                addingCandidateId.value = null;
-            },
-        },
-    );
-};
-
-const removingCandidate = ref(false);
-const removeDraftCandidate = (candidateId: number) => {
-    if (!props.canRemoveCandidates || removingCandidate.value) return;
-
-    removingCandidate.value = true;
-    router.delete(
-        withPollReturn(`/polls/${props.poll.id}/candidates/${candidateId}`),
-        {
-            preserveScroll: true,
-            onSuccess: () => nextTick(() => candidatesHeading.value?.focus()),
-            onError: () => nextTick(() => candidateErrorAlert.value?.focus()),
-            onFinish: () => {
-                removingCandidate.value = false;
-            },
-        },
-    );
-};
-
-const candidateIncompatibility = (
-    candidateId: number,
-): 'opening' | 'addition' | null =>
-    props.poll.opening_incompatible_candidate_ids.includes(candidateId)
-        ? 'opening'
-        : props.poll.addition_incompatible_candidate_ids.includes(candidateId)
-          ? 'addition'
-          : null;
+const candidatesSection = ref<InstanceType<typeof PollCandidates> | null>(null);
+const reviewCandidates = (review: 'opening' | 'addition' | null) =>
+    candidatesSection.value?.reviewCandidates(review);
+const findAlternative = (group: 'current' | 'expanded') =>
+    candidatesSection.value?.findAlternative(group);
 
 const pollError = computed(() => {
     const errors = page.props.errors as Record<string, string>;
@@ -1085,103 +964,39 @@ const statusLabel = (status: Poll['status']): string => {
             <!-- CANDIDATOS                                         -->
             <!-- ================================================== -->
 
-            <section class="mt-10">
-                <div class="flex flex-wrap items-center justify-between gap-3">
-                    <h2
-                        id="candidatos"
-                        ref="candidatesHeading"
-                        tabindex="-1"
-                        class="premium-heading scroll-mt-20 text-xl font-bold"
-                    >
-                        {{
-                            candidateReview
-                                ? 'Juegos incompatibles'
-                                : 'Juegos candidatos'
-                        }}
-                    </h2>
-                    <div class="flex flex-wrap gap-2">
-                        <button
-                            v-if="candidateReview"
-                            type="button"
-                            class="premium-outline min-h-11 rounded-xl px-3 text-sm font-bold"
-                            @click="reviewCandidates(null)"
-                        >
-                            Ver todos los juegos
-                        </button>
-                        <button
-                            v-if="canAddCandidates"
-                            ref="addCandidateButton"
-                            type="button"
-                            class="rounded-xl border border-brand px-4 py-2 text-sm font-bold text-brand-ink transition hover:bg-violet-50 dark:border-highlight dark:text-highlight-ink dark:hover:bg-zinc-900"
-                            :aria-expanded="addCandidateOpen"
-                            @click="toggleCandidateSearch"
-                        >
-                            {{ addCandidateOpen ? 'Cerrar' : '+ Añadir juego' }}
-                        </button>
-                    </div>
-                </div>
-
-                <p
-                    v-if="
-                        canAddCandidates &&
-                        (poll.meetup_guest_addition_error ||
-                            poll.opening_candidate_error) &&
-                        poll.candidates.length === 1
-                    "
-                    class="premium-metadata mt-2 text-sm"
-                >
-                    Añade otro juego antes de quitar el último candidato.
-                </p>
-                <p
-                    v-if="candidateError"
-                    ref="candidateErrorAlert"
-                    tabindex="-1"
-                    class="mt-2 text-sm font-semibold text-red-600 dark:text-red-300"
-                    role="alert"
-                >
-                    {{ candidateError }}
-                </p>
-
-                <PollCandidateSearch
-                    ref="candidateSearch"
-                    :open="canAddCandidates && addCandidateOpen"
-                    :available-games="availableGames"
-                    :game-suggestions="poll.game_suggestions"
-                    :participants-count="poll.participants_count"
-                    :start-with-suggestions="openSuggestedCandidates"
-                    :adding-candidate-id="addingCandidateId"
-                    :busy="refreshingVotes"
-                    @add="addCandidate"
-                />
-                <p
-                    v-if="poll.status === 'open' && !canAddCandidates"
-                    class="mt-2 text-sm text-zinc-500 dark:text-zinc-400"
-                >
-                    Ya hay votos recibidos. Para respetar las elecciones, no se
-                    pueden añadir más candidatos.
-                </p>
-
-                <div
-                    v-if="poll.candidates.length"
-                    class="mt-4 grid gap-3 @min-[32rem]/poll:mt-5 @min-[32rem]/poll:grid-cols-2 @min-[32rem]/poll:gap-5 @min-[50rem]/poll:grid-cols-3"
-                >
-                    <PollCandidateCard
-                        v-for="candidate in visibleCandidates"
-                        :key="candidate.id"
-                        :candidate="candidate"
-                        :edit-url="`/games/${candidate.game.id}/edit?poll_return=${encodeURIComponent(page.url)}`"
-                        :suggested-by="
-                            poll.game_suggestions[candidate.game.id] ?? []
-                        "
-                        :incompatibility="
-                            candidateIncompatibility(candidate.id)
-                        "
-                        :can-remove="canRemoveCandidates"
-                        :removing="removingCandidate"
-                        @remove="removeDraftCandidate(candidate.id)"
-                    />
-                </div>
-            </section>
+            <PollCandidates
+                ref="candidatesSection"
+                v-model:search-open="addCandidateOpen"
+                v-model:adding-candidate-id="addingCandidateId"
+                :status="poll.status"
+                :candidates="poll.candidates"
+                :game-suggestions="poll.game_suggestions"
+                :participants-count="poll.participants_count"
+                :available-games="availableGames"
+                :can-add="canAddCandidates"
+                :can-remove="canRemoveCandidates"
+                :opening-incompatible-ids="
+                    poll.opening_incompatible_candidate_ids
+                "
+                :addition-incompatible-ids="
+                    poll.addition_incompatible_candidate_ids
+                "
+                :last-candidate-blocked="
+                    Boolean(
+                        poll.meetup_guest_addition_error ||
+                        poll.opening_candidate_error,
+                    )
+                "
+                :start-with-suggestions="openSuggestedCandidates"
+                :busy="refreshingVotes"
+                :add-url="withPollReturn(`/polls/${poll.id}/candidates`)"
+                :remove-url-for="
+                    (candidateId: number) =>
+                        withPollReturn(
+                            `/polls/${poll.id}/candidates/${candidateId}`,
+                        )
+                "
+            />
 
             <PollRedoPanel
                 v-if="poll.redo"
