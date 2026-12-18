@@ -139,6 +139,10 @@ class GameCollectionController extends Controller
                         )
                     ),
                 ],
+            ], [
+                'name.required' => 'Escribe un nombre para la colección.',
+                'name.max' => 'El nombre no puede superar los 255 caracteres.',
+                'name.unique' => 'Ya tienes una colección con ese nombre.',
             ]);
 
         GameCollection::create([

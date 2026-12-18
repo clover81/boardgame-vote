@@ -113,17 +113,45 @@ const selectedCollectionSyncInProgress = computed(() =>
     ),
 );
 
+// Al cerrar el diálogo, volver al menú de la tarjeta (o al de la tarjeta
+// vecina si la colección se ha eliminado), no al principio de la página.
+let deleteFocusId: number | undefined;
+let deleteFocusFallbackId: number | undefined;
+
+const collectionMenu = (id: number | undefined) =>
+    id === undefined
+        ? null
+        : document.querySelector<HTMLElement>(`[data-collection-menu="${id}"]`);
+
+const restoreDeleteFocus = (event: Event) => {
+    const target =
+        collectionMenu(deleteFocusId) ?? collectionMenu(deleteFocusFallbackId);
+
+    if (target) {
+        event.preventDefault();
+        target.focus();
+    }
+
+    deleteFocusId = undefined;
+    deleteFocusFallbackId = undefined;
+};
+
 const deleteCollection = (collection: Collection) => {
+    // La comprobación de sincronización es la de esta colección: la anterior
+    // pudo empezar a sincronizarse con su diálogo abierto y no debe bloquear.
     if (
         collection.is_default ||
         deletingCollection.value ||
-        selectedCollectionSyncInProgress.value ||
         collectionSyncInProgress(collection)
     ) {
         return;
     }
 
     deleteCollectionError.value = '';
+    const ids = props.collections.map((item) => item.id);
+    const index = ids.indexOf(collection.id);
+    deleteFocusId = collection.id;
+    deleteFocusFallbackId = ids[index + 1] ?? ids[index - 1];
     collectionToDelete.value = collection;
     deleteCollectionDialogOpen.value = true;
 };
@@ -212,6 +240,21 @@ const revealBggRemovalError = async (
         behavior: 'auto',
         block: 'center',
     });
+};
+
+// Si BGG responde con un error antes de que termine de cerrarse el diálogo,
+// el diálogo no debe devolver el foco al botón y quitárselo al aviso.
+const keepBggRemovalErrorFocus = (event: Event) => {
+    const error = bggRemovalError.value;
+    if (!error) return;
+
+    const alert = document.getElementById(
+        `bgg-removal-error-${error.kind}-${error.id}`,
+    );
+    if (!alert) return;
+
+    event.preventDefault();
+    alert.focus({ preventScroll: true });
 };
 
 // Si cambian las colecciones tras una visita Inertia, mantenemos una selección válida.
@@ -1100,18 +1143,21 @@ watch(
             :error="deleteCollectionError"
             :deleting="deletingCollection"
             @confirm="confirmDeleteCollection"
+            @close-auto-focus="restoreDeleteFocus"
         />
         <BggRemoveGameDialog
             v-model:open="bggRemoveDialogOpen"
             :name="bggGameToRemove?.name"
             :blocked="bggChangesBlocked"
             @confirm="removeSelectedBggGame"
+            @close-auto-focus="keepBggRemovalErrorFocus"
         />
         <BggRemoveExpansionDialog
             v-model:open="bggExpansionRemoveDialogOpen"
             :name="bggExpansionToRemove?.name"
             :blocked="bggChangesBlocked"
             @confirm="removeSelectedBggExpansion"
+            @close-auto-focus="keepBggRemovalErrorFocus"
         />
         <ScrollToTopProgress
             :remember-position="false"
