@@ -11,11 +11,16 @@ import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 
 import AppLayout from '@/layouts/AppLayout.vue';
 import { ChevronDown } from '@lucide/vue';
+import BggSyncStatus from '@/components/collections/BggSyncStatus.vue';
 import CollectionCard from '@/components/collections/CollectionCard.vue';
 import FriendCollectionCard from '@/components/collections/FriendCollectionCard.vue';
 import InputError from '@/components/InputError.vue';
+import type {
+    BggPreview,
+    Collection,
+    FriendCollection,
+} from '@/types/collections';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
-import BggSyncResultCard from '@/components/BggSyncResultCard.vue';
 import { rememberListCard, restoreListCard } from '@/lib/list-card-return';
 import {
     Dialog,
@@ -31,63 +36,6 @@ import {
 | Tipos
 |--------------------------------------------------------------------------
 */
-
-interface FriendCollection {
-    id: number;
-    name: string;
-    owner_name: string;
-    games_count: number;
-}
-
-interface BggSyncItem {
-    id?: number;
-    bgg_id?: number;
-    game_id?: number;
-    name?: string;
-    base_game?: string;
-    reason?: string;
-    error?: string;
-    reused?: boolean;
-}
-
-interface BggSyncReport {
-    games_added: BggSyncItem[];
-    expansions_added: BggSyncItem[];
-    expansions_pending: BggSyncItem[];
-    games_errors?: BggSyncItem[];
-    games_inactive?: BggSyncItem[];
-    expansions_errors?: BggSyncItem[];
-    removal_candidates?: BggPreview['removal_candidates'];
-    expansion_removal_candidates?: BggPreview['expansion_removal_candidates'];
-    removal_review_unavailable?: boolean;
-}
-
-interface Collection {
-    id: number;
-    name: string;
-    bgg_username: string | null;
-    bgg_sync_status:
-        | 'idle'
-        | 'pending'
-        | 'running'
-        | 'completed'
-        | 'partial'
-        | 'failed';
-    bgg_sync_started_at: string | null;
-    bgg_last_synced_at: string | null;
-    bgg_sync_error: string | null;
-    bgg_retry_until: number | null;
-    bgg_sync_until: number | null;
-    bgg_sync_games_added: number;
-    bgg_sync_expansions_added: number;
-    bgg_sync_expansions_pending: number;
-    bgg_sync_report: BggSyncReport | null;
-
-    is_default: boolean;
-    is_public: boolean;
-
-    games_count: number;
-}
 
 const props = defineProps<{
     collections: Collection[];
@@ -282,38 +230,6 @@ const copyCatalogLink = async () => {
         copyLinkDialogOpen.value = true;
     }
 };
-
-interface BggPreviewItem {
-    bgg_id: number;
-    name: string;
-    status: 'new' | 'existing';
-}
-
-interface BggPreview {
-    username: string;
-    removal_review_unavailable?: boolean;
-    summary: {
-        games: number;
-        games_existing: number;
-        games_new: number;
-        expansions: number;
-        expansions_existing: number;
-        expansions_new: number;
-    };
-    games: BggPreviewItem[];
-    expansions: BggPreviewItem[];
-    removal_candidates: {
-        id: number;
-        bgg_id: number;
-        name: string;
-    }[];
-    expansion_removal_candidates: {
-        id: number;
-        bgg_id: number;
-        name: string;
-        game_id: number;
-    }[];
-}
 
 // Solo mostramos el selector cuando hay varias colecciones vinculadas a BGG.
 const bggCollections = computed(() =>
@@ -1568,305 +1484,14 @@ watch(
                         </div>
                     </div>
 
-                    <div
+                    <BggSyncStatus
                         v-if="selectedBggCollection"
-                        class="premium-panel mt-4 rounded-2xl p-3 sm:p-5"
-                    >
-                        <div
-                            class="flex flex-wrap items-center justify-between gap-3"
-                        >
-                            <h3 class="font-bold">Estado de sincronización</h3>
-
-                            <span
-                                role="status"
-                                class="rounded-full px-3 py-1 text-xs font-bold"
-                                :class="{
-                                    'bg-amber-100 text-amber-800':
-                                        selectedBggCollection.bgg_sync_status ===
-                                            'pending' ||
-                                        selectedBggCollection.bgg_sync_status ===
-                                            'partial' ||
-                                        (selectedBggCollection.bgg_sync_status ===
-                                            'completed' &&
-                                            selectedBggCollection.bgg_sync_expansions_pending >
-                                                0),
-                                    'bg-blue-100 text-blue-800':
-                                        selectedBggCollection.bgg_sync_status ===
-                                        'running',
-                                    'bg-emerald-100 text-emerald-800':
-                                        selectedBggCollection.bgg_sync_status ===
-                                            'completed' &&
-                                        selectedBggCollection.bgg_sync_expansions_pending ===
-                                            0,
-                                    'bg-red-100 text-red-800':
-                                        selectedBggCollection.bgg_sync_status ===
-                                        'failed',
-                                    'bg-zinc-100 text-zinc-700':
-                                        selectedBggCollection.bgg_sync_status ===
-                                        'idle',
-                                }"
-                            >
-                                {{
-                                    selectedBggCollection.bgg_sync_status ===
-                                        'completed' &&
-                                    selectedBggCollection.bgg_sync_expansions_pending >
-                                        0
-                                        ? 'Finalizada con pendientes'
-                                        : (bggStatusLabels[
-                                              selectedBggCollection
-                                                  .bgg_sync_status
-                                          ] ?? 'Estado desconocido')
-                                }}
-                            </span>
-                        </div>
-
-                        <p
-                            v-if="
-                                ['pending', 'running'].includes(
-                                    selectedBggCollection.bgg_sync_status,
-                                )
-                            "
-                            class="mt-3 text-sm text-blue-700 dark:text-blue-300"
-                        >
-                            {{
-                                selectedBggCollection.bgg_sync_status ===
-                                'pending'
-                                    ? 'La importación está en cola y empezará automáticamente.'
-                                    : 'Se están importando las novedades de BGG.'
-                            }}
-                            El estado se actualiza automáticamente.
-                        </p>
-
-                        <template
-                            v-if="
-                                ['completed', 'partial', 'failed'].includes(
-                                    selectedBggCollection.bgg_sync_status,
-                                )
-                            "
-                        >
-                            <div
-                                class="mt-3 grid grid-cols-1 items-start gap-2 @min-[38rem]/collections:grid-cols-3"
-                            >
-                                <BggSyncResultCard
-                                    :key="`${selectedBggCollection.id}-games`"
-                                    kind="games"
-                                    :count="
-                                        selectedBggCollection.bgg_sync_games_added
-                                    "
-                                    :entries="
-                                        selectedBggCollection.bgg_sync_report
-                                            ?.games_added
-                                    "
-                                    :has-report="
-                                        selectedBggCollection.bgg_sync_report !==
-                                        null
-                                    "
-                                />
-                                <BggSyncResultCard
-                                    :key="`${selectedBggCollection.id}-expansions`"
-                                    kind="expansions"
-                                    :count="
-                                        selectedBggCollection.bgg_sync_expansions_added
-                                    "
-                                    :entries="
-                                        selectedBggCollection.bgg_sync_report
-                                            ?.expansions_added
-                                    "
-                                    :has-report="
-                                        selectedBggCollection.bgg_sync_report !==
-                                        null
-                                    "
-                                />
-                                <BggSyncResultCard
-                                    :key="`${selectedBggCollection.id}-pending`"
-                                    kind="pending"
-                                    :count="
-                                        selectedBggCollection.bgg_sync_expansions_pending
-                                    "
-                                    :entries="
-                                        selectedBggCollection.bgg_sync_report
-                                            ?.expansions_pending
-                                    "
-                                    :has-report="
-                                        selectedBggCollection.bgg_sync_report !==
-                                        null
-                                    "
-                                />
-                            </div>
-
-                            <details
-                                v-if="
-                                    (selectedBggCollection.bgg_sync_report
-                                        ?.games_inactive?.length ?? 0) > 0
-                                "
-                                class="group mt-4 rounded-xl border border-amber-300 bg-amber-50 dark:border-amber-800 dark:bg-amber-950/40"
-                            >
-                                <summary
-                                    class="flex cursor-pointer list-none items-center justify-between gap-3 p-4 font-semibold text-amber-950 dark:text-amber-200 [&::-webkit-details-marker]:hidden"
-                                >
-                                    <span>
-                                        Fichas desactivadas pendientes de
-                                        revisión ({{
-                                            selectedBggCollection
-                                                .bgg_sync_report?.games_inactive
-                                                ?.length
-                                        }})
-                                    </span>
-                                    <ChevronDown
-                                        class="size-5 shrink-0 transition-transform group-open:rotate-180"
-                                        aria-hidden="true"
-                                    />
-                                </summary>
-                                <div
-                                    class="border-t border-amber-300 p-4 text-sm leading-6 text-amber-950 dark:border-amber-800 dark:text-amber-200"
-                                >
-                                    <p>
-                                        Están en tu BGG, pero su ficha está
-                                        desactivada en la aplicación. No se han
-                                        añadido ni reactivado.
-                                    </p>
-                                    <ul class="mt-2 list-disc space-y-1 pl-5">
-                                        <li
-                                            v-for="item in selectedBggCollection
-                                                .bgg_sync_report
-                                                ?.games_inactive ?? []"
-                                            :key="item.bgg_id"
-                                            class="wrap-break-word"
-                                        >
-                                            {{ item.name }}
-                                        </li>
-                                    </ul>
-                                </div>
-                            </details>
-
-                            <details
-                                v-if="bggImportErrorItems.length > 0"
-                                class="group mt-4 rounded-xl border border-red-300 bg-red-50/70 dark:border-red-800 dark:bg-red-950/30"
-                            >
-                                <summary
-                                    class="flex cursor-pointer list-none items-center justify-between gap-3 p-4 font-semibold text-red-900 dark:text-red-200 [&::-webkit-details-marker]:hidden"
-                                >
-                                    <span>
-                                        Ver errores de importación ({{
-                                            bggImportErrorItems.length
-                                        }})
-                                    </span>
-                                    <ChevronDown
-                                        class="size-5 shrink-0 transition-transform group-open:rotate-180"
-                                        aria-hidden="true"
-                                    />
-                                </summary>
-
-                                <div
-                                    class="border-t border-red-300 p-4 dark:border-red-800"
-                                >
-                                    <p
-                                        class="mb-3 text-sm leading-6 text-red-900 dark:text-red-200"
-                                    >
-                                        Los elementos importados correctamente
-                                        se conservan. Los siguientes no se
-                                        pudieron incorporar.
-                                    </p>
-
-                                    <ul
-                                        class="max-h-80 space-y-3 overflow-y-auto"
-                                    >
-                                        <li
-                                            v-for="(
-                                                item, index
-                                            ) in bggImportErrorItems"
-                                            :key="`${item.category}-${item.bgg_id ?? index}`"
-                                            class="border-b border-red-200 pb-3 last:border-0 dark:border-red-900"
-                                        >
-                                            <p
-                                                class="font-semibold wrap-break-word text-zinc-900 dark:text-white"
-                                            >
-                                                {{ item.category }}:
-                                                {{
-                                                    item.name ||
-                                                    `BGG ${item.bgg_id ?? 'sin identificar'}`
-                                                }}
-                                            </p>
-                                            <p
-                                                class="mt-1 text-sm leading-6 text-zinc-700 dark:text-zinc-300"
-                                            >
-                                                Motivo:
-                                                {{
-                                                    explainBggItemError(
-                                                        item.error,
-                                                    )
-                                                }}
-                                            </p>
-                                        </li>
-                                    </ul>
-                                </div>
-                            </details>
-
-                            <p
-                                v-if="
-                                    selectedBggCollection.bgg_sync_status ===
-                                    'partial'
-                                "
-                                role="status"
-                                class="mt-4 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm font-medium text-amber-950 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200"
-                            >
-                                {{
-                                    selectedBggCollection.bgg_sync_error ||
-                                    'Quedan juegos por añadir. Vuelve a sincronizar para seguir: lo ya añadido no se repite.'
-                                }}
-                                La revisión de bajas llegará cuando termine una
-                                sincronización completa.
-                            </p>
-
-                            <p
-                                v-if="
-                                    selectedBggCollection.bgg_sync_status ===
-                                        'completed' &&
-                                    selectedBggCollection.bgg_sync_expansions_pending >
-                                        0
-                                "
-                                role="status"
-                                class="mt-4 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm font-medium text-amber-950 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200"
-                            >
-                                La sincronización ha terminado, pero hay
-                                expansiones que no se han podido incorporar.
-                                Puede faltar su juego base, haber varios juegos
-                                base posibles o no haber recibido los detalles
-                                de BGG. Los registros existentes se conservan.
-                                Estas expansiones se revisarán de nuevo en la
-                                próxima sincronización.
-                            </p>
-
-                            <p
-                                v-if="
-                                    selectedBggCollection.bgg_sync_status ===
-                                        'completed' && lastBggSyncLocalTime
-                                "
-                                class="mt-3 text-xs text-zinc-500 dark:text-zinc-400"
-                            >
-                                Última sincronización:
-                                {{ lastBggSyncLocalTime }}
-                            </p>
-                        </template>
-
-                        <details
-                            v-if="
-                                selectedBggCollection.bgg_sync_status ===
-                                    'failed' &&
-                                selectedBggCollection.bgg_sync_error &&
-                                bggImportErrorItems.length === 0
-                            "
-                            :key="selectedBggCollection.id"
-                            class="mt-3 text-sm text-zinc-600 dark:text-zinc-400"
-                        >
-                            <summary class="cursor-pointer font-semibold">
-                                Ver detalle del último intento
-                            </summary>
-                            <p class="mt-2">
-                                {{ selectedBggCollection.bgg_sync_error }}
-                            </p>
-                        </details>
-                    </div>
+                        :collection="selectedBggCollection"
+                        :status-labels="bggStatusLabels"
+                        :import-errors="bggImportErrorItems"
+                        :last-sync-local-time="lastBggSyncLocalTime"
+                        :explain-item-error="explainBggItemError"
+                    />
 
                     <div v-if="bggPreview" class="mt-7">
                         <p class="mb-4 text-sm text-zinc-500">
