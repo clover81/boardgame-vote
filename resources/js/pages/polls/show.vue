@@ -32,6 +32,8 @@ import PollResultRow from '@/components/polls/PollResultRow.vue';
 import PollWinnerBanner from '@/components/polls/PollWinnerBanner.vue';
 import PollResultShare from '@/components/polls/PollResultShare.vue';
 import PollVoteLinks from '@/components/polls/PollVoteLinks.vue';
+import PollVoteProgress from '@/components/polls/PollVoteProgress.vue';
+import PollCloseDialog from '@/components/polls/PollCloseDialog.vue';
 import PollCandidateSearch from '@/components/polls/PollCandidateSearch.vue';
 import type {
     PollParticipant,
@@ -541,17 +543,6 @@ const pendingParticipants = computed(() => {
     );
 });
 
-const votePercentage = computed(() => {
-    if (props.poll.participants_count === 0) {
-        return 0;
-    }
-
-    return Math.round(
-        (props.poll.voted_participants_count / props.poll.participants_count) *
-            100,
-    );
-});
-
 const missingPlayers = computed(() =>
     Math.max(0, 2 - props.poll.participants.length),
 );
@@ -737,7 +728,6 @@ const canClosePoll = computed(
 
 const closePollDialogOpen = ref(false);
 const closingPoll = ref(false);
-const closePollError = ref('');
 const closePollButton = ref<HTMLButtonElement | null>(null);
 const resultsHeading = ref<HTMLElement | null>(null);
 
@@ -748,54 +738,13 @@ watch(
     },
 );
 
-const restoreClosePollFocus = (event: Event) => {
-    const target = resultsHeading.value ?? closePollButton.value;
-    if (!target) return;
-
-    event.preventDefault();
-    target.focus();
-};
-
 const closePoll = () => {
     if (closingPoll.value || !canClosePoll.value) {
         return;
     }
 
-    closePollError.value = '';
     closePollDialogOpen.value = true;
     refreshVotes();
-};
-
-const confirmClosePoll = () => {
-    if (closingPoll.value || refreshingVotes.value || !canClosePoll.value) {
-        return;
-    }
-
-    router.patch(
-        withPollReturn(`/polls/${props.poll.id}/close`),
-        {},
-        {
-            preserveScroll: true,
-
-            onStart: () => {
-                closePollError.value = '';
-                closingPoll.value = true;
-            },
-
-            onError: (errors) => {
-                closePollError.value =
-                    errors.poll ?? 'No se ha podido cerrar la votación.';
-            },
-
-            onSuccess: () => {
-                closePollDialogOpen.value = false;
-            },
-
-            onFinish: () => {
-                closingPoll.value = false;
-            },
-        },
-    );
 };
 
 /*
@@ -1479,74 +1428,12 @@ const statusLabel = (status: Poll['status']): string => {
                         v-if="poll.status === 'open'"
                         class="rounded-2xl border-2 border-highlight bg-white p-5 dark:bg-zinc-950"
                     >
-                        <div class="flex items-center justify-between gap-3">
-                            <div>
-                                <h2
-                                    class="mt-1 text-lg font-black text-zinc-900 dark:text-zinc-100"
-                                >
-                                    Votos recibidos
-                                </h2>
-                            </div>
-
-                            <p
-                                class="text-2xl font-black text-brand-ink dark:text-highlight-ink"
-                            >
-                                {{ votePercentage }}%
-                            </p>
-                        </div>
-
-                        <!-- PROGRESO -->
-
-                        <div
-                            role="progressbar"
-                            aria-label="Votos recibidos"
-                            :aria-valuenow="votePercentage"
-                            :aria-valuetext="`${poll.voted_participants_count} de ${poll.participants_count} han votado`"
-                            class="mt-4 h-3 overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800"
-                        >
-                            <div
-                                class="h-full rounded-full bg-brand motion-safe:transition-[width] dark:bg-highlight"
-                                :style="{
-                                    width: `${votePercentage}%`,
-                                }"
-                            />
-                        </div>
-
-                        <p
-                            aria-live="polite"
-                            aria-atomic="true"
-                            class="mt-2 text-sm font-semibold text-zinc-600 dark:text-zinc-300"
-                        >
-                            {{ poll.voted_participants_count }}&nbsp;de
-                            {{ poll.participants_count }}&nbsp;han votado
-                        </p>
-
-                        <button
-                            type="button"
-                            :disabled="refreshingVotes"
-                            class="mt-2 min-h-11 rounded-xl border border-violet-300 px-3 text-sm font-semibold text-brand-ink hover:bg-violet-50 disabled:opacity-50 dark:border-violet-700 dark:text-violet-200 dark:hover:bg-violet-950"
-                            @click="refreshVotes"
-                        >
-                            {{
-                                refreshingVotes
-                                    ? 'Actualizando…'
-                                    : 'Actualizar votos'
-                            }}
-                        </button>
-
-                        <div role="status">
-                            <p
-                                v-if="
-                                    poll.participants_count > 0 &&
-                                    poll.voted_participants_count ===
-                                        poll.participants_count
-                                "
-                                class="mt-3 text-sm font-semibold text-violet-800 dark:text-violet-200"
-                            >
-                                Todos han votado. Ya puedes cerrar la votación
-                                para ver los resultados.
-                            </p>
-                        </div>
+                        <PollVoteProgress
+                            :voted="poll.voted_participants_count"
+                            :total="poll.participants_count"
+                            :refreshing="refreshingVotes"
+                            @refresh="refreshVotes"
+                        />
 
                         <!-- ENLACES INDIVIDUALES -->
 
@@ -1955,103 +1842,15 @@ const statusLabel = (status: Poll['status']): string => {
                 compact-on-mobile
             />
         </div>
-        <Dialog v-model:open="closePollDialogOpen">
-            <DialogContent
-                class="sm:max-w-md"
-                @close-auto-focus="restoreClosePollFocus"
-            >
-                <DialogHeader>
-                    <div
-                        class="mx-auto mb-1 flex h-14 w-14 items-center justify-center rounded-2xl bg-purple-100 text-2xl sm:mx-0 sm:mb-3 dark:bg-purple-950"
-                        aria-hidden="true"
-                    >
-                        🗳️
-                    </div>
-
-                    <DialogTitle class="text-xl font-black">
-                        ¿Cerrar la votación?
-                    </DialogTitle>
-
-                    <DialogDescription class="pt-2 text-sm leading-6">
-                        Confirma que quieres finalizar la votación y mostrar sus
-                        resultados.
-                    </DialogDescription>
-                </DialogHeader>
-
-                <p
-                    v-if="refreshingVotes"
-                    role="status"
-                    class="text-sm font-semibold text-zinc-600 dark:text-zinc-300"
-                >
-                    Comprobando los votos recibidos…
-                </p>
-
-                <!-- TODAVÍA QUEDAN PERSONAS POR VOTAR -->
-                <div
-                    v-else-if="pendingParticipants.length > 0"
-                    class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200"
-                >
-                    <p class="font-bold">⚠️ Hay votos pendientes</p>
-
-                    <p class="mt-2">
-                        Todavía
-                        {{
-                            pendingParticipants.length === 1
-                                ? 'falta 1 persona'
-                                : `faltan ${pendingParticipants.length} personas`
-                        }}
-                        por votar.
-                    </p>
-
-                    <p class="mt-2">
-                        Si cierras ahora la votación, esas personas ya no podrán
-                        participar.
-                    </p>
-                </div>
-
-                <!-- TODOS HAN VOTADO -->
-                <div
-                    v-else
-                    class="rounded-xl border border-purple-200 bg-purple-50 p-4 text-sm leading-6 text-purple-900 dark:border-purple-900 dark:bg-purple-950/40 dark:text-purple-200"
-                >
-                    <p class="font-bold">✓ ¡Todos han votado!</p>
-
-                    <p class="mt-2">
-                        Puedes cerrar la votación para conocer los resultados.
-                    </p>
-                </div>
-
-                <p
-                    v-if="closePollError"
-                    role="alert"
-                    class="text-sm font-semibold text-red-700 dark:text-red-300"
-                >
-                    {{ closePollError }}
-                </p>
-
-                <DialogFooter class="mt-3 gap-2 sm:gap-3">
-                    <button
-                        type="button"
-                        :disabled="closingPoll"
-                        class="rounded-xl border border-zinc-300 px-5 py-3 font-semibold transition hover:bg-zinc-100 disabled:opacity-50 dark:border-zinc-700 dark:hover:bg-zinc-800"
-                        @click="closePollDialogOpen = false"
-                    >
-                        Cancelar
-                    </button>
-
-                    <button
-                        type="button"
-                        :disabled="
-                            !canClosePoll || closingPoll || refreshingVotes
-                        "
-                        class="rounded-xl bg-brand px-5 py-3 font-bold text-white transition hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50"
-                        @click="confirmClosePoll"
-                    >
-                        {{ closingPoll ? 'Cerrando...' : 'Cerrar votación' }}
-                    </button>
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
+        <PollCloseDialog
+            v-model:open="closePollDialogOpen"
+            v-model:closing="closingPoll"
+            :close-url="withPollReturn(`/polls/${poll.id}/close`)"
+            :can-close="canClosePoll"
+            :refreshing="refreshingVotes"
+            :pending-count="pendingParticipants.length"
+            :return-focus-to="() => resultsHeading ?? closePollButton"
+        />
 
         <Dialog v-model:open="drawDialogOpen">
             <DialogContent class="sm:max-w-md">
