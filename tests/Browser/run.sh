@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+
+tmp=$(mktemp -d)
+cleanup() {
+    if [[ -n ${server:-} ]]; then
+        kill "$server" 2>/dev/null || true
+        wait "$server" || true
+    fi
+    rm -rf "$tmp"
+}
+trap cleanup EXIT
+
+export APP_ENV=testing APP_DEBUG=false APP_URL=http://127.0.0.1:8137
+export APP_CONFIG_CACHE="$tmp/config.php" APP_KEY="base64:$(openssl rand -base64 32)"
+export DB_CONNECTION=sqlite DB_URL='' DB_DATABASE="$tmp/browser.sqlite"
+export SESSION_DRIVER=database CACHE_STORE=array QUEUE_CONNECTION=sync
+export MAIL_MAILER=array NIGHTWATCH_ENABLED=false
+export BROWSER_PASSWORD="$(openssl rand -hex 18)"
+
+touch "$DB_DATABASE"
+php tests/Browser/seed.php
+(
+    cd public
+    exec php -S 127.0.0.1:8137 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php
+) > "$tmp/server.log" 2>&1 &
+server=$!
+curl --retry 8 --retry-connrefused --retry-delay 1 -fsS "$APP_URL/login" >/dev/null
+kill -0 "$server"
+node tests/Browser/poll.mjs
