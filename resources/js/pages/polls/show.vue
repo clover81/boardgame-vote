@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import GameModeIcons from '@/components/GameModeIcons.vue';
 import { backLink } from '@/lib/back-link';
 import PollDeadlineControl from '@/components/PollDeadlineControl.vue';
 import { getPollBackPath } from '@/lib/poll-return';
@@ -19,16 +18,12 @@ import {
     Link as ChainIcon,
     CalendarHeart,
     UsersRound,
-    HourglassCog,
-    BrainCog,
-    NotebookPen,
     Share2,
     Trophy,
     Copy,
     Check,
     ChevronRight,
     ExternalLink,
-    RotateCcw,
 } from '@lucide/vue';
 
 import PlayingCardsFanIcon from '@/components/icons/PlayingCardsFanIcon.vue';
@@ -40,6 +35,9 @@ import AppLayout from '@/layouts/AppLayout.vue';
 import PlayTeamResultBadge from '@/components/PlayTeamResultBadge.vue';
 import type { TeamResult } from '@/lib/play-results';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
+import PollCandidateCard from '@/components/polls/PollCandidateCard.vue';
+import PollRedoPanel from '@/components/polls/PollRedoPanel.vue';
+import type { PollCandidate, PollExpansion } from '@/types/poll';
 import {
     Dialog,
     DialogContent,
@@ -63,46 +61,9 @@ interface Participant {
     has_voted: boolean;
 }
 
-interface Expansion {
-    id: number;
-    name: string;
-}
-
 interface Collection {
     id: number;
     name: string;
-}
-
-interface Game {
-    id: number;
-    name: string;
-    image_url: string | null;
-
-    min_players: number;
-    max_players: number;
-
-    min_playtime: number | null;
-    max_playtime: number | null;
-
-    complexity: string | number | null;
-    game_mode: string;
-
-    short_description: string | null;
-
-    ideal_player_counts: number[];
-}
-
-interface Candidate {
-    id: number;
-    note: string | null;
-
-    /*
-     * Expansión prevista para esta
-     * votación concreta.
-     */
-    expansion: Expansion | null;
-
-    game: Game;
 }
 
 interface AvailableGame {
@@ -239,7 +200,7 @@ interface Poll {
     required_vote_count: number;
 
     participants: Participant[];
-    candidates: Candidate[];
+    candidates: PollCandidate[];
     collections: Collection[];
     plays: RegisteredPlay[];
     registered_play: RegisteredPlayDetails | null;
@@ -456,7 +417,7 @@ const unresolvedTie = computed(
         !finalTieBreakWinner.value,
 );
 
-const resultGameName = (gameName: string, expansion: Expansion | null) =>
+const resultGameName = (gameName: string, expansion: PollExpansion | null) =>
     expansion ? `${gameName} + ${expansion.name}` : gameName;
 
 const resultShareMessage = ref('');
@@ -871,6 +832,15 @@ const removeDraftCandidate = (candidateId: number) => {
     );
 };
 
+const candidateIncompatibility = (
+    candidateId: number,
+): 'opening' | 'addition' | null =>
+    props.poll.opening_incompatible_candidate_ids.includes(candidateId)
+        ? 'opening'
+        : props.poll.addition_incompatible_candidate_ids.includes(candidateId)
+          ? 'addition'
+          : null;
+
 // Si BGG no sirve una imagen, mostramos la alternativa sin iconos rotos.
 const failedGameImageIds = ref<number[]>([]);
 
@@ -885,7 +855,7 @@ const pollError = computed(() => {
     return errors.poll ?? errors.play ?? errors.ranking_slots ?? null;
 });
 
-const resultExpansion = (candidateId: number): Expansion | null => {
+const resultExpansion = (candidateId: number): PollExpansion | null => {
     return (
         props.poll.candidates.find((candidate) => candidate.id === candidateId)
             ?.expansion ?? null
@@ -1182,34 +1152,6 @@ const statusDotClass = (status: Poll['status']): string =>
           ? 'bg-violet-500'
           : 'bg-zinc-400';
 
-const redoConfirmation = ref('');
-const redoingPoll = ref(false);
-const canRedoPoll = computed(
-    () =>
-        !!props.poll.redo &&
-        props.poll.redo.block_reason === null &&
-        !redoingPoll.value &&
-        (!props.poll.redo.requires_word ||
-            redoConfirmation.value === 'ELIMINAR'),
-);
-
-const redoPoll = () => {
-    if (!canRedoPoll.value) return;
-
-    redoingPoll.value = true;
-    router.delete(`/polls/${props.poll.id}`, {
-        data: {
-            redo: true,
-            ...(props.poll.redo?.requires_word
-                ? { confirmation: redoConfirmation.value }
-                : {}),
-        },
-        onFinish: () => {
-            redoingPoll.value = false;
-        },
-    });
-};
-
 const statusLabel = (status: Poll['status']): string => {
     if (status === 'draft') {
         return 'Borrador';
@@ -1220,28 +1162,6 @@ const statusLabel = (status: Poll['status']): string => {
     }
 
     return 'Cerrada';
-};
-
-/*
-|--------------------------------------------------------------------------
-| Tipo
-|--------------------------------------------------------------------------
-*/
-
-const modeLabel = (mode: string): string => {
-    if (mode === 'competitive') {
-        return 'Competitivo';
-    }
-
-    if (mode === 'cooperative') {
-        return 'Cooperativo';
-    }
-
-    if (mode === 'semi_cooperative') {
-        return 'Semicooperativo';
-    }
-
-    return mode;
 };
 </script>
 
@@ -3117,293 +3037,29 @@ const modeLabel = (mode: string): string => {
                     v-if="poll.candidates.length"
                     class="mt-4 grid gap-3 @min-[32rem]/poll:mt-5 @min-[32rem]/poll:grid-cols-2 @min-[32rem]/poll:gap-5 @min-[50rem]/poll:grid-cols-3"
                 >
-                    <article
+                    <PollCandidateCard
                         v-for="candidate in visibleCandidates"
                         :key="candidate.id"
-                        class="poll-premium-card group relative flex cursor-pointer overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm transition-all duration-200 focus-within:ring-2 focus-within:ring-violet-500/30 hover:border-violet-400 hover:shadow-lg hover:shadow-violet-500/10 motion-safe:hover:-translate-y-0.5 @min-[32rem]/poll:block dark:border-zinc-800 dark:bg-zinc-950 dark:hover:border-violet-500"
-                    >
-                        <a
-                            :href="`/games/${candidate.game.id}/edit?poll_return=${encodeURIComponent(page.url)}`"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            :aria-label="`Editar ${candidate.game.name} en otra pestaña`"
-                            class="absolute inset-0 z-10 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-brand"
-                        />
-                        <!-- PORTADA -->
-
-                        <div
-                            v-if="
-                                candidate.game.image_url &&
-                                !failedGameImageIds.includes(candidate.game.id)
-                            "
-                            class="premium-cover relative m-3 mr-0 flex aspect-[4/5] w-20 shrink-0 items-center justify-center self-start rounded-xl p-1 @min-[32rem]/poll:m-0 @min-[32rem]/poll:aspect-[4/3] @min-[32rem]/poll:w-auto @min-[32rem]/poll:rounded-none @min-[32rem]/poll:p-3"
-                        >
-                            <img
-                                :src="candidate.game.image_url"
-                                :alt="candidate.game.name"
-                                class="h-full w-full object-contain transition-transform duration-300 motion-safe:group-hover:scale-[1.03]"
-                                loading="lazy"
-                                @error="markGameImageFailed(candidate.game.id)"
-                            />
-                        </div>
-
-                        <div
-                            v-else
-                            class="premium-cover premium-metadata m-3 mr-0 flex aspect-[4/5] w-20 shrink-0 flex-col items-center justify-center gap-2 self-start rounded-xl @min-[32rem]/poll:m-0 @min-[32rem]/poll:aspect-[4/3] @min-[32rem]/poll:w-auto @min-[32rem]/poll:rounded-none"
-                        >
-                            <span class="text-3xl" aria-hidden="true"
-                                ><PlayingCardsFanIcon
-                                    class="inline-block size-6 shrink-0 align-[-0.14em] text-violet-600 @min-[32rem]/poll:mr-1 @min-[32rem]/poll:size-8 dark:text-violet-300"
-                                    aria-hidden="true"
-                            /></span>
-                            <span
-                                class="sr-only text-sm font-medium @min-[32rem]/poll:not-sr-only"
-                                >Sin portada</span
-                            >
-                        </div>
-
-                        <div class="min-w-0 flex-1 p-3 @min-[32rem]/poll:p-5">
-                            <h3
-                                class="premium-heading text-lg leading-snug font-bold @min-[32rem]/poll:text-xl"
-                            >
-                                {{ candidate.game.name }}
-                            </h3>
-                            <p
-                                v-if="
-                                    poll.game_suggestions[candidate.game.id]
-                                        ?.length
-                                "
-                                class="mt-1 text-xs font-semibold wrap-anywhere text-violet-800 dark:text-violet-200"
-                            >
-                                Propuesto por
-                                {{
-                                    poll.game_suggestions[
-                                        candidate.game.id
-                                    ].join(', ')
-                                }}
-                            </p>
-
-                            <p
-                                v-if="
-                                    poll.opening_incompatible_candidate_ids.includes(
-                                        candidate.id,
-                                    )
-                                "
-                                class="mt-2 text-sm font-semibold text-amber-800 dark:text-amber-200"
-                            >
-                                Aforo incompatible con el grupo actual
-                            </p>
-                            <p
-                                v-else-if="
-                                    poll.addition_incompatible_candidate_ids.includes(
-                                        candidate.id,
-                                    )
-                                "
-                                class="mt-2 text-sm font-semibold text-amber-800 dark:text-amber-200"
-                            >
-                                Aforo incompatible si añades un jugador
-                            </p>
-
-                            <!-- IDEALES -->
-
-                            <div
-                                v-if="candidate.game.ideal_player_counts.length"
-                                class="mt-2 flex flex-wrap gap-1.5 @min-[32rem]/poll:mt-3 @min-[32rem]/poll:gap-2"
-                            >
-                                <span
-                                    v-for="number in candidate.game
-                                        .ideal_player_counts"
-                                    :key="number"
-                                    class="rounded-full bg-highlight px-3 py-1 text-xs font-bold text-black"
-                                >
-                                    Ideal a
-                                    {{ number }}
-                                </span>
-                            </div>
-
-                            <!-- DATOS -->
-
-                            <div
-                                class="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-sm text-zinc-500 @min-[32rem]/poll:mt-4 @min-[32rem]/poll:block @min-[32rem]/poll:space-y-2 dark:text-zinc-400"
-                            >
-                                <p>
-                                    <UsersRound
-                                        class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-brand-ink-strong dark:text-brand-ink-soft"
-                                        :stroke-width="2.2"
-                                        role="img"
-                                        aria-label="Jugadores"
-                                    />
-                                    {{ candidate.game.min_players }}–{{
-                                        candidate.game.max_players
-                                    }}
-                                    jugadores
-                                </p>
-
-                                <p v-if="candidate.game.min_playtime !== null">
-                                    <HourglassCog
-                                        class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-[#1D4ED8] dark:text-highlight-ink"
-                                        :stroke-width="2.2"
-                                        role="img"
-                                        aria-label="Duración"
-                                    />
-                                    {{
-                                        candidate.game.max_playtime !== null &&
-                                        candidate.game.max_playtime !==
-                                            candidate.game.min_playtime
-                                            ? `${candidate.game.min_playtime}–${candidate.game.max_playtime}`
-                                            : candidate.game.min_playtime
-                                    }}
-                                    min
-                                </p>
-
-                                <p v-if="candidate.game.complexity !== null">
-                                    <BrainCog
-                                        class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-[#BE185D] dark:text-[#F9A8D4]"
-                                        :stroke-width="2.2"
-                                        role="img"
-                                        aria-label="Complejidad"
-                                    />
-                                    {{ candidate.game.complexity }}
-                                    / 5
-                                </p>
-
-                                <p>
-                                    <GameModeIcons
-                                        :modes="[candidate.game.game_mode]"
-                                        class="mr-1 inline-block size-4 shrink-0 align-[-0.14em]"
-                                    />
-                                    {{ modeLabel(candidate.game.game_mode) }}
-                                </p>
-                            </div>
-
-                            <!-- ================================== -->
-                            <!-- EXPANSIÓN PREVISTA                 -->
-                            <!-- ================================== -->
-
-                            <div
-                                v-if="candidate.expansion"
-                                class="mt-5 rounded-xl border border-violet-200 bg-violet-50 p-4 dark:border-violet-900 dark:bg-violet-950/30"
-                            >
-                                <p
-                                    class="text-sm font-bold text-brand-ink dark:text-violet-300"
-                                >
-                                    <BuildingComplexPlus
-                                        class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-brand-ink-strong dark:text-highlight-ink"
-                                        :stroke-width="2"
-                                        aria-hidden="true"
-                                    />
-                                    Expansión prevista
-                                </p>
-
-                                <p
-                                    class="mt-1 font-semibold text-zinc-800 dark:text-zinc-100"
-                                >
-                                    {{ candidate.expansion.name }}
-                                </p>
-                            </div>
-
-                            <!-- NOTA -->
-
-                            <div
-                                v-if="candidate.note"
-                                class="mt-4 rounded-xl bg-zinc-100 p-4 text-sm dark:bg-zinc-900"
-                            >
-                                <p class="flex items-center gap-2 font-bold">
-                                    <NotebookPen
-                                        class="size-5 shrink-0 text-highlight-ink"
-                                        aria-hidden="true"
-                                    />
-                                    <span>Para esta partida</span>
-                                </p>
-
-                                <p
-                                    class="mt-1 text-zinc-600 dark:text-zinc-300"
-                                >
-                                    {{ candidate.note }}
-                                </p>
-                            </div>
-
-                            <details
-                                v-if="canRemoveCandidates"
-                                class="relative z-20 mt-4 cursor-default rounded-lg border border-red-200 px-3 text-sm text-red-700 dark:border-red-900 dark:text-red-300"
-                            >
-                                <summary
-                                    :aria-label="`Quitar ${candidate.game.name} del borrador`"
-                                    class="min-h-11 cursor-pointer py-3 font-semibold"
-                                >
-                                    Quitar del borrador
-                                </summary>
-                                <p class="pb-2">
-                                    Se retirará de los candidatos de esta
-                                    votación.
-                                </p>
-                                <button
-                                    type="button"
-                                    :disabled="removingCandidate"
-                                    class="mb-3 min-h-11 rounded-lg bg-red-700 px-3 font-semibold text-white disabled:opacity-50"
-                                    @click="removeDraftCandidate(candidate.id)"
-                                >
-                                    Confirmar retirada
-                                </button>
-                            </details>
-                        </div>
-                    </article>
+                        :candidate="candidate"
+                        :edit-url="`/games/${candidate.game.id}/edit?poll_return=${encodeURIComponent(page.url)}`"
+                        :suggested-by="
+                            poll.game_suggestions[candidate.game.id] ?? []
+                        "
+                        :incompatibility="
+                            candidateIncompatibility(candidate.id)
+                        "
+                        :can-remove="canRemoveCandidates"
+                        :removing="removingCandidate"
+                        @remove="removeDraftCandidate(candidate.id)"
+                    />
                 </div>
             </section>
 
-            <details
+            <PollRedoPanel
                 v-if="poll.redo"
-                class="mt-8 rounded-2xl border border-zinc-200 px-4 dark:border-zinc-800"
-            >
-                <summary
-                    class="premium-metadata min-h-11 cursor-pointer py-3 text-sm font-semibold"
-                >
-                    Otras opciones
-                </summary>
-                <div class="space-y-3 pb-4">
-                    <p
-                        v-if="poll.redo.block_reason"
-                        class="text-sm text-zinc-600 dark:text-zinc-400"
-                    >
-                        <span class="font-bold">No se puede rehacer:</span>
-                        {{ poll.redo.block_reason }}
-                    </p>
-                    <template v-else>
-                        <p
-                            class="text-sm leading-6 text-zinc-700 dark:text-zinc-300"
-                        >
-                            Rehacer borra esta votación, con sus juegos y votos,
-                            y te lleva a la quedada para prepararla de nuevo. La
-                            quedada y sus invitados no cambian.
-                        </p>
-                        <label
-                            v-if="poll.redo.requires_word"
-                            class="block text-sm font-semibold"
-                        >
-                            Escribe ELIMINAR para confirmar.
-                            <input
-                                v-model="redoConfirmation"
-                                type="text"
-                                autocomplete="off"
-                                autocapitalize="characters"
-                                spellcheck="false"
-                                placeholder="ELIMINAR"
-                                :disabled="redoingPoll"
-                                class="mt-2 min-h-12 w-full rounded-xl border border-input bg-background px-3 text-base focus-visible:ring-2 focus-visible:ring-red-500"
-                            />
-                        </label>
-                        <button
-                            type="button"
-                            :disabled="!canRedoPoll"
-                            class="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-red-300 px-3 text-sm font-bold text-red-700 hover:bg-red-50 disabled:opacity-50 sm:w-auto dark:border-red-900 dark:text-red-300 dark:hover:bg-red-950/40"
-                            @click="redoPoll"
-                        >
-                            <RotateCcw class="size-4" aria-hidden="true" />
-                            {{ redoingPoll ? 'Borrando…' : 'Rehacer votación' }}
-                        </button>
-                    </template>
-                </div>
-            </details>
+                :poll-id="poll.id"
+                :redo="poll.redo"
+            />
 
             <ScrollToTopProgress
                 :remember-position="false"
