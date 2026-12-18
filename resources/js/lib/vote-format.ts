@@ -50,3 +50,42 @@ export const publicPlayerNameColor = (
         .split(/\s+/)
         .filter((className) => !className.startsWith('dark:'))
         .join(' ');
+
+export const gameModesFor = (game: VoteGame): string[] =>
+    game.game_modes.length
+        ? game.game_modes
+        : game.game_mode
+          ? [game.game_mode]
+          : [game.max_players === 1 ? 'solo' : 'unclassified'];
+
+export const gameModeLabel = (game: VoteGame): string => {
+    const labels: Record<string, string> = {
+        competitive: 'Competitivo',
+        cooperative: 'Cooperativo',
+        semi_cooperative: 'Semicooperativo',
+        solo: 'Solitario',
+        unclassified: 'Sin clasificar',
+    };
+
+    return gameModesFor(game)
+        .map((mode) => labels[mode] ?? mode)
+        .join(' · ');
+};
+
+/*
+|--------------------------------------------------------------------------
+| Fecha
+|--------------------------------------------------------------------------
+*/
+
+export const formatDate = (date: string | null): string => {
+    if (!date) {
+        return '';
+    }
+
+    return new Intl.DateTimeFormat('es-ES', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+    }).format(new Date(`${date}T12:00:00`));
+};
