@@ -6,20 +6,20 @@ import { getPollBackPath } from '@/lib/poll-return';
 import { gameSearchTerms } from '@/lib/search-text';
 import { matchesPollGameFilters } from '@/lib/poll-game-filters';
 import MeepleIcon from '@/components/icons/MeepleIcon.vue';
-import {
-    BuildingComplexPlus,
-    CalendarHeart,
-    UsersRound,
-    Plus,
-} from '@lucide/vue';
+import { BuildingComplexPlus, CalendarHeart, UsersRound } from '@lucide/vue';
 import PlayingCardsFanIcon from '@/components/icons/PlayingCardsFanIcon.vue';
 
 import { computed, nextTick, onUnmounted, ref, watch } from 'vue';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import AppLayout from '@/layouts/AppLayout.vue';
+import PollCreateGameFilters from '@/components/polls/PollCreateGameFilters.vue';
+import PollCreateGameSearch from '@/components/polls/PollCreateGameSearch.vue';
 import PollCreateIdealGameCard from '@/components/polls/PollCreateIdealGameCard.vue';
 import PollCreateOtherGameCard from '@/components/polls/PollCreateOtherGameCard.vue';
-import type { PollCreateGame as Game } from '@/types/poll-create';
+import type {
+    PollCreateGame as Game,
+    PollCreateGameSort,
+} from '@/types/poll-create';
 import AlertError from '@/components/AlertError.vue';
 import InputError from '@/components/InputError.vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
@@ -464,14 +464,7 @@ const recommendationFor = (gameId: number): string | null =>
         ? groupRecommendationText(gameId)
         : null;
 
-const gameSort = ref<
-    | 'name'
-    | 'group_history'
-    | 'never_first'
-    | 'longest_unplayed'
-    | 'most_played'
-    | 'least_played'
->('name');
+const gameSort = ref<PollCreateGameSort>('name');
 
 let recommendationRequest: AbortController | null = null;
 
@@ -791,7 +784,9 @@ const addProposedGames = () => {
 */
 
 const gameSearch = ref('');
-const gameSearchInput = ref<HTMLInputElement | null>(null);
+const gameSearchBox = ref<InstanceType<typeof PollCreateGameSearch> | null>(
+    null,
+);
 const refreshingProposals = ref(false);
 const proposalsRefreshMessage = ref('');
 const proposalCollectionIds = computed(() =>
@@ -827,7 +822,7 @@ const includeProposalCollections = async () => {
     form.collection_ids = proposalCollectionIds.value;
     suggestedOnly.value = true;
     await nextTick();
-    gameSearchInput.value?.focus();
+    gameSearchBox.value?.input?.focus();
 };
 
 const searchTerms = computed(() => gameSearchTerms(gameSearch.value));
@@ -844,12 +839,6 @@ const gameDurationFilter = ref('all');
 const gameModeFilter = ref('all');
 
 const gameFiltersHeading = ref<HTMLElement | null>(null);
-
-const preventSearchSubmit = (event: KeyboardEvent) => {
-    if (!event.isComposing) {
-        event.preventDefault();
-    }
-};
 
 const clearGameFilters = async () => {
     gameSearch.value = '';
@@ -1771,287 +1760,45 @@ useUnsavedChanges(() => form.isDirty);
                         </div>
                     </div>
 
-                    <!-- BUSCADOR DE JUEGOS -->
-                    <div class="mt-5">
-                        <label for="game-search" class="text-sm font-bold">
-                            Buscar juego
-                        </label>
-
-                        <div class="relative mt-2">
-                            <input
-                                id="game-search"
-                                ref="gameSearchInput"
-                                v-model="gameSearch"
-                                @keydown.enter="preventSearchSubmit"
-                                type="search"
-                                placeholder="Buscar por nombre: castillo blanco..."
-                                class="premium-control min-h-11 w-full rounded-xl px-3 py-3"
-                            />
-                        </div>
-
-                        <div
-                            v-if="meetupSource"
-                            class="mt-2 flex flex-wrap items-center gap-x-4"
-                        >
-                            <label
-                                v-if="proposedGames.length"
-                                class="inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm font-bold"
-                            >
-                                <input
-                                    v-model="suggestedOnly"
-                                    type="checkbox"
-                                    class="size-4 accent-brand"
-                                />
-                                Solo juegos sugeridos
-                            </label>
-                            <button
-                                v-if="pendingProposedGames.length"
-                                type="button"
-                                :disabled="form.processing"
-                                class="premium-secondary inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-sm font-bold disabled:opacity-50"
-                                @click="addProposedGames"
-                            >
-                                <Plus
-                                    class="size-4 shrink-0"
-                                    aria-hidden="true"
-                                />
-                                {{
-                                    pendingProposedGames.length === 1
-                                        ? 'Añadir el sugerido'
-                                        : `Añadir los ${pendingProposedGames.length} sugeridos`
-                                }}
-                            </button>
-                            <button
-                                type="button"
-                                :disabled="
-                                    refreshingProposals || form.processing
-                                "
-                                class="premium-outline min-h-11 rounded-xl px-3 text-sm font-bold disabled:opacity-50"
-                                @click="refreshProposals"
-                            >
-                                {{
-                                    refreshingProposals
-                                        ? 'Actualizando…'
-                                        : 'Actualizar propuestas'
-                                }}
-                            </button>
-                        </div>
-                        <p
-                            v-if="proposalsRefreshMessage"
-                            role="status"
-                            class="premium-metadata mt-2 text-sm"
-                        >
-                            {{ proposalsRefreshMessage }}
-                        </p>
-                        <button
-                            v-if="
-                                proposalCollectionIds.length >
-                                form.collection_ids.length
-                            "
-                            type="button"
-                            class="premium-outline mt-2 min-h-11 rounded-xl px-3 text-sm font-bold"
-                            @click="includeProposalCollections"
-                        >
-                            Incluir colecciones de los juegos sugeridos
-                        </button>
-
-                        <p
-                            v-if="hasActiveGameFilters"
-                            class="mt-2 text-sm text-zinc-500 dark:text-zinc-400"
-                        >
-                            {{
-                                visibleIdealGames.length +
-                                visibleOtherGames.length
-                            }}
-                            juegos encontrados
-                        </p>
-                    </div>
-
-                    <!-- FILTROS DE JUEGOS -->
-                    <button
-                        type="button"
-                        :aria-expanded="showAdvancedFilters"
-                        aria-controls="poll-advanced-filters"
-                        class="mt-3 flex w-full items-center justify-between rounded-xl border border-zinc-200 bg-zinc-50 px-4 py-3 text-left text-sm font-bold text-brand-ink sm:hidden dark:border-zinc-700 dark:bg-zinc-900 dark:text-highlight-ink"
-                        @click="showAdvancedFilters = !showAdvancedFilters"
-                    >
-                        <span
-                            >Filtros y orden
-                            <span v-if="advancedFilterCount"
-                                >({{ advancedFilterCount }} activos)</span
-                            ></span
-                        >
-                        <span aria-hidden="true">{{
-                            showAdvancedFilters ? '−' : '+'
-                        }}</span>
-                    </button>
-                    <div
-                        id="poll-advanced-filters"
-                        :class="
-                            showAdvancedFilters ? 'block' : 'hidden sm:block'
+                    <PollCreateGameSearch
+                        ref="gameSearchBox"
+                        v-model:search="gameSearch"
+                        v-model:suggested-only="suggestedOnly"
+                        :has-meetup="!!meetupSource"
+                        :proposed-count="proposedGames.length"
+                        :pending-proposed-count="pendingProposedGames.length"
+                        :processing="form.processing"
+                        :refreshing-proposals="refreshingProposals"
+                        :refresh-message="proposalsRefreshMessage"
+                        :can-include-collections="
+                            proposalCollectionIds.length >
+                            form.collection_ids.length
                         "
-                    >
-                        <div class="mt-4 grid gap-4 sm:grid-cols-2">
-                            <div>
-                                <label class="text-sm font-bold">
-                                    Dificultad
-                                </label>
-
-                                <select
-                                    v-model="gameDifficultyFilter"
-                                    class="premium-control mt-2 min-h-11 w-full rounded-xl px-3 py-3"
-                                >
-                                    <option value="all">
-                                        Todas las dificultades
-                                    </option>
-                                    <option value="easy">
-                                        Ligero (hasta 2)
-                                    </option>
-                                    <option value="medium">
-                                        Medio (más de 2 hasta 3)
-                                    </option>
-                                    <option value="hard">
-                                        Experto (más de 3)
-                                    </option>
-                                </select>
-                            </div>
-
-                            <div>
-                                <label class="text-sm font-bold">
-                                    Duración máxima
-                                </label>
-
-                                <select
-                                    v-model="gameDurationFilter"
-                                    class="premium-control mt-2 min-h-11 w-full rounded-xl px-3 py-3"
-                                >
-                                    <option value="all">
-                                        Cualquier duración
-                                    </option>
-                                    <option value="30">Hasta 30 minutos</option>
-                                    <option value="60">Hasta 60 minutos</option>
-                                    <option value="90">Hasta 90 minutos</option>
-                                    <option value="120">
-                                        Hasta 120 minutos
-                                    </option>
-                                    <option value="180">
-                                        Hasta 180 minutos
-                                    </option>
-                                </select>
-                            </div>
-                        </div>
-
-                        <!-- FILTRO DE MODALIDAD -->
-                        <div class="mt-4">
-                            <label class="text-sm font-bold">
-                                Modalidad de juego
-                            </label>
-
-                            <select
-                                v-model="gameModeFilter"
-                                class="premium-control mt-2 min-h-11 w-full rounded-xl px-3 py-3"
-                            >
-                                <option value="all">
-                                    Todas las modalidades
-                                </option>
-
-                                <option value="competitive">Competitivo</option>
-
-                                <option value="cooperative">Cooperativo</option>
-
-                                <option value="semi_cooperative">
-                                    Semicooperativo
-                                </option>
-
-                                <option value="unknown">Sin clasificar</option>
-                            </select>
-                        </div>
-
-                        <button
-                            v-if="hasActiveGameFilters"
-                            type="button"
-                            class="mt-3 text-sm font-semibold text-brand-ink hover:underline dark:text-highlight-ink"
-                            @click="clearGameFilters"
-                        >
-                            Limpiar filtros
-                        </button>
-
-                        <!-- ORDEN -->
-
-                        <div class="mt-5 max-w-sm">
-                            <label class="text-sm font-bold">
-                                Ordenar juegos por
-                            </label>
-
-                            <select
-                                v-model="gameSort"
-                                class="premium-control mt-2 min-h-11 w-full rounded-xl px-3 py-3"
-                            >
-                                <option value="name">Nombre</option>
-
-                                <option value="group_history">
-                                    ✨ Sugerencia del grupo
-                                </option>
-
-                                <option value="never_first">
-                                    Nunca jugados primero
-                                </option>
-
-                                <option value="longest_unplayed">
-                                    Hace más tiempo que no salen
-                                </option>
-
-                                <option value="most_played">Más jugados</option>
-
-                                <option value="least_played">
-                                    Menos jugados
-                                </option>
-                            </select>
-                        </div>
-                    </div>
-
-                    <p
-                        v-if="
-                            gameSort === 'group_history' &&
-                            recommendationsLoading
+                        :has-active-filters="hasActiveGameFilters"
+                        :found-count="
+                            visibleIdealGames.length + visibleOtherGames.length
                         "
-                        role="status"
-                        class="mt-3 flex items-center gap-2 text-sm text-zinc-600 dark:text-zinc-300"
-                    >
-                        <span
-                            class="h-4 w-4 animate-spin rounded-full border-2 border-brand border-t-transparent"
-                            aria-hidden="true"
-                        ></span>
-                        Calculando sugerencias para el grupo...
-                    </p>
-                    <div
-                        v-else-if="
-                            gameSort === 'group_history' && recommendationsError
+                        @add-proposed="addProposedGames"
+                        @refresh-proposals="refreshProposals"
+                        @include-collections="includeProposalCollections"
+                    />
+
+                    <PollCreateGameFilters
+                        v-model:open="showAdvancedFilters"
+                        v-model:difficulty="gameDifficultyFilter"
+                        v-model:duration="gameDurationFilter"
+                        v-model:mode="gameModeFilter"
+                        v-model:sort="gameSort"
+                        :active-count="advancedFilterCount"
+                        :has-active-filters="hasActiveGameFilters"
+                        :loading-recommendations="recommendationsLoading"
+                        :recommendations-error="recommendationsError"
+                        :no-group-history="
+                            groupRecommendations.length > 0 && !hasGroupHistory
                         "
-                        class="mt-3 flex flex-wrap items-center gap-2 text-sm text-orange-700 dark:text-orange-300"
-                    >
-                        <span>{{ recommendationsError }}</span>
-                        <button
-                            type="button"
-                            class="font-bold underline"
-                            @click="loadGroupRecommendations"
-                        >
-                            Reintentar
-                        </button>
-                    </div>
-                    <p
-                        v-else-if="
-                            gameSort === 'group_history' &&
-                            groupRecommendations.length &&
-                            !hasGroupHistory
-                        "
-                        role="status"
-                        class="mt-3 text-sm text-zinc-600 dark:text-zinc-300"
-                    >
-                        No hay partidas registradas con estos jugadores y los
-                        juegos compatibles. La sugerencia prioriza los títulos
-                        menos jugados de tu colección.
-                    </p>
+                        @clear="clearGameFilters"
+                        @retry="loadGroupRecommendations"
+                    />
 
                     <div
                         v-if="playerCount >= 2"
