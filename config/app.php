@@ -13,7 +13,7 @@ return [
     |
     */
 
-    'name' => env('APP_NAME', 'Laravel'),
+    'name' => env('APP_NAME', 'Clover'),
 
     'original_palette_user_id' => env('APP_ORIGINAL_PALETTE_USER_ID'),
 
@@ -80,7 +80,10 @@ return [
     |
     */
 
-    'locale' => env('APP_LOCALE', 'en'),
+    // Clover solo existe en español: los mensajes de Laravel (validación,
+    // acceso, correos) se muestran siempre en español, aunque el entorno
+    // tenga APP_LOCALE=en de la plantilla original.
+    'locale' => 'es',
 
     'fallback_locale' => env('APP_FALLBACK_LOCALE', 'en'),
 
