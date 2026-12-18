@@ -27,3 +27,11 @@ export interface PollCreateGame {
 
     expansions: PollCreateExpansion[];
 }
+
+export type PollCreateGameSort =
+    | 'name'
+    | 'group_history'
+    | 'never_first'
+    | 'longest_unplayed'
+    | 'most_played'
+    | 'least_played';
