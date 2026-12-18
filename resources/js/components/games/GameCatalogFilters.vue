@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { nextTick, ref } from 'vue';
 import { sortLabels } from '@/lib/game-catalog';
 import type { CatalogCollectionOption } from '@/types/games';
 
@@ -41,6 +42,15 @@ const emit = defineEmits<{
 }>();
 
 const playerOptions = Array.from({ length: 20 }, (_, index) => index + 1);
+
+// «Reintentar» desaparece al pulsarlo: el foco pasa al estado del listado,
+// que anuncia la carga y el resultado, en vez de perderse.
+const statusText = ref<HTMLParagraphElement | null>(null);
+const retry = async () => {
+    emit('apply');
+    await nextTick();
+    statusText.value?.focus();
+};
 </script>
 
 <template>
@@ -224,6 +234,8 @@ const playerOptions = Array.from({ length: 20 }, (_, index) => index + 1);
         >
             <div class="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
                 <p
+                    ref="statusText"
+                    tabindex="-1"
                     class="text-sm text-zinc-500 dark:text-zinc-400"
                     aria-live="polite"
                     aria-atomic="true"
@@ -255,7 +267,7 @@ const playerOptions = Array.from({ length: 20 }, (_, index) => index + 1);
                     <button
                         type="button"
                         class="premium-outline min-h-11 rounded-xl px-3 text-sm font-bold"
-                        @click="emit('apply')"
+                        @click="retry"
                     >
                         Reintentar
                     </button>
