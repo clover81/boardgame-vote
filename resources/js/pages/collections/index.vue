@@ -10,9 +10,10 @@ import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 
 import AppLayout from '@/layouts/AppLayout.vue';
-import { ChevronDown } from '@lucide/vue';
+import BggPanelHeader from '@/components/collections/BggPanelHeader.vue';
 import BggPreviewPanel from '@/components/collections/BggPreviewPanel.vue';
 import BggRemovalReview from '@/components/collections/BggRemovalReview.vue';
+import BggSyncControls from '@/components/collections/BggSyncControls.vue';
 import BggSyncNotices from '@/components/collections/BggSyncNotices.vue';
 import BggSyncStatus from '@/components/collections/BggSyncStatus.vue';
 import CollectionCard from '@/components/collections/CollectionCard.vue';
@@ -1183,189 +1184,34 @@ watch(
 
             <!-- SINCRONIZACIÓN BGG -->
             <section class="premium-panel mt-6 rounded-2xl p-4 sm:mt-8 sm:p-6">
-                <div
-                    class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
-                >
-                    <div class="min-w-0">
-                        <h2
-                            class="text-xl font-bold text-zinc-900 dark:text-zinc-100"
-                        >
-                            <PlayingCardsFanIcon
-                                class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-violet-600 dark:text-violet-300"
-                                aria-hidden="true"
-                            />
-                            Sincronización con BGG
-                        </h2>
-                        <p
-                            class="mt-2 text-sm text-zinc-500 dark:text-zinc-400"
-                        >
-                            Actualiza tus juegos y expansiones en Clover sin
-                            modificar tu cuenta de BGG.
-                        </p>
-                        <p
-                            v-if="selectedBggCollection && !bggPanelOpen"
-                            class="mt-2 text-xs text-zinc-500 dark:text-zinc-400"
-                        >
-                            Estado:
-                            {{
-                                bggStatusLabels[
-                                    selectedBggCollection.bgg_sync_status
-                                ] ?? 'Sin información'
-                            }}
-                        </p>
-                    </div>
-                    <button
-                        type="button"
-                        :aria-expanded="bggPanelOpen"
-                        aria-controls="bgg-panel-content"
-                        class="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-700 transition-colors hover:border-brand hover:text-brand-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:border-zinc-700 dark:text-zinc-200"
-                        @click="bggPanelOpen = !bggPanelOpen"
-                    >
-                        {{
-                            bggPanelOpen ? 'Ocultar detalles' : 'Gestionar BGG'
-                        }}
-                        <ChevronDown
-                            class="size-4 transition-transform"
-                            :class="bggPanelOpen ? 'rotate-180' : ''"
-                            aria-hidden="true"
-                        />
-                    </button>
-                </div>
+                <BggPanelHeader
+                    v-model:open="bggPanelOpen"
+                    :collection="selectedBggCollection"
+                    :status-labels="bggStatusLabels"
+                />
 
                 <div id="bgg-panel-content" v-show="bggPanelOpen">
-                    <p
-                        role="status"
-                        aria-live="polite"
-                        class="premium-metadata text-sm"
-                        :class="bggPreviewFeedback ? 'mt-3' : 'sr-only'"
-                    >
-                        {{ bggPreviewFeedback }}
-                    </p>
-
-                    <div class="mt-5 flex flex-wrap gap-3">
-                        <div
-                            v-if="bggCollections.length === 1"
-                            class="premium-pill flex min-w-0 flex-1 flex-col justify-center rounded-xl px-4 py-3"
-                        >
-                            <span
-                                class="text-xs font-medium text-zinc-500 dark:text-zinc-400"
-                            >
-                                Colección vinculada
-                            </span>
-                            <span
-                                class="mt-0.5 font-semibold break-words text-zinc-900 dark:text-zinc-100"
-                            >
-                                {{ bggCollections[0]?.name }}
-                            </span>
-                            <span
-                                class="text-xs text-zinc-500 dark:text-zinc-400"
-                            >
-                                Cuenta BGG:
-                                {{ bggCollections[0]?.bgg_username }}
-                            </span>
-                        </div>
-                        <select
-                            v-else-if="bggCollections.length > 1"
-                            v-model.number="bggCollectionId"
-                            :disabled="
-                                bggSyncing ||
-                                bggRemovingId !== null ||
-                                bggRemovingExpansionId !== null
-                            "
-                            aria-label="Colección vinculada a BoardGameGeek"
-                            class="premium-control min-w-0 flex-1 rounded-xl px-4 py-3 disabled:cursor-not-allowed disabled:opacity-60"
-                        >
-                            <option value="">Selecciona una colección</option>
-                            <option
-                                v-for="collection in bggCollections"
-                                :key="collection.id"
-                                :value="collection.id"
-                            >
-                                {{ collection.name }} ·
-                                {{ collection.bgg_username }}
-                            </option>
-                        </select>
-                        <p
-                            v-else
-                            role="status"
-                            class="flex min-w-48 flex-1 items-center rounded-xl border border-dashed border-zinc-300 px-4 py-3 text-sm text-zinc-500 dark:border-zinc-700 dark:text-zinc-400"
-                        >
-                            No hay colecciones vinculadas a BGG. La consulta y
-                            la sincronización estarán disponibles cuando se
-                            vincule una colección.
-                        </p>
-
-                        <button
-                            type="button"
-                            :disabled="bggSyncBlocked"
-                            class="min-h-12 w-full min-w-0 rounded-xl bg-emerald-700 px-4 py-3 text-center font-bold text-white transition hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:cursor-not-allowed disabled:opacity-50 @min-[38rem]/collections:w-auto @min-[38rem]/collections:flex-1"
-                            @click="syncBggCollection"
-                        >
-                            {{
-                                bggSyncing
-                                    ? 'Enviando sincronización...'
-                                    : bggRetryMinutes > 0
-                                      ? `Reintentar en ${bggRetryMinutes} min`
-                                      : selectedBggCollection?.bgg_sync_status ===
-                                          'pending'
-                                        ? 'Sincronización pendiente'
-                                        : selectedBggCollection?.bgg_sync_status ===
-                                            'running'
-                                          ? 'Sincronización en curso'
-                                          : bggSyncWaitMinutes > 0
-                                            ? `Disponible en ${bggSyncWaitMinutes} min`
-                                            : selectedBggCollection?.bgg_sync_status ===
-                                                'failed'
-                                              ? 'Reintentar sincronización'
-                                              : selectedBggCollection?.bgg_sync_status ===
-                                                  'partial'
-                                                ? 'Continuar sincronización'
-                                                : 'Sincronizar con BGG'
-                            }}
-                        </button>
-                    </div>
-
-                    <details
-                        class="group mt-3 rounded-xl border border-zinc-200 p-3 dark:border-zinc-700"
-                    >
-                        <summary
-                            class="premium-metadata cursor-pointer text-sm font-semibold"
-                        >
-                            Opciones avanzadas
-                        </summary>
-                        <p class="premium-metadata mt-2 text-sm">
-                            Consulta el estado de BGG sin incorporar juegos ni
-                            expansiones.
-                        </p>
-                        <div class="mt-3">
-                            <button
-                                type="button"
-                                :disabled="bggPreviewBlocked"
-                                class="premium-outline min-h-12 w-full min-w-0 rounded-xl px-4 py-3 text-center font-bold disabled:opacity-50 @min-[38rem]/collections:w-auto @min-[38rem]/collections:flex-1"
-                                @click="loadBggPreview"
-                            >
-                                {{
-                                    bggLoading
-                                        ? 'Consultando...'
-                                        : bggRetryMinutes > 0
-                                          ? `Disponible en ${bggRetryMinutes} min`
-                                          : bggImportInProgress
-                                            ? 'Importación en curso'
-                                            : 'Consultar sin importar'
-                                }}
-                            </button>
-                            <span role="status" class="sr-only">
-                                <template v-if="bggLoading">
-                                    Consultando la colección en BoardGameGeek…
-                                </template>
-                                <template v-else-if="bggPreview">
-                                    Vista previa lista. Juegos:
-                                    {{ bggPreview.summary.games }}. Expansiones:
-                                    {{ bggPreview.summary.expansions }}.
-                                </template>
-                            </span>
-                        </div>
-                    </details>
+                    <BggSyncControls
+                        v-model:collection-id="bggCollectionId"
+                        :preview-feedback="bggPreviewFeedback"
+                        :collections="bggCollections"
+                        :select-disabled="
+                            bggSyncing ||
+                            bggRemovingId !== null ||
+                            bggRemovingExpansionId !== null
+                        "
+                        :sync-blocked="bggSyncBlocked"
+                        :syncing="bggSyncing"
+                        :retry-minutes="bggRetryMinutes"
+                        :sync-wait-minutes="bggSyncWaitMinutes"
+                        :collection="selectedBggCollection"
+                        :preview-blocked="bggPreviewBlocked"
+                        :loading="bggLoading"
+                        :import-in-progress="bggImportInProgress"
+                        :preview="bggPreview"
+                        @sync="syncBggCollection"
+                        @preview="loadBggPreview"
+                    />
 
                     <BggSyncNotices
                         :error="bggError"
