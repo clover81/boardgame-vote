@@ -9,6 +9,9 @@ import GameCollectionsField from '@/components/GameCollectionsField.vue';
 import GameFormDetails from '@/components/games/GameFormDetails.vue';
 import GameFormLinks from '@/components/games/GameFormLinks.vue';
 import GameFormPlayers from '@/components/games/GameFormPlayers.vue';
+import BggSearchResults from '@/components/games/BggSearchResults.vue';
+import BggSelectedGame from '@/components/games/BggSelectedGame.vue';
+import type { BggGameDetail, BggSearchResult } from '@/types/games';
 import AlertError from '@/components/AlertError.vue';
 import InputError from '@/components/InputError.vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
@@ -18,40 +21,6 @@ interface Collection {
     id: number;
     name: string;
     is_default: boolean;
-}
-
-interface BggSearchResult {
-    bgg_id: number;
-    name: string;
-    year: number | null;
-    image_url: string | null;
-    thumbnail_url: string | null;
-    bgg_url: string;
-}
-
-interface BggGameDetail {
-    bgg_id: number;
-    name: string;
-
-    image_url: string | null;
-    thumbnail_url: string | null;
-
-    year_published: number | null;
-
-    min_players: number | null;
-    max_players: number | null;
-
-    min_playtime: number | null;
-    max_playtime: number | null;
-    playing_time: number | null;
-
-    complexity: number | null;
-
-    suggested_ideal_player_counts: number[];
-
-    description: string;
-
-    bgg_url: string;
 }
 
 interface ExistingGame {
@@ -214,7 +183,6 @@ const fillBggPlaytime = ({
 
 const bggQuery = ref('');
 const bggResults = ref<BggSearchResult[]>([]);
-const brokenBggImages = ref<number[]>([]);
 const bggSearching = ref(false);
 const bggHasSearched = ref(false);
 const bggLoading = ref(false);
@@ -251,28 +219,6 @@ const alreadyInAllCollections = computed(
         props.collections.length > 0 &&
         collectionsForGame.value.length === 0,
 );
-
-const bggPlaytime = (game: BggGameDetail): string => {
-    if (game.min_playtime !== null && game.max_playtime !== null) {
-        if (game.min_playtime === game.max_playtime) {
-            return `${game.min_playtime} min`;
-        }
-
-        return `${game.min_playtime}–${game.max_playtime} min`;
-    }
-
-    if (game.playing_time !== null) {
-        return `${game.playing_time} min`;
-    }
-
-    return 'Sin dato';
-};
-
-const markBggImageBroken = (id: number) => {
-    if (!brokenBggImages.value.includes(id)) {
-        brokenBggImages.value.push(id);
-    }
-};
 
 const loadSelectedBggExpansions = async () => {
     const selected = selectedBggGame.value;
@@ -338,7 +284,6 @@ const searchBgg = async () => {
     bggHasSearched.value = false;
     bggError.value = '';
     bggResults.value = [];
-    brokenBggImages.value = [];
 
     try {
         const response = await fetch(
@@ -733,311 +678,30 @@ useUnsavedChanges(
                     {{ bggError }}
                 </p>
 
-                <!-- RESULTADOS -->
-
-                <div
+                <BggSearchResults
                     v-if="!bggSearching && bggResults.length"
-                    class="mt-6 grid gap-4 md:grid-cols-2"
-                >
-                    <article
-                        v-for="result in bggResults"
-                        :key="result.bgg_id"
-                        class="flex min-w-0 gap-3 rounded-2xl border border-zinc-200 p-3 transition-colors sm:gap-4 sm:p-4 dark:border-zinc-800"
-                        :class="
-                            selectedBggId === result.bgg_id
-                                ? 'border-brand bg-brand/5 dark:bg-brand/15'
-                                : 'hover:border-brand'
-                        "
-                    >
-                        <div
-                            class="h-28 w-20 shrink-0 overflow-hidden rounded-xl bg-zinc-100 sm:h-32 sm:w-24 dark:bg-zinc-900"
-                        >
-                            <img
-                                v-if="
-                                    (result.thumbnail_url ||
-                                        result.image_url) &&
-                                    !brokenBggImages.includes(result.bgg_id)
-                                "
-                                :src="
-                                    result.thumbnail_url ||
-                                    result.image_url ||
-                                    ''
-                                "
-                                :alt="`Portada de ${result.name}`"
-                                loading="lazy"
-                                decoding="async"
-                                class="h-full w-full object-contain p-1"
-                                @error="markBggImageBroken(result.bgg_id)"
-                            />
-                            <div
-                                v-else
-                                class="flex h-full items-center justify-center"
-                                aria-label="Sin portada"
-                            >
-                                <PlayingCardsFanIcon
-                                    class="size-9 text-brand-ink dark:text-highlight-ink"
-                                    aria-hidden="true"
-                                />
-                            </div>
-                        </div>
+                    :results="bggResults"
+                    :selected-id="selectedBggId"
+                    :selected-game-id="selectedBggGame?.bgg_id ?? null"
+                    :busy="bggBusy"
+                    :loading="bggLoading"
+                    @use="loadBggGame"
+                />
 
-                        <div class="min-w-0 flex-1">
-                            <h3 class="leading-tight font-black break-words">
-                                {{ result.name }}
-                            </h3>
-                            <p
-                                class="mt-1 text-xs text-zinc-500 dark:text-zinc-400"
-                            >
-                                BGG #{{ result.bgg_id }}
-                                <template v-if="result.year">
-                                    · {{ result.year }}</template
-                                >
-                            </p>
-                            <a
-                                :href="result.bgg_url"
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                class="mt-2 inline-block text-xs font-bold text-brand-ink hover:underline dark:text-highlight-ink"
-                            >
-                                Ver en BGG
-                                <ChainIcon
-                                    class="ml-1 inline-block size-4 align-[-0.15em]"
-                                    aria-hidden="true"
-                                />
-                            </a>
-                            <div class="mt-4">
-                                <button
-                                    type="button"
-                                    :disabled="
-                                        bggBusy ||
-                                        selectedBggGame?.bgg_id ===
-                                            result.bgg_id
-                                    "
-                                    class="rounded-lg bg-highlight px-3 py-2 text-sm font-black text-black transition enabled:hover:opacity-80 disabled:opacity-60 sm:px-4"
-                                    @click="loadBggGame(result)"
-                                >
-                                    {{
-                                        bggLoading &&
-                                        selectedBggId === result.bgg_id
-                                            ? 'Cargando…'
-                                            : selectedBggId === result.bgg_id &&
-                                                selectedBggGame
-                                              ? '✓ Seleccionado'
-                                              : 'Usar este juego'
-                                    }}
-                                </button>
-                            </div>
-                        </div>
-                    </article>
-                </div>
-
-                <section
+                <BggSelectedGame
                     v-if="!existingImportedBggGame && selectedBggGame"
-                    class="mt-6 overflow-hidden rounded-2xl border border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900"
-                >
-                    <div class="grid gap-0 sm:grid-cols-[180px_1fr]">
-                        <!-- PORTADA -->
-
-                        <div
-                            class="flex min-h-64 items-center justify-center bg-zinc-200 dark:bg-zinc-800"
-                        >
-                            <img
-                                v-if="selectedBggGame.image_url"
-                                :src="selectedBggGame.image_url"
-                                :alt="selectedBggGame.name"
-                                class="h-full max-h-72 w-full object-contain"
-                            />
-
-                            <span v-else class="text-4xl">
-                                <PlayingCardsFanIcon
-                                    class="mr-1 inline-block size-10 shrink-0 align-[-0.14em] text-brand-ink dark:text-highlight-ink"
-                                    aria-hidden="true"
-                                />
-                            </span>
-                        </div>
-
-                        <!-- DATOS -->
-
-                        <div class="p-5 sm:p-6">
-                            <div
-                                class="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between"
-                            >
-                                <div>
-                                    <p
-                                        class="text-xs font-black tracking-wide text-brand-ink uppercase dark:text-highlight-ink"
-                                    >
-                                        Juego seleccionado
-                                    </p>
-
-                                    <h3 class="mt-1 text-2xl font-black">
-                                        {{ selectedBggGame.name }}
-                                    </h3>
-
-                                    <p
-                                        class="mt-1 text-sm text-zinc-500 dark:text-zinc-400"
-                                    >
-                                        BGG #{{ selectedBggGame.bgg_id }}
-
-                                        <template
-                                            v-if="
-                                                selectedBggGame.year_published
-                                            "
-                                        >
-                                            ·
-                                            {{ selectedBggGame.year_published }}
-                                        </template>
-                                    </p>
-                                </div>
-
-                                <span
-                                    class="w-fit rounded-full bg-zinc-100 px-3 py-1 text-xs font-black text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
-                                >
-                                    BGG
-                                </span>
-                            </div>
-
-                            <!-- DATOS PRINCIPALES -->
-
-                            <div
-                                class="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4"
-                            >
-                                <div
-                                    class="rounded-xl bg-white p-3 dark:bg-zinc-950"
-                                >
-                                    <p
-                                        class="text-xs text-zinc-500 dark:text-zinc-400"
-                                    >
-                                        Jugadores
-                                    </p>
-
-                                    <p class="mt-1 font-black">
-                                        {{ selectedBggGame.min_players ?? '?' }}
-                                        –
-                                        {{ selectedBggGame.max_players ?? '?' }}
-                                    </p>
-                                </div>
-
-                                <div
-                                    class="rounded-xl bg-white p-3 dark:bg-zinc-950"
-                                >
-                                    <p
-                                        class="text-xs text-zinc-500 dark:text-zinc-400"
-                                    >
-                                        Duración
-                                    </p>
-
-                                    <p class="mt-1 font-black">
-                                        {{ bggPlaytime(selectedBggGame) }}
-                                    </p>
-                                </div>
-
-                                <div
-                                    class="rounded-xl bg-white p-3 dark:bg-zinc-950"
-                                >
-                                    <p
-                                        class="text-xs text-zinc-500 dark:text-zinc-400"
-                                    >
-                                        Complejidad
-                                    </p>
-
-                                    <p class="mt-1 font-black">
-                                        {{ selectedBggGame.complexity ?? '?' }}
-                                        <span
-                                            v-if="
-                                                selectedBggGame.complexity !==
-                                                null
-                                            "
-                                            class="font-normal text-zinc-400"
-                                        >
-                                            / 5
-                                        </span>
-                                    </p>
-                                </div>
-
-                                <div
-                                    class="rounded-xl bg-white p-3 dark:bg-zinc-950"
-                                >
-                                    <p
-                                        class="text-xs text-zinc-500 dark:text-zinc-400"
-                                    >
-                                        Ideal BGG
-                                    </p>
-
-                                    <div
-                                        v-if="
-                                            selectedBggGame
-                                                .suggested_ideal_player_counts
-                                                .length
-                                        "
-                                        class="mt-1 flex flex-wrap gap-1"
-                                    >
-                                        <span
-                                            v-for="number in selectedBggGame.suggested_ideal_player_counts"
-                                            :key="number"
-                                            class="flex h-7 min-w-7 items-center justify-center rounded-full bg-highlight px-2 text-sm font-black text-black"
-                                        >
-                                            {{ number }}
-                                        </span>
-                                    </div>
-
-                                    <p v-else class="mt-1 font-black">—</p>
-                                </div>
-                            </div>
-
-                            <p
-                                class="mt-5 text-sm text-zinc-500 dark:text-zinc-400"
-                            >
-                                Estos datos se han copiado al formulario. Puedes
-                                modificarlos antes de guardar el juego.
-                            </p>
-                            <button
-                                v-if="
-                                    !existingBggGame &&
-                                    availableBggExpansions === null
-                                "
-                                type="button"
-                                :disabled="bggExpansionsLoading || bggBusy"
-                                class="mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-brand px-4 py-2.5 text-sm font-bold text-brand-ink transition hover:bg-brand/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-50 sm:mr-3 sm:w-auto dark:border-highlight/70 dark:bg-zinc-900 dark:text-highlight-ink dark:hover:bg-brand/20 dark:focus-visible:outline-highlight"
-                                @click="loadSelectedBggExpansions"
-                            >
-                                {{
-                                    bggExpansionsLoading
-                                        ? 'Consultando expansiones...'
-                                        : 'Consultar expansiones (opcional)'
-                                }}
-                            </button>
-
-                            <p
-                                v-if="bggExpansionsError"
-                                role="alert"
-                                class="mt-2 text-sm font-semibold text-red-600 dark:text-red-300"
-                            >
-                                {{ bggExpansionsError }}
-                            </p>
-
-                            <p
-                                v-if="availableBggExpansions !== null"
-                                class="mt-2 text-sm text-zinc-600 dark:text-zinc-300"
-                            >
-                                {{ availableBggExpansions.length }}
-                                {{
-                                    availableBggExpansions.length === 1
-                                        ? 'expansión encontrada'
-                                        : 'expansiones encontradas'
-                                }}. Puedes revisarlas más abajo.
-                            </p>
-
-                            <button
-                                v-if="!existingBggGame && !legacyBggGame"
-                                type="button"
-                                class="mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-brand px-5 py-2.5 text-sm font-bold text-white transition hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:w-auto"
-                                @click="goToGameForm"
-                            >
-                                Continuar: revisar y guardar ↓
-                            </button>
-                        </div>
-                    </div>
-                </section>
+                    :game="selectedBggGame"
+                    :can-load-expansions="
+                        !existingBggGame && availableBggExpansions === null
+                    "
+                    :expansions-loading="bggExpansionsLoading"
+                    :expansions-error="bggExpansionsError"
+                    :expansions-count="availableBggExpansions?.length ?? null"
+                    :busy="bggBusy"
+                    :show-continue="!existingBggGame && !legacyBggGame"
+                    @load-expansions="loadSelectedBggExpansions"
+                    @continue="goToGameForm"
+                />
 
                 <div
                     v-if="
