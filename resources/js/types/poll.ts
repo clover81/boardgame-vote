@@ -91,3 +91,25 @@ export interface PollRegisteredPlay {
     } | null;
     players: PollRegisteredPlayPlayer[];
 }
+
+/** Ronda de desempate de una votación cerrada con empate en cabeza. */
+export interface PollTieBreakOutcome {
+    poll_id: number;
+    status: 'draft' | 'open' | 'closed';
+    has_counted_votes: boolean;
+    draw_game_ids: number[];
+    winner: PollTieBreakWinner | null;
+}
+
+/** Ganador definitivo, por la ronda adicional o por sorteo. */
+export interface PollTieBreakWinner {
+    game_id: number;
+    game_name: string;
+    votes: number;
+    method: 'votes' | 'draw';
+}
+
+export interface PollTieBreakLink {
+    id: number;
+    status: 'draft' | 'open' | 'closed';
+}
