@@ -30,6 +30,8 @@ import PollSessionGames from '@/components/polls/PollSessionGames.vue';
 import PollHeaderFacts from '@/components/polls/PollHeaderFacts.vue';
 import PollVotingModeForm from '@/components/polls/PollVotingModeForm.vue';
 import PollParticipants from '@/components/polls/PollParticipants.vue';
+import PollAttendanceDifferences from '@/components/polls/PollAttendanceDifferences.vue';
+import PollDraftPanel from '@/components/polls/PollDraftPanel.vue';
 import PollCandidateSearch from '@/components/polls/PollCandidateSearch.vue';
 import type {
     PollParticipant,
@@ -523,17 +525,13 @@ const canOpenPoll = computed(
 const openingPoll = ref(false);
 const voteLinks = ref<InstanceType<typeof PollVoteLinks> | null>(null);
 const pollErrorAlert = ref<HTMLElement | null>(null);
-const attendanceDifferences = ref<HTMLDetailsElement | null>(null);
+const attendanceDifferences = ref<InstanceType<
+    typeof PollAttendanceDifferences
+> | null>(null);
 const participantsSection = ref<InstanceType<typeof PollParticipants> | null>(
     null,
 );
 
-const showDisclosure = (disclosure: HTMLDetailsElement | null) => {
-    if (!disclosure) return;
-
-    disclosure.open = true;
-    disclosure.querySelector('summary')?.focus();
-};
 const addingGuest = ref(false);
 
 const addConfirmedGuest = (invitationId: number) => {
@@ -822,7 +820,7 @@ const statusLabel = (status: Poll['status']): string => {
                 <!-- ================================================== -->
 
                 <div class="min-w-0">
-                    <details
+                    <PollAttendanceDifferences
                         v-if="
                             poll.meetup_id &&
                             poll.meetup_attendance &&
@@ -832,226 +830,47 @@ const statusLabel = (status: Poll['status']): string => {
                                     .length)
                         "
                         ref="attendanceDifferences"
-                        class="mb-3 rounded-xl border border-amber-200 bg-amber-50 px-3 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200"
-                    >
-                        <summary
-                            class="min-h-11 cursor-pointer py-3 font-semibold"
-                        >
-                            Revisar diferencias de asistencia
-                        </summary>
-                        <div class="space-y-2 pb-3 leading-5">
-                            <div
-                                v-if="
-                                    poll.addable_meetup_guests.length &&
-                                    !poll.meetup_guest_addition_error
-                                "
-                            >
-                                <p class="font-bold">
-                                    Confirmados fuera de la votación
-                                </p>
-                                <ul class="mt-1 space-y-1">
-                                    <li
-                                        v-for="guest in poll.addable_meetup_guests"
-                                        :key="guest.id"
-                                    >
-                                        <button
-                                            type="button"
-                                            :disabled="addingGuest"
-                                            class="premium-outline min-h-11 max-w-full rounded-lg px-3 text-left font-semibold wrap-anywhere disabled:opacity-50"
-                                            @click="addConfirmedGuest(guest.id)"
-                                        >
-                                            Añadir a {{ guest.display_name }}
-                                        </button>
-                                    </li>
-                                </ul>
-                            </div>
-                            <p
-                                v-else-if="
-                                    poll.meetup_attendance.confirmed_not_in_poll
-                                        .length
-                                "
-                                class="wrap-anywhere"
-                            >
-                                <strong
-                                    >Confirmados fuera de la votación:</strong
-                                >
-                                {{
-                                    poll.meetup_attendance.confirmed_not_in_poll.join(
-                                        ', ',
-                                    )
-                                }}.
-                            </p>
-                            <template v-if="poll.meetup_guest_addition_error">
-                                <p class="font-semibold wrap-anywhere">
-                                    {{ poll.meetup_guest_addition_error }}
-                                </p>
-                                <div class="flex flex-wrap gap-x-4">
-                                    <button
-                                        v-if="canAddCandidates"
-                                        type="button"
-                                        class="min-h-11 font-semibold underline underline-offset-2"
-                                        @click="findAlternative('expanded')"
-                                    >
-                                        Buscar otro juego
-                                    </button>
-                                    <button
-                                        v-if="canRemoveCandidates"
-                                        type="button"
-                                        class="min-h-11 text-left font-semibold underline underline-offset-2"
-                                        @click="reviewCandidates('addition')"
-                                    >
-                                        Revisar juegos candidatos
-                                    </button>
-                                </div>
-                            </template>
-                            <div
-                                v-if="
-                                    poll.meetup_attendance.poll_not_confirmed
-                                        .length
-                                "
-                            >
-                                <p class="wrap-anywhere">
-                                    <strong
-                                        >En la votación sin confirmación
-                                        disponible:</strong
-                                    >
-                                    {{
-                                        poll.meetup_attendance.poll_not_confirmed.join(
-                                            ', ',
-                                        )
-                                    }}.
-                                </p>
-                                <button
-                                    v-if="canRemoveParticipants"
-                                    type="button"
-                                    class="min-h-11 text-left font-semibold underline underline-offset-2"
-                                    @click="
-                                        participantsSection?.openManagement()
-                                    "
-                                >
-                                    Gestionar jugadores
-                                </button>
-                            </div>
-                            <p>
-                                La votación conserva los participantes que
-                                seleccionaste.
-                            </p>
-                            <Link
-                                :href="`/meetups/${poll.meetup_id}#asistencia`"
-                                class="inline-flex min-h-11 items-center font-semibold underline underline-offset-2"
-                            >
-                                Ir a asistencia
-                            </Link>
-                        </div>
-                    </details>
+                        :meetup-id="poll.meetup_id"
+                        :attendance="poll.meetup_attendance"
+                        :addable-guests="poll.addable_meetup_guests"
+                        :addition-error="poll.meetup_guest_addition_error"
+                        :adding-guest="addingGuest"
+                        :can-add-candidates="canAddCandidates"
+                        :can-remove-candidates="canRemoveCandidates"
+                        :can-remove-participants="canRemoveParticipants"
+                        @add-guest="addConfirmedGuest"
+                        @find-alternative="findAlternative('expanded')"
+                        @review-candidates="reviewCandidates('addition')"
+                        @manage-participants="
+                            participantsSection?.openManagement()
+                        "
+                    />
 
                     <!-- BORRADOR -->
 
-                    <div
+                    <PollDraftPanel
                         v-if="poll.status === 'draft'"
-                        class="premium-panel rounded-2xl p-4 sm:p-5"
-                    >
-                        <p
-                            class="text-xs font-black tracking-wide text-zinc-400 uppercase"
-                        >
-                            Siguiente paso
-                        </p>
-
-                        <h2
-                            class="mt-1 text-lg font-black text-zinc-900 dark:text-zinc-100"
-                        >
-                            Abrir la votación
-                        </h2>
-
-                        <p
-                            class="mt-2 text-sm leading-6 text-zinc-500 dark:text-zinc-400"
-                        >
-                            Abre la votación para poder compartir el enlace
-                            personal de cada jugador.
-                        </p>
-
-                        <PollDeadlineControl
-                            :poll-id="poll.id"
-                            :deadline="poll.voting_deadline"
-                            :deadline-label="poll.voting_deadline_label"
-                            :deadline-passed="poll.voting_deadline_passed"
-                            draft
-                        />
-
-                        <button
-                            type="button"
-                            :disabled="!canOpenPoll || openingPoll"
-                            class="mt-5 w-full rounded-xl bg-brand px-5 py-3 font-black text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
-                            @click="openPoll"
-                        >
-                            {{ openingPoll ? 'Abriendo…' : 'Abrir votación' }}
-                        </button>
-
-                        <ul
-                            v-if="!canOpenPoll"
-                            class="mt-3 space-y-1 text-sm font-semibold text-orange-800 dark:text-orange-300"
-                        >
-                            <li v-if="missingPlayers">
-                                <p>
-                                    {{
-                                        missingPlayers === 1
-                                            ? 'Falta 1 jugador.'
-                                            : 'Faltan 2 jugadores.'
-                                    }}
-                                </p>
-                                <button
-                                    v-if="poll.addable_meetup_guests.length"
-                                    type="button"
-                                    class="min-h-11 text-left underline underline-offset-2"
-                                    @click="
-                                        showDisclosure(attendanceDifferences)
-                                    "
-                                >
-                                    Revisar confirmados
-                                </button>
-                            </li>
-                            <li v-if="missingCandidate">
-                                Falta añadir un juego.
-                            </li>
-                            <li
-                                v-if="poll.opening_meetup_error"
-                                class="wrap-anywhere"
-                            >
-                                <p>{{ poll.opening_meetup_error }}</p>
-                                <Link
-                                    v-if="poll.meetup_id"
-                                    :href="`/meetups/${poll.meetup_id}`"
-                                    class="inline-flex min-h-11 items-center underline underline-offset-2"
-                                >
-                                    Ir a la quedada
-                                </Link>
-                            </li>
-                            <li
-                                v-if="poll.opening_candidate_error"
-                                class="wrap-anywhere"
-                            >
-                                <p>{{ poll.opening_candidate_error }}</p>
-                                <div class="flex flex-wrap gap-x-4">
-                                    <button
-                                        v-if="canAddCandidates"
-                                        type="button"
-                                        class="min-h-11 text-left underline underline-offset-2"
-                                        @click="findAlternative('current')"
-                                    >
-                                        Buscar juego para
-                                        {{ poll.participants_count }} jugadores
-                                    </button>
-                                    <button
-                                        type="button"
-                                        class="min-h-11 text-left underline underline-offset-2"
-                                        @click="reviewCandidates('opening')"
-                                    >
-                                        Revisar juegos candidatos
-                                    </button>
-                                </div>
-                            </li>
-                        </ul>
-                    </div>
+                        :poll-id="poll.id"
+                        :deadline="poll.voting_deadline"
+                        :deadline-label="poll.voting_deadline_label"
+                        :deadline-passed="poll.voting_deadline_passed"
+                        :can-open="canOpenPoll"
+                        :opening="openingPoll"
+                        :missing-players="missingPlayers"
+                        :missing-candidate="missingCandidate"
+                        :has-addable-guests="
+                            poll.addable_meetup_guests.length > 0
+                        "
+                        :meetup-id="poll.meetup_id"
+                        :meetup-error="poll.opening_meetup_error"
+                        :candidate-error="poll.opening_candidate_error"
+                        :can-add-candidates="canAddCandidates"
+                        :participants-count="poll.participants_count"
+                        @open="openPoll"
+                        @review-confirmed="attendanceDifferences?.open()"
+                        @find-alternative="findAlternative('current')"
+                        @review-candidates="reviewCandidates('opening')"
+                    />
 
                     <!-- ABIERTA -->
 
