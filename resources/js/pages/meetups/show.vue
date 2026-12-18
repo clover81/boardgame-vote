@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { backLink, fromDashboard } from '@/lib/back-link';
-import { computed, onMounted, ref } from 'vue';
+import { computed, nextTick, onMounted, ref } from 'vue';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import {
     Sun,
@@ -118,6 +118,14 @@ const attendanceSummary = computed(() => {
     return `${responded}/${props.invitations.length} han respondido · ${coming} ${coming === 1 ? 'viene' : 'vienen'}`;
 });
 const preparationHeading = ref<HTMLHeadingElement | null>(null);
+
+// «Ver asistencia» desaparece al desplegar: el foco pasa al encabezado de la
+// sección para no perder la posición.
+const expandAttendance = async () => {
+    showAttendance.value = true;
+    await nextTick();
+    attendanceHeading.value?.focus({ preventScroll: true });
+};
 
 onMounted(() => {
     const focus = new URLSearchParams(window.location.search).get('focus');
@@ -392,7 +400,7 @@ const meetupBackLink = computed(() =>
                         class="premium-outline min-h-11 rounded-xl px-3 text-sm font-bold"
                         aria-controls="attendance-list"
                         :aria-expanded="showAttendance"
-                        @click="showAttendance = true"
+                        @click="expandAttendance"
                     >
                         Ver asistencia
                     </button>

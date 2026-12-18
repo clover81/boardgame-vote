@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ref, watch } from 'vue';
 import { Link } from '@inertiajs/vue3';
 import { CopyPlus } from '@lucide/vue';
 import MeetupDeleteDialog from '@/components/MeetupDeleteDialog.vue';
@@ -13,6 +14,25 @@ const cancelConfirmation = defineModel<boolean>('cancelConfirmation', {
 });
 
 defineEmits<{ cancel: [] }>();
+
+// Igual que al cerrar confirmaciones: el foco va a «Volver» y, al
+// descartar, regresa a «Cancelar quedada».
+const cancelButton = ref<HTMLButtonElement | null>(null);
+const backButton = ref<HTMLButtonElement | null>(null);
+const heading = ref<HTMLHeadingElement | null>(null);
+
+watch(
+    cancelConfirmation,
+    (asking) => {
+        // Solo si el foco se ha perdido (el botón pulsado ya no existe).
+        if (document.activeElement && document.activeElement !== document.body)
+            return;
+
+        // Tras cancelar, el botón ya no está: el foco va al encabezado.
+        ((asking ? backButton : cancelButton).value ?? heading.value)?.focus();
+    },
+    { flush: 'post' },
+);
 </script>
 
 <template>
@@ -20,7 +40,12 @@ defineEmits<{ cancel: [] }>();
         class="premium-panel mt-5 rounded-2xl p-4 sm:p-6"
         aria-labelledby="otras-opciones"
     >
-        <h2 id="otras-opciones" class="premium-heading text-lg font-black">
+        <h2
+            id="otras-opciones"
+            ref="heading"
+            tabindex="-1"
+            class="premium-heading text-lg font-black"
+        >
             Otras opciones
         </h2>
         <p class="premium-metadata mt-1 text-sm">
@@ -47,6 +72,7 @@ defineEmits<{ cancel: [] }>();
             <template v-if="meetup.status !== 'cancelled'">
                 <button
                     v-if="!cancelConfirmation"
+                    ref="cancelButton"
                     type="button"
                     class="min-h-11 w-full rounded-xl border border-red-300 px-3 text-sm font-bold text-red-700 dark:border-red-900 dark:text-red-300"
                     @click="cancelConfirmation = true"
@@ -68,6 +94,7 @@ defineEmits<{ cancel: [] }>();
 
                     <div class="mt-3 grid grid-cols-2 gap-2">
                         <button
+                            ref="backButton"
                             type="button"
                             :disabled="processing"
                             class="premium-outline min-h-11 rounded-xl text-sm font-bold"

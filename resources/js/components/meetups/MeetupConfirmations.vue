@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ref, watch } from 'vue';
 import { Link } from '@inertiajs/vue3';
 import { LockKeyholeOpen } from '@lucide/vue';
 import type { MeetupDetails } from '@/types/meetups';
@@ -16,6 +17,27 @@ const closeConfirmation = defineModel<boolean>('closeConfirmation', {
 });
 
 defineEmits<{ change: [action: 'open' | 'close'] }>();
+
+// El botón pulsado desaparece al pedir o descartar la confirmación: el foco
+// pasa a «Cancelar» (la opción segura) y, al descartar, vuelve al botón.
+const closeButton = ref<HTMLButtonElement | null>(null);
+const keepOpenButton = ref<HTMLButtonElement | null>(null);
+const heading = ref<HTMLHeadingElement | null>(null);
+
+watch(
+    closeConfirmation,
+    (asking) => {
+        // Solo si el foco se ha perdido (el botón pulsado ya no existe).
+        if (document.activeElement && document.activeElement !== document.body)
+            return;
+
+        // Tras cerrar, el botón ya no está: el foco va al encabezado.
+        (
+            (asking ? keepOpenButton : closeButton).value ?? heading.value
+        )?.focus();
+    },
+    { flush: 'post' },
+);
 </script>
 
 <template>
@@ -23,7 +45,13 @@ defineEmits<{ change: [action: 'open' | 'close'] }>();
         v-if="meetup.status !== 'cancelled' || error"
         class="premium-divider mt-4 border-t pt-3"
     >
-        <h3 class="premium-heading text-sm font-black">Confirmaciones</h3>
+        <h3
+            ref="heading"
+            tabindex="-1"
+            class="premium-heading text-sm font-black"
+        >
+            Confirmaciones
+        </h3>
         <template v-if="meetup.status === 'draft'">
             <p
                 v-if="!meetup.opening_issue"
@@ -82,6 +110,7 @@ defineEmits<{ change: [action: 'open' | 'close'] }>();
 
             <button
                 v-if="meetup.status === 'open' && !closeConfirmation"
+                ref="closeButton"
                 type="button"
                 class="mt-4 min-h-11 w-full rounded-xl border border-red-300 px-3 font-bold text-red-700 dark:border-red-900 dark:text-red-300"
                 @click="closeConfirmation = true"
@@ -99,6 +128,7 @@ defineEmits<{ change: [action: 'open' | 'close'] }>();
                 </p>
                 <div class="mt-3 grid grid-cols-2 gap-2">
                     <button
+                        ref="keepOpenButton"
                         type="button"
                         :disabled="processing"
                         class="premium-outline min-h-11 rounded-xl font-bold"
