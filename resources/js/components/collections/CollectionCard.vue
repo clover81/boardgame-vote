@@ -130,6 +130,7 @@ const emit = defineEmits<{
                         <button
                             type="button"
                             :aria-label="`Opciones de ${collection.name}`"
+                            :data-collection-menu="collection.id"
                             class="premium-outline inline-flex size-11 shrink-0 items-center justify-center rounded-xl"
                         >
                             <MoreHorizontal class="size-5" aria-hidden="true" />
