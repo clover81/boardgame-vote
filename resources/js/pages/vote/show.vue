@@ -18,6 +18,7 @@ import AccountHomeLink from '@/components/AccountHomeLink.vue';
 import { pushDescription } from '@/lib/push-copy';
 import PushOptIn from '@/components/PushOptIn.vue';
 import VoteCandidateCard from '@/components/vote/VoteCandidateCard.vue';
+import VoteConfirmPanel from '@/components/vote/VoteConfirmPanel.vue';
 import VoteHeroHeader from '@/components/vote/VoteHeroHeader.vue';
 import VoteParticipantPanel from '@/components/vote/VoteParticipantPanel.vue';
 import VoteSavedPanel from '@/components/vote/VoteSavedPanel.vue';
@@ -86,11 +87,14 @@ const selectedParticipant = computed(() =>
 
 const voteSaved = ref(false);
 const voteConnectionError = ref('');
-const voteError = ref<HTMLElement | null>(null);
 const pageVoteError = ref<HTMLElement | null>(null);
 const savedVotePanel = ref<InstanceType<typeof VoteSavedPanel> | null>(null);
 const voteEditor = ref<InstanceType<typeof VoteParticipantPanel> | null>(null);
-const confirmationPanel = ref<HTMLElement | null>(null);
+const confirmationCard = ref<InstanceType<typeof VoteConfirmPanel> | null>(
+    null,
+);
+const confirmationPanel = computed(() => confirmationCard.value?.root ?? null);
+const voteError = computed(() => confirmationCard.value?.errorBox ?? null);
 
 const candidateSearch = ref('');
 const candidateSort = ref<'name' | 'name_desc'>('name');
@@ -1066,136 +1070,27 @@ const myChoiceLabel = (candidateId: number): string | null => {
 
                 <!-- CONFIRMAR -->
 
-                <div
-                    id="vote-confirmation"
-                    ref="confirmationPanel"
-                    tabindex="-1"
-                    role="region"
-                    aria-label="Resumen y confirmación del voto"
-                    class="mx-auto mt-6 max-w-3xl rounded-2xl border border-zinc-200 bg-white p-3 shadow-sm sm:p-4"
-                >
-                    <div
-                        class="mb-3 grid min-w-0 gap-2 text-xs sm:text-sm"
-                        :class="
-                            needsThirdChoice
-                                ? 'sm:grid-cols-3'
-                                : needsSecondChoice
-                                  ? 'sm:grid-cols-2'
-                                  : 'grid-cols-1'
-                        "
-                    >
-                        <p
-                            class="min-w-0 rounded-xl bg-lime-100 px-3 py-2.5 font-medium wrap-anywhere"
-                            :title="selectedFirstLabel ?? ''"
-                        >
-                            <template v-if="selectedFirstLabel">
-                                {{
-                                    needsSecondChoice
-                                        ? 'Primera opción'
-                                        : 'Mi voto'
-                                }}
-                                ({{ preferencePointsLabel(1) }}):
-                                {{ selectedFirstLabel }}
-                            </template>
-                            <template v-else>
-                                {{
-                                    needsSecondChoice
-                                        ? 'Elige primera opción'
-                                        : 'Elige un juego'
-                                }}
-                            </template>
-                        </p>
-                        <p
-                            v-if="needsSecondChoice"
-                            class="min-w-0 rounded-xl bg-orange-100 px-3 py-2.5 font-medium wrap-anywhere"
-                            :title="selectedSecondLabel ?? ''"
-                        >
-                            <template v-if="selectedSecondLabel">
-                                Segunda opción ({{ preferencePointsLabel(2) }}):
-                                {{ selectedSecondLabel }}
-                            </template>
-                            <template v-else> Elige segunda opción </template>
-                        </p>
-                        <p
-                            v-if="needsThirdChoice"
-                            class="min-w-0 rounded-xl bg-sky-100 px-3 py-2.5 font-medium wrap-anywhere"
-                            :title="selectedThirdLabel ?? ''"
-                        >
-                            <template v-if="selectedThirdLabel">
-                                Tercera opción ({{ preferencePointsLabel(3) }}):
-                                {{ selectedThirdLabel }}
-                            </template>
-                            <template v-else> Elige tercera opción </template>
-                        </p>
-                    </div>
-
-                    <div
-                        v-if="form.hasErrors || voteConnectionError"
-                        ref="voteError"
-                        tabindex="-1"
-                        class="mb-3"
-                    >
-                        <AlertError
-                            title="No hemos podido guardar tu voto"
-                            :errors="
-                                voteConnectionError
-                                    ? [voteConnectionError]
-                                    : Object.values(form.errors)
-                            "
-                        />
-                        <button
-                            v-if="form.errors.original_vote"
-                            type="button"
-                            class="mt-2 min-h-11 font-bold text-brand-ink"
-                            @click="reloadVote"
-                        >
-                            Descartar mi edición y ver el voto actual
-                        </button>
-                    </div>
-
-                    <p role="status" class="sr-only">
-                        {{ form.processing ? 'Guardando el voto…' : '' }}
-                    </p>
-
-                    <button
-                        type="button"
-                        :disabled="!canSubmit || form.processing"
-                        class="vote-premium-primary w-full rounded-xl bg-brand px-4 py-3 text-base font-black text-white transition-[background-color,box-shadow,transform] duration-200 hover:bg-brand-hover hover:shadow-lg hover:shadow-violet-500/20 focus-visible:ring-4 focus-visible:ring-brand/40 focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:bg-zinc-100 disabled:text-zinc-700 disabled:shadow-none disabled:hover:bg-zinc-100 motion-safe:active:scale-[0.99] sm:py-3.5"
-                        @click="submit"
-                    >
-                        <span class="sm:hidden">
-                            {{ voteButtonLabel }}
-                            <span
-                                v-if="!form.processing"
-                                class="ml-1 opacity-75"
-                            >
-                                ({{ selectedVoteCount }}/{{
-                                    requiredVoteCount
-                                }})
-                            </span>
-                        </span>
-                        <span class="hidden sm:inline">
-                            {{
-                                form.processing
-                                    ? 'Guardando...'
-                                    : voteButtonLabel === 'Confirmar votos'
-                                      ? 'Confirmar mis votos'
-                                      : voteButtonLabel === 'Confirmar voto'
-                                        ? 'Confirmar mi voto'
-                                        : voteButtonLabel
-                            }}
-                        </span>
-                    </button>
-                    <button
-                        v-if="hasPreviousVote"
-                        type="button"
-                        :disabled="form.processing"
-                        class="mt-2 w-full rounded-xl px-4 py-2 text-sm font-semibold text-brand-ink hover:underline disabled:opacity-50"
-                        @click="cancelVoteEdit"
-                    >
-                        Cancelar cambios
-                    </button>
-                </div>
+                <VoteConfirmPanel
+                    ref="confirmationCard"
+                    :needs-second-choice="needsSecondChoice"
+                    :needs-third-choice="needsThirdChoice"
+                    :first-label="selectedFirstLabel"
+                    :second-label="selectedSecondLabel"
+                    :third-label="selectedThirdLabel"
+                    :points-label="preferencePointsLabel"
+                    :has-errors="form.hasErrors"
+                    :errors="form.errors"
+                    :connection-error="voteConnectionError"
+                    :processing="form.processing"
+                    :can-submit="canSubmit"
+                    :button-label="voteButtonLabel"
+                    :selected-count="selectedVoteCount"
+                    :required-count="requiredVoteCount"
+                    :has-previous-vote="hasPreviousVote"
+                    @submit="submit"
+                    @reload="reloadVote"
+                    @cancel="cancelVoteEdit"
+                />
             </template>
         </div>
         <ScrollToTopProgress
