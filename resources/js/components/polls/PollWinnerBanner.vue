@@ -84,7 +84,7 @@ const emit = defineEmits<{ createTieBreak: []; draw: [] }>();
                     Ganador elegido por sorteo tras persistir el empate ({{
                         finalTieBreakWinner.votes
                     }}
-                    votos).
+                    {{ finalTieBreakWinner.votes === 1 ? 'voto' : 'votos' }}).
                 </template>
                 <template v-else>
                     Ganó la ronda adicional con
