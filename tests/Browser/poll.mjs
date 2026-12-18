@@ -11,12 +11,15 @@ async function newPage(permissions = []) {
     page.setDefaultTimeout(10000);
     page.on('pageerror', (error) => errors.push(error.message));
     await page.route('**/*', (route) =>
-        new URL(route.request().url()).origin === baseURL ? route.continue() : route.abort(),
+        new URL(route.request().url()).origin === baseURL
+            ? route.continue()
+            : route.abort(),
     );
     return page;
 }
 
-const button = (page, name) => page.getByRole('button', { name, exact: typeof name === 'string' });
+const button = (page, name) =>
+    page.getByRole('button', { name, exact: typeof name === 'string' });
 
 async function vote(owner, player, game) {
     await button(owner, 'Copiar enlace de ' + player).click();
@@ -65,17 +68,25 @@ async function run() {
     const original = owner.url();
     await round(owner, 'Cascadia');
     await button(owner, 'Crear votación de desempate').click();
-    await owner.waitForURL((url) => url.pathname !== new URL(original).pathname);
+    await owner.waitForURL(
+        (url) => url.pathname !== new URL(original).pathname,
+    );
     await round(owner, 'Azul');
     await owner
-        .getByRole('link', { name: 'Volver a la votación original para registrar la partida' })
+        .getByRole('link', {
+            name: 'Volver a la votación original para registrar la partida',
+        })
         .click();
     await owner.getByText('Ganador definitivo tras desempate').waitFor();
-    await owner.getByRole('link', { name: 'Registrar partida', exact: true }).click();
+    await owner
+        .getByRole('link', { name: 'Registrar partida', exact: true })
+        .click();
     const notes = 'Partida tras desempate';
     await owner.locator('#play-notes').fill(notes);
     await button(owner, 'Registrar partida').click();
-    await owner.waitForURL((url) => url.pathname === new URL(original).pathname);
+    await owner.waitForURL(
+        (url) => url.pathname === new URL(original).pathname,
+    );
     await owner.goto('/plays');
     const card = owner.getByRole('article');
     await card.getByText('Ver notas de la partida').click();
@@ -92,7 +103,9 @@ try {
 } catch (error) {
     for (const context of browser.contexts()) {
         for (const page of context.pages()) {
-            console.error((await page.locator('body').innerText()).slice(-1400));
+            console.error(
+                (await page.locator('body').innerText()).slice(-1400),
+            );
         }
     }
     console.error(errors);

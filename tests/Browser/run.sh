@@ -26,6 +26,9 @@ php tests/Browser/seed.php
     exec php -S 127.0.0.1:8137 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php
 ) > "$tmp/server.log" 2>&1 &
 server=$!
-curl --retry 8 --retry-connrefused --retry-delay 1 -fsS "$APP_URL/login" >/dev/null
+curl --retry 8 --retry-connrefused --retry-delay 1 -fs "$APP_URL/login" >/dev/null || {
+    echo "Laravel no responde en $APP_URL" >&2
+    exit 1
+}
 kill -0 "$server"
 node tests/Browser/poll.mjs
