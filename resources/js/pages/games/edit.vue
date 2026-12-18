@@ -2,11 +2,14 @@
 import { useUnsavedChanges } from '@/composables/useUnsavedChanges';
 import { backLink } from '@/lib/back-link';
 import PencilSparklesIcon from '@/components/icons/PencilSparklesIcon.vue';
-import { BuildingComplexPlus, Handshake, Swords } from '@lucide/vue';
+import { BuildingComplexPlus } from '@lucide/vue';
 import { Link as ChainIcon } from '@lucide/vue';
-import { computed, nextTick, ref, watch } from 'vue';
+import { computed, nextTick, ref } from 'vue';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import GameCollectionsField from '@/components/GameCollectionsField.vue';
+import GameFormDetails from '@/components/games/GameFormDetails.vue';
+import GameFormLinks from '@/components/games/GameFormLinks.vue';
+import GameFormPlayers from '@/components/games/GameFormPlayers.vue';
 import BggExpansionsImporter from '@/components/BggExpansionsImporter.vue';
 import AlertError from '@/components/AlertError.vue';
 import InputError from '@/components/InputError.vue';
@@ -116,14 +119,6 @@ const form = useForm({
 });
 
 const brokenExpansionCovers = ref<Record<number, string | null>>({});
-const imagePreviewFailed = ref(false);
-watch(
-    () => form.image_url,
-    () => {
-        imagePreviewFailed.value = false;
-    },
-);
-
 const bggQuery = ref(props.game.name);
 const bggResults = ref<BggSearchResult[]>([]);
 const bggSearching = ref(false);
@@ -717,374 +712,41 @@ useUnsavedChanges(
                         <InputError :message="form.errors.name" />
                     </div>
 
-                    <div>
-                        <h2 class="mb-3 font-semibold">Jugadores admitidos</h2>
+                    <GameFormPlayers
+                        id-prefix="edit-game"
+                        v-model:min-players="form.min_players"
+                        v-model:max-players="form.max_players"
+                        v-model:ideal-player-counts="form.ideal_player_counts"
+                        :from-bgg="false"
+                        :player-numbers="playerNumbers"
+                        :invalid-ideal-players="invalidIdealPlayers"
+                        :errors="form.errors"
+                        @remove-invalid-ideal-players="
+                            removeInvalidIdealPlayers
+                        "
+                    />
 
-                        <div class="grid grid-cols-2 gap-4">
-                            <div>
-                                <label
-                                    for="edit-game-min-players"
-                                    class="mb-1 block text-sm"
-                                >
-                                    Mínimo
-                                </label>
+                    <GameFormDetails
+                        id-prefix="edit-game"
+                        v-model:min-playtime="form.min_playtime"
+                        v-model:max-playtime="form.max_playtime"
+                        v-model:complexity="form.complexity"
+                        v-model:game-modes="form.game_modes"
+                        v-model:short-description="form.short_description"
+                        v-model:additional-information="
+                            form.additional_information
+                        "
+                        :errors="form.errors"
+                    />
 
-                                <input
-                                    id="edit-game-min-players"
-                                    v-model.number="form.min_players"
-                                    type="number"
-                                    min="1"
-                                    class="premium-control min-h-11 w-full rounded-xl px-3 py-3 sm:px-4"
-                                />
-                                <InputError
-                                    :message="form.errors.min_players"
-                                />
-                            </div>
-
-                            <div>
-                                <label
-                                    for="edit-game-max-players"
-                                    class="mb-1 block text-sm"
-                                >
-                                    Máximo
-                                </label>
-
-                                <input
-                                    id="edit-game-max-players"
-                                    v-model.number="form.max_players"
-                                    type="number"
-                                    min="1"
-                                    class="premium-control min-h-11 w-full rounded-xl px-3 py-3 sm:px-4"
-                                />
-                                <InputError
-                                    :message="form.errors.max_players"
-                                />
-                            </div>
-                        </div>
-                    </div>
-
-                    <div>
-                        <h2 class="font-semibold">Número ideal de jugadores</h2>
-
-                        <p
-                            class="mt-1 text-sm text-zinc-500 dark:text-zinc-400"
-                        >
-                            Puedes seleccionar varios.
-                        </p>
-
-                        <p
-                            v-if="invalidIdealPlayers.length"
-                            role="alert"
-                            class="mt-2 text-sm font-semibold text-amber-700 dark:text-amber-300"
-                        >
-                            Revisa los números ideales
-                            {{ invalidIdealPlayers.join(', ') }}. Deben ser
-                            enteros entre 1 y 20 y estar dentro del rango de
-                            jugadores del juego.
-                        </p>
-
-                        <button
-                            v-if="invalidIdealPlayers.length"
-                            type="button"
-                            class="mt-2 text-sm font-semibold underline"
-                            @click="removeInvalidIdealPlayers"
-                        >
-                            Quitar números ideales no válidos
-                        </button>
-
-                        <div class="mt-3 flex flex-wrap gap-2">
-                            <label
-                                v-for="number in playerNumbers"
-                                :key="number"
-                                class="cursor-pointer"
-                            >
-                                <input
-                                    v-model="form.ideal_player_counts"
-                                    type="checkbox"
-                                    :value="number"
-                                    class="peer sr-only"
-                                />
-
-                                <span
-                                    class="flex h-11 w-11 items-center justify-center rounded-full border font-semibold peer-checked:border-highlight peer-checked:bg-highlight peer-checked:text-black"
-                                >
-                                    {{ number }}
-                                </span>
-                            </label>
-                        </div>
-                    </div>
-
-                    <div>
-                        <h2 class="mb-3 font-semibold">Duración aproximada</h2>
-
-                        <div class="grid grid-cols-2 gap-4">
-                            <div class="min-w-0">
-                                <label
-                                    for="edit-game-min-playtime"
-                                    class="mb-1 block text-sm"
-                                >
-                                    Mínimo (min)
-                                </label>
-                                <input
-                                    id="edit-game-min-playtime"
-                                    v-model.number="form.min_playtime"
-                                    type="number"
-                                    min="1"
-                                    class="premium-control min-h-11 w-full rounded-xl px-3 py-3 sm:px-4"
-                                />
-                                <InputError
-                                    :message="form.errors.min_playtime"
-                                />
-                            </div>
-
-                            <div class="min-w-0">
-                                <label
-                                    for="edit-game-max-playtime"
-                                    class="mb-1 block text-sm"
-                                >
-                                    Máximo (min)
-                                </label>
-                                <input
-                                    id="edit-game-max-playtime"
-                                    v-model.number="form.max_playtime"
-                                    type="number"
-                                    min="1"
-                                    class="premium-control min-h-11 w-full rounded-xl px-3 py-3 sm:px-4"
-                                />
-                                <InputError
-                                    :message="form.errors.max_playtime"
-                                />
-                            </div>
-                        </div>
-                    </div>
-
-                    <div>
-                        <label
-                            for="edit-game-complexity"
-                            class="mb-2 block font-semibold"
-                        >
-                            Dificultad
-                        </label>
-
-                        <input
-                            id="edit-game-complexity"
-                            aria-describedby="edit-game-complexity-hint"
-                            v-model.number="form.complexity"
-                            type="number"
-                            min="1"
-                            max="5"
-                            step="0.01"
-                            class="premium-control min-h-11 w-full rounded-xl px-3 py-3 sm:px-4"
-                        />
-                        <p
-                            id="edit-game-complexity-hint"
-                            class="mt-1.5 text-sm text-zinc-500 dark:text-zinc-400"
-                        >
-                            De 1 (ligero) a 5 (muy exigente), como en
-                            BoardGameGeek.
-                        </p>
-                        <InputError :message="form.errors.complexity" />
-                    </div>
-
-                    <fieldset>
-                        <legend class="mb-3 font-semibold">
-                            Modalidades de juego
-                        </legend>
-
-                        <div class="space-y-3">
-                            <label
-                                class="flex cursor-pointer items-center gap-3"
-                            >
-                                <input
-                                    v-model="form.game_modes"
-                                    type="checkbox"
-                                    value="competitive"
-                                    class="h-5 w-5 accent-brand"
-                                />
-                                <span
-                                    ><Swords
-                                        class="mr-1 inline h-3.5 w-3.5 shrink-0 text-orange-400"
-                                    />
-                                    Competitivo</span
-                                >
-                            </label>
-
-                            <label
-                                class="flex cursor-pointer items-center gap-3"
-                            >
-                                <input
-                                    v-model="form.game_modes"
-                                    type="checkbox"
-                                    value="cooperative"
-                                    class="h-5 w-5 accent-brand"
-                                />
-                                <span
-                                    ><Handshake
-                                        class="mr-1 inline h-3.5 w-3.5 shrink-0 text-blue-500"
-                                    />
-                                    Cooperativo</span
-                                >
-                            </label>
-
-                            <label
-                                class="flex cursor-pointer items-center gap-3"
-                            >
-                                <input
-                                    v-model="form.game_modes"
-                                    type="checkbox"
-                                    value="semi_cooperative"
-                                    class="h-5 w-5 accent-brand"
-                                />
-                                <span
-                                    ><span
-                                        class="mr-1 inline-block w-3.5"
-                                        aria-hidden="true"
-                                    />
-                                    Semicooperativo</span
-                                >
-                            </label>
-                        </div>
-
-                        <p
-                            class="mt-2 text-sm text-zinc-500 dark:text-zinc-400"
-                        >
-                            Puedes seleccionar varias modalidades o dejar el
-                            juego sin clasificar.
-                        </p>
-
-                        <InputError :message="form.errors.game_modes" />
-                    </fieldset>
-
-                    <div>
-                        <label
-                            for="edit-game-description"
-                            class="mb-2 block font-semibold"
-                        >
-                            Descripción corta
-                        </label>
-
-                        <textarea
-                            id="edit-game-description"
-                            v-model="form.short_description"
-                            rows="4"
-                            class="premium-control min-h-11 w-full rounded-xl px-3 py-3 sm:px-4"
-                        />
-                    </div>
-
-                    <div>
-                        <label
-                            for="edit-game-additional"
-                            class="mb-2 block font-semibold"
-                        >
-                            Información adicional
-                        </label>
-
-                        <textarea
-                            id="edit-game-additional"
-                            v-model="form.additional_information"
-                            rows="3"
-                            class="premium-control min-h-11 w-full rounded-xl px-3 py-3 sm:px-4"
-                        />
-                    </div>
-
-                    <div class="space-y-4">
-                        <div
-                            class="game-form-premium-cover-section rounded-2xl p-4"
-                        >
-                            <label
-                                for="edit-game-image-url"
-                                class="block text-sm font-bold text-zinc-900 dark:text-zinc-100"
-                            >
-                                Portada del juego
-                            </label>
-                            <p
-                                class="mt-1 text-xs text-zinc-600 dark:text-zinc-300"
-                            >
-                                Pega la dirección web de la nueva imagen.
-                            </p>
-
-                            <input
-                                id="edit-game-image-url"
-                                v-model.trim="form.image_url"
-                                type="url"
-                                inputmode="url"
-                                autocomplete="off"
-                                placeholder="https://..."
-                                class="premium-control game-form-premium-cover-input mt-3 block min-h-12 w-full min-w-0 rounded-xl px-3 py-3 text-base"
-                            />
-                            <InputError :message="form.errors.image_url" />
-
-                            <div
-                                class="premium-cover game-form-premium-preview mt-3 rounded-xl p-3"
-                            >
-                                <p
-                                    class="mb-2 text-xs font-bold text-zinc-600 dark:text-zinc-300"
-                                >
-                                    Vista previa de la portada
-                                </p>
-                                <img
-                                    v-if="form.image_url && !imagePreviewFailed"
-                                    :src="form.image_url"
-                                    :alt="`Portada de ${form.name}`"
-                                    loading="lazy"
-                                    class="mx-auto h-36 max-w-full object-contain"
-                                    @error="imagePreviewFailed = true"
-                                />
-                                <p
-                                    v-else
-                                    class="py-3 text-center text-sm text-zinc-500 dark:text-zinc-400"
-                                >
-                                    {{
-                                        form.image_url
-                                            ? 'No se puede mostrar esta imagen.'
-                                            : 'Introduce una URL para ver la imagen.'
-                                    }}
-                                </p>
-                            </div>
-                        </div>
-
-                        <div class="grid gap-4 sm:grid-cols-2">
-                            <div class="min-w-0">
-                                <label
-                                    for="edit-game-bgg-url"
-                                    class="mb-1 block text-sm font-semibold"
-                                >
-                                    Enlace de BoardGameGeek
-                                </label>
-                                <input
-                                    id="edit-game-bgg-url"
-                                    v-model="form.bgg_url"
-                                    type="url"
-                                    inputmode="url"
-                                    autocomplete="off"
-                                    placeholder="https://boardgamegeek.com/…"
-                                    class="premium-control min-h-11 w-full rounded-xl px-3 py-3 sm:px-4"
-                                />
-                                <InputError :message="form.errors.bgg_url" />
-                            </div>
-
-                            <div class="min-w-0">
-                                <label
-                                    for="edit-game-youtube-url"
-                                    class="mb-1 block text-sm font-semibold"
-                                >
-                                    Tutorial de YouTube
-                                </label>
-                                <input
-                                    id="edit-game-youtube-url"
-                                    v-model="form.youtube_url"
-                                    type="url"
-                                    inputmode="url"
-                                    autocomplete="off"
-                                    placeholder="https://youtube.com/…"
-                                    class="premium-control min-h-11 w-full rounded-xl px-3 py-3 sm:px-4"
-                                />
-                                <InputError
-                                    :message="form.errors.youtube_url"
-                                />
-                            </div>
-                        </div>
-                    </div>
+                    <GameFormLinks
+                        id-prefix="edit-game"
+                        v-model:image-url="form.image_url"
+                        v-model:bgg-url="form.bgg_url"
+                        v-model:youtube-url="form.youtube_url"
+                        :name="form.name"
+                        :errors="form.errors"
+                    />
                 </fieldset>
 
                 <GameCollectionsField
