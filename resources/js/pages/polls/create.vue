@@ -6,7 +6,7 @@ import { getPollBackPath } from '@/lib/poll-return';
 import { gameSearchTerms } from '@/lib/search-text';
 import { matchesPollGameFilters } from '@/lib/poll-game-filters';
 import MeepleIcon from '@/components/icons/MeepleIcon.vue';
-import { BuildingComplexPlus, CalendarHeart, UsersRound } from '@lucide/vue';
+import { CalendarHeart, UsersRound } from '@lucide/vue';
 import PlayingCardsFanIcon from '@/components/icons/PlayingCardsFanIcon.vue';
 
 import { computed, nextTick, onUnmounted, ref, watch } from 'vue';
@@ -14,6 +14,7 @@ import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import AppLayout from '@/layouts/AppLayout.vue';
 import PollCreateGameFilters from '@/components/polls/PollCreateGameFilters.vue';
 import PollCreateGameSearch from '@/components/polls/PollCreateGameSearch.vue';
+import PollCreateReview from '@/components/polls/PollCreateReview.vue';
 import PollCreateIdealGameCard from '@/components/polls/PollCreateIdealGameCard.vue';
 import PollCreateOtherGameCard from '@/components/polls/PollCreateOtherGameCard.vue';
 import type {
@@ -2061,245 +2062,22 @@ useUnsavedChanges(() => form.isDirty);
                 <!-- 4. REVISAR                                         -->
                 <!-- ================================================== -->
 
-                <section
-                    :inert="form.processing"
-                    id="poll-review"
-                    class="premium-panel box-border w-full min-w-0 scroll-mt-24 rounded-2xl p-4 sm:p-6"
-                >
-                    <div class="flex items-center gap-3">
-                        <div
-                            class="premium-primary flex size-9 shrink-0 items-center justify-center rounded-full font-black"
-                        >
-                            4
-                        </div>
-
-                        <div>
-                            <p
-                                class="font-bold text-zinc-900 dark:text-zinc-100"
-                            >
-                                Revisar y crear
-                            </p>
-
-                            <p class="text-sm text-zinc-500 dark:text-zinc-400">
-                                Comprueba rápidamente la sesión antes de
-                                crearla.
-                            </p>
-                        </div>
-                    </div>
-
-                    <!-- RESUMEN -->
-
-                    <p
-                        class="mt-4 text-sm font-semibold text-brand-ink dark:text-highlight-ink"
-                    >
-                        {{
-                            parentPoll
-                                ? 'Juego 2 de 2 · Votación independiente'
-                                : form.create_second_game
-                                  ? 'Juego 1 de 2 · Después configurarás el segundo'
-                                  : 'Sesión de un juego'
-                        }}
-                    </p>
-
-                    <p
-                        class="mt-2 text-sm font-semibold text-zinc-700 dark:text-zinc-300"
-                    >
-                        Puntuación:
-                        {{ rankingDescription }}
-                        <span v-if="form.ranking_slots === null">
-                            (automática)
-                        </span>
-                    </p>
-
-                    <div class="mt-4 grid gap-3 md:grid-cols-3">
-                        <!-- COLECCIONES -->
-
-                        <div>
-                            <p
-                                class="premium-metadata text-xs font-bold tracking-wide uppercase"
-                            >
-                                Colecciones
-                            </p>
-
-                            <div class="mt-2 flex flex-wrap gap-2">
-                                <span
-                                    v-for="collection in selectedCollections"
-                                    :key="collection.id"
-                                    class="rounded-full bg-violet-100 px-3 py-1 text-sm font-bold text-brand-ink dark:bg-violet-950/40 dark:text-violet-300"
-                                >
-                                    {{ collection.name }}
-                                </span>
-
-                                <span
-                                    v-if="selectedCollections.length === 0"
-                                    class="text-sm text-red-700 dark:text-red-400"
-                                >
-                                    Falta seleccionar
-                                </span>
-                            </div>
-                        </div>
-
-                        <!-- JUGADORES -->
-
-                        <div>
-                            <p
-                                class="premium-metadata text-xs font-bold tracking-wide uppercase"
-                            >
-                                Jugadores
-                            </p>
-
-                            <div class="mt-2 flex flex-wrap gap-2">
-                                <span
-                                    v-for="player in selectedPlayers"
-                                    :key="player.id"
-                                    class="rounded-full bg-zinc-100 px-3 py-1 text-sm font-semibold text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"
-                                >
-                                    <span
-                                        :class="[
-                                            'inline-flex items-center gap-1.5',
-                                            playerNameColor(player.name),
-                                        ]"
-                                        ><MeepleIcon
-                                            class="h-3.5 w-3.5 shrink-0"
-                                        />{{ player.name }}</span
-                                    >
-                                </span>
-
-                                <span
-                                    v-if="selectedPlayers.length < 2"
-                                    class="text-sm text-red-700 dark:text-red-400"
-                                >
-                                    Mínimo 2
-                                </span>
-                            </div>
-                        </div>
-
-                        <!-- CANDIDATOS -->
-
-                        <div>
-                            <p
-                                class="premium-metadata text-xs font-bold tracking-wide uppercase"
-                            >
-                                Juegos candidatos
-                            </p>
-
-                            <p
-                                class="mt-2 text-3xl font-black"
-                                :class="
-                                    form.candidate_ids.length >= 1
-                                        ? 'text-brand-ink dark:text-highlight-ink'
-                                        : 'text-red-500'
-                                "
-                            >
-                                {{ form.candidate_ids.length }}
-                            </p>
-
-                            <p class="text-sm text-zinc-500 dark:text-zinc-400">
-                                mínimo 1
-                            </p>
-                        </div>
-                    </div>
-
-                    <!-- JUEGOS -->
-
-                    <div
-                        v-if="selectedCandidateGames.length"
-                        class="mt-6 border-t border-zinc-200 pt-5 dark:border-zinc-800"
-                    >
-                        <p
-                            class="premium-metadata text-xs font-bold tracking-wide uppercase"
-                        >
-                            Se votará entre
-                        </p>
-
-                        <div class="mt-3 grid gap-2 sm:grid-cols-2">
-                            <div
-                                v-for="game in selectedCandidateGames"
-                                :key="game.id"
-                                class="flex items-center gap-3 rounded-xl bg-zinc-50 p-3 dark:bg-zinc-900"
-                            >
-                                <div
-                                    class="flex h-12 w-10 shrink-0 items-center justify-center overflow-hidden rounded-md bg-zinc-200 dark:bg-zinc-800"
-                                >
-                                    <img
-                                        v-if="
-                                            game.image_url &&
-                                            !brokenCoverIds.includes(game.id)
-                                        "
-                                        :src="game.image_url"
-                                        :alt="game.name"
-                                        loading="lazy"
-                                        class="h-full w-full object-contain p-0.5"
-                                        @error="markCoverAsBroken(game.id)"
-                                    />
-                                    <span v-else aria-hidden="true"
-                                        ><PlayingCardsFanIcon
-                                            class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-violet-600 dark:text-violet-300"
-                                            aria-hidden="true"
-                                    /></span>
-                                </div>
-
-                                <div class="min-w-0">
-                                    <p
-                                        class="truncate font-bold text-zinc-900 dark:text-zinc-100"
-                                    >
-                                        {{ game.name }}
-                                    </p>
-
-                                    <p
-                                        v-if="selectedExpansionName(game)"
-                                        class="truncate text-xs font-semibold text-brand-ink dark:text-violet-300"
-                                    >
-                                        <BuildingComplexPlus
-                                            class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-brand-ink-strong dark:text-highlight-ink"
-                                            :stroke-width="2"
-                                            aria-hidden="true"
-                                        />
-                                        {{ selectedExpansionName(game) }}
-                                    </p>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- MENSAJE -->
-
-                    <div
-                        class="mt-6 rounded-xl p-4"
-                        :class="
-                            canCreatePoll
-                                ? 'bg-green-50 text-green-700 dark:bg-green-950/20 dark:text-green-300'
-                                : 'bg-zinc-100 text-zinc-600 dark:bg-zinc-900 dark:text-zinc-300'
-                        "
-                    >
-                        <p class="font-semibold">
-                            <template v-if="canCreatePoll">
-                                ✓ Todo preparado para crear la votación.
-                            </template>
-
-                            <template v-else>
-                                Revisa estos puntos para continuar:
-                            </template>
-                        </p>
-
-                        <ul
-                            v-if="!canCreatePoll"
-                            class="mt-3 space-y-2 text-sm"
-                        >
-                            <li
-                                v-for="issue in pollReadinessIssues"
-                                :key="issue.key"
-                            >
-                                <a
-                                    :href="issue.href"
-                                    class="font-medium underline underline-offset-4 hover:text-brand-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:hover:text-highlight-ink"
-                                >
-                                    {{ issue.message }}
-                                </a>
-                            </li>
-                        </ul>
-                    </div>
-                </section>
+                <PollCreateReview
+                    :processing="form.processing"
+                    :is-second-game="!!parentPoll"
+                    :create-second-game="form.create_second_game"
+                    :ranking-description="rankingDescription"
+                    :automatic-ranking="form.ranking_slots === null"
+                    :collections="selectedCollections"
+                    :players="selectedPlayers"
+                    :candidate-count="form.candidate_ids.length"
+                    :games="selectedCandidateGames"
+                    :broken-cover-ids="brokenCoverIds"
+                    :expansion-name="selectedExpansionName"
+                    :can-create="canCreatePoll"
+                    :issues="pollReadinessIssues"
+                    @cover-error="markCoverAsBroken"
+                />
 
                 <!-- CREAR -->
 
