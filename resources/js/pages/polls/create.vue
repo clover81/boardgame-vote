@@ -10,8 +10,6 @@ import {
     BuildingComplexPlus,
     CalendarHeart,
     UsersRound,
-    HourglassCog,
-    BrainCog,
     Plus,
 } from '@lucide/vue';
 import PlayingCardsFanIcon from '@/components/icons/PlayingCardsFanIcon.vue';
@@ -19,16 +17,14 @@ import PlayingCardsFanIcon from '@/components/icons/PlayingCardsFanIcon.vue';
 import { computed, nextTick, onUnmounted, ref, watch } from 'vue';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import AppLayout from '@/layouts/AppLayout.vue';
+import PollCreateIdealGameCard from '@/components/polls/PollCreateIdealGameCard.vue';
+import PollCreateOtherGameCard from '@/components/polls/PollCreateOtherGameCard.vue';
+import type { PollCreateGame as Game } from '@/types/poll-create';
 import AlertError from '@/components/AlertError.vue';
 import InputError from '@/components/InputError.vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 
 interface Player {
-    id: number;
-    name: string;
-}
-
-interface Expansion {
     id: number;
     name: string;
 }
@@ -40,31 +36,6 @@ interface Collection {
     is_default: boolean;
 
     games_count: number;
-}
-
-interface Game {
-    id: number;
-    name: string;
-    image_url: string | null;
-
-    min_players: number;
-    max_players: number;
-
-    min_playtime: number | null;
-    max_playtime: number | null;
-
-    complexity: string | number | null;
-    game_mode: string | null;
-    game_modes: string[];
-
-    collection_ids: number[];
-
-    ideal_player_counts: number[];
-
-    total_plays: number;
-    last_played_at: string | null;
-
-    expansions: Expansion[];
 }
 
 interface GroupRecommendation {
@@ -486,6 +457,13 @@ const groupRecommendationText = (gameId: number): string => {
     return `Este grupo lo ha jugado ${recommendation.group_plays} ${recommendation.group_plays === 1 ? 'vez' : 'veces'}.`;
 };
 
+const recommendationFor = (gameId: number): string | null =>
+    gameSort.value === 'group_history' &&
+    hasGroupHistory.value &&
+    recommendationByGame.value.has(gameId)
+        ? groupRecommendationText(gameId)
+        : null;
+
 const gameSort = ref<
     | 'name'
     | 'group_history'
@@ -884,42 +862,6 @@ const clearGameFilters = async () => {
     gameFiltersHeading.value?.focus();
 };
 
-const revealCandidateOptions = async (event: Event) => {
-    const input = event.currentTarget;
-
-    if (!(input instanceof HTMLInputElement) || !input.checked) return;
-    if (!window.matchMedia('(max-width: 639px)').matches) return;
-
-    await nextTick();
-
-    if (!input.isConnected || !input.checked) return;
-
-    const card = input.closest('article');
-    const options = card?.querySelector('[data-candidate-options]');
-
-    if (!options) return;
-
-    const rect = options.getBoundingClientRect();
-    const availableBottom = window.innerHeight - 20;
-
-    // Acompañar la expansión sin saltar al final de la tarjeta.
-    const distance = Math.min(
-        120,
-        Math.max(0, Math.ceil(rect.bottom - availableBottom)),
-    );
-
-    if (distance < 8) return;
-
-    const reducedMotion = window.matchMedia(
-        '(prefers-reduced-motion: reduce)',
-    ).matches;
-
-    window.scrollBy({
-        top: distance,
-        behavior: reducedMotion ? 'instant' : 'smooth',
-    });
-};
-
 const removeCandidate = async (gameId: number, event: MouseEvent) => {
     const button = event.currentTarget as HTMLButtonElement;
     const adjacent = button.nextElementSibling ?? button.previousElementSibling;
@@ -1078,18 +1020,6 @@ watch(
 | Fecha
 |--------------------------------------------------------------------------
 */
-
-const formatDate = (date: string | null): string => {
-    if (!date) {
-        return '';
-    }
-
-    return new Intl.DateTimeFormat('es-ES', {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-    }).format(new Date(`${date}T12:00:00`));
-};
 
 const saveError = ref<HTMLDivElement | null>(null);
 const saveConnectionError = ref('');
@@ -2229,321 +2159,25 @@ useUnsavedChanges(() => form.isDirty);
                         v-if="visibleIdealGames.length"
                         class="mt-6 grid gap-4 sm:grid-cols-2"
                     >
-                        <article
+                        <PollCreateIdealGameCard
                             v-for="game in displayedIdealGames"
                             :key="game.id"
-                            class="group relative flex min-w-0 items-start self-start overflow-hidden rounded-2xl border-2 shadow-sm transition-all duration-200 focus-within:ring-2 focus-within:ring-violet-500/30 hover:border-violet-400 hover:shadow-lg hover:shadow-violet-500/10 motion-safe:hover:-translate-y-0.5 dark:hover:border-violet-400"
-                            :class="
-                                form.candidate_ids.includes(game.id)
-                                    ? 'border-brand bg-violet-50/60 shadow-lg ring-2 shadow-violet-500/15 ring-brand/40 dark:border-violet-400 dark:bg-violet-950/20 dark:ring-violet-400/30'
-                                    : 'border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900'
+                            v-model:candidate-ids="form.candidate_ids"
+                            v-model:expansion-id="
+                                form.candidate_expansion_ids[game.id]
                             "
-                        >
-                            <!-- PORTADA -->
-
-                            <div
-                                v-if="
-                                    game.image_url &&
-                                    !brokenCoverIds.includes(game.id)
-                                "
-                                class="flex h-28 w-20 shrink-0 items-center justify-center overflow-hidden bg-zinc-100 p-2 sm:h-40 sm:w-28 dark:bg-zinc-800"
-                            >
-                                <img
-                                    :src="game.image_url"
-                                    :alt="game.name"
-                                    loading="lazy"
-                                    class="h-full w-full object-contain transition-transform duration-300 motion-safe:group-hover:scale-105"
-                                    @error="markCoverAsBroken(game.id)"
-                                />
-                            </div>
-
-                            <div
-                                v-else
-                                class="flex h-28 w-20 shrink-0 items-center justify-center bg-zinc-100 px-2 text-center text-xs text-zinc-400 sm:h-40 sm:w-28 dark:bg-zinc-800 dark:text-zinc-500"
-                            >
-                                Sin portada
-                            </div>
-
-                            <div class="min-w-0 flex-1 p-3 sm:p-4">
-                                <!-- SELECCIÓN -->
-
-                                <label
-                                    class="flex cursor-pointer items-center gap-3"
-                                >
-                                    <input
-                                        v-model="form.candidate_ids"
-                                        type="checkbox"
-                                        :value="game.id"
-                                        @change="revealCandidateOptions"
-                                        class="h-5 w-5 accent-brand"
-                                    />
-
-                                    <span
-                                        class="min-w-0 text-base leading-snug font-bold break-words sm:text-lg"
-                                    >
-                                        {{ game.name }}
-                                    </span>
-                                </label>
-
-                                <p
-                                    v-if="gameSuggestions[game.id]?.length"
-                                    class="mt-2 flex items-start gap-2 rounded-lg bg-violet-50 px-2.5 py-1.5 text-xs font-semibold wrap-anywhere text-violet-900 dark:bg-violet-950/40 dark:text-violet-200"
-                                >
-                                    <span
-                                        class="shrink-0 rounded-full bg-violet-600 px-1.5 py-0.5 text-[11px] leading-none font-black text-white tabular-nums dark:bg-violet-300 dark:text-violet-950"
-                                        :aria-label="`${gameSuggestions[game.id].length} ${gameSuggestions[game.id].length === 1 ? 'propuesta' : 'propuestas'}`"
-                                        >{{
-                                            gameSuggestions[game.id].length
-                                        }}</span
-                                    >
-                                    <span>
-                                        Propuesto por
-                                        {{
-                                            gameSuggestions[game.id].join(', ')
-                                        }}
-                                    </span>
-                                </p>
-
-                                <p
-                                    v-if="
-                                        gameSort === 'group_history' &&
-                                        hasGroupHistory &&
-                                        recommendationByGame.has(game.id)
-                                    "
-                                    class="mt-2 text-xs leading-relaxed text-zinc-600 dark:text-zinc-300"
-                                >
-                                    {{ groupRecommendationText(game.id) }}
-                                </p>
-
-                                <span
-                                    v-if="form.candidate_ids.includes(game.id)"
-                                    class="mt-2 inline-flex items-center gap-1 rounded-full bg-brand px-2.5 py-1 text-xs font-bold text-white shadow-sm shadow-violet-500/30 dark:bg-violet-400 dark:text-zinc-950"
-                                >
-                                    <span aria-hidden="true">✓</span>
-                                    Seleccionado
-                                </span>
-
-                                <!-- DATOS -->
-
-                                <div
-                                    class="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-zinc-500 dark:text-zinc-400"
-                                >
-                                    <span>
-                                        <UsersRound
-                                            class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-brand-ink-strong dark:text-brand-ink-soft"
-                                            :stroke-width="2.2"
-                                            role="img"
-                                            aria-label="Jugadores"
-                                        />
-                                        {{ game.min_players }}–{{
-                                            game.max_players
-                                        }}
-                                    </span>
-
-                                    <span v-if="game.min_playtime">
-                                        <HourglassCog
-                                            class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-[#1D4ED8] dark:text-highlight-ink"
-                                            :stroke-width="2.2"
-                                            role="img"
-                                            aria-label="Duración"
-                                        />
-                                        {{ game.min_playtime }}
-
-                                        <template
-                                            v-if="
-                                                game.max_playtime &&
-                                                game.max_playtime !==
-                                                    game.min_playtime
-                                            "
-                                        >
-                                            –{{ game.max_playtime }}
-                                        </template>
-
-                                        min
-                                    </span>
-
-                                    <span v-if="game.complexity !== null">
-                                        <BrainCog
-                                            class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-[#BE185D] dark:text-[#F9A8D4]"
-                                            :stroke-width="2.2"
-                                            role="img"
-                                            aria-label="Complejidad"
-                                        />
-                                        {{ game.complexity }}/5
-                                    </span>
-                                </div>
-
-                                <!-- HISTORIAL -->
-
-                                <div
-                                    class="mt-3 rounded-lg bg-zinc-50 px-3 py-2 dark:bg-zinc-800"
-                                >
-                                    <p
-                                        v-if="game.total_plays === 0"
-                                        class="text-sm font-semibold text-zinc-500 dark:text-zinc-400"
-                                    >
-                                        <PlayingCardsFanIcon
-                                            class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-violet-600 dark:text-violet-300"
-                                            aria-hidden="true"
-                                        />
-                                        Nunca jugado
-                                    </p>
-
-                                    <div v-else class="space-y-1 text-sm">
-                                        <p
-                                            class="font-bold text-brand-ink dark:text-highlight-ink"
-                                        >
-                                            <PlayingCardsFanIcon
-                                                class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-violet-600 dark:text-violet-300"
-                                                aria-hidden="true"
-                                            />
-                                            {{ game.total_plays }}
-                                            {{
-                                                game.total_plays === 1
-                                                    ? 'partida'
-                                                    : 'partidas'
-                                            }}
-                                        </p>
-
-                                        <p
-                                            v-if="game.last_played_at"
-                                            class="text-zinc-500 dark:text-zinc-400"
-                                        >
-                                            <CalendarHeart
-                                                class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-lime-700 dark:text-highlight-ink"
-                                                :stroke-width="2.2"
-                                                aria-hidden="true"
-                                            />
-                                            Última:
-                                            {{
-                                                formatDate(game.last_played_at)
-                                            }}
-                                        </p>
-                                    </div>
-                                </div>
-
-                                <!-- ================================== -->
-                                <!-- INFORMACIÓN DEL CANDIDATO          -->
-                                <!-- ================================== -->
-
-                                <div
-                                    v-if="form.candidate_ids.includes(game.id)"
-                                    data-candidate-options
-                                    class="mt-5 space-y-4 border-t border-zinc-200 pt-4 dark:border-zinc-700"
-                                >
-                                    <!-- EXPANSIÓN -->
-
-                                    <div v-if="game.expansions.length">
-                                        <label class="text-sm font-semibold">
-                                            <BuildingComplexPlus
-                                                class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-brand-ink-strong dark:text-highlight-ink"
-                                                :stroke-width="2"
-                                                aria-hidden="true"
-                                            />
-                                            Expansión prevista
-                                            <span
-                                                class="font-normal text-zinc-500 dark:text-zinc-400"
-                                            >
-                                                (opcional)
-                                            </span>
-                                        </label>
-
-                                        <select
-                                            v-model="
-                                                form.candidate_expansion_ids[
-                                                    game.id
-                                                ]
-                                            "
-                                            class="mt-2 w-full rounded-xl border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
-                                        >
-                                            <option :value="null">
-                                                No especificar
-                                            </option>
-
-                                            <option
-                                                v-for="expansion in game.expansions"
-                                                :key="expansion.id"
-                                                :value="expansion.id"
-                                            >
-                                                {{ expansion.name }}
-                                            </option>
-                                        </select>
-
-                                        <p
-                                            class="mt-2 text-xs text-zinc-500 dark:text-zinc-400"
-                                        >
-                                            Se mostrará como información en la
-                                            votación. Al registrar la partida
-                                            podrás cambiarla.
-                                        </p>
-
-                                        <p
-                                            v-if="
-                                                form.errors[
-                                                    `candidate_expansion_ids.${game.id}`
-                                                ]
-                                            "
-                                            class="mt-2 text-sm text-red-700 dark:text-red-400"
-                                        >
-                                            {{
-                                                form.errors[
-                                                    `candidate_expansion_ids.${game.id}`
-                                                ]
-                                            }}
-                                        </p>
-                                    </div>
-
-                                    <!-- La nota es opcional: no ocupar espacio hasta que se necesite.
-                                         Al cerrar, v-model conserva su contenido en el formulario. -->
-                                    <details
-                                        class="group rounded-xl border border-zinc-200 bg-zinc-50/70 dark:border-zinc-700 dark:bg-zinc-800/40"
-                                    >
-                                        <summary
-                                            class="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3 py-2 text-sm font-semibold text-zinc-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:text-zinc-100 [&::-webkit-details-marker]:hidden"
-                                        >
-                                            <span
-                                                >Información para esta partida
-                                                <span
-                                                    class="font-normal text-zinc-500 dark:text-zinc-400"
-                                                    >(opcional)</span
-                                                ></span
-                                            >
-                                            <span
-                                                class="flex shrink-0 items-center gap-2"
-                                            >
-                                                <span
-                                                    v-if="
-                                                        form.candidate_notes[
-                                                            game.id
-                                                        ]?.trim()
-                                                    "
-                                                    class="rounded-full bg-violet-100 px-2 py-0.5 text-xs font-semibold text-violet-800 dark:bg-violet-900/60 dark:text-violet-200"
-                                                    >Nota añadida</span
-                                                >
-                                                <span
-                                                    aria-hidden="true"
-                                                    class="transition-transform group-open:rotate-180"
-                                                    >⌄</span
-                                                >
-                                            </span>
-                                        </summary>
-                                        <div class="px-3 pb-3">
-                                            <textarea
-                                                v-model="
-                                                    form.candidate_notes[
-                                                        game.id
-                                                    ]
-                                                "
-                                                :aria-label="`Información opcional para ${game.name}`"
-                                                rows="2"
-                                                class="w-full rounded-xl border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
-                                                placeholder="Ej: Podemos jugar el escenario avanzado..."
-                                            ></textarea>
-                                        </div>
-                                    </details>
-                                </div>
-                            </div>
-                        </article>
+                            v-model:note="form.candidate_notes[game.id]"
+                            :game="game"
+                            :cover-broken="brokenCoverIds.includes(game.id)"
+                            :suggested-by="gameSuggestions[game.id]"
+                            :recommendation="recommendationFor(game.id)"
+                            :expansion-error="
+                                form.errors[
+                                    `candidate_expansion_ids.${game.id}`
+                                ]
+                            "
+                            @cover-error="markCoverAsBroken(game.id)"
+                        />
                     </div>
 
                     <div
@@ -2626,285 +2260,20 @@ useUnsavedChanges(() => form.isDirty);
                             v-if="displayOtherGames"
                             class="mt-5 grid gap-4 sm:grid-cols-2"
                         >
-                            <article
+                            <PollCreateOtherGameCard
                                 v-for="game in displayedOtherGames"
                                 :key="game.id"
-                                class="group relative self-start rounded-2xl border-2 p-4 shadow-sm transition-all duration-200 focus-within:ring-2 focus-within:ring-violet-500/30 hover:border-violet-400 hover:shadow-lg hover:shadow-violet-500/10 motion-safe:hover:-translate-y-0.5 dark:hover:border-violet-400"
-                                :class="
-                                    form.candidate_ids.includes(game.id)
-                                        ? 'border-brand bg-violet-50/60 shadow-lg ring-2 shadow-violet-500/15 ring-brand/40 dark:border-violet-400 dark:bg-violet-950/20 dark:ring-violet-400/30'
-                                        : 'border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900'
+                                v-model:candidate-ids="form.candidate_ids"
+                                v-model:expansion-id="
+                                    form.candidate_expansion_ids[game.id]
                                 "
-                            >
-                                <label
-                                    class="flex cursor-pointer items-start gap-3"
-                                >
-                                    <input
-                                        v-model="form.candidate_ids"
-                                        type="checkbox"
-                                        :value="game.id"
-                                        @change="revealCandidateOptions"
-                                        class="mt-1 h-5 w-5 shrink-0 accent-brand"
-                                    />
-
-                                    <div
-                                        class="flex h-20 w-14 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-zinc-100 p-1 dark:bg-zinc-800"
-                                    >
-                                        <img
-                                            v-if="
-                                                game.image_url &&
-                                                !brokenCoverIds.includes(
-                                                    game.id,
-                                                )
-                                            "
-                                            :src="game.image_url"
-                                            :alt="`Portada de ${game.name}`"
-                                            loading="lazy"
-                                            class="h-full w-full object-contain transition-transform duration-300 motion-safe:group-hover:scale-105"
-                                            @error="markCoverAsBroken(game.id)"
-                                        />
-                                        <span
-                                            v-else
-                                            aria-hidden="true"
-                                            class="text-lg"
-                                            ><PlayingCardsFanIcon
-                                                class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-violet-600 dark:text-violet-300"
-                                                aria-hidden="true"
-                                        /></span>
-                                    </div>
-
-                                    <div class="min-w-0 flex-1">
-                                        <p class="font-bold">
-                                            {{ game.name }}
-                                        </p>
-                                        <span
-                                            v-if="
-                                                form.candidate_ids.includes(
-                                                    game.id,
-                                                )
-                                            "
-                                            class="mt-2 inline-flex items-center gap-1 rounded-full bg-brand px-2.5 py-1 text-xs font-bold text-white shadow-sm shadow-violet-500/30 dark:bg-violet-400 dark:text-zinc-950"
-                                        >
-                                            <span aria-hidden="true">✓</span>
-                                            Seleccionado
-                                        </span>
-
-                                        <div
-                                            class="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-sm text-zinc-500 dark:text-zinc-400"
-                                        >
-                                            <span>
-                                                <UsersRound
-                                                    class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-brand-ink-strong dark:text-brand-ink-soft"
-                                                    :stroke-width="2.2"
-                                                    role="img"
-                                                    aria-label="Jugadores"
-                                                />
-                                                {{ game.min_players }}–{{
-                                                    game.max_players
-                                                }}
-                                            </span>
-
-                                            <span v-if="game.min_playtime">
-                                                <HourglassCog
-                                                    class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-[#1D4ED8] dark:text-highlight-ink"
-                                                    :stroke-width="2.2"
-                                                    role="img"
-                                                    aria-label="Duración"
-                                                />
-                                                {{ game.min_playtime }}
-
-                                                <template
-                                                    v-if="
-                                                        game.max_playtime &&
-                                                        game.max_playtime !==
-                                                            game.min_playtime
-                                                    "
-                                                >
-                                                    –{{ game.max_playtime }}
-                                                </template>
-
-                                                min
-                                            </span>
-                                        </div>
-
-                                        <div
-                                            class="mt-3 rounded-lg bg-zinc-50 px-3 py-2 dark:bg-zinc-800"
-                                        >
-                                            <p
-                                                v-if="game.total_plays === 0"
-                                                class="text-sm font-semibold text-zinc-500 dark:text-zinc-400"
-                                            >
-                                                <PlayingCardsFanIcon
-                                                    class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-violet-600 dark:text-violet-300"
-                                                    aria-hidden="true"
-                                                />
-                                                Nunca jugado
-                                            </p>
-
-                                            <div
-                                                v-else
-                                                class="space-y-1 text-sm"
-                                            >
-                                                <p
-                                                    class="font-bold text-brand-ink dark:text-highlight-ink"
-                                                >
-                                                    <PlayingCardsFanIcon
-                                                        class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-violet-600 dark:text-violet-300"
-                                                        aria-hidden="true"
-                                                    />
-                                                    {{ game.total_plays }}
-                                                    {{
-                                                        game.total_plays === 1
-                                                            ? 'partida'
-                                                            : 'partidas'
-                                                    }}
-                                                </p>
-
-                                                <p
-                                                    v-if="game.last_played_at"
-                                                    class="text-zinc-500 dark:text-zinc-400"
-                                                >
-                                                    <CalendarHeart
-                                                        class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-lime-700 dark:text-highlight-ink"
-                                                        :stroke-width="2.2"
-                                                        aria-hidden="true"
-                                                    />
-                                                    Última:
-                                                    {{
-                                                        formatDate(
-                                                            game.last_played_at,
-                                                        )
-                                                    }}
-                                                </p>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </label>
-
-                                <p
-                                    v-if="gameSuggestions[game.id]?.length"
-                                    class="mt-2 flex items-start gap-2 rounded-lg bg-violet-50 px-2.5 py-1.5 text-xs font-semibold wrap-anywhere text-violet-900 dark:bg-violet-950/40 dark:text-violet-200"
-                                >
-                                    <span
-                                        class="shrink-0 rounded-full bg-violet-600 px-1.5 py-0.5 text-[11px] leading-none font-black text-white tabular-nums dark:bg-violet-300 dark:text-violet-950"
-                                        :aria-label="`${gameSuggestions[game.id].length} ${gameSuggestions[game.id].length === 1 ? 'propuesta' : 'propuestas'}`"
-                                        >{{
-                                            gameSuggestions[game.id].length
-                                        }}</span
-                                    >
-                                    <span>
-                                        Propuesto por
-                                        {{
-                                            gameSuggestions[game.id].join(', ')
-                                        }}
-                                    </span>
-                                </p>
-
-                                <p
-                                    v-if="
-                                        gameSort === 'group_history' &&
-                                        hasGroupHistory &&
-                                        recommendationByGame.has(game.id)
-                                    "
-                                    class="mt-2 text-xs leading-relaxed text-zinc-600 dark:text-zinc-300"
-                                >
-                                    {{ groupRecommendationText(game.id) }}
-                                </p>
-
-                                <!-- DATOS DEL CANDIDATO -->
-
-                                <div
-                                    v-if="form.candidate_ids.includes(game.id)"
-                                    data-candidate-options
-                                    class="mt-5 space-y-4 border-t border-zinc-200 pt-4 dark:border-zinc-700"
-                                >
-                                    <div v-if="game.expansions.length">
-                                        <label class="text-sm font-semibold">
-                                            <BuildingComplexPlus
-                                                class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-brand-ink-strong dark:text-highlight-ink"
-                                                :stroke-width="2"
-                                                aria-hidden="true"
-                                            />
-                                            Expansión prevista
-                                            <span
-                                                class="font-normal text-zinc-500 dark:text-zinc-400"
-                                            >
-                                                (opcional)
-                                            </span>
-                                        </label>
-
-                                        <select
-                                            v-model="
-                                                form.candidate_expansion_ids[
-                                                    game.id
-                                                ]
-                                            "
-                                            class="mt-2 w-full rounded-xl border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
-                                        >
-                                            <option :value="null">
-                                                No especificar
-                                            </option>
-
-                                            <option
-                                                v-for="expansion in game.expansions"
-                                                :key="expansion.id"
-                                                :value="expansion.id"
-                                            >
-                                                {{ expansion.name }}
-                                            </option>
-                                        </select>
-                                    </div>
-
-                                    <!-- La nota es opcional: no ocupar espacio hasta que se necesite.
-                                         Al cerrar, v-model conserva su contenido en el formulario. -->
-                                    <details
-                                        class="group rounded-xl border border-zinc-200 bg-zinc-50/70 dark:border-zinc-700 dark:bg-zinc-800/40"
-                                    >
-                                        <summary
-                                            class="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3 py-2 text-sm font-semibold text-zinc-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:text-zinc-100 [&::-webkit-details-marker]:hidden"
-                                        >
-                                            <span
-                                                >Información para esta partida
-                                                <span
-                                                    class="font-normal text-zinc-500 dark:text-zinc-400"
-                                                    >(opcional)</span
-                                                ></span
-                                            >
-                                            <span
-                                                class="flex shrink-0 items-center gap-2"
-                                            >
-                                                <span
-                                                    v-if="
-                                                        form.candidate_notes[
-                                                            game.id
-                                                        ]?.trim()
-                                                    "
-                                                    class="rounded-full bg-violet-100 px-2 py-0.5 text-xs font-semibold text-violet-800 dark:bg-violet-900/60 dark:text-violet-200"
-                                                    >Nota añadida</span
-                                                >
-                                                <span
-                                                    aria-hidden="true"
-                                                    class="transition-transform group-open:rotate-180"
-                                                    >⌄</span
-                                                >
-                                            </span>
-                                        </summary>
-                                        <div class="px-3 pb-3">
-                                            <textarea
-                                                v-model="
-                                                    form.candidate_notes[
-                                                        game.id
-                                                    ]
-                                                "
-                                                :aria-label="`Información opcional para ${game.name}`"
-                                                rows="2"
-                                                class="w-full rounded-xl border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
-                                                placeholder="Información opcional..."
-                                            ></textarea>
-                                        </div>
-                                    </details>
-                                </div>
-                            </article>
+                                v-model:note="form.candidate_notes[game.id]"
+                                :game="game"
+                                :cover-broken="brokenCoverIds.includes(game.id)"
+                                :suggested-by="gameSuggestions[game.id]"
+                                :recommendation="recommendationFor(game.id)"
+                                @cover-error="markCoverAsBroken(game.id)"
+                            />
                         </div>
                         <div
                             v-if="
