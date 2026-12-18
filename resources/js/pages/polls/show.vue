@@ -2,7 +2,6 @@
 import { backLink } from '@/lib/back-link';
 import PollDeadlineControl from '@/components/PollDeadlineControl.vue';
 import { getPollBackPath } from '@/lib/poll-return';
-import { gameSearchTerms, matchesGameName } from '@/lib/search-text';
 import PencilSparklesIcon from '@/components/icons/PencilSparklesIcon.vue';
 import { playerNameColor, playerMeepleColor } from '@/lib/player-colors';
 import {
@@ -37,7 +36,12 @@ import type { TeamResult } from '@/lib/play-results';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 import PollCandidateCard from '@/components/polls/PollCandidateCard.vue';
 import PollRedoPanel from '@/components/polls/PollRedoPanel.vue';
-import type { PollCandidate, PollExpansion } from '@/types/poll';
+import PollCandidateSearch from '@/components/polls/PollCandidateSearch.vue';
+import type {
+    PollAvailableGame,
+    PollCandidate,
+    PollExpansion,
+} from '@/types/poll';
 import {
     Dialog,
     DialogContent,
@@ -64,15 +68,6 @@ interface Participant {
 interface Collection {
     id: number;
     name: string;
-}
-
-interface AvailableGame {
-    min_players: number;
-    max_players: number;
-    id: number;
-    name: string;
-    image_url: string | null;
-    in_poll_collections: boolean;
 }
 
 interface Result {
@@ -209,7 +204,7 @@ interface Poll {
 const props = defineProps<{
     poll: Poll;
     results: Result[];
-    availableGames: AvailableGame[];
+    availableGames: PollAvailableGame[];
     canAddCandidates: boolean;
     canRemoveCandidates: boolean;
     canRemoveParticipants: boolean;
@@ -622,11 +617,6 @@ const shareResults = async () => {
     }
 };
 
-const hasCandidateSuggestions = computed(() =>
-    props.availableGames.some(
-        (game) => props.poll.game_suggestions[game.id]?.length,
-    ),
-);
 const openSuggestedCandidates =
     props.canAddCandidates &&
     fromMeetup.value &&
@@ -665,105 +655,22 @@ const reviewCandidates = async (review: 'opening' | 'addition' | null) => {
     candidatesHeading.value?.scrollIntoView({ block: 'start' });
     candidatesHeading.value?.focus({ preventScroll: true });
 };
-const candidateQuery = ref('');
-const candidateSearchContext = ref<'current' | 'expanded' | null>(null);
-const suggestedCandidatesOnly = ref(openSuggestedCandidates);
-const candidateSearchLabel = ref<HTMLLabelElement | null>(null);
-const expandedGroupSize = computed(() => props.poll.participants_count + 1);
-
-const candidateSearchLabelText = computed(() => {
-    const currentSize = props.poll.participants_count;
-    if (candidateSearchContext.value === 'expanded') {
-        return `Juegos para ${currentSize} y ${expandedGroupSize.value} jugadores`;
-    }
-    if (candidateSearchContext.value === 'current') {
-        return `Juegos para ${currentSize} jugadores`;
-    }
-    return 'Buscar un juego de las colecciones de esta votación';
-});
+const candidateSearch = ref<InstanceType<typeof PollCandidateSearch> | null>(
+    null,
+);
 
 const toggleCandidateSearch = () => {
-    candidateSearchContext.value = null;
+    candidateSearch.value?.setContext(null);
     addCandidateOpen.value = !addCandidateOpen.value;
 };
 
 const findAlternative = async (group: 'current' | 'expanded') => {
-    candidateQuery.value = '';
-    candidateSearchContext.value = group;
+    candidateSearch.value?.reset(group);
     addCandidateOpen.value = true;
     await nextTick();
-    candidateSearchLabel.value?.focus();
+    candidateSearch.value?.focus();
 };
 const addingCandidateId = ref<number | null>(null);
-const candidateSearchTerms = computed(() =>
-    gameSearchTerms(candidateQuery.value),
-);
-const hasCandidateSearch = computed(
-    () => candidateSearchTerms.value.length > 0,
-);
-const canSearchCandidates = computed(() => {
-    const terms = candidateSearchTerms.value;
-    if (!hasCandidateSearch.value) {
-        return (
-            suggestedCandidatesOnly.value ||
-            candidateSearchContext.value !== null
-        );
-    }
-
-    return terms.join('').length >= 2 || /^\p{N}$/u.test(terms[0]);
-});
-
-const matchingCandidateGames = computed(() => {
-    if (!canSearchCandidates.value) return [];
-
-    return props.availableGames.filter((game) => {
-        if (
-            suggestedCandidatesOnly.value &&
-            !props.poll.game_suggestions[game.id]?.length
-        )
-            return false;
-        if (
-            candidateSearchContext.value === 'expanded' &&
-            (game.min_players > props.poll.participants_count ||
-                game.max_players < expandedGroupSize.value)
-        )
-            return false;
-
-        return matchesGameName(game.name, candidateSearchTerms.value);
-    });
-});
-const candidatePageSize = 12;
-const candidateLimit = ref(candidatePageSize);
-const candidateResults = ref<HTMLElement | null>(null);
-const visibleCandidateGames = computed(() =>
-    matchingCandidateGames.value.slice(0, candidateLimit.value),
-);
-const remainingCandidates = computed(
-    () =>
-        matchingCandidateGames.value.length -
-        visibleCandidateGames.value.length,
-);
-
-watch(
-    [candidateSearchTerms, suggestedCandidatesOnly, candidateSearchContext],
-    () => {
-        candidateLimit.value = candidatePageSize;
-    },
-);
-
-const showMoreCandidates = async () => {
-    const nextGame = matchingCandidateGames.value[candidateLimit.value];
-    if (!nextGame) return;
-
-    candidateLimit.value += candidatePageSize;
-    await nextTick();
-    candidateResults.value
-        ?.querySelector<HTMLButtonElement>(
-            `[data-candidate-id="${nextGame.id}"]`,
-        )
-        ?.focus();
-};
-
 const candidateError = computed(() => {
     const errors = page.props.errors as Record<string, string>;
     return errors.game_id ?? null;
@@ -788,14 +695,16 @@ const addCandidate = (gameId: number) => {
                 addingCandidateId.value = gameId;
             },
             onSuccess: async () => {
-                if (suggestedCandidatesOnly.value && props.canAddCandidates) {
+                if (
+                    candidateSearch.value?.isSuggestedOnly() &&
+                    props.canAddCandidates
+                ) {
                     await nextTick();
-                    candidateSearchLabel.value?.focus();
+                    candidateSearch.value.focus();
                     return;
                 }
 
-                candidateQuery.value = '';
-                candidateSearchContext.value = null;
+                candidateSearch.value?.reset();
                 addCandidateOpen.value = false;
 
                 await nextTick();
@@ -2867,166 +2776,19 @@ const statusLabel = (status: Poll['status']): string => {
                     {{ candidateError }}
                 </p>
 
-                <div
-                    v-if="canAddCandidates && addCandidateOpen"
-                    class="mt-4 rounded-2xl border border-violet-300 bg-violet-50/60 p-4 dark:border-violet-900 dark:bg-violet-950/20"
-                >
-                    <label
-                        ref="candidateSearchLabel"
-                        for="candidate-search"
-                        tabindex="-1"
-                        class="block scroll-mt-20 text-sm font-bold"
-                    >
-                        {{ candidateSearchLabelText }}
-                    </label>
-                    <button
-                        v-if="candidateSearchContext === 'expanded'"
-                        type="button"
-                        class="min-h-11 text-sm font-semibold text-brand-ink underline underline-offset-2 dark:text-highlight-ink"
-                        @click="candidateSearchContext = null"
-                    >
-                        Quitar filtro de jugadores
-                    </button>
-                    <input
-                        id="candidate-search"
-                        v-model="candidateQuery"
-                        type="search"
-                        autocomplete="off"
-                        placeholder="Escribe el nombre del juego…"
-                        class="mt-2 w-full rounded-xl border border-zinc-300 bg-white px-3 py-3 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
-                    />
-                    <label
-                        v-if="
-                            hasCandidateSuggestions ||
-                            openSuggestedCandidates ||
-                            suggestedCandidatesOnly
-                        "
-                        class="mt-1 inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm font-bold"
-                    >
-                        <input
-                            v-model="suggestedCandidatesOnly"
-                            type="checkbox"
-                            class="size-4 accent-brand"
-                        />
-                        Solo juegos sugeridos
-                    </label>
-                    <div
-                        ref="candidateResults"
-                        class="mt-3 max-h-56 space-y-2 overflow-y-auto sm:max-h-80"
-                    >
-                        <p
-                            v-if="!canSearchCandidates"
-                            class="text-sm text-zinc-500 dark:text-zinc-400"
-                        >
-                            Escribe dos caracteres o un número para buscar un
-                            juego.
-                        </p>
-                        <div
-                            v-for="game in visibleCandidateGames"
-                            :key="game.id"
-                            class="flex items-center justify-between gap-3 rounded-xl bg-white p-2 dark:bg-zinc-900"
-                        >
-                            <div class="min-w-0 text-sm font-semibold">
-                                <span class="wrap-anywhere">{{
-                                    game.name
-                                }}</span>
-                                <p
-                                    v-if="
-                                        poll.game_suggestions[game.id]?.length
-                                    "
-                                    class="mt-1 text-xs wrap-anywhere text-violet-800 dark:text-violet-200"
-                                >
-                                    Propuesto por
-                                    {{
-                                        poll.game_suggestions[game.id].join(
-                                            ', ',
-                                        )
-                                    }}
-                                </p>
-                                <p
-                                    v-if="!game.in_poll_collections"
-                                    class="mt-1 text-xs text-zinc-600 dark:text-zinc-400"
-                                >
-                                    Al añadirlo se incluirá también su
-                                    colección.
-                                </p>
-                            </div>
-                            <button
-                                type="button"
-                                :disabled="
-                                    addingCandidateId !== null ||
-                                    refreshingVotes
-                                "
-                                class="shrink-0 rounded-lg bg-brand px-3 py-2 text-xs font-bold text-white disabled:opacity-50"
-                                :aria-label="`Añadir ${game.name}`"
-                                :data-candidate-id="game.id"
-                                @click="addCandidate(game.id)"
-                            >
-                                {{
-                                    addingCandidateId === game.id
-                                        ? 'Añadiendo…'
-                                        : 'Añadir'
-                                }}
-                            </button>
-                        </div>
-                        <p
-                            v-if="
-                                canSearchCandidates &&
-                                !matchingCandidateGames.length
-                            "
-                            class="text-sm text-zinc-500 dark:text-zinc-400"
-                        >
-                            <template
-                                v-if="
-                                    suggestedCandidatesOnly &&
-                                    !hasCandidateSearch
-                                "
-                            >
-                                No quedan propuestas para añadir con los
-                                jugadores actuales.
-                            </template>
-                            <template
-                                v-else-if="
-                                    candidateSearchContext &&
-                                    !hasCandidateSearch
-                                "
-                            >
-                                No hay más juegos compatibles en las colecciones
-                                de esta votación.
-                            </template>
-                            <template v-else
-                                >No hay juegos disponibles con esa
-                                búsqueda.</template
-                            >
-                        </p>
-                    </div>
-                    <button
-                        v-if="remainingCandidates > 0"
-                        type="button"
-                        :disabled="
-                            refreshingVotes || addingCandidateId !== null
-                        "
-                        class="premium-outline mt-3 min-h-11 rounded-xl px-3 text-sm font-bold disabled:opacity-50"
-                        @click="showMoreCandidates"
-                    >
-                        Mostrar más juegos ({{ remainingCandidates }})
-                    </button>
-                    <p class="mt-3 text-xs text-zinc-600 dark:text-zinc-400">
-                        ¿Todavía no tienes el juego en tu colección?
-                        <a
-                            href="/games/create"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            class="font-bold text-brand-ink underline dark:text-highlight-ink"
-                        >
-                            Añadir juego a la colección
-                        </a>
-                        Después recarga esta votación para incluirlo, si
-                        pertenece a sus colecciones.
-                    </p>
-                </div>
+                <PollCandidateSearch
+                    ref="candidateSearch"
+                    :open="canAddCandidates && addCandidateOpen"
+                    :available-games="availableGames"
+                    :game-suggestions="poll.game_suggestions"
+                    :participants-count="poll.participants_count"
+                    :start-with-suggestions="openSuggestedCandidates"
+                    :adding-candidate-id="addingCandidateId"
+                    :busy="refreshingVotes"
+                    @add="addCandidate"
+                />
                 <p
-                    v-else-if="poll.status === 'open' && !canAddCandidates"
+                    v-if="poll.status === 'open' && !canAddCandidates"
                     class="mt-2 text-sm text-zinc-500 dark:text-zinc-400"
                 >
                     Ya hay votos recibidos. Para respetar las elecciones, no se
