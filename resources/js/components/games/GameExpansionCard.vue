@@ -100,6 +100,7 @@ const emit = defineEmits<{
             <div v-if="canEdit" class="mt-auto flex gap-4 pt-2">
                 <button
                     type="button"
+                    :data-expansion-edit="expansion.id"
                     class="inline-flex min-h-11 items-center text-sm font-semibold text-brand-ink hover:underline dark:text-highlight-ink"
                     @click="emit('edit')"
                 >

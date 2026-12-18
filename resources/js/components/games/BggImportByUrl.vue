@@ -26,6 +26,7 @@ const emit = defineEmits<{
 
         <div class="mt-3 flex gap-2 sm:gap-3">
             <input
+                id="bgg-import-url"
                 v-model="url"
                 type="text"
                 aria-label="URL o ID de BoardGameGeek"

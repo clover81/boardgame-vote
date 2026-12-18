@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { useForm } from '@inertiajs/vue3';
+import { onMounted, ref } from 'vue';
+import InputError from '@/components/InputError.vue';
 import type { GameExpansion } from '@/types/games';
 
 const props = defineProps<{
@@ -19,6 +21,10 @@ const form = useForm({
     notes: props.expansion.notes ?? '',
 });
 
+const nameInput = ref<HTMLInputElement | null>(null);
+
+onMounted(() => nameInput.value?.focus());
+
 const submit = () => {
     form.patch(`/games/${props.gameId}/expansions/${props.expansion.id}`, {
         preserveScroll: true,
@@ -35,40 +41,71 @@ const submit = () => {
         <h3 class="font-bold">Editar expansión</h3>
 
         <div class="mt-4 space-y-4">
-            <input
-                v-model="form.name"
-                type="text"
-                class="w-full rounded-xl border bg-white px-4 py-3 dark:border-zinc-700 dark:bg-zinc-900"
-                placeholder="Nombre"
-            />
+            <div>
+                <input
+                    ref="nameInput"
+                    v-model="form.name"
+                    aria-label="Nombre"
+                    :aria-invalid="form.errors.name ? true : undefined"
+                    type="text"
+                    class="w-full rounded-xl border bg-white px-4 py-3 dark:border-zinc-700 dark:bg-zinc-900"
+                    placeholder="Nombre"
+                />
 
-            <input
-                v-model="form.image_url"
-                type="url"
-                class="w-full rounded-xl border bg-white px-4 py-3 dark:border-zinc-700 dark:bg-zinc-900"
-                placeholder="URL de imagen"
-            />
+                <InputError :message="form.errors.name" />
+            </div>
 
-            <input
-                v-model="form.bgg_url"
-                type="url"
-                class="w-full rounded-xl border bg-white px-4 py-3 dark:border-zinc-700 dark:bg-zinc-900"
-                placeholder="URL de BoardGameGeek"
-            />
+            <div>
+                <input
+                    v-model="form.image_url"
+                    aria-label="URL de imagen"
+                    :aria-invalid="form.errors.image_url ? true : undefined"
+                    type="url"
+                    class="w-full rounded-xl border bg-white px-4 py-3 dark:border-zinc-700 dark:bg-zinc-900"
+                    placeholder="URL de imagen"
+                />
 
-            <input
-                v-model="form.youtube_url"
-                type="url"
-                class="w-full rounded-xl border bg-white px-4 py-3 dark:border-zinc-700 dark:bg-zinc-900"
-                placeholder="URL de tutorial"
-            />
+                <InputError :message="form.errors.image_url" />
+            </div>
 
-            <textarea
-                v-model="form.notes"
-                rows="3"
-                class="w-full rounded-xl border bg-white px-4 py-3 dark:border-zinc-700 dark:bg-zinc-900"
-                placeholder="Notas..."
-            />
+            <div>
+                <input
+                    v-model="form.bgg_url"
+                    aria-label="URL de BoardGameGeek"
+                    :aria-invalid="form.errors.bgg_url ? true : undefined"
+                    type="url"
+                    class="w-full rounded-xl border bg-white px-4 py-3 dark:border-zinc-700 dark:bg-zinc-900"
+                    placeholder="URL de BoardGameGeek"
+                />
+
+                <InputError :message="form.errors.bgg_url" />
+            </div>
+
+            <div>
+                <input
+                    v-model="form.youtube_url"
+                    aria-label="URL de tutorial"
+                    :aria-invalid="form.errors.youtube_url ? true : undefined"
+                    type="url"
+                    class="w-full rounded-xl border bg-white px-4 py-3 dark:border-zinc-700 dark:bg-zinc-900"
+                    placeholder="URL de tutorial"
+                />
+
+                <InputError :message="form.errors.youtube_url" />
+            </div>
+
+            <div>
+                <textarea
+                    v-model="form.notes"
+                    aria-label="Notas"
+                    :aria-invalid="form.errors.notes ? true : undefined"
+                    rows="3"
+                    class="w-full rounded-xl border bg-white px-4 py-3 dark:border-zinc-700 dark:bg-zinc-900"
+                    placeholder="Notas..."
+                />
+
+                <InputError :message="form.errors.notes" />
+            </div>
         </div>
 
         <div class="mt-5 flex gap-3">

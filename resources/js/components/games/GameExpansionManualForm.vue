@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useForm } from '@inertiajs/vue3';
+import InputError from '@/components/InputError.vue';
 import { ref } from 'vue';
 
 const props = defineProps<{
@@ -51,66 +52,101 @@ const submit = () => {
 
         <div class="mt-5 grid gap-4 md:grid-cols-2">
             <div>
-                <label class="text-sm font-semibold"> Nombre * </label>
+                <label
+                    for="manual-expansion-name"
+                    class="text-sm font-semibold"
+                >
+                    Nombre *
+                </label>
 
                 <input
+                    id="manual-expansion-name"
                     v-model="form.name"
+                    :aria-invalid="form.errors.name ? true : undefined"
                     type="text"
                     class="mt-2 w-full rounded-xl border bg-white px-4 py-3 dark:border-zinc-700 dark:bg-zinc-900"
                     placeholder="Ej: Matcha"
                 />
 
-                <p
-                    v-if="form.errors.name"
-                    class="mt-2 text-sm text-red-700 dark:text-red-400"
-                >
-                    {{ form.errors.name }}
-                </p>
+                <InputError :message="form.errors.name" />
             </div>
 
             <div>
-                <label class="text-sm font-semibold"> Imagen </label>
+                <label
+                    for="manual-expansion-image-url"
+                    class="text-sm font-semibold"
+                >
+                    Imagen
+                </label>
 
                 <input
+                    id="manual-expansion-image-url"
                     v-model="form.image_url"
+                    :aria-invalid="form.errors.image_url ? true : undefined"
                     type="url"
                     class="mt-2 w-full rounded-xl border bg-white px-4 py-3 dark:border-zinc-700 dark:bg-zinc-900"
                     placeholder="https://..."
                 />
+
+                <InputError :message="form.errors.image_url" />
             </div>
 
             <div>
-                <label class="text-sm font-semibold"> BoardGameGeek </label>
+                <label
+                    for="manual-expansion-bgg-url"
+                    class="text-sm font-semibold"
+                >
+                    BoardGameGeek
+                </label>
 
                 <input
+                    id="manual-expansion-bgg-url"
                     v-model="form.bgg_url"
+                    :aria-invalid="form.errors.bgg_url ? true : undefined"
                     type="url"
                     class="mt-2 w-full rounded-xl border bg-white px-4 py-3 dark:border-zinc-700 dark:bg-zinc-900"
                     placeholder="https://boardgamegeek.com/..."
                 />
+
+                <InputError :message="form.errors.bgg_url" />
             </div>
 
             <div>
-                <label class="text-sm font-semibold"> Tutorial YouTube </label>
+                <label
+                    for="manual-expansion-youtube-url"
+                    class="text-sm font-semibold"
+                >
+                    Tutorial YouTube
+                </label>
 
                 <input
+                    id="manual-expansion-youtube-url"
                     v-model="form.youtube_url"
+                    :aria-invalid="form.errors.youtube_url ? true : undefined"
                     type="url"
                     class="mt-2 w-full rounded-xl border bg-white px-4 py-3 dark:border-zinc-700 dark:bg-zinc-900"
                     placeholder="https://youtube.com/..."
                 />
+
+                <InputError :message="form.errors.youtube_url" />
             </div>
         </div>
 
         <div class="mt-4">
-            <label class="text-sm font-semibold"> Notas </label>
+            <label for="manual-expansion-notes" class="text-sm font-semibold">
+                Notas
+            </label>
 
             <textarea
+                id="manual-expansion-notes"
                 v-model="form.notes"
+                :aria-invalid="form.errors.notes ? true : undefined"
                 rows="3"
                 class="mt-2 w-full rounded-xl border bg-white px-4 py-3 dark:border-zinc-700 dark:bg-zinc-900"
                 placeholder="Información sobre la expansión..."
             />
+
+            <InputError :message="form.errors.notes" />
         </div>
 
         <button

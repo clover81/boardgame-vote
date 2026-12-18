@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { BuildingComplexPlus } from '@lucide/vue';
 import { router } from '@inertiajs/vue3';
-import { ref } from 'vue';
+import { nextTick, ref } from 'vue';
 import BggExpansionsImporter from '@/components/BggExpansionsImporter.vue';
 import DeleteExpansionDialog from '@/components/games/DeleteExpansionDialog.vue';
 import GameExpansionCard from '@/components/games/GameExpansionCard.vue';
@@ -18,6 +18,16 @@ const props = defineProps<{
 }>();
 
 const editingId = ref<number | null>(null);
+
+// Al cerrar la edición, el foco vuelve al botón «Editar» de esa expansión.
+const closeEdit = async () => {
+    const id = editingId.value;
+    editingId.value = null;
+    await nextTick();
+    document
+        .querySelector<HTMLElement>(`[data-expansion-edit="${id}"]`)
+        ?.focus();
+};
 
 const brokenCovers = ref<Record<number, string | null>>({});
 
@@ -116,7 +126,7 @@ const confirmDeleteExpansion = () => {
                     v-else
                     :game-id="gameId"
                     :expansion="expansion"
-                    @close="editingId = null"
+                    @close="closeEdit"
                 />
             </article>
         </div>
