@@ -1,8 +1,5 @@
 <script setup lang="ts">
 import { useUnsavedChanges } from '@/composables/useUnsavedChanges';
-import { BuildingComplexPlus } from '@lucide/vue';
-import { Link as ChainIcon } from '@lucide/vue';
-import PlayingCardsFanIcon from '@/components/icons/PlayingCardsFanIcon.vue';
 import { computed, nextTick, ref } from 'vue';
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import GameCollectionsField from '@/components/GameCollectionsField.vue';
@@ -11,7 +8,16 @@ import GameFormLinks from '@/components/games/GameFormLinks.vue';
 import GameFormPlayers from '@/components/games/GameFormPlayers.vue';
 import BggSearchResults from '@/components/games/BggSearchResults.vue';
 import BggSelectedGame from '@/components/games/BggSelectedGame.vue';
-import type { BggGameDetail, BggSearchResult } from '@/types/games';
+import BggLoadNotices from '@/components/games/BggLoadNotices.vue';
+import BggImportByUrl from '@/components/games/BggImportByUrl.vue';
+import BggExistingGame from '@/components/games/BggExistingGame.vue';
+import BggExpansionsPicker from '@/components/games/BggExpansionsPicker.vue';
+import type {
+    BggExpansion,
+    BggGameDetail,
+    BggSearchResult,
+    ExistingBggGame,
+} from '@/types/games';
 import AlertError from '@/components/AlertError.vue';
 import InputError from '@/components/InputError.vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
@@ -26,24 +32,6 @@ interface Collection {
 interface ExistingGame {
     id: number;
     name: string;
-}
-
-interface ExistingBggGame {
-    id: number;
-    name: string;
-    image_url: string | null;
-    bgg_id: number | null;
-    collection_ids: number[];
-    collections: {
-        id: number;
-        name: string;
-    }[];
-}
-
-interface BggExpansion {
-    bgg_id: number;
-    name: string;
-    bgg_url: string;
 }
 
 interface BggImportedGame {
@@ -482,7 +470,9 @@ const importFromBgg = async () => {
     }
 };
 
-const existingGameError = ref<HTMLDivElement | null>(null);
+const existingGamePanel = ref<InstanceType<typeof BggExistingGame> | null>(
+    null,
+);
 
 const addExistingToCollections = () => {
     if (
@@ -501,14 +491,14 @@ const addExistingToCollections = () => {
             preserveScroll: 'errors',
             onError: async () => {
                 await nextTick();
-                existingGameError.value?.focus({ preventScroll: true });
+                existingGamePanel.value?.focusError({ preventScroll: true });
             },
             onNetworkError: () => {
                 existingGameForm.setError(
                     'collection_ids',
                     'No se ha podido confirmar si se añadió el juego. Comprueba tu conexión y revisa las colecciones antes de reintentar.',
                 );
-                void nextTick(() => existingGameError.value?.focus());
+                void nextTick(() => existingGamePanel.value?.focusError());
                 return false;
             },
         },
@@ -717,286 +707,46 @@ useUnsavedChanges(
                 </div>
             </section>
 
-            <div
-                v-if="
-                    !existingImportedBggGame &&
-                    form.bgg_id &&
+            <BggLoadNotices
+                v-if="!existingImportedBggGame"
+                :loaded="
+                    !!form.bgg_id &&
                     !existingBggGame &&
                     !legacyBggGame &&
                     !bggLoading
                 "
-                class="mt-5 rounded-2xl border border-green-200 bg-green-50 p-4 dark:border-green-900 dark:bg-green-950/20"
-            >
-                <p class="font-black text-green-700 dark:text-green-300">
-                    ✓ Datos cargados desde BoardGameGeek
-                </p>
-
-                <p class="mt-1 text-sm text-zinc-600 dark:text-zinc-300">
-                    Revisa ahora los datos y completa los campos propios de tu
-                    colección.
-                </p>
-
-                <button
-                    v-if="!selectedBggGame"
-                    type="button"
-                    class="mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-brand px-5 py-2.5 text-sm font-bold text-white transition hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:w-auto"
-                    @click="goToGameForm"
-                >
-                    Continuar: revisar y guardar ↓
-                </button>
-            </div>
-
-            <div
-                v-if="!existingImportedBggGame && existingBggGame"
-                class="mt-5 rounded-2xl border border-orange-200 bg-orange-50 p-4 dark:border-orange-900 dark:bg-orange-950/20"
-            >
-                <p class="font-black text-orange-700 dark:text-orange-300">
-                    Este juego ya está importado desde BGG
-                </p>
-
-                <p class="mt-1 text-sm text-zinc-600 dark:text-zinc-300">
-                    {{ existingBggGame.name }} ya existe. Puedes añadirlo a
-                    otras colecciones conservando sus datos, su historial y las
-                    asociaciones que ya tiene. Si puedes editar la ficha,
-                    gestiona allí sus expansiones.
-                </p>
-            </div>
-
-            <div
-                v-if="!existingImportedBggGame && legacyBggGame"
-                role="status"
-                class="mt-5 rounded-2xl border border-orange-200 bg-orange-50 p-4 dark:border-orange-900 dark:bg-orange-950/20"
-            >
-                <p class="font-black text-orange-700 dark:text-orange-300">
-                    ⚠ Ya tienes "{{ legacyBggGame.name }}" en tu colección.
-                </p>
-
-                <p class="mt-1 text-sm text-zinc-600 dark:text-zinc-300">
-                    Al guardar no se creará otro juego. Se vinculará tu juego
-                    actual con BoardGameGeek, conservando tus datos manuales y
-                    tu historial.
-                </p>
-            </div>
+                :show-continue="!selectedBggGame"
+                :existing-name="existingBggGame?.name ?? null"
+                :legacy-name="legacyBggGame?.name ?? null"
+                @continue="goToGameForm"
+            />
 
             <section class="premium-panel mt-5 rounded-3xl p-4 sm:p-6">
                 <!-- ================================================== -->
                 <!-- O PEGAR URL                                        -->
                 <!-- ================================================== -->
 
-                <div>
-                    <p class="font-bold text-zinc-900 dark:text-zinc-100">
-                        <ChainIcon
-                            class="mr-1 inline-block h-4 w-4 shrink-0 align-[-0.15em]"
-                            aria-hidden="true"
-                        />
-                        O pegar URL / ID
-                    </p>
+                <BggImportByUrl
+                    v-model:url="bggUrl"
+                    :busy="bggBusy"
+                    :importing="importingBgg"
+                    :error="bggImportError"
+                    @import="importFromBgg"
+                />
 
-                    <div class="mt-3 flex gap-2 sm:gap-3">
-                        <input
-                            v-model="bggUrl"
-                            type="text"
-                            aria-label="URL o ID de BoardGameGeek"
-                            class="premium-control min-h-11 min-w-0 flex-1 rounded-xl px-4 py-3"
-                            placeholder="URL o ID de BGG"
-                            @keyup.enter.prevent="importFromBgg"
-                        />
-
-                        <button
-                            type="button"
-                            :disabled="bggBusy"
-                            class="premium-outline min-h-11 shrink-0 rounded-xl px-4 py-3 font-bold disabled:opacity-50 sm:px-5"
-                            @click="importFromBgg"
-                        >
-                            {{ importingBgg ? 'Importando...' : 'Importar' }}
-                        </button>
-                    </div>
-
-                    <p
-                        v-if="bggImportError"
-                        class="mt-3 text-sm font-semibold text-red-700 dark:text-red-400"
-                    >
-                        {{ bggImportError }}
-                    </p>
-                </div>
-
-                <div
+                <BggExistingGame
                     v-if="existingImportedBggGame"
-                    class="mt-6 rounded-2xl border-2 border-[#FF6B00] bg-orange-50 p-6 dark:bg-orange-950/20"
-                >
-                    <div class="flex flex-col gap-5 sm:flex-row">
-                        <!-- PORTADA -->
-
-                        <div
-                            class="h-32 w-28 shrink-0 overflow-hidden rounded-xl bg-zinc-100 dark:bg-zinc-900"
-                        >
-                            <img
-                                v-if="existingImportedBggGame.image_url"
-                                :src="existingImportedBggGame.image_url"
-                                :alt="existingImportedBggGame.name"
-                                class="h-full w-full object-cover"
-                            />
-
-                            <div
-                                v-else
-                                class="flex h-full items-center justify-center text-3xl"
-                            >
-                                <PlayingCardsFanIcon
-                                    class="mr-1 inline-block size-8 shrink-0 align-[-0.14em] text-brand-ink dark:text-highlight-ink"
-                                    aria-hidden="true"
-                                />
-                            </div>
-                        </div>
-
-                        <div class="flex-1">
-                            <p
-                                class="font-black text-orange-700 dark:text-orange-400"
-                            >
-                                ✓ YA ESTÁ EN EL CATÁLOGO
-                            </p>
-
-                            <h3
-                                class="mt-1 text-2xl font-black text-zinc-900 dark:text-zinc-100"
-                            >
-                                {{ existingImportedBggGame.name }}
-                            </h3>
-
-                            <p
-                                class="mt-2 text-sm text-zinc-600 dark:text-zinc-300"
-                            >
-                                {{
-                                    existingImportedBggGame.collection_ids
-                                        .length
-                                        ? 'Puedes añadir el juego a otras colecciones.'
-                                        : 'Añádelo a una de tus colecciones para abrir su ficha.'
-                                }}
-                            </p>
-
-                            <p
-                                class="mt-2 text-sm text-zinc-600 dark:text-zinc-300"
-                            >
-                                Aquí solo se añade el juego. Si puedes editar su
-                                ficha, gestiona allí sus expansiones.
-                            </p>
-
-                            <!-- YA ESTÁ -->
-
-                            <div
-                                v-if="
-                                    existingImportedBggGame.collections.length
-                                "
-                                class="mt-4"
-                            >
-                                <p
-                                    class="text-sm font-bold text-zinc-500 dark:text-zinc-400"
-                                >
-                                    Actualmente está en:
-                                </p>
-
-                                <div class="mt-2 flex flex-wrap gap-2">
-                                    <span
-                                        v-for="collection in existingImportedBggGame.collections"
-                                        :key="collection.id"
-                                        class="rounded-full bg-highlight px-3 py-1 text-sm font-bold text-black"
-                                    >
-                                        ✓
-                                        {{ collection.name }}
-                                    </span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- AÑADIR A OTRAS -->
-
-                    <div
-                        v-if="availableCollectionsForExisting.length"
-                        class="mt-6 border-t border-orange-200 pt-5 dark:border-orange-900"
-                    >
-                        <p class="font-bold text-zinc-900 dark:text-zinc-100">
-                            Añadir a otras colecciones
-                        </p>
-
-                        <div
-                            :inert="existingGameForm.processing"
-                            class="mt-4 grid gap-3 sm:grid-cols-2"
-                        >
-                            <label
-                                v-for="collection in availableCollectionsForExisting"
-                                :key="collection.id"
-                                class="cursor-pointer"
-                            >
-                                <input
-                                    v-model="existingGameForm.collection_ids"
-                                    type="checkbox"
-                                    :value="collection.id"
-                                    class="peer sr-only"
-                                />
-
-                                <div
-                                    class="rounded-xl border border-zinc-200 bg-white p-4 font-semibold transition peer-checked:border-brand peer-checked:bg-brand/5 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand dark:border-zinc-800 dark:bg-zinc-900 dark:peer-checked:bg-brand/15"
-                                >
-                                    {{ collection.name }}
-                                </div>
-                            </label>
-                        </div>
-
-                        <div
-                            v-if="existingGameForm.hasErrors"
-                            ref="existingGameError"
-                            tabindex="-1"
-                            class="mt-3"
-                        >
-                            <AlertError
-                                title="Revisa la incorporación del juego"
-                                :errors="Object.values(existingGameForm.errors)"
-                            />
-                        </div>
-
-                        <button
-                            type="button"
-                            :disabled="
-                                bggBusy ||
-                                existingGameForm.processing ||
-                                existingGameForm.collection_ids.length === 0
-                            "
-                            class="mt-5 rounded-xl bg-brand px-5 py-3 font-bold text-white transition hover:opacity-90 disabled:opacity-40"
-                            @click="addExistingToCollections"
-                        >
-                            {{
-                                existingGameForm.processing
-                                    ? 'Añadiendo...'
-                                    : 'Añadir a colecciones'
-                            }}
-                        </button>
-                    </div>
-
-                    <!-- YA ESTÁ EN TODAS -->
-
-                    <div
-                        v-else
-                        class="mt-6 rounded-xl bg-green-100 p-4 text-sm font-semibold text-green-800 dark:bg-green-950/30 dark:text-green-300"
-                    >
-                        ✓ Este juego ya está incluido en todas tus colecciones.
-                    </div>
-
-                    <button
-                        type="button"
-                        class="mt-5 block font-bold text-brand-ink hover:underline dark:text-highlight-ink"
-                        :disabled="bggBusy"
-                        @click="existingImportedBggGame = null"
-                    >
-                        Volver al formulario anterior
-                    </button>
-
-                    <Link
-                        v-if="existingImportedBggGame.collection_ids.length > 0"
-                        :href="`/games/${existingImportedBggGame.id}${gameListReturnQuery}`"
-                        class="mt-5 inline-block font-bold text-brand-ink hover:underline dark:text-highlight-ink"
-                    >
-                        Ver ficha del juego →
-                    </Link>
-                </div>
+                    ref="existingGamePanel"
+                    v-model:collection-ids="existingGameForm.collection_ids"
+                    :game="existingImportedBggGame"
+                    :available-collections="availableCollectionsForExisting"
+                    :game-href="`/games/${existingImportedBggGame.id}${gameListReturnQuery}`"
+                    :errors="Object.values(existingGameForm.errors)"
+                    :processing="existingGameForm.processing"
+                    :busy="bggBusy"
+                    @add="addExistingToCollections"
+                    @back="existingImportedBggGame = null"
+                />
 
                 <div
                     v-if="!existingImportedBggGame && bggDescription"
@@ -1019,123 +769,14 @@ useUnsavedChanges(
                     </p>
                 </div>
 
-                <!-- ================================================== -->
-                <!-- EXPANSIONES BGG                                    -->
-                <!-- ================================================== -->
-
-                <div
+                <BggExpansionsPicker
                     v-if="
-                        !existingImportedBggGame &&
-                        availableBggExpansions?.length
-                    "
-                    class="mt-6"
-                >
-                    <div
-                        class="border-t border-zinc-200 pt-5 dark:border-zinc-800"
-                    >
-                        <p class="font-bold text-zinc-900 dark:text-zinc-100">
-                            <BuildingComplexPlus
-                                class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-brand-ink-strong dark:text-highlight-ink"
-                                :stroke-width="2"
-                                aria-hidden="true"
-                            />
-                            Expansiones encontradas
-                        </p>
-
-                        <p
-                            class="mt-1 text-sm text-zinc-500 dark:text-zinc-400"
-                        >
-                            Marca las expansiones que quieras incluir en la
-                            ficha del juego. Esto no las marca como propias en
-                            BGG.
-                        </p>
-
-                        <div class="mt-4 grid gap-3 sm:grid-cols-2">
-                            <label
-                                v-for="expansion in availableBggExpansions"
-                                :key="expansion.bgg_id"
-                                class="cursor-pointer"
-                            >
-                                <input
-                                    v-model="form.bgg_expansion_ids"
-                                    type="checkbox"
-                                    :value="expansion.bgg_id"
-                                    class="peer sr-only"
-                                />
-
-                                <div
-                                    class="rounded-xl border border-zinc-200 bg-white p-4 transition peer-checked:border-brand peer-checked:bg-brand/5 peer-checked:ring-1 peer-checked:ring-brand peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand dark:border-zinc-800 dark:bg-zinc-900 dark:peer-checked:bg-brand/15"
-                                >
-                                    <div class="flex gap-3">
-                                        <div class="text-xl">
-                                            <BuildingComplexPlus
-                                                class="inline-block size-5 shrink-0 align-[-0.15em] text-brand-ink-strong dark:text-highlight-ink"
-                                                :stroke-width="2"
-                                                aria-hidden="true"
-                                            />
-                                        </div>
-
-                                        <div>
-                                            <p
-                                                class="font-bold text-zinc-900 dark:text-zinc-100"
-                                            >
-                                                {{ expansion.name }}
-                                            </p>
-
-                                            <p
-                                                class="mt-1 text-xs text-zinc-500 dark:text-zinc-400"
-                                            >
-                                                BGG #
-                                                {{ expansion.bgg_id }}
-                                            </p>
-                                        </div>
-                                    </div>
-
-                                    <p
-                                        class="mt-3 text-sm font-semibold"
-                                        :class="
-                                            form.bgg_expansion_ids.includes(
-                                                expansion.bgg_id,
-                                            )
-                                                ? 'text-brand-ink dark:text-highlight-ink'
-                                                : 'text-zinc-400'
-                                        "
-                                    >
-                                        {{
-                                            form.bgg_expansion_ids.includes(
-                                                expansion.bgg_id,
-                                            )
-                                                ? '✓ Se añadirá'
-                                                : 'No añadir'
-                                        }}
-                                    </p>
-                                </div>
-                            </label>
-                        </div>
-
-                        <p
-                            class="mt-4 text-sm text-zinc-500 dark:text-zinc-400"
-                        >
-                            {{ form.bgg_expansion_ids.length }}
-
-                            {{
-                                form.bgg_expansion_ids.length === 1
-                                    ? 'expansión seleccionada'
-                                    : 'expansiones seleccionadas'
-                            }}
-                        </p>
-                    </div>
-                </div>
-
-                <div
-                    v-else-if="
                         !existingImportedBggGame &&
                         availableBggExpansions !== null
                     "
-                    class="mt-5 rounded-xl bg-zinc-100 p-4 text-sm text-zinc-500 dark:bg-zinc-900 dark:text-zinc-400"
-                >
-                    BGG no ha devuelto expansiones relacionadas con este juego.
-                </div>
+                    v-model:selected-ids="form.bgg_expansion_ids"
+                    :expansions="availableBggExpansions"
+                />
             </section>
 
             <form
