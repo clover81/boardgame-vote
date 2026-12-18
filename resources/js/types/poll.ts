@@ -113,3 +113,11 @@ export interface PollTieBreakLink {
     id: number;
     status: 'draft' | 'open' | 'closed';
 }
+
+export interface PollParticipant {
+    id: number;
+    display_name: string;
+    vote_token: string | null;
+    color: string | null;
+    has_voted: boolean;
+}
