@@ -121,3 +121,42 @@ export interface GameHistory {
     last_page: number;
     plays: GameHistoryPlay[];
 }
+
+export interface CatalogCollection {
+    id: number;
+    name: string;
+}
+
+export interface CatalogGame {
+    id: number;
+    name: string;
+    image_url: string | null;
+
+    min_players: number;
+    max_players: number;
+
+    min_playtime: number | null;
+    max_playtime: number | null;
+
+    complexity: string | number | null;
+
+    game_mode: string | null;
+    game_modes: string[];
+
+    short_description: string | null;
+
+    bgg_id: number | null;
+
+    ideal_player_counts: number[];
+
+    collections: CatalogCollection[];
+
+    total_plays: number;
+    last_played_at: string | null;
+}
+
+export interface CatalogCollectionOption extends CatalogCollection {
+    is_default: boolean;
+
+    games_count: number;
+}

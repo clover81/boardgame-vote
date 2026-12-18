@@ -1,63 +1,25 @@
 <script setup lang="ts">
 import PhotoHero from '@/components/PhotoHero.vue';
 import { Gamepad2 } from '@lucide/vue';
-import GameModeIcons from '@/components/GameModeIcons.vue';
-import PencilSparklesIcon from '@/components/icons/PencilSparklesIcon.vue';
-import PlayingCardsFanIcon from '@/components/icons/PlayingCardsFanIcon.vue';
-import { HourglassCog, UsersRound, BrainCog } from '@lucide/vue';
 import { computed, nextTick, ref } from 'vue';
 import { Head, Link, usePage } from '@inertiajs/vue3';
 
 import AppLayout from '@/layouts/AppLayout.vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 import RollingDicesIcon from '@/components/icons/RollingDicesIcon.vue';
-import { formatCatalogPlaytime } from '@/lib/catalog-playtime';
 import { useListFilters } from '@/composables/useListFilters';
 import { rememberListCard, restoreListCard } from '@/lib/list-card-return';
-
-interface Collection {
-    id: number;
-    name: string;
-}
-
-interface Game {
-    id: number;
-    name: string;
-    image_url: string | null;
-
-    min_players: number;
-    max_players: number;
-
-    min_playtime: number | null;
-    max_playtime: number | null;
-
-    complexity: string | number | null;
-
-    game_mode: string | null;
-    game_modes: string[];
-
-    short_description: string | null;
-
-    bgg_id: number | null;
-
-    ideal_player_counts: number[];
-
-    collections: Collection[];
-
-    total_plays: number;
-    last_played_at: string | null;
-}
-
-interface CollectionOption extends Collection {
-    is_default: boolean;
-
-    games_count: number;
-}
+import { gameModeLabels, sortLabels } from '@/lib/game-catalog';
+import GameCatalogCard from '@/components/games/GameCatalogCard.vue';
+import GameCatalogFilters from '@/components/games/GameCatalogFilters.vue';
+import GameFilterChips from '@/components/games/GameFilterChips.vue';
+import GroupCollectionsList from '@/components/games/GroupCollectionsList.vue';
+import type { CatalogCollectionOption, CatalogGame } from '@/types/games';
 
 const props = defineProps<{
-    games: Game[];
+    games: CatalogGame[];
 
-    collections: CollectionOption[];
+    collections: CatalogCollectionOption[];
 
     selected_collection_id: number | null;
 
@@ -103,11 +65,10 @@ const durationLimit = ref<number | ''>(props.filters.duration ?? '');
 const difficulty = ref<'' | 'light' | 'medium' | 'heavy'>(
     props.filters.difficulty ?? '',
 );
-const playerOptions = Array.from({ length: 20 }, (_, index) => index + 1);
 
 const brokenCoverUrls = ref(new Map<number, string>());
 
-const markCoverAsBroken = (game: Game) => {
+const markCoverAsBroken = (game: CatalogGame) => {
     if (game.image_url) {
         brokenCoverUrls.value.set(game.id, game.image_url);
     }
@@ -237,28 +198,6 @@ const selectedCollectionIsEmpty = computed(
         )?.games_count === 0,
 );
 
-const gameModeLabels: Record<string, string> = {
-    competitive: 'Competitivo',
-    cooperative: 'Cooperativo',
-    semi_cooperative: 'Semicooperativo',
-    solo: 'Solitario',
-    unclassified: 'Sin clasificar',
-};
-
-const visibleGameModes = (game: Game): string[] =>
-    game.game_modes.length
-        ? game.game_modes
-        : game.game_mode
-          ? [game.game_mode]
-          : [];
-
-const sortLabels: Record<string, string> = {
-    name: 'Nombre (A–Z)',
-    name_desc: 'Nombre (Z–A)',
-    recent: 'Últimos jugados',
-    most_played: 'Más jugados',
-};
-
 type FilterKey =
     | 'search'
     | 'players'
@@ -383,18 +322,6 @@ const removeFilter = async (key: FilterKey, event: MouseEvent) => {
         document.getElementById('game-search')?.focus();
     }
 };
-
-const formatDate = (date: string | null): string => {
-    if (!date) {
-        return 'Nunca';
-    }
-
-    return new Date(`${date}T12:00:00`).toLocaleDateString('es-ES', {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-    });
-};
 </script>
 
 <template>
@@ -463,361 +390,45 @@ const formatDate = (date: string | null): string => {
             </div>
 
             <!-- Juegos del grupo: el amigo sin juegos propios va directo a ellos. -->
-            <section
+            <GroupCollectionsList
                 v-if="groupMode"
-                class="mt-4"
-                aria-label="Colecciones del grupo"
-            >
-                <ul class="space-y-3">
-                    <li
-                        v-for="collection in groupCollections"
-                        :key="collection.id"
-                        class="premium-card rounded-2xl p-4"
-                    >
-                        <p
-                            class="premium-heading text-lg font-bold wrap-anywhere"
-                        >
-                            {{ collection.name }}
-                        </p>
-                        <p class="mt-1 text-sm text-muted-foreground">
-                            De {{ collection.owner_name }} ·
-                            {{ collection.games_count }}
-                            {{
-                                collection.games_count === 1
-                                    ? 'juego'
-                                    : 'juegos'
-                            }}
-                        </p>
-                        <Link
-                            :href="`/friends/collections/${collection.id}`"
-                            class="premium-primary mt-3 flex min-h-11 w-full items-center justify-center rounded-xl px-4 text-sm font-bold"
-                        >
-                            Ver juegos
-                        </Link>
-                    </li>
-                </ul>
-                <p
-                    class="mt-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-2xl border border-dashed border-border px-4 py-3 text-sm text-muted-foreground"
-                >
-                    <span>¿Tienes juegos propios?</span>
-                    <Link
-                        :href="`/games/create?back=${encodeURIComponent(gamesReturnUrl)}`"
-                        class="-my-2 inline-flex min-h-11 items-center gap-1.5 font-bold text-brand-ink dark:text-highlight-ink"
-                    >
-                        + Añadir juego
-                    </Link>
-                </p>
-            </section>
+                :collections="groupCollections ?? []"
+                :add-game-href="`/games/create?back=${encodeURIComponent(gamesReturnUrl)}`"
+            />
 
             <!-- ================================================== -->
             <!-- BUSCADOR Y FILTROS                                 -->
             <!-- ================================================== -->
 
-            <form
+            <GameCatalogFilters
                 v-if="!groupMode"
-                class="premium-panel mt-4 rounded-2xl p-3.5 sm:mt-5 sm:p-5"
-                :class="activeFilterChips.length ? 'mb-3' : 'mb-6'"
-                @submit.prevent="applyFilters"
-            >
-                <div
-                    class="grid gap-x-4 gap-y-2.5 @min-[40rem]/games:grid-cols-2 @min-[50rem]/games:grid-cols-3"
-                >
-                    <div class="min-w-0">
-                        <label for="game-search" class="text-sm font-bold"
-                            >Buscar juego</label
-                        >
-                        <input
-                            id="game-search"
-                            v-model="search"
-                            type="search"
-                            @input="scheduleSearch"
-                            placeholder="Nombre o temática"
-                            class="premium-control mt-1.5 min-h-11 w-full rounded-xl px-3 py-2.5"
-                        />
-                    </div>
-                    <button
-                        type="button"
-                        class="premium-secondary min-h-11 rounded-xl px-4 py-2 text-sm font-bold @min-[40rem]/games:hidden"
-                        :aria-expanded="showMobileFilters"
-                        aria-controls="game-advanced-filters"
-                        @click="showMobileFilters = !showMobileFilters"
-                    >
-                        Filtros
-                        <span v-if="advancedFilterCount"
-                            >({{ advancedFilterCount }})</span
-                        >
-                        <span aria-hidden="true">{{
-                            showMobileFilters ? ' −' : ' +'
-                        }}</span>
-                    </button>
-                    <div
-                        id="game-advanced-filters"
-                        :class="
-                            showMobileFilters
-                                ? 'contents'
-                                : 'hidden @min-[40rem]/games:contents'
-                        "
-                    >
-                        <div class="min-w-0">
-                            <label
-                                for="game-played-filter"
-                                class="text-sm font-bold"
-                            >
-                                Partidas registradas
-                            </label>
-                            <select
-                                id="game-played-filter"
-                                v-model="playedFilter"
-                                @change="applyFilters"
-                                class="premium-control mt-1.5 min-h-11 w-full rounded-xl px-3 py-2.5"
-                            >
-                                <option value="">Todos los juegos</option>
-                                <option value="yes">Ya jugados</option>
-                                <option value="no">
-                                    Sin partidas registradas
-                                </option>
-                            </select>
-                        </div>
-                        <div class="min-w-0">
-                            <label
-                                for="game-player-count"
-                                class="text-sm font-bold"
-                                >Jugadores ideales</label
-                            >
-                            <select
-                                id="game-player-count"
-                                v-model.number="playerCount"
-                                @change="applyFilters"
-                                class="premium-control mt-1.5 min-h-11 w-full rounded-xl px-3 py-2.5"
-                            >
-                                <option value="">Cualquier número</option>
-                                <option
-                                    v-for="number in playerOptions"
-                                    :key="number"
-                                    :value="number"
-                                >
-                                    {{ number }}
-                                    {{ number === 1 ? 'jugador' : 'jugadores' }}
-                                </option>
-                            </select>
-                            <p
-                                class="mt-1 text-xs text-zinc-500 dark:text-zinc-400"
-                            >
-                                Solo juegos recomendados para ese número de
-                                jugadores.
-                            </p>
-                        </div>
-                        <div class="min-w-0">
-                            <label
-                                for="games-collection"
-                                class="text-sm font-bold"
-                                >Colección</label
-                            >
-                            <select
-                                id="games-collection"
-                                v-model="selectedCollectionId"
-                                @change="applyFilters"
-                                class="premium-control mt-1.5 min-h-11 w-full rounded-xl px-3 py-2.5"
-                            >
-                                <option :value="null">
-                                    Todas las colecciones
-                                </option>
-                                <option
-                                    v-for="collection in collections"
-                                    :key="collection.id"
-                                    :value="collection.id"
-                                >
-                                    {{ collection.name }}
-                                </option>
-                            </select>
-                        </div>
-                        <div class="min-w-0">
-                            <label
-                                for="games-duration"
-                                class="text-sm font-bold"
-                                >Tiempo disponible</label
-                            >
-                            <select
-                                id="games-duration"
-                                v-model.number="durationLimit"
-                                @change="applyFilters"
-                                class="premium-control mt-1.5 min-h-11 w-full rounded-xl px-3 py-2.5"
-                            >
-                                <option value="">Cualquier duración</option>
-                                <option :value="30">Hasta 30 minutos</option>
-                                <option :value="60">Hasta 1 hora</option>
-                                <option :value="90">Hasta 1 h 30 min</option>
-                                <option :value="120">Hasta 2 horas</option>
-                                <option :value="180">Hasta 3 horas</option>
-                            </select>
-                        </div>
-                        <div class="min-w-0">
-                            <label
-                                for="games-difficulty"
-                                class="text-sm font-bold"
-                                >Dificultad</label
-                            >
-                            <select
-                                id="games-difficulty"
-                                v-model="difficulty"
-                                @change="applyFilters"
-                                class="premium-control mt-1.5 min-h-11 w-full rounded-xl px-3 py-2.5"
-                            >
-                                <option value="">Cualquier dificultad</option>
-                                <option value="light">Ligero (hasta 2)</option>
-                                <option value="medium">
-                                    Medio (más de 2 a 3)
-                                </option>
-                                <option value="heavy">
-                                    Exigente (más de 3)
-                                </option>
-                            </select>
-                        </div>
-                        <div class="min-w-0">
-                            <label
-                                for="game-mode-filter"
-                                class="text-sm font-bold"
-                                >Tipo de juego</label
-                            >
-                            <select
-                                id="game-mode-filter"
-                                v-model="gameMode"
-                                @change="applyFilters"
-                                class="premium-control mt-1.5 min-h-11 w-full rounded-xl px-3 py-2.5"
-                            >
-                                <option value="">Todos los tipos</option>
-                                <option value="competitive">Competitivo</option>
-                                <option value="cooperative">Cooperativo</option>
-                                <option value="semi_cooperative">
-                                    Semicooperativo
-                                </option>
-                                <option value="solo">Solitario</option>
-                                <option value="unclassified">
-                                    Sin clasificar
-                                </option>
-                            </select>
-                        </div>
-                    </div>
-                </div>
-
-                <button
-                    v-if="showMobileFilters"
-                    type="button"
-                    class="premium-primary mt-3 flex min-h-11 w-full items-center justify-center rounded-xl px-4 py-2.5 text-sm font-bold @min-[40rem]/games:hidden"
-                    :disabled="filterStatus !== 'idle' && !games.length"
-                    @click="revealGames"
-                >
-                    <template v-if="filterStatus === 'idle'">
-                        Ver {{ games.length }}
-                        {{ games.length === 1 ? 'juego' : 'juegos' }}
-                    </template>
-                    <template v-else>Ver juegos</template>
-                    <span aria-hidden="true">↓</span>
-                </button>
-
-                <div
-                    class="premium-divider mt-3 flex flex-wrap items-center justify-between gap-2 border-t pt-3"
-                >
-                    <div
-                        class="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2"
-                    >
-                        <p
-                            class="text-sm text-zinc-500 dark:text-zinc-400"
-                            aria-live="polite"
-                            aria-atomic="true"
-                        >
-                            <template v-if="filterStatus === 'pending'">
-                                Actualizando juegos…
-                            </template>
-                            <template v-else-if="filterStatus === 'idle'">
-                                Mostrando
-                                <strong
-                                    class="text-zinc-900 dark:text-zinc-100"
-                                    >{{ games.length }}</strong
-                                >
-                                {{ games.length === 1 ? 'juego' : 'juegos' }}
-                            </template>
-                        </p>
-                        <div
-                            v-if="filterStatus === 'failed'"
-                            class="flex flex-wrap items-center gap-x-3 gap-y-1"
-                        >
-                            <p
-                                role="alert"
-                                class="text-sm text-red-700 dark:text-red-300"
-                            >
-                                No se han podido actualizar los juegos.
-                                <template v-if="games.length">
-                                    Sigues viendo los resultados anteriores.
-                                </template>
-                            </p>
-                            <button
-                                type="button"
-                                class="premium-outline min-h-11 rounded-xl px-3 text-sm font-bold"
-                                @click="applyFilters"
-                            >
-                                Reintentar
-                            </button>
-                        </div>
-                        <div class="flex min-w-0 items-center gap-2">
-                            <label
-                                for="game-sort"
-                                class="text-sm font-semibold text-zinc-700 dark:text-zinc-300"
-                                >Ordenar</label
-                            >
-                            <select
-                                id="game-sort"
-                                v-model="sortOrder"
-                                class="premium-control min-h-11 max-w-[12rem] min-w-0 rounded-xl px-3 py-2 text-sm font-semibold"
-                                @change="applyFilters"
-                            >
-                                <option
-                                    v-for="(label, value) in sortLabels"
-                                    :key="value"
-                                    :value="value"
-                                >
-                                    {{ label }}
-                                </option>
-                            </select>
-                        </div>
-                    </div>
-                    <div class="flex flex-wrap items-center gap-3">
-                        <button
-                            v-if="hasActiveFilters"
-                            type="button"
-                            class="text-sm font-bold text-brand-ink hover:underline dark:text-highlight-ink"
-                            @click="clearFilters"
-                        >
-                            Limpiar filtros
-                        </button>
-                    </div>
-                </div>
-            </form>
+                v-model:search="search"
+                v-model:show-mobile-filters="showMobileFilters"
+                v-model:played-filter="playedFilter"
+                v-model:player-count="playerCount"
+                v-model:selected-collection-id="selectedCollectionId"
+                v-model:duration-limit="durationLimit"
+                v-model:difficulty="difficulty"
+                v-model:game-mode="gameMode"
+                v-model:sort-order="sortOrder"
+                :collections="collections"
+                :games-count="games.length"
+                :filter-status="filterStatus"
+                :advanced-filter-count="advancedFilterCount"
+                :has-active-filters="hasActiveFilters"
+                :has-chips="activeFilterChips.length > 0"
+                @apply="applyFilters"
+                @schedule-search="scheduleSearch"
+                @reveal="revealGames"
+                @clear="clearFilters"
+            />
 
             <!-- Filtros activos: cada etiqueta puede quitarse por separado. -->
-            <div
+            <GameFilterChips
                 v-if="activeFilterChips.length"
-                class="mb-6 flex flex-wrap items-center gap-2"
-                aria-label="Filtros aplicados"
-            >
-                <span
-                    class="mr-1 text-sm font-semibold text-zinc-500 dark:text-zinc-400"
-                    >Filtros aplicados:</span
-                >
-                <button
-                    v-for="chip in activeFilterChips"
-                    :key="chip.key"
-                    type="button"
-                    :aria-label="`Quitar filtro ${chip.label}`"
-                    class="inline-flex max-w-full items-center gap-2 rounded-full border border-violet-200 bg-violet-100 px-3 py-2 text-xs font-bold text-violet-800 transition hover:bg-violet-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:border-violet-700/50 dark:bg-violet-950/60 dark:text-violet-200 dark:hover:bg-violet-900/80"
-                    @click="removeFilter(chip.key, $event)"
-                >
-                    <span class="min-w-0 text-left wrap-anywhere">{{
-                        chip.label
-                    }}</span>
-                    <span aria-hidden="true">×</span>
-                </button>
-            </div>
+                :chips="activeFilterChips"
+                @remove="removeFilter"
+            />
 
             <!-- ================================================== -->
             <!-- JUEGOS                                             -->
@@ -829,280 +440,20 @@ const formatDate = (date: string | null): string => {
                 tabindex="-1"
                 class="grid scroll-mt-4 gap-4 sm:gap-5 @min-[32rem]/games:grid-cols-2 @min-[50rem]/games:grid-cols-3"
             >
-                <article
+                <GameCatalogCard
                     v-for="(game, index) in games"
                     :key="game.id"
-                    class="premium-card group flex h-full flex-wrap overflow-hidden rounded-2xl @min-[32rem]/games:flex-col @min-[32rem]/games:flex-nowrap"
-                >
-                    <!-- PORTADA -->
-
-                    <Link
-                        :id="`private-game-card-link-${game.id}`"
-                        :href="`/games/${game.id}?back=${encodeURIComponent(gamesReturnUrl)}`"
-                        @click="rememberPrivateGame($event, game.id)"
-                        @start="cancelScheduledFilters"
-                        :aria-label="`Ver ficha de ${game.name}`"
-                        class="m-3 mr-0 block w-24 shrink-0 self-start overflow-hidden rounded-xl @min-[32rem]/games:m-0 @min-[32rem]/games:w-auto @min-[32rem]/games:self-auto @min-[32rem]/games:rounded-none"
-                    >
-                        <!-- En móvil, miniatura junto a los datos; en pantallas anchas, portada arriba. -->
-                        <div
-                            class="premium-cover aspect-square overflow-hidden @min-[32rem]/games:aspect-[5/4]"
-                        >
-                            <img
-                                v-if="
-                                    game.image_url &&
-                                    brokenCoverUrls.get(game.id) !==
-                                        game.image_url
-                                "
-                                :src="game.image_url"
-                                @error="markCoverAsBroken(game)"
-                                :alt="game.name"
-                                class="h-full w-full object-contain p-1 @min-[32rem]/games:p-2"
-                                :loading="index === 0 ? 'eager' : 'lazy'"
-                                :fetchpriority="index === 0 ? 'high' : 'auto'"
-                                decoding="async"
-                            />
-
-                            <div
-                                v-else
-                                class="flex h-full items-center justify-center p-1 text-center text-xs text-zinc-400 @min-[32rem]/games:text-sm"
-                            >
-                                Sin portada
-                            </div>
-                        </div>
-                    </Link>
-
-                    <!-- En móvil: nombre y etiquetas junto a la portada; el resto, a lo ancho debajo. -->
-                    <div
-                        class="flex min-w-0 flex-1 flex-col p-3 pb-0 sm:p-5 sm:pb-0 @min-[32rem]/games:flex-none @min-[32rem]/games:p-3.5 @min-[32rem]/games:pb-0"
-                    >
-                        <!-- NOMBRE -->
-
-                        <div
-                            class="flex items-start justify-between gap-2 sm:min-h-[3.5rem]"
-                        >
-                            <Link
-                                :href="`/games/${game.id}?back=${encodeURIComponent(gamesReturnUrl)}`"
-                                @click="rememberPrivateGame($event, game.id)"
-                                @start="cancelScheduledFilters"
-                                class="min-w-0"
-                            >
-                                <h2
-                                    class="premium-card-title line-clamp-2 text-base leading-snug font-black @min-[32rem]/games:text-lg"
-                                    :title="game.name"
-                                >
-                                    {{ game.name }}
-                                </h2>
-                            </Link>
-
-                            <span
-                                v-if="game.bgg_id"
-                                class="premium-pill shrink-0 rounded-full px-2 py-1 text-xs font-semibold"
-                            >
-                                BGG
-                            </span>
-                        </div>
-
-                        <!-- MODALIDADES -->
-
-                        <div class="mt-2.5 flex flex-wrap gap-1.5 sm:mt-3">
-                            <span
-                                v-for="mode in visibleGameModes(game)"
-                                :key="mode"
-                                class="premium-mode rounded-full px-2.5 py-1 text-xs font-bold"
-                                :data-mode="mode"
-                            >
-                                <GameModeIcons
-                                    :modes="[mode]"
-                                    tone="current"
-                                    class="mr-1 inline-block size-4 shrink-0 align-[-0.14em]"
-                                />
-                                {{ gameModeLabels[mode] ?? mode }}
-                            </span>
-
-                            <span
-                                v-if="visibleGameModes(game).length === 0"
-                                class="premium-mode rounded-full px-2.5 py-1 text-xs font-bold"
-                            >
-                                {{
-                                    game.max_players === 1
-                                        ? 'Solitario'
-                                        : 'Sin clasificar'
-                                }}
-                            </span>
-
-                            <!-- Colecciones, en la misma fila que las modalidades. -->
-                            <span
-                                v-for="collection in game.collections"
-                                :key="collection.id"
-                                class="premium-pill max-w-full rounded-full px-2.5 py-1 text-xs font-semibold wrap-anywhere"
-                            >
-                                {{ collection.name }}
-                            </span>
-                        </div>
-                    </div>
-
-                    <div
-                        class="flex basis-full flex-col px-3 pb-3 sm:px-5 sm:pb-5 @min-[32rem]/games:flex-1 @min-[32rem]/games:basis-auto @min-[32rem]/games:px-3.5 @min-[32rem]/games:pb-3.5"
-                    >
-                        <!-- DATOS -->
-
-                        <div
-                            class="premium-metadata mt-3 flex flex-wrap gap-x-3 gap-y-2 text-sm sm:mt-4 sm:gap-x-4"
-                        >
-                            <span>
-                                <UsersRound
-                                    class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-brand-ink-strong dark:text-brand-ink-soft"
-                                    :stroke-width="2.2"
-                                    role="img"
-                                    aria-label="Jugadores"
-                                />
-                                {{
-                                    game.min_players === game.max_players
-                                        ? game.min_players
-                                        : `${game.min_players}–${game.max_players}`
-                                }}
-                            </span>
-
-                            <span
-                                v-if="
-                                    game.min_playtime !== null ||
-                                    game.max_playtime !== null
-                                "
-                            >
-                                <HourglassCog
-                                    class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-[#1D4ED8] dark:text-highlight-ink"
-                                    :stroke-width="2.2"
-                                    role="img"
-                                    aria-label="Duración"
-                                />
-                                {{ formatCatalogPlaytime(game) }}
-                            </span>
-
-                            <span
-                                v-if="game.complexity !== null"
-                                class="inline-flex items-center gap-1.5"
-                            >
-                                <BrainCog
-                                    class="size-[18px] shrink-0 text-pink-400 dark:text-pink-300"
-                                    :stroke-width="2.2"
-                                    aria-hidden="true"
-                                />
-                                Dificultad
-                                {{
-                                    Number(game.complexity).toLocaleString(
-                                        'es-ES',
-                                        {
-                                            minimumFractionDigits: 1,
-                                            maximumFractionDigits: 1,
-                                        },
-                                    )
-                                }}/5
-                            </span>
-                        </div>
-
-                        <!-- IDEALES -->
-
-                        <div
-                            v-if="game.ideal_player_counts.length"
-                            class="mt-3 flex flex-wrap gap-1.5 sm:mt-4"
-                        >
-                            <span
-                                v-for="number in game.ideal_player_counts"
-                                :key="number"
-                                class="premium-ideal rounded-full px-2.5 py-1 text-xs font-black"
-                            >
-                                Ideal {{ number }}
-                            </span>
-                        </div>
-
-                        <!-- HISTORIAL -->
-
-                        <div
-                            class="premium-divider mt-3 flex min-h-9 items-center gap-2 border-t pt-2.5 sm:mt-4 sm:min-h-10 sm:pt-3"
-                        >
-                            <p
-                                v-if="game.total_plays === 0"
-                                class="min-w-0 flex-1 text-xs font-medium text-zinc-500 dark:text-zinc-400"
-                            >
-                                Sin partidas registradas
-                            </p>
-
-                            <div
-                                v-else
-                                class="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-0.5 text-sm @min-[32rem]/games:justify-between"
-                            >
-                                <p
-                                    class="font-bold text-brand-ink dark:text-highlight-ink"
-                                >
-                                    <PlayingCardsFanIcon
-                                        class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-brand-ink dark:text-highlight-ink"
-                                        aria-hidden="true"
-                                    />
-                                    {{ game.total_plays }}
-                                    {{
-                                        game.total_plays === 1
-                                            ? 'partida'
-                                            : 'partidas'
-                                    }}
-                                </p>
-
-                                <p
-                                    class="text-xs text-zinc-500 sm:text-sm dark:text-zinc-400"
-                                >
-                                    Última:
-                                    {{ formatDate(game.last_played_at) }}
-                                </p>
-                            </div>
-
-                            <!-- En móvil, editar va en esta fila para no añadir otra. -->
-                            <Link
-                                :href="`/games/${game.id}/edit?back=${encodeURIComponent(gamesReturnUrl)}`"
-                                @click="rememberPrivateGame($event, game.id)"
-                                @start="cancelScheduledFilters"
-                                class="premium-outline -my-1 inline-flex size-10 shrink-0 items-center justify-center rounded-xl @min-[32rem]/games:hidden"
-                                :aria-label="`Editar ${game.name}`"
-                                title="Editar"
-                            >
-                                <PencilSparklesIcon
-                                    class="size-4 shrink-0 text-brand-ink dark:text-highlight-ink"
-                                    aria-hidden="true"
-                                />
-                            </Link>
-                        </div>
-
-                        <!-- ACCIONES -->
-
-                        <div
-                            class="mt-auto hidden justify-end gap-2 pt-3 sm:pt-5 @min-[32rem]/games:flex"
-                        >
-                            <!-- En móvil la portada y el título ya abren la ficha. -->
-                            <Link
-                                :href="`/games/${game.id}?back=${encodeURIComponent(gamesReturnUrl)}`"
-                                @click="rememberPrivateGame($event, game.id)"
-                                @start="cancelScheduledFilters"
-                                class="premium-primary hidden min-h-11 flex-1 items-center justify-center rounded-xl px-3 py-2.5 text-center text-sm font-bold @min-[32rem]/games:flex"
-                            >
-                                Ver ficha
-                            </Link>
-
-                            <Link
-                                :href="`/games/${game.id}/edit?back=${encodeURIComponent(gamesReturnUrl)}`"
-                                @click="rememberPrivateGame($event, game.id)"
-                                @start="cancelScheduledFilters"
-                                class="premium-outline flex min-h-10 items-center justify-center rounded-xl px-4 py-2 text-center text-sm font-bold @min-[32rem]/games:min-h-11 @min-[32rem]/games:flex-1 @min-[32rem]/games:px-3 @min-[32rem]/games:py-2.5"
-                                :aria-label="`Editar ${game.name}`"
-                            >
-                                <span
-                                    class="inline-flex items-center justify-center gap-1.5"
-                                    ><PencilSparklesIcon
-                                        class="h-4 w-4 shrink-0 text-brand-ink dark:text-highlight-ink"
-                                    />Editar</span
-                                >
-                            </Link>
-                        </div>
-                    </div>
-                </article>
+                    :game="game"
+                    :index="index"
+                    :return-url="gamesReturnUrl"
+                    :cover-broken="
+                        !!game.image_url &&
+                        brokenCoverUrls.get(game.id) === game.image_url
+                    "
+                    @link-click="rememberPrivateGame($event, game.id)"
+                    @link-start="cancelScheduledFilters"
+                    @cover-error="markCoverAsBroken(game)"
+                />
             </div>
 
             <!-- ================================================== -->
