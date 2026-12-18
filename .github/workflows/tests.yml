@@ -146,3 +146,35 @@ jobs:
             printf '| Formato PHP | %s |\n' "$(label "$PHP_FORMATTING")"
             printf '| Análisis estático PHP | %s |\n' "$(label "$PHP_ANALYSIS")"
           } >> "$GITHUB_STEP_SUMMARY"
+
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_mysql
+          tools: composer:v2
+          coverage: none
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+
+      - name: Setup Application
+        run: composer setup
+
+      - name: Install browser test dependencies
+        run: npm ci --prefix tests/Browser --ignore-scripts
+
+      - name: Poll, tie-break and play history in Chrome
+        run: bash tests/Browser/run.sh
