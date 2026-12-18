@@ -11,6 +11,7 @@ import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 
 import AppLayout from '@/layouts/AppLayout.vue';
 import { ChevronDown } from '@lucide/vue';
+import BggPreviewPanel from '@/components/collections/BggPreviewPanel.vue';
 import BggRemovalReview from '@/components/collections/BggRemovalReview.vue';
 import BggSyncStatus from '@/components/collections/BggSyncStatus.vue';
 import CollectionCard from '@/components/collections/CollectionCard.vue';
@@ -1494,150 +1495,12 @@ watch(
                         :explain-item-error="explainBggItemError"
                     />
 
-                    <div v-if="bggPreview" class="mt-7">
-                        <p class="mb-4 text-sm text-zinc-500">
-                            Cuenta: <strong>{{ bggPreview.username }}</strong>
-                        </p>
-
-                        <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                            <div
-                                class="rounded-xl bg-zinc-100 p-4 dark:bg-zinc-900"
-                            >
-                                <p class="text-xs text-zinc-500">
-                                    Juegos nuevos
-                                </p>
-                                <p class="mt-1 text-2xl font-black">
-                                    {{ bggPreview.summary.games_new }}
-                                </p>
-                            </div>
-
-                            <div
-                                class="rounded-xl bg-zinc-100 p-4 dark:bg-zinc-900"
-                            >
-                                <p class="text-xs text-zinc-500">
-                                    Juegos existentes
-                                </p>
-                                <p class="mt-1 text-2xl font-black">
-                                    {{ bggPreview.summary.games_existing }}
-                                </p>
-                            </div>
-
-                            <div
-                                class="rounded-xl bg-zinc-100 p-4 dark:bg-zinc-900"
-                            >
-                                <p class="text-xs text-zinc-500">
-                                    Expansiones nuevas
-                                </p>
-                                <p class="mt-1 text-2xl font-black">
-                                    {{ bggPreview.summary.expansions_new }}
-                                </p>
-                            </div>
-
-                            <div
-                                class="rounded-xl bg-zinc-100 p-4 dark:bg-zinc-900"
-                            >
-                                <p class="text-xs text-zinc-500">
-                                    Expansiones existentes
-                                </p>
-                                <p class="mt-1 text-2xl font-black">
-                                    {{ bggPreview.summary.expansions_existing }}
-                                </p>
-                            </div>
-                        </div>
-
-                        <p
-                            class="mt-3 text-sm text-zinc-600 dark:text-zinc-400"
-                        >
-                            Las fichas existentes se reutilizan al importar a
-                            esta colección.
-                        </p>
-
-                        <div class="mt-6 flex flex-wrap gap-3">
-                            <button
-                                type="button"
-                                class="rounded-lg px-4 py-2 text-sm font-bold"
-                                :class="
-                                    bggTab === 'games'
-                                        ? 'bg-brand text-white'
-                                        : 'bg-zinc-100 text-zinc-700'
-                                "
-                                :aria-pressed="bggTab === 'games'"
-                                @click="bggTab = 'games'"
-                            >
-                                Juegos ({{ bggPreview.summary.games }})
-                            </button>
-
-                            <button
-                                type="button"
-                                class="rounded-lg px-4 py-2 text-sm font-bold"
-                                :class="
-                                    bggTab === 'expansions'
-                                        ? 'bg-brand text-white'
-                                        : 'bg-zinc-100 text-zinc-700'
-                                "
-                                :aria-pressed="bggTab === 'expansions'"
-                                @click="bggTab = 'expansions'"
-                            >
-                                Expansiones ({{
-                                    bggPreview.summary.expansions
-                                }})
-                            </button>
-                        </div>
-
-                        <div
-                            :key="bggTab"
-                            :tabindex="bggPreviewItems.length ? 0 : undefined"
-                            role="region"
-                            :aria-label="
-                                bggTab === 'games'
-                                    ? 'Juegos de BGG'
-                                    : 'Expansiones de BGG'
-                            "
-                            class="mt-4 max-h-96 overflow-y-auto rounded-xl border border-zinc-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:border-zinc-700"
-                        >
-                            <p
-                                v-if="!bggPreviewItems.length"
-                                class="px-4 py-5 text-sm text-zinc-600 dark:text-zinc-400"
-                            >
-                                {{
-                                    bggTab === 'games'
-                                        ? 'BGG no ha devuelto juegos para esta colección.'
-                                        : 'BGG no ha devuelto expansiones para esta colección.'
-                                }}
-                            </p>
-                            <div
-                                v-for="item in bggPreviewItems"
-                                :key="item.bgg_id"
-                                class="flex flex-col items-start gap-2 border-b border-zinc-100 px-4 py-3 last:border-0 sm:flex-row sm:items-center sm:justify-between sm:gap-3 dark:border-zinc-800"
-                            >
-                                <div class="min-w-0">
-                                    <p
-                                        class="text-sm font-semibold wrap-break-word"
-                                    >
-                                        {{ item.name }}
-                                    </p>
-                                    <p class="text-xs text-zinc-500">
-                                        BGG ID: {{ item.bgg_id }}
-                                    </p>
-                                </div>
-
-                                <span
-                                    class="shrink-0 rounded-full px-3 py-1 text-xs font-bold"
-                                    :class="
-                                        item.status === 'existing'
-                                            ? 'bg-emerald-100 text-emerald-800'
-                                            : 'bg-violet-100 text-violet-800'
-                                    "
-                                >
-                                    {{
-                                        item.status === 'existing'
-                                            ? 'Ficha existente'
-                                            : 'Ficha nueva'
-                                    }}
-                                </span>
-                            </div>
-                        </div>
-                    </div>
+                    <BggPreviewPanel
+                        v-if="bggPreview"
+                        v-model:tab="bggTab"
+                        :preview="bggPreview"
+                        :items="bggPreviewItems"
+                    />
 
                     <BggRemovalReview
                         v-if="bggRemovalReviewAvailable"
