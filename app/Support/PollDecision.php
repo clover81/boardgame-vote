@@ -287,31 +287,34 @@ final class PollDecision
      */
     private static function summarize(Builder $query): array
     {
-        return array_values($query
+        $plays = $query
             ->with(['game:id,name', 'players:id,name,created_by'])
             ->orderBy('id')
-            ->get()
-            ->map(function (Play $play) {
-                $teamResult = match ($play->team_result) {
-                    'won' => 'won',
-                    'lost' => 'lost',
-                    default => null,
-                };
+            ->get();
 
-                return [
-                    'game' => $play->game->name,
-                    // En una cooperativa cuenta el resultado del equipo: una marca
-                    // individual antigua no la convierte en victoria de nadie.
-                    'winners' => $teamResult !== null ? [] : array_values($play->players
-                        ->filter(fn ($player) => $player->created_by !== null
-                            && $player->created_by === (int) $play->created_by
-                            && (bool) $player->pivot->is_winner)
-                        ->map(fn ($player) => (string) $player->name)
-                        ->all()),
-                    'team_result' => $teamResult,
-                ];
-            })
-            ->all());
+        $summaries = [];
+        foreach ($plays as $play) {
+            $teamResult = match ($play->team_result) {
+                'won' => 'won',
+                'lost' => 'lost',
+                default => null,
+            };
+
+            $summaries[] = [
+                'game' => $play->game->name,
+                // En una cooperativa cuenta el resultado del equipo: una marca
+                // individual antigua no la convierte en victoria de nadie.
+                'winners' => $teamResult !== null ? [] : array_values($play->players
+                    ->filter(fn ($player) => $player->created_by !== null
+                        && $player->created_by === (int) $play->created_by
+                        && (bool) $player->pivot->is_winner)
+                    ->map(fn ($player) => (string) $player->name)
+                    ->all()),
+                'team_result' => $teamResult,
+            ];
+        }
+
+        return $summaries;
     }
 
     /**

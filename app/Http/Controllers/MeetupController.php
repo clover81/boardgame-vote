@@ -32,6 +32,15 @@ use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
+/**
+ * @phpstan-type MeetupForm array{
+ *     name: string, starts_on: string, first_game_time?: string|null,
+ *     has_second_game: bool|0|1|'0'|'1', second_game_time?: string|null,
+ *     has_dinner: bool|0|1|'0'|'1', dinner_time?: string|null, description?: string|null,
+ *     response_deadline_at?: string|null, notify_by_email: bool|0|1|'0'|'1',
+ *     submission_key: string, player_ids: array<array-key, int|numeric-string>
+ * }
+ */
 class MeetupController extends Controller
 {
     private const TIMEZONE = 'Europe/Madrid';
@@ -382,13 +391,7 @@ class MeetupController extends Controller
     }
 
     /**
-     * @return array{array{
-     *     name: string, starts_on: string, first_game_time?: string|null,
-     *     has_second_game: bool|0|1|'0'|'1', second_game_time?: string|null,
-     *     has_dinner: bool|0|1|'0'|'1', dinner_time?: string|null, description?: string|null,
-     *     response_deadline_at?: string|null, notify_by_email: bool|0|1|'0'|'1',
-     *     submission_key: string, player_ids: array<array-key, int|numeric-string>
-     * }, CarbonImmutable|null}
+     * @return array{MeetupForm, CarbonImmutable|null}
      */
     private function validatedForm(
         Request $request,
@@ -407,6 +410,7 @@ class MeetupController extends Controller
             ?->setTimezone(self::TIMEZONE)
             ->format('Y-m-d\TH:i');
 
+        /** @var MeetupForm $validated */
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:150'],
             'starts_on' => [
