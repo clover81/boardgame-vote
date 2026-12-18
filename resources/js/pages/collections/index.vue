@@ -2,8 +2,6 @@
 import { isBggRateLimitMessage } from '@/lib/bgg-errors';
 import PhotoHero from '@/components/PhotoHero.vue';
 import { LibraryBig } from '@lucide/vue';
-import { BuildingComplexPlus } from '@lucide/vue';
-import PlayingCardsFanIcon from '@/components/icons/PlayingCardsFanIcon.vue';
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 
 import { Head, router, usePage } from '@inertiajs/vue3';
@@ -16,6 +14,9 @@ import BggSyncControls from '@/components/collections/BggSyncControls.vue';
 import BggSyncNotices from '@/components/collections/BggSyncNotices.vue';
 import BggSyncStatus from '@/components/collections/BggSyncStatus.vue';
 import CollectionCard from '@/components/collections/CollectionCard.vue';
+import DeleteCollectionDialog from '@/components/collections/DeleteCollectionDialog.vue';
+import BggRemoveGameDialog from '@/components/collections/BggRemoveGameDialog.vue';
+import BggRemoveExpansionDialog from '@/components/collections/BggRemoveExpansionDialog.vue';
 import FriendCollectionCard from '@/components/collections/FriendCollectionCard.vue';
 import NewCollectionForm from '@/components/collections/NewCollectionForm.vue';
 import ShareCatalogSection from '@/components/collections/ShareCatalogSection.vue';
@@ -26,14 +27,6 @@ import type {
 } from '@/types/collections';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 import { rememberListCard, restoreListCard } from '@/lib/list-card-return';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
 
 /*
 |--------------------------------------------------------------------------
@@ -1100,205 +1093,26 @@ watch(
                 </div>
             </section>
         </div>
-        <Dialog v-model:open="deleteCollectionDialogOpen">
-            <DialogContent class="sm:max-w-md">
-                <DialogHeader>
-                    <div
-                        class="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-red-100 text-2xl dark:bg-red-950"
-                        aria-hidden="true"
-                    >
-                        🗂️
-                    </div>
-
-                    <DialogTitle class="text-xl font-black">
-                        ¿Eliminar esta colección?
-                    </DialogTitle>
-
-                    <DialogDescription class="pt-2 text-sm leading-6">
-                        Vas a eliminar la colección
-                        <strong class="font-bold text-foreground">
-                            {{ collectionToDelete?.name }} </strong
-                        >.
-                    </DialogDescription>
-                </DialogHeader>
-
-                <div
-                    class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200"
-                >
-                    <p class="font-bold">⚠️ La colección desaparecerá.</p>
-
-                    <p class="mt-2">
-                        Los juegos no se eliminarán y seguirán disponibles en
-                        las demás colecciones a las que pertenezcan.
-                    </p>
-                </div>
-
-                <p
-                    v-if="
-                        selectedCollectionSyncInProgress ||
-                        deleteCollectionError
-                    "
-                    role="alert"
-                    class="mt-3 rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-700 dark:bg-red-950/30 dark:text-red-300"
-                >
-                    {{
-                        selectedCollectionSyncInProgress
-                            ? 'No puedes eliminar la colección mientras BGG la sincroniza.'
-                            : deleteCollectionError
-                    }}
-                </p>
-
-                <DialogFooter class="mt-3 gap-2 sm:gap-3">
-                    <button
-                        type="button"
-                        :disabled="deletingCollection"
-                        class="rounded-xl border border-zinc-300 px-5 py-3 font-semibold transition hover:bg-zinc-100 disabled:opacity-50 dark:border-zinc-700 dark:hover:bg-zinc-800"
-                        @click="deleteCollectionDialogOpen = false"
-                    >
-                        Cancelar
-                    </button>
-
-                    <button
-                        type="button"
-                        :disabled="
-                            deletingCollection ||
-                            selectedCollectionSyncInProgress
-                        "
-                        class="rounded-xl bg-red-600 px-5 py-3 font-bold text-white transition hover:bg-red-700 disabled:opacity-50"
-                        @click="confirmDeleteCollection"
-                    >
-                        {{
-                            deletingCollection
-                                ? 'Eliminando...'
-                                : 'Sí, eliminar colección'
-                        }}
-                    </button>
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
-        <Dialog v-model:open="bggRemoveDialogOpen">
-            <DialogContent class="sm:max-w-md">
-                <DialogHeader>
-                    <div
-                        class="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-purple-100 text-2xl dark:bg-purple-950"
-                        aria-hidden="true"
-                    >
-                        <PlayingCardsFanIcon
-                            class="mr-1 inline-block size-6 shrink-0 align-[-0.14em] text-violet-600 dark:text-violet-300"
-                            aria-hidden="true"
-                        />
-                    </div>
-
-                    <DialogTitle class="text-xl font-black">
-                        ¿Quitar este juego de tu colección?
-                    </DialogTitle>
-
-                    <DialogDescription class="pt-2 text-sm leading-6">
-                        Vas a retirar
-                        <strong class="font-bold text-foreground">
-                            {{ bggGameToRemove?.name }}
-                        </strong>
-                        de tu colección en esta aplicación.
-                    </DialogDescription>
-                </DialogHeader>
-
-                <div
-                    class="rounded-xl border border-purple-200 bg-purple-50 p-4 text-sm leading-6 text-purple-900 dark:border-purple-900 dark:bg-purple-950/40 dark:text-purple-200"
-                >
-                    <p class="font-bold">✓ No perderás los datos del juego.</p>
-
-                    <p class="mt-2">
-                        Su ficha, partidas registradas y datos de votaciones se
-                        conservarán.
-                    </p>
-
-                    <p class="mt-2">
-                        Sus expansiones seguirán en tu colección: si aún las
-                        tienes en BGG quedarán pendientes de su juego base; si
-                        no, podrás retirarlas desde la revisión de bajas.
-                    </p>
-                </div>
-
-                <DialogFooter class="mt-3 gap-2 sm:gap-3">
-                    <button
-                        type="button"
-                        class="rounded-xl border border-zinc-300 px-5 py-3 font-semibold transition hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800"
-                        @click="bggRemoveDialogOpen = false"
-                    >
-                        Cancelar
-                    </button>
-
-                    <button
-                        type="button"
-                        :disabled="bggChangesBlocked"
-                        class="rounded-xl bg-brand px-5 py-3 font-bold text-white transition hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50"
-                        @click="removeSelectedBggGame"
-                    >
-                        Sí, quitar juego
-                    </button>
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
-        <Dialog v-model:open="bggExpansionRemoveDialogOpen">
-            <DialogContent class="sm:max-w-md">
-                <DialogHeader>
-                    <div
-                        class="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-purple-100 text-2xl dark:bg-purple-950"
-                        aria-hidden="true"
-                    >
-                        <BuildingComplexPlus
-                            class="inline-block size-6 shrink-0 align-[-0.15em] text-brand-ink-strong dark:text-highlight-ink"
-                            :stroke-width="2"
-                            aria-hidden="true"
-                        />
-                    </div>
-
-                    <DialogTitle class="text-xl font-black">
-                        ¿Quitar esta expansión de tu colección?
-                    </DialogTitle>
-
-                    <DialogDescription class="pt-2 text-sm leading-6">
-                        Vas a retirar
-                        <strong class="font-bold text-foreground">
-                            {{ bggExpansionToRemove?.name }}
-                        </strong>
-                        de tu colección en esta aplicación.
-                    </DialogDescription>
-                </DialogHeader>
-
-                <div
-                    class="rounded-xl border border-purple-200 bg-purple-50 p-4 text-sm leading-6 text-purple-900 dark:border-purple-900 dark:bg-purple-950/40 dark:text-purple-200"
-                >
-                    <p class="font-bold">
-                        ✓ No perderás los datos de la expansión.
-                    </p>
-
-                    <p class="mt-2">
-                        Su ficha, el juego base y el historial de partidas se
-                        conservarán.
-                    </p>
-                </div>
-
-                <DialogFooter class="mt-3 gap-2 sm:gap-3">
-                    <button
-                        type="button"
-                        class="rounded-xl border border-zinc-300 px-5 py-3 font-semibold transition hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800"
-                        @click="bggExpansionRemoveDialogOpen = false"
-                    >
-                        Cancelar
-                    </button>
-
-                    <button
-                        type="button"
-                        :disabled="bggChangesBlocked"
-                        class="rounded-xl bg-brand px-5 py-3 font-bold text-white transition hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50"
-                        @click="removeSelectedBggExpansion"
-                    >
-                        Sí, quitar expansión
-                    </button>
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
+        <DeleteCollectionDialog
+            v-model:open="deleteCollectionDialogOpen"
+            :name="collectionToDelete?.name"
+            :sync-in-progress="selectedCollectionSyncInProgress"
+            :error="deleteCollectionError"
+            :deleting="deletingCollection"
+            @confirm="confirmDeleteCollection"
+        />
+        <BggRemoveGameDialog
+            v-model:open="bggRemoveDialogOpen"
+            :name="bggGameToRemove?.name"
+            :blocked="bggChangesBlocked"
+            @confirm="removeSelectedBggGame"
+        />
+        <BggRemoveExpansionDialog
+            v-model:open="bggExpansionRemoveDialogOpen"
+            :name="bggExpansionToRemove?.name"
+            :blocked="bggChangesBlocked"
+            @confirm="removeSelectedBggExpansion"
+        />
         <ScrollToTopProgress
             :remember-position="false"
             @position-restored="restoreCollection"
