@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import GameModeIcons from '@/components/GameModeIcons.vue';
-import { playerMeepleColor, playerNameColor } from '@/lib/player-colors';
+import { playerMeepleColor } from '@/lib/player-colors';
 import {
     drawFinalists,
     getSecondPreferenceTieBreak,
@@ -32,6 +32,7 @@ import AccountHomeLink from '@/components/AccountHomeLink.vue';
 import { pushDescription } from '@/lib/push-copy';
 import PushOptIn from '@/components/PushOptIn.vue';
 import VoteHeroHeader from '@/components/vote/VoteHeroHeader.vue';
+import VoteParticipantPanel from '@/components/vote/VoteParticipantPanel.vue';
 import VoteSavedPanel from '@/components/vote/VoteSavedPanel.vue';
 import VoteSessionGames from '@/components/vote/VoteSessionGames.vue';
 import MeetupJourney from '@/components/MeetupJourney.vue';
@@ -41,6 +42,7 @@ import {
     externalUrl,
     formatPlayerRange,
     formatPlaytime,
+    publicPlayerNameColor,
 } from '@/lib/vote-format';
 import VoteWinnerCard from '@/components/vote/VoteWinnerCard.vue';
 import VoteTieNotice from '@/components/vote/VoteTieNotice.vue';
@@ -77,17 +79,6 @@ const props = defineProps<{
     voteUrl?: string | null;
 }>();
 
-// La votación pública usa siempre fondo claro, aunque la aplicación esté en modo oscuro.
-// Evitamos que las variantes dark: conviertan los nombres de colores en tonos pálidos.
-const publicPlayerNameColor = (
-    name: string,
-    savedColor?: string | null,
-): string =>
-    playerNameColor(name, savedColor)
-        .split(/\s+/)
-        .filter((className) => !className.startsWith('dark:'))
-        .join(' ');
-
 const colorForParticipant = (id: number): string | null =>
     props.poll.participants.find((participant) => participant.id === id)
         ?.color ?? null;
@@ -118,7 +109,7 @@ const voteConnectionError = ref('');
 const voteError = ref<HTMLElement | null>(null);
 const pageVoteError = ref<HTMLElement | null>(null);
 const savedVotePanel = ref<InstanceType<typeof VoteSavedPanel> | null>(null);
-const voteEditor = ref<HTMLElement | null>(null);
+const voteEditor = ref<InstanceType<typeof VoteParticipantPanel> | null>(null);
 const confirmationPanel = ref<HTMLElement | null>(null);
 
 const candidateSearch = ref('');
@@ -162,8 +153,8 @@ const editVote = async () => {
     lastSelectedCandidateId.value = null;
     voteSaved.value = false;
     await focusVoteRegion(
-        () => voteEditor.value,
-        () => voteEditor.value,
+        () => voteEditor.value?.root ?? null,
+        () => voteEditor.value?.root ?? null,
     );
 };
 
@@ -1035,94 +1026,14 @@ const myChoiceLabel = (candidateId: number): string | null => {
 
                 <!-- Los participantes son comunes a todos los candidatos.
                      Su historial individual sigue en el desplegable de cada juego. -->
-                <section
+                <VoteParticipantPanel
                     ref="voteEditor"
-                    tabindex="-1"
-                    aria-label="Jugadores de esta votación"
-                    class="vote-premium-panel mb-4 rounded-xl border bg-white p-3 shadow-sm sm:p-4"
-                >
-                    <p class="text-sm text-zinc-600">
-                        Votas como
-                        <strong
-                            :class="
-                                publicPlayerNameColor(
-                                    selectedParticipant?.display_name ?? '',
-                                    selectedParticipant?.color,
-                                )
-                            "
-                            class="wrap-anywhere"
-                            >{{ selectedParticipant?.display_name }}</strong
-                        >
-                    </p>
-
-                    <p
-                        v-if="hasPreviousVote"
-                        class="mt-1 text-xs font-semibold text-orange-600"
-                    >
-                        {{
-                            needsSecondChoice
-                                ? 'Tus votos anteriores siguen guardados hasta que confirmes los cambios.'
-                                : 'Tu voto anterior sigue guardado hasta que confirmes los cambios.'
-                        }}
-                    </p>
-
-                    <p
-                        v-if="poll.participants.length"
-                        class="mt-3 text-xs font-bold tracking-wide text-zinc-600 uppercase"
-                    >
-                        <UsersRound
-                            class="mr-1 inline-block size-4 align-[-0.15em] text-brand-ink"
-                            :stroke-width="2.2"
-                            aria-hidden="true"
-                        />
-                        Jugadores de hoy ({{ poll.participants.length }})
-                    </p>
-
-                    <div
-                        v-if="poll.participants.length"
-                        class="mt-2 flex flex-wrap gap-1.5"
-                    >
-                        <span
-                            v-for="participant in poll.participants"
-                            :key="participant.id"
-                            class="max-w-full rounded-full px-2.5 py-1 text-xs font-semibold break-words text-zinc-700"
-                            :class="
-                                participant.id === currentParticipantId
-                                    ? 'bg-white ring-2 ring-brand/30'
-                                    : 'bg-zinc-100'
-                            "
-                        >
-                            <span
-                                :class="[
-                                    'inline-flex max-w-full min-w-0 items-center gap-1.5',
-                                    publicPlayerNameColor(
-                                        participant.display_name,
-                                        participant.color,
-                                    ),
-                                ]"
-                            >
-                                <MeepleIcon
-                                    :class="[
-                                        'size-3.5 shrink-0',
-                                        playerMeepleColor(
-                                            participant.display_name,
-                                            participant.color,
-                                        ),
-                                    ]"
-                                    aria-hidden="true"
-                                />
-                                <span class="min-w-0 wrap-anywhere">{{
-                                    participant.display_name
-                                }}</span>
-                            </span>
-                            <span
-                                v-if="participant.id === currentParticipantId"
-                            >
-                                (tú)
-                            </span>
-                        </span>
-                    </div>
-                </section>
+                    :participants="poll.participants"
+                    :participant="selectedParticipant"
+                    :current-participant-id="currentParticipantId"
+                    :has-previous-vote="hasPreviousVote"
+                    :needs-second-choice="needsSecondChoice"
+                />
 
                 <!-- JUEGOS -->
 

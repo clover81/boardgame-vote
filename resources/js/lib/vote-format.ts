@@ -1,3 +1,4 @@
+import { playerNameColor } from '@/lib/player-colors';
 import type { VoteGame } from '@/types/vote';
 
 export const formatPlayerRange = ({
@@ -38,3 +39,14 @@ export const tutorialUrl = (
     `https://www.youtube.com/results?search_query=${encodeURIComponent(
         `tutorial juego de mesa ${game.name} español`,
     )}`;
+
+// La votación pública usa siempre fondo claro, aunque la aplicación esté en modo oscuro.
+// Evitamos que las variantes dark: conviertan los nombres de colores en tonos pálidos.
+export const publicPlayerNameColor = (
+    name: string,
+    savedColor?: string | null,
+): string =>
+    playerNameColor(name, savedColor)
+        .split(/\s+/)
+        .filter((className) => !className.startsWith('dark:'))
+        .join(' ');
