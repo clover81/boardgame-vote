@@ -2,14 +2,12 @@
 import { backLink } from '@/lib/back-link';
 import PollDeadlineControl from '@/components/PollDeadlineControl.vue';
 import { getPollBackPath } from '@/lib/poll-return';
-import { playerNameColor, playerMeepleColor } from '@/lib/player-colors';
 import {
     drawFinalists,
     getSecondPreferenceTieBreak,
     pendingTieBreakMessage,
     pollScoringExplanation,
 } from '@/lib/poll-tiebreak';
-import MeepleIcon from '@/components/icons/MeepleIcon.vue';
 import { CalendarHeart } from '@lucide/vue';
 
 import PlayingCardsFanIcon from '@/components/icons/PlayingCardsFanIcon.vue';
@@ -31,6 +29,7 @@ import PollCloseDialog from '@/components/polls/PollCloseDialog.vue';
 import PollSessionGames from '@/components/polls/PollSessionGames.vue';
 import PollHeaderFacts from '@/components/polls/PollHeaderFacts.vue';
 import PollVotingModeForm from '@/components/polls/PollVotingModeForm.vue';
+import PollParticipants from '@/components/polls/PollParticipants.vue';
 import PollCandidateSearch from '@/components/polls/PollCandidateSearch.vue';
 import type {
     PollParticipant,
@@ -524,62 +523,16 @@ const canOpenPoll = computed(
 const openingPoll = ref(false);
 const voteLinks = ref<InstanceType<typeof PollVoteLinks> | null>(null);
 const pollErrorAlert = ref<HTMLElement | null>(null);
-const participantsHeading = ref<HTMLHeadingElement | null>(null);
 const attendanceDifferences = ref<HTMLDetailsElement | null>(null);
-const participantsManagement = ref<HTMLDetailsElement | null>(null);
+const participantsSection = ref<InstanceType<typeof PollParticipants> | null>(
+    null,
+);
 
 const showDisclosure = (disclosure: HTMLDetailsElement | null) => {
     if (!disclosure) return;
 
     disclosure.open = true;
     disclosure.querySelector('summary')?.focus();
-};
-const participantToRemove = ref<PollParticipant | null>(null);
-const removingParticipant = ref(false);
-const removalConfirmation = ref<HTMLElement | null>(null);
-
-const selectParticipantToRemove = async (participant: PollParticipant) => {
-    participantToRemove.value = participant;
-    await nextTick();
-    removalConfirmation.value?.focus();
-};
-
-const cancelParticipantRemoval = async () => {
-    const participantId = participantToRemove.value?.id;
-    participantToRemove.value = null;
-    await nextTick();
-    document
-        .getElementById(`remove-draft-participant-${participantId}`)
-        ?.focus();
-};
-
-const removeDraftParticipant = () => {
-    const participant = participantToRemove.value;
-    if (
-        !participant ||
-        removingParticipant.value ||
-        !props.canRemoveParticipants
-    )
-        return;
-
-    removingParticipant.value = true;
-    router.delete(
-        withPollReturn(
-            `/polls/${props.poll.id}/participants/${participant.id}`,
-        ),
-        {
-            preserveScroll: true,
-            onSuccess: async () => {
-                participantToRemove.value = null;
-                await nextTick();
-                participantsHeading.value?.focus();
-            },
-            onError: () => nextTick(() => pollErrorAlert.value?.focus()),
-            onFinish: () => {
-                removingParticipant.value = false;
-            },
-        },
-    );
 };
 const addingGuest = ref(false);
 
@@ -973,7 +926,7 @@ const statusLabel = (status: Poll['status']): string => {
                                     type="button"
                                     class="min-h-11 text-left font-semibold underline underline-offset-2"
                                     @click="
-                                        showDisclosure(participantsManagement)
+                                        participantsSection?.openManagement()
                                     "
                                 >
                                     Gestionar jugadores
@@ -1295,116 +1248,19 @@ const statusLabel = (status: Poll['status']): string => {
             <!-- PARTICIPANTES                                      -->
             <!-- ================================================== -->
 
-            <section v-if="poll.status !== 'open'" class="mt-10">
-                <h2
-                    ref="participantsHeading"
-                    tabindex="-1"
-                    class="premium-heading scroll-mt-20 text-xl font-bold"
-                >
-                    Jugadores
-                </h2>
-
-                <div
-                    v-if="poll.participants.length"
-                    class="mt-4 flex flex-wrap gap-2"
-                >
-                    <span
-                        v-for="participant in poll.participants"
-                        :key="participant.id"
-                        class="rounded-xl border px-4 py-2 font-medium"
-                        :class="
-                            participant.has_voted
-                                ? 'border-green-300 bg-green-50 text-green-800 dark:border-green-900 dark:bg-green-950/30 dark:text-green-300'
-                                : 'border-zinc-200 text-zinc-600 dark:border-zinc-800 dark:text-zinc-300'
-                        "
-                    >
-                        <span
-                            :class="[
-                                'inline-flex min-w-0 items-center gap-1.5',
-                                playerNameColor(
-                                    participant.display_name,
-                                    participant.color,
-                                ),
-                            ]"
-                        >
-                            <MeepleIcon
-                                :class="[
-                                    'size-4 shrink-0',
-                                    playerMeepleColor(
-                                        participant.display_name,
-                                        participant.color,
-                                    ),
-                                ]"
-                            />
-                            <span class="min-w-0 wrap-anywhere">{{
-                                participant.display_name
-                            }}</span>
-                        </span>
-
-                        <span
-                            v-if="participant.has_voted"
-                            class="ml-2 font-bold"
-                        >
-                            ✓ Votado
-                        </span>
-                    </span>
-                </div>
-
-                <details
-                    v-if="canRemoveParticipants"
-                    ref="participantsManagement"
-                    class="premium-panel mt-3 rounded-xl px-3 text-sm"
-                >
-                    <summary class="min-h-11 cursor-pointer py-3 font-semibold">
-                        Gestionar jugadores del borrador
-                    </summary>
-                    <ul class="space-y-2 pb-3">
-                        <li
-                            v-for="participant in poll.participants"
-                            :key="participant.id"
-                        >
-                            <button
-                                type="button"
-                                :disabled="removingParticipant"
-                                class="premium-outline min-h-11 max-w-full rounded-lg px-3 text-left font-semibold wrap-anywhere disabled:opacity-50"
-                                :id="`remove-draft-participant-${participant.id}`"
-                                @click="selectParticipantToRemove(participant)"
-                            >
-                                Quitar a {{ participant.display_name }}
-                            </button>
-                        </li>
-                    </ul>
-                    <div
-                        v-if="participantToRemove"
-                        ref="removalConfirmation"
-                        tabindex="-1"
-                        class="space-y-2 border-t border-red-200 py-3 dark:border-red-900"
-                    >
-                        <p class="font-semibold wrap-anywhere">
-                            ¿Retirar a {{ participantToRemove.display_name }} de
-                            esta votación?
-                        </p>
-                        <div class="flex flex-wrap gap-2">
-                            <button
-                                type="button"
-                                class="premium-outline min-h-11 rounded-lg px-3 font-semibold"
-                                :disabled="removingParticipant"
-                                @click="cancelParticipantRemoval"
-                            >
-                                Cancelar
-                            </button>
-                            <button
-                                type="button"
-                                class="min-h-11 rounded-lg bg-red-700 px-3 font-semibold text-white disabled:opacity-50"
-                                :disabled="removingParticipant"
-                                @click="removeDraftParticipant"
-                            >
-                                Confirmar retirada
-                            </button>
-                        </div>
-                    </div>
-                </details>
-            </section>
+            <PollParticipants
+                v-if="poll.status !== 'open'"
+                ref="participantsSection"
+                :participants="poll.participants"
+                :can-remove="canRemoveParticipants"
+                :remove-url-for="
+                    (participantId: number) =>
+                        withPollReturn(
+                            `/polls/${poll.id}/participants/${participantId}`,
+                        )
+                "
+                @error="nextTick(() => pollErrorAlert?.focus())"
+            />
 
             <!-- ================================================== -->
             <!-- CANDIDATOS                                         -->
