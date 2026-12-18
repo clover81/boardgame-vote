@@ -38,3 +38,12 @@ export interface PollCandidate {
 
     game: PollGame;
 }
+
+export interface PollAvailableGame {
+    min_players: number;
+    max_players: number;
+    id: number;
+    name: string;
+    image_url: string | null;
+    in_poll_collections: boolean;
+}
