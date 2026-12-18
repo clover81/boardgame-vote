@@ -15,6 +15,7 @@ import PollCreateBasics from '@/components/polls/PollCreateBasics.vue';
 import PollCreateCollections from '@/components/polls/PollCreateCollections.vue';
 import PollCreatePlayers from '@/components/polls/PollCreatePlayers.vue';
 import PollCreateProgressNav from '@/components/polls/PollCreateProgressNav.vue';
+import PollCreateUnavailableNotice from '@/components/polls/PollCreateUnavailableNotice.vue';
 import PollCreateReview from '@/components/polls/PollCreateReview.vue';
 import PollCreateIdealGameCard from '@/components/polls/PollCreateIdealGameCard.vue';
 import PollCreateOtherGameCard from '@/components/polls/PollCreateOtherGameCard.vue';
@@ -1223,69 +1224,14 @@ useUnsavedChanges(() => form.isDirty);
                     @toggle="togglePlayer"
                 />
 
-                <div
-                    :inert="form.processing"
+                <PollCreateUnavailableNotice
                     v-if="unavailableCandidateGames.length"
-                    role="status"
-                    class="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-amber-950 sm:p-5 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-100"
-                >
-                    <p class="font-bold">
-                        Hay {{ unavailableCandidateGames.length }}
-                        {{
-                            unavailableCandidateGames.length === 1
-                                ? 'juego seleccionado que necesita revisión'
-                                : 'juegos seleccionados que necesitan revisión'
-                        }}.
-                    </p>
-
-                    <p class="mt-2 text-sm leading-6">
-                        No hemos eliminado ninguno. Sus notas y expansiones
-                        siguen guardadas en este formulario. Puedes ajustar
-                        jugadores o colecciones para recuperarlos, o quitarlos
-                        manualmente.
-                    </p>
-
-                    <ul class="mt-3 space-y-2">
-                        <li
-                            v-for="game in unavailableCandidateGames"
-                            :key="game.id"
-                            class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-white/80 p-3 dark:border-amber-900 dark:bg-zinc-900"
-                        >
-                            <div class="min-w-0 flex-1">
-                                <p class="text-sm font-bold break-words">
-                                    {{ game.name }}
-                                </p>
-
-                                <p class="mt-1 text-xs">
-                                    {{
-                                        playerCount < 2
-                                            ? 'Selecciona al menos dos jugadores.'
-                                            : !game.collection_ids.some((id) =>
-                                                    form.collection_ids.includes(
-                                                        id,
-                                                    ),
-                                                )
-                                              ? 'Fuera de las colecciones seleccionadas.'
-                                              : 'No compatible con el número actual de jugadores.'
-                                    }}
-                                </p>
-                            </div>
-
-                            <button
-                                type="button"
-                                class="min-h-11 shrink-0 rounded-xl border border-amber-400 px-4 py-2 text-sm font-bold hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-600 dark:hover:bg-amber-900/40"
-                                @click="removeCandidate(game.id, $event)"
-                            >
-                                Quitar
-                            </button>
-                        </li>
-                    </ul>
-
-                    <p class="mt-3 text-sm font-semibold">
-                        Resuelve estas incompatibilidades antes de crear la
-                        votación.
-                    </p>
-                </div>
+                    :processing="form.processing"
+                    :games="unavailableCandidateGames"
+                    :player-count="playerCount"
+                    :selected-collection-ids="form.collection_ids"
+                    @remove="removeCandidate"
+                />
 
                 <!-- ================================================== -->
                 <!-- CANDIDATOS                                         -->
