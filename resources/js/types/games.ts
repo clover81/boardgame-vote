@@ -31,3 +31,21 @@ export interface BggGameDetail {
 
     bgg_url: string;
 }
+
+export interface ExistingBggGame {
+    id: number;
+    name: string;
+    image_url: string | null;
+    bgg_id: number | null;
+    collection_ids: number[];
+    collections: {
+        id: number;
+        name: string;
+    }[];
+}
+
+export interface BggExpansion {
+    bgg_id: number;
+    name: string;
+    bgg_url: string;
+}
