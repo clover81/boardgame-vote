@@ -34,6 +34,7 @@ import PollRedoPanel from '@/components/polls/PollRedoPanel.vue';
 import PollRegisteredPlays from '@/components/polls/PollRegisteredPlays.vue';
 import PollResultRow from '@/components/polls/PollResultRow.vue';
 import PollWinnerBanner from '@/components/polls/PollWinnerBanner.vue';
+import PollResultShare from '@/components/polls/PollResultShare.vue';
 import PollCandidateSearch from '@/components/polls/PollCandidateSearch.vue';
 import type {
     PollAvailableGame,
@@ -353,14 +354,12 @@ const unresolvedTie = computed(
 const resultGameName = (gameName: string, expansion: PollExpansion | null) =>
     expansion ? `${gameName} + ${expansion.name}` : gameName;
 
-const resultShareMessage = ref('');
-const manualResultText = ref<string | null>(null);
-const resultTextArea = ref<HTMLTextAreaElement | null>(null);
 const resultLink = computed(() =>
     props.sharedResultsUrl && typeof window !== 'undefined'
         ? new URL(props.sharedResultsUrl, window.location.origin).href
         : null,
 );
+
 const resultText = computed(() => {
     const results = props.results.filter((result) => result.points > 0);
     const winner = results.find((result) => result.is_winner);
@@ -454,106 +453,6 @@ const resultText = computed(() => {
 
     return lines.join('\n');
 });
-
-const sharingResults = ref(false);
-const loadingResultCover = ref(false);
-const resultCover = ref<File | null>(null);
-
-watch(
-    () => props.poll.status === 'closed' && props.results.length > 0,
-    async (shareable, _, onCleanup) => {
-        if (
-            !shareable ||
-            typeof navigator === 'undefined' ||
-            !navigator.share ||
-            !navigator.canShare
-        )
-            return;
-
-        // Prepare the file ahead of the click so the native share keeps user activation.
-        const controller = new AbortController();
-        const timeout = setTimeout(() => controller.abort(), 5000);
-        onCleanup(() => controller.abort());
-
-        loadingResultCover.value = true;
-        try {
-            const response = await fetch('/images/catalog-shelf-comic.webp', {
-                signal: controller.signal,
-            });
-            if (!response.ok) return;
-
-            const image = await response.blob();
-            if (image.type === 'image/webp' && image.size) {
-                resultCover.value = new File([image], 'Clover.webp', {
-                    type: image.type,
-                });
-            }
-        } catch {
-            // Text sharing is still available if the image cannot be loaded.
-        } finally {
-            clearTimeout(timeout);
-            loadingResultCover.value = false;
-        }
-    },
-    { immediate: true },
-);
-
-const copyResult = async (
-    text: string,
-    label: 'Resultado' | 'Enlace de resultados',
-) => {
-    manualResultText.value = null;
-    resultShareMessage.value = '';
-
-    try {
-        await navigator.clipboard.writeText(text);
-        resultShareMessage.value = `${label} copiado.`;
-    } catch {
-        manualResultText.value = text;
-        resultShareMessage.value = `Puedes copiar el ${label.toLocaleLowerCase('es')} manualmente.`;
-        await nextTick();
-        resultTextArea.value?.focus();
-    }
-};
-
-const copyResultLink = () => {
-    if (resultLink.value && !sharingResults.value) {
-        void copyResult(resultLink.value, 'Enlace de resultados');
-    }
-};
-
-const shareResults = async () => {
-    if (sharingResults.value || loadingResultCover.value) return;
-
-    sharingResults.value = true;
-    try {
-        resultShareMessage.value = '';
-        manualResultText.value = null;
-
-        if (navigator.share) {
-            try {
-                const text = resultText.value;
-                const files = resultCover.value ? [resultCover.value] : [];
-                await navigator.share(
-                    files.length && navigator.canShare?.({ files, text })
-                        ? { files, text }
-                        : { text },
-                );
-                return;
-            } catch (error) {
-                if (
-                    error instanceof DOMException &&
-                    error.name === 'AbortError'
-                )
-                    return;
-            }
-        }
-
-        await copyResult(resultText.value, 'Resultado');
-    } finally {
-        sharingResults.value = false;
-    }
-};
 
 const openSuggestedCandidates =
     props.canAddCandidates &&
@@ -1984,75 +1883,15 @@ const statusLabel = (status: Poll['status']): string => {
                 <!-- Con un empate sin resolver, primero el aviso y sus botones:
                      compartir un empate antes de resolverlo no sirve de mucho. -->
                 <div class="flex flex-col">
-                    <div
+                    <PollResultShare
                         v-if="results.length"
                         class="mb-5"
                         :class="{ 'order-last': unresolvedTie }"
-                    >
-                        <div class="grid gap-2 sm:flex sm:flex-wrap">
-                            <button
-                                type="button"
-                                class="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold disabled:opacity-60 sm:w-auto"
-                                :class="
-                                    unresolvedTie
-                                        ? 'premium-outline'
-                                        : 'premium-primary'
-                                "
-                                :disabled="sharingResults || loadingResultCover"
-                                @click="shareResults"
-                            >
-                                <Share2
-                                    class="size-4 shrink-0"
-                                    :stroke-width="2.2"
-                                    aria-hidden="true"
-                                />
-                                <span>{{
-                                    loadingResultCover
-                                        ? 'Preparando imagen…'
-                                        : sharingResults
-                                          ? 'Compartiendo…'
-                                          : 'Compartir resultado'
-                                }}</span>
-                            </button>
-                            <button
-                                v-if="resultLink"
-                                type="button"
-                                class="premium-outline inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold disabled:opacity-60"
-                                :disabled="sharingResults"
-                                @click="copyResultLink"
-                            >
-                                <Copy
-                                    class="size-4 shrink-0"
-                                    aria-hidden="true"
-                                />
-                                Copiar enlace de resultados
-                            </button>
-                        </div>
-                        <p
-                            class="mt-2 text-xs text-zinc-500 dark:text-zinc-400"
-                        >
-                            El mensaje incluye la clasificación y un enlace a
-                            los tutoriales.
-                        </p>
-                        <p
-                            role="status"
-                            class="text-sm text-zinc-600 dark:text-zinc-300"
-                        >
-                            {{ resultShareMessage }}
-                        </p>
-                        <textarea
-                            v-if="manualResultText !== null"
-                            ref="resultTextArea"
-                            :value="manualResultText"
-                            aria-label="Texto para copiar"
-                            class="mt-2 w-full rounded-xl border border-zinc-300 p-3 text-sm dark:border-zinc-700"
-                            rows="5"
-                            readonly
-                            @focus="
-                                ($event.target as HTMLTextAreaElement).select()
-                            "
-                        />
-                    </div>
+                        :text="resultText"
+                        :link="resultLink"
+                        :shareable="poll.status === 'closed'"
+                        :secondary="unresolvedTie"
+                    />
 
                     <PollWinnerBanner
                         v-if="results.length && poll.status === 'closed'"
