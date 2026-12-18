@@ -2,6 +2,7 @@
 import InputError from '@/components/InputError.vue';
 
 defineProps<{
+    idPrefix: string;
     fromBgg: boolean;
     playerNumbers: number[];
     invalidIdealPlayers: number[];
@@ -31,12 +32,15 @@ const idealPlayerCounts = defineModel<number[]>('idealPlayerCounts', {
 
         <div class="grid grid-cols-2 gap-4">
             <div>
-                <label for="create-game-min-players" class="mb-1 block text-sm">
+                <label
+                    :for="`${idPrefix}-min-players`"
+                    class="mb-1 block text-sm"
+                >
                     Mínimo
                 </label>
 
                 <input
-                    id="create-game-min-players"
+                    :id="`${idPrefix}-min-players`"
                     v-model.number="minPlayers"
                     type="number"
                     min="1"
@@ -47,12 +51,15 @@ const idealPlayerCounts = defineModel<number[]>('idealPlayerCounts', {
             </div>
 
             <div>
-                <label for="create-game-max-players" class="mb-1 block text-sm">
+                <label
+                    :for="`${idPrefix}-max-players`"
+                    class="mb-1 block text-sm"
+                >
                     Máximo
                 </label>
 
                 <input
-                    id="create-game-max-players"
+                    :id="`${idPrefix}-max-players`"
                     v-model.number="maxPlayers"
                     type="number"
                     min="1"

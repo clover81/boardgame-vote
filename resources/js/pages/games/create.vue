@@ -6,9 +6,9 @@ import PlayingCardsFanIcon from '@/components/icons/PlayingCardsFanIcon.vue';
 import { computed, nextTick, ref } from 'vue';
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import GameCollectionsField from '@/components/GameCollectionsField.vue';
-import GameCreateDetails from '@/components/games/GameCreateDetails.vue';
-import GameCreateLinks from '@/components/games/GameCreateLinks.vue';
-import GameCreatePlayers from '@/components/games/GameCreatePlayers.vue';
+import GameFormDetails from '@/components/games/GameFormDetails.vue';
+import GameFormLinks from '@/components/games/GameFormLinks.vue';
+import GameFormPlayers from '@/components/games/GameFormPlayers.vue';
 import AlertError from '@/components/AlertError.vue';
 import InputError from '@/components/InputError.vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
@@ -1507,7 +1507,8 @@ useUnsavedChanges(
                         <InputError :message="form.errors.name" />
                     </div>
 
-                    <GameCreatePlayers
+                    <GameFormPlayers
+                        id-prefix="create-game"
                         v-model:min-players="form.min_players"
                         v-model:max-players="form.max_players"
                         v-model:ideal-player-counts="form.ideal_player_counts"
@@ -1520,7 +1521,8 @@ useUnsavedChanges(
                         "
                     />
 
-                    <GameCreateDetails
+                    <GameFormDetails
+                        id-prefix="create-game"
                         v-model:min-playtime="form.min_playtime"
                         v-model:max-playtime="form.max_playtime"
                         v-model:complexity="form.complexity"
@@ -1532,7 +1534,8 @@ useUnsavedChanges(
                         :errors="form.errors"
                     />
 
-                    <GameCreateLinks
+                    <GameFormLinks
+                        id-prefix="create-game"
                         v-model:image-url="form.image_url"
                         v-model:bgg-url="form.bgg_url"
                         v-model:youtube-url="form.youtube_url"

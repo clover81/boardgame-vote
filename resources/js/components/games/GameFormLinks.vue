@@ -4,6 +4,7 @@ import { ref, watch } from 'vue';
 import InputError from '@/components/InputError.vue';
 
 defineProps<{
+    idPrefix: string;
     name: string;
     errors: Partial<Record<'image_url' | 'bgg_url' | 'youtube_url', string>>;
 }>();
@@ -22,7 +23,7 @@ watch(imageUrl, () => {
     <div class="space-y-4">
         <div class="game-form-premium-cover-section rounded-2xl p-4">
             <label
-                for="create-game-image-url"
+                :for="`${idPrefix}-image-url`"
                 class="block text-sm font-bold text-zinc-900 dark:text-zinc-100"
             >
                 Portada del juego
@@ -32,7 +33,7 @@ watch(imageUrl, () => {
             </p>
 
             <input
-                id="create-game-image-url"
+                :id="`${idPrefix}-image-url`"
                 v-model.trim="imageUrl"
                 type="url"
                 inputmode="url"
@@ -74,13 +75,13 @@ watch(imageUrl, () => {
         <div class="grid gap-4 sm:grid-cols-2">
             <div class="min-w-0">
                 <label
-                    for="create-game-bgg-url"
+                    :for="`${idPrefix}-bgg-url`"
                     class="mb-1 block text-sm font-semibold"
                 >
                     Enlace de BoardGameGeek
                 </label>
                 <input
-                    id="create-game-bgg-url"
+                    :id="`${idPrefix}-bgg-url`"
                     v-model="bggUrl"
                     type="url"
                     inputmode="url"
@@ -93,13 +94,13 @@ watch(imageUrl, () => {
 
             <div class="min-w-0">
                 <label
-                    for="create-game-youtube-url"
+                    :for="`${idPrefix}-youtube-url`"
                     class="mb-1 block text-sm font-semibold"
                 >
                     Tutorial de YouTube
                 </label>
                 <input
-                    id="create-game-youtube-url"
+                    :id="`${idPrefix}-youtube-url`"
                     v-model="youtubeUrl"
                     type="url"
                     inputmode="url"

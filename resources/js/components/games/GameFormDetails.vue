@@ -4,6 +4,7 @@ import { Handshake, Swords } from '@lucide/vue';
 import InputError from '@/components/InputError.vue';
 
 defineProps<{
+    idPrefix: string;
     errors: Partial<
         Record<
             'min_playtime' | 'max_playtime' | 'complexity' | 'game_modes',
@@ -35,13 +36,13 @@ const additionalInformation = defineModel<string>('additionalInformation', {
         <div class="grid grid-cols-2 gap-4">
             <div class="min-w-0">
                 <label
-                    for="create-game-min-playtime"
+                    :for="`${idPrefix}-min-playtime`"
                     class="mb-1 block text-sm"
                 >
                     Mínimo (min)
                 </label>
                 <input
-                    id="create-game-min-playtime"
+                    :id="`${idPrefix}-min-playtime`"
                     v-model.number="minPlaytime"
                     type="number"
                     min="1"
@@ -52,13 +53,13 @@ const additionalInformation = defineModel<string>('additionalInformation', {
 
             <div class="min-w-0">
                 <label
-                    for="create-game-max-playtime"
+                    :for="`${idPrefix}-max-playtime`"
                     class="mb-1 block text-sm"
                 >
                     Máximo (min)
                 </label>
                 <input
-                    id="create-game-max-playtime"
+                    :id="`${idPrefix}-max-playtime`"
                     v-model.number="maxPlaytime"
                     type="number"
                     min="1"
@@ -70,13 +71,13 @@ const additionalInformation = defineModel<string>('additionalInformation', {
     </div>
 
     <div>
-        <label for="create-game-complexity" class="mb-2 block font-semibold">
+        <label :for="`${idPrefix}-complexity`" class="mb-2 block font-semibold">
             Dificultad
         </label>
 
         <input
-            id="create-game-complexity"
-            aria-describedby="create-game-complexity-hint"
+            :id="`${idPrefix}-complexity`"
+            :aria-describedby="`${idPrefix}-complexity-hint`"
             v-model.number="complexity"
             type="number"
             min="1"
@@ -86,7 +87,7 @@ const additionalInformation = defineModel<string>('additionalInformation', {
             placeholder="Ej: 2.82"
         />
         <p
-            id="create-game-complexity-hint"
+            :id="`${idPrefix}-complexity-hint`"
             class="mt-1.5 text-sm text-zinc-500 dark:text-zinc-400"
         >
             De 1 (ligero) a 5 (muy exigente), como en BoardGameGeek.
@@ -156,12 +157,15 @@ const additionalInformation = defineModel<string>('additionalInformation', {
     </div>
 
     <div>
-        <label for="create-game-description" class="mb-2 block font-semibold">
+        <label
+            :for="`${idPrefix}-description`"
+            class="mb-2 block font-semibold"
+        >
             Descripción corta
         </label>
 
         <textarea
-            id="create-game-description"
+            :id="`${idPrefix}-description`"
             v-model="shortDescription"
             rows="4"
             class="premium-control min-h-11 w-full rounded-xl px-3 py-3 sm:px-4"
@@ -170,12 +174,12 @@ const additionalInformation = defineModel<string>('additionalInformation', {
     </div>
 
     <div>
-        <label for="create-game-additional" class="mb-2 block font-semibold">
+        <label :for="`${idPrefix}-additional`" class="mb-2 block font-semibold">
             Información adicional
         </label>
 
         <textarea
-            id="create-game-additional"
+            :id="`${idPrefix}-additional`"
             v-model="additionalInformation"
             rows="3"
             class="premium-control min-h-11 w-full rounded-xl px-3 py-3 sm:px-4"
