@@ -2,6 +2,8 @@
  * Tipos compartidos por la página de una votación y sus componentes.
  */
 
+import type { TeamResult } from '@/lib/play-results';
+
 export interface PollExpansion {
     id: number;
     name: string;
@@ -46,4 +48,46 @@ export interface PollAvailableGame {
     name: string;
     image_url: string | null;
     in_poll_collections: boolean;
+}
+
+export interface PollResult {
+    candidate_id: number;
+
+    game: {
+        id: number;
+        name: string;
+        image_url: string | null;
+    };
+
+    first_votes: number;
+    second_votes: number;
+    third_votes: number;
+
+    points: number;
+
+    rank: number;
+
+    is_winner: boolean;
+    is_top_tie: boolean;
+}
+
+export interface PollRegisteredPlayPlayer {
+    id: number;
+    name: string;
+    is_winner: boolean;
+}
+
+export interface PollRegisteredPlay {
+    id: number;
+    played_at: string;
+    team_result: TeamResult | null;
+    game: {
+        id: number;
+        name: string;
+    };
+    expansion: {
+        id: number;
+        name: string;
+    } | null;
+    players: PollRegisteredPlayPlayer[];
 }
