@@ -1,37 +1,30 @@
 <script setup lang="ts">
-import PhotoHero from '@/components/PhotoHero.vue';
-import { History } from '@lucide/vue';
-import { shortExpansionName } from '@/lib/expansion-name';
-import PencilSparklesIcon from '@/components/icons/PencilSparklesIcon.vue';
-import { playerNameColor } from '@/lib/player-colors';
-import { gameSearchTerms, normalizeSearchText } from '@/lib/search-text';
-import { rememberListCard, restoreListCard } from '@/lib/list-card-return';
-import MeepleIcon from '@/components/icons/MeepleIcon.vue';
-import { BuildingComplexPlus, Trash2 } from '@lucide/vue';
-import PlayingCardsFanIcon from '@/components/icons/PlayingCardsFanIcon.vue';
-import {
-    CalendarHeart,
-    NotebookPen,
-    SlidersHorizontal,
-    Trophy,
-} from '@lucide/vue';
-import { computed, nextTick, onBeforeMount, ref, watch } from 'vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
+import { History } from '@lucide/vue';
+import { computed, nextTick, onBeforeMount, ref, watch } from 'vue';
 
-import AppLayout from '@/layouts/AppLayout.vue';
+import PhotoHero from '@/components/PhotoHero.vue';
+import PlayDeleteDialog from '@/components/play-history/PlayDeleteDialog.vue';
+import PlayHistoryCard from '@/components/play-history/PlayHistoryCard.vue';
+import PlayHistoryFilters from '@/components/play-history/PlayHistoryFilters.vue';
+import PlayHistoryStats from '@/components/play-history/PlayHistoryStats.vue';
 import PlayHistoryPager from '@/components/PlayHistoryPager.vue';
-import { playHistoryPage } from '@/lib/play-history';
-import PlayTeamResultBadge from '@/components/PlayTeamResultBadge.vue';
-import type { TeamResult } from '@/lib/play-results';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
+import AppLayout from '@/layouts/AppLayout.vue';
+import { rememberListCard, restoreListCard } from '@/lib/list-card-return';
 import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
+    filterPlayHistory,
+    playHistoryGames,
+    playHistoryPage,
+    playHistoryPlayers,
+    playSearchText,
+} from '@/lib/play-history';
+import { gameSearchTerms } from '@/lib/search-text';
+import type {
+    PlayHistoryPlay,
+    PlayHistoryStats as PlayHistoryStatsData,
+    PlayHistorySort,
+} from '@/types/play-history';
 
 /*
 |--------------------------------------------------------------------------
@@ -39,46 +32,9 @@ import {
 |--------------------------------------------------------------------------
 */
 
-interface Player {
-    id: number;
-    name: string;
-    is_winner: boolean;
-}
-
-interface Game {
-    id: number;
-    name: string;
-    image_url: string | null;
-}
-
-interface Expansion {
-    id: number;
-    name: string;
-}
-
-interface Play {
-    id: number;
-    played_at: string;
-    team_result: TeamResult | null;
-    notes: string | null;
-    poll: { id: number; name: string } | null;
-
-    game: Game;
-
-    expansion: Expansion | null;
-
-    players: Player[];
-}
-
-interface Stats {
-    total_plays: number;
-    unique_games: number;
-    unique_players: number;
-}
-
 const props = defineProps<{
-    plays: Play[];
-    stats: Stats;
+    plays: PlayHistoryPlay[];
+    stats: PlayHistoryStatsData;
 }>();
 
 // Evitar el icono de imagen rota cuando falla una portada de BGG.
@@ -102,7 +58,7 @@ const selectedGameId = ref<number | null>(null);
 
 const selectedPlayerId = ref<number | null>(null);
 
-const sortBy = ref<'newest' | 'oldest'>('newest');
+const sortBy = ref<PlayHistorySort>('newest');
 
 // En móvil mantenemos los filtros secundarios plegados.
 const showAdvancedFilters = ref(false);
@@ -119,17 +75,7 @@ const hasSecondaryFilters = computed(
 |--------------------------------------------------------------------------
 */
 
-const games = computed(() => {
-    const map = new Map<number, Game>();
-
-    for (const play of props.plays) {
-        map.set(play.game.id, play.game);
-    }
-
-    return Array.from(map.values()).sort((a, b) =>
-        a.name.localeCompare(b.name, 'es'),
-    );
-});
+const games = computed(() => playHistoryGames(props.plays));
 
 /*
 |--------------------------------------------------------------------------
@@ -137,19 +83,7 @@ const games = computed(() => {
 |--------------------------------------------------------------------------
 */
 
-const players = computed(() => {
-    const map = new Map<number, Player>();
-
-    for (const play of props.plays) {
-        for (const player of play.players) {
-            map.set(player.id, player);
-        }
-    }
-
-    return Array.from(map.values()).sort((a, b) =>
-        a.name.localeCompare(b.name, 'es'),
-    );
-});
+const players = computed(() => playHistoryPlayers(props.plays));
 
 watch([games, players], ([availableGames, availablePlayers]) => {
     if (!availableGames.some((game) => game.id === selectedGameId.value)) {
@@ -266,44 +200,17 @@ const sortedPlays = computed(() =>
 );
 
 const searchablePlayText = computed(
-    () =>
-        new Map(
-            props.plays.map((play) => [
-                play.id,
-                normalizeSearchText(
-                    [
-                        play.game.name,
-                        play.expansion?.name ?? '',
-                        play.notes ?? '',
-                        play.poll?.name ?? '',
-                        ...play.players.map((player) => player.name),
-                    ].join(' '),
-                ),
-            ]),
-        ),
+    () => new Map(props.plays.map((play) => [play.id, playSearchText(play)])),
 );
 
-const filteredPlays = computed(() => {
-    const terms = historySearchTerms.value;
-    const gameId = selectedGameId.value;
-    const playerId = selectedPlayerId.value;
-    const plays = sortedPlays.value;
-
-    if (!terms.length && gameId === null && playerId === null) return plays;
-
-    const searchableText = terms.length ? searchablePlayText.value : null;
-
-    return plays.filter(
-        (play) =>
-            (gameId === null || play.game.id === gameId) &&
-            (playerId === null ||
-                play.players.some((player) => player.id === playerId)) &&
-            (!searchableText ||
-                terms.every((term) =>
-                    searchableText.get(play.id)?.includes(term),
-                )),
-    );
-});
+const filteredPlays = computed(() =>
+    filterPlayHistory(sortedPlays.value, {
+        terms: historySearchTerms.value,
+        gameId: selectedGameId.value,
+        playerId: selectedPlayerId.value,
+        searchText: searchablePlayText.value,
+    }),
+);
 
 const visible = computed(() =>
     playHistoryPage(filteredPlays.value, currentPage.value),
@@ -362,26 +269,11 @@ const clearFilters = async () => {
 
 /*
 |--------------------------------------------------------------------------
-| Formatear fecha
-|--------------------------------------------------------------------------
-*/
-
-const historyDateFormatter = new Intl.DateTimeFormat('es-ES', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-});
-
-const formatDate = (date: string): string =>
-    historyDateFormatter.format(new Date(`${date}T12:00:00`));
-
-/*
-|--------------------------------------------------------------------------
 | Eliminar partida
 |--------------------------------------------------------------------------
 */
 
-const playToDelete = ref<Play | null>(null);
+const playToDelete = ref<PlayHistoryPlay | null>(null);
 const deletePlayDialogOpen = ref(false);
 const deletingPlay = ref(false);
 let deleteTrigger: HTMLButtonElement | null = null;
@@ -399,7 +291,7 @@ const restoreDeleteFocus = (event: Event) => {
     deleteFallback = undefined;
 };
 
-const deletePlay = (play: Play, event: MouseEvent) => {
+const deletePlay = (play: PlayHistoryPlay, event: MouseEvent) => {
     if (deletingPlay.value) return;
     deleteTrigger = event.currentTarget as HTMLButtonElement;
 
@@ -468,224 +360,28 @@ const confirmDeletePlay = () => {
             <!-- ESTADÍSTICAS                                       -->
             <!-- ================================================== -->
 
-            <div class="mb-4 grid grid-cols-3 gap-2 sm:mb-6 sm:gap-4">
-                <!-- PARTIDAS -->
-
-                <div
-                    class="premium-panel history-premium-counter flex min-w-0 flex-col rounded-2xl px-3 py-2.5 sm:p-5"
-                >
-                    <p
-                        class="text-xs leading-snug font-semibold text-zinc-500 sm:text-sm dark:text-zinc-400"
-                    >
-                        Partidas
-                    </p>
-
-                    <p
-                        class="premium-heading mt-auto pt-1 text-2xl font-black tabular-nums sm:pt-2 sm:text-3xl"
-                    >
-                        {{ stats.total_plays }}
-                    </p>
-                </div>
-
-                <!-- JUEGOS -->
-
-                <div
-                    class="premium-panel history-premium-counter flex min-w-0 flex-col rounded-2xl px-3 py-2.5 sm:p-5"
-                >
-                    <p
-                        class="text-xs leading-snug font-semibold text-zinc-500 sm:text-sm dark:text-zinc-400"
-                    >
-                        Juegos<span class="max-sm:sr-only"> distintos</span>
-                    </p>
-
-                    <p
-                        class="premium-heading mt-auto pt-1 text-2xl font-black tabular-nums sm:pt-2 sm:text-3xl"
-                    >
-                        {{ stats.unique_games }}
-                    </p>
-                </div>
-
-                <!-- JUGADORES -->
-
-                <div
-                    class="premium-panel history-premium-counter flex min-w-0 flex-col rounded-2xl px-3 py-2.5 sm:p-5"
-                >
-                    <p
-                        class="text-xs leading-snug font-semibold text-zinc-500 sm:text-sm dark:text-zinc-400"
-                    >
-                        Jugadores<span class="max-sm:sr-only"> distintos</span>
-                    </p>
-
-                    <p
-                        class="premium-heading mt-auto pt-1 text-2xl font-black tabular-nums sm:pt-2 sm:text-3xl"
-                    >
-                        {{ stats.unique_players }}
-                    </p>
-                </div>
-            </div>
+            <PlayHistoryStats :stats="stats" />
 
             <!-- ================================================== -->
             <!-- FILTROS                                            -->
             <!-- ================================================== -->
 
-            <section
+            <PlayHistoryFilters
                 v-if="plays.length"
-                class="premium-panel mb-4 rounded-2xl p-3 sm:mb-6 sm:p-5"
-            >
-                <!-- BUSCAR -->
-
-                <div>
-                    <label
-                        for="history-search"
-                        class="text-sm font-bold text-zinc-800 max-sm:sr-only dark:text-zinc-200"
-                    >
-                        Buscar
-                    </label>
-
-                    <input
-                        id="history-search"
-                        v-model="search"
-                        type="search"
-                        class="premium-control min-h-11 w-full rounded-xl px-3 py-2.5 sm:mt-2"
-                        placeholder="Buscar juego, jugador, nota…"
-                    />
-                </div>
-
-                <!-- En móvil, los filtros secundarios no ocupan espacio al entrar. -->
-                <button
-                    type="button"
-                    class="premium-secondary mt-2 inline-flex min-h-11 items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold @min-[38rem]/history:hidden"
-                    :aria-expanded="showAdvancedFilters"
-                    aria-controls="history-advanced-filters"
-                    @click="showAdvancedFilters = !showAdvancedFilters"
-                >
-                    <SlidersHorizontal
-                        class="size-4 shrink-0"
-                        aria-hidden="true"
-                    />
-                    {{
-                        showAdvancedFilters ? 'Ocultar filtros' : 'Más filtros'
-                    }}
-                    <span v-if="hasSecondaryFilters" class="text-xs"
-                        >(activos)</span
-                    >
-                </button>
-
-                <div
-                    id="history-advanced-filters"
-                    class="mt-4 gap-3 @min-[38rem]/history:grid @min-[38rem]/history:grid-cols-3"
-                    :class="showAdvancedFilters ? 'grid' : 'hidden'"
-                >
-                    <!-- JUEGO -->
-
-                    <div>
-                        <label
-                            for="history-game"
-                            class="text-sm font-bold text-zinc-800 dark:text-zinc-200"
-                        >
-                            Juego
-                        </label>
-
-                        <select
-                            id="history-game"
-                            v-model="selectedGameId"
-                            class="premium-control mt-2 min-h-11 w-full rounded-xl px-3 py-2.5"
-                        >
-                            <option :value="null">Todos los juegos</option>
-
-                            <option
-                                v-for="game in games"
-                                :key="game.id"
-                                :value="game.id"
-                            >
-                                {{ game.name }}
-                            </option>
-                        </select>
-                    </div>
-
-                    <!-- JUGADOR -->
-
-                    <div>
-                        <label
-                            for="history-player"
-                            class="text-sm font-bold text-zinc-800 dark:text-zinc-200"
-                        >
-                            Jugador
-                        </label>
-
-                        <select
-                            id="history-player"
-                            v-model="selectedPlayerId"
-                            class="premium-control mt-2 min-h-11 w-full rounded-xl px-3 py-2.5"
-                        >
-                            <option :value="null">Todos los jugadores</option>
-
-                            <option
-                                v-for="player in players"
-                                :key="player.id"
-                                :value="player.id"
-                            >
-                                {{ player.name }}
-                            </option>
-                        </select>
-                    </div>
-
-                    <!-- ORDEN -->
-
-                    <div>
-                        <label
-                            for="history-sort"
-                            class="text-sm font-bold text-zinc-800 dark:text-zinc-200"
-                        >
-                            Orden
-                        </label>
-
-                        <select
-                            id="history-sort"
-                            v-model="sortBy"
-                            class="premium-control mt-2 min-h-11 w-full rounded-xl px-3 py-2.5"
-                        >
-                            <option value="newest">Más recientes</option>
-
-                            <option value="oldest">Más antiguas</option>
-                        </select>
-                    </div>
-                </div>
-
-                <!-- RESULTADOS -->
-
-                <div
-                    class="premium-divider mt-3 flex flex-wrap items-center justify-between gap-2 border-t pt-2 sm:mt-5 sm:pt-4"
-                >
-                    <p
-                        aria-live="polite"
-                        class="text-sm text-zinc-500 dark:text-zinc-400"
-                    >
-                        <template v-if="visible.pages > 1">
-                            {{ visible.first }}–{{ visible.last }} de
-                        </template>
-                        <template v-else>Mostrando</template>
-
-                        <strong class="text-zinc-900 dark:text-zinc-100">
-                            {{ filteredPlays.length }}
-                        </strong>
-
-                        partidas
-                        <template v-if="filteredPlays.length !== plays.length">
-                            ({{ plays.length }} en total)
-                        </template>
-                    </p>
-
-                    <button
-                        v-if="hasActiveFilters"
-                        type="button"
-                        class="text-sm font-bold text-brand-ink hover:underline dark:text-highlight-ink"
-                        @click="clearFilters"
-                    >
-                        Limpiar filtros
-                    </button>
-                </div>
-            </section>
+                v-model:search="search"
+                v-model:game-id="selectedGameId"
+                v-model:player-id="selectedPlayerId"
+                v-model:sort="sortBy"
+                v-model:expanded="showAdvancedFilters"
+                :games="games"
+                :players="players"
+                :visible="visible"
+                :filtered-count="filteredPlays.length"
+                :total="plays.length"
+                :has-active-filters="hasActiveFilters"
+                :has-secondary-filters="hasSecondaryFilters"
+                @clear="clearFilters"
+            />
 
             <!-- ================================================== -->
             <!-- PARTIDAS                                           -->
@@ -707,201 +403,15 @@ const confirmDeletePlay = () => {
                     label="Páginas del historial, inicio"
                     @change="changePage"
                 />
-                <article
+                <PlayHistoryCard
                     v-for="play in visible.items"
                     :key="play.id"
-                    class="premium-card overflow-hidden rounded-2xl"
-                >
-                    <!-- La portada y los datos principales comparten una sola fila. -->
-                    <div
-                        class="grid grid-cols-[6rem_minmax(0,1fr)] items-start gap-x-3 gap-y-2 p-3 @min-[38rem]/history:grid-cols-[9rem_minmax(0,1fr)] @min-[38rem]/history:gap-x-5 @min-[38rem]/history:p-4"
-                    >
-                        <div
-                            class="premium-cover flex w-24 shrink-0 items-center justify-center rounded-xl p-2 @min-[38rem]/history:row-span-2 @min-[38rem]/history:w-36 @min-[38rem]/history:p-3"
-                        >
-                            <img
-                                v-if="
-                                    play.game.image_url &&
-                                    !brokenCoverIds.includes(play.game.id)
-                                "
-                                :src="play.game.image_url"
-                                :alt="`Portada de ${play.game.name}`"
-                                loading="lazy"
-                                class="max-h-36 w-full object-contain @min-[38rem]/history:max-h-44"
-                                @error="markCoverAsBroken(play.game.id)"
-                            />
-                            <div
-                                v-else
-                                class="flex min-h-20 items-center justify-center text-center text-xs text-zinc-500 @min-[38rem]/history:min-h-28 dark:text-zinc-400"
-                            >
-                                <PlayingCardsFanIcon
-                                    class="inline-block size-5 shrink-0 align-[-0.14em] text-violet-600 @min-[38rem]/history:mr-1 @min-[38rem]/history:size-4 dark:text-violet-300"
-                                    aria-hidden="true"
-                                />
-                                <span
-                                    class="sr-only @min-[38rem]/history:not-sr-only"
-                                    >Sin portada</span
-                                >
-                            </div>
-                        </div>
-
-                        <div class="min-w-0 flex-1">
-                            <Link
-                                :id="`play-card-link-${play.id}`"
-                                :href="`/games/${play.game.id}?from=history`"
-                                @click="rememberPlay($event, play.id)"
-                                class="premium-card-title block text-lg leading-snug font-bold wrap-anywhere transition sm:text-xl"
-                            >
-                                {{ play.game.name }}
-                            </Link>
-                            <p
-                                class="premium-metadata mt-1 text-sm font-semibold"
-                            >
-                                <CalendarHeart
-                                    class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-lime-700 dark:text-highlight-ink"
-                                    :stroke-width="2.2"
-                                    aria-hidden="true"
-                                />
-                                {{ formatDate(play.played_at) }}
-                            </p>
-
-                            <Link
-                                v-if="play.poll"
-                                :href="`/polls/${play.poll.id}?from=history`"
-                                @click="rememberPlay($event, play.id)"
-                                class="mt-2 inline-block max-w-full text-sm font-semibold break-words text-violet-700 hover:underline dark:text-violet-300"
-                            >
-                                Votación: {{ play.poll.name }}
-                            </Link>
-
-                            <p
-                                v-if="play.expansion"
-                                class="mt-2 text-sm font-semibold break-words text-violet-700 dark:text-violet-300"
-                            >
-                                <BuildingComplexPlus
-                                    class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-brand-ink-strong dark:text-highlight-ink"
-                                    :stroke-width="2"
-                                    aria-hidden="true"
-                                />
-                                {{
-                                    shortExpansionName(
-                                        play.game.name,
-                                        play.expansion.name,
-                                    )
-                                }}
-                            </p>
-                        </div>
-
-                        <div
-                            class="col-span-2 min-w-0 @min-[38rem]/history:col-span-1 @min-[38rem]/history:col-start-2"
-                        >
-                            <p
-                                class="text-xs font-bold tracking-wide text-zinc-500 uppercase dark:text-zinc-400"
-                            >
-                                Participantes ({{ play.players.length }})
-                            </p>
-                            <div class="mt-2 flex flex-wrap gap-1.5">
-                                <span
-                                    v-for="player in play.players"
-                                    :key="player.id"
-                                    class="rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-semibold text-zinc-700 sm:text-sm dark:bg-zinc-800 dark:text-zinc-200"
-                                >
-                                    <span
-                                        :class="[
-                                            'inline-flex items-center gap-1.5',
-                                            playerNameColor(player.name),
-                                        ]"
-                                        ><MeepleIcon
-                                            class="h-3.5 w-3.5 shrink-0"
-                                        />{{ player.name }}</span
-                                    >
-                                    <span
-                                        v-if="player.is_winner"
-                                        class="ml-1 inline-flex items-center text-amber-600 dark:text-amber-400"
-                                        title="Ganador de la partida"
-                                    >
-                                        <Trophy
-                                            class="h-4 w-4"
-                                            aria-hidden="true"
-                                        />
-                                        <span class="sr-only"
-                                            >Ganador de la partida</span
-                                        >
-                                    </span>
-                                </span>
-                                <span
-                                    v-if="play.players.length === 0"
-                                    class="text-xs text-zinc-500 dark:text-zinc-400"
-                                >
-                                    Sin participantes registrados
-                                </span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <PlayTeamResultBadge
-                        v-if="play.team_result"
-                        :result="play.team_result"
-                        class="mx-3 mb-3 sm:mx-4"
-                    />
-
-                    <!-- Las notas siguen disponibles sin alargar todas las tarjetas. -->
-                    <details
-                        v-if="play.notes"
-                        class="premium-divider mx-3 border-t sm:mx-4"
-                    >
-                        <summary
-                            class="cursor-pointer py-3 text-sm font-semibold text-zinc-600 hover:text-brand-ink dark:text-zinc-300 dark:hover:text-highlight-ink"
-                        >
-                            <NotebookPen
-                                class="mr-1 inline-block size-4 align-[-0.14em] text-brand-ink dark:text-highlight-ink"
-                                aria-hidden="true"
-                            />
-                            Ver notas de la partida
-                        </summary>
-                        <p
-                            class="pb-3 text-sm leading-relaxed break-words whitespace-pre-line text-zinc-700 dark:text-zinc-300"
-                        >
-                            {{ play.notes }}
-                        </p>
-                    </details>
-
-                    <div
-                        class="premium-divider mx-3 flex flex-wrap items-center gap-x-4 gap-y-2 border-t py-3 text-sm sm:mx-4"
-                    >
-                        <Link
-                            :href="`/games/${play.game.id}?from=history`"
-                            @click="rememberPlay($event, play.id)"
-                            class="-my-2 inline-flex min-h-11 items-center font-bold text-brand-ink hover:underline dark:text-highlight-ink"
-                        >
-                            Ver ficha →
-                        </Link>
-                        <Link
-                            :href="`/plays/${play.id}/edit`"
-                            @click="rememberPlay($event, play.id)"
-                            class="-my-2 inline-flex min-h-11 items-center font-semibold text-zinc-600 hover:underline dark:text-zinc-300"
-                        >
-                            <span
-                                class="inline-flex items-center justify-center gap-1.5"
-                                ><PencilSparklesIcon
-                                    class="h-4 w-4 shrink-0 text-violet-500 dark:text-highlight-ink"
-                                />Editar</span
-                            >
-                        </Link>
-                        <button
-                            type="button"
-                            class="-my-2 ml-auto inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 font-semibold text-zinc-500 hover:bg-red-50 hover:text-red-700 dark:text-zinc-400 dark:hover:bg-red-950/40 dark:hover:text-red-300"
-                            :aria-label="`Eliminar partida de ${play.game.name} del ${formatDate(play.played_at)}`"
-                            @click="deletePlay(play, $event)"
-                        >
-                            <Trash2
-                                class="size-4 shrink-0"
-                                aria-hidden="true"
-                            />
-                            Eliminar
-                        </button>
-                    </div>
-                </article>
+                    :play="play"
+                    :cover-broken="brokenCoverIds.includes(play.game.id)"
+                    @cover-error="markCoverAsBroken(play.game.id)"
+                    @open="rememberPlay($event, play.id)"
+                    @delete="deletePlay(play, $event)"
+                />
                 <PlayHistoryPager
                     :page="visible.page"
                     :pages="visible.pages"
@@ -973,79 +483,12 @@ const confirmDeletePlay = () => {
                 compact-on-mobile
             />
         </div>
-        <Dialog v-model:open="deletePlayDialogOpen">
-            <DialogContent
-                class="sm:max-w-md"
-                @close-auto-focus="restoreDeleteFocus"
-            >
-                <DialogHeader>
-                    <div
-                        class="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-red-100 text-2xl dark:bg-red-950"
-                        aria-hidden="true"
-                    >
-                        <PlayingCardsFanIcon
-                            class="mr-1 inline-block size-6 shrink-0 align-[-0.14em] text-violet-600 dark:text-violet-300"
-                            aria-hidden="true"
-                        />
-                    </div>
-
-                    <DialogTitle class="text-xl font-black">
-                        ¿Eliminar esta partida?
-                    </DialogTitle>
-
-                    <DialogDescription class="pt-2 text-sm leading-6">
-                        Vas a eliminar la partida de
-                        <strong class="font-bold text-foreground">
-                            {{ playToDelete?.game.name }}
-                        </strong>
-                        registrada el
-                        <strong class="font-bold text-foreground">
-                            {{
-                                playToDelete
-                                    ? formatDate(playToDelete.played_at)
-                                    : ''
-                            }} </strong
-                        >.
-                    </DialogDescription>
-                </DialogHeader>
-
-                <div
-                    class="rounded-xl border border-red-200 bg-red-50 p-4 text-sm leading-6 text-red-800 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300"
-                >
-                    <p class="font-bold">
-                        ⚠️ Esta acción no se puede deshacer.
-                    </p>
-
-                    <p class="mt-2">
-                        Se eliminará este registro del historial de partidas,
-                        pero el juego seguirá disponible en tu colección.
-                    </p>
-                </div>
-
-                <DialogFooter class="mt-3 gap-2 sm:gap-3">
-                    <button
-                        type="button"
-                        :disabled="deletingPlay"
-                        class="rounded-xl border border-zinc-300 px-5 py-3 font-semibold transition hover:bg-zinc-100 disabled:opacity-50 dark:border-zinc-700 dark:hover:bg-zinc-800"
-                        @click="deletePlayDialogOpen = false"
-                    >
-                        Cancelar
-                    </button>
-
-                    <button
-                        type="button"
-                        :disabled="deletingPlay"
-                        class="rounded-xl bg-red-600 px-5 py-3 font-bold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
-                        @click="confirmDeletePlay"
-                    >
-                        {{
-                            deletingPlay
-                                ? 'Eliminando...'
-                                : 'Sí, eliminar partida'
-                        }}
-                    </button>
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
+        <PlayDeleteDialog
+            v-model:open="deletePlayDialogOpen"
+            :play="playToDelete"
+            :deleting="deletingPlay"
+            @confirm="confirmDeletePlay"
+            @close-auto-focus="restoreDeleteFocus"
+        />
     </AppLayout>
 </template>
