@@ -27,7 +27,11 @@ use App\Http\Controllers\PlayerController;
 use App\Http\Controllers\PlayerInvitationController;
 use App\Http\Controllers\PlayerNotificationController;
 use App\Http\Controllers\PlayerSelfController;
+use App\Http\Controllers\PollCandidateController;
 use App\Http\Controllers\PollController;
+use App\Http\Controllers\PollParticipantController;
+use App\Http\Controllers\PollSettingsController;
+use App\Http\Controllers\PollStatusController;
 use App\Http\Controllers\PollTieBreakController;
 use App\Http\Controllers\PublicCatalogController;
 use App\Http\Controllers\PublicMeetupController;
@@ -607,42 +611,42 @@ Route::middleware(Authenticate::class)->group(function () {
 
     Route::patch(
         '/polls/{poll}/voting-mode',
-        [PollController::class, 'updateVotingMode']
+        [PollSettingsController::class, 'updateVotingMode']
     )->name('polls.voting-mode.update');
 
     Route::post(
         '/polls/{poll}/candidates',
-        [PollController::class, 'addCandidate']
+        [PollCandidateController::class, 'store']
     )->name('polls.candidates.store');
 
     Route::delete(
         '/polls/{poll}/candidates/{candidate}',
-        [PollController::class, 'removeCandidate']
+        [PollCandidateController::class, 'destroy']
     )->whereNumber('candidate')->name('polls.candidates.destroy');
 
     Route::delete(
         '/polls/{poll}/participants/{participant}',
-        [PollController::class, 'removeDraftParticipant']
+        [PollParticipantController::class, 'destroy']
     )->whereNumber('participant')->name('polls.participants.destroy');
 
     Route::post(
         '/polls/{poll}/confirmed-guests/{invitation}',
-        [PollController::class, 'addConfirmedGuest']
+        [PollParticipantController::class, 'storeConfirmedGuest']
     )->whereNumber('invitation')->name('polls.confirmed-guests.store');
 
     Route::patch(
         '/polls/{poll}/open',
-        [PollController::class, 'open']
+        [PollStatusController::class, 'open']
     )->name('polls.open');
 
     Route::patch(
         '/polls/{poll}/close',
-        [PollController::class, 'close']
+        [PollStatusController::class, 'close']
     )->name('polls.close');
 
     Route::patch(
         '/polls/{poll}/deadline',
-        [PollController::class, 'updateDeadline']
+        [PollSettingsController::class, 'updateDeadline']
     )->name('polls.deadline');
 
     Route::get(
