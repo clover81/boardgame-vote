@@ -9,6 +9,7 @@ import {
 import GameModeIcons from '@/components/GameModeIcons.vue';
 import PlayingCardsFanIcon from '@/components/icons/PlayingCardsFanIcon.vue';
 import YoutubeLogoIcon from '@/components/icons/YoutubeLogoIcon.vue';
+import WishlistHeartButton from '@/components/wishlist/WishlistHeartButton.vue';
 import { resetTilt, tiltCover } from '@/lib/catalog-cover-motion';
 import {
     catalogExternalUrl,
@@ -27,11 +28,14 @@ defineProps<{
     coverBroken: boolean;
     detailsUrl: string;
     beforeOpen: () => boolean;
+    saved?: boolean;
+    savePending?: boolean;
 }>();
 
 const emit = defineEmits<{
     linkClick: [event: MouseEvent];
     coverError: [];
+    toggleSaved: [];
 }>();
 
 const complexityFormatter = new Intl.NumberFormat('es-ES', {
@@ -74,6 +78,15 @@ const complexityFormatter = new Intl.NumberFormat('es-ES', {
                     class="size-9 animate-spin rounded-full border-[3px] border-brand/25 border-t-brand motion-reduce:animate-none"
                 />
             </span>
+            <!-- Por encima del enlace de la tarjeta, como los enlaces externos. -->
+            <WishlistHeartButton
+                v-if="saved !== undefined"
+                class="absolute top-2 right-2 z-20 sm:top-3 sm:right-3"
+                :saved="saved"
+                :pending="savePending"
+                :game-name="game.name"
+                @toggle="emit('toggleSaved')"
+            />
             <img
                 v-if="game.image_url && !coverBroken"
                 :src="game.image_url"

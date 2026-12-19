@@ -1,8 +1,15 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { router, useForm } from '@inertiajs/vue3';
-import { Dices, ExternalLink, RefreshCw } from '@lucide/vue';
+import { Dices, ExternalLink, Heart, RefreshCw } from '@lucide/vue';
 import InputError from '@/components/InputError.vue';
+import WishlistHeartButton from '@/components/wishlist/WishlistHeartButton.vue';
+import WishlistImportOffer from '@/components/wishlist/WishlistImportOffer.vue';
+import {
+    useGameWishlist,
+    useWishlistImportOffer,
+} from '@/composables/useGameWishlist';
+import type { WishlistContext } from '@/lib/game-wishlist';
 import { gameSearchTerms } from '@/lib/search-text';
 import { matchesPollGameFilters } from '@/lib/poll-game-filters';
 
@@ -93,6 +100,15 @@ const duration = ref('all');
 const mode = ref('all');
 const visibleLimit = ref(12);
 
+// «Me apetece jugar» es independiente de las propuestas: guardar no propone,
+// proponer no guarda y filtrar no toca el borrador.
+const wishlistContext = ref<WishlistContext | null>(null);
+const savedGames = useGameWishlist(() => wishlistContext.value);
+const wishlistOnly = ref(false);
+const importOffer = useWishlistImportOffer(savedGames, () =>
+    (games.value ?? []).map((game) => game.id),
+);
+
 const gamesById = computed(
     () => new Map(games.value?.map((game) => [game.id, game])),
 );
@@ -125,7 +141,7 @@ const pendingSlots = computed(() =>
 );
 const hasChanges = computed(() => pendingSlots.value.includes(slot.value.slot));
 const terms = computed(() => gameSearchTerms(query.value));
-const filteredGames = computed(() =>
+const matchingGames = computed(() =>
     (games.value ?? []).filter(
         (game) =>
             (!playerCount.value ||
@@ -145,9 +161,29 @@ const filteredGames = computed(() =>
             }),
     ),
 );
+const savedMatchingCount = computed(() =>
+    savedGames.countSaved(matchingGames.value.map((game) => game.id)),
+);
+const savedTotal = computed(() =>
+    savedGames.countSaved((games.value ?? []).map((game) => game.id)),
+);
+const filteredGames = computed(() =>
+    wishlistOnly.value
+        ? matchingGames.value.filter((game) => savedGames.isSaved(game.id))
+        : matchingGames.value,
+);
 
 watch(
-    [activeSlot, query, playerCount, idealOnly, difficulty, duration, mode],
+    [
+        activeSlot,
+        query,
+        playerCount,
+        idealOnly,
+        difficulty,
+        duration,
+        mode,
+        wishlistOnly,
+    ],
     () => {
         visibleLimit.value = 12;
     },
@@ -161,10 +197,14 @@ const loadGames = () => {
     loadError.value = '';
     catalogMessage.value = '';
     router.reload({
-        only: ['suggestionGames', 'suggestionSlots'],
+        only: ['suggestionGames', 'suggestionSlots', 'suggestionWishlist'],
         onSuccess: (page) => {
             const previousCount = selected.value.length;
             games.value = page.props.suggestionGames as Game[];
+            wishlistContext.value =
+                (page.props.suggestionWishlist as
+                    | WishlistContext
+                    | undefined) ?? null;
             openGame.value = null;
             gameDetails.value = {};
 
@@ -345,6 +385,15 @@ const control =
         </p>
 
         <div v-if="expanded" id="meetup-suggestions-picker" class="mt-2">
+            <WishlistImportOffer
+                v-if="wishlistContext && importOffer.show.value"
+                class="mb-3"
+                :count="importOffer.count.value"
+                :busy="importOffer.busy.value"
+                :message="importOffer.message.value"
+                @accept="importOffer.accept"
+                @postpone="importOffer.postpone"
+            />
             <div class="flex flex-wrap gap-2" aria-label="Turnos" role="group">
                 <button
                     v-for="item in slots"
@@ -461,6 +510,25 @@ const control =
                                 placeholder="Nombre del juego"
                             />
                         </label>
+                        <button
+                            v-if="wishlistContext"
+                            type="button"
+                            class="mt-2 inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3.5 text-sm font-bold tabular-nums"
+                            :class="
+                                wishlistOnly
+                                    ? 'border-brand bg-brand text-white'
+                                    : 'border-zinc-300 text-brand-ink'
+                            "
+                            :aria-pressed="wishlistOnly"
+                            @click="wishlistOnly = !wishlistOnly"
+                        >
+                            <Heart
+                                class="size-4 shrink-0"
+                                :class="{ 'fill-current': wishlistOnly }"
+                                aria-hidden="true"
+                            />
+                            Solo «Me apetece» ({{ savedMatchingCount }})
+                        </button>
                         <details
                             class="mt-2 rounded-xl border border-zinc-200 p-2.5"
                         >
@@ -555,7 +623,13 @@ const control =
                             v-if="!filteredGames.length"
                             class="mt-3 text-sm text-zinc-600"
                         >
-                            No hay juegos con estos filtros.
+                            {{
+                                !wishlistOnly
+                                    ? 'No hay juegos con estos filtros.'
+                                    : savedTotal
+                                      ? 'Ninguno de tus juegos de «Me apetece» coincide con estos filtros.'
+                                      : 'Aún no tienes juegos en «Me apetece». Pulsa el corazón de un juego para guardarlo.'
+                            }}
                         </p>
                         <ul v-else class="mt-3 grid gap-2 sm:grid-cols-2">
                             <li
@@ -618,6 +692,14 @@ const control =
                                             >
                                         </span>
                                     </button>
+                                    <WishlistHeartButton
+                                        v-if="wishlistContext"
+                                        variant="plain"
+                                        :saved="savedGames.isSaved(game.id)"
+                                        :pending="savedGames.isPending(game.id)"
+                                        :game-name="game.name"
+                                        @toggle="savedGames.toggle(game)"
+                                    />
                                     <label
                                         class="flex size-11 shrink-0 cursor-pointer items-center justify-center"
                                     >

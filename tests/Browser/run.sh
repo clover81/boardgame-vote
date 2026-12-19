@@ -2,6 +2,7 @@
 # Pruebas en el navegador sobre una base SQLite temporal:
 #   poll    votación con desempate y partida registrada
 #   meetup  un invitado responde a la quedada desde su enlace personal
+#   wishlist «Me apetece jugar»: catálogo, ficha, propuestas y cuenta
 #   auth    contraseña con «Recordarme», clave de acceso y dos pasos
 #   pages   todas las pantallas en móvil, claro y oscuro, con letra grande
 #
@@ -41,7 +42,7 @@ curl --retry 8 --retry-connrefused --retry-delay 1 -fs "$APP_URL/login" >/dev/nu
     exit 1
 }
 kill -0 "$server"
-for test in ${BROWSER_TESTS:-poll meetup auth pages}; do
+for test in ${BROWSER_TESTS:-poll meetup wishlist auth pages}; do
     echo "== $test"
     node "tests/Browser/$test.mjs"
 done

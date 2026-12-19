@@ -16,6 +16,14 @@ import CatalogFilterChips from '@/components/catalog/CatalogFilterChips.vue';
 import CatalogFilters from '@/components/catalog/CatalogFilters.vue';
 import CatalogGameCard from '@/components/catalog/CatalogGameCard.vue';
 import CatalogHero from '@/components/catalog/CatalogHero.vue';
+import { Toaster } from '@/components/ui/sonner';
+import WishlistImportOffer from '@/components/wishlist/WishlistImportOffer.vue';
+import WishlistViewSwitch from '@/components/wishlist/WishlistViewSwitch.vue';
+import {
+    useGameWishlist,
+    useWishlistImportOffer,
+} from '@/composables/useGameWishlist';
+import type { WishlistContext } from '@/lib/game-wishlist';
 import {
     catalogFilterChips,
     catalogGameModeLabels,
@@ -42,7 +50,22 @@ const props = defineProps<{
     catalogOwnerName?: string;
     collections: PublicCatalogCollection[];
     games: PublicCatalogGame[];
+    wishlist?: WishlistContext;
 }>();
+
+const savedGames = useGameWishlist(() => props.wishlist);
+const wishlistEnabled = computed(() => props.wishlist !== undefined);
+const wishlistOnly = ref(false);
+const { isSaved, isPending } = savedGames;
+const wishlistReady = computed(
+    () => savedGames.isServer() || savedGames.state.local !== null,
+);
+const toggleSaved = (game: PublicCatalogGame) => savedGames.toggle(game);
+const catalogGameIds = computed(() => props.games.map((game) => game.id));
+const importOffer = useWishlistImportOffer(
+    savedGames,
+    () => catalogGameIds.value,
+);
 
 const search = ref('');
 const playerCount = ref<number | ''>('');
@@ -103,6 +126,19 @@ const filteredGames = computed(() =>
         searchTerms.value,
         searchIndex(),
     ),
+);
+
+// «Me apetece» se combina con el resto de filtros y con la búsqueda.
+const savedFilteredCount = computed(() =>
+    savedGames.countSaved(filteredGames.value.map((game) => game.id)),
+);
+const savedCatalogCount = computed(() =>
+    savedGames.countSaved(catalogGameIds.value),
+);
+const visibleGames = computed(() =>
+    wishlistOnly.value
+        ? filteredGames.value.filter((game) => savedGames.isSaved(game.id))
+        : filteredGames.value,
 );
 
 const sortBy = ref<CatalogSortBy>('name');
@@ -196,17 +232,21 @@ const filteredCatalogQuery = computed(() => {
     return query.toString();
 });
 
+// La lista personal se recuerda al volver, pero no se comparte en el enlace
+// con filtros: quien lo abra verá su propia lista, no la tuya.
 const catalogViewQuery = computed(() => {
     if (
         !hasFilters.value &&
         sortBy.value === 'name' &&
-        !showAdvancedFilters.value
+        !showAdvancedFilters.value &&
+        !wishlistOnly.value
     ) {
         return '';
     }
 
     const panel = showAdvancedFilters.value ? 'open' : 'closed';
-    return `?${filteredCatalogQuery.value}&panel=${panel}`;
+    const list = wishlistOnly.value ? '&lista=me-apetece' : '';
+    return `?${filteredCatalogQuery.value}${list}&panel=${panel}`;
 });
 
 const copyFilteredCatalog = async () => {
@@ -263,6 +303,9 @@ const restoreCatalogFilters = () => {
         difficulty.value = restored.difficulty;
         selectedGameMode.value = restored.selectedGameMode;
         sortBy.value = restored.sortBy;
+        wishlistOnly.value = hasSharedFilters
+            ? params.get('lista') === 'me-apetece'
+            : filters.wishlistOnly === true;
         const panel = hasSharedFilters ? params.get('panel') : null;
         showAdvancedFilters.value = hasSharedFilters
             ? panel === 'open' ||
@@ -284,6 +327,7 @@ watch(
         selectedGameMode,
         sortBy,
         showAdvancedFilters,
+        wishlistOnly,
     ],
     () => {
         if (!props.catalogBasePath) return;
@@ -294,6 +338,7 @@ watch(
                 JSON.stringify({
                     ...currentCatalogFilters(),
                     showAdvancedFilters: showAdvancedFilters.value,
+                    wishlistOnly: wishlistOnly.value,
                 }),
             );
         } catch {
@@ -336,6 +381,7 @@ watch(
         selectedGameMode,
         sortBy,
         showAdvancedFilters,
+        wishlistOnly,
     ],
     () => {
         if (catalogUrlTimer !== null) clearTimeout(catalogUrlTimer);
@@ -358,7 +404,7 @@ onBeforeUnmount(() => {
 
 const sortedGames = computed(() =>
     sortCatalogGames(
-        filteredGames.value,
+        visibleGames.value,
         sortBy.value,
         searchTerms.value,
         searchIndex(),
@@ -515,7 +561,7 @@ const restoreCatalogCard = () => {
                 :copy-pending="catalogCopyPending"
                 :link-message="catalogLinkMessage"
                 :manual-link="manualCatalogLink"
-                :results-count="filteredGames.length"
+                :results-count="visibleGames.length"
                 @clear="clearFilters"
                 @copy="copyFilteredCatalog"
                 @show-results="showCatalogResults"
@@ -526,6 +572,16 @@ const restoreCatalogCard = () => {
                 v-if="activeFilterChips.length"
                 :chips="activeFilterChips"
                 @remove="removeFilter"
+            />
+
+            <WishlistImportOffer
+                v-if="wishlistEnabled && importOffer.show.value"
+                class="mt-5"
+                :count="importOffer.count.value"
+                :busy="importOffer.busy.value"
+                :message="importOffer.message.value"
+                @accept="importOffer.accept"
+                @postpone="importOffer.postpone"
             />
 
             <!-- RESULTADOS -->
@@ -555,12 +611,18 @@ const restoreCatalogCard = () => {
                 <div
                     class="flex max-w-full min-w-0 flex-wrap items-center gap-3"
                 >
+                    <WishlistViewSwitch
+                        v-if="wishlistEnabled"
+                        v-model="wishlistOnly"
+                        :all-count="filteredGames.length"
+                        :saved-count="savedFilteredCount"
+                    />
                     <p
                         class="text-sm text-zinc-500"
                         aria-live="polite"
                         aria-atomic="true"
                     >
-                        {{ filteredGames.length }} de {{ games.length }}
+                        {{ visibleGames.length }} de {{ games.length }}
                         {{ games.length === 1 ? 'juego' : 'juegos' }}
                     </p>
 
@@ -598,7 +660,7 @@ const restoreCatalogCard = () => {
             </div>
 
             <div
-                v-if="filteredGames.length"
+                v-if="visibleGames.length"
                 class="grid gap-4 min-[480px]:grid-cols-2 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4"
             >
                 <div
@@ -617,6 +679,9 @@ const restoreCatalogCard = () => {
                         "
                         :details-url="gameDetailsUrl(game.id)"
                         :before-open="() => beforeOpeningCatalogCard(game.id)"
+                        :saved="wishlistEnabled ? isSaved(game.id) : undefined"
+                        :save-pending="isPending(game.id)"
+                        @toggle-saved="toggleSaved(game)"
                         @link-click="rememberCatalogCard($event, game.id)"
                         @cover-error="markCoverAsBroken(game)"
                     />
@@ -624,10 +689,18 @@ const restoreCatalogCard = () => {
             </div>
 
             <CatalogEmptyState
-                v-else
+                v-else-if="!wishlistOnly || wishlistReady"
                 :has-games="games.length > 0"
                 :has-filters="hasFilters"
+                :wishlist="
+                    wishlistOnly
+                        ? savedCatalogCount
+                            ? 'no-match'
+                            : 'empty'
+                        : null
+                "
                 @clear="clearFilters"
+                @show-all="wishlistOnly = false"
             />
         </main>
 
@@ -645,6 +718,8 @@ const restoreCatalogCard = () => {
                 >Créditos de iconos</a
             >
         </footer>
+
+        <Toaster position="bottom-center" :visible-toasts="2" />
 
         <ScrollToTopProgress
             :position-context="catalogViewQuery"

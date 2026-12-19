@@ -24,8 +24,10 @@ use Illuminate\Support\Facades\Schema;
 | ruta con un parámetro nuevo, este test falla hasta que se mapee aquí.
 */
 
-// Parámetros que no identifican un recurso de otra cuenta.
-const CROSS_ACCOUNT_IGNORED_PARAMETERS = ['id', 'hash', 'token', 'bggId'];
+// Parámetros que no identifican un recurso de otra cuenta. «credential» es
+// la credencial del enlace personal de invitado: como «token», da acceso por
+// sí misma y GameWishlistTest cubre sus rutas.
+const CROSS_ACCOUNT_IGNORED_PARAMETERS = ['id', 'hash', 'token', 'credential', 'bggId'];
 
 // Tablas que cambian solas en cada petición y no reflejan datos del usuario.
 const CROSS_ACCOUNT_VOLATILE_TABLES = ['sessions', 'cache', 'cache_locks', 'jobs', 'job_batches', 'failed_jobs', 'migrations'];

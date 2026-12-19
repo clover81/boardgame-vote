@@ -8,6 +8,10 @@ import CatalogGameDescription from '@/components/catalog/CatalogGameDescription.
 import CatalogGameFacts from '@/components/catalog/CatalogGameFacts.vue';
 import CatalogShareLinks from '@/components/catalog/CatalogShareLinks.vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
+import { Toaster } from '@/components/ui/sonner';
+import WishlistDetailButton from '@/components/wishlist/WishlistDetailButton.vue';
+import { useGameWishlist } from '@/composables/useGameWishlist';
+import type { WishlistContext } from '@/lib/game-wishlist';
 import { catalogReturnUrl } from '@/lib/catalog-game';
 import type { CatalogGameDetail } from '@/types/catalog-game';
 
@@ -15,7 +19,11 @@ const props = defineProps<{
     catalogToken: string;
     catalogBasePath?: string;
     game: CatalogGameDetail;
+    wishlist?: WishlistContext;
 }>();
+
+// El mismo estado que el catálogo: lo que cambie aquí se ve al volver.
+const savedGames = useGameWishlist(() => props.wishlist);
 
 const page = usePage();
 const catalogUrl = computed(() =>
@@ -69,6 +77,13 @@ const returnHandlers = {
                         </span>
                     </div>
 
+                    <WishlistDetailButton
+                        v-if="props.wishlist"
+                        class="mt-4 self-start"
+                        :saved="savedGames.isSaved(game.id)"
+                        @toggle="savedGames.toggle(game)"
+                    />
+
                     <CatalogGameFacts :game="game" />
 
                     <CatalogShareLinks
@@ -118,6 +133,8 @@ const returnHandlers = {
                 >Créditos de iconos</a
             >
         </footer>
+
+        <Toaster position="bottom-center" :visible-toasts="2" />
 
         <ScrollToTopProgress :remember-position="false" compact-on-mobile />
     </div>
