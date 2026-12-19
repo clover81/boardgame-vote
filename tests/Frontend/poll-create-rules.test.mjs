@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+    collectionIdsIncludingGames,
     gamesInCollections,
     idealGamesFor,
     maximumRankingSlots,
@@ -80,4 +81,19 @@ await test('Explica qué falta para crear la votación', () => {
         pollReadinessIssues({ ...ready, candidateCount: 0 })[0].href,
         '#poll-candidates',
     );
+});
+
+await test('Añade la primera colección de cada juego que falte', () => {
+    const collections = [{ id: 1 }, { id: 2 }, { id: 3 }];
+    const games = [
+        { collection_ids: [1] },
+        { collection_ids: [3, 2] },
+        { collection_ids: [9] },
+    ];
+
+    assert.deepEqual(
+        collectionIdsIncludingGames([1], games, collections),
+        [1, 2],
+    );
+    assert.deepEqual(collectionIdsIncludingGames([], [], collections), []);
 });

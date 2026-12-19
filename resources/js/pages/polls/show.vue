@@ -2,10 +2,10 @@
 import { backLink } from '@/lib/back-link';
 import PollDeadlineControl from '@/components/PollDeadlineControl.vue';
 import { getPollBackPath } from '@/lib/poll-return';
+import { pollResultShareText } from '@/lib/poll-result-share';
 import {
     drawFinalists,
     getSecondPreferenceTieBreak,
-    pendingTieBreakMessage,
     pollScoringExplanation,
 } from '@/lib/poll-tiebreak';
 import { CalendarHeart } from '@lucide/vue';
@@ -24,6 +24,7 @@ import PollResultShare from '@/components/polls/PollResultShare.vue';
 import PollVoteLinks from '@/components/polls/PollVoteLinks.vue';
 import PollVoteProgress from '@/components/polls/PollVoteProgress.vue';
 import PollCloseDialog from '@/components/polls/PollCloseDialog.vue';
+import PollDrawDialog from '@/components/polls/PollDrawDialog.vue';
 import PollSessionGames from '@/components/polls/PollSessionGames.vue';
 import PollHeaderFacts from '@/components/polls/PollHeaderFacts.vue';
 import PollVotingModeForm from '@/components/polls/PollVotingModeForm.vue';
@@ -41,14 +42,6 @@ import type {
     PollTieBreakLink,
     PollTieBreakOutcome,
 } from '@/types/poll';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
 
 /*
 |--------------------------------------------------------------------------
@@ -247,108 +240,15 @@ const unresolvedTie = computed(
         !finalTieBreakWinner.value,
 );
 
-const resultGameName = (gameName: string, expansion: PollExpansion | null) =>
-    expansion ? `${gameName} + ${expansion.name}` : gameName;
-
 const resultLink = computed(() =>
     props.sharedResultsUrl && typeof window !== 'undefined'
         ? new URL(props.sharedResultsUrl, window.location.origin).href
         : null,
 );
 
-const resultText = computed(() => {
-    const results = props.results.filter((result) => result.points > 0);
-    const winner = results.find((result) => result.is_winner);
-    const finalWinner = finalTieBreakWinner.value;
-    const tied = results.filter((result) => result.is_top_tie);
-    const candidateName = (result: PollResult) =>
-        resultGameName(result.game.name, resultExpansion(result.candidate_id));
-
-    const score = (points: number, compact = false) => {
-        const unit =
-            props.poll.single_choice || props.poll.ranking_slots === 1
-                ? points === 1
-                    ? 'voto'
-                    : 'votos'
-                : points === 1
-                  ? 'punto'
-                  : compact
-                    ? 'pts'
-                    : 'puntos';
-
-        return `${points}\u00A0${unit}`;
-    };
-
-    if (!results.length) return 'La votación terminó sin votos.';
-
-    const sessionLabel = props.poll.session_position
-        ? `Juego ${props.poll.session_position}/2`
-        : null;
-
-    const cleanName = sessionLabel
-        ? props.poll.name.replace(/\s*[·–—-]\s*Juego\s*[12]\s*$/i, '').trim()
-        : props.poll.name.trim();
-
-    const lines = [`🎲 *${cleanName}*`];
-    if (sessionLabel) lines.push(sessionLabel);
-    lines.push('');
-
-    if (winner) {
-        lines.push(`🏆 *${candidateName(winner)}* · ${score(winner.points)}`);
-        if (secondPreferenceTieBreak.value) {
-            const tie = secondPreferenceTieBreak.value;
-            lines.push(
-                `🥈 Desempate por segundas opciones: ${tie.winnerSecondVotes} frente a ${tie.nextBestSecondVotes}.`,
-            );
-        }
-    } else if (finalWinner) {
-        const expansion =
-            props.poll.candidates.find(
-                (candidate) => candidate.game.id === finalWinner.game_id,
-            )?.expansion ?? null;
-        const winnerName = resultGameName(finalWinner.game_name, expansion);
-        const unit = finalWinner.votes === 1 ? 'voto' : 'votos';
-        if (finalWinner.method === 'draw') {
-            lines.push(
-                `🎲 *${winnerName}* es el ganador definitivo por sorteo, tras un nuevo empate en el desempate (${finalWinner.votes} ${unit}).`,
-            );
-        } else {
-            lines.push(
-                `🏆 *${winnerName}* gana el desempate con *${finalWinner.votes} ${unit}*.`,
-            );
-        }
-        if (tied.length > 1) {
-            const names = tied.map(candidateName).join(' y ');
-            lines.push(`🤝 Empate en la votación original: ${names}.`);
-        }
-    } else if (finalists.value) {
-        lines.push(`🎲 Finalistas del sorteo · ${finalists.value}`);
-    } else if (tied.length > 1) {
-        const names = tied.map(candidateName).join(' y ');
-        lines.push(`🤝 *Empate con ${score(tied[0].points)}:* ${names}`);
-        if (props.poll.tie_break_outcome) {
-            lines.push(pendingTieBreakMessage(props.poll.tie_break_outcome));
-        }
-    }
-
-    for (const result of results) {
-        if (result === winner || result.is_top_tie) continue;
-        lines.push(
-            `${result.rank}.º\u00A0·\u00A0${score(result.points, true)} — ${candidateName(result)}`,
-        );
-    }
-
-    if (resultLink.value) {
-        lines.push(
-            '',
-            '🎬 Resultados y tutoriales en este enlace:',
-            resultLink.value,
-            '¡Échales un vistazo antes de la partida!',
-        );
-    }
-
-    return lines.join('\n');
-});
+const resultText = computed(() =>
+    pollResultShareText(props.poll, props.results, resultLink.value),
+);
 
 const openSuggestedCandidates =
     props.canAddCandidates &&
@@ -480,34 +380,6 @@ const createTieBreak = () => {
 };
 
 const drawDialogOpen = ref(false);
-const drawingTieBreak = ref(false);
-const drawTieBreakError = ref('');
-
-const confirmTieBreakDraw = () => {
-    if (drawingTieBreak.value || !props.poll.can_draw_tie_break) return;
-
-    router.post(
-        withPollReturn(`/polls/${props.poll.id}/tie-break/draw`),
-        {},
-        {
-            preserveScroll: true,
-            onStart: () => {
-                drawingTieBreak.value = true;
-                drawTieBreakError.value = '';
-            },
-            onError: (errors) => {
-                drawTieBreakError.value =
-                    errors.poll ?? 'No se ha podido realizar el sorteo.';
-            },
-            onSuccess: () => {
-                drawDialogOpen.value = false;
-            },
-            onFinish: () => {
-                drawingTieBreak.value = false;
-            },
-        },
-    );
-};
 
 const canClosePoll = computed(
     () =>
@@ -1000,49 +872,10 @@ const statusLabel = (status: Poll['status']): string => {
         :return-focus-to="() => resultsHeading ?? closePollButton"
     />
 
-    <Dialog v-model:open="drawDialogOpen">
-        <DialogContent class="sm:max-w-md">
-            <DialogHeader>
-                <DialogTitle class="text-xl font-black">
-                    ¿Sortear el ganador definitivo?
-                </DialogTitle>
-                <DialogDescription class="pt-2 text-sm leading-6">
-                    Se elegirá al azar un ganador entre estos juegos.
-                    {{ finalists }}. El resultado quedará registrado y no podrás
-                    repetir el sorteo desde la aplicación.
-                </DialogDescription>
-            </DialogHeader>
-
-            <p
-                v-if="drawTieBreakError"
-                role="alert"
-                class="text-sm font-semibold text-red-700 dark:text-red-300"
-            >
-                {{ drawTieBreakError }}
-            </p>
-
-            <DialogFooter class="mt-3 gap-2 sm:gap-3">
-                <button
-                    type="button"
-                    :disabled="drawingTieBreak"
-                    class="min-h-11 rounded-xl border border-zinc-300 px-5 py-3 font-semibold dark:border-zinc-700"
-                    @click="drawDialogOpen = false"
-                >
-                    Cancelar
-                </button>
-                <button
-                    type="button"
-                    :disabled="drawingTieBreak"
-                    class="min-h-11 rounded-xl bg-brand px-5 py-3 font-bold text-white disabled:opacity-50"
-                    @click="confirmTieBreakDraw"
-                >
-                    {{
-                        drawingTieBreak
-                            ? 'Realizando sorteo…'
-                            : 'Confirmar sorteo'
-                    }}
-                </button>
-            </DialogFooter>
-        </DialogContent>
-    </Dialog>
+    <PollDrawDialog
+        v-model:open="drawDialogOpen"
+        :draw-url="withPollReturn(`/polls/${poll.id}/tie-break/draw`)"
+        :can-draw="poll.can_draw_tie_break"
+        :finalists="finalists"
+    />
 </template>
