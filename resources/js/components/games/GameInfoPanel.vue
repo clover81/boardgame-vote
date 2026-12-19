@@ -67,7 +67,9 @@ const formatGameMode = (modes: string[], maxPlayers: number): string => {
         <div class="premium-panel rounded-2xl p-4 sm:p-6">
             <h2 class="text-xl font-bold">Características</h2>
 
-            <div class="mt-4 grid grid-cols-2 gap-2 sm:mt-5 sm:gap-3">
+            <div
+                class="mt-4 grid grid-cols-[repeat(auto-fit,minmax(max(6.25rem,calc((100%-0.5rem)/2-1px)),1fr))] gap-2 sm:mt-5 sm:grid-cols-2 sm:gap-3"
+            >
                 <div class="premium-pill min-w-0 rounded-xl p-2.5 sm:p-4">
                     <p class="premium-metadata text-xs font-bold uppercase">
                         Jugadores

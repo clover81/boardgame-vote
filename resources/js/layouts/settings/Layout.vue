@@ -39,7 +39,7 @@ const { isCurrentOrParentUrl } = useCurrentUrl();
             <aside class="w-full max-w-xl lg:w-48">
                 <!-- En móvil, pestañas en una fila; en escritorio, menú lateral. -->
                 <nav
-                    class="grid grid-cols-3 gap-1 rounded-xl bg-muted p-1 lg:flex lg:flex-col lg:gap-1 lg:bg-transparent lg:p-0"
+                    class="flex flex-wrap gap-1 rounded-xl bg-muted p-1 lg:flex-col lg:flex-nowrap lg:gap-1 lg:bg-transparent lg:p-0"
                     aria-label="Ajustes"
                 >
                     <Button
@@ -47,7 +47,7 @@ const { isCurrentOrParentUrl } = useCurrentUrl();
                         :key="toUrl(item.href)"
                         variant="ghost"
                         :class="[
-                            'h-10 w-full min-w-0 justify-center gap-1.5 px-2 lg:h-9 lg:justify-start lg:px-3',
+                            'h-auto min-h-10 min-w-fit flex-1 basis-0 justify-center gap-1.5 px-2 lg:h-9 lg:min-h-0 lg:w-full lg:flex-none lg:basis-auto lg:justify-start lg:px-3',
                             isCurrentOrParentUrl(item.href)
                                 ? 'bg-background font-bold text-brand-ink shadow-xs lg:bg-muted dark:text-highlight-ink'
                                 : 'text-zinc-700 lg:text-foreground dark:text-zinc-300',

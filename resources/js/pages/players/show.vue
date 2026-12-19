@@ -181,9 +181,7 @@ const formatDate = (date: string | null): string => {
                         </span>
                     </div>
                 </div>
-                <div
-                    class="grid grid-cols-[auto_1fr] gap-2 sm:flex sm:items-center"
-                >
+                <div class="flex flex-wrap gap-2 sm:items-center">
                     <Link
                         :href="`/players/${player.id}/edit?back=${encodeURIComponent(`/players/${player.id}`)}`"
                         class="premium-outline inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold"
@@ -200,7 +198,7 @@ const formatDate = (date: string | null): string => {
                     </Link>
                     <Link
                         :href="`/plays/create?player_id=${player.id}&back=%2Fplayers%2F${player.id}`"
-                        class="premium-primary inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-sm font-bold whitespace-nowrap sm:px-5"
+                        class="premium-primary inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-sm font-bold whitespace-nowrap sm:flex-none sm:px-5"
                     >
                         <PlayingCardsFanIcon
                             class="h-4 w-4 shrink-0 text-white max-[22.5rem]:hidden"
@@ -215,7 +213,7 @@ const formatDate = (date: string | null): string => {
         <!-- ESTADÍSTICAS -->
 
         <section
-            class="premium-panel mt-5 grid grid-cols-3 divide-x divide-zinc-200 rounded-2xl py-4 text-center sm:py-6 dark:divide-zinc-800"
+            class="premium-panel mt-5 grid grid-cols-[repeat(auto-fit,minmax(max(5.5rem,calc(100%/3-1px)),1fr))] gap-y-3 divide-x divide-zinc-200 rounded-2xl py-4 text-center sm:grid-cols-3 sm:py-6 dark:divide-zinc-800"
             aria-label="Resumen del jugador"
         >
             <div class="min-w-0 px-2">
@@ -287,7 +285,7 @@ const formatDate = (date: string | null): string => {
                                 ? `/games/${game.id}?player_return=${player.id}`
                                 : undefined
                         "
-                        class="group flex min-w-0 items-center gap-2.5 rounded-xl border border-zinc-200 bg-zinc-50 p-3 sm:gap-3 dark:border-zinc-800 dark:bg-zinc-900"
+                        class="group flex min-w-0 flex-wrap items-center gap-2.5 rounded-xl border border-zinc-200 bg-zinc-50 p-3 sm:gap-3 dark:border-zinc-800 dark:bg-zinc-900"
                         :class="
                             game.can_view &&
                             'transition-all duration-200 hover:border-violet-400 hover:shadow-md hover:shadow-violet-500/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand motion-safe:hover:-translate-y-0.5 dark:hover:border-violet-500'
@@ -320,7 +318,7 @@ const formatDate = (date: string | null): string => {
                             </div>
                         </div>
 
-                        <div class="min-w-0 flex-1">
+                        <div class="min-w-[8rem] flex-1">
                             <p
                                 class="line-clamp-2 leading-snug font-bold break-words text-zinc-900 dark:text-zinc-100"
                             >
@@ -442,7 +440,7 @@ const formatDate = (date: string | null): string => {
                     :key="play.id"
                     class="min-w-0 rounded-xl border border-zinc-200 bg-zinc-50 p-3.5 transition-colors hover:border-violet-400 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-violet-500"
                 >
-                    <div class="flex min-w-0 items-start gap-3">
+                    <div class="flex min-w-0 flex-wrap items-start gap-3">
                         <div
                             class="flex h-20 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-zinc-100 dark:bg-zinc-800"
                         >
@@ -459,7 +457,7 @@ const formatDate = (date: string | null): string => {
                                 aria-hidden="true"
                             />
                         </div>
-                        <div class="min-w-0 flex-1">
+                        <div class="min-w-[8rem] flex-1">
                             <Link
                                 v-if="play.game.can_view"
                                 :id="`player-game-link-recent-${play.id}`"

@@ -269,7 +269,7 @@ const statusLabel = (meetup: Meetup & { displayStatus: string }) =>
                 :href="`/meetups/${meetup.id}`"
                 class="premium-card group flex min-w-0 flex-col gap-2.5 rounded-2xl p-3 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:p-4"
             >
-                <div class="flex items-start gap-3">
+                <div class="flex flex-wrap items-start gap-3">
                     <div
                         class="premium-pill flex w-14 shrink-0 flex-col items-center rounded-xl p-2 sm:w-16"
                     >
@@ -283,7 +283,7 @@ const statusLabel = (meetup: Meetup & { displayStatus: string }) =>
                         </span>
                     </div>
 
-                    <div class="min-w-0 flex-1">
+                    <div class="min-w-[9rem] flex-1">
                         <h2
                             class="premium-heading line-clamp-2 text-lg leading-snug font-black wrap-anywhere"
                         >

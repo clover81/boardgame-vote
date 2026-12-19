@@ -552,7 +552,9 @@ const restoreCatalogCard = () => {
                     </h2>
                 </div>
 
-                <div class="flex flex-wrap items-center gap-3">
+                <div
+                    class="flex max-w-full min-w-0 flex-wrap items-center gap-3"
+                >
                     <p
                         class="text-sm text-zinc-500"
                         aria-live="polite"
@@ -569,7 +571,7 @@ const restoreCatalogCard = () => {
                     <select
                         id="catalog-sort"
                         v-model="sortBy"
-                        class="catalog-premium-control min-h-11 rounded-xl px-3 py-2.5 text-sm font-semibold"
+                        class="catalog-premium-control min-h-11 max-w-full min-w-0 rounded-xl px-3 py-2.5 text-sm font-semibold"
                     >
                         <option value="name">
                             {{

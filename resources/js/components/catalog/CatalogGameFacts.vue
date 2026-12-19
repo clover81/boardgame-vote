@@ -18,7 +18,7 @@ defineProps<{
 <template>
     <!-- DATOS PRINCIPALES -->
     <div
-        class="catalog-stats mt-4 grid grid-cols-2 gap-2 min-[360px]:grid-cols-3 sm:mt-8 sm:gap-3"
+        class="catalog-stats mt-4 grid grid-cols-2 gap-2 min-[360px]:grid-cols-[repeat(auto-fit,minmax(5.5rem,1fr))] sm:mt-8 sm:grid-cols-3 sm:gap-3"
     >
         <div class="catalog-premium-panel min-w-0 rounded-2xl p-2.5 sm:p-4">
             <p class="text-[11px] text-zinc-500 sm:text-xs">Jugadores</p>

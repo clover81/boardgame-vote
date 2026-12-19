@@ -17,7 +17,9 @@ const emit = defineEmits<{
                 Todavía no tiene ninguno: elige uno si quieres.
             </template>
         </p>
-        <div class="grid grid-cols-4 gap-1.5 sm:grid-cols-8 sm:gap-2">
+        <div
+            class="grid grid-cols-[repeat(auto-fill,minmax(max(3.75rem,calc((100%-1.125rem)/4-1px)),1fr))] gap-1.5 sm:grid-cols-8 sm:gap-2"
+        >
             <label
                 v-for="option in playerColorOptions"
                 :key="option.id"

@@ -108,7 +108,7 @@ const togglePlayer = (player: Player) => {
                         </span>
 
                         <span
-                            class="premium-metadata mt-0.5 flex items-center gap-1.5 text-xs font-semibold"
+                            class="premium-metadata mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs font-semibold"
                         >
                             <span
                                 aria-hidden="true"

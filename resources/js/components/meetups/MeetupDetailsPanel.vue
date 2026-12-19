@@ -100,12 +100,12 @@ const guestsWithEmail = computed(
         </Link>
     </div>
 
-    <div v-if="meetup.google_calendar_url" class="mt-2 grid grid-cols-2 gap-2">
+    <div v-if="meetup.google_calendar_url" class="mt-2 flex flex-wrap gap-2">
         <a
             :href="meetup.google_calendar_url"
             target="_blank"
             rel="noopener noreferrer"
-            class="premium-outline flex min-h-11 items-center justify-center gap-2 rounded-xl px-2 py-2.5 text-center text-sm leading-tight font-bold"
+            class="premium-outline flex min-h-11 min-w-0 grow basis-[8.5rem] items-center justify-center gap-2 rounded-xl px-2 py-2.5 text-center text-sm leading-tight font-bold"
         >
             <CalendarPlus class="size-5 shrink-0" aria-hidden="true" />
             <span class="sm:hidden">Google Calendar</span
@@ -113,7 +113,7 @@ const guestsWithEmail = computed(
         </a>
         <a
             :href="`/meetups/${meetup.id}/calendar`"
-            class="premium-outline flex min-h-11 items-center justify-center gap-2 rounded-xl px-2 py-2.5 text-center text-sm leading-tight font-bold"
+            class="premium-outline flex min-h-11 min-w-0 grow basis-[8.5rem] items-center justify-center gap-2 rounded-xl px-2 py-2.5 text-center text-sm leading-tight font-bold"
         >
             <Download class="size-5 shrink-0" aria-hidden="true" />
             <span class="sm:hidden">Otros calendarios</span
