@@ -41,6 +41,14 @@ const currentPhase = computed(() => currentJourneyPhase(props.meetup.journey));
 
 const progressRows = computed(() => meetupProgressRows(props.meetup));
 
+// Los iconos son decorativos: el estado se dice también en texto. La fase
+// actual ya la anuncia aria-current.
+const stepStatusLabels: Partial<Record<JourneyStep['status'], string>> = {
+    done: 'completada',
+    locked: 'bloqueada',
+    skipped: 'no habrá',
+};
+
 const stepIcon = (step: JourneyStep) => {
     if (step.status === 'done') return Check;
     if (step.status === 'skipped') return Redo2;
@@ -182,7 +190,7 @@ const stepIcon = (step: JourneyStep) => {
                         }"
                     ></div>
                     <p
-                        class="mt-2 hidden items-center gap-1 truncate text-xs sm:flex"
+                        class="mt-2 flex items-center gap-1 truncate text-xs max-sm:sr-only"
                         :class="
                             step.status === 'current'
                                 ? 'font-bold text-white'
@@ -195,6 +203,11 @@ const stepIcon = (step: JourneyStep) => {
                             class="size-3 shrink-0"
                         />
                         <span class="truncate">{{ step.label }}</span>
+                        <span
+                            v-if="stepStatusLabels[step.status]"
+                            class="sr-only"
+                            >({{ stepStatusLabels[step.status] }})</span
+                        >
                     </p>
                 </li>
             </ol>
