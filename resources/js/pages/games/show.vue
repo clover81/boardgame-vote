@@ -9,7 +9,6 @@ import { computed } from 'vue';
 
 import { Head, Link, usePage } from '@inertiajs/vue3';
 
-import AppLayout from '@/layouts/AppLayout.vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 import { getPollReturnUrl } from '@/lib/poll-return';
 import GameInfoPanel from '@/components/games/GameInfoPanel.vue';
@@ -113,105 +112,103 @@ const registerPlayUrl = computed(() => {
 <template>
     <Head :title="game.name" />
 
-    <AppLayout>
-        <div
-            class="clover-premium mx-auto w-full max-w-6xl px-4 pt-4 pb-24 sm:px-6 sm:pt-6"
+    <div
+        class="clover-premium mx-auto w-full max-w-6xl px-4 pt-4 pb-24 sm:px-6 sm:pt-6"
+    >
+        <!-- VOLVER -->
+
+        <Link
+            data-back-link
+            :href="gameBackLink.href"
+            class="-my-3 inline-block py-3 text-sm font-semibold text-brand-ink hover:underline dark:text-highlight-ink"
         >
-            <!-- VOLVER -->
+            ← {{ gameBackLink.label }}
+        </Link>
 
-            <Link
-                data-back-link
-                :href="gameBackLink.href"
-                class="-my-3 inline-block py-3 text-sm font-semibold text-brand-ink hover:underline dark:text-highlight-ink"
-            >
-                ← {{ gameBackLink.label }}
-            </Link>
+        <!-- CABECERA -->
 
-            <!-- CABECERA -->
+        <div
+            class="mt-3 flex flex-col gap-3 sm:mt-6 sm:flex-row sm:items-start sm:justify-between"
+        >
+            <div class="min-w-0">
+                <h1
+                    class="premium-heading text-2xl font-black tracking-tight wrap-anywhere sm:text-3xl"
+                >
+                    {{ game.name }}
+                </h1>
 
-            <div
-                class="mt-3 flex flex-col gap-3 sm:mt-6 sm:flex-row sm:items-start sm:justify-between"
-            >
-                <div class="min-w-0">
-                    <h1
-                        class="premium-heading text-2xl font-black tracking-tight wrap-anywhere sm:text-3xl"
-                    >
-                        {{ game.name }}
-                    </h1>
-
+                <div
+                    v-if="collections.length"
+                    class="mt-3 flex flex-wrap gap-2"
+                >
                     <div
-                        v-if="collections.length"
-                        class="mt-3 flex flex-wrap gap-2"
+                        v-for="collection in collections"
+                        :key="collection.id"
+                        class="premium-pill max-w-full rounded-xl px-3 py-1.5 text-xs font-bold wrap-anywhere"
                     >
-                        <div
-                            v-for="collection in collections"
-                            :key="collection.id"
-                            class="premium-pill max-w-full rounded-xl px-3 py-1.5 text-xs font-bold wrap-anywhere"
-                        >
-                            <!-- Quitarlo de una colección se hace en Editar: aquí
-                                 un toque sin querer lo sacaba de la colección. -->
-                            {{ collection.name }}
-                        </div>
+                        <!-- Quitarlo de una colección se hace en Editar: aquí
+                             un toque sin querer lo sacaba de la colección. -->
+                        {{ collection.name }}
                     </div>
-                </div>
-
-                <!-- En móvil: la acción principal a lo ancho y las otras dos debajo. -->
-                <div class="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
-                    <Link
-                        :href="registerPlayUrl"
-                        class="premium-primary col-span-2 inline-flex min-h-11 items-center justify-center rounded-xl px-3 py-2.5 text-center text-sm font-bold sm:px-5 sm:py-3 sm:text-base"
-                    >
-                        <PlayingCardsFanIcon
-                            class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-current"
-                            aria-hidden="true"
-                        />
-                        Registrar partida
-                    </Link>
-
-                    <Link
-                        v-if="game.is_active"
-                        :href="createPollUrl"
-                        class="premium-outline inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-center text-sm font-bold sm:px-5 sm:py-3 sm:text-base"
-                    >
-                        <RollingDicesIcon
-                            class="size-4 shrink-0"
-                            aria-hidden="true"
-                        />
-                        Nueva votación
-                    </Link>
-
-                    <Link
-                        :href="gameEditUrl"
-                        :class="{ 'col-span-2': !game.is_active }"
-                        class="premium-outline inline-flex min-h-11 items-center justify-center rounded-xl px-3 py-2.5 text-center text-sm font-bold sm:px-5 sm:py-3 sm:text-base"
-                    >
-                        <span
-                            class="inline-flex items-center justify-center gap-1.5"
-                            ><PencilSparklesIcon
-                                class="h-4 w-4 shrink-0 text-violet-500 dark:text-highlight-ink"
-                            />Editar</span
-                        >
-                    </Link>
                 </div>
             </div>
 
-            <GameInfoPanel :game="game" />
+            <!-- En móvil: la acción principal a lo ancho y las otras dos debajo. -->
+            <div class="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+                <Link
+                    :href="registerPlayUrl"
+                    class="premium-primary col-span-2 inline-flex min-h-11 items-center justify-center rounded-xl px-3 py-2.5 text-center text-sm font-bold sm:px-5 sm:py-3 sm:text-base"
+                >
+                    <PlayingCardsFanIcon
+                        class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-current"
+                        aria-hidden="true"
+                    />
+                    Registrar partida
+                </Link>
 
-            <GameAbout :game="game" />
+                <Link
+                    v-if="game.is_active"
+                    :href="createPollUrl"
+                    class="premium-outline inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-center text-sm font-bold sm:px-5 sm:py-3 sm:text-base"
+                >
+                    <RollingDicesIcon
+                        class="size-4 shrink-0"
+                        aria-hidden="true"
+                    />
+                    Nueva votación
+                </Link>
 
-            <GameExpansionsSection
-                :game-id="game.id"
-                :bgg-id="game.bgg_id"
-                :expansions="game.expansions"
-                :read-only="globalFieldsReadOnly"
-                :can-delete="!sharedGame"
-            />
-
-            <GameHistorySection :game-name="game.name" :history="history" />
-            <ScrollToTopProgress
-                :position-context="gamePositionContext"
-                compact-on-mobile
-            />
+                <Link
+                    :href="gameEditUrl"
+                    :class="{ 'col-span-2': !game.is_active }"
+                    class="premium-outline inline-flex min-h-11 items-center justify-center rounded-xl px-3 py-2.5 text-center text-sm font-bold sm:px-5 sm:py-3 sm:text-base"
+                >
+                    <span
+                        class="inline-flex items-center justify-center gap-1.5"
+                        ><PencilSparklesIcon
+                            class="h-4 w-4 shrink-0 text-violet-500 dark:text-highlight-ink"
+                        />Editar</span
+                    >
+                </Link>
+            </div>
         </div>
-    </AppLayout>
+
+        <GameInfoPanel :game="game" />
+
+        <GameAbout :game="game" />
+
+        <GameExpansionsSection
+            :game-id="game.id"
+            :bgg-id="game.bgg_id"
+            :expansions="game.expansions"
+            :read-only="globalFieldsReadOnly"
+            :can-delete="!sharedGame"
+        />
+
+        <GameHistorySection :game-name="game.name" :history="history" />
+        <ScrollToTopProgress
+            :position-context="gamePositionContext"
+            compact-on-mobile
+        />
+    </div>
 </template>

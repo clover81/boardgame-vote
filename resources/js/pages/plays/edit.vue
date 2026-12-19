@@ -5,7 +5,6 @@ import { computed, nextTick, watch, ref } from 'vue';
 
 import { Head, Link, useForm } from '@inertiajs/vue3';
 
-import AppLayout from '@/layouts/AppLayout.vue';
 import AlertError from '@/components/AlertError.vue';
 import PlayWinnersPicker from '@/components/PlayWinnersPicker.vue';
 import PlayTeamResultPicker from '@/components/PlayTeamResultPicker.vue';
@@ -201,214 +200,205 @@ useUnsavedChanges(() => form.isDirty);
 <template>
     <Head title="Editar partida" />
 
-    <AppLayout>
-        <div
-            class="clover-premium play-form-premium mx-auto w-full max-w-5xl px-4 py-4 sm:px-6 sm:py-6"
+    <div
+        class="clover-premium play-form-premium mx-auto w-full max-w-5xl px-4 py-4 sm:px-6 sm:py-6"
+    >
+        <Link
+            data-back-link
+            :href="pollReturn?.url ?? gameReturn ?? '/plays'"
+            class="-my-3 inline-block py-3 text-sm font-semibold text-brand-ink hover:underline dark:text-highlight-ink"
         >
-            <Link
-                data-back-link
-                :href="pollReturn?.url ?? gameReturn ?? '/plays'"
-                class="-my-3 inline-block py-3 text-sm font-semibold text-brand-ink hover:underline dark:text-highlight-ink"
+            ← {{ backLabel(pollReturn?.url ?? gameReturn ?? '/plays') }}
+        </Link>
+
+        <!-- CABECERA -->
+
+        <div class="mt-4">
+            <h1
+                class="premium-heading text-2xl font-black tracking-tight sm:text-3xl"
             >
-                ← {{ backLabel(pollReturn?.url ?? gameReturn ?? '/plays') }}
-            </Link>
+                Editar partida
+            </h1>
+        </div>
 
-            <!-- CABECERA -->
+        <form
+            class="mt-5 space-y-5 sm:mt-8 sm:space-y-8"
+            @submit.prevent="submit"
+        >
+            <!-- ================================================== -->
+            <!-- JUEGO                                              -->
+            <!-- ================================================== -->
 
-            <div class="mt-4">
-                <h1
-                    class="premium-heading text-2xl font-black tracking-tight sm:text-3xl"
-                >
-                    Editar partida
-                </h1>
-            </div>
+            <PlayEditGamePicker
+                v-model:game-id="form.game_id"
+                :inert="form.processing"
+                :games="games"
+                :selected-game="selectedGame"
+                :current-game-id="play.game_id"
+                :error="form.errors.game_id"
+            />
 
-            <form
-                class="mt-5 space-y-5 sm:mt-8 sm:space-y-8"
-                @submit.prevent="submit"
+            <!-- ================================================== -->
+            <!-- EXPANSIÓN                                          -->
+            <!-- ================================================== -->
+
+            <!-- Expansión y fecha comparten bloque para acortar el formulario. -->
+            <section
+                :inert="form.processing"
+                class="premium-panel grid gap-5 rounded-2xl p-4 sm:grid-cols-2 sm:p-6"
             >
-                <!-- ================================================== -->
-                <!-- JUEGO                                              -->
-                <!-- ================================================== -->
-
-                <PlayEditGamePicker
-                    v-model:game-id="form.game_id"
-                    :inert="form.processing"
-                    :games="games"
-                    :selected-game="selectedGame"
-                    :current-game-id="play.game_id"
-                    :error="form.errors.game_id"
-                />
-
-                <!-- ================================================== -->
-                <!-- EXPANSIÓN                                          -->
-                <!-- ================================================== -->
-
-                <!-- Expansión y fecha comparten bloque para acortar el formulario. -->
-                <section
-                    :inert="form.processing"
-                    class="premium-panel grid gap-5 rounded-2xl p-4 sm:grid-cols-2 sm:p-6"
-                >
-                    <div class="min-w-0">
-                        <label
-                            for="edit-play-expansion"
-                            class="block text-sm font-bold"
-                        >
-                            Expansión jugada
-
-                            <span
-                                class="font-normal text-zinc-500 dark:text-zinc-400"
-                            >
-                                (opcional)
-                            </span>
-                        </label>
-
-                        <select
-                            id="edit-play-expansion"
-                            v-model="form.expansion_id"
-                            :disabled="
-                                !selectedGame || !availableExpansions.length
-                            "
-                            class="premium-control mt-2 min-h-11 w-full min-w-0 rounded-xl px-3 py-3 disabled:cursor-not-allowed disabled:opacity-50"
-                        >
-                            <option :value="null">Sin expansión</option>
-
-                            <option
-                                v-for="expansion in availableExpansions"
-                                :key="expansion.id"
-                                :value="expansion.id"
-                            >
-                                {{ expansion.name }}
-                            </option>
-                        </select>
-
-                        <p
-                            v-if="selectedGame && !availableExpansions.length"
-                            class="mt-2 text-xs text-zinc-500 dark:text-zinc-400"
-                        >
-                            Este juego no tiene expansiones registradas.
-                        </p>
-
-                        <InputError :message="form.errors.expansion_id" />
-                    </div>
-
-                    <div class="min-w-0">
-                        <label
-                            for="edit-play-date"
-                            class="block text-sm font-bold"
-                        >
-                            Fecha de la partida
-                        </label>
-
-                        <input
-                            id="edit-play-date"
-                            v-model="form.played_at"
-                            type="date"
-                            class="premium-control mt-2 min-h-11 w-full min-w-0 rounded-xl px-3 py-3 [color-scheme:light] dark:[color-scheme:dark]"
-                        />
-
-                        <InputError :message="form.errors.played_at" />
-                    </div>
-
-                    <PlayMeetupSelect
-                        v-if="play.is_manual"
-                        v-model="form.meetup_id"
-                        input-id="edit-play-meetup"
-                        :options="meetupOptions"
-                        :date="form.played_at"
-                        :error="form.errors.meetup_id"
-                    />
-                </section>
-
-                <!-- PARTICIPANTES -->
-
-                <PlayParticipantsField
-                    v-model:player-ids="form.player_ids"
-                    :inert="form.processing"
-                    :players="players"
-                    heading="¿Quién jugó?"
-                    :error="form.errors.player_ids"
-                />
-
-                <PlayTeamResultPicker
-                    :inert="form.processing"
-                    v-if="usesTeamResult"
-                    v-model="form.team_result"
-                />
-                <PlayWinnersPicker
-                    :inert="form.processing"
-                    v-else
-                    v-model="form.winner_player_ids"
-                    :players="players"
-                    :participant-ids="form.player_ids"
-                />
-
-                <InputError
-                    :message="
-                        form.errors.winner_player_ids || form.errors.team_result
-                    "
-                />
-
-                <!-- NOTAS -->
-
-                <PlayNotesField
-                    v-model="form.notes"
-                    :inert="form.processing"
-                    input-id="edit-play-notes"
-                    placeholder="Notas de la partida..."
-                    :error="form.errors.notes"
-                />
-
-                <!-- GUARDAR -->
-
-                <div
-                    v-if="form.hasErrors || saveConnectionError"
-                    ref="saveError"
-                    tabindex="-1"
-                >
-                    <AlertError
-                        :title="
-                            saveConnectionError
-                                ? 'No se ha podido confirmar el guardado'
-                                : 'No se han podido guardar los cambios'
-                        "
-                        :errors="[
-                            ...Object.values(form.errors),
-                            ...(saveConnectionError
-                                ? [saveConnectionError]
-                                : []),
-                        ]"
-                    />
-                    <button
-                        v-if="form.errors.play_version"
-                        type="button"
-                        class="mt-2 min-h-11 font-bold text-brand-ink"
-                        @click="reloadPlay"
+                <div class="min-w-0">
+                    <label
+                        for="edit-play-expansion"
+                        class="block text-sm font-bold"
                     >
-                        Descartar mi edición y ver la partida actual
-                    </button>
+                        Expansión jugada
+
+                        <span
+                            class="font-normal text-zinc-500 dark:text-zinc-400"
+                        >
+                            (opcional)
+                        </span>
+                    </label>
+
+                    <select
+                        id="edit-play-expansion"
+                        v-model="form.expansion_id"
+                        :disabled="!selectedGame || !availableExpansions.length"
+                        class="premium-control mt-2 min-h-11 w-full min-w-0 rounded-xl px-3 py-3 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                        <option :value="null">Sin expansión</option>
+
+                        <option
+                            v-for="expansion in availableExpansions"
+                            :key="expansion.id"
+                            :value="expansion.id"
+                        >
+                            {{ expansion.name }}
+                        </option>
+                    </select>
+
+                    <p
+                        v-if="selectedGame && !availableExpansions.length"
+                        class="mt-2 text-xs text-zinc-500 dark:text-zinc-400"
+                    >
+                        Este juego no tiene expansiones registradas.
+                    </p>
+
+                    <InputError :message="form.errors.expansion_id" />
                 </div>
 
-                <PlaySaveBar
-                    :hints="saveHints"
-                    :disabled="
-                        form.processing ||
-                        !!form.errors.play_version ||
-                        !selectedGame ||
-                        form.player_ids.length === 0
-                    "
-                    :processing="form.processing"
-                    label="Guardar cambios"
-                    processing-label="Guardando..."
+                <div class="min-w-0">
+                    <label for="edit-play-date" class="block text-sm font-bold">
+                        Fecha de la partida
+                    </label>
+
+                    <input
+                        id="edit-play-date"
+                        v-model="form.played_at"
+                        type="date"
+                        class="premium-control mt-2 min-h-11 w-full min-w-0 rounded-xl px-3 py-3 [color-scheme:light] dark:[color-scheme:dark]"
+                    />
+
+                    <InputError :message="form.errors.played_at" />
+                </div>
+
+                <PlayMeetupSelect
+                    v-if="play.is_manual"
+                    v-model="form.meetup_id"
+                    input-id="edit-play-meetup"
+                    :options="meetupOptions"
+                    :date="form.played_at"
+                    :error="form.errors.meetup_id"
                 />
-            </form>
-        </div>
-        <ScrollToTopProgress
-            :remember-position="false"
-            compact-on-mobile
-            hide-on-mobile
-            hide-near-bottom
-            :hide-near-bottom-distance="96"
-        />
-    </AppLayout>
+            </section>
+
+            <!-- PARTICIPANTES -->
+
+            <PlayParticipantsField
+                v-model:player-ids="form.player_ids"
+                :inert="form.processing"
+                :players="players"
+                heading="¿Quién jugó?"
+                :error="form.errors.player_ids"
+            />
+
+            <PlayTeamResultPicker
+                :inert="form.processing"
+                v-if="usesTeamResult"
+                v-model="form.team_result"
+            />
+            <PlayWinnersPicker
+                :inert="form.processing"
+                v-else
+                v-model="form.winner_player_ids"
+                :players="players"
+                :participant-ids="form.player_ids"
+            />
+
+            <InputError
+                :message="
+                    form.errors.winner_player_ids || form.errors.team_result
+                "
+            />
+
+            <!-- NOTAS -->
+
+            <PlayNotesField
+                v-model="form.notes"
+                :inert="form.processing"
+                input-id="edit-play-notes"
+                placeholder="Notas de la partida..."
+                :error="form.errors.notes"
+            />
+
+            <!-- GUARDAR -->
+
+            <div
+                v-if="form.hasErrors || saveConnectionError"
+                ref="saveError"
+                tabindex="-1"
+            >
+                <AlertError
+                    :title="
+                        saveConnectionError
+                            ? 'No se ha podido confirmar el guardado'
+                            : 'No se han podido guardar los cambios'
+                    "
+                    :errors="[
+                        ...Object.values(form.errors),
+                        ...(saveConnectionError ? [saveConnectionError] : []),
+                    ]"
+                />
+                <button
+                    v-if="form.errors.play_version"
+                    type="button"
+                    class="mt-2 min-h-11 font-bold text-brand-ink"
+                    @click="reloadPlay"
+                >
+                    Descartar mi edición y ver la partida actual
+                </button>
+            </div>
+
+            <PlaySaveBar
+                :hints="saveHints"
+                :disabled="
+                    form.processing ||
+                    !!form.errors.play_version ||
+                    !selectedGame ||
+                    form.player_ids.length === 0
+                "
+                :processing="form.processing"
+                label="Guardar cambios"
+                processing-label="Guardando..."
+            />
+        </form>
+    </div>
+    <ScrollToTopProgress
+        :remember-position="false"
+        compact-on-mobile
+        hide-on-mobile
+        hide-near-bottom
+        :hide-near-bottom-distance="96"
+    />
 </template>

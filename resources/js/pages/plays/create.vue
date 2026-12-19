@@ -7,7 +7,6 @@ import { computed, nextTick, ref, watch } from 'vue';
 
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 
-import AppLayout from '@/layouts/AppLayout.vue';
 import AlertError from '@/components/AlertError.vue';
 import PlayWinnersPicker from '@/components/PlayWinnersPicker.vue';
 import PlayTeamResultPicker from '@/components/PlayTeamResultPicker.vue';
@@ -249,225 +248,220 @@ useUnsavedChanges(() => form.isDirty);
 <template>
     <Head title="Registrar partida" />
 
-    <AppLayout>
-        <div
-            class="clover-premium play-form-premium mx-auto w-full max-w-7xl px-4 py-4 sm:px-6 sm:py-6"
+    <div
+        class="clover-premium play-form-premium mx-auto w-full max-w-7xl px-4 py-4 sm:px-6 sm:py-6"
+    >
+        <!-- VOLVER -->
+
+        <Link
+            data-back-link
+            :href="registerBackLink.href"
+            class="-my-3 inline-block py-3 text-sm font-semibold text-brand-ink hover:underline dark:text-highlight-ink"
         >
-            <!-- VOLVER -->
+            ← {{ registerBackLink.label }}
+        </Link>
 
-            <Link
-                data-back-link
-                :href="registerBackLink.href"
-                class="-my-3 inline-block py-3 text-sm font-semibold text-brand-ink hover:underline dark:text-highlight-ink"
+        <!-- CABECERA -->
+
+        <div class="mt-4">
+            <h1
+                class="premium-heading text-2xl font-black tracking-tight sm:text-3xl"
             >
-                ← {{ registerBackLink.label }}
-            </Link>
+                Registrar partida
+            </h1>
 
-            <!-- CABECERA -->
+            <p class="mt-2 text-zinc-500 dark:text-zinc-400">
+                {{ poll.name }}
+            </p>
+        </div>
 
-            <div class="mt-4">
-                <h1
-                    class="premium-heading text-2xl font-black tracking-tight sm:text-3xl"
+        <form
+            class="mt-5 space-y-5 sm:mt-8 sm:space-y-8"
+            @submit.prevent="submit"
+        >
+            <PlayPollIntro
+                :poll="poll"
+                :winner-preselected="initialGameId !== null"
+                :has-other-games="hasOtherGames"
+            />
+
+            <!-- ================================================== -->
+            <!-- JUEGO                                              -->
+            <!-- ================================================== -->
+
+            <PlayPollGamePicker
+                v-model:game-ids="form.game_ids"
+                :inert="form.processing"
+                :candidates="candidates"
+                :games="games"
+                :initial-game-id="initialGameId"
+                :error="form.errors.game_ids"
+            />
+
+            <!-- ================================================== -->
+            <!-- EXPANSIÓN                                          -->
+            <!-- ================================================== -->
+
+            <!-- Solo si algún juego elegido tiene expansiones. -->
+            <PlayPollExpansions
+                v-if="selectedGames.some((game) => game.expansions.length)"
+                v-model:expansion-ids="form.expansion_ids"
+                :inert="form.processing"
+                :selected-games="selectedGames"
+                :error="form.errors.expansion_ids"
+            />
+
+            <!-- ================================================== -->
+            <!-- FECHA                                              -->
+            <!-- ================================================== -->
+
+            <section
+                :inert="form.processing"
+                class="premium-panel rounded-2xl p-4 sm:p-6"
+            >
+                <label for="play-date" class="font-bold">
+                    Fecha de la partida
+                </label>
+
+                <p
+                    v-if="initial_played_at"
+                    id="play-date-hint"
+                    class="premium-metadata mt-1 text-sm"
                 >
-                    Registrar partida
-                </h1>
-
-                <p class="mt-2 text-zinc-500 dark:text-zinc-400">
-                    {{ poll.name }}
+                    Hemos puesto la fecha prevista. Puedes cambiarla si
+                    jugasteis otro día.
                 </p>
+
+                <input
+                    v-model="form.played_at"
+                    id="play-date"
+                    type="date"
+                    :aria-describedby="
+                        initial_played_at ? 'play-date-hint' : undefined
+                    "
+                    class="premium-control mt-3 min-h-11 w-full min-w-0 rounded-xl px-3 py-3 [color-scheme:light] dark:[color-scheme:dark]"
+                />
+
+                <InputError :message="form.errors.played_at" />
+            </section>
+
+            <!-- ================================================== -->
+            <!-- JUGADORES                                          -->
+            <!-- ================================================== -->
+
+            <PlayParticipantsField
+                v-model:player-ids="form.player_ids"
+                :inert="form.processing"
+                :players="players"
+                heading="Participantes"
+                description="Los participantes de la votación vienen marcados. Puedes añadir otros jugadores habituales o desmarcar a quienes no jugaron."
+                :error="form.errors.player_ids"
+            />
+
+            <div
+                :inert="form.processing"
+                v-if="selectedGames.length"
+                class="space-y-4"
+            >
+                <template v-for="game in selectedGames" :key="game.id">
+                    <PlayTeamResultPicker
+                        v-if="game.uses_team_result"
+                        :model-value="form.team_results[game.id] ?? null"
+                        :heading="`Resultado de ${game.name}`"
+                        @update:model-value="
+                            form.team_results[game.id] = $event
+                        "
+                    />
+                    <PlayWinnersPicker
+                        v-else
+                        :players="players"
+                        :participant-ids="form.player_ids"
+                        :model-value="form.winner_player_ids[game.id] ?? []"
+                        :heading="`Ganadores de ${game.name}`"
+                        @update:model-value="
+                            (ids: number[]) =>
+                                (form.winner_player_ids[game.id] = ids)
+                        "
+                    />
+                </template>
             </div>
 
-            <form
-                class="mt-5 space-y-5 sm:mt-8 sm:space-y-8"
-                @submit.prevent="submit"
+            <InputError
+                :message="
+                    form.errors.winner_player_ids || form.errors.team_results
+                "
+            />
+
+            <!-- ================================================== -->
+            <!-- NOTAS                                              -->
+            <!-- ================================================== -->
+
+            <PlayNotesField
+                v-model="form.notes"
+                :inert="form.processing"
+                input-id="play-notes"
+                placeholder="Ej: Partida muy ajustada..."
+                :error="form.errors.notes"
+            />
+
+            <!-- ================================================== -->
+            <!-- GUARDAR                                            -->
+            <!-- ================================================== -->
+
+            <ul
+                v-if="selectedGames.length"
+                aria-label="Juegos que se registrarán"
+                class="flex flex-wrap gap-2"
             >
-                <PlayPollIntro
-                    :poll="poll"
-                    :winner-preselected="initialGameId !== null"
-                    :has-other-games="hasOtherGames"
-                />
-
-                <!-- ================================================== -->
-                <!-- JUEGO                                              -->
-                <!-- ================================================== -->
-
-                <PlayPollGamePicker
-                    v-model:game-ids="form.game_ids"
-                    :inert="form.processing"
-                    :candidates="candidates"
-                    :games="games"
-                    :initial-game-id="initialGameId"
-                    :error="form.errors.game_ids"
-                />
-
-                <!-- ================================================== -->
-                <!-- EXPANSIÓN                                          -->
-                <!-- ================================================== -->
-
-                <!-- Solo si algún juego elegido tiene expansiones. -->
-                <PlayPollExpansions
-                    v-if="selectedGames.some((game) => game.expansions.length)"
-                    v-model:expansion-ids="form.expansion_ids"
-                    :inert="form.processing"
-                    :selected-games="selectedGames"
-                    :error="form.errors.expansion_ids"
-                />
-
-                <!-- ================================================== -->
-                <!-- FECHA                                              -->
-                <!-- ================================================== -->
-
-                <section
-                    :inert="form.processing"
-                    class="premium-panel rounded-2xl p-4 sm:p-6"
+                <li
+                    v-for="game in selectedGames"
+                    :key="game.id"
+                    class="max-w-full min-w-0 rounded-xl bg-zinc-100 px-3 py-2 text-sm font-semibold break-words text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
                 >
-                    <label for="play-date" class="font-bold">
-                        Fecha de la partida
-                    </label>
+                    {{ game.name }}
+                </li>
+            </ul>
 
-                    <p
-                        v-if="initial_played_at"
-                        id="play-date-hint"
-                        class="premium-metadata mt-1 text-sm"
-                    >
-                        Hemos puesto la fecha prevista. Puedes cambiarla si
-                        jugasteis otro día.
-                    </p>
-
-                    <input
-                        v-model="form.played_at"
-                        id="play-date"
-                        type="date"
-                        :aria-describedby="
-                            initial_played_at ? 'play-date-hint' : undefined
-                        "
-                        class="premium-control mt-3 min-h-11 w-full min-w-0 rounded-xl px-3 py-3 [color-scheme:light] dark:[color-scheme:dark]"
-                    />
-
-                    <InputError :message="form.errors.played_at" />
-                </section>
-
-                <!-- ================================================== -->
-                <!-- JUGADORES                                          -->
-                <!-- ================================================== -->
-
-                <PlayParticipantsField
-                    v-model:player-ids="form.player_ids"
-                    :inert="form.processing"
-                    :players="players"
-                    heading="Participantes"
-                    description="Los participantes de la votación vienen marcados. Puedes añadir otros jugadores habituales o desmarcar a quienes no jugaron."
-                    :error="form.errors.player_ids"
-                />
-
-                <div
-                    :inert="form.processing"
-                    v-if="selectedGames.length"
-                    class="space-y-4"
-                >
-                    <template v-for="game in selectedGames" :key="game.id">
-                        <PlayTeamResultPicker
-                            v-if="game.uses_team_result"
-                            :model-value="form.team_results[game.id] ?? null"
-                            :heading="`Resultado de ${game.name}`"
-                            @update:model-value="
-                                form.team_results[game.id] = $event
-                            "
-                        />
-                        <PlayWinnersPicker
-                            v-else
-                            :players="players"
-                            :participant-ids="form.player_ids"
-                            :model-value="form.winner_player_ids[game.id] ?? []"
-                            :heading="`Ganadores de ${game.name}`"
-                            @update:model-value="
-                                (ids: number[]) =>
-                                    (form.winner_player_ids[game.id] = ids)
-                            "
-                        />
-                    </template>
-                </div>
-
-                <InputError
-                    :message="
-                        form.errors.winner_player_ids ||
-                        form.errors.team_results
+            <div
+                v-if="form.hasErrors || saveConnectionError"
+                ref="saveError"
+                tabindex="-1"
+            >
+                <AlertError
+                    :title="
+                        saveConnectionError
+                            ? 'No se ha podido confirmar el guardado'
+                            : 'No se ha podido registrar la partida'
                     "
+                    :errors="[
+                        ...Object.values(form.errors),
+                        ...(saveConnectionError ? [saveConnectionError] : []),
+                    ]"
                 />
+            </div>
 
-                <!-- ================================================== -->
-                <!-- NOTAS                                              -->
-                <!-- ================================================== -->
-
-                <PlayNotesField
-                    v-model="form.notes"
-                    :inert="form.processing"
-                    input-id="play-notes"
-                    placeholder="Ej: Partida muy ajustada..."
-                    :error="form.errors.notes"
-                />
-
-                <!-- ================================================== -->
-                <!-- GUARDAR                                            -->
-                <!-- ================================================== -->
-
-                <ul
-                    v-if="selectedGames.length"
-                    aria-label="Juegos que se registrarán"
-                    class="flex flex-wrap gap-2"
-                >
-                    <li
-                        v-for="game in selectedGames"
-                        :key="game.id"
-                        class="max-w-full min-w-0 rounded-xl bg-zinc-100 px-3 py-2 text-sm font-semibold break-words text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
-                    >
-                        {{ game.name }}
-                    </li>
-                </ul>
-
-                <div
-                    v-if="form.hasErrors || saveConnectionError"
-                    ref="saveError"
-                    tabindex="-1"
-                >
-                    <AlertError
-                        :title="
-                            saveConnectionError
-                                ? 'No se ha podido confirmar el guardado'
-                                : 'No se ha podido registrar la partida'
-                        "
-                        :errors="[
-                            ...Object.values(form.errors),
-                            ...(saveConnectionError
-                                ? [saveConnectionError]
-                                : []),
-                        ]"
-                    />
-                </div>
-
-                <PlaySaveBar
-                    :hints="saveHints"
-                    :disabled="
-                        form.processing ||
-                        form.game_ids.length === 0 ||
-                        form.player_ids.length === 0
-                    "
-                    :processing="form.processing"
-                    :label="
-                        form.game_ids.length > 1
-                            ? `Registrar ${form.game_ids.length} partidas`
-                            : 'Registrar partida'
-                    "
-                    processing-label="Guardando..."
-                />
-            </form>
-        </div>
-        <ScrollToTopProgress
-            :remember-position="false"
-            compact-on-mobile
-            hide-on-mobile
-            hide-near-bottom
-            :hide-near-bottom-distance="96"
-        />
-    </AppLayout>
+            <PlaySaveBar
+                :hints="saveHints"
+                :disabled="
+                    form.processing ||
+                    form.game_ids.length === 0 ||
+                    form.player_ids.length === 0
+                "
+                :processing="form.processing"
+                :label="
+                    form.game_ids.length > 1
+                        ? `Registrar ${form.game_ids.length} partidas`
+                        : 'Registrar partida'
+                "
+                processing-label="Guardando..."
+            />
+        </form>
+    </div>
+    <ScrollToTopProgress
+        :remember-position="false"
+        compact-on-mobile
+        hide-on-mobile
+        hide-near-bottom
+        :hide-near-bottom-distance="96"
+    />
 </template>

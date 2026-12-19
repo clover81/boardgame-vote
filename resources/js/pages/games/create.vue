@@ -21,7 +21,6 @@ import type {
 import AlertError from '@/components/AlertError.vue';
 import InputError from '@/components/InputError.vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
-import AppLayout from '@/layouts/AppLayout.vue';
 
 interface Collection {
     id: number;
@@ -612,324 +611,314 @@ useUnsavedChanges(
 <template>
     <Head title="Añadir juego" />
 
-    <AppLayout>
-        <div
-            class="clover-premium game-form-premium mx-auto w-full max-w-5xl px-4 py-4 sm:px-6 sm:py-6 2xl:max-w-7xl"
-        >
-            <div class="mb-6">
-                <Link
-                    data-back-link
-                    :href="backToGames"
-                    class="-my-3 inline-block py-3 text-sm font-medium text-brand-ink hover:underline dark:text-highlight-ink"
-                >
-                    ← Volver a la colección
-                </Link>
+    <div
+        class="clover-premium game-form-premium mx-auto w-full max-w-5xl px-4 py-4 sm:px-6 sm:py-6 2xl:max-w-7xl"
+    >
+        <div class="mb-6">
+            <Link
+                data-back-link
+                :href="backToGames"
+                class="-my-3 inline-block py-3 text-sm font-medium text-brand-ink hover:underline dark:text-highlight-ink"
+            >
+                ← Volver a la colección
+            </Link>
 
-                <h1
-                    class="premium-heading mt-4 text-2xl font-black tracking-tight sm:text-3xl"
-                >
-                    Añadir juego
-                </h1>
-            </div>
+            <h1
+                class="premium-heading mt-4 text-2xl font-black tracking-tight sm:text-3xl"
+            >
+                Añadir juego
+            </h1>
+        </div>
 
-            <section class="premium-panel rounded-3xl p-4 sm:p-6">
-                <div>
-                    <p
-                        class="font-black tracking-wide text-brand-ink uppercase dark:text-highlight-ink"
-                    >
-                        BOARDGAMEGEEK
-                    </p>
-
-                    <h2 class="mt-1 text-2xl font-black">Buscar juego</h2>
-
-                    <p class="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
-                        Busca el juego y rellenaremos automáticamente sus datos
-                        principales.
-                    </p>
-                </div>
-
-                <div class="mt-5 flex gap-2 sm:gap-3">
-                    <input
-                        v-model="bggQuery"
-                        type="search"
-                        aria-label="Nombre del juego en BoardGameGeek"
-                        placeholder="Ej. The White Castle"
-                        class="premium-control min-h-11 min-w-0 flex-1 rounded-xl px-4 py-3"
-                        @keydown.enter.prevent="searchBgg"
-                    />
-
-                    <button
-                        type="button"
-                        :disabled="bggBusy || bggQuery.trim().length < 2"
-                        class="premium-primary min-h-11 shrink-0 rounded-xl px-4 py-3 font-bold disabled:cursor-not-allowed disabled:opacity-40 sm:px-5"
-                        @click="searchBgg"
-                    >
-                        {{ bggSearching ? 'Buscando...' : 'Buscar' }}
-                    </button>
-                </div>
-
+        <section class="premium-panel rounded-3xl p-4 sm:p-6">
+            <div>
                 <p
-                    v-if="bggError"
-                    class="mt-3 text-sm font-semibold text-red-700 dark:text-red-400"
+                    class="font-black tracking-wide text-brand-ink uppercase dark:text-highlight-ink"
                 >
-                    {{ bggError }}
+                    BOARDGAMEGEEK
                 </p>
 
-                <BggSearchResults
-                    v-if="!bggSearching && bggResults.length"
-                    :results="bggResults"
-                    :selected-id="selectedBggId"
-                    :selected-game-id="selectedBggGame?.bgg_id ?? null"
-                    :busy="bggBusy"
-                    :loading="bggLoading"
-                    @use="loadBggGame"
+                <h2 class="mt-1 text-2xl font-black">Buscar juego</h2>
+
+                <p class="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
+                    Busca el juego y rellenaremos automáticamente sus datos
+                    principales.
+                </p>
+            </div>
+
+            <div class="mt-5 flex gap-2 sm:gap-3">
+                <input
+                    v-model="bggQuery"
+                    type="search"
+                    aria-label="Nombre del juego en BoardGameGeek"
+                    placeholder="Ej. The White Castle"
+                    class="premium-control min-h-11 min-w-0 flex-1 rounded-xl px-4 py-3"
+                    @keydown.enter.prevent="searchBgg"
                 />
 
-                <BggSelectedGame
-                    v-if="!existingImportedBggGame && selectedBggGame"
-                    :game="selectedBggGame"
-                    :can-load-expansions="
-                        !existingBggGame && availableBggExpansions === null
-                    "
-                    :expansions-loading="bggExpansionsLoading"
-                    :expansions-error="bggExpansionsError"
-                    :expansions-count="availableBggExpansions?.length ?? null"
-                    :busy="bggBusy"
-                    :show-continue="!existingBggGame && !legacyBggGame"
-                    @load-expansions="loadSelectedBggExpansions"
-                    @continue="goToGameForm"
-                />
-
-                <div
-                    v-if="
-                        bggHasSearched &&
-                        !bggSearching &&
-                        bggQuery.trim().length >= 2 &&
-                        !bggResults.length &&
-                        !bggError
-                    "
-                    class="mt-5 rounded-xl bg-zinc-100 p-5 text-center text-sm text-zinc-500 dark:bg-zinc-900 dark:text-zinc-400"
+                <button
+                    type="button"
+                    :disabled="bggBusy || bggQuery.trim().length < 2"
+                    class="premium-primary min-h-11 shrink-0 rounded-xl px-4 py-3 font-bold disabled:cursor-not-allowed disabled:opacity-40 sm:px-5"
+                    @click="searchBgg"
                 >
-                    No se han encontrado resultados.
-                </div>
-            </section>
+                    {{ bggSearching ? 'Buscando...' : 'Buscar' }}
+                </button>
+            </div>
 
-            <BggLoadNotices
-                v-if="!existingImportedBggGame"
-                :loaded="
-                    !!form.bgg_id &&
-                    !existingBggGame &&
-                    !legacyBggGame &&
-                    !bggLoading
+            <p
+                v-if="bggError"
+                class="mt-3 text-sm font-semibold text-red-700 dark:text-red-400"
+            >
+                {{ bggError }}
+            </p>
+
+            <BggSearchResults
+                v-if="!bggSearching && bggResults.length"
+                :results="bggResults"
+                :selected-id="selectedBggId"
+                :selected-game-id="selectedBggGame?.bgg_id ?? null"
+                :busy="bggBusy"
+                :loading="bggLoading"
+                @use="loadBggGame"
+            />
+
+            <BggSelectedGame
+                v-if="!existingImportedBggGame && selectedBggGame"
+                :game="selectedBggGame"
+                :can-load-expansions="
+                    !existingBggGame && availableBggExpansions === null
                 "
-                :show-continue="!selectedBggGame"
-                :existing-name="existingBggGame?.name ?? null"
-                :legacy-name="legacyBggGame?.name ?? null"
+                :expansions-loading="bggExpansionsLoading"
+                :expansions-error="bggExpansionsError"
+                :expansions-count="availableBggExpansions?.length ?? null"
+                :busy="bggBusy"
+                :show-continue="!existingBggGame && !legacyBggGame"
+                @load-expansions="loadSelectedBggExpansions"
                 @continue="goToGameForm"
             />
 
-            <section class="premium-panel mt-5 rounded-3xl p-4 sm:p-6">
-                <!-- ================================================== -->
-                <!-- O PEGAR URL                                        -->
-                <!-- ================================================== -->
-
-                <BggImportByUrl
-                    v-model:url="bggUrl"
-                    :busy="bggBusy"
-                    :importing="importingBgg"
-                    :error="bggImportError"
-                    @import="importFromBgg"
-                />
-
-                <BggExistingGame
-                    v-if="existingImportedBggGame"
-                    ref="existingGamePanel"
-                    v-model:collection-ids="existingGameForm.collection_ids"
-                    :game="existingImportedBggGame"
-                    :available-collections="availableCollectionsForExisting"
-                    :game-href="`/games/${existingImportedBggGame.id}${gameListReturnQuery}`"
-                    :errors="Object.values(existingGameForm.errors)"
-                    :processing="existingGameForm.processing"
-                    :busy="bggBusy"
-                    @add="addExistingToCollections"
-                    @back="closeExistingImportedGame"
-                />
-
-                <div
-                    v-if="!existingImportedBggGame && bggDescription"
-                    class="mt-5 rounded-xl bg-zinc-100 p-4 dark:bg-zinc-900"
-                >
-                    <p class="font-bold text-zinc-900 dark:text-zinc-100">
-                        Descripción recibida de BGG
-                    </p>
-
-                    <p
-                        class="mt-2 max-h-48 overflow-y-auto text-sm leading-6 whitespace-pre-line text-zinc-600 dark:text-zinc-300"
-                    >
-                        {{ bggDescription }}
-                    </p>
-
-                    <p class="mt-3 text-xs text-zinc-500 dark:text-zinc-400">
-                        La descripción de BGG puede estar en inglés. Tu
-                        descripción corta en español sigue siendo editable
-                        manualmente.
-                    </p>
-                </div>
-
-                <BggExpansionsPicker
-                    v-if="
-                        !existingImportedBggGame &&
-                        availableBggExpansions !== null
-                    "
-                    v-model:selected-ids="form.bgg_expansion_ids"
-                    :expansions="availableBggExpansions"
-                />
-            </section>
-
-            <form
-                v-if="!existingImportedBggGame"
-                ref="gameForm"
-                tabindex="-1"
-                class="premium-panel mt-6 scroll-mt-4 space-y-6 rounded-2xl p-4 sm:p-6"
-                @submit.prevent="submit"
+            <div
+                v-if="
+                    bggHasSearched &&
+                    !bggSearching &&
+                    bggQuery.trim().length >= 2 &&
+                    !bggResults.length &&
+                    !bggError
+                "
+                class="mt-5 rounded-xl bg-zinc-100 p-5 text-center text-sm text-zinc-500 dark:bg-zinc-900 dark:text-zinc-400"
             >
-                <div
-                    v-if="!existingBggGame"
-                    :inert="form.processing"
-                    class="space-y-6"
-                >
-                    <!-- Nombre -->
+                No se han encontrado resultados.
+            </div>
+        </section>
 
-                    <div>
-                        <label
-                            for="create-game-name"
-                            class="mb-2 block font-semibold"
-                        >
-                            Nombre
-                        </label>
+        <BggLoadNotices
+            v-if="!existingImportedBggGame"
+            :loaded="
+                !!form.bgg_id &&
+                !existingBggGame &&
+                !legacyBggGame &&
+                !bggLoading
+            "
+            :show-continue="!selectedBggGame"
+            :existing-name="existingBggGame?.name ?? null"
+            :legacy-name="legacyBggGame?.name ?? null"
+            @continue="goToGameForm"
+        />
 
-                        <input
-                            id="create-game-name"
-                            v-model="form.name"
-                            type="text"
-                            class="premium-control min-h-11 w-full rounded-xl px-3 py-3 sm:px-4"
-                            placeholder="The White Castle"
-                        />
+        <section class="premium-panel mt-5 rounded-3xl p-4 sm:p-6">
+            <!-- ================================================== -->
+            <!-- O PEGAR URL                                        -->
+            <!-- ================================================== -->
 
-                        <InputError :message="form.errors.name" />
-                    </div>
+            <BggImportByUrl
+                v-model:url="bggUrl"
+                :busy="bggBusy"
+                :importing="importingBgg"
+                :error="bggImportError"
+                @import="importFromBgg"
+            />
 
-                    <GameFormPlayers
-                        id-prefix="create-game"
-                        v-model:min-players="form.min_players"
-                        v-model:max-players="form.max_players"
-                        v-model:ideal-player-counts="form.ideal_player_counts"
-                        :from-bgg="Boolean(form.bgg_id)"
-                        :player-numbers="playerNumbers"
-                        :invalid-ideal-players="invalidIdealPlayers"
-                        :errors="form.errors"
-                        @remove-invalid-ideal-players="
-                            removeInvalidIdealPlayers
-                        "
-                    />
+            <BggExistingGame
+                v-if="existingImportedBggGame"
+                ref="existingGamePanel"
+                v-model:collection-ids="existingGameForm.collection_ids"
+                :game="existingImportedBggGame"
+                :available-collections="availableCollectionsForExisting"
+                :game-href="`/games/${existingImportedBggGame.id}${gameListReturnQuery}`"
+                :errors="Object.values(existingGameForm.errors)"
+                :processing="existingGameForm.processing"
+                :busy="bggBusy"
+                @add="addExistingToCollections"
+                @back="closeExistingImportedGame"
+            />
 
-                    <GameFormDetails
-                        id-prefix="create-game"
-                        v-model:min-playtime="form.min_playtime"
-                        v-model:max-playtime="form.max_playtime"
-                        v-model:complexity="form.complexity"
-                        v-model:game-modes="form.game_modes"
-                        v-model:short-description="form.short_description"
-                        v-model:additional-information="
-                            form.additional_information
-                        "
-                        :errors="form.errors"
-                    />
-
-                    <GameFormLinks
-                        id-prefix="create-game"
-                        v-model:image-url="form.image_url"
-                        v-model:bgg-url="form.bgg_url"
-                        v-model:youtube-url="form.youtube_url"
-                        :name="form.name"
-                        :errors="form.errors"
-                    />
-                </div>
-
-                <div
-                    v-if="alreadyInAllCollections && existingBggGame"
-                    class="rounded-xl bg-emerald-50 p-4 text-sm dark:bg-emerald-950/30"
-                >
-                    <p>Este juego ya está en todas tus colecciones.</p>
-                    <Link
-                        :href="`/games/${existingBggGame.id}${gameListReturnQuery}`"
-                        class="mt-2 inline-flex min-h-11 items-center font-bold text-brand-ink hover:underline dark:text-highlight-ink"
-                    >
-                        Ver ficha del juego →
-                    </Link>
-                </div>
-                <GameCollectionsField
-                    :inert="form.processing"
-                    v-else
-                    v-model="form.collection_ids"
-                    :collections="collectionsForGame"
-                    :error="form.errors.collection_ids"
-                />
-
-                <div
-                    v-if="form.hasErrors || saveConnectionError"
-                    ref="saveError"
-                    tabindex="-1"
-                >
-                    <AlertError
-                        :title="
-                            saveConnectionError
-                                ? 'No se ha podido confirmar el guardado'
-                                : 'No se ha podido añadir el juego'
-                        "
-                        :errors="[
-                            ...Object.values(form.errors),
-                            ...(saveConnectionError
-                                ? [saveConnectionError]
-                                : []),
-                        ]"
-                    />
-                </div>
-
-                <p role="status" class="sr-only">
-                    {{ form.processing ? 'Guardando el juego…' : '' }}
+            <div
+                v-if="!existingImportedBggGame && bggDescription"
+                class="mt-5 rounded-xl bg-zinc-100 p-4 dark:bg-zinc-900"
+            >
+                <p class="font-bold text-zinc-900 dark:text-zinc-100">
+                    Descripción recibida de BGG
                 </p>
 
-                <div
-                    v-if="!alreadyInAllCollections"
-                    class="sticky bottom-[calc(var(--bottom-nav-offset,0px)+0.5rem)] z-20 -mx-1 rounded-3xl bg-background/90 p-1 backdrop-blur-md sm:static sm:mx-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none"
+                <p
+                    class="mt-2 max-h-48 overflow-y-auto text-sm leading-6 whitespace-pre-line text-zinc-600 dark:text-zinc-300"
                 >
-                    <button
-                        type="submit"
-                        :disabled="
-                            bggBusy ||
-                            (existingBggGame !== null &&
-                                !collectionsToAttach.length)
-                        "
-                        class="premium-primary min-h-12 w-full rounded-2xl px-6 py-3.5 font-black disabled:cursor-not-allowed disabled:opacity-50 sm:rounded-xl sm:py-3"
+                    {{ bggDescription }}
+                </p>
+
+                <p class="mt-3 text-xs text-zinc-500 dark:text-zinc-400">
+                    La descripción de BGG puede estar en inglés. Tu descripción
+                    corta en español sigue siendo editable manualmente.
+                </p>
+            </div>
+
+            <BggExpansionsPicker
+                v-if="
+                    !existingImportedBggGame && availableBggExpansions !== null
+                "
+                v-model:selected-ids="form.bgg_expansion_ids"
+                :expansions="availableBggExpansions"
+            />
+        </section>
+
+        <form
+            v-if="!existingImportedBggGame"
+            ref="gameForm"
+            tabindex="-1"
+            class="premium-panel mt-6 scroll-mt-4 space-y-6 rounded-2xl p-4 sm:p-6"
+            @submit.prevent="submit"
+        >
+            <div
+                v-if="!existingBggGame"
+                :inert="form.processing"
+                class="space-y-6"
+            >
+                <!-- Nombre -->
+
+                <div>
+                    <label
+                        for="create-game-name"
+                        class="mb-2 block font-semibold"
                     >
-                        {{
-                            form.processing
-                                ? 'Guardando...'
-                                : existingBggGame
-                                  ? 'Añadir a mis colecciones'
-                                  : 'Guardar juego'
-                        }}
-                    </button>
+                        Nombre
+                    </label>
+
+                    <input
+                        id="create-game-name"
+                        v-model="form.name"
+                        type="text"
+                        class="premium-control min-h-11 w-full rounded-xl px-3 py-3 sm:px-4"
+                        placeholder="The White Castle"
+                    />
+
+                    <InputError :message="form.errors.name" />
                 </div>
-            </form>
-        </div>
-        <ScrollToTopProgress
-            :remember-position="false"
-            compact-on-mobile
-            hide-on-mobile
-            hide-near-bottom
-            :hide-near-bottom-distance="96"
-        />
-    </AppLayout>
+
+                <GameFormPlayers
+                    id-prefix="create-game"
+                    v-model:min-players="form.min_players"
+                    v-model:max-players="form.max_players"
+                    v-model:ideal-player-counts="form.ideal_player_counts"
+                    :from-bgg="Boolean(form.bgg_id)"
+                    :player-numbers="playerNumbers"
+                    :invalid-ideal-players="invalidIdealPlayers"
+                    :errors="form.errors"
+                    @remove-invalid-ideal-players="removeInvalidIdealPlayers"
+                />
+
+                <GameFormDetails
+                    id-prefix="create-game"
+                    v-model:min-playtime="form.min_playtime"
+                    v-model:max-playtime="form.max_playtime"
+                    v-model:complexity="form.complexity"
+                    v-model:game-modes="form.game_modes"
+                    v-model:short-description="form.short_description"
+                    v-model:additional-information="form.additional_information"
+                    :errors="form.errors"
+                />
+
+                <GameFormLinks
+                    id-prefix="create-game"
+                    v-model:image-url="form.image_url"
+                    v-model:bgg-url="form.bgg_url"
+                    v-model:youtube-url="form.youtube_url"
+                    :name="form.name"
+                    :errors="form.errors"
+                />
+            </div>
+
+            <div
+                v-if="alreadyInAllCollections && existingBggGame"
+                class="rounded-xl bg-emerald-50 p-4 text-sm dark:bg-emerald-950/30"
+            >
+                <p>Este juego ya está en todas tus colecciones.</p>
+                <Link
+                    :href="`/games/${existingBggGame.id}${gameListReturnQuery}`"
+                    class="mt-2 inline-flex min-h-11 items-center font-bold text-brand-ink hover:underline dark:text-highlight-ink"
+                >
+                    Ver ficha del juego →
+                </Link>
+            </div>
+            <GameCollectionsField
+                :inert="form.processing"
+                v-else
+                v-model="form.collection_ids"
+                :collections="collectionsForGame"
+                :error="form.errors.collection_ids"
+            />
+
+            <div
+                v-if="form.hasErrors || saveConnectionError"
+                ref="saveError"
+                tabindex="-1"
+            >
+                <AlertError
+                    :title="
+                        saveConnectionError
+                            ? 'No se ha podido confirmar el guardado'
+                            : 'No se ha podido añadir el juego'
+                    "
+                    :errors="[
+                        ...Object.values(form.errors),
+                        ...(saveConnectionError ? [saveConnectionError] : []),
+                    ]"
+                />
+            </div>
+
+            <p role="status" class="sr-only">
+                {{ form.processing ? 'Guardando el juego…' : '' }}
+            </p>
+
+            <div
+                v-if="!alreadyInAllCollections"
+                class="sticky bottom-[calc(var(--bottom-nav-offset,0px)+0.5rem)] z-20 -mx-1 rounded-3xl bg-background/90 p-1 backdrop-blur-md sm:static sm:mx-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none"
+            >
+                <button
+                    type="submit"
+                    :disabled="
+                        bggBusy ||
+                        (existingBggGame !== null &&
+                            !collectionsToAttach.length)
+                    "
+                    class="premium-primary min-h-12 w-full rounded-2xl px-6 py-3.5 font-black disabled:cursor-not-allowed disabled:opacity-50 sm:rounded-xl sm:py-3"
+                >
+                    {{
+                        form.processing
+                            ? 'Guardando...'
+                            : existingBggGame
+                              ? 'Añadir a mis colecciones'
+                              : 'Guardar juego'
+                    }}
+                </button>
+            </div>
+        </form>
+    </div>
+    <ScrollToTopProgress
+        :remember-position="false"
+        compact-on-mobile
+        hide-on-mobile
+        hide-near-bottom
+        :hide-near-bottom-distance="96"
+    />
 </template>

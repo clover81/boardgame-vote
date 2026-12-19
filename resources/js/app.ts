@@ -1,40 +1,56 @@
 import { createInertiaApp, router } from '@inertiajs/vue3';
+import type { Component, DefineComponent } from 'vue';
 import { initializeTheme } from '@/composables/useAppearance';
 import { initializeInstallPrompt } from '@/composables/useInstallApp';
-import AppLayout from '@/layouts/AppLayout.vue';
-import AuthLayout from '@/layouts/AuthLayout.vue';
-import SettingsLayout from '@/layouts/settings/Layout.vue';
 import { initializeFlashToast } from '@/lib/flashToast';
 import { initializeHistoryNavigation } from '@/lib/history-navigation';
+import { pageLayoutKeys } from '@/lib/page-layouts';
+import type { LayoutKey } from '@/lib/page-layouts';
+import pageLayoutRules from '@/page-layouts.json';
 
 // Antes de montar la primera página: distingue las visitas con atrás/adelante
 // y hace que las flechas «←» vuelvan atrás de verdad.
 initializeHistoryNavigation();
 
+const layoutLoaders: Record<LayoutKey, () => Promise<{ default: Component }>> =
+    {
+        app: () => import('@/layouts/AppLayout.vue'),
+        auth: () => import('@/layouts/AuthLayout.vue'),
+        settings: () => import('@/layouts/settings/Layout.vue'),
+    };
+const loadedLayouts: Partial<Record<LayoutKey, Component>> = {};
+const layoutKeys = (name: string) => pageLayoutKeys(name, pageLayoutRules);
+
+const loadLayouts = (name: string) =>
+    Promise.all(
+        layoutKeys(name).map(async (key) => {
+            loadedLayouts[key] ??= (await layoutLoaders[key]()).default;
+        }),
+    );
+
 const appName = 'Juegos de mesa · Clover';
 
 void createInertiaApp({
     title: (title) => (title ? `${title} - ${appName}` : appName),
+    // La página y su diseño se descargan a la vez: quien abre un enlace de
+    // invitado (votar, quedada, catálogo…) no descarga el menú de la app.
+    resolve: async (name) => {
+        const pages = import.meta.glob<{ default: DefineComponent }>(
+            './pages/**/*.vue',
+        );
+        const [module] = await Promise.all([
+            pages[`./pages/${name}.vue`]?.(),
+            loadLayouts(name),
+        ]);
+        if (!module) throw new Error(`Page not found: ${name}`);
+
+        return module.default;
+    },
     layout: (name) => {
-        switch (true) {
-            case name === 'Welcome':
-            case name.startsWith('catalog/'):
-            case name === 'meetups/public':
-            case name === 'meetups/access':
-            case name === 'notifications/unsubscribe':
-            case name === 'app/start':
-            case name.startsWith('alerts/'):
-            case name.startsWith('join/'):
-            case name === 'vote/show':
-            case name === 'auth/Login':
-                return null;
-            case name.startsWith('auth/'):
-                return AuthLayout;
-            case name.startsWith('settings/'):
-                return [AppLayout, SettingsLayout];
-            default:
-                return AppLayout;
-        }
+        const layouts = layoutKeys(name).map((key) => loadedLayouts[key]);
+        if (layouts.length === 0) return null;
+
+        return layouts.length === 1 ? layouts[0] : layouts;
     },
     withApp: (app) => {
         app.directive('focus', {

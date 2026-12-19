@@ -10,7 +10,6 @@ import PlayHistoryFilters from '@/components/play-history/PlayHistoryFilters.vue
 import PlayHistoryStats from '@/components/play-history/PlayHistoryStats.vue';
 import PlayHistoryPager from '@/components/PlayHistoryPager.vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
-import AppLayout from '@/layouts/AppLayout.vue';
 import { rememberListCard, restoreListCard } from '@/lib/list-card-return';
 import {
     filterPlayHistory,
@@ -338,167 +337,165 @@ const confirmDeletePlay = () => {
 <template>
     <Head title="Historial de partidas" />
 
-    <AppLayout>
+    <div
+        class="clover-premium history-premium @container/history mx-auto w-full max-w-7xl px-4 py-4 sm:px-6 sm:py-6"
+    >
+        <!-- ================================================== -->
+        <!-- CABECERA                                           -->
+        <!-- ================================================== -->
+
+        <PhotoHero
+            ref="historyHeadingHero"
+            title="Partidas jugadas"
+            subtitle="Lo que habéis jugado y quién ganó."
+            kicker="Partidas · Clover"
+            :icon="History"
+        />
+
         <div
-            class="clover-premium history-premium @container/history mx-auto w-full max-w-7xl px-4 py-4 sm:px-6 sm:py-6"
+            class="mt-3 mb-4 flex flex-col gap-3 sm:mb-8 sm:flex-row sm:items-center sm:justify-between"
         >
-            <!-- ================================================== -->
-            <!-- CABECERA                                           -->
-            <!-- ================================================== -->
+            <Link
+                href="/plays/create?back=%2Fplays"
+                class="premium-primary inline-flex min-h-11 w-full items-center justify-center rounded-xl px-5 py-2.5 font-bold sm:w-auto sm:py-3"
+            >
+                + Registrar partida
+            </Link>
+        </div>
 
-            <PhotoHero
-                ref="historyHeadingHero"
-                title="Partidas jugadas"
-                subtitle="Lo que habéis jugado y quién ganó."
-                kicker="Partidas · Clover"
-                :icon="History"
+        <!-- ================================================== -->
+        <!-- ESTADÍSTICAS                                       -->
+        <!-- ================================================== -->
+
+        <PlayHistoryStats :stats="stats" />
+
+        <!-- ================================================== -->
+        <!-- FILTROS                                            -->
+        <!-- ================================================== -->
+
+        <PlayHistoryFilters
+            v-if="plays.length"
+            v-model:search="search"
+            v-model:game-id="selectedGameId"
+            v-model:player-id="selectedPlayerId"
+            v-model:sort="sortBy"
+            v-model:expanded="showAdvancedFilters"
+            :games="games"
+            :players="players"
+            :visible="visible"
+            :filtered-count="filteredPlays.length"
+            :total="plays.length"
+            :has-active-filters="hasActiveFilters"
+            :has-secondary-filters="hasSecondaryFilters"
+            @clear="clearFilters"
+        />
+
+        <!-- ================================================== -->
+        <!-- PARTIDAS                                           -->
+        <!-- ================================================== -->
+
+        <div
+            v-if="filteredPlays.length"
+            ref="resultsStart"
+            tabindex="-1"
+            class="scroll-mt-24 space-y-3 sm:space-y-4"
+        >
+            <p class="sr-only" aria-live="polite">
+                Partidas {{ visible.first }} a {{ visible.last }} de
+                {{ filteredPlays.length }}
+            </p>
+            <PlayHistoryPager
+                :page="visible.page"
+                :pages="visible.pages"
+                label="Páginas del historial, inicio"
+                @change="changePage"
             />
-
-            <div
-                class="mt-3 mb-4 flex flex-col gap-3 sm:mb-8 sm:flex-row sm:items-center sm:justify-between"
-            >
-                <Link
-                    href="/plays/create?back=%2Fplays"
-                    class="premium-primary inline-flex min-h-11 w-full items-center justify-center rounded-xl px-5 py-2.5 font-bold sm:w-auto sm:py-3"
-                >
-                    + Registrar partida
-                </Link>
-            </div>
-
-            <!-- ================================================== -->
-            <!-- ESTADÍSTICAS                                       -->
-            <!-- ================================================== -->
-
-            <PlayHistoryStats :stats="stats" />
-
-            <!-- ================================================== -->
-            <!-- FILTROS                                            -->
-            <!-- ================================================== -->
-
-            <PlayHistoryFilters
-                v-if="plays.length"
-                v-model:search="search"
-                v-model:game-id="selectedGameId"
-                v-model:player-id="selectedPlayerId"
-                v-model:sort="sortBy"
-                v-model:expanded="showAdvancedFilters"
-                :games="games"
-                :players="players"
-                :visible="visible"
-                :filtered-count="filteredPlays.length"
-                :total="plays.length"
-                :has-active-filters="hasActiveFilters"
-                :has-secondary-filters="hasSecondaryFilters"
-                @clear="clearFilters"
+            <PlayHistoryCard
+                v-for="play in visible.items"
+                :key="play.id"
+                :play="play"
+                :cover-broken="brokenCoverIds.includes(play.game.id)"
+                @cover-error="markCoverAsBroken(play.game.id)"
+                @open="rememberPlay($event, play.id)"
+                @delete="deletePlay(play, $event)"
             />
-
-            <!-- ================================================== -->
-            <!-- PARTIDAS                                           -->
-            <!-- ================================================== -->
-
-            <div
-                v-if="filteredPlays.length"
-                ref="resultsStart"
-                tabindex="-1"
-                class="scroll-mt-24 space-y-3 sm:space-y-4"
-            >
-                <p class="sr-only" aria-live="polite">
-                    Partidas {{ visible.first }} a {{ visible.last }} de
-                    {{ filteredPlays.length }}
-                </p>
-                <PlayHistoryPager
-                    :page="visible.page"
-                    :pages="visible.pages"
-                    label="Páginas del historial, inicio"
-                    @change="changePage"
-                />
-                <PlayHistoryCard
-                    v-for="play in visible.items"
-                    :key="play.id"
-                    :play="play"
-                    :cover-broken="brokenCoverIds.includes(play.game.id)"
-                    @cover-error="markCoverAsBroken(play.game.id)"
-                    @open="rememberPlay($event, play.id)"
-                    @delete="deletePlay(play, $event)"
-                />
-                <PlayHistoryPager
-                    :page="visible.page"
-                    :pages="visible.pages"
-                    label="Páginas del historial, final"
-                    @change="changePage"
-                />
-            </div>
-
-            <!-- ================================================== -->
-            <!-- SIN RESULTADOS                                     -->
-            <!-- ================================================== -->
-
-            <div
-                v-else-if="plays.length"
-                class="rounded-2xl border border-dashed border-zinc-300 p-10 text-center dark:border-zinc-700"
-            >
-                <p class="text-lg font-bold text-zinc-900 dark:text-zinc-100">
-                    No hay partidas con estos filtros
-                </p>
-
-                <p class="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
-                    Prueba con otra búsqueda, juego o jugador.
-                </p>
-
-                <button
-                    type="button"
-                    class="mt-4 font-bold text-brand-ink hover:underline dark:text-highlight-ink"
-                    @click="clearFilters"
-                >
-                    Limpiar filtros
-                </button>
-            </div>
-
-            <!-- ================================================== -->
-            <!-- HISTORIAL VACÍO                                    -->
-            <!-- ================================================== -->
-
-            <div
-                v-else
-                class="rounded-2xl border border-dashed border-zinc-300 p-10 text-center dark:border-zinc-700"
-            >
-                <p class="text-lg font-bold text-zinc-900 dark:text-zinc-100">
-                    Todavía no hay partidas registradas
-                </p>
-
-                <p class="mt-2 text-zinc-500 dark:text-zinc-400">
-                    Registra tu primera partida o abre una votación cerrada para
-                    registrar lo que jugasteis.
-                </p>
-
-                <div class="mt-5 flex flex-wrap justify-center gap-3">
-                    <Link
-                        href="/plays/create?back=%2Fplays"
-                        class="premium-primary inline-flex min-h-11 items-center justify-center rounded-xl px-5 py-3 font-bold"
-                    >
-                        Registrar partida
-                    </Link>
-                    <Link
-                        href="/polls?status=closed"
-                        class="premium-outline inline-flex min-h-11 items-center justify-center rounded-xl px-5 py-3 font-bold"
-                    >
-                        Ver votaciones cerradas
-                    </Link>
-                </div>
-            </div>
-            <ScrollToTopProgress
-                :position-context="historyPositionContext"
-                @position-restored="restorePlay"
-                compact-on-mobile
+            <PlayHistoryPager
+                :page="visible.page"
+                :pages="visible.pages"
+                label="Páginas del historial, final"
+                @change="changePage"
             />
         </div>
-        <PlayDeleteDialog
-            v-model:open="deletePlayDialogOpen"
-            :play="playToDelete"
-            :deleting="deletingPlay"
-            :error="deleteError"
-            @confirm="confirmDeletePlay"
-            @close-auto-focus="restoreDeleteFocus"
+
+        <!-- ================================================== -->
+        <!-- SIN RESULTADOS                                     -->
+        <!-- ================================================== -->
+
+        <div
+            v-else-if="plays.length"
+            class="rounded-2xl border border-dashed border-zinc-300 p-10 text-center dark:border-zinc-700"
+        >
+            <p class="text-lg font-bold text-zinc-900 dark:text-zinc-100">
+                No hay partidas con estos filtros
+            </p>
+
+            <p class="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
+                Prueba con otra búsqueda, juego o jugador.
+            </p>
+
+            <button
+                type="button"
+                class="mt-4 font-bold text-brand-ink hover:underline dark:text-highlight-ink"
+                @click="clearFilters"
+            >
+                Limpiar filtros
+            </button>
+        </div>
+
+        <!-- ================================================== -->
+        <!-- HISTORIAL VACÍO                                    -->
+        <!-- ================================================== -->
+
+        <div
+            v-else
+            class="rounded-2xl border border-dashed border-zinc-300 p-10 text-center dark:border-zinc-700"
+        >
+            <p class="text-lg font-bold text-zinc-900 dark:text-zinc-100">
+                Todavía no hay partidas registradas
+            </p>
+
+            <p class="mt-2 text-zinc-500 dark:text-zinc-400">
+                Registra tu primera partida o abre una votación cerrada para
+                registrar lo que jugasteis.
+            </p>
+
+            <div class="mt-5 flex flex-wrap justify-center gap-3">
+                <Link
+                    href="/plays/create?back=%2Fplays"
+                    class="premium-primary inline-flex min-h-11 items-center justify-center rounded-xl px-5 py-3 font-bold"
+                >
+                    Registrar partida
+                </Link>
+                <Link
+                    href="/polls?status=closed"
+                    class="premium-outline inline-flex min-h-11 items-center justify-center rounded-xl px-5 py-3 font-bold"
+                >
+                    Ver votaciones cerradas
+                </Link>
+            </div>
+        </div>
+        <ScrollToTopProgress
+            :position-context="historyPositionContext"
+            @position-restored="restorePlay"
+            compact-on-mobile
         />
-    </AppLayout>
+    </div>
+    <PlayDeleteDialog
+        v-model:open="deletePlayDialogOpen"
+        :play="playToDelete"
+        :deleting="deletingPlay"
+        :error="deleteError"
+        @confirm="confirmDeletePlay"
+        @close-auto-focus="restoreDeleteFocus"
+    />
 </template>

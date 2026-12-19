@@ -18,7 +18,6 @@ import {
 
 import { computed, nextTick, ref, watch } from 'vue';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
-import AppLayout from '@/layouts/AppLayout.vue';
 import PollCreateGameFilters from '@/components/polls/PollCreateGameFilters.vue';
 import PollCreateGameSearch from '@/components/polls/PollCreateGameSearch.vue';
 import PollCreateBasics from '@/components/polls/PollCreateBasics.vue';
@@ -750,360 +749,354 @@ useUnsavedChanges(() => form.isDirty);
 <template>
     <Head :title="parentPoll ? 'Segundo juego' : 'Nueva votación'" />
 
-    <AppLayout>
-        <div
-            id="poll-start"
-            class="clover-premium poll-form-premium mx-auto box-border w-full max-w-7xl min-w-0 px-4 py-4 sm:px-6 sm:py-6"
+    <div
+        id="poll-start"
+        class="clover-premium poll-form-premium mx-auto box-border w-full max-w-7xl min-w-0 px-4 py-4 sm:px-6 sm:py-6"
+    >
+        <Link
+            :href="
+                meetupSource
+                    ? `/meetups/${meetupSource.id}#preparar-juegos`
+                    : parentPoll
+                      ? `/polls/${parentPoll.id}${pollBackQuery}`
+                      : returnUrl
+            "
+            class="-my-3 inline-block py-3 text-sm font-semibold text-brand-ink hover:underline dark:text-highlight-ink"
         >
-            <Link
-                :href="
-                    meetupSource
-                        ? `/meetups/${meetupSource.id}#preparar-juegos`
-                        : parentPoll
-                          ? `/polls/${parentPoll.id}${pollBackQuery}`
-                          : returnUrl
-                "
-                class="-my-3 inline-block py-3 text-sm font-semibold text-brand-ink hover:underline dark:text-highlight-ink"
-            >
-                {{
-                    parentPoll && !meetupSource
-                        ? '← Volver al primer juego'
-                        : `← ${backLabel(
-                              meetupSource
-                                  ? `/meetups/${meetupSource.id}`
-                                  : returnUrl,
-                          )}`
-                }}
-            </Link>
+            {{
+                parentPoll && !meetupSource
+                    ? '← Volver al primer juego'
+                    : `← ${backLabel(
+                          meetupSource
+                              ? `/meetups/${meetupSource.id}`
+                              : returnUrl,
+                      )}`
+            }}
+        </Link>
 
-            <!-- CABECERA -->
+        <!-- CABECERA -->
 
-            <PollCreateHeader
+        <PollCreateHeader
+            :parent-poll="parentPoll ?? null"
+            :meetup-source="meetupSource ?? null"
+            :selected-candidate-name="
+                initialCandidate &&
+                form.candidate_ids.includes(initialCandidate.id)
+                    ? initialCandidate.name
+                    : null
+            "
+        />
+
+        <PollCreateProgressNav
+            :collection-count="form.collection_ids.length"
+            :player-count="playerCount"
+            :candidate-count="form.candidate_ids.length"
+        />
+
+        <form
+            class="mt-5 w-full min-w-0 space-y-6 sm:space-y-8"
+            @submit.prevent="submit"
+        >
+            <!-- ================================================== -->
+            <!-- NOMBRE                                             -->
+            <!-- ================================================== -->
+
+            <PollCreateBasics
+                v-model:create-second-game="form.create_second_game"
+                v-model:name="form.name"
+                v-model:ranking-slots="form.ranking_slots"
+                :processing="form.processing"
                 :parent-poll="parentPoll ?? null"
-                :meetup-source="meetupSource ?? null"
-                :selected-candidate-name="
-                    initialCandidate &&
-                    form.candidate_ids.includes(initialCandidate.id)
-                        ? initialCandidate.name
-                        : null
-                "
-            />
-
-            <PollCreateProgressNav
-                :collection-count="form.collection_ids.length"
-                :player-count="playerCount"
+                :from-meetup="!!meetupSource"
+                :maximum-ranking-slots="maximumRankingSlots"
+                :ranking-description="rankingDescription"
+                :player-count="form.player_ids.length"
                 :candidate-count="form.candidate_ids.length"
+                :name-error="form.errors.name"
+                :ranking-error="form.errors.ranking_slots"
             />
 
-            <form
-                class="mt-5 w-full min-w-0 space-y-6 sm:space-y-8"
-                @submit.prevent="submit"
+            <!-- ================================================== -->
+            <!-- COLECCIONES                                        -->
+            <!-- ================================================== -->
+
+            <PollCreateCollections
+                v-model:collection-ids="form.collection_ids"
+                :processing="form.processing"
+                :collections="collections"
+                :available-count="availableGames.length"
+                :error="form.errors.collection_ids"
+            />
+
+            <!-- ================================================== -->
+            <!-- JUGADORES                                          -->
+            <!-- ================================================== -->
+
+            <PollCreatePlayers
+                :processing="form.processing"
+                :players="players"
+                :selected-ids="form.player_ids"
+                :error="form.errors.player_ids"
+                @toggle="togglePlayer"
+            />
+
+            <PollCreateUnavailableNotice
+                v-if="unavailableCandidateGames.length"
+                :processing="form.processing"
+                :games="unavailableCandidateGames"
+                :player-count="playerCount"
+                :selected-collection-ids="form.collection_ids"
+                @remove="removeCandidate"
+            />
+
+            <!-- ================================================== -->
+            <!-- CANDIDATOS                                         -->
+            <!-- ================================================== -->
+
+            <!-- Paso 3 aún bloqueado: así la numeración no salta del 2 al 4. -->
+            <section
+                :inert="form.processing"
+                v-if="playerCount < 2"
+                class="premium-panel box-border w-full min-w-0 rounded-2xl p-4 opacity-70 sm:p-6"
+                aria-disabled="true"
             >
-                <!-- ================================================== -->
-                <!-- NOMBRE                                             -->
-                <!-- ================================================== -->
+                <div class="flex items-center gap-3">
+                    <div
+                        class="flex size-9 shrink-0 items-center justify-center rounded-full bg-zinc-100 font-black text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400"
+                    >
+                        3
+                    </div>
 
-                <PollCreateBasics
-                    v-model:create-second-game="form.create_second_game"
-                    v-model:name="form.name"
-                    v-model:ranking-slots="form.ranking_slots"
+                    <div>
+                        <p class="font-bold text-zinc-900 dark:text-zinc-100">
+                            Elige los juegos
+                        </p>
+
+                        <p class="text-sm text-zinc-500 dark:text-zinc-400">
+                            Selecciona al menos 2 jugadores para ver los juegos
+                            que encajan.
+                        </p>
+                    </div>
+                </div>
+            </section>
+
+            <section
+                :inert="form.processing"
+                id="poll-candidates"
+                v-if="playerCount >= 2"
+                class="premium-panel box-border w-full min-w-0 scroll-mt-24 rounded-2xl p-4 sm:p-6"
+            >
+                <div class="flex items-center gap-3">
+                    <div
+                        class="premium-primary flex size-9 shrink-0 items-center justify-center rounded-full font-black"
+                    >
+                        3
+                    </div>
+
+                    <div>
+                        <p
+                            ref="gameFiltersHeading"
+                            tabindex="-1"
+                            class="font-bold text-zinc-900 dark:text-zinc-100"
+                        >
+                            Elige los juegos
+                        </p>
+
+                        <p class="text-sm text-zinc-500 dark:text-zinc-400">
+                            Partimos de los ideales, pero puedes añadir
+                            cualquier juego compatible.
+                        </p>
+                    </div>
+                </div>
+
+                <PollCreateGameSearch
+                    ref="gameSearchBox"
+                    v-model:search="gameSearch"
+                    v-model:suggested-only="suggestedOnly"
+                    :has-meetup="!!meetupSource"
+                    :proposed-count="proposedGames.length"
+                    :pending-proposed-count="pendingProposedGames.length"
                     :processing="form.processing"
-                    :parent-poll="parentPoll ?? null"
-                    :from-meetup="!!meetupSource"
-                    :maximum-ranking-slots="maximumRankingSlots"
-                    :ranking-description="rankingDescription"
-                    :player-count="form.player_ids.length"
-                    :candidate-count="form.candidate_ids.length"
-                    :name-error="form.errors.name"
-                    :ranking-error="form.errors.ranking_slots"
+                    :refreshing-proposals="refreshingProposals"
+                    :refresh-message="proposalsRefreshMessage"
+                    :can-include-collections="
+                        proposalCollectionIds.length >
+                        form.collection_ids.length
+                    "
+                    :has-active-filters="hasActiveGameFilters"
+                    :found-count="
+                        visibleIdealGames.length + visibleOtherGames.length
+                    "
+                    @add-proposed="addProposedGames"
+                    @refresh-proposals="refreshProposals"
+                    @include-collections="includeProposalCollections"
                 />
 
-                <!-- ================================================== -->
-                <!-- COLECCIONES                                        -->
-                <!-- ================================================== -->
-
-                <PollCreateCollections
-                    v-model:collection-ids="form.collection_ids"
-                    :processing="form.processing"
-                    :collections="collections"
-                    :available-count="availableGames.length"
-                    :error="form.errors.collection_ids"
+                <PollCreateGameFilters
+                    v-model:open="showAdvancedFilters"
+                    v-model:difficulty="gameDifficultyFilter"
+                    v-model:duration="gameDurationFilter"
+                    v-model:mode="gameModeFilter"
+                    v-model:sort="gameSort"
+                    :active-count="advancedFilterCount"
+                    :has-active-filters="hasActiveGameFilters"
+                    :loading-recommendations="recommendationsLoading"
+                    :recommendations-error="recommendationsError"
+                    :no-group-history="
+                        groupRecommendations.length > 0 && !hasGroupHistory
+                    "
+                    @clear="clearGameFilters"
+                    @retry="loadGroupRecommendations"
                 />
 
-                <!-- ================================================== -->
-                <!-- JUGADORES                                          -->
-                <!-- ================================================== -->
-
-                <PollCreatePlayers
-                    :processing="form.processing"
-                    :players="players"
-                    :selected-ids="form.player_ids"
-                    :error="form.errors.player_ids"
-                    @toggle="togglePlayer"
-                />
-
-                <PollCreateUnavailableNotice
-                    v-if="unavailableCandidateGames.length"
-                    :processing="form.processing"
-                    :games="unavailableCandidateGames"
-                    :player-count="playerCount"
-                    :selected-collection-ids="form.collection_ids"
+                <PollCreateSelectedGames
+                    :games="selectedCandidateGames"
+                    :count="form.candidate_ids.length"
+                    @clear="clearCandidates"
                     @remove="removeCandidate"
                 />
 
-                <!-- ================================================== -->
-                <!-- CANDIDATOS                                         -->
-                <!-- ================================================== -->
-
-                <!-- Paso 3 aún bloqueado: así la numeración no salta del 2 al 4. -->
-                <section
-                    :inert="form.processing"
-                    v-if="playerCount < 2"
-                    class="premium-panel box-border w-full min-w-0 rounded-2xl p-4 opacity-70 sm:p-6"
-                    aria-disabled="true"
+                <div
+                    v-if="
+                        hasCompatibleGames &&
+                        hasActiveGameFilters &&
+                        !visibleIdealGames.length &&
+                        !visibleOtherGames.length
+                    "
+                    class="mt-6 rounded-xl border border-dashed border-zinc-300 bg-zinc-50 p-5 text-center dark:border-zinc-700 dark:bg-zinc-900"
                 >
-                    <div class="flex items-center gap-3">
-                        <div
-                            class="flex size-9 shrink-0 items-center justify-center rounded-full bg-zinc-100 font-black text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400"
-                        >
-                            3
-                        </div>
-
-                        <div>
-                            <p
-                                class="font-bold text-zinc-900 dark:text-zinc-100"
-                            >
-                                Elige los juegos
-                            </p>
-
-                            <p class="text-sm text-zinc-500 dark:text-zinc-400">
-                                Selecciona al menos 2 jugadores para ver los
-                                juegos que encajan.
-                            </p>
-                        </div>
-                    </div>
-                </section>
-
-                <section
-                    :inert="form.processing"
-                    id="poll-candidates"
-                    v-if="playerCount >= 2"
-                    class="premium-panel box-border w-full min-w-0 scroll-mt-24 rounded-2xl p-4 sm:p-6"
-                >
-                    <div class="flex items-center gap-3">
-                        <div
-                            class="premium-primary flex size-9 shrink-0 items-center justify-center rounded-full font-black"
-                        >
-                            3
-                        </div>
-
-                        <div>
-                            <p
-                                ref="gameFiltersHeading"
-                                tabindex="-1"
-                                class="font-bold text-zinc-900 dark:text-zinc-100"
-                            >
-                                Elige los juegos
-                            </p>
-
-                            <p class="text-sm text-zinc-500 dark:text-zinc-400">
-                                Partimos de los ideales, pero puedes añadir
-                                cualquier juego compatible.
-                            </p>
-                        </div>
-                    </div>
-
-                    <PollCreateGameSearch
-                        ref="gameSearchBox"
-                        v-model:search="gameSearch"
-                        v-model:suggested-only="suggestedOnly"
-                        :has-meetup="!!meetupSource"
-                        :proposed-count="proposedGames.length"
-                        :pending-proposed-count="pendingProposedGames.length"
-                        :processing="form.processing"
-                        :refreshing-proposals="refreshingProposals"
-                        :refresh-message="proposalsRefreshMessage"
-                        :can-include-collections="
-                            proposalCollectionIds.length >
-                            form.collection_ids.length
-                        "
-                        :has-active-filters="hasActiveGameFilters"
-                        :found-count="
-                            visibleIdealGames.length + visibleOtherGames.length
-                        "
-                        @add-proposed="addProposedGames"
-                        @refresh-proposals="refreshProposals"
-                        @include-collections="includeProposalCollections"
-                    />
-
-                    <PollCreateGameFilters
-                        v-model:open="showAdvancedFilters"
-                        v-model:difficulty="gameDifficultyFilter"
-                        v-model:duration="gameDurationFilter"
-                        v-model:mode="gameModeFilter"
-                        v-model:sort="gameSort"
-                        :active-count="advancedFilterCount"
-                        :has-active-filters="hasActiveGameFilters"
-                        :loading-recommendations="recommendationsLoading"
-                        :recommendations-error="recommendationsError"
-                        :no-group-history="
-                            groupRecommendations.length > 0 && !hasGroupHistory
-                        "
-                        @clear="clearGameFilters"
-                        @retry="loadGroupRecommendations"
-                    />
-
-                    <PollCreateSelectedGames
-                        :games="selectedCandidateGames"
-                        :count="form.candidate_ids.length"
-                        @clear="clearCandidates"
-                        @remove="removeCandidate"
-                    />
-
-                    <div
-                        v-if="
-                            hasCompatibleGames &&
-                            hasActiveGameFilters &&
-                            !visibleIdealGames.length &&
-                            !visibleOtherGames.length
-                        "
-                        class="mt-6 rounded-xl border border-dashed border-zinc-300 bg-zinc-50 p-5 text-center dark:border-zinc-700 dark:bg-zinc-900"
+                    <p class="font-bold text-zinc-800 dark:text-zinc-100">
+                        No hay juegos que coincidan con los filtros.
+                    </p>
+                    <button
+                        type="button"
+                        class="mt-2 text-sm font-bold text-brand-ink hover:underline dark:text-highlight-ink"
+                        @click="clearGameFilters"
                     >
-                        <p class="font-bold text-zinc-800 dark:text-zinc-100">
-                            No hay juegos que coincidan con los filtros.
-                        </p>
-                        <button
-                            type="button"
-                            class="mt-2 text-sm font-bold text-brand-ink hover:underline dark:text-highlight-ink"
-                            @click="clearGameFilters"
-                        >
-                            Limpiar filtros
-                        </button>
-                    </div>
+                        Limpiar filtros
+                    </button>
+                </div>
 
-                    <!-- IDEALES                                        -->
-                    <!-- ============================================== -->
-                    <PollCreateIdealGames
-                        v-model:candidate-ids="form.candidate_ids"
-                        :games="visibleIdealGames"
-                        :displayed-games="displayedIdealGames"
-                        :errors="form.errors"
-                        :player-count="playerCount"
-                        :broken-cover-ids="brokenCoverIds"
-                        :game-suggestions="gameSuggestions"
-                        :recommendation-for="recommendationFor"
-                        :expansion-ids="form.candidate_expansion_ids"
-                        :notes="form.candidate_notes"
-                        @cover-error="markCoverAsBroken"
-                        @expansion="setCandidateExpansion"
-                        @note="setCandidateNote"
-                        @more="idealVisibleLimit += GAMES_PER_BATCH"
-                    />
-
-                    <div
-                        v-if="!hasCompatibleGames"
-                        class="mt-6 rounded-xl border border-dashed border-zinc-300 bg-zinc-50 p-5 dark:border-zinc-700 dark:bg-zinc-900"
-                    >
-                        <p class="font-bold text-zinc-800 dark:text-zinc-100">
-                            {{
-                                !form.collection_ids.length
-                                    ? 'Selecciona una colección para ver sus juegos.'
-                                    : `No hay juegos para ${playerCount} jugadores en las colecciones seleccionadas.`
-                            }}
-                        </p>
-                        <p
-                            v-if="form.collection_ids.length"
-                            class="mt-2 text-sm text-zinc-600 dark:text-zinc-300"
-                        >
-                            Cambia los participantes o selecciona otra
-                            colección.
-                        </p>
-                    </div>
-
-                    <!-- ============================================== -->
-                    <!-- OTROS                                          -->
-                    <!-- ============================================== -->
-
-                    <PollCreateOtherGames
-                        v-model:candidate-ids="form.candidate_ids"
-                        v-model:show-other-games="showOtherGames"
-                        :games="visibleOtherGames"
-                        :displayed-games="displayedOtherGames"
-                        :can-collapse="
-                            idealGames.length > 0 && !hasActiveGameFilters
-                        "
-                        :display="displayOtherGames"
-                        :player-count="playerCount"
-                        :broken-cover-ids="brokenCoverIds"
-                        :game-suggestions="gameSuggestions"
-                        :recommendation-for="recommendationFor"
-                        :expansion-ids="form.candidate_expansion_ids"
-                        :notes="form.candidate_notes"
-                        @cover-error="markCoverAsBroken"
-                        @expansion="setCandidateExpansion"
-                        @note="setCandidateNote"
-                        @more="otherVisibleLimit += GAMES_PER_BATCH"
-                    />
-
-                    <InputError :message="form.errors.candidate_ids" />
-                </section>
-
-                <!-- MÍNIMO -->
-
-                <p
-                    v-if="playerCount >= 2 && form.candidate_ids.length < 1"
-                    class="rounded-xl bg-orange-100 p-4 text-sm font-semibold text-orange-800 dark:bg-orange-950/40 dark:text-orange-300"
-                >
-                    Selecciona al menos 1 juego candidato para crear la
-                    votación.
-                </p>
-
-                <!-- ================================================== -->
-                <!-- 4. REVISAR                                         -->
-                <!-- ================================================== -->
-
-                <PollCreateReview
-                    :processing="form.processing"
-                    :is-second-game="!!parentPoll"
-                    :create-second-game="form.create_second_game"
-                    :ranking-description="rankingDescription"
-                    :automatic-ranking="form.ranking_slots === null"
-                    :collections="selectedCollections"
-                    :players="selectedPlayers"
-                    :candidate-count="form.candidate_ids.length"
-                    :games="selectedCandidateGames"
+                <!-- IDEALES                                        -->
+                <!-- ============================================== -->
+                <PollCreateIdealGames
+                    v-model:candidate-ids="form.candidate_ids"
+                    :games="visibleIdealGames"
+                    :displayed-games="displayedIdealGames"
+                    :errors="form.errors"
+                    :player-count="playerCount"
                     :broken-cover-ids="brokenCoverIds"
-                    :expansion-name="selectedExpansionName"
-                    :can-create="canCreatePoll"
-                    :issues="pollReadinessIssues"
+                    :game-suggestions="gameSuggestions"
+                    :recommendation-for="recommendationFor"
+                    :expansion-ids="form.candidate_expansion_ids"
+                    :notes="form.candidate_notes"
                     @cover-error="markCoverAsBroken"
+                    @expansion="setCandidateExpansion"
+                    @note="setCandidateNote"
+                    @more="idealVisibleLimit += GAMES_PER_BATCH"
                 />
 
-                <!-- CREAR -->
+                <div
+                    v-if="!hasCompatibleGames"
+                    class="mt-6 rounded-xl border border-dashed border-zinc-300 bg-zinc-50 p-5 dark:border-zinc-700 dark:bg-zinc-900"
+                >
+                    <p class="font-bold text-zinc-800 dark:text-zinc-100">
+                        {{
+                            !form.collection_ids.length
+                                ? 'Selecciona una colección para ver sus juegos.'
+                                : `No hay juegos para ${playerCount} jugadores en las colecciones seleccionadas.`
+                        }}
+                    </p>
+                    <p
+                        v-if="form.collection_ids.length"
+                        class="mt-2 text-sm text-zinc-600 dark:text-zinc-300"
+                    >
+                        Cambia los participantes o selecciona otra colección.
+                    </p>
+                </div>
 
-                <PollCreateSubmit
-                    ref="submitPanel"
-                    :processing="form.processing"
-                    :refreshing="refreshingProposals"
-                    :can-create="canCreatePoll"
-                    :is-second-game="!!parentPoll"
-                    :create-second-game="form.create_second_game"
-                    :has-errors="form.hasErrors"
-                    :errors="Object.values(form.errors)"
-                    :connection-error="saveConnectionError"
+                <!-- ============================================== -->
+                <!-- OTROS                                          -->
+                <!-- ============================================== -->
+
+                <PollCreateOtherGames
+                    v-model:candidate-ids="form.candidate_ids"
+                    v-model:show-other-games="showOtherGames"
+                    :games="visibleOtherGames"
+                    :displayed-games="displayedOtherGames"
+                    :can-collapse="
+                        idealGames.length > 0 && !hasActiveGameFilters
+                    "
+                    :display="displayOtherGames"
+                    :player-count="playerCount"
+                    :broken-cover-ids="brokenCoverIds"
+                    :game-suggestions="gameSuggestions"
+                    :recommendation-for="recommendationFor"
+                    :expansion-ids="form.candidate_expansion_ids"
+                    :notes="form.candidate_notes"
+                    @cover-error="markCoverAsBroken"
+                    @expansion="setCandidateExpansion"
+                    @note="setCandidateNote"
+                    @more="otherVisibleLimit += GAMES_PER_BATCH"
                 />
-            </form>
 
-            <!-- Mismo indicador circular del catálogo, sin restaurar la posición
-                 anterior al iniciar una votación nueva. -->
-            <ScrollToTopProgress
-                :remember-position="false"
-                compact-on-mobile
-                hide-near-bottom
-                :hide-near-bottom-distance="96"
+                <InputError :message="form.errors.candidate_ids" />
+            </section>
+
+            <!-- MÍNIMO -->
+
+            <p
+                v-if="playerCount >= 2 && form.candidate_ids.length < 1"
+                class="rounded-xl bg-orange-100 p-4 text-sm font-semibold text-orange-800 dark:bg-orange-950/40 dark:text-orange-300"
+            >
+                Selecciona al menos 1 juego candidato para crear la votación.
+            </p>
+
+            <!-- ================================================== -->
+            <!-- 4. REVISAR                                         -->
+            <!-- ================================================== -->
+
+            <PollCreateReview
+                :processing="form.processing"
+                :is-second-game="!!parentPoll"
+                :create-second-game="form.create_second_game"
+                :ranking-description="rankingDescription"
+                :automatic-ranking="form.ranking_slots === null"
+                :collections="selectedCollections"
+                :players="selectedPlayers"
+                :candidate-count="form.candidate_ids.length"
+                :games="selectedCandidateGames"
+                :broken-cover-ids="brokenCoverIds"
+                :expansion-name="selectedExpansionName"
+                :can-create="canCreatePoll"
+                :issues="pollReadinessIssues"
+                @cover-error="markCoverAsBroken"
             />
-        </div>
-    </AppLayout>
+
+            <!-- CREAR -->
+
+            <PollCreateSubmit
+                ref="submitPanel"
+                :processing="form.processing"
+                :refreshing="refreshingProposals"
+                :can-create="canCreatePoll"
+                :is-second-game="!!parentPoll"
+                :create-second-game="form.create_second_game"
+                :has-errors="form.hasErrors"
+                :errors="Object.values(form.errors)"
+                :connection-error="saveConnectionError"
+            />
+        </form>
+
+        <!-- Mismo indicador circular del catálogo, sin restaurar la posición
+             anterior al iniciar una votación nueva. -->
+        <ScrollToTopProgress
+            :remember-position="false"
+            compact-on-mobile
+            hide-near-bottom
+            :hide-near-bottom-distance="96"
+        />
+    </div>
 </template>
 
 <!-- Mantiene estable el espacio de la barra de desplazamiento cuando

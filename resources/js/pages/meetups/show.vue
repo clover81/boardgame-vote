@@ -12,7 +12,6 @@ import {
     UsersRound,
     CalendarHeart,
 } from '@lucide/vue';
-import AppLayout from '@/layouts/AppLayout.vue';
 import PhotoHero from '@/components/PhotoHero.vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 import MeetupJourneyOrganizer from '@/components/MeetupJourneyOrganizer.vue';
@@ -264,242 +263,225 @@ const meetupBackLink = computed(() =>
 <template>
     <Head :title="meetup.name" />
 
-    <AppLayout>
-        <div
-            class="clover-premium meetup-premium mx-auto box-border w-full max-w-7xl min-w-0 px-4 pt-4 pb-24 sm:px-6 sm:pt-6"
+    <div
+        class="clover-premium meetup-premium mx-auto box-border w-full max-w-7xl min-w-0 px-4 pt-4 pb-24 sm:px-6 sm:pt-6"
+    >
+        <Link
+            data-back-link
+            :href="meetupBackLink.href"
+            class="premium-metadata -my-3 inline-block py-3 text-sm font-bold hover:underline"
         >
-            <Link
-                data-back-link
-                :href="meetupBackLink.href"
-                class="premium-metadata -my-3 inline-block py-3 text-sm font-bold hover:underline"
-            >
-                ← {{ meetupBackLink.label }}
-            </Link>
+            ← {{ meetupBackLink.label }}
+        </Link>
 
-            <PhotoHero
-                class="mt-3"
-                :title="meetup.name"
-                :subtitle="dateLabel"
-                kicker="Quedadas · Clover"
-                :icon="CalendarHeart"
+        <PhotoHero
+            class="mt-3"
+            :title="meetup.name"
+            :subtitle="dateLabel"
+            kicker="Quedadas · Clover"
+            :icon="CalendarHeart"
+        >
+            <span
+                class="meetup-status mt-3 inline-flex rounded-full px-3 py-1 text-xs font-bold"
+                :data-status="
+                    journey?.phase_label &&
+                    journey.phase_label !== 'Partida registrada'
+                        ? 'open'
+                        : displayStatus
+                "
             >
-                <span
-                    class="meetup-status mt-3 inline-flex rounded-full px-3 py-1 text-xs font-bold"
-                    :data-status="
-                        journey?.phase_label &&
-                        journey.phase_label !== 'Partida registrada'
-                            ? 'open'
-                            : displayStatus
-                    "
+                {{
+                    journey?.phase_label ??
+                    meetupStatusLabels[displayStatus] ??
+                    displayStatus
+                }}
+            </span>
+        </PhotoHero>
+
+        <MeetupJourneyOrganizer
+            v-if="journey"
+            :journey="journey"
+            :meetup="meetup"
+            :polls="meetupPolls"
+        />
+
+        <MeetupDetailsPanel :meetup="meetup" :invitations="invitations" />
+
+        <section
+            class="premium-panel mt-5 rounded-2xl p-4 sm:p-6"
+            aria-labelledby="asistencia"
+        >
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <h2
+                    id="asistencia"
+                    ref="attendanceHeading"
+                    tabindex="-1"
+                    class="premium-heading scroll-mt-20 text-lg font-black"
                 >
-                    {{
-                        journey?.phase_label ??
-                        meetupStatusLabels[displayStatus] ??
-                        displayStatus
-                    }}
-                </span>
-            </PhotoHero>
+                    Asistencia
+                </h2>
 
-            <MeetupJourneyOrganizer
-                v-if="journey"
-                :journey="journey"
-                :meetup="meetup"
-                :polls="meetupPolls"
-            />
-
-            <MeetupDetailsPanel :meetup="meetup" :invitations="invitations" />
-
-            <section
-                class="premium-panel mt-5 rounded-2xl p-4 sm:p-6"
-                aria-labelledby="asistencia"
-            >
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <h2
-                        id="asistencia"
-                        ref="attendanceHeading"
-                        tabindex="-1"
-                        class="premium-heading scroll-mt-20 text-lg font-black"
+                <div v-if="showAttendance" class="flex flex-wrap gap-2">
+                    <Link
+                        v-if="meetup.status === 'open' && meetup.can_edit"
+                        :href="`/meetups/${meetup.id}/edit#invitados`"
+                        class="premium-secondary inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-xs font-bold"
                     >
-                        Asistencia
-                    </h2>
-
-                    <div v-if="showAttendance" class="flex flex-wrap gap-2">
-                        <Link
-                            v-if="meetup.status === 'open' && meetup.can_edit"
-                            :href="`/meetups/${meetup.id}/edit#invitados`"
-                            class="premium-secondary inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-xs font-bold"
-                        >
-                            <UserPlus
-                                class="size-4 shrink-0"
-                                aria-hidden="true"
-                            />
-                            Añadir invitados
-                        </Link>
-                        <button
-                            type="button"
-                            :disabled="refreshing"
-                            class="premium-outline min-h-11 rounded-xl px-3 text-xs font-bold disabled:opacity-50"
-                            @click="refreshAttendance"
-                        >
-                            {{
-                                refreshing
-                                    ? 'Actualizando...'
-                                    : 'Actualizar asistencia'
-                            }}
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Todo lo de la asistencia junto (proximidad): los números,
-                     las confirmaciones y la lista de invitados. -->
-                <MeetupAttendanceSummary
-                    :activities="activities"
-                    :invitations="invitations"
-                />
-
-                <MeetupConfirmations
-                    v-model:close-confirmation="closeConfirmation"
-                    :meetup="meetup"
-                    :display-status="displayStatus"
-                    :has-meetup-poll="hasMeetupPoll"
-                    :processing="statusForm.processing"
-                    :error="statusForm.errors.status"
-                    @change="changeStatus"
-                />
-
-                <p
-                    v-if="meetup.attendance_updated"
-                    role="status"
-                    class="mt-3 rounded-lg bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200"
-                >
-                    Lista de invitados guardada.
-                </p>
-                <p
-                    v-if="refreshError"
-                    role="alert"
-                    class="mt-2 text-xs leading-5 text-red-700 dark:text-red-300"
-                >
-                    {{ refreshError }}
-                </p>
-
-                <div
-                    v-if="!showAttendance"
-                    class="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1"
-                >
-                    <p
-                        class="premium-metadata flex items-center gap-1.5 text-sm"
-                    >
-                        <UsersRound
-                            class="size-4 shrink-0"
-                            aria-hidden="true"
-                        />
-                        {{ attendanceSummary }}
-                    </p>
+                        <UserPlus class="size-4 shrink-0" aria-hidden="true" />
+                        Añadir invitados
+                    </Link>
                     <button
                         type="button"
-                        class="premium-outline min-h-11 rounded-xl px-3 text-sm font-bold"
-                        aria-controls="attendance-list"
-                        :aria-expanded="showAttendance"
-                        @click="expandAttendance"
-                    >
-                        Ver asistencia
-                    </button>
-                </div>
-
-                <div
-                    v-show="showAttendance"
-                    id="attendance-list"
-                    class="mt-3 grid items-start gap-2 sm:gap-3 lg:grid-cols-2"
-                >
-                    <MeetupGuestCard
-                        v-for="guest in invitations"
-                        :key="guest.id"
-                        :meetup="meetup"
-                        :guest="guest"
-                        :activities="activities"
-                        :guest-phase="guestPhase"
-                        :account-invite="accountInvite"
-                    />
-                </div>
-            </section>
-
-            <section
-                class="premium-panel mt-4 rounded-2xl p-3 sm:p-6"
-                aria-labelledby="preparar-juegos"
-            >
-                <div
-                    class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1"
-                >
-                    <h2
-                        id="preparar-juegos"
-                        ref="preparationHeading"
-                        tabindex="-1"
-                        class="premium-heading flex scroll-mt-20 items-center gap-2 text-lg font-black"
-                    >
-                        <Dices class="size-5 shrink-0" aria-hidden="true" />
-                        Preparar los juegos
-                    </h2>
-                    <button
-                        v-if="
-                            meetup.status === 'open' ||
-                            meetup.status === 'closed'
-                        "
-                        type="button"
-                        class="premium-outline inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2.5 text-xs font-bold disabled:opacity-60"
                         :disabled="refreshing"
+                        class="premium-outline min-h-11 rounded-xl px-3 text-xs font-bold disabled:opacity-50"
                         @click="refreshAttendance"
                     >
-                        <RefreshCw class="size-4 shrink-0" aria-hidden="true" />
                         {{
                             refreshing
-                                ? 'Actualizando…'
-                                : 'Actualizar propuestas'
+                                ? 'Actualizando...'
+                                : 'Actualizar asistencia'
                         }}
                     </button>
                 </div>
-                <p
-                    v-if="refreshedAttendance"
-                    role="status"
-                    class="premium-metadata mt-1 text-xs"
-                >
-                    Asistencia y propuestas actualizadas.
-                </p>
-                <p
-                    v-if="refreshError"
-                    class="mt-1 text-xs text-red-700 dark:text-red-300"
-                >
-                    {{ refreshError }}
-                </p>
-                <p class="premium-metadata mt-1 text-xs leading-5 sm:text-sm">
-                    Prepara cada votación con los asistentes confirmados.
-                </p>
+            </div>
 
-                <div
-                    class="mt-3 grid items-start gap-2 sm:gap-3 md:grid-cols-2"
-                >
-                    <MeetupPollCard
-                        v-for="activity in pollCards"
-                        :key="activity.slot"
-                        :activity="activity"
-                        :meetup="meetup"
-                    />
-                </div>
-                <p class="premium-metadata mt-2 text-xs leading-5">
-                    Las votaciones conservan sus propios participantes.
-                </p>
-            </section>
-
-            <MeetupComments :comments="comments" />
-
-            <!-- Lo que no es del día a día, al final y junto. -->
-            <MeetupOtherOptions
-                v-model:cancel-confirmation="cancelConfirmation"
-                :meetup="meetup"
-                :processing="statusForm.processing"
-                @cancel="changeStatus('cancel')"
+            <!-- Todo lo de la asistencia junto (proximidad): los números,
+                 las confirmaciones y la lista de invitados. -->
+            <MeetupAttendanceSummary
+                :activities="activities"
+                :invitations="invitations"
             />
-        </div>
 
-        <ScrollToTopProgress :remember-position="false" compact-on-mobile />
-    </AppLayout>
+            <MeetupConfirmations
+                v-model:close-confirmation="closeConfirmation"
+                :meetup="meetup"
+                :display-status="displayStatus"
+                :has-meetup-poll="hasMeetupPoll"
+                :processing="statusForm.processing"
+                :error="statusForm.errors.status"
+                @change="changeStatus"
+            />
+
+            <p
+                v-if="meetup.attendance_updated"
+                role="status"
+                class="mt-3 rounded-lg bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200"
+            >
+                Lista de invitados guardada.
+            </p>
+            <p
+                v-if="refreshError"
+                role="alert"
+                class="mt-2 text-xs leading-5 text-red-700 dark:text-red-300"
+            >
+                {{ refreshError }}
+            </p>
+
+            <div
+                v-if="!showAttendance"
+                class="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1"
+            >
+                <p class="premium-metadata flex items-center gap-1.5 text-sm">
+                    <UsersRound class="size-4 shrink-0" aria-hidden="true" />
+                    {{ attendanceSummary }}
+                </p>
+                <button
+                    type="button"
+                    class="premium-outline min-h-11 rounded-xl px-3 text-sm font-bold"
+                    aria-controls="attendance-list"
+                    :aria-expanded="showAttendance"
+                    @click="expandAttendance"
+                >
+                    Ver asistencia
+                </button>
+            </div>
+
+            <div
+                v-show="showAttendance"
+                id="attendance-list"
+                class="mt-3 grid items-start gap-2 sm:gap-3 lg:grid-cols-2"
+            >
+                <MeetupGuestCard
+                    v-for="guest in invitations"
+                    :key="guest.id"
+                    :meetup="meetup"
+                    :guest="guest"
+                    :activities="activities"
+                    :guest-phase="guestPhase"
+                    :account-invite="accountInvite"
+                />
+            </div>
+        </section>
+
+        <section
+            class="premium-panel mt-4 rounded-2xl p-3 sm:p-6"
+            aria-labelledby="preparar-juegos"
+        >
+            <div
+                class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1"
+            >
+                <h2
+                    id="preparar-juegos"
+                    ref="preparationHeading"
+                    tabindex="-1"
+                    class="premium-heading flex scroll-mt-20 items-center gap-2 text-lg font-black"
+                >
+                    <Dices class="size-5 shrink-0" aria-hidden="true" />
+                    Preparar los juegos
+                </h2>
+                <button
+                    v-if="
+                        meetup.status === 'open' || meetup.status === 'closed'
+                    "
+                    type="button"
+                    class="premium-outline inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2.5 text-xs font-bold disabled:opacity-60"
+                    :disabled="refreshing"
+                    @click="refreshAttendance"
+                >
+                    <RefreshCw class="size-4 shrink-0" aria-hidden="true" />
+                    {{ refreshing ? 'Actualizando…' : 'Actualizar propuestas' }}
+                </button>
+            </div>
+            <p
+                v-if="refreshedAttendance"
+                role="status"
+                class="premium-metadata mt-1 text-xs"
+            >
+                Asistencia y propuestas actualizadas.
+            </p>
+            <p
+                v-if="refreshError"
+                class="mt-1 text-xs text-red-700 dark:text-red-300"
+            >
+                {{ refreshError }}
+            </p>
+            <p class="premium-metadata mt-1 text-xs leading-5 sm:text-sm">
+                Prepara cada votación con los asistentes confirmados.
+            </p>
+
+            <div class="mt-3 grid items-start gap-2 sm:gap-3 md:grid-cols-2">
+                <MeetupPollCard
+                    v-for="activity in pollCards"
+                    :key="activity.slot"
+                    :activity="activity"
+                    :meetup="meetup"
+                />
+            </div>
+            <p class="premium-metadata mt-2 text-xs leading-5">
+                Las votaciones conservan sus propios participantes.
+            </p>
+        </section>
+
+        <MeetupComments :comments="comments" />
+
+        <!-- Lo que no es del día a día, al final y junto. -->
+        <MeetupOtherOptions
+            v-model:cancel-confirmation="cancelConfirmation"
+            :meetup="meetup"
+            :processing="statusForm.processing"
+            @cancel="changeStatus('cancel')"
+        />
+    </div>
+
+    <ScrollToTopProgress :remember-position="false" compact-on-mobile />
 </template>

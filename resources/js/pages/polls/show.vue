@@ -15,7 +15,6 @@ import PlayingCardsFanIcon from '@/components/icons/PlayingCardsFanIcon.vue';
 import { computed, nextTick, ref, watch } from 'vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 
-import AppLayout from '@/layouts/AppLayout.vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 import PollRedoPanel from '@/components/polls/PollRedoPanel.vue';
 import PollRegisteredPlays from '@/components/polls/PollRegisteredPlays.vue';
@@ -564,506 +563,486 @@ const statusLabel = (status: Poll['status']): string => {
 <template>
     <Head :title="poll.name" />
 
-    <AppLayout>
-        <div
-            class="clover-premium polls-premium @container/poll mx-auto w-full max-w-6xl px-4 pt-4 pb-24 sm:px-6 sm:pt-6"
-        >
-            <!-- VOLVER -->
+    <div
+        class="clover-premium polls-premium @container/poll mx-auto w-full max-w-6xl px-4 pt-4 pb-24 sm:px-6 sm:pt-6"
+    >
+        <!-- VOLVER -->
 
-            <div class="flex flex-wrap items-center gap-x-5">
-                <Link
-                    data-back-link
-                    :href="pollBackLink.href"
-                    class="-my-3 inline-block py-3 text-sm font-semibold text-brand-ink hover:underline dark:text-highlight-ink"
-                >
-                    ← {{ pollBackLink.label }}
-                </Link>
-                <Link
-                    v-if="poll.meetup_id && !fromMeetup"
-                    data-back-link
-                    :href="meetupPreparationUrl"
-                    class="-my-3 inline-flex items-center gap-1.5 py-3 text-sm font-semibold text-brand-ink hover:underline dark:text-highlight-ink"
-                >
-                    <CalendarHeart class="size-4" aria-hidden="true" />
-                    Ver la quedada
-                </Link>
-            </div>
-
-            <!-- ================================================== -->
-
-            <div v-if="poll.meetup_id && poll.status === 'draft'" class="mt-3">
-                <div class="flex flex-wrap gap-2">
-                    <button
-                        v-if="poll.status === 'draft'"
-                        type="button"
-                        :disabled="
-                            refreshingVotes || addingCandidateId !== null
-                        "
-                        class="premium-outline min-h-11 rounded-xl px-3 text-sm font-bold disabled:opacity-50"
-                        @click="refreshAttendance"
-                    >
-                        {{
-                            refreshingVotes
-                                ? 'Actualizando…'
-                                : 'Actualizar asistencia y propuestas'
-                        }}
-                    </button>
-                </div>
-                <p
-                    v-if="attendanceRefreshResult === 'updated'"
-                    role="status"
-                    class="mt-2 text-sm text-emerald-700 dark:text-emerald-300"
-                >
-                    Asistencia y propuestas actualizadas.
-                </p>
-                <p
-                    v-else-if="attendanceRefreshResult === 'failed'"
-                    role="alert"
-                    class="mt-2 text-sm text-red-700 dark:text-red-300"
-                >
-                    No se han podido actualizar la asistencia y las propuestas.
-                    Vuelve a intentarlo.
-                </p>
-            </div>
-
-            <div v-if="poll.original_poll" class="mt-3">
-                <Link
-                    data-back-link
-                    :href="pollNavigationUrl(poll.original_poll.id)"
-                    class="inline-flex min-h-11 items-center text-sm font-semibold text-brand-ink hover:underline dark:text-highlight-ink"
-                >
-                    ← Volver a la votación original:
-                    {{ poll.original_poll.name }}
-                </Link>
-            </div>
-
-            <!-- CABECERA                                           -->
-            <!-- ================================================== -->
-
-            <div
-                class="mt-5 grid items-start gap-5 @min-[50rem]/poll:grid-cols-[minmax(0,1fr)_24rem]"
+        <div class="flex flex-wrap items-center gap-x-5">
+            <Link
+                data-back-link
+                :href="pollBackLink.href"
+                class="-my-3 inline-block py-3 text-sm font-semibold text-brand-ink hover:underline dark:text-highlight-ink"
             >
-                <div class="min-w-0">
-                    <h1
-                        class="premium-heading text-2xl font-black tracking-tight wrap-anywhere sm:text-3xl"
-                    >
-                        {{ pollDisplayName }}
-                    </h1>
+                ← {{ pollBackLink.label }}
+            </Link>
+            <Link
+                v-if="poll.meetup_id && !fromMeetup"
+                data-back-link
+                :href="meetupPreparationUrl"
+                class="-my-3 inline-flex items-center gap-1.5 py-3 text-sm font-semibold text-brand-ink hover:underline dark:text-highlight-ink"
+            >
+                <CalendarHeart class="size-4" aria-hidden="true" />
+                Ver la quedada
+            </Link>
+        </div>
 
-                    <PollSessionGames
-                        :status="poll.status"
-                        :session-position="poll.session_position"
-                        :linked-poll="poll.linked_poll"
-                        :linked-poll-url="
-                            poll.linked_poll
-                                ? pollNavigationUrl(poll.linked_poll.id)
-                                : null
-                        "
-                        :can-add-second-game="poll.can_add_second_game"
-                        :planned-second-game="poll.planned_second_game"
-                        :prepare-second-game-url="
-                            poll.prepare_second_meetup_game_url
-                        "
-                        :add-second-game-url="
-                            withPollReturn(
-                                `/polls/create?parent_poll_id=${poll.id}`,
-                            )
-                        "
-                    />
+        <!-- ================================================== -->
 
-                    <PollHeaderFacts
-                        :status="poll.status"
-                        :status-label="statusLabel(poll.status)"
-                        :show-status="
-                            !(poll.linked_poll && poll.session_position)
+        <div v-if="poll.meetup_id && poll.status === 'draft'" class="mt-3">
+            <div class="flex flex-wrap gap-2">
+                <button
+                    v-if="poll.status === 'draft'"
+                    type="button"
+                    :disabled="refreshingVotes || addingCandidateId !== null"
+                    class="premium-outline min-h-11 rounded-xl px-3 text-sm font-bold disabled:opacity-50"
+                    @click="refreshAttendance"
+                >
+                    {{
+                        refreshingVotes
+                            ? 'Actualizando…'
+                            : 'Actualizar asistencia y propuestas'
+                    }}
+                </button>
+            </div>
+            <p
+                v-if="attendanceRefreshResult === 'updated'"
+                role="status"
+                class="mt-2 text-sm text-emerald-700 dark:text-emerald-300"
+            >
+                Asistencia y propuestas actualizadas.
+            </p>
+            <p
+                v-else-if="attendanceRefreshResult === 'failed'"
+                role="alert"
+                class="mt-2 text-sm text-red-700 dark:text-red-300"
+            >
+                No se han podido actualizar la asistencia y las propuestas.
+                Vuelve a intentarlo.
+            </p>
+        </div>
+
+        <div v-if="poll.original_poll" class="mt-3">
+            <Link
+                data-back-link
+                :href="pollNavigationUrl(poll.original_poll.id)"
+                class="inline-flex min-h-11 items-center text-sm font-semibold text-brand-ink hover:underline dark:text-highlight-ink"
+            >
+                ← Volver a la votación original:
+                {{ poll.original_poll.name }}
+            </Link>
+        </div>
+
+        <!-- CABECERA                                           -->
+        <!-- ================================================== -->
+
+        <div
+            class="mt-5 grid items-start gap-5 @min-[50rem]/poll:grid-cols-[minmax(0,1fr)_24rem]"
+        >
+            <div class="min-w-0">
+                <h1
+                    class="premium-heading text-2xl font-black tracking-tight wrap-anywhere sm:text-3xl"
+                >
+                    {{ pollDisplayName }}
+                </h1>
+
+                <PollSessionGames
+                    :status="poll.status"
+                    :session-position="poll.session_position"
+                    :linked-poll="poll.linked_poll"
+                    :linked-poll-url="
+                        poll.linked_poll
+                            ? pollNavigationUrl(poll.linked_poll.id)
+                            : null
+                    "
+                    :can-add-second-game="poll.can_add_second_game"
+                    :planned-second-game="poll.planned_second_game"
+                    :prepare-second-game-url="
+                        poll.prepare_second_meetup_game_url
+                    "
+                    :add-second-game-url="
+                        withPollReturn(
+                            `/polls/create?parent_poll_id=${poll.id}`,
+                        )
+                    "
+                />
+
+                <PollHeaderFacts
+                    :status="poll.status"
+                    :status-label="statusLabel(poll.status)"
+                    :show-status="!(poll.linked_poll && poll.session_position)"
+                    :participants-count="poll.participants.length"
+                    :candidates-count="poll.candidates.length"
+                    :required-vote-count="poll.required_vote_count"
+                    :collections="poll.collections"
+                >
+                    <PollVotingModeForm
+                        v-if="canChangeVotingMode"
+                        :poll-id="poll.id"
+                        :update-url="
+                            withPollReturn(`/polls/${poll.id}/voting-mode`)
                         "
-                        :participants-count="poll.participants.length"
-                        :candidates-count="poll.candidates.length"
                         :required-vote-count="poll.required_vote_count"
-                        :collections="poll.collections"
-                    >
-                        <PollVotingModeForm
-                            v-if="canChangeVotingMode"
-                            :poll-id="poll.id"
-                            :update-url="
-                                withPollReturn(`/polls/${poll.id}/voting-mode`)
-                            "
-                            :required-vote-count="poll.required_vote_count"
-                            :candidates-count="poll.candidates.length"
-                        />
-                    </PollHeaderFacts>
-                </div>
+                        :candidates-count="poll.candidates.length"
+                    />
+                </PollHeaderFacts>
+            </div>
 
-                <!-- ================================================== -->
-                <!-- ACCIONES PRINCIPALES                               -->
-                <!-- ================================================== -->
+            <!-- ================================================== -->
+            <!-- ACCIONES PRINCIPALES                               -->
+            <!-- ================================================== -->
 
-                <div class="min-w-0">
-                    <PollAttendanceDifferences
-                        v-if="
-                            poll.meetup_id &&
-                            poll.meetup_attendance &&
-                            (poll.meetup_attendance.confirmed_not_in_poll
-                                .length ||
-                                poll.meetup_attendance.poll_not_confirmed
-                                    .length)
-                        "
-                        ref="attendanceDifferences"
-                        :meetup-id="poll.meetup_id"
-                        :attendance="poll.meetup_attendance"
-                        :addable-guests="poll.addable_meetup_guests"
-                        :addition-error="poll.meetup_guest_addition_error"
-                        :adding-guest="addingGuest"
-                        :can-add-candidates="canAddCandidates"
-                        :can-remove-candidates="canRemoveCandidates"
-                        :can-remove-participants="canRemoveParticipants"
-                        @add-guest="addConfirmedGuest"
-                        @find-alternative="findAlternative('expanded')"
-                        @review-candidates="reviewCandidates('addition')"
-                        @manage-participants="
-                            participantsSection?.openManagement()
-                        "
+            <div class="min-w-0">
+                <PollAttendanceDifferences
+                    v-if="
+                        poll.meetup_id &&
+                        poll.meetup_attendance &&
+                        (poll.meetup_attendance.confirmed_not_in_poll.length ||
+                            poll.meetup_attendance.poll_not_confirmed.length)
+                    "
+                    ref="attendanceDifferences"
+                    :meetup-id="poll.meetup_id"
+                    :attendance="poll.meetup_attendance"
+                    :addable-guests="poll.addable_meetup_guests"
+                    :addition-error="poll.meetup_guest_addition_error"
+                    :adding-guest="addingGuest"
+                    :can-add-candidates="canAddCandidates"
+                    :can-remove-candidates="canRemoveCandidates"
+                    :can-remove-participants="canRemoveParticipants"
+                    @add-guest="addConfirmedGuest"
+                    @find-alternative="findAlternative('expanded')"
+                    @review-candidates="reviewCandidates('addition')"
+                    @manage-participants="participantsSection?.openManagement()"
+                />
+
+                <!-- BORRADOR -->
+
+                <PollDraftPanel
+                    v-if="poll.status === 'draft'"
+                    :poll-id="poll.id"
+                    :deadline="poll.voting_deadline"
+                    :deadline-label="poll.voting_deadline_label"
+                    :deadline-passed="poll.voting_deadline_passed"
+                    :can-open="canOpenPoll"
+                    :opening="openingPoll"
+                    :missing-players="missingPlayers"
+                    :missing-candidate="missingCandidate"
+                    :has-addable-guests="poll.addable_meetup_guests.length > 0"
+                    :meetup-id="poll.meetup_id"
+                    :meetup-error="poll.opening_meetup_error"
+                    :candidate-error="poll.opening_candidate_error"
+                    :can-add-candidates="canAddCandidates"
+                    :participants-count="poll.participants_count"
+                    @open="openPoll"
+                    @review-confirmed="attendanceDifferences?.open()"
+                    @find-alternative="findAlternative('current')"
+                    @review-candidates="reviewCandidates('opening')"
+                />
+
+                <!-- ABIERTA -->
+
+                <div
+                    v-if="poll.status === 'open'"
+                    class="rounded-2xl border-2 border-highlight bg-white p-5 dark:bg-zinc-950"
+                >
+                    <PollVoteProgress
+                        :voted="poll.voted_participants_count"
+                        :total="poll.participants_count"
+                        :refreshing="refreshingVotes"
+                        @refresh="refreshVotes"
                     />
 
-                    <!-- BORRADOR -->
+                    <!-- ENLACES INDIVIDUALES -->
 
-                    <PollDraftPanel
-                        v-if="poll.status === 'draft'"
+                    <PollVoteLinks
+                        ref="voteLinks"
+                        :participants="poll.participants"
+                        :poll-token="poll.token"
+                        :poll-name="poll.name"
+                    />
+
+                    <!-- PLAZO -->
+                    <PollDeadlineControl
                         :poll-id="poll.id"
                         :deadline="poll.voting_deadline"
                         :deadline-label="poll.voting_deadline_label"
                         :deadline-passed="poll.voting_deadline_passed"
-                        :can-open="canOpenPoll"
-                        :opening="openingPoll"
-                        :missing-players="missingPlayers"
-                        :missing-candidate="missingCandidate"
-                        :has-addable-guests="
-                            poll.addable_meetup_guests.length > 0
-                        "
-                        :meetup-id="poll.meetup_id"
-                        :meetup-error="poll.opening_meetup_error"
-                        :candidate-error="poll.opening_candidate_error"
-                        :can-add-candidates="canAddCandidates"
-                        :participants-count="poll.participants_count"
-                        @open="openPoll"
-                        @review-confirmed="attendanceDifferences?.open()"
-                        @find-alternative="findAlternative('current')"
-                        @review-candidates="reviewCandidates('opening')"
                     />
 
-                    <!-- ABIERTA -->
+                    <!-- CERRAR -->
 
-                    <div
-                        v-if="poll.status === 'open'"
-                        class="rounded-2xl border-2 border-highlight bg-white p-5 dark:bg-zinc-950"
+                    <button
+                        ref="closePollButton"
+                        type="button"
+                        :disabled="!canClosePoll || closingPoll"
+                        class="mt-4 w-full rounded-xl border border-red-200 px-5 py-3 font-bold text-red-600 transition enabled:hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-red-900 dark:enabled:hover:bg-red-950/30"
+                        @click="closePoll"
                     >
-                        <PollVoteProgress
-                            :voted="poll.voted_participants_count"
-                            :total="poll.participants_count"
-                            :refreshing="refreshingVotes"
-                            @refresh="refreshVotes"
-                        />
-
-                        <!-- ENLACES INDIVIDUALES -->
-
-                        <PollVoteLinks
-                            ref="voteLinks"
-                            :participants="poll.participants"
-                            :poll-token="poll.token"
-                            :poll-name="poll.name"
-                        />
-
-                        <!-- PLAZO -->
-                        <PollDeadlineControl
-                            :poll-id="poll.id"
-                            :deadline="poll.voting_deadline"
-                            :deadline-label="poll.voting_deadline_label"
-                            :deadline-passed="poll.voting_deadline_passed"
-                        />
-
-                        <!-- CERRAR -->
-
-                        <button
-                            ref="closePollButton"
-                            type="button"
-                            :disabled="!canClosePoll || closingPoll"
-                            class="mt-4 w-full rounded-xl border border-red-200 px-5 py-3 font-bold text-red-600 transition enabled:hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-red-900 dark:enabled:hover:bg-red-950/30"
-                            @click="closePoll"
-                        >
-                            Cerrar votación
-                        </button>
-                        <div
-                            v-if="!canClosePoll"
-                            class="mt-2 text-sm text-zinc-600 dark:text-zinc-400"
-                        >
-                            <p>
-                                Podrás cerrarla cuando haya al menos un voto
-                                completo.
-                            </p>
-                        </div>
+                        Cerrar votación
+                    </button>
+                    <div
+                        v-if="!canClosePoll"
+                        class="mt-2 text-sm text-zinc-600 dark:text-zinc-400"
+                    >
+                        <p>
+                            Podrás cerrarla cuando haya al menos un voto
+                            completo.
+                        </p>
                     </div>
                 </div>
             </div>
+        </div>
 
-            <div
-                v-if="pollError"
-                ref="pollErrorAlert"
-                role="alert"
-                tabindex="-1"
-                class="mt-5 rounded-2xl border border-red-200 bg-red-50 p-4 text-red-700 dark:border-red-900 dark:bg-red-950/20 dark:text-red-300"
-            >
-                <p class="font-bold">No se ha podido realizar la acción</p>
+        <div
+            v-if="pollError"
+            ref="pollErrorAlert"
+            role="alert"
+            tabindex="-1"
+            class="mt-5 rounded-2xl border border-red-200 bg-red-50 p-4 text-red-700 dark:border-red-900 dark:bg-red-950/20 dark:text-red-300"
+        >
+            <p class="font-bold">No se ha podido realizar la acción</p>
 
-                <p class="mt-1 text-sm">
-                    {{ pollError }}
+            <p class="mt-1 text-sm">
+                {{ pollError }}
+            </p>
+        </div>
+
+        <!-- Con la votación cerrada, lo primero es el resultado. -->
+        <!-- ================================================== -->
+        <!-- RESULTADOS                                         -->
+        <!-- ================================================== -->
+
+        <section v-if="poll.status === 'closed'" class="mt-8 sm:mt-10">
+            <div class="mb-6">
+                <p class="font-semibold text-brand-ink">RESULTADOS</p>
+
+                <h2
+                    class="mt-1 text-2xl font-bold text-zinc-900 dark:text-zinc-100"
+                    ref="resultsHeading"
+                    tabindex="-1"
+                >
+                    Clasificación final
+                </h2>
+
+                <p class="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
+                    {{ pollScoringExplanation(poll) }}
                 </p>
             </div>
 
-            <!-- Con la votación cerrada, lo primero es el resultado. -->
-            <!-- ================================================== -->
-            <!-- RESULTADOS                                         -->
-            <!-- ================================================== -->
-
-            <section v-if="poll.status === 'closed'" class="mt-8 sm:mt-10">
-                <div class="mb-6">
-                    <p class="font-semibold text-brand-ink">RESULTADOS</p>
-
-                    <h2
-                        class="mt-1 text-2xl font-bold text-zinc-900 dark:text-zinc-100"
-                        ref="resultsHeading"
-                        tabindex="-1"
-                    >
-                        Clasificación final
-                    </h2>
-
-                    <p class="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
-                        {{ pollScoringExplanation(poll) }}
-                    </p>
-                </div>
-
-                <!-- Con un empate sin resolver, primero el aviso y sus botones:
-                     compartir un empate antes de resolverlo no sirve de mucho. -->
-                <div class="flex flex-col">
-                    <PollResultShare
-                        v-if="results.length"
-                        class="mb-5"
-                        :class="{ 'order-last': unresolvedTie }"
-                        :text="resultText"
-                        :link="resultLink"
-                        :shareable="poll.status === 'closed'"
-                        :secondary="unresolvedTie"
-                    />
-
-                    <PollWinnerBanner
-                        v-if="results.length && poll.status === 'closed'"
-                        :results="results"
-                        :has-clear-winner="poll.has_clear_winner"
-                        :second-preference-tie-break="secondPreferenceTieBreak"
-                        :final-tie-break-winner="finalTieBreakWinner"
-                        :finalists="finalists"
-                        :single-vote="
-                            poll.single_choice || poll.ranking_slots === 1
-                        "
-                        :tie-break-outcome="poll.tie_break_outcome"
-                        :tie-break-url="
-                            poll.tie_break_poll
-                                ? pollNavigationUrl(poll.tie_break_poll.id)
-                                : null
-                        "
-                        :tie-break-status="
-                            poll.tie_break_poll
-                                ? statusLabel(poll.tie_break_poll.status)
-                                : null
-                        "
-                        :can-create-tie-break="poll.can_create_tie_break"
-                        :can-draw-tie-break="poll.can_draw_tie_break"
-                        :creating-tie-break="creatingTieBreak"
-                        @create-tie-break="createTieBreak"
-                        @draw="drawDialogOpen = true"
-                    />
-                </div>
-
-                <div v-if="results.length" class="space-y-4">
-                    <PollResultRow
-                        v-for="result in results"
-                        :key="result.candidate_id"
-                        :result="result"
-                        :expansion="resultExpansion(result.candidate_id)"
-                        :game-url="`/games/${result.game.id}?poll_return=${encodeURIComponent(page.url)}`"
-                        :show-preferences="!poll.single_choice"
-                        :show-third-votes="poll.required_vote_count === 3"
-                        :counts-votes="
-                            poll.single_choice || poll.ranking_slots === 1
-                        "
-                    />
-                </div>
-
-                <p
-                    v-else
-                    class="mt-5 rounded-2xl border border-dashed border-zinc-300 p-6 text-center text-zinc-500 dark:border-zinc-700 dark:text-zinc-400"
-                >
-                    No hay votos registrados.
-                </p>
-
-                <!-- PARTIDAS REALMENTE JUGADAS -->
-
-                <PollRegisteredPlays
-                    v-if="poll.plays.length"
-                    :plays="poll.plays"
-                    :return-url="page.url"
-                    :from-meetup="fromMeetup"
-                    :edit-back="fromHistory ? '/plays' : backToPolls"
+            <!-- Con un empate sin resolver, primero el aviso y sus botones:
+                 compartir un empate antes de resolverlo no sirve de mucho. -->
+            <div class="flex flex-col">
+                <PollResultShare
+                    v-if="results.length"
+                    class="mb-5"
+                    :class="{ 'order-last': unresolvedTie }"
+                    :text="resultText"
+                    :link="resultLink"
+                    :shareable="poll.status === 'closed'"
+                    :secondary="unresolvedTie"
                 />
 
-                <!-- TODAVÍA NO REGISTRADA -->
+                <PollWinnerBanner
+                    v-if="results.length && poll.status === 'closed'"
+                    :results="results"
+                    :has-clear-winner="poll.has_clear_winner"
+                    :second-preference-tie-break="secondPreferenceTieBreak"
+                    :final-tie-break-winner="finalTieBreakWinner"
+                    :finalists="finalists"
+                    :single-vote="
+                        poll.single_choice || poll.ranking_slots === 1
+                    "
+                    :tie-break-outcome="poll.tie_break_outcome"
+                    :tie-break-url="
+                        poll.tie_break_poll
+                            ? pollNavigationUrl(poll.tie_break_poll.id)
+                            : null
+                    "
+                    :tie-break-status="
+                        poll.tie_break_poll
+                            ? statusLabel(poll.tie_break_poll.status)
+                            : null
+                    "
+                    :can-create-tie-break="poll.can_create_tie_break"
+                    :can-draw-tie-break="poll.can_draw_tie_break"
+                    :creating-tie-break="creatingTieBreak"
+                    @create-tie-break="createTieBreak"
+                    @draw="drawDialogOpen = true"
+                />
+            </div>
 
-                <div v-else-if="poll.original_poll" class="mt-8">
-                    <Link
-                        :href="pollNavigationUrl(poll.original_poll.id)"
-                        class="inline-flex min-h-11 items-center rounded-xl bg-brand px-5 py-2.5 font-bold text-white hover:bg-brand-hover"
-                    >
-                        Volver a la votación original para registrar la partida
-                    </Link>
-                </div>
+            <div v-if="results.length" class="space-y-4">
+                <PollResultRow
+                    v-for="result in results"
+                    :key="result.candidate_id"
+                    :result="result"
+                    :expansion="resultExpansion(result.candidate_id)"
+                    :game-url="`/games/${result.game.id}?poll_return=${encodeURIComponent(page.url)}`"
+                    :show-preferences="!poll.single_choice"
+                    :show-third-votes="poll.required_vote_count === 3"
+                    :counts-votes="
+                        poll.single_choice || poll.ranking_slots === 1
+                    "
+                />
+            </div>
 
-                <div v-else class="mt-8">
-                    <Link
-                        :href="
-                            withPollReturn(`/polls/${poll.id}/register-play`)
-                        "
-                        class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand px-5 py-2.5 font-bold text-white transition hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-                    >
-                        <PlayingCardsFanIcon
-                            class="size-5 shrink-0 text-highlight-ink"
-                            aria-hidden="true"
-                        />
-                        Registrar partida
-                    </Link>
-                </div>
-            </section>
+            <p
+                v-else
+                class="mt-5 rounded-2xl border border-dashed border-zinc-300 p-6 text-center text-zinc-500 dark:border-zinc-700 dark:text-zinc-400"
+            >
+                No hay votos registrados.
+            </p>
 
-            <!-- ================================================== -->
-            <!-- PARTICIPANTES                                      -->
-            <!-- ================================================== -->
+            <!-- PARTIDAS REALMENTE JUGADAS -->
 
-            <PollParticipants
-                v-if="poll.status !== 'open'"
-                ref="participantsSection"
-                :participants="poll.participants"
-                :can-remove="canRemoveParticipants"
-                :remove-url-for="
-                    (participantId: number) =>
-                        withPollReturn(
-                            `/polls/${poll.id}/participants/${participantId}`,
-                        )
-                "
-                @error="nextTick(() => pollErrorAlert?.focus())"
+            <PollRegisteredPlays
+                v-if="poll.plays.length"
+                :plays="poll.plays"
+                :return-url="page.url"
+                :from-meetup="fromMeetup"
+                :edit-back="fromHistory ? '/plays' : backToPolls"
             />
 
-            <!-- ================================================== -->
-            <!-- CANDIDATOS                                         -->
-            <!-- ================================================== -->
+            <!-- TODAVÍA NO REGISTRADA -->
 
-            <PollCandidates
-                ref="candidatesSection"
-                v-model:search-open="addCandidateOpen"
-                v-model:adding-candidate-id="addingCandidateId"
-                :status="poll.status"
-                :candidates="poll.candidates"
-                :game-suggestions="poll.game_suggestions"
-                :participants-count="poll.participants_count"
-                :available-games="availableGames"
-                :can-add="canAddCandidates"
-                :can-remove="canRemoveCandidates"
-                :opening-incompatible-ids="
-                    poll.opening_incompatible_candidate_ids
-                "
-                :addition-incompatible-ids="
-                    poll.addition_incompatible_candidate_ids
-                "
-                :last-candidate-blocked="
-                    Boolean(
-                        poll.meetup_guest_addition_error ||
-                        poll.opening_candidate_error,
+            <div v-else-if="poll.original_poll" class="mt-8">
+                <Link
+                    :href="pollNavigationUrl(poll.original_poll.id)"
+                    class="inline-flex min-h-11 items-center rounded-xl bg-brand px-5 py-2.5 font-bold text-white hover:bg-brand-hover"
+                >
+                    Volver a la votación original para registrar la partida
+                </Link>
+            </div>
+
+            <div v-else class="mt-8">
+                <Link
+                    :href="withPollReturn(`/polls/${poll.id}/register-play`)"
+                    class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand px-5 py-2.5 font-bold text-white transition hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                >
+                    <PlayingCardsFanIcon
+                        class="size-5 shrink-0 text-highlight-ink"
+                        aria-hidden="true"
+                    />
+                    Registrar partida
+                </Link>
+            </div>
+        </section>
+
+        <!-- ================================================== -->
+        <!-- PARTICIPANTES                                      -->
+        <!-- ================================================== -->
+
+        <PollParticipants
+            v-if="poll.status !== 'open'"
+            ref="participantsSection"
+            :participants="poll.participants"
+            :can-remove="canRemoveParticipants"
+            :remove-url-for="
+                (participantId: number) =>
+                    withPollReturn(
+                        `/polls/${poll.id}/participants/${participantId}`,
                     )
-                "
-                :start-with-suggestions="openSuggestedCandidates"
-                :busy="refreshingVotes"
-                :add-url="withPollReturn(`/polls/${poll.id}/candidates`)"
-                :remove-url-for="
-                    (candidateId: number) =>
-                        withPollReturn(
-                            `/polls/${poll.id}/candidates/${candidateId}`,
-                        )
-                "
-            />
-
-            <PollRedoPanel
-                v-if="poll.redo"
-                :poll-id="poll.id"
-                :redo="poll.redo"
-            />
-
-            <ScrollToTopProgress
-                :remember-position="false"
-                :hide-on-mobile="addCandidateOpen"
-                compact-on-mobile
-            />
-        </div>
-        <PollCloseDialog
-            v-model:open="closePollDialogOpen"
-            v-model:closing="closingPoll"
-            :close-url="withPollReturn(`/polls/${poll.id}/close`)"
-            :can-close="canClosePoll"
-            :refreshing="refreshingVotes"
-            :pending-count="pendingParticipants.length"
-            :return-focus-to="() => resultsHeading ?? closePollButton"
+            "
+            @error="nextTick(() => pollErrorAlert?.focus())"
         />
 
-        <Dialog v-model:open="drawDialogOpen">
-            <DialogContent class="sm:max-w-md">
-                <DialogHeader>
-                    <DialogTitle class="text-xl font-black">
-                        ¿Sortear el ganador definitivo?
-                    </DialogTitle>
-                    <DialogDescription class="pt-2 text-sm leading-6">
-                        Se elegirá al azar un ganador entre estos juegos.
-                        {{ finalists }}. El resultado quedará registrado y no
-                        podrás repetir el sorteo desde la aplicación.
-                    </DialogDescription>
-                </DialogHeader>
+        <!-- ================================================== -->
+        <!-- CANDIDATOS                                         -->
+        <!-- ================================================== -->
 
-                <p
-                    v-if="drawTieBreakError"
-                    role="alert"
-                    class="text-sm font-semibold text-red-700 dark:text-red-300"
+        <PollCandidates
+            ref="candidatesSection"
+            v-model:search-open="addCandidateOpen"
+            v-model:adding-candidate-id="addingCandidateId"
+            :status="poll.status"
+            :candidates="poll.candidates"
+            :game-suggestions="poll.game_suggestions"
+            :participants-count="poll.participants_count"
+            :available-games="availableGames"
+            :can-add="canAddCandidates"
+            :can-remove="canRemoveCandidates"
+            :opening-incompatible-ids="poll.opening_incompatible_candidate_ids"
+            :addition-incompatible-ids="
+                poll.addition_incompatible_candidate_ids
+            "
+            :last-candidate-blocked="
+                Boolean(
+                    poll.meetup_guest_addition_error ||
+                    poll.opening_candidate_error,
+                )
+            "
+            :start-with-suggestions="openSuggestedCandidates"
+            :busy="refreshingVotes"
+            :add-url="withPollReturn(`/polls/${poll.id}/candidates`)"
+            :remove-url-for="
+                (candidateId: number) =>
+                    withPollReturn(
+                        `/polls/${poll.id}/candidates/${candidateId}`,
+                    )
+            "
+        />
+
+        <PollRedoPanel v-if="poll.redo" :poll-id="poll.id" :redo="poll.redo" />
+
+        <ScrollToTopProgress
+            :remember-position="false"
+            :hide-on-mobile="addCandidateOpen"
+            compact-on-mobile
+        />
+    </div>
+    <PollCloseDialog
+        v-model:open="closePollDialogOpen"
+        v-model:closing="closingPoll"
+        :close-url="withPollReturn(`/polls/${poll.id}/close`)"
+        :can-close="canClosePoll"
+        :refreshing="refreshingVotes"
+        :pending-count="pendingParticipants.length"
+        :return-focus-to="() => resultsHeading ?? closePollButton"
+    />
+
+    <Dialog v-model:open="drawDialogOpen">
+        <DialogContent class="sm:max-w-md">
+            <DialogHeader>
+                <DialogTitle class="text-xl font-black">
+                    ¿Sortear el ganador definitivo?
+                </DialogTitle>
+                <DialogDescription class="pt-2 text-sm leading-6">
+                    Se elegirá al azar un ganador entre estos juegos.
+                    {{ finalists }}. El resultado quedará registrado y no podrás
+                    repetir el sorteo desde la aplicación.
+                </DialogDescription>
+            </DialogHeader>
+
+            <p
+                v-if="drawTieBreakError"
+                role="alert"
+                class="text-sm font-semibold text-red-700 dark:text-red-300"
+            >
+                {{ drawTieBreakError }}
+            </p>
+
+            <DialogFooter class="mt-3 gap-2 sm:gap-3">
+                <button
+                    type="button"
+                    :disabled="drawingTieBreak"
+                    class="min-h-11 rounded-xl border border-zinc-300 px-5 py-3 font-semibold dark:border-zinc-700"
+                    @click="drawDialogOpen = false"
                 >
-                    {{ drawTieBreakError }}
-                </p>
-
-                <DialogFooter class="mt-3 gap-2 sm:gap-3">
-                    <button
-                        type="button"
-                        :disabled="drawingTieBreak"
-                        class="min-h-11 rounded-xl border border-zinc-300 px-5 py-3 font-semibold dark:border-zinc-700"
-                        @click="drawDialogOpen = false"
-                    >
-                        Cancelar
-                    </button>
-                    <button
-                        type="button"
-                        :disabled="drawingTieBreak"
-                        class="min-h-11 rounded-xl bg-brand px-5 py-3 font-bold text-white disabled:opacity-50"
-                        @click="confirmTieBreakDraw"
-                    >
-                        {{
-                            drawingTieBreak
-                                ? 'Realizando sorteo…'
-                                : 'Confirmar sorteo'
-                        }}
-                    </button>
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
-    </AppLayout>
+                    Cancelar
+                </button>
+                <button
+                    type="button"
+                    :disabled="drawingTieBreak"
+                    class="min-h-11 rounded-xl bg-brand px-5 py-3 font-bold text-white disabled:opacity-50"
+                    @click="confirmTieBreakDraw"
+                >
+                    {{
+                        drawingTieBreak
+                            ? 'Realizando sorteo…'
+                            : 'Confirmar sorteo'
+                    }}
+                </button>
+            </DialogFooter>
+        </DialogContent>
+    </Dialog>
 </template>

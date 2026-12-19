@@ -48,7 +48,7 @@
 
         @fonts
 
-        @vite(['resources/css/app.css', 'resources/js/app.ts', "resources/js/pages/{$page['component']}.vue"])
+        @vite(['resources/css/app.css', 'resources/js/app.ts', ...\App\Support\PageLayouts::viteEntries($page['component']), "resources/js/pages/{$page['component']}.vue"])
         {{-- Metadatos enviados por Laravel para las vistas previas de WhatsApp. --}}
         @php
             $publicPoll = ($page['component'] ?? null) === 'vote/show'
