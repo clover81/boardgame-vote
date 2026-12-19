@@ -107,6 +107,9 @@ class PollController extends Controller
                     ->where('game_collections.created_by', $userId)))
             ->when($search !== '', fn ($query) => $query->where('name', 'like', '%'.$search.'%'))
             ->latest()
+            // Juego 1 y juego 2 se crean en el mismo segundo: sin desempate
+            // el orden cambia entre recargas según la base de datos.
+            ->orderByDesc('id')
             ->get();
 
         // Una sola consulta para las partidas de votaciones propias.
