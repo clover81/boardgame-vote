@@ -178,3 +178,26 @@ test('el listado identifica las dos votaciones vinculadas', function () {
         ->and($legacyRow['session_position'])->toBeNull()
         ->and($legacyRow['linked_poll_id'])->toBeNull();
 });
+
+test('las votaciones creadas en el mismo segundo salen siempre en el mismo orden', function () {
+    $owner = User::factory()->create();
+    $polls = collect(['Juego 1', 'Juego 2', 'Juego 3'])->map(function ($name, $index) use ($owner) {
+        $poll = Poll::create([
+            'created_by' => $owner->id,
+            'name' => $name,
+            'token' => 'SAMESECOND'.$index,
+            'status' => 'open',
+        ]);
+        $poll->forceFill(['created_at' => '2026-11-02 18:00:00'])->save();
+
+        return $poll;
+    });
+
+    $this->actingAs($owner)->get(route('polls.index'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('polls.0.id', $polls[2]->id)
+            ->where('polls.1.id', $polls[1]->id)
+            ->where('polls.2.id', $polls[0]->id)
+        );
+});
