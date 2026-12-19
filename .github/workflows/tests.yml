@@ -149,7 +149,7 @@ jobs:
 
   browser:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
 
     steps:
       - name: Checkout code
@@ -176,5 +176,5 @@ jobs:
       - name: Install browser test dependencies
         run: npm ci --prefix tests/Browser --ignore-scripts
 
-      - name: Poll, tie-break and play history in Chrome
+      - name: Poll, meetup, sign-in and every screen on mobile in Chrome
         run: bash tests/Browser/run.sh

@@ -1,0 +1,254 @@
+// Recorre todas las pantallas en el móvil, en claro y oscuro y con letra
+// grande, y comprueba que no hay errores, que nada se sale por los lados ni
+// se monta encima de otro texto y que axe no encuentra fallos.
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import {
+    baseURL,
+    launch,
+    login,
+    mobile,
+    newPage,
+    run,
+    seed,
+} from './browser.mjs';
+
+const axe = readFileSync(
+    createRequire(import.meta.url).resolve('axe-core/axe.min.js'),
+    'utf8',
+);
+const browser = await launch();
+const errors = [];
+const problems = [];
+
+// Letra del sistema al 100 % y muy grande, como la usan algunos amigos.
+const fontScales = [100, 150];
+
+const ownerPages = [
+    '/dashboard',
+    '/meetups',
+    '/meetups/create',
+    `/meetups/${seed.meetup}`,
+    `/meetups/${seed.meetup}/edit`,
+    '/polls',
+    '/polls/create',
+    '/plays',
+    '/plays/create',
+    '/games',
+    '/games/create',
+    `/games/${seed.game}`,
+    `/games/${seed.game}/edit`,
+    '/collections',
+    '/players',
+    '/players/create',
+    `/players/${seed.player}`,
+    `/players/${seed.player}/edit`,
+    '/statistics',
+    '/statistics/games',
+    '/statistics/decisions',
+    '/settings/profile',
+    '/settings/appearance',
+];
+const guestPages = [
+    ...Object.values(seed.guestLinks),
+    `/catalog/${seed.catalog}`,
+    `/catalog/${seed.catalog}/games/${seed.game}`,
+];
+
+/** Fallos de maquetación: desbordes laterales y textos solapados. */
+function layoutProblems() {
+    const width = document.documentElement.clientWidth;
+    const found = [];
+    const label = (el) =>
+        (el.textContent || el.tagName).trim().replace(/\s+/g, ' ').slice(0, 40);
+
+    if (document.documentElement.scrollWidth > width + 1) {
+        const wide = [...document.querySelectorAll('body *')].find(
+            (el) => el.getBoundingClientRect().right > width + 1,
+        );
+        found.push(`se sale por la derecha: «${wide ? label(wide) : '?'}»`);
+    }
+
+    const visible = (el) => {
+        for (let node = el; node; node = node.parentElement) {
+            const style = getComputedStyle(node);
+            if (
+                style.display === 'none' ||
+                style.visibility === 'hidden' ||
+                style.opacity === '0' ||
+                node.classList.contains('sr-only')
+            ) {
+                return false;
+            }
+        }
+        return true;
+    };
+    // Lo que va fijo o pegado al borde (barras, botones de guardar) pasa por
+    // encima del contenido al desplazar: no cuenta como solape.
+    const pinned = (el) => {
+        for (let node = el; node; node = node.parentElement) {
+            if (['fixed', 'sticky'].includes(getComputedStyle(node).position)) {
+                return true;
+            }
+        }
+        return false;
+    };
+    // Parte visible del texto: un texto recortado con «…» mide su ancho
+    // completo aunque solo se vea hasta el borde de su caja.
+    const clip = (el, rect) => {
+        let { left, right, top, bottom } = rect;
+        for (let node = el; node; node = node.parentElement) {
+            const style = getComputedStyle(node);
+            if (
+                style.overflowX !== 'visible' ||
+                style.overflowY !== 'visible'
+            ) {
+                const box = node.getBoundingClientRect();
+                if (style.overflowX !== 'visible') {
+                    left = Math.max(left, box.left);
+                    right = Math.min(right, box.right);
+                }
+                if (style.overflowY !== 'visible') {
+                    top = Math.max(top, box.top);
+                    bottom = Math.min(bottom, box.bottom);
+                }
+            }
+        }
+        return { left, right, top, bottom };
+    };
+    const texts = [];
+    for (const el of document.querySelectorAll('body *')) {
+        const ownText = [...el.childNodes].some(
+            (node) => node.nodeType === 3 && node.textContent.trim(),
+        );
+        if (
+            !ownText ||
+            el.closest('svg, nav, [data-sidebar], [role=dialog]') ||
+            el.closest('details:not([open]) > :not(summary)') ||
+            pinned(el) ||
+            !visible(el)
+        ) {
+            continue;
+        }
+        // Solo su propio texto: el oculto para lectores de pantalla de sus
+        // hijos se mide aparte (y se descarta por sr-only).
+        const rects = [...el.childNodes]
+            .filter((node) => node.nodeType === 3 && node.textContent.trim())
+            .flatMap((node) => {
+                const range = document.createRange();
+                range.selectNodeContents(node);
+                return [...range.getClientRects()];
+            })
+            .map((rect) => clip(el, rect))
+            .filter(
+                (rect) =>
+                    rect.right - rect.left > 1 && rect.bottom - rect.top > 1,
+            );
+        if (rects.length) {
+            texts.push({ el, rects });
+        }
+    }
+    const overlap = (a, b) =>
+        a.left < b.right - 2 &&
+        b.left < a.right - 2 &&
+        a.top < b.bottom - 2 &&
+        b.top < a.bottom - 2;
+    for (let i = 0; i < texts.length; i++) {
+        for (let j = i + 1; j < texts.length; j++) {
+            const [a, b] = [texts[i], texts[j]];
+            if (a.el.contains(b.el) || b.el.contains(a.el)) {
+                continue;
+            }
+            const hit = a.rects.find((r) => b.rects.some((s) => overlap(r, s)));
+            if (hit) {
+                const y = Math.round(hit.top + window.scrollY);
+                found.push(
+                    `«${label(a.el)}» se monta sobre «${label(b.el)}» (a ${y} px)`,
+                );
+            }
+        }
+    }
+    return found;
+}
+
+async function accessibilityProblems(page) {
+    await page.addScriptTag({ content: axe });
+    return page.evaluate(async () => {
+        const result = await window.axe.run(document, {
+            runOnly: ['wcag2a', 'wcag2aa', 'best-practice'],
+        });
+        return result.violations.map(
+            (v) => `axe ${v.id}: ${v.nodes[0].html.slice(0, 120)}`,
+        );
+    });
+}
+
+async function check(page, path, { scale, scheme, axe: withAxe }) {
+    const response = await page.goto(path);
+    if (!response.ok()) {
+        problems.push(`${path}: responde ${response.status()}`);
+        return;
+    }
+    await page.waitForLoadState('networkidle');
+    const found = await page.evaluate(layoutProblems);
+    if (withAxe) {
+        found.push(...(await accessibilityProblems(page)));
+    }
+    for (const problem of found) {
+        problems.push(`${path} (${scheme}, letra ${scale} %): ${problem}`);
+    }
+    if (found.length && process.env.BROWSER_SHOTS) {
+        const name = `${path.replace(/\W+/g, '-').slice(0, 60)}-${scheme}-${scale}`;
+        await page.screenshot({
+            path: `${process.env.BROWSER_SHOTS}/${name}.png`,
+            fullPage: true,
+        });
+    }
+}
+
+async function sweep(scheme, scale) {
+    const context = await browser.newContext({
+        ...mobile,
+        baseURL,
+        colorScheme: scheme,
+    });
+    await context.addInitScript((size) => {
+        document.addEventListener('DOMContentLoaded', () => {
+            document.documentElement.style.fontSize = `${size}%`;
+        });
+    }, scale);
+    const page = await newPage(context, errors);
+    const options = { scale, scheme, axe: scale === 100 };
+
+    for (const path of guestPages) {
+        await check(page, path, options);
+    }
+    await login(page, 'clover@example.test');
+    // Votaciones y partidas que dejaron las pruebas anteriores.
+    await page.goto('/polls');
+    const polls = await page
+        .locator('a[href*="/polls/"]')
+        .evaluateAll((links) => [
+            ...new Set(
+                links
+                    .map((link) => new URL(link.href).pathname)
+                    .filter((path) => /^\/polls\/\d+$/.test(path)),
+            ),
+        ]);
+    for (const path of [...ownerPages, ...polls]) {
+        await check(page, path, options);
+    }
+    await context.close();
+    console.log(`Pantallas en ${scheme}, letra ${scale} %: revisadas`);
+}
+
+await run(browser, errors, async () => {
+    for (const scheme of ['light', 'dark']) {
+        for (const scale of fontScales) {
+            await sweep(scheme, scale);
+        }
+    }
+    if (problems.length) {
+        throw new Error(`Fallos en pantallas:\n${problems.join('\n')}`);
+    }
+});

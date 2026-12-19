@@ -2,6 +2,7 @@
     "name": "clover-browser",
     "private": true,
     "devDependencies": {
+        "axe-core": "4.14.1",
         "playwright-core": "1.66.1"
     }
 }

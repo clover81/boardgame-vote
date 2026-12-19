@@ -1,4 +1,14 @@
 #!/usr/bin/env bash
+# Pruebas en el navegador sobre una base SQLite temporal:
+#   poll    votación con desempate y partida registrada
+#   meetup  un invitado responde a la quedada desde su enlace personal
+#   auth    contraseña con «Recordarme», clave de acceso y dos pasos
+#   pages   todas las pantallas en móvil, claro y oscuro, con letra grande
+#
+# En local: BROWSER_EXECUTABLE=/ruta/a/chrome bash tests/Browser/run.sh
+# BROWSER_TESTS="meetup pages" elige pruebas (algunas usan datos de las
+# anteriores) y BROWSER_SHOTS=/carpeta guarda capturas de las pantallas
+# con fallos.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
@@ -12,12 +22,12 @@ cleanup() {
 }
 trap cleanup EXIT
 
-export APP_ENV=testing APP_DEBUG=false APP_URL=http://127.0.0.1:8137
+export APP_ENV=testing APP_DEBUG=false APP_URL=http://localhost:8137
 export APP_CONFIG_CACHE="$tmp/config.php" APP_KEY="base64:$(openssl rand -base64 32)"
 export DB_CONNECTION=sqlite DB_URL='' DB_DATABASE="$tmp/browser.sqlite"
 export SESSION_DRIVER=database CACHE_STORE=array QUEUE_CONNECTION=sync
 export MAIL_MAILER=array NIGHTWATCH_ENABLED=false
-export BROWSER_PASSWORD="$(openssl rand -hex 18)"
+export BROWSER_PASSWORD="$(openssl rand -hex 18)" BROWSER_SEED="$tmp/seed.json"
 
 touch "$DB_DATABASE"
 php tests/Browser/seed.php
@@ -31,4 +41,7 @@ curl --retry 8 --retry-connrefused --retry-delay 1 -fs "$APP_URL/login" >/dev/nu
     exit 1
 }
 kill -0 "$server"
-node tests/Browser/poll.mjs
+for test in ${BROWSER_TESTS:-poll meetup auth pages}; do
+    echo "== $test"
+    node "tests/Browser/$test.mjs"
+done
