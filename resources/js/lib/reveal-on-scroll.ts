@@ -9,15 +9,19 @@ import type { Directive } from 'vue';
  * recupera la posición al volver de una ficha) se muestra directamente:
  * el efecto queda para lo que se va descubriendo al bajar.
  *
- * Si el navegador admite animaciones ligadas al desplazamiento, se usan
- * esas: la tarjeta se aclara a medida que entra, al ritmo del dedo.
+ * Es una entrada corta que ocurre una sola vez y nunca se deshace. No va
+ * ligada al desplazamiento: en Android, al aparecer y ocultarse la barra de
+ * Chrome cambia el alto de la pantalla, y una animación atada al scroll
+ * hacía que las tarjetas parpadearan a medio aclarar al subir y bajar.
  *
  * No hace nada si el navegador no tiene IntersectionObserver o si la
  * persona ha pedido reducir las animaciones: el elemento se ve sin más.
  */
 
-const STAGGER_MS = 60;
-const MAX_STAGGER_MS = 240;
+const STAGGER_MS = 50;
+const MAX_STAGGER_MS = 150;
+// Lo que dura la transición más larga (ver .reveal-on-scroll en app.css).
+const DURATION_MS = 450;
 // Margen tras montar en el que lo visible se muestra sin animar.
 const ARRIVAL_WINDOW_MS = 400;
 
@@ -30,18 +34,13 @@ const motionAllowed = (): boolean =>
     'IntersectionObserver' in window &&
     !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-const scrollDriven = (): boolean =>
-    typeof CSS !== 'undefined' &&
-    typeof CSS.supports === 'function' &&
-    CSS.supports('animation-timeline: view()');
-
 const show = (element: HTMLElement, delay: number): void => {
     element.style.transitionDelay = `${delay}ms`;
     element.classList.add('is-revealed');
     // Quita el retraso al terminar para que no afecte a otros efectos.
     window.setTimeout(() => {
         element.style.transitionDelay = '';
-    }, delay + 550);
+    }, delay + DURATION_MS);
 };
 
 const getObserver = (): IntersectionObserver => {
@@ -87,9 +86,7 @@ export const vReveal: Directive<HTMLElement> = {
             return;
         }
 
-        element.classList.add(
-            scrollDriven() ? 'reveal-scroll-driven' : 'reveal-on-scroll',
-        );
+        element.classList.add('reveal-on-scroll');
     },
     mounted(element) {
         if (!element.classList.contains('reveal-on-scroll')) {
