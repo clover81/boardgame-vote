@@ -103,9 +103,23 @@ class GameWishlistController extends Controller
         return MeetupGameSuggestions::games($meetup);
     }
 
+    /**
+     * Una pestaña abierta con otra cuenta (o antes de cerrar sesión) no
+     * puede cambiar la lista de la cuenta que tiene ahora la sesión. Se
+     * comprueba después del acceso al contexto: lo ajeno siempre es 404.
+     */
+    private function ensureSameAccount(Request $request): void
+    {
+        abort_unless(hash_equals(
+            (string) $request->user()->id,
+            (string) $request->header(GameWishlist::ACCOUNT_HEADER, ''),
+        ), 409, 'La sesión ha cambiado. Recarga la página.');
+    }
+
     /** @param  Builder<Game>  $accessible */
     private function save(Request $request, Builder $accessible, int $game): JsonResponse
     {
+        $this->ensureSameAccount($request);
         abort_unless(GameWishlist::add($request->user(), $accessible, $game), 404);
 
         return $this->saved(true);
@@ -113,6 +127,7 @@ class GameWishlistController extends Controller
 
     private function forget(Request $request, int $game): JsonResponse
     {
+        $this->ensureSameAccount($request);
         GameWishlist::remove($request->user(), $game);
 
         return $this->saved(false);
@@ -121,6 +136,7 @@ class GameWishlistController extends Controller
     /** @param  Builder<Game>  $accessible */
     private function import(Request $request, Builder $accessible): JsonResponse
     {
+        $this->ensureSameAccount($request);
         $validated = $request->validate([
             'game_ids' => ['required', 'array', 'list', 'max:'.GameWishlist::IMPORT_LIMIT],
             'game_ids.*' => ['integer', 'min:1'],
@@ -135,7 +151,7 @@ class GameWishlistController extends Controller
 
     private function saved(bool $saved): JsonResponse
     {
-        return response()->json(['saved' => $saved])
+        return response()->json(['saved' => $saved, 'at' => GameWishlist::stamp()])
             ->header('Cache-Control', 'private, no-store');
     }
 }

@@ -18,6 +18,20 @@ final class GameWishlist
 
     public const IMPORT_LIMIT = 200;
 
+    // Cabecera con la cuenta que la página cree tener. No identifica a
+    // nadie: si no coincide con la sesión, la petición se rechaza.
+    public const ACCOUNT_HEADER = 'X-Clover-Account';
+
+    /**
+     * Momento del servidor, en microsegundos, en el que se leen o cambian
+     * los datos. La página lo usa para no dejar que datos antiguos (del
+     * historial o de una respuesta más lenta) pisen otros más recientes.
+     */
+    public static function stamp(): int
+    {
+        return (int) round(microtime(true) * 1_000_000);
+    }
+
     /** @return Builder<Game> */
     public static function catalogGames(User $owner): Builder
     {
@@ -59,13 +73,17 @@ final class GameWishlist
      * guardados entre los visibles. Sin sesión, la lista vive en el dispositivo.
      *
      * @param  Builder<Game>|iterable<int>  $visible
-     * @return array{url: string, ids: list<int>|null}
+     * @return array{url: string, ids: list<int>|null, at: int}
      */
     public static function props(?User $user, string $url, Builder|iterable $visible): array
     {
+        // Antes de leer: una escritura posterior siempre tendrá un momento mayor.
+        $at = self::stamp();
+
         return [
             'url' => $url,
             'ids' => $user === null ? null : self::savedAmong($user, $visible),
+            'at' => $at,
         ];
     }
 
@@ -100,7 +118,7 @@ final class GameWishlist
      *
      * @param  Builder<Game>  $accessible
      * @param  list<int>  $ids
-     * @return array{imported: list<int>, rejected: list<int>}
+     * @return array{imported: list<int>, rejected: list<int>, at: int}
      */
     public static function import(User $user, Builder $accessible, array $ids): array
     {
@@ -117,6 +135,7 @@ final class GameWishlist
         return [
             'imported' => $valid,
             'rejected' => array_values(array_diff($ids, $valid)),
+            'at' => self::stamp(),
         ];
     }
 

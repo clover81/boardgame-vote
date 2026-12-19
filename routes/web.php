@@ -33,6 +33,7 @@ use App\Http\Controllers\PublicCatalogController;
 use App\Http\Controllers\PublicMeetupController;
 use App\Http\Controllers\PublicPollController;
 use App\Http\Controllers\SimpleStatisticsController;
+use App\Http\Middleware\PrivateWhenAuthenticated;
 use App\Http\Middleware\ProtectPublicVote;
 use App\Support\PlayerAlertsLink;
 use Illuminate\Auth\Middleware\Authenticate;
@@ -226,13 +227,14 @@ Route::post(
 Route::get(
     '/catalog/{token}',
     [PublicCatalogController::class, 'index']
-)->name('catalog.public');
+)->middleware(PrivateWhenAuthenticated::class)->name('catalog.public');
 
 Route::get(
     '/catalog/{token}/games/{game}',
     [PublicCatalogController::class, 'show']
 )
     ->whereNumber('game')
+    ->middleware(PrivateWhenAuthenticated::class)
     ->name('catalog.games.show');
 
 // «Me apetece jugar» desde el catálogo público: solo con sesión iniciada.
@@ -745,12 +747,13 @@ Route::middleware(Authenticate::class)->group(function () {
     Route::get(
         '/friends/collections/{collection}',
         [FriendCollectionController::class, 'index']
-    )->name('friends.collections.index');
+    )->middleware(PrivateWhenAuthenticated::class)->name('friends.collections.index');
 
     Route::get(
         '/friends/collections/{collection}/games/{game}',
         [FriendCollectionController::class, 'show']
-    )->whereNumber('game')->name('friends.collections.games.show');
+    )->whereNumber('game')->middleware(PrivateWhenAuthenticated::class)
+        ->name('friends.collections.games.show');
 
     Route::post(
         '/collections',

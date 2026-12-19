@@ -41,6 +41,9 @@ beforeEach(function () {
     $private->games()->attach($this->hidden);
     $foreign->games()->attach($this->foreignGame);
 
+    // La página envía la cuenta que cree tener; el servidor la compara con la sesión.
+    $this->signIn = fn (User $user) => $this->actingAs($user)
+        ->withHeader(GameWishlist::ACCOUNT_HEADER, (string) $user->id);
     $this->catalogUrl = fn (?int $game = null) => '/catalog/'.$this->token.'/me-apetece'.($game ? "/{$game}" : '');
     $this->savedIds = fn (User $user) => DB::table(GameWishlist::TABLE)->where('user_id', $user->id)
         ->orderBy('game_id')->pluck('game_id')->map(fn ($id) => (int) $id)->all();
@@ -58,10 +61,10 @@ test('sin sesión no se puede guardar y el catálogo deja la lista en el disposi
 });
 
 test('añadir y quitar son idempotentes y persisten', function () {
-    $this->actingAs($this->friend);
+    ($this->signIn)($this->friend);
 
-    $this->putJson(($this->catalogUrl)($this->azul->id))->assertOk()->assertExactJson(['saved' => true]);
-    $this->putJson(($this->catalogUrl)($this->azul->id))->assertOk()->assertExactJson(['saved' => true]);
+    $this->putJson(($this->catalogUrl)($this->azul->id))->assertOk()->assertJsonPath('saved', true);
+    $this->putJson(($this->catalogUrl)($this->azul->id))->assertOk()->assertJsonPath('saved', true);
     $this->putJson(($this->catalogUrl)($this->azulCopy->id))->assertOk();
     expect(($this->savedIds)($this->friend))->toBe([$this->azul->id, $this->azulCopy->id]);
 
@@ -74,13 +77,13 @@ test('añadir y quitar son idempotentes y persisten', function () {
     $this->get('/catalog/'.$this->token.'/games/'.$this->cascadia->id)
         ->assertInertia(fn (Assert $page) => $page->where('wishlist.ids', []));
 
-    $this->deleteJson(($this->catalogUrl)($this->azul->id))->assertOk()->assertExactJson(['saved' => false]);
-    $this->deleteJson(($this->catalogUrl)($this->azul->id))->assertOk()->assertExactJson(['saved' => false]);
+    $this->deleteJson(($this->catalogUrl)($this->azul->id))->assertOk()->assertJsonPath('saved', false);
+    $this->deleteJson(($this->catalogUrl)($this->azul->id))->assertOk()->assertJsonPath('saved', false);
     expect(($this->savedIds)($this->friend))->toBe([$this->azulCopy->id]);
 });
 
 test('el catálogo no permite guardar juegos privados, archivados ni de otro catálogo', function () {
-    $this->actingAs($this->friend);
+    ($this->signIn)($this->friend);
 
     foreach ([$this->archived, $this->hidden, $this->foreignGame] as $game) {
         $this->putJson(($this->catalogUrl)($game->id))->assertNotFound();
@@ -91,7 +94,7 @@ test('el catálogo no permite guardar juegos privados, archivados ni de otro cat
 });
 
 test('un juego archivado después de guardarlo deja de mostrarse sin borrarse', function () {
-    $this->actingAs($this->friend)->putJson(($this->catalogUrl)($this->cascadia->id))->assertOk();
+    ($this->signIn)($this->friend)->putJson(($this->catalogUrl)($this->cascadia->id))->assertOk();
     $this->cascadia->update(['is_active' => false]);
 
     $this->get('/catalog/'.$this->token)
@@ -100,28 +103,25 @@ test('un juego archivado después de guardarlo deja de mostrarse sin borrarse', 
 });
 
 test('cada cuenta ve solo su lista y nunca se acepta otra cuenta desde el cliente', function () {
-    $this->actingAs($this->friend)->putJson(($this->catalogUrl)($this->azul->id), ['user_id' => $this->stranger->id])->assertOk();
-    $this->actingAs($this->stranger)->putJson(($this->catalogUrl)($this->cascadia->id))->assertOk();
+    ($this->signIn)($this->friend)->putJson(($this->catalogUrl)($this->azul->id), ['user_id' => $this->stranger->id])->assertOk();
+    ($this->signIn)($this->stranger)->putJson(($this->catalogUrl)($this->cascadia->id))->assertOk();
 
     expect(($this->savedIds)($this->friend))->toBe([$this->azul->id])
         ->and(($this->savedIds)($this->stranger))->toBe([$this->cascadia->id]);
 
-    $this->actingAs($this->stranger)->get('/catalog/'.$this->token)
+    ($this->signIn)($this->stranger)->get('/catalog/'.$this->token)
         ->assertInertia(fn (Assert $page) => $page->where('wishlist.ids', [$this->cascadia->id]));
     // Quitar un juego ajeno a tu lista no toca la de otra cuenta.
-    $this->actingAs($this->stranger)->deleteJson(($this->catalogUrl)($this->azul->id))->assertOk();
+    ($this->signIn)($this->stranger)->deleteJson(($this->catalogUrl)($this->azul->id))->assertOk();
     expect(($this->savedIds)($this->friend))->toBe([$this->azul->id]);
 });
 
 test('importar la lista del dispositivo conserva la cuenta, evita duplicados y rechaza lo inaccesible', function () {
-    $this->actingAs($this->friend)->putJson(($this->catalogUrl)($this->azul->id))->assertOk();
+    ($this->signIn)($this->friend)->putJson(($this->catalogUrl)($this->azul->id))->assertOk();
 
     $this->postJson(($this->catalogUrl)(), ['game_ids' => [
         $this->cascadia->id, $this->azul->id, $this->cascadia->id, $this->hidden->id, $this->archived->id, 999999,
-    ]])->assertOk()->assertExactJson([
-        'imported' => [$this->azul->id, $this->cascadia->id],
-        'rejected' => [$this->hidden->id, $this->archived->id, 999999],
-    ]);
+    ]])->assertOk()->assertJsonPath('imported', [$this->azul->id, $this->cascadia->id])->assertJsonPath('rejected', [$this->hidden->id, $this->archived->id, 999999]);
 
     expect(($this->savedIds)($this->friend))->toBe([$this->azul->id, $this->cascadia->id]);
 
@@ -132,13 +132,13 @@ test('importar la lista del dispositivo conserva la cuenta, evita duplicados y r
 
 test('las colecciones de amigos solo admiten sus juegos activos y nunca las propias', function () {
     $base = '/friends/collections/'.$this->collection->id.'/me-apetece';
-    $this->actingAs($this->friend);
+    ($this->signIn)($this->friend);
 
     $this->putJson($base.'/'.$this->cascadia->id)->assertOk();
     $this->putJson($base.'/'.$this->azulCopy->id)->assertNotFound();
     $this->putJson($base.'/'.$this->archived->id)->assertNotFound();
     $this->postJson($base, ['game_ids' => [$this->azul->id, $this->hidden->id]])
-        ->assertExactJson(['imported' => [$this->azul->id], 'rejected' => [$this->hidden->id]]);
+        ->assertJsonPath('imported', [$this->azul->id])->assertJsonPath('rejected', [$this->hidden->id]);
 
     $this->get('/friends/collections/'.$this->collection->id)
         ->assertInertia(fn (Assert $page) => $page
@@ -146,9 +146,9 @@ test('las colecciones de amigos solo admiten sus juegos activos y nunca las prop
             ->where('wishlist.ids', [$this->azul->id, $this->cascadia->id]));
 
     // El propietario usa sus rutas privadas, no las de amigos.
-    $this->actingAs($this->owner)->putJson($base.'/'.$this->azul->id)->assertNotFound();
+    ($this->signIn)($this->owner)->putJson($base.'/'.$this->azul->id)->assertNotFound();
 
-    $this->actingAs($this->friend);
+    ($this->signIn)($this->friend);
     $this->collection->forceFill(['is_public' => false])->save();
     $this->putJson($base.'/'.$this->azul->id)->assertNotFound();
     $this->deleteJson($base.'/'.$this->azul->id)->assertNotFound();
@@ -170,10 +170,12 @@ test('la quedada usa la cuenta de la sesión, no el enlace, y solo los juegos qu
     $this->putJson($base.'/'.$this->azul->id)->assertUnauthorized();
     $this->get($guestUrl)->assertInertia(fn (Assert $page) => $page->missing('suggestionWishlist'));
     $this->get($guestUrl, $partial)->assertInertia(fn (Assert $page) => $page
-        ->where('suggestionWishlist', ['url' => $base, 'ids' => null]));
+        ->where('suggestionWishlist.url', $base)
+        ->where('suggestionWishlist.ids', null)
+        ->whereType('suggestionWishlist.at', 'integer'));
 
     // Hasta responder no hay catálogo para proponer.
-    $this->actingAs($this->friend)->putJson($base.'/'.$this->azul->id)->assertNotFound();
+    ($this->signIn)($this->friend)->putJson($base.'/'.$this->azul->id)->assertNotFound();
     $guest->forceFill(['first_game' => 'yes', 'responded_at' => now()])->save();
 
     $this->putJson($base.'/'.$this->azul->id)->assertOk();
@@ -194,11 +196,62 @@ test('la quedada usa la cuenta de la sesión, no el enlace, y solo los juegos qu
 });
 
 test('borrar la cuenta o el juego borra sus entradas', function () {
-    $this->actingAs($this->friend)->putJson(($this->catalogUrl)($this->azul->id))->assertOk();
-    $this->actingAs($this->stranger)->putJson(($this->catalogUrl)($this->cascadia->id))->assertOk();
+    ($this->signIn)($this->friend)->putJson(($this->catalogUrl)($this->azul->id))->assertOk();
+    ($this->signIn)($this->stranger)->putJson(($this->catalogUrl)($this->cascadia->id))->assertOk();
 
     $this->friend->delete();
     $this->cascadia->delete();
 
     expect(DB::table(GameWishlist::TABLE)->count())->toBe(0);
+});
+
+test('una pestaña con otra cuenta o sin la cabecera no cambia la lista de la sesión', function () {
+    ($this->signIn)($this->friend);
+
+    // La página se abrió con la cuenta de otra persona (o antes de cambiar de sesión).
+    $this->withHeader(GameWishlist::ACCOUNT_HEADER, (string) $this->stranger->id);
+    $this->putJson(($this->catalogUrl)($this->azul->id))->assertStatus(409);
+    $this->deleteJson(($this->catalogUrl)($this->azul->id))->assertStatus(409);
+    $this->postJson(($this->catalogUrl)(), ['game_ids' => [$this->azul->id]])->assertStatus(409);
+
+    $this->withHeader(GameWishlist::ACCOUNT_HEADER, '');
+    $this->putJson(($this->catalogUrl)($this->azul->id))->assertStatus(409);
+    $this->withHeader(GameWishlist::ACCOUNT_HEADER, ' '.$this->friend->id);
+    $this->putJson(($this->catalogUrl)($this->azul->id))->assertStatus(409);
+
+    expect(DB::table(GameWishlist::TABLE)->count())->toBe(0);
+});
+
+test('las respuestas y páginas llevan el momento del servidor, que avanza con cada cambio', function () {
+    ($this->signIn)($this->friend);
+
+    $page = $this->get('/catalog/'.$this->token)->viewData('page')['props']['wishlist']['at'];
+    $saved = $this->putJson(($this->catalogUrl)($this->azul->id))->assertOk()->json('at');
+    $removed = $this->deleteJson(($this->catalogUrl)($this->azul->id))->assertOk()->json('at');
+    $imported = $this->postJson(($this->catalogUrl)(), ['game_ids' => [$this->azul->id]])->assertOk()->json('at');
+    $later = $this->get('/catalog/'.$this->token.'/games/'.$this->azul->id)->viewData('page')['props']['wishlist']['at'];
+
+    expect($page)->toBeInt()
+        ->and($saved)->toBeGreaterThan($page)
+        ->and($removed)->toBeGreaterThan($saved)
+        ->and($imported)->toBeGreaterThan($removed)
+        ->and($later)->toBeGreaterThan($imported);
+});
+
+test('las páginas con la lista de la cuenta no se guardan en ninguna caché', function () {
+    $friendUrl = '/friends/collections/'.$this->collection->id;
+    $catalog = ['/catalog/'.$this->token, '/catalog/'.$this->token.'/games/'.$this->azul->id];
+
+    // Sin sesión no hay datos personales: no se cambia la política de caché.
+    foreach ($catalog as $url) {
+        expect($this->get($url)->assertOk()->headers->get('Cache-Control'))->not->toContain('no-store');
+    }
+
+    ($this->signIn)($this->friend);
+    foreach ([...$catalog, $friendUrl, $friendUrl.'/games/'.$this->azul->id] as $url) {
+        $this->get($url)->assertOk()->assertHeader('Cache-Control', 'no-store, private');
+    }
+    $this->putJson(($this->catalogUrl)($this->azul->id))->assertHeader('Cache-Control', 'no-store, private');
+    $this->postJson(($this->catalogUrl)(), ['game_ids' => [$this->azul->id]])
+        ->assertHeader('Cache-Control', 'no-store, private');
 });
