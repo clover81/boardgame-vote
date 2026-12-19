@@ -238,11 +238,24 @@ const bggSyncWaitMinutes = computed(() =>
 let bggPollTimer: ReturnType<typeof setInterval> | undefined;
 let bggPollInFlight = false;
 
+// Visitas que cambian datos (borrar, dar de baja, sincronizar...). Una recarga
+// simultánea puede guardar la sesión encima de la suya y perder sus errores,
+// y entonces la página daba por buena una baja que BGG no había confirmado.
+const changesInFlight = new Set<object>();
+const stopWatchingStart = router.on('start', (event) => {
+    if (event.detail.visit.method !== 'get') {
+        changesInFlight.add(event.detail.visit);
+    }
+});
+const stopWatchingFinish = router.on('finish', (event) => {
+    changesInFlight.delete(event.detail.visit);
+});
+
 // Consultar el estado de BGG únicamente cuando la pestaña esté visible.
 const refreshBggSyncStatus = () => {
     bggNow.value = Date.now();
 
-    if (document.hidden || bggPollInFlight) return;
+    if (document.hidden || bggPollInFlight || changesInFlight.size > 0) return;
 
     // Una sola recarga actualiza todas las colecciones, incluso si se cambia el selector.
     if (!bggCollections.value.some(collectionSyncInProgress)) return;
@@ -265,6 +278,8 @@ onMounted(() => {
 });
 
 onUnmounted(() => {
+    stopWatchingStart();
+    stopWatchingFinish();
     bggPreviewRequest?.abort();
     document.removeEventListener('visibilitychange', refreshBggSyncStatus);
 
@@ -530,7 +545,8 @@ const loadBggPreview = async () => {
 
     bggLoading.value = true;
     bggError.value = '';
-    bggPreviewFeedback.value = 'Consultando BGG...';
+    bggPreviewFeedback.value =
+        'Consultando tu colección en BGG… Puede tardar unos segundos.';
 
     // Conservar los resultados anteriores mientras se actualizan.
     // Evita que desaparezca el bloque y salte el desplazamiento.

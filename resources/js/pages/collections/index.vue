@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import PhotoHero from '@/components/PhotoHero.vue';
 import { LibraryBig } from '@lucide/vue';
-import { computed, ref } from 'vue';
+import { computed, nextTick, ref } from 'vue';
 
 import { Head, router, usePage } from '@inertiajs/vue3';
 
@@ -13,6 +13,7 @@ import FriendCollectionCard from '@/components/collections/FriendCollectionCard.
 import NewCollectionForm from '@/components/collections/NewCollectionForm.vue';
 import ShareCatalogSection from '@/components/collections/ShareCatalogSection.vue';
 import { collectionSyncInProgress } from '@/lib/bgg-sync';
+import { focusWasLost } from '@/lib/focus';
 import type { Collection, FriendCollection } from '@/types/collections';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 import { rememberListCard, restoreListCard } from '@/lib/list-card-return';
@@ -55,6 +56,12 @@ const makeDefault = (collection: Collection) => {
         {},
         {
             preserveScroll: true,
+            // La predeterminada pasa a encabezar la lista: al mover su tarjeta
+            // el navegador quita el foco del menú. Devolverlo a ese menú.
+            onFinish: async () => {
+                await nextTick();
+                if (focusWasLost()) collectionMenu(collection.id)?.focus();
+            },
         },
     );
 };

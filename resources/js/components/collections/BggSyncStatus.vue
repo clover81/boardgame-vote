@@ -15,7 +15,14 @@ defineProps<{
 <template>
     <div class="premium-panel mt-4 rounded-2xl p-3 sm:p-5">
         <div class="flex flex-wrap items-center justify-between gap-3">
-            <h3 class="font-bold">Estado de sincronización</h3>
+            <!-- Es el resultado de la última importación, no de una consulta en curso. -->
+            <h3 class="font-bold">
+                {{
+                    ['pending', 'running'].includes(collection.bgg_sync_status)
+                        ? 'Estado de sincronización'
+                        : 'Última sincronización'
+                }}
+            </h3>
 
             <span
                 role="status"
