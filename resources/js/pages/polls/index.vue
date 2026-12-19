@@ -202,7 +202,24 @@ const canConfirmDeletion = computed(
             deletionConfirmation.value === 'ELIMINAR'),
 );
 
-const requestPollDeletion = (poll: Poll) => {
+let deleteTrigger: HTMLElement | null = null;
+let deleteFallbackId: number | undefined;
+
+// El botón de la votación borrada desaparece: el foco pasa a la siguiente.
+const restoreDeleteFocus = (event: Event) => {
+    event.preventDefault();
+
+    const target = deleteTrigger?.isConnected
+        ? deleteTrigger
+        : (document.getElementById(`poll-card-link-${deleteFallbackId}`) ??
+          pollListHeading.value);
+
+    target?.focus({ preventScroll: true });
+    deleteTrigger = null;
+    deleteFallbackId = undefined;
+};
+
+const requestPollDeletion = (poll: Poll, event?: MouseEvent) => {
     if (deletingPollId.value !== null) {
         return;
     }
@@ -215,6 +232,10 @@ const requestPollDeletion = (poll: Poll) => {
         return;
     }
 
+    deleteTrigger = (event?.currentTarget as HTMLElement | null) ?? null;
+    const visible = pollGroups.value.flatMap((group) => group.polls);
+    const index = visible.findIndex((item) => item.id === poll.id);
+    deleteFallbackId = visible[index + 1]?.id ?? visible[index - 1]?.id;
     pollToDelete.value = poll;
     deletionConfirmation.value = '';
     deleteDialogOpen.value = true;
@@ -423,6 +444,7 @@ const confirmPollDeletion = () => {
                 :can-confirm="canConfirmDeletion"
                 :deleting="deletingPollId !== null"
                 @confirm="confirmPollDeletion"
+                @close-auto-focus="restoreDeleteFocus"
             />
 
             <ScrollToTopProgress

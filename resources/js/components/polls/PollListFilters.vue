@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ref } from 'vue';
 import type { PollListCollection } from '@/types/poll-list';
 
 defineProps<{
@@ -19,6 +20,14 @@ const emit = defineEmits<{
     apply: [];
     clear: [];
 }>();
+
+const searchInput = ref<HTMLInputElement | null>(null);
+
+// «Reintentar» desaparece mientras se actualiza: el foco pasa al buscador.
+const retry = () => {
+    emit('apply');
+    searchInput.value?.focus({ preventScroll: true });
+};
 </script>
 
 <template>
@@ -36,6 +45,7 @@ const emit = defineEmits<{
 
                 <input
                     id="poll-search"
+                    ref="searchInput"
                     v-model="search"
                     type="search"
                     class="premium-control min-h-11 w-full rounded-xl px-3 py-2.5 sm:mt-1"
@@ -109,7 +119,7 @@ const emit = defineEmits<{
             <button
                 type="button"
                 class="premium-outline min-h-11 rounded-xl px-3 text-sm font-bold"
-                @click="emit('apply')"
+                @click="retry"
             >
                 Reintentar
             </button>

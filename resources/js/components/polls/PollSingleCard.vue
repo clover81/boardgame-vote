@@ -21,7 +21,7 @@ defineProps<{
 const emit = defineEmits<{
     leave: [];
     remember: [event: MouseEvent, pollId: number];
-    delete: [poll: PollListPoll];
+    delete: [poll: PollListPoll, event: MouseEvent];
 }>();
 </script>
 
@@ -70,7 +70,7 @@ const emit = defineEmits<{
                                     ? 'text-zinc-400 hover:bg-red-50 hover:text-red-700 dark:hover:bg-red-950/40 dark:hover:text-red-300'
                                     : 'text-zinc-300 hover:bg-zinc-100 dark:text-zinc-600 dark:hover:bg-zinc-800'
                             "
-                            @click="emit('delete', poll)"
+                            @click="emit('delete', poll, $event)"
                         >
                             <Trash2 class="size-4.5" aria-hidden="true" />
                         </button>

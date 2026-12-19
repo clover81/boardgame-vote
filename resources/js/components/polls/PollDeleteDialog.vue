@@ -19,12 +19,18 @@ defineProps<{
 const open = defineModel<boolean>('open', { required: true });
 const confirmation = defineModel<string>('confirmation', { required: true });
 
-const emit = defineEmits<{ confirm: [] }>();
+const emit = defineEmits<{
+    confirm: [];
+    closeAutoFocus: [event: Event];
+}>();
 </script>
 
 <template>
     <Dialog v-model:open="open">
-        <DialogContent class="sm:max-w-md">
+        <DialogContent
+            class="sm:max-w-md"
+            @close-auto-focus="emit('closeAutoFocus', $event)"
+        >
             <DialogHeader>
                 <DialogTitle
                     >¿Eliminar esta votación definitivamente?</DialogTitle
