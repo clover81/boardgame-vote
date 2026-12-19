@@ -246,7 +246,7 @@ const selectedDateLabel = computed(() =>
                       ? 'Nueva fecha, sin copiar las respuestas.'
                       : 'Elige el día, el plan y los invitados.'
             "
-            kicker="Quedadas · Clover"
+            kicker="Organizar"
             :icon="CalendarHeart"
         />
 

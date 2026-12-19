@@ -21,9 +21,7 @@ defineProps<{
                     <House class="size-5" />
                 </span>
                 <div class="min-w-0 leading-tight">
-                    <p class="text-sm font-bold text-foreground">
-                        Inicio · Clover
-                    </p>
+                    <p class="text-sm font-bold text-foreground">Clover</p>
                     <p
                         class="text-xs font-semibold text-muted-foreground first-letter:uppercase"
                     >

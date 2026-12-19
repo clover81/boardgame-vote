@@ -278,7 +278,7 @@ const meetupBackLink = computed(() =>
             class="mt-3"
             :title="meetup.name"
             :subtitle="dateLabel"
-            kicker="Quedadas · Clover"
+            kicker="Organizar"
             :icon="CalendarHeart"
         >
             <span

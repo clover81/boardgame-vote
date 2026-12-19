@@ -351,7 +351,7 @@ const removeFilter = async (key: FilterKey, event: MouseEvent) => {
                     ? 'Todos los juegos que tenemos para jugar.'
                     : 'Los juegos que tienes para jugar.'
             "
-            kicker="Ludoteca · Clover"
+            kicker="Ludoteca"
             :icon="Gamepad2"
         />
 

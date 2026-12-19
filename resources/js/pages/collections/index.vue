@@ -191,7 +191,7 @@ const confirmDeleteCollection = () => {
         <PhotoHero
             title="Mis colecciones"
             subtitle="Organiza tus juegos en colecciones."
-            kicker="Ludoteca · Clover"
+            kicker="Ludoteca"
             :icon="LibraryBig"
         />
 

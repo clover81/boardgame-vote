@@ -193,7 +193,7 @@ const statusLabel = (meetup: Meetup & { displayStatus: string }) =>
                     ? 'Las quedadas a las que te invitan.'
                     : 'Organiza tu próxima sesión de juegos.'
             "
-            kicker="Quedadas · Clover"
+            kicker="Organizar"
             :icon="CalendarHeart"
         />
 

@@ -64,7 +64,7 @@ defineProps<{
                     <p
                         class="text-sm leading-tight font-black tracking-tight sm:text-base"
                     >
-                        {{ inMeetup ? 'Quedadas · Clover' : 'Juegos de mesa' }}
+                        {{ inMeetup ? 'Clover' : 'Juegos de mesa' }}
                     </p>
                     <p class="text-xs font-medium text-zinc-200">
                         {{ inMeetup ? 'Invitación personal' : 'Clover' }}
