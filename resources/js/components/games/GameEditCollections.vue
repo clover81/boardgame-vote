@@ -1,8 +1,10 @@
 <script setup lang="ts">
+import { nextTick, ref, watch } from 'vue';
+import { focusWasLost } from '@/lib/focus';
 import { gameExpansionNotice } from '@/lib/game-edit';
 import type { GameEditCollection } from '@/types/game-edit';
 
-defineProps<{
+const props = defineProps<{
     collections: GameEditCollection[];
     gameName: string;
     disabled: boolean;
@@ -10,6 +12,36 @@ defineProps<{
 }>();
 
 const emit = defineEmits<{ remove: [collection: GameEditCollection] }>();
+
+const heading = ref<HTMLHeadingElement | null>(null);
+let removedIndex = -1;
+
+const remove = (collection: GameEditCollection, index: number) => {
+    removedIndex = index;
+    emit('remove', collection);
+};
+
+// El botón «Quitar» desaparece con su colección; los demás siguen
+// desactivados hasta que termina la petición.
+watch(
+    () => props.removingId,
+    async (removingId) => {
+        if (removingId !== null || removedIndex < 0) return;
+        await nextTick();
+        const index = removedIndex;
+        removedIndex = -1;
+        if (!focusWasLost()) return;
+
+        const buttons = [
+            ...(heading.value?.parentElement?.querySelectorAll<HTMLButtonElement>(
+                'li button',
+            ) ?? []),
+        ];
+        (
+            buttons[Math.min(index, buttons.length - 1)] ?? heading.value
+        )?.focus();
+    },
+);
 </script>
 
 <template>
@@ -19,6 +51,8 @@ const emit = defineEmits<{ remove: [collection: GameEditCollection] }>();
     >
         <h2
             id="current-collections-title"
+            ref="heading"
+            tabindex="-1"
             class="font-black text-brand-ink dark:text-highlight-ink"
         >
             COLECCIONES
@@ -31,7 +65,7 @@ const emit = defineEmits<{ remove: [collection: GameEditCollection] }>();
 
         <ul class="mt-4 divide-y divide-zinc-200 dark:divide-zinc-800">
             <li
-                v-for="collection in collections"
+                v-for="(collection, index) in collections"
                 :key="collection.id"
                 class="flex items-center justify-between gap-4 py-3"
             >
@@ -59,7 +93,7 @@ const emit = defineEmits<{ remove: [collection: GameEditCollection] }>();
                     :aria-label="`Quitar ${gameName} de ${collection.name}`"
                     :disabled="disabled"
                     class="shrink-0 rounded-xl border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-700 transition hover:border-brand hover:text-brand-ink disabled:cursor-not-allowed disabled:opacity-40 dark:border-zinc-700 dark:text-zinc-200 dark:hover:text-highlight-ink"
-                    @click="emit('remove', collection)"
+                    @click="remove(collection, index)"
                 >
                     {{
                         removingId === collection.id ? 'Quitando...' : 'Quitar'

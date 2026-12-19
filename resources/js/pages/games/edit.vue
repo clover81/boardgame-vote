@@ -226,6 +226,18 @@ const deleteExpansion = (expansion: Expansion) => {
     expansionDeleteDialogOpen.value = true;
 };
 
+const expansionsHeading = ref<HTMLHeadingElement | null>(null);
+let expansionDeleted = false;
+
+// Su botón «Eliminar» desaparece con la expansión borrada.
+const restoreExpansionDeleteFocus = (event: Event) => {
+    if (!expansionDeleted) return;
+
+    event.preventDefault();
+    expansionDeleted = false;
+    expansionsHeading.value?.focus({ preventScroll: true });
+};
+
 const confirmDeleteExpansion = () => {
     if (!expansionToDelete.value || deletingExpansion.value) {
         return;
@@ -239,6 +251,7 @@ const confirmDeleteExpansion = () => {
                 deletingExpansion.value = true;
             },
             onSuccess: () => {
+                expansionDeleted = true;
                 expansionDeleteDialogOpen.value = false;
                 expansionToDelete.value = null;
             },
@@ -595,7 +608,11 @@ useUnsavedChanges(
                         MI JUEGO
                     </p>
 
-                    <h2 class="mt-1 text-xl font-black">
+                    <h2
+                        ref="expansionsHeading"
+                        tabindex="-1"
+                        class="mt-1 text-xl font-black"
+                    >
                         Expansiones guardadas
                     </h2>
 
@@ -684,6 +701,7 @@ useUnsavedChanges(
             :expansion-name="expansionToDelete?.name"
             :deleting="deletingExpansion"
             @confirm="confirmDeleteExpansion"
+            @close-auto-focus="restoreExpansionDeleteFocus"
         />
         <ScrollToTopProgress
             :remember-position="false"

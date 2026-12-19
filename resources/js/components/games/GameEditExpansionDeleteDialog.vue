@@ -16,12 +16,18 @@ defineProps<{
 
 const open = defineModel<boolean>('open', { required: true });
 
-const emit = defineEmits<{ confirm: [] }>();
+const emit = defineEmits<{
+    confirm: [];
+    closeAutoFocus: [event: Event];
+}>();
 </script>
 
 <template>
     <Dialog v-model:open="open">
-        <DialogContent class="sm:max-w-md">
+        <DialogContent
+            class="sm:max-w-md"
+            @close-auto-focus="emit('closeAutoFocus', $event)"
+        >
             <DialogHeader>
                 <div
                     class="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-red-100 text-2xl dark:bg-red-950"

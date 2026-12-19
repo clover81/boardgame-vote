@@ -1,11 +1,26 @@
 <script setup lang="ts">
-defineProps<{
+import { nextTick, ref, watch } from 'vue';
+import { focusWasLost } from '@/lib/focus';
+
+const props = defineProps<{
     error: string | null;
     disabled: boolean;
     deleting: boolean;
 }>();
 
 const emit = defineEmits<{ delete: [] }>();
+
+const deleteButton = ref<HTMLButtonElement | null>(null);
+
+// Mientras se borra el botón está desactivado y el foco se pierde.
+watch(
+    () => props.deleting,
+    async (deleting) => {
+        if (deleting) return;
+        await nextTick();
+        if (focusWasLost()) deleteButton.value?.focus();
+    },
+);
 </script>
 
 <template>
@@ -39,6 +54,7 @@ const emit = defineEmits<{ delete: [] }>();
         </p>
 
         <button
+            ref="deleteButton"
             type="button"
             :disabled="disabled"
             class="mt-4 rounded-xl bg-red-600 px-5 py-3 font-bold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-40"

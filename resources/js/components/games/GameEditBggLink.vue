@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { Link as ChainIcon } from '@lucide/vue';
+import { nextTick, ref, watch } from 'vue';
+import { focusWasLost } from '@/lib/focus';
 import type { GameEditBggResult } from '@/types/game-edit';
 
-defineProps<{
+const props = defineProps<{
     bggId: number | null;
     bggUrl: string | null;
     readOnly: boolean;
@@ -21,6 +23,32 @@ const emit = defineEmits<{
     search: [];
     link: [result: GameEditBggResult];
 }>();
+
+const heading = ref<HTMLHeadingElement | null>(null);
+let linkedIndex = -1;
+
+const link = (result: GameEditBggResult, index: number) => {
+    linkedIndex = index;
+    emit('link', result);
+};
+
+watch(
+    () => props.linkingId,
+    async (linkingId) => {
+        if (linkingId !== null) return;
+        await nextTick();
+        const index = linkedIndex;
+        linkedIndex = -1;
+        if (!focusWasLost()) return;
+
+        // Si no se ha vinculado, el resultado sigue ahí; si no, el título.
+        const buttons =
+            heading.value?.parentElement?.querySelectorAll<HTMLButtonElement>(
+                'article button',
+            );
+        (buttons?.[index] ?? heading.value)?.focus();
+    },
+);
 </script>
 
 <template>
@@ -33,7 +61,12 @@ const emit = defineEmits<{
         >
             BOARDGAMEGEEK
         </p>
-        <h2 id="bgg-link-title" class="mt-1 text-xl font-black">
+        <h2
+            id="bgg-link-title"
+            ref="heading"
+            tabindex="-1"
+            class="mt-1 text-xl font-black"
+        >
             Datos de BoardGameGeek
         </h2>
 
@@ -119,7 +152,7 @@ const emit = defineEmits<{
 
             <div v-if="results.length" class="mt-5 space-y-3">
                 <article
-                    v-for="result in results"
+                    v-for="(result, index) in results"
                     :key="result.id"
                     class="flex flex-col gap-4 rounded-xl border border-zinc-200 p-4 transition-all duration-200 focus-within:border-brand focus-within:ring-4 focus-within:ring-brand/20 hover:-translate-y-0.5 hover:border-brand hover:shadow-md motion-reduce:transform-none sm:flex-row sm:items-center sm:justify-between dark:border-zinc-800"
                 >
@@ -138,7 +171,7 @@ const emit = defineEmits<{
                         type="button"
                         :disabled="linkingId !== null || busy"
                         class="shrink-0 rounded-xl bg-highlight px-4 py-2.5 font-black text-black disabled:cursor-not-allowed disabled:opacity-40"
-                        @click="emit('link', result)"
+                        @click="link(result, index)"
                     >
                         {{
                             linkingId === result.id

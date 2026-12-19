@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { BuildingComplexPlus, Link as ChainIcon } from '@lucide/vue';
 import PencilSparklesIcon from '@/components/icons/PencilSparklesIcon.vue';
+import { nextTick, ref, watch } from 'vue';
+import { focusWasLost } from '@/lib/focus';
 import type { GameEditExpansion } from '@/types/game-edit';
 
-defineProps<{
+const props = defineProps<{
     expansion: GameEditExpansion;
     editing: boolean;
     readOnly: boolean;
@@ -28,6 +30,42 @@ const emit = defineEmits<{
     delete: [];
     coverError: [];
 }>();
+
+const editButton = ref<HTMLButtonElement | null>(null);
+const nameInput = ref<HTMLInputElement | null>(null);
+const saveButton = ref<HTMLButtonElement | null>(null);
+const fieldId = (field: string) => `expansion-${props.expansion.id}-${field}`;
+
+// El botón pulsado desaparece al abrir o cerrar la edición; al cerrarla,
+// «Editar» sigue desactivado hasta que termina el guardado.
+let restoreEditFocus = false;
+
+watch(
+    () => props.editing,
+    async (editing, wasEditing) => {
+        await nextTick();
+        if (editing) {
+            nameInput.value?.focus();
+        } else if (wasEditing && focusWasLost()) {
+            editButton.value?.focus();
+            restoreEditFocus = document.activeElement !== editButton.value;
+        }
+    },
+);
+
+// El formulario queda inerte mientras se guarda y pierde el foco.
+watch(
+    () => props.processing,
+    async (processing) => {
+        if (processing) return;
+        await nextTick();
+        if (!focusWasLost()) return;
+
+        if (props.editing) saveButton.value?.focus();
+        else if (restoreEditFocus) editButton.value?.focus();
+        restoreEditFocus = false;
+    },
+);
 </script>
 
 <template>
@@ -120,6 +158,7 @@ const emit = defineEmits<{
 
                     <button
                         v-if="!readOnly"
+                        ref="editButton"
                         :disabled="processing"
                         type="button"
                         class="rounded-lg bg-brand px-3 py-2 text-sm font-bold text-white"
@@ -155,9 +194,13 @@ const emit = defineEmits<{
             @submit.prevent="emit('save')"
         >
             <div>
-                <label class="text-sm font-bold"> Nombre </label>
+                <label :for="fieldId('name')" class="text-sm font-bold">
+                    Nombre
+                </label>
 
                 <input
+                    ref="nameInput"
+                    :id="fieldId('name')"
                     v-model="name"
                     type="text"
                     class="mt-1 w-full rounded-xl border border-zinc-300 bg-white px-4 py-3 dark:border-zinc-700 dark:bg-zinc-900"
@@ -165,9 +208,12 @@ const emit = defineEmits<{
             </div>
 
             <div>
-                <label class="text-sm font-bold"> URL imagen </label>
+                <label :for="fieldId('image-url')" class="text-sm font-bold">
+                    URL imagen
+                </label>
 
                 <input
+                    :id="fieldId('image-url')"
                     v-model="imageUrl"
                     type="url"
                     class="mt-1 w-full rounded-xl border border-zinc-300 bg-white px-4 py-3 dark:border-zinc-700 dark:bg-zinc-900"
@@ -175,9 +221,12 @@ const emit = defineEmits<{
             </div>
 
             <div>
-                <label class="text-sm font-bold"> BoardGameGeek </label>
+                <label :for="fieldId('bgg-url')" class="text-sm font-bold">
+                    BoardGameGeek
+                </label>
 
                 <input
+                    :id="fieldId('bgg-url')"
                     v-model="bggUrl"
                     type="url"
                     class="mt-1 w-full rounded-xl border border-zinc-300 bg-white px-4 py-3 dark:border-zinc-700 dark:bg-zinc-900"
@@ -185,9 +234,12 @@ const emit = defineEmits<{
             </div>
 
             <div>
-                <label class="text-sm font-bold"> Tutorial YouTube </label>
+                <label :for="fieldId('youtube-url')" class="text-sm font-bold">
+                    Tutorial YouTube
+                </label>
 
                 <input
+                    :id="fieldId('youtube-url')"
                     v-model="youtubeUrl"
                     type="url"
                     class="mt-1 w-full rounded-xl border border-zinc-300 bg-white px-4 py-3 dark:border-zinc-700 dark:bg-zinc-900"
@@ -195,9 +247,12 @@ const emit = defineEmits<{
             </div>
 
             <div>
-                <label class="text-sm font-bold"> Notas </label>
+                <label :for="fieldId('notes')" class="text-sm font-bold">
+                    Notas
+                </label>
 
                 <textarea
+                    :id="fieldId('notes')"
                     v-model="notes"
                     rows="3"
                     class="mt-1 w-full rounded-xl border border-zinc-300 bg-white px-4 py-3 dark:border-zinc-700 dark:bg-zinc-900"
@@ -223,6 +278,7 @@ const emit = defineEmits<{
 
             <div class="flex gap-2">
                 <button
+                    ref="saveButton"
                     type="submit"
                     :disabled="processing"
                     class="rounded-xl bg-brand px-5 py-3 font-bold text-white disabled:opacity-50"
