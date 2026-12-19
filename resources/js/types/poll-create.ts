@@ -35,3 +35,14 @@ export type PollCreateGameSort =
     | 'longest_unplayed'
     | 'most_played'
     | 'least_played';
+
+export interface PollCreateGroupRecommendation {
+    game_id: number;
+    rank: number;
+    group_plays: number;
+    familiar_players: number;
+    selected_players: number;
+    total_plays: number;
+    last_group_played_at: string | null;
+    last_selected_played_at: string | null;
+}

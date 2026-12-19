@@ -1,12 +1,22 @@
 <script setup lang="ts">
+import { usePollGroupRecommendations } from '@/composables/usePollGroupRecommendations';
 import { useUnsavedChanges } from '@/composables/useUnsavedChanges';
 import { backLabel } from '@/lib/back-link';
 import { getPollBackPath } from '@/lib/poll-return';
 import { gameSearchTerms } from '@/lib/search-text';
 import { matchesPollGameFilters } from '@/lib/poll-game-filters';
-import { CalendarHeart } from '@lucide/vue';
+import { sortPollCreateGames } from '@/lib/poll-game-sort';
+import {
+    gamesInCollections,
+    idealGamesFor,
+    maximumRankingSlots as maximumRankingSlotsFor,
+    otherCompatibleGamesFor,
+    pollReadinessIssues as readinessIssuesFor,
+    rankingDescription as rankingDescriptionFor,
+    suggestedRankingSlots as suggestedRankingSlotsFor,
+} from '@/lib/poll-create-rules';
 
-import { computed, nextTick, onUnmounted, ref, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import AppLayout from '@/layouts/AppLayout.vue';
 import PollCreateGameFilters from '@/components/polls/PollCreateGameFilters.vue';
@@ -17,13 +27,15 @@ import PollCreatePlayers from '@/components/polls/PollCreatePlayers.vue';
 import PollCreateProgressNav from '@/components/polls/PollCreateProgressNav.vue';
 import PollCreateUnavailableNotice from '@/components/polls/PollCreateUnavailableNotice.vue';
 import PollCreateReview from '@/components/polls/PollCreateReview.vue';
-import PollCreateIdealGameCard from '@/components/polls/PollCreateIdealGameCard.vue';
-import PollCreateOtherGameCard from '@/components/polls/PollCreateOtherGameCard.vue';
+import PollCreateHeader from '@/components/polls/PollCreateHeader.vue';
+import PollCreateIdealGames from '@/components/polls/PollCreateIdealGames.vue';
+import PollCreateOtherGames from '@/components/polls/PollCreateOtherGames.vue';
+import PollCreateSelectedGames from '@/components/polls/PollCreateSelectedGames.vue';
+import PollCreateSubmit from '@/components/polls/PollCreateSubmit.vue';
 import type {
     PollCreateGame as Game,
     PollCreateGameSort,
 } from '@/types/poll-create';
-import AlertError from '@/components/AlertError.vue';
 import InputError from '@/components/InputError.vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 
@@ -39,17 +51,6 @@ interface Collection {
     is_default: boolean;
 
     games_count: number;
-}
-
-interface GroupRecommendation {
-    game_id: number;
-    rank: number;
-    group_plays: number;
-    familiar_players: number;
-    selected_players: number;
-    total_plays: number;
-    last_group_played_at: string | null;
-    last_selected_played_at: string | null;
 }
 
 const page = usePage();
@@ -289,37 +290,21 @@ const selectedCandidateGames = computed(() => {
     return props.games.filter((game) => form.candidate_ids.includes(game.id));
 });
 
-const suggestedRankingSlots = computed(() => {
-    const candidates = form.candidate_ids.length;
-    const participants = form.player_ids.length;
-
-    if (candidates <= 2) return 1;
-    if (
-        (candidates >= 5 && participants >= 5) ||
-        (candidates >= 6 && participants >= 4)
-    )
-        return 3;
-    return 2;
-});
+const suggestedRankingSlots = computed(() =>
+    suggestedRankingSlotsFor(form.candidate_ids.length, form.player_ids.length),
+);
 
 const maximumRankingSlots = computed(() =>
-    Math.max(1, Math.min(3, form.candidate_ids.length - 1)),
+    maximumRankingSlotsFor(form.candidate_ids.length),
 );
 
 const effectiveRankingSlots = computed(
     () => form.ranking_slots ?? suggestedRankingSlots.value,
 );
 
-const rankingDescription = computed(() => {
-    switch (effectiveRankingSlots.value) {
-        case 1:
-            return 'Una preferencia: 1 punto.';
-        case 2:
-            return 'Dos preferencias: 2 y 1 puntos.';
-        default:
-            return 'Tres preferencias: 3, 2 y 1 puntos.';
-    }
-});
+const rankingDescription = computed(() =>
+    rankingDescriptionFor(effectiveRankingSlots.value),
+);
 
 watch(
     () => form.candidate_ids.length,
@@ -344,64 +329,15 @@ const canCreatePoll = computed(() => {
 });
 
 // Explicar qué impide crear la votación.
-const pollReadinessIssues = computed(() => {
-    const issues: Array<{
-        key: string;
-        href: string;
-        message: string;
-    }> = [];
-
-    if (!form.name.trim()) {
-        issues.push({
-            key: 'name',
-            href: '#poll-name',
-            message: 'Escribe el nombre de la votación.',
-        });
-    }
-
-    if (form.collection_ids.length === 0) {
-        issues.push({
-            key: 'collections',
-            href: '#poll-collections',
-            message: 'Selecciona al menos una colección.',
-        });
-    }
-
-    if (form.player_ids.length < 2) {
-        issues.push({
-            key: 'players',
-            href: '#poll-players',
-            message: 'Selecciona al menos 2 jugadores.',
-        });
-    }
-
-    if (
-        form.collection_ids.length > 0 &&
-        form.player_ids.length >= 2 &&
-        form.candidate_ids.length === 0
-    ) {
-        issues.push({
-            key: 'candidates',
-            href: '#poll-candidates',
-            message: 'Añade al menos un juego candidato.',
-        });
-    }
-
-    if (
-        form.collection_ids.length > 0 &&
-        form.player_ids.length >= 2 &&
-        unavailableCandidateGames.value.length > 0
-    ) {
-        issues.push({
-            key: 'incompatible',
-            href: '#poll-candidates',
-            message:
-                'Revisa los juegos candidatos que ya no son compatibles con los jugadores o colecciones seleccionados.',
-        });
-    }
-
-    return issues;
-});
+const pollReadinessIssues = computed(() =>
+    readinessIssuesFor({
+        name: form.name,
+        collectionCount: form.collection_ids.length,
+        playerCount: form.player_ids.length,
+        candidateCount: form.candidate_ids.length,
+        unavailableCount: unavailableCandidateGames.value.length,
+    }),
+);
 
 const selectedExpansionName = (game: Game): string | null => {
     const expansionId = form.candidate_expansion_ids?.[game.id];
@@ -418,233 +354,38 @@ const selectedExpansionName = (game: Game): string | null => {
 
 const showOtherGames = ref(false);
 
-const groupRecommendations = ref<GroupRecommendation[]>([]);
-const recommendationsLoading = ref(false);
-const recommendationsError = ref('');
-
-const recommendationByGame = computed(() => {
-    return new Map(
-        groupRecommendations.value.map((recommendation) => [
-            recommendation.game_id,
-            recommendation,
-        ]),
-    );
-});
-
-const hasGroupHistory = computed(() =>
-    groupRecommendations.value.some(
-        (recommendation) => recommendation.familiar_players > 0,
-    ),
-);
-
-const groupRecommendationText = (gameId: number): string => {
-    const recommendation = recommendationByGame.value.get(gameId);
-
-    if (!recommendation) {
-        return '';
-    }
-
-    if (recommendation.familiar_players === 0) {
-        return 'Sin partidas registradas con estos jugadores.';
-    }
-
-    if (recommendation.group_plays === 0) {
-        const players = recommendation.familiar_players;
-        const groupSize = recommendation.selected_players;
-
-        return players === 1
-            ? `Lo ha jugado 1 de ${groupSize}. El grupo aún no lo ha jugado junto.`
-            : `Lo han jugado ${players} de ${groupSize}. El grupo aún no lo ha jugado junto.`;
-    }
-
-    return `Este grupo lo ha jugado ${recommendation.group_plays} ${recommendation.group_plays === 1 ? 'vez' : 'veces'}.`;
-};
-
-const recommendationFor = (gameId: number): string | null =>
-    gameSort.value === 'group_history' &&
-    hasGroupHistory.value &&
-    recommendationByGame.value.has(gameId)
-        ? groupRecommendationText(gameId)
-        : null;
-
 const gameSort = ref<PollCreateGameSort>('name');
 
-let recommendationRequest: AbortController | null = null;
-
-const cancelGroupRecommendationRequest = () => {
-    recommendationRequest?.abort();
-    recommendationRequest = null;
-};
-
-const loadGroupRecommendations = async () => {
-    cancelGroupRecommendationRequest();
-
-    if (form.player_ids.length < 2 || form.collection_ids.length === 0) {
-        groupRecommendations.value = [];
-        recommendationsLoading.value = false;
-        recommendationsError.value = '';
-        return;
-    }
-
-    const request = new AbortController();
-    recommendationRequest = request;
-
-    recommendationsLoading.value = true;
-    recommendationsError.value = '';
-
-    const params = new URLSearchParams();
-
-    for (const playerId of form.player_ids) {
-        params.append('player_ids[]', String(playerId));
-    }
-
-    for (const collectionId of form.collection_ids) {
-        params.append('collection_ids[]', String(collectionId));
-    }
-
-    try {
-        const response = await fetch(
-            `/polls/recommendations?${params.toString()}`,
-            {
-                signal: request.signal,
-                headers: {
-                    Accept: 'application/json',
-                },
-            },
-        );
-
-        const data = await response.json();
-
-        if (request.signal.aborted) {
-            return;
-        }
-
-        if (!response.ok) {
-            recommendationsError.value =
-                data?.message ?? 'No se ha podido calcular la recomendación.';
-            groupRecommendations.value = [];
-            return;
-        }
-
-        groupRecommendations.value = data.recommendations ?? [];
-    } catch {
-        if (request.signal.aborted) {
-            return;
-        }
-
-        recommendationsError.value =
-            'No se ha podido calcular la recomendación del grupo.';
-        groupRecommendations.value = [];
-    } finally {
-        if (recommendationRequest === request) {
-            recommendationRequest = null;
-            recommendationsLoading.value = false;
-        }
-    }
-};
-
-let recommendationTimer: ReturnType<typeof setTimeout> | null = null;
-
-watch(
-    [() => [...form.player_ids], () => [...form.collection_ids], gameSort],
-    () => {
-        if (recommendationTimer !== null) {
-            clearTimeout(recommendationTimer);
-            recommendationTimer = null;
-        }
-
-        cancelGroupRecommendationRequest();
-        recommendationsLoading.value = false;
-        groupRecommendations.value = [];
-        recommendationsError.value = '';
-
-        if (gameSort.value !== 'group_history') {
-            return;
-        }
-
-        recommendationTimer = setTimeout(() => {
-            recommendationTimer = null;
-            void loadGroupRecommendations();
-        }, 250);
-    },
-    { deep: true },
-);
-
-onUnmounted(() => {
-    if (recommendationTimer !== null) {
-        clearTimeout(recommendationTimer);
-    }
-
-    cancelGroupRecommendationRequest();
+const {
+    groupRecommendations,
+    recommendationsLoading,
+    recommendationsError,
+    recommendationByGame,
+    hasGroupHistory,
+    recommendationFor,
+    loadGroupRecommendations,
+} = usePollGroupRecommendations({
+    playerIds: () => form.player_ids,
+    collectionIds: () => form.collection_ids,
+    sort: gameSort,
 });
 
 const playerCount = computed(() => {
     return form.player_ids.length;
 });
 
-/*
-|--------------------------------------------------------------------------
-| Juegos disponibles según las colecciones
-|--------------------------------------------------------------------------
-|
-| Si un juego aparece en dos colecciones,
-| props.games solo contiene una instancia,
-| por lo que no se duplica.
-|
-*/
+// Juegos de las colecciones elegidas: ideales y otros compatibles.
+const availableGames = computed(() =>
+    gamesInCollections(props.games, form.collection_ids),
+);
 
-const availableGames = computed(() => {
-    if (form.collection_ids.length === 0) {
-        return [];
-    }
+const idealGames = computed(() =>
+    idealGamesFor(availableGames.value, playerCount.value),
+);
 
-    return props.games.filter((game) =>
-        game.collection_ids.some((collectionId) =>
-            form.collection_ids.includes(collectionId),
-        ),
-    );
-});
-
-/*
-|--------------------------------------------------------------------------
-| Juegos ideales
-|--------------------------------------------------------------------------
-*/
-
-const idealGames = computed(() => {
-    if (playerCount.value === 0) {
-        return [];
-    }
-
-    return availableGames.value.filter(
-        (game) =>
-            game.ideal_player_counts.includes(playerCount.value) &&
-            playerCount.value >= game.min_players &&
-            playerCount.value <= game.max_players,
-    );
-});
-
-/*
-|--------------------------------------------------------------------------
-| Otros compatibles
-|--------------------------------------------------------------------------
-*/
-
-const otherGames = computed(() => {
-    if (playerCount.value === 0) {
-        return [];
-    }
-
-    return availableGames.value.filter((game) => {
-        const isIdeal = game.ideal_player_counts.includes(playerCount.value);
-
-        const supports =
-            playerCount.value >= game.min_players &&
-            playerCount.value <= game.max_players;
-
-        return !isIdeal && supports;
-    });
-});
+const otherGames = computed(() =>
+    otherCompatibleGamesFor(availableGames.value, playerCount.value),
+);
 
 // Los candidatos elegidos se conservan al modificar jugadores
 // o colecciones, aunque temporalmente no sean compatibles.
@@ -664,83 +405,8 @@ const unavailableCandidateGames = computed(() => {
 |--------------------------------------------------------------------------
 */
 
-const sortGames = (games: Game[]): Game[] => {
-    const result = [...games];
-
-    if (gameSort.value === 'group_history') {
-        return result.sort((a, b) => {
-            const aRecommendation = recommendationByGame.value.get(a.id);
-            const bRecommendation = recommendationByGame.value.get(b.id);
-
-            // Los juegos sin recomendación quedan al final.
-            const aRank = aRecommendation?.rank ?? 999999;
-            const bRank = bRecommendation?.rank ?? 999999;
-
-            if (aRank !== bRank) {
-                return aRank - bRank;
-            }
-
-            return a.name.localeCompare(b.name, 'es');
-        });
-    }
-
-    if (gameSort.value === 'name') {
-        return result.sort((a, b) => a.name.localeCompare(b.name, 'es'));
-    }
-
-    if (gameSort.value === 'never_first') {
-        return result.sort((a, b) => {
-            if (a.total_plays === 0 && b.total_plays !== 0) {
-                return -1;
-            }
-
-            if (a.total_plays !== 0 && b.total_plays === 0) {
-                return 1;
-            }
-
-            return a.name.localeCompare(b.name, 'es');
-        });
-    }
-
-    if (gameSort.value === 'longest_unplayed') {
-        return result.sort((a, b) => {
-            if (!a.last_played_at && !b.last_played_at) {
-                return a.name.localeCompare(b.name, 'es');
-            }
-
-            if (!a.last_played_at) {
-                return -1;
-            }
-
-            if (!b.last_played_at) {
-                return 1;
-            }
-
-            return (
-                new Date(a.last_played_at).getTime() -
-                new Date(b.last_played_at).getTime()
-            );
-        });
-    }
-
-    if (gameSort.value === 'most_played') {
-        return result.sort((a, b) => {
-            if (b.total_plays !== a.total_plays) {
-                return b.total_plays - a.total_plays;
-            }
-
-            return a.name.localeCompare(b.name, 'es');
-        });
-    }
-
-    return result.sort((a, b) => {
-        if (a.total_plays !== b.total_plays) {
-            return a.total_plays - b.total_plays;
-        }
-
-        return a.name.localeCompare(b.name, 'es');
-    });
-};
+const sortGames = (games: Game[]): Game[] =>
+    sortPollCreateGames(games, gameSort.value, recommendationByGame.value);
 
 // Al revisar las sugerencias, primero los juegos que más invitados proponen.
 const proposalCount = (game: Game): number =>
@@ -773,11 +439,15 @@ const pendingProposedGames = computed(() =>
     ),
 );
 
-const addProposedGames = () => {
+const addProposedGames = async () => {
     form.candidate_ids = [
         ...form.candidate_ids,
         ...pendingProposedGames.value.map((game) => game.id),
     ];
+
+    // El botón desaparece al no quedar sugeridos: el foco va al paso 3.
+    await nextTick();
+    gameFiltersHeading.value?.focus();
 };
 
 /*
@@ -852,6 +522,14 @@ const clearGameFilters = async () => {
 
     await nextTick();
     gameFiltersHeading.value?.focus();
+};
+
+const setCandidateExpansion = (gameId: number, expansionId: number | null) => {
+    form.candidate_expansion_ids[gameId] = expansionId;
+};
+
+const setCandidateNote = (gameId: number, note: string) => {
+    form.candidate_notes[gameId] = note;
 };
 
 const removeCandidate = async (gameId: number, event: MouseEvent) => {
@@ -1013,17 +691,14 @@ watch(
 |--------------------------------------------------------------------------
 */
 
-const saveError = ref<HTMLDivElement | null>(null);
+const submitPanel = ref<InstanceType<typeof PollCreateSubmit> | null>(null);
 const saveConnectionError = ref('');
 
 const handleSaveConnectionError = () => {
     saveConnectionError.value =
         'Comprueba tu conexión y vuelve a intentarlo. Conservaremos tus selecciones.';
 
-    void nextTick(() => {
-        saveError.value?.scrollIntoView({ block: 'center' });
-        saveError.value?.focus({ preventScroll: true });
-    });
+    void nextTick(() => submitPanel.value?.focusError());
 
     return false;
 };
@@ -1062,8 +737,7 @@ const submit = () => {
             preserveScroll: 'errors',
             onError: async () => {
                 await nextTick();
-                saveError.value?.scrollIntoView({ block: 'center' });
-                saveError.value?.focus({ preventScroll: true });
+                submitPanel.value?.focusError();
             },
             onNetworkError: handleSaveConnectionError,
         },
@@ -1104,72 +778,16 @@ useUnsavedChanges(() => form.isDirty);
 
             <!-- CABECERA -->
 
-            <div class="mt-4">
-                <h1
-                    class="premium-heading text-2xl font-black tracking-tight sm:text-3xl"
-                >
-                    {{
-                        parentPoll
-                            ? 'Segundo juego de la sesión'
-                            : 'Nueva votación'
-                    }}
-                </h1>
-
-                <p class="mt-2 text-zinc-500 dark:text-zinc-400">
-                    {{
-                        parentPoll
-                            ? 'Puedes cambiar jugadores, colecciones y juegos. Los votos y resultados serán independientes.'
-                            : 'Elige si vais a jugar uno o dos juegos y prepara los participantes y candidatos.'
-                    }}
-                </p>
-
-                <div
-                    v-if="meetupSource"
-                    class="premium-panel mt-4 rounded-xl p-3 sm:p-4"
-                >
-                    <p
-                        class="premium-heading flex items-center gap-2 font-black"
-                    >
-                        <CalendarHeart
-                            class="size-5 shrink-0"
-                            aria-hidden="true"
-                        />
-                        Desde tu partida
-                    </p>
-                    <p
-                        class="premium-metadata mt-2 text-sm font-semibold wrap-anywhere"
-                    >
-                        {{ meetupSource.name }} ·
-                        {{
-                            meetupSource.slot === 1
-                                ? 'Primera partida'
-                                : 'Segunda partida'
-                        }}
-                    </p>
-                    <p class="mt-2 text-sm leading-6">
-                        Hemos preseleccionado
-                        {{ meetupSource.player_ids.length }}
-                        jugadores que han confirmado su asistencia. Puedes
-                        ajustar la selección antes de crear la votación.
-                    </p>
-                    <p
-                        v-if="meetupSource.player_ids.length < 2"
-                        class="mt-2 text-sm font-semibold text-amber-700 dark:text-amber-300"
-                    >
-                        Necesitas al menos dos jugadores para crear la votación.
-                    </p>
-                </div>
-
-                <p
-                    v-if="
-                        initialCandidate &&
-                        form.candidate_ids.includes(initialCandidate.id)
-                    "
-                    class="mt-3 text-sm font-semibold wrap-anywhere text-violet-800 dark:text-violet-200"
-                >
-                    Candidato seleccionado: {{ initialCandidate.name }}
-                </p>
-            </div>
+            <PollCreateHeader
+                :parent-poll="parentPoll ?? null"
+                :meetup-source="meetupSource ?? null"
+                :selected-candidate-name="
+                    initialCandidate &&
+                    form.candidate_ids.includes(initialCandidate.id)
+                        ? initialCandidate.name
+                        : null
+                "
+            />
 
             <PollCreateProgressNav
                 :collection-count="form.collection_ids.length"
@@ -1335,69 +953,12 @@ useUnsavedChanges(() => form.isDirty);
                         @retry="loadGroupRecommendations"
                     />
 
-                    <div
-                        v-if="playerCount >= 2"
-                        class="mt-6 flex flex-wrap items-center justify-between gap-3"
-                    >
-                        <p class="text-sm text-zinc-500 dark:text-zinc-400">
-                            <span
-                                class="font-black text-brand-ink dark:text-highlight-ink"
-                            >
-                                {{ form.candidate_ids.length }}
-                            </span>
-
-                            juegos seleccionados
-                        </p>
-
-                        <div class="flex gap-2">
-                            <button
-                                v-if="form.candidate_ids.length"
-                                type="button"
-                                class="text-sm font-semibold text-zinc-500 hover:text-red-500 dark:text-zinc-400"
-                                @click="clearCandidates"
-                            >
-                                Limpiar
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- ============================================== -->
-
-                    <!-- CANDIDATOS SELECCIONADOS -->
-                    <div
-                        v-if="selectedCandidateGames.length"
-                        class="mt-5 rounded-2xl border border-violet-200 bg-violet-50 p-4 dark:border-violet-900 dark:bg-violet-950/20"
-                    >
-                        <p
-                            class="text-sm font-bold text-violet-900 dark:text-violet-200"
-                        >
-                            Juegos seleccionados ({{
-                                selectedCandidateGames.length
-                            }})
-                        </p>
-
-                        <p
-                            class="mt-1 text-xs text-violet-700 dark:text-violet-300"
-                        >
-                            Pulsa la × para quitar un juego de la votación.
-                        </p>
-
-                        <div class="mt-3 flex flex-wrap gap-2">
-                            <button
-                                v-for="game in selectedCandidateGames"
-                                :key="game.id"
-                                type="button"
-                                :aria-label="`Quitar ${game.name} de los candidatos`"
-                                class="inline-flex max-w-full items-center gap-2 rounded-full border border-violet-200 bg-white px-3 py-2 text-xs font-bold text-violet-800 transition hover:border-red-300 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600 dark:border-violet-800 dark:bg-zinc-900 dark:text-violet-200"
-                                @click="removeCandidate(game.id, $event)"
-                            >
-                                <span class="max-w-[220px] truncate">
-                                    {{ game.name }}
-                                </span>
-                                <span aria-hidden="true">×</span>
-                            </button>
-                        </div>
-                    </div>
+                    <PollCreateSelectedGames
+                        :games="selectedCandidateGames"
+                        :count="form.candidate_ids.length"
+                        @clear="clearCandidates"
+                        @remove="removeCandidate"
+                    />
 
                     <div
                         v-if="
@@ -1422,65 +983,22 @@ useUnsavedChanges(() => form.isDirty);
 
                     <!-- IDEALES                                        -->
                     <!-- ============================================== -->
-                    <div
-                        v-if="visibleIdealGames.length"
-                        class="mt-7 flex flex-wrap items-baseline justify-between gap-2"
-                    >
-                        <h2
-                            class="text-lg font-black text-zinc-900 dark:text-zinc-100"
-                        >
-                            Ideales para {{ playerCount }} jugadores
-                        </h2>
-                        <span
-                            class="text-sm font-semibold text-zinc-500 dark:text-zinc-400"
-                            >{{ visibleIdealGames.length }} juegos</span
-                        >
-                    </div>
-
-                    <div
-                        v-if="visibleIdealGames.length"
-                        class="mt-6 grid gap-4 sm:grid-cols-2"
-                    >
-                        <PollCreateIdealGameCard
-                            v-for="game in displayedIdealGames"
-                            :key="game.id"
-                            v-model:candidate-ids="form.candidate_ids"
-                            v-model:expansion-id="
-                                form.candidate_expansion_ids[game.id]
-                            "
-                            v-model:note="form.candidate_notes[game.id]"
-                            :game="game"
-                            :cover-broken="brokenCoverIds.includes(game.id)"
-                            :suggested-by="gameSuggestions[game.id]"
-                            :recommendation="recommendationFor(game.id)"
-                            :expansion-error="
-                                form.errors[
-                                    `candidate_expansion_ids.${game.id}`
-                                ]
-                            "
-                            @cover-error="markCoverAsBroken(game.id)"
-                        />
-                    </div>
-
-                    <div
-                        v-if="
-                            visibleIdealGames.length >
-                            displayedIdealGames.length
-                        "
-                        class="mt-4 text-center"
-                    >
-                        <button
-                            type="button"
-                            class="min-h-11 rounded-xl border border-violet-400/50 px-5 py-2.5 text-sm font-bold text-brand-ink transition hover:bg-violet-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:text-highlight-ink dark:hover:bg-violet-950/30"
-                            @click="idealVisibleLimit += GAMES_PER_BATCH"
-                        >
-                            Mostrar más juegos (quedan
-                            {{
-                                visibleIdealGames.length -
-                                displayedIdealGames.length
-                            }})
-                        </button>
-                    </div>
+                    <PollCreateIdealGames
+                        v-model:candidate-ids="form.candidate_ids"
+                        :games="visibleIdealGames"
+                        :displayed-games="displayedIdealGames"
+                        :errors="form.errors"
+                        :player-count="playerCount"
+                        :broken-cover-ids="brokenCoverIds"
+                        :game-suggestions="gameSuggestions"
+                        :recommendation-for="recommendationFor"
+                        :expansion-ids="form.candidate_expansion_ids"
+                        :notes="form.candidate_notes"
+                        @cover-error="markCoverAsBroken"
+                        @expansion="setCandidateExpansion"
+                        @note="setCandidateNote"
+                        @more="idealVisibleLimit += GAMES_PER_BATCH"
+                    />
 
                     <div
                         v-if="!hasCompatibleGames"
@@ -1506,78 +1024,26 @@ useUnsavedChanges(() => form.isDirty);
                     <!-- OTROS                                          -->
                     <!-- ============================================== -->
 
-                    <div
-                        v-if="visibleOtherGames.length"
-                        class="mt-8 border-t border-zinc-200 pt-6 dark:border-zinc-800"
-                    >
-                        <button
-                            v-if="idealGames.length && !hasActiveGameFilters"
-                            type="button"
-                            :aria-expanded="showOtherGames"
-                            class="font-bold text-brand-ink hover:underline dark:text-highlight-ink"
-                            @click="showOtherGames = !showOtherGames"
-                        >
-                            {{
-                                showOtherGames
-                                    ? '− Ocultar otros juegos'
-                                    : `+ Ver otros juegos compatibles (${visibleOtherGames.length})`
-                            }}
-                        </button>
-
-                        <h2
-                            v-else
-                            class="text-lg font-black text-zinc-900 dark:text-zinc-100"
-                        >
-                            Juegos compatibles ({{ visibleOtherGames.length }})
-                        </h2>
-                        <p
-                            class="mt-1 text-sm text-zinc-500 dark:text-zinc-400"
-                        >
-                            Juegos que admiten
-                            {{ playerCount }}
-                            jugadores.
-                        </p>
-
-                        <div
-                            v-if="displayOtherGames"
-                            class="mt-5 grid gap-4 sm:grid-cols-2"
-                        >
-                            <PollCreateOtherGameCard
-                                v-for="game in displayedOtherGames"
-                                :key="game.id"
-                                v-model:candidate-ids="form.candidate_ids"
-                                v-model:expansion-id="
-                                    form.candidate_expansion_ids[game.id]
-                                "
-                                v-model:note="form.candidate_notes[game.id]"
-                                :game="game"
-                                :cover-broken="brokenCoverIds.includes(game.id)"
-                                :suggested-by="gameSuggestions[game.id]"
-                                :recommendation="recommendationFor(game.id)"
-                                @cover-error="markCoverAsBroken(game.id)"
-                            />
-                        </div>
-                        <div
-                            v-if="
-                                displayOtherGames &&
-                                visibleOtherGames.length >
-                                    displayedOtherGames.length
-                            "
-                            class="mt-4 text-center"
-                        >
-                            <button
-                                type="button"
-                                class="min-h-11 rounded-xl border border-violet-400/50 px-5 py-2.5 text-sm font-bold text-brand-ink transition hover:bg-violet-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:text-highlight-ink dark:hover:bg-violet-950/30"
-                                @click="otherVisibleLimit += GAMES_PER_BATCH"
-                            >
-                                Mostrar más compatibles (quedan
-                                {{
-                                    visibleOtherGames.length -
-                                    displayedOtherGames.length
-                                }})
-                            </button>
-                        </div>
-                    </div>
+                    <PollCreateOtherGames
+                        v-model:candidate-ids="form.candidate_ids"
+                        v-model:show-other-games="showOtherGames"
+                        :games="visibleOtherGames"
+                        :displayed-games="displayedOtherGames"
+                        :can-collapse="
+                            idealGames.length > 0 && !hasActiveGameFilters
+                        "
+                        :display="displayOtherGames"
+                        :player-count="playerCount"
+                        :broken-cover-ids="brokenCoverIds"
+                        :game-suggestions="gameSuggestions"
+                        :recommendation-for="recommendationFor"
+                        :expansion-ids="form.candidate_expansion_ids"
+                        :notes="form.candidate_notes"
+                        @cover-error="markCoverAsBroken"
+                        @expansion="setCandidateExpansion"
+                        @note="setCandidateNote"
+                        @more="otherVisibleLimit += GAMES_PER_BATCH"
+                    />
 
                     <InputError :message="form.errors.candidate_ids" />
                 </section>
@@ -1615,53 +1081,17 @@ useUnsavedChanges(() => form.isDirty);
 
                 <!-- CREAR -->
 
-                <div
-                    v-if="form.hasErrors || saveConnectionError"
-                    ref="saveError"
-                    tabindex="-1"
-                >
-                    <AlertError
-                        :title="
-                            saveConnectionError
-                                ? 'No se ha podido confirmar el guardado'
-                                : 'No se ha podido crear la votación'
-                        "
-                        :errors="[
-                            ...Object.values(form.errors),
-                            ...(saveConnectionError
-                                ? [saveConnectionError]
-                                : []),
-                        ]"
-                    />
-                </div>
-
-                <button
-                    type="submit"
-                    :disabled="
-                        form.processing || refreshingProposals || !canCreatePoll
-                    "
-                    class="premium-primary min-h-12 w-full rounded-2xl px-6 py-4 text-lg font-black disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                    {{
-                        form.processing
-                            ? 'Creando votación...'
-                            : parentPoll
-                              ? 'Crear segundo juego'
-                              : form.create_second_game
-                                ? 'Continuar al segundo juego'
-                                : 'Crear votación'
-                    }}
-                </button>
-
-                <p class="text-center text-sm text-zinc-500 dark:text-zinc-400">
-                    {{
-                        parentPoll
-                            ? 'La segunda votación se guardará como borrador, con un enlace de voto propio.'
-                            : form.create_second_game
-                              ? 'Se guardará el primer juego como borrador y podrás configurar el segundo.'
-                              : 'Se creará como borrador antes de compartirla con el grupo.'
-                    }}
-                </p>
+                <PollCreateSubmit
+                    ref="submitPanel"
+                    :processing="form.processing"
+                    :refreshing="refreshingProposals"
+                    :can-create="canCreatePoll"
+                    :is-second-game="!!parentPoll"
+                    :create-second-game="form.create_second_game"
+                    :has-errors="form.hasErrors"
+                    :errors="Object.values(form.errors)"
+                    :connection-error="saveConnectionError"
+                />
             </form>
 
             <!-- Mismo indicador circular del catálogo, sin restaurar la posición
