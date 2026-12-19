@@ -16,6 +16,8 @@ type Props = {
     label?: string;
     loadingLabel?: string;
     separator?: string;
+    /** Mantiene la sesión abierta, como «Recordarme» en el acceso con contraseña. */
+    remember?: boolean;
 };
 
 const props = defineProps<Props>();
@@ -29,6 +31,7 @@ const { verify, isLoading, error, isSupported } = usePasskeyVerify({
               },
           }
         : {}),
+    remember: () => props.remember,
     onSuccess: (response) => {
         router.visit(response.redirect ?? '/games');
     },

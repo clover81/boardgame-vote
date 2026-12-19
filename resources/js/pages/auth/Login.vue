@@ -174,7 +174,9 @@ const heroImage = '/images/login-estanteria-estilo-catalogo.webp';
                         {{ status }}
                     </div>
 
+                    <!-- Igual que «Recordarme», marcada de serie: en el móvil la sesión no debe cerrarse sola. -->
                     <PasskeyVerify
+                        remember
                         label="Acceder con clave de acceso"
                         loading-label="Autenticando…"
                         separator="O entra con tu correo"
