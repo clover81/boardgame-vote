@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Game;
 use App\Models\GameCollection;
+use App\Support\GameWishlist;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -67,6 +68,11 @@ class FriendCollectionController extends Controller
                 'name' => $collection->name,
             ]],
             'games' => $games,
+            'wishlist' => GameWishlist::props(
+                $request->user(),
+                route('friends.collections.wishlist.import', $collection, false),
+                $games->pluck('id'),
+            ),
         ]);
     }
 
@@ -88,6 +94,11 @@ class FriendCollectionController extends Controller
         return Inertia::render('catalog/show', [
             'catalogToken' => 'friends-'.$collection->id,
             'catalogBasePath' => route('friends.collections.index', $collection, false),
+            'wishlist' => GameWishlist::props(
+                $request->user(),
+                route('friends.collections.wishlist.import', $collection, false),
+                [$game->id],
+            ),
             'game' => [
                 'id' => $game->id,
                 'name' => $game->name,

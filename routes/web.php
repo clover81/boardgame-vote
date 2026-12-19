@@ -9,6 +9,7 @@ use App\Http\Controllers\FriendCollectionController;
 use App\Http\Controllers\GameCollectionController;
 use App\Http\Controllers\GameCollectionMembershipController;
 use App\Http\Controllers\GameController;
+use App\Http\Controllers\GameWishlistController;
 use App\Http\Controllers\GroupActivityController;
 use App\Http\Controllers\GroupHistoryController;
 use App\Http\Controllers\GroupStatisticsController;
@@ -32,6 +33,7 @@ use App\Http\Controllers\PublicCatalogController;
 use App\Http\Controllers\PublicMeetupController;
 use App\Http\Controllers\PublicPollController;
 use App\Http\Controllers\SimpleStatisticsController;
+use App\Http\Middleware\PrivateWhenAuthenticated;
 use App\Http\Middleware\ProtectPublicVote;
 use App\Support\PlayerAlertsLink;
 use Illuminate\Auth\Middleware\Authenticate;
@@ -134,6 +136,22 @@ Route::prefix('invitation/{token}')
             ->middleware('throttle:public-meetup-write')
             ->name('meetups.public.guest.push.destroy');
 
+        // «Me apetece jugar»: siempre la cuenta de la sesión, nunca el enlace.
+        Route::put('/guest/{invitation}/{credential}/me-apetece/{game}', [GameWishlistController::class, 'meetupUpdate'])
+            ->whereNumber(['invitation', 'game'])->where('credential', '[a-f0-9]{64}')
+            ->middleware([Authenticate::class, 'throttle:game-wishlist'])
+            ->name('meetups.public.guest.wishlist.update');
+
+        Route::delete('/guest/{invitation}/{credential}/me-apetece/{game}', [GameWishlistController::class, 'meetupDestroy'])
+            ->whereNumber(['invitation', 'game'])->where('credential', '[a-f0-9]{64}')
+            ->middleware([Authenticate::class, 'throttle:game-wishlist'])
+            ->name('meetups.public.guest.wishlist.destroy');
+
+        Route::post('/guest/{invitation}/{credential}/me-apetece', [GameWishlistController::class, 'meetupImport'])
+            ->whereNumber('invitation')->where('credential', '[a-f0-9]{64}')
+            ->middleware([Authenticate::class, 'throttle:game-wishlist'])
+            ->name('meetups.public.guest.wishlist.import');
+
         Route::get('/guest/{invitation}/{credential}/calendar', [MeetupCalendarController::class, 'personalDownload'])
             ->whereNumber('invitation')->where('credential', '[a-f0-9]{64}')
             ->name('meetups.public.guest.calendar');
@@ -209,14 +227,40 @@ Route::post(
 Route::get(
     '/catalog/{token}',
     [PublicCatalogController::class, 'index']
-)->name('catalog.public');
+)->middleware(PrivateWhenAuthenticated::class)->name('catalog.public');
 
 Route::get(
     '/catalog/{token}/games/{game}',
     [PublicCatalogController::class, 'show']
 )
     ->whereNumber('game')
+    ->middleware(PrivateWhenAuthenticated::class)
     ->name('catalog.games.show');
+
+// «Me apetece jugar» desde el catálogo público: solo con sesión iniciada.
+Route::middleware([Authenticate::class, 'throttle:game-wishlist'])->group(function () {
+    Route::put('/catalog/{token}/me-apetece/{game}', [GameWishlistController::class, 'catalogUpdate'])
+        ->whereNumber('game')
+        ->name('catalog.wishlist.update');
+
+    Route::delete('/catalog/{token}/me-apetece/{game}', [GameWishlistController::class, 'catalogDestroy'])
+        ->whereNumber('game')
+        ->name('catalog.wishlist.destroy');
+
+    Route::post('/catalog/{token}/me-apetece', [GameWishlistController::class, 'catalogImport'])
+        ->name('catalog.wishlist.import');
+
+    Route::put('/friends/collections/{collection}/me-apetece/{game}', [GameWishlistController::class, 'friendUpdate'])
+        ->whereNumber('game')
+        ->name('friends.collections.wishlist.update');
+
+    Route::delete('/friends/collections/{collection}/me-apetece/{game}', [GameWishlistController::class, 'friendDestroy'])
+        ->whereNumber('game')
+        ->name('friends.collections.wishlist.destroy');
+
+    Route::post('/friends/collections/{collection}/me-apetece', [GameWishlistController::class, 'friendImport'])
+        ->name('friends.collections.wishlist.import');
+});
 
 /*
 |--------------------------------------------------------------------------
@@ -703,12 +747,13 @@ Route::middleware(Authenticate::class)->group(function () {
     Route::get(
         '/friends/collections/{collection}',
         [FriendCollectionController::class, 'index']
-    )->name('friends.collections.index');
+    )->middleware(PrivateWhenAuthenticated::class)->name('friends.collections.index');
 
     Route::get(
         '/friends/collections/{collection}/games/{game}',
         [FriendCollectionController::class, 'show']
-    )->whereNumber('game')->name('friends.collections.games.show');
+    )->whereNumber('game')->middleware(PrivateWhenAuthenticated::class)
+        ->name('friends.collections.games.show');
 
     Route::post(
         '/collections',

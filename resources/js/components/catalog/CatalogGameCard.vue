@@ -9,6 +9,7 @@ import {
 import GameModeIcons from '@/components/GameModeIcons.vue';
 import PlayingCardsFanIcon from '@/components/icons/PlayingCardsFanIcon.vue';
 import YoutubeLogoIcon from '@/components/icons/YoutubeLogoIcon.vue';
+import WishlistHeartButton from '@/components/wishlist/WishlistHeartButton.vue';
 import { resetTilt, tiltCover } from '@/lib/catalog-cover-motion';
 import {
     catalogExternalUrl,
@@ -27,11 +28,14 @@ defineProps<{
     coverBroken: boolean;
     detailsUrl: string;
     beforeOpen: () => boolean;
+    saved?: boolean;
+    savePending?: boolean;
 }>();
 
 const emit = defineEmits<{
     linkClick: [event: MouseEvent];
     coverError: [];
+    toggleSaved: [];
 }>();
 
 const complexityFormatter = new Intl.NumberFormat('es-ES', {
@@ -59,6 +63,18 @@ const complexityFormatter = new Intl.NumberFormat('es-ES', {
             :on-before="beforeOpen"
             @click="emit('linkClick', $event)"
             class="absolute inset-0 z-10 rounded-3xl focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-brand"
+        />
+
+        <!-- Sobre la esquina de la portada y por encima del enlace de la
+         tarjeta. Va fuera de la portada porque, mientras carga, su animación
+         crea un contexto de apilamiento que dejaría el corazón bajo el enlace. -->
+        <WishlistHeartButton
+            v-if="saved !== undefined"
+            class="absolute top-2 right-2 z-20 sm:top-3 sm:right-3"
+            :saved="saved"
+            :pending="savePending"
+            :game-name="game.name"
+            @toggle="emit('toggleSaved')"
         />
 
         <!-- PORTADA DEL JUEGO -->

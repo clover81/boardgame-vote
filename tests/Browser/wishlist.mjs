@@ -1,0 +1,243 @@
+// «Me apetece jugar»: guardar desde el catálogo sin sesión, filtrar, abrir la
+// ficha y volver, encontrarlo en las propuestas de la quedada sin que
+// proponer cambie la lista, y pasarlo a la cuenta al iniciar sesión.
+import assert from 'node:assert/strict';
+import {
+    baseURL,
+    launch,
+    login,
+    mobile,
+    newPage,
+    run,
+    seed,
+} from './browser.mjs';
+
+const browser = await launch();
+const errors = [];
+const catalog = `/catalog/${seed.catalog}`;
+const storageKey = 'clover:me-apetece:v1';
+
+const heart = (page, name) =>
+    page.getByRole('button', { name: `Me apetece jugar a ${name}` });
+const pressed = async (locator, value) =>
+    assert.equal(await locator.getAttribute('aria-pressed'), String(value));
+const localIds = (page) =>
+    page.evaluate((key) => {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw).items.map((item) => item.id) : [];
+    }, storageKey);
+
+await run(browser, errors, async () => {
+    const context = await browser.newContext({ ...mobile, baseURL });
+    const page = await newPage(context, errors);
+    let wishlistRequests = 0;
+    page.on('request', (request) => {
+        if (request.url().includes('/me-apetece')) wishlistRequests++;
+    });
+
+    // El corazón responde aunque las portadas aún no hayan llegado, y las
+    // portadas siguen siendo diferidas a partir de la tercera.
+    const covers = [];
+    await page.route('**/apple-touch-icon.png', (route) => covers.push(route));
+    await page.goto(catalog, { waitUntil: 'domcontentloaded' });
+    await heart(page, 'Dixit').click();
+    await pressed(heart(page, 'Dixit'), true);
+    await page.getByText('Se guarda en este dispositivo.').waitFor();
+    assert.equal(new URL(page.url()).pathname, catalog);
+    const loading = await page
+        .locator('img[id^="catalog-cover-"]')
+        .evaluateAll((images) =>
+            images.map((image) => [image.loading, image.complete]),
+        );
+    assert.deepEqual(
+        loading.map(([mode]) => mode),
+        ['eager', 'eager', 'lazy'],
+    );
+    assert.ok(
+        loading.some(([, complete]) => !complete),
+        'alguna portada sigue cargando al pulsar',
+    );
+    await heart(page, 'Dixit').click();
+    await pressed(heart(page, 'Dixit'), false);
+    await page.unroute('**/apple-touch-icon.png');
+    for (const route of covers) await route.continue();
+
+    // Con animaciones (lo habitual en Android), la portada que carga late con
+    // un filtro: el corazón tiene que seguir por encima del enlace de la ficha.
+    const animated = await browser.newContext({
+        ...mobile,
+        reducedMotion: 'no-preference',
+        baseURL,
+    });
+    const moving = await newPage(animated, errors);
+    const held = [];
+    await moving.route('**/apple-touch-icon.png', (route) => held.push(route));
+    await moving.goto(catalog, { waitUntil: 'domcontentloaded' });
+    const dixit = heart(moving, 'Dixit');
+    await dixit.waitFor();
+    assert.equal(
+        await moving
+            .locator('.catalog-premium-cover')
+            .first()
+            .evaluate((cover) => getComputedStyle(cover).animationName),
+        'cover-wait',
+        'la portada está esperando con la animación',
+    );
+    await dixit.scrollIntoViewIfNeeded();
+    const box = await dixit.boundingBox();
+    const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    assert.equal(
+        await moving.evaluate(({ x, y }) => {
+            const hit = document.elementFromPoint(x, y);
+            return (
+                hit?.closest('button')?.getAttribute('aria-label') ??
+                `${hit?.tagName} ${hit?.getAttribute('aria-label')}`
+            );
+        }, point),
+        'Me apetece jugar a Dixit',
+        'lo que hay bajo el dedo es el corazón',
+    );
+    await moving.mouse.click(point.x, point.y);
+    await pressed(dixit, true);
+    assert.equal(new URL(moving.url()).pathname, catalog);
+    await moving.unroute('**/apple-touch-icon.png');
+    for (const route of held) await route.continue();
+    await animated.close();
+
+    // Sin sesión: se guarda en el dispositivo, sin abrir la ficha.
+    await page.goto(catalog);
+    await heart(page, 'Azul').click();
+    await pressed(heart(page, 'Azul'), true);
+    assert.equal(new URL(page.url()).pathname, catalog);
+    assert.deepEqual(await localIds(page), [seed.game]);
+
+    await page.reload();
+    await pressed(heart(page, 'Azul'), true);
+    await pressed(heart(page, 'Cascadia'), false);
+
+    // Filtro personal combinado con la búsqueda.
+    await page.getByRole('button', { name: 'Me apetece (1)' }).click();
+    await page.getByRole('heading', { name: 'Azul', level: 3 }).waitFor();
+    assert.equal(
+        await page.getByRole('heading', { name: 'Cascadia', level: 3 }).count(),
+        0,
+    );
+    await page.getByRole('searchbox').first().fill('cascadia');
+    await page
+        .getByText('Ninguno de tus juegos coincide con estos filtros')
+        .waitFor();
+    await page.getByRole('button', { name: 'Quitar filtros' }).click();
+    await page.getByRole('heading', { name: 'Azul', level: 3 }).waitFor();
+
+    // Ficha y vuelta: la ficha comparte el estado y el filtro se conserva.
+    await page.locator(`#catalog-card-link-${seed.game}`).click();
+    await page.getByRole('button', { name: 'En mi lista' }).waitFor();
+    await page.goBack();
+    await page.getByRole('button', { name: 'Me apetece (1)' }).waitFor();
+    await pressed(page.getByRole('button', { name: 'Me apetece (1)' }), true);
+    assert.equal(wishlistRequests, 0, 'sin sesión no hay peticiones');
+    console.log('Azul guardado en el dispositivo y filtrado');
+
+    // Propuestas de la quedada: Bea confirma y encuentra Azul en su lista.
+    await page.goto(seed.guestLinks.Bea);
+    await page.getByText('¡Hola, Bea!').waitFor();
+    const activities = page.locator('fieldset');
+    for (let i = 0; i < (await activities.count()); i++) {
+        await activities
+            .nth(i)
+            .locator('label', { hasText: /^\s*Sí\s*$/ })
+            .click();
+    }
+    await page.getByRole('button', { name: 'Confirmar mi asistencia' }).click();
+    await page.getByText('¡Respuesta guardada!').waitFor();
+    await page
+        .getByRole('button', { name: 'Ver catálogo y mis propuestas' })
+        .click();
+    const onlySaved = page.getByRole('button', {
+        name: 'Solo «Me apetece» (1)',
+    });
+    await onlySaved.click();
+    await page.getByRole('checkbox', { name: 'Proponer Azul' }).check();
+    assert.equal(
+        await page.getByRole('checkbox', { name: 'Proponer Cascadia' }).count(),
+        0,
+    );
+    // Cambiar el filtro no pierde la propuesta pendiente.
+    await onlySaved.click();
+    await page.getByRole('checkbox', { name: 'Proponer Azul' }).waitFor();
+    assert.ok(
+        await page.getByRole('checkbox', { name: 'Proponer Azul' }).isChecked(),
+    );
+    await page.getByRole('button', { name: 'Guardar propuestas (1)' }).click();
+    await page.getByText('Propuestas guardadas.').waitFor();
+    await pressed(heart(page, 'Azul'), true);
+    await pressed(heart(page, 'Cascadia'), false);
+
+    // Quitar de la lista no retira la propuesta.
+    await heart(page, 'Azul').click();
+    await pressed(heart(page, 'Azul'), false);
+    assert.ok(
+        await page.getByRole('checkbox', { name: 'Proponer Azul' }).isChecked(),
+    );
+    await page.getByRole('button', { name: 'Deshacer' }).click();
+    await pressed(heart(page, 'Azul'), true);
+    assert.deepEqual(await localIds(page), [seed.game]);
+    console.log('Azul aparece en las propuestas sin cambiar la lista');
+
+    // Con sesión: se ofrece pasarlo a la cuenta, nunca se mezcla solo.
+    await login(page, 'clover@example.test');
+    await page.goto(catalog);
+    await page
+        .getByText('Tienes 1 juego guardado en este dispositivo')
+        .waitFor();
+    await pressed(heart(page, 'Azul'), false);
+    await page.getByRole('button', { name: 'Añadir a mi cuenta' }).click();
+    await page
+        .getByText('Añadido a «Me apetece jugar» en tu cuenta.')
+        .waitFor();
+    await pressed(heart(page, 'Azul'), true);
+    assert.deepEqual(await localIds(page), []);
+
+    const saved = page.waitForResponse(
+        (response) =>
+            response.request().method() === 'PUT' &&
+            response.url().includes('/me-apetece/'),
+    );
+    await heart(page, 'Cascadia').click();
+    assert.equal((await saved).status(), 200);
+    await page.reload();
+    await pressed(heart(page, 'Azul'), true);
+    await pressed(heart(page, 'Cascadia'), true);
+    console.log('La lista pasa a la cuenta al pedirlo');
+
+    // «Volver al inicio» sigue funcionando con los corazones en las tarjetas.
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await page.getByRole('button', { name: 'Volver al inicio' }).click();
+    await page.waitForFunction(() => window.scrollY === 0);
+
+    // Una pestaña abierta antes de cerrar sesión no puede cambiar la lista:
+    // se deshace el cambio y se avisa. (Sin registrar errores: el 401 es
+    // la respuesta esperada.)
+    const staleTab = await context.newPage();
+    await staleTab.goto(catalog);
+    await pressed(heart(staleTab, 'Azul'), true);
+
+    // Al cerrar sesión, la lista de la cuenta no queda en el dispositivo.
+    await page.evaluate(async () => {
+        const token = document.cookie.match(/XSRF-TOKEN=([^;]+)/)[1];
+        await fetch('/logout', {
+            method: 'POST',
+            headers: { 'X-XSRF-TOKEN': decodeURIComponent(token) },
+        });
+    });
+    await heart(staleTab, 'Azul').click();
+    await staleTab.getByText('Tu sesión ha caducado').waitFor();
+    await pressed(heart(staleTab, 'Azul'), true);
+    await staleTab.close();
+
+    await page.goto(catalog);
+    await pressed(heart(page, 'Azul'), false);
+    await pressed(heart(page, 'Cascadia'), false);
+    await page.getByRole('button', { name: 'Me apetece (0)' }).waitFor();
+    console.log('Tras cerrar sesión no queda la lista de la cuenta');
+});

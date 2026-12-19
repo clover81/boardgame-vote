@@ -7,6 +7,7 @@ use App\Models\Meetup;
 use App\Models\Poll;
 use App\Services\MeetupResponseService;
 use App\Services\PublicPollVote;
+use App\Support\GameWishlist;
 use App\Support\MeetupCalendar;
 use App\Support\MeetupGameSuggestions;
 use App\Support\MeetupJourney;
@@ -138,6 +139,12 @@ class PublicMeetupController extends Controller
                     'complexity' => $game->ratedComplexity(),
                     'detail_url' => route('meetups.public.guest.suggestion-game', [...$params, 'game' => $game->id], false),
                 ])),
+            // Se pide junto con el catálogo de propuestas; la cuenta sale de la sesión.
+            'suggestionWishlist' => Inertia::optional(fn () => GameWishlist::props(
+                $request->user(),
+                route('meetups.public.guest.wishlist.import', $params, false),
+                $eligibleSlots === [] ? [] : MeetupGameSuggestions::games($meetup),
+            )),
             'responseUrl' => route('meetups.public.guest.respond', $params),
             'calendarUrl' => $meetup->status !== 'cancelled'
                 ? route('meetups.public.guest.calendar', $params) : null,

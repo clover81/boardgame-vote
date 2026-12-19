@@ -4,6 +4,7 @@ import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import { Sun, Moon, Utensils, RefreshCw, ChartNoAxesColumn } from '@lucide/vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 import MeetupGameSuggestions from '@/components/MeetupGameSuggestions.vue';
+import { Toaster } from '@/components/ui/sonner';
 import AccountHomeLink from '@/components/AccountHomeLink.vue';
 import { pushDescription } from '@/lib/push-copy';
 import GuestAccountCta from '@/components/GuestAccountCta.vue';
@@ -467,6 +468,8 @@ const cancelEditing = async () => {
                 Clover · Buenos juegos, mejor compañía.
             </footer>
         </div>
+
+        <Toaster position="bottom-center" :visible-toasts="2" />
 
         <ScrollToTopProgress
             :remember-position="false"
