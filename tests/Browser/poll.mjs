@@ -1,21 +1,18 @@
 import assert from 'node:assert/strict';
-import { chromium } from 'playwright-core';
+import {
+    baseURL,
+    launch,
+    newPage as appPage,
+    password,
+    run,
+} from './browser.mjs';
 
-const baseURL = process.env.APP_URL;
-assert.equal(baseURL, 'http://127.0.0.1:8137');
-const browser = await chromium.launch({ channel: 'chrome' });
+const browser = await launch();
 const errors = [];
 
 async function newPage(permissions = []) {
-    const page = await browser.newPage({ baseURL, permissions });
-    page.setDefaultTimeout(10000);
-    page.on('pageerror', (error) => errors.push(error.message));
-    await page.route('**/*', (route) =>
-        new URL(route.request().url()).origin === baseURL
-            ? route.continue()
-            : route.abort(),
-    );
-    return page;
+    const context = await browser.newContext({ baseURL, permissions });
+    return appPage(context, errors);
 }
 
 const button = (page, name) =>
@@ -45,11 +42,11 @@ async function round(owner, choice) {
     await button(owner.getByRole('dialog'), 'Cerrar votación').click();
 }
 
-async function run() {
+async function test() {
     const owner = await newPage(['clipboard-read', 'clipboard-write']);
     await owner.goto('/polls/create');
     await owner.locator('#email').fill('clover@example.test');
-    await owner.locator('#password').fill(process.env.BROWSER_PASSWORD);
+    await owner.locator('#password').fill(password);
     await owner.locator('button[type="submit"]').click();
     await owner.waitForURL((url) => !url.pathname.startsWith('/login'));
     if (new URL(owner.url()).pathname !== '/polls/create') {
@@ -98,18 +95,4 @@ async function run() {
     console.log('Partida de Azul verificada en el historial');
 }
 
-try {
-    await run();
-} catch (error) {
-    for (const context of browser.contexts()) {
-        for (const page of context.pages()) {
-            console.error(
-                (await page.locator('body').innerText()).slice(-1400),
-            );
-        }
-    }
-    console.error(errors);
-    throw error;
-} finally {
-    await browser.close();
-}
+await run(browser, errors, test);

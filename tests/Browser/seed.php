@@ -2,8 +2,10 @@
 
 use App\Models\Game;
 use App\Models\GameCollection;
+use App\Models\Meetup;
 use App\Models\Player;
 use App\Models\User;
+use App\Support\MeetupPersonalLink;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -36,9 +38,11 @@ $collection = GameCollection::create([
     'name' => 'Colección de prueba',
     'is_default' => true,
 ]);
+$collection->forceFill(['is_public' => true])->save();
 
+$players = [];
 foreach (['Ana', 'Bea'] as $name) {
-    Player::create(['created_by' => $owner->id, 'name' => $name, 'is_active' => true]);
+    $players[$name] = Player::create(['created_by' => $owner->id, 'name' => $name, 'is_active' => true]);
 }
 
 foreach (['Azul', 'Cascadia'] as $name) {
@@ -51,3 +55,42 @@ foreach (['Azul', 'Cascadia'] as $name) {
     ]);
     $collection->games()->attach($game);
 }
+
+// Quedada abierta a la que responden los invitados desde su enlace personal.
+$meetup = Meetup::create([
+    'created_by' => $owner->id,
+    'name' => 'Quedada del viernes',
+    'starts_on' => now('Europe/Madrid')->addDays(5)->toDateString(),
+    'first_game_time' => '18:00',
+    'has_dinner' => true,
+    'dinner_time' => '21:00',
+    'status' => 'open',
+    'notify_by_email' => false,
+]);
+$links = [];
+foreach ($players as $name => $player) {
+    $invitation = $meetup->invitations()->create(['player_id' => $player->id, 'display_name' => $name]);
+    $links[$name] = parse_url(MeetupPersonalLink::url($meetup, $invitation), PHP_URL_PATH);
+}
+
+// Catálogo compartido y una cuenta con verificación en dos pasos.
+$owner->forceFill(['catalog_share_token' => 'catalogo-de-prueba'])->save();
+$twoFactorSecret = 'JBSWY3DPEHPK3PXP';
+User::factory()->create([
+    'email' => 'dos-pasos@example.test',
+    'password' => Hash::make(getenv('BROWSER_PASSWORD')),
+])->forceFill([
+    'two_factor_secret' => encrypt($twoFactorSecret),
+    'two_factor_recovery_codes' => encrypt(json_encode(['codigo-de-recuperacion'])),
+    'two_factor_confirmed_at' => now(),
+])->save();
+
+file_put_contents(getenv('BROWSER_SEED'), json_encode([
+    'meetup' => $meetup->id,
+    'game' => Game::query()->where('name', 'Azul')->value('id'),
+    'player' => $players['Ana']->id,
+    'collection' => $collection->id,
+    'catalog' => 'catalogo-de-prueba',
+    'guestLinks' => $links,
+    'twoFactorSecret' => $twoFactorSecret,
+], JSON_PRETTY_PRINT));
