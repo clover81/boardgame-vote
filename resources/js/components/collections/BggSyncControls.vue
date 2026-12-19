@@ -1,7 +1,11 @@
 <script setup lang="ts">
+import { LoaderCircle } from '@lucide/vue';
+import { nextTick, ref, watch } from 'vue';
+
+import { focusWasLost } from '@/lib/focus';
 import type { BggPreview, Collection } from '@/types/collections';
 
-defineProps<{
+const props = defineProps<{
     previewFeedback: string;
     collections: Collection[];
     selectDisabled: boolean;
@@ -24,18 +28,35 @@ const emit = defineEmits<{
     sync: [];
     preview: [];
 }>();
+
+// Mientras trabaja, el botón se desactiva y el foco se pierde: al terminar,
+// devolverlo al botón para seguir desde ahí con el teclado o el lector.
+const syncButton = ref<HTMLButtonElement | null>(null);
+const previewButton = ref<HTMLButtonElement | null>(null);
+
+const refocusWhenDone = (
+    busy: () => boolean,
+    button: () => HTMLButtonElement | null,
+) =>
+    watch(busy, async (isBusy, wasBusy) => {
+        if (isBusy || !wasBusy) return;
+
+        await nextTick();
+
+        if (focusWasLost()) button()?.focus({ preventScroll: true });
+    });
+
+refocusWhenDone(
+    () => props.syncing,
+    () => syncButton.value,
+);
+refocusWhenDone(
+    () => props.loading,
+    () => previewButton.value,
+);
 </script>
 
 <template>
-    <p
-        role="status"
-        aria-live="polite"
-        class="premium-metadata text-sm"
-        :class="previewFeedback ? 'mt-3' : 'sr-only'"
-    >
-        {{ previewFeedback }}
-    </p>
-
     <div class="mt-5 flex flex-wrap gap-3">
         <div
             v-if="collections.length === 1"
@@ -81,6 +102,7 @@ const emit = defineEmits<{
         </p>
 
         <button
+            ref="syncButton"
             type="button"
             :disabled="syncBlocked"
             class="min-h-12 w-full min-w-0 rounded-xl bg-emerald-700 px-4 py-3 text-center font-bold text-white transition hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:cursor-not-allowed disabled:opacity-50 @min-[38rem]/collections:w-auto @min-[38rem]/collections:flex-1"
@@ -117,11 +139,19 @@ const emit = defineEmits<{
         </p>
         <div class="mt-3">
             <button
+                ref="previewButton"
                 type="button"
                 :disabled="previewBlocked"
-                class="premium-outline min-h-12 w-full min-w-0 rounded-xl px-4 py-3 text-center font-bold disabled:opacity-50 @min-[38rem]/collections:w-auto @min-[38rem]/collections:flex-1"
+                :aria-busy="loading || undefined"
+                class="premium-outline inline-flex min-h-12 w-full min-w-0 items-center justify-center gap-2 rounded-xl px-4 py-3 text-center font-bold @min-[38rem]/collections:w-auto @min-[38rem]/collections:flex-1"
+                :class="loading ? 'cursor-wait' : 'disabled:opacity-50'"
                 @click="emit('preview')"
             >
+                <LoaderCircle
+                    v-if="loading"
+                    class="size-5 shrink-0 animate-spin motion-reduce:animate-none"
+                    aria-hidden="true"
+                />
                 {{
                     loading
                         ? 'Consultando...'
@@ -132,16 +162,19 @@ const emit = defineEmits<{
                             : 'Consultar sin importar'
                 }}
             </button>
-            <span role="status" class="sr-only">
-                <template v-if="loading">
-                    Consultando la colección en BoardGameGeek…
-                </template>
-                <template v-else-if="preview">
-                    Vista previa lista. Juegos:
-                    {{ preview.summary.games }}. Expansiones:
+            <!-- El aviso va junto al botón: arriba del panel no se veía en el móvil. -->
+            <p
+                role="status"
+                aria-live="polite"
+                class="premium-metadata text-sm"
+                :class="previewFeedback ? 'mt-3' : 'sr-only'"
+            >
+                {{ previewFeedback }}
+                <span v-if="!loading && preview" class="sr-only">
+                    Juegos: {{ preview.summary.games }}. Expansiones:
                     {{ preview.summary.expansions }}.
-                </template>
-            </span>
+                </span>
+            </p>
         </div>
     </details>
 </template>
