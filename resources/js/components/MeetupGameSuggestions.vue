@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { router, useForm } from '@inertiajs/vue3';
-import { Dices, ExternalLink, Heart, RefreshCw } from '@lucide/vue';
+import { Dices, ExternalLink, Heart, RefreshCw, UsersRound } from '@lucide/vue';
 import InputError from '@/components/InputError.vue';
 import WishlistHeartButton from '@/components/wishlist/WishlistHeartButton.vue';
 import WishlistImportOffer from '@/components/wishlist/WishlistImportOffer.vue';
@@ -10,6 +10,7 @@ import {
     useWishlistImportOffer,
 } from '@/composables/useGameWishlist';
 import type { WishlistContext } from '@/lib/game-wishlist';
+import { proposalLabel, wishlistToPropose } from '@/lib/meetup-proposals';
 import { gameSearchTerms } from '@/lib/search-text';
 import { matchesPollGameFilters } from '@/lib/poll-game-filters';
 
@@ -32,6 +33,8 @@ interface Slot {
     slot: number;
     game_ids: number[];
     save_url: string | null;
+    // Cuántos invitados proponen cada juego en este turno (sin nombres).
+    proposals?: Record<number, number>;
 }
 
 interface Turn {
@@ -100,8 +103,9 @@ const duration = ref('all');
 const mode = ref('all');
 const visibleLimit = ref(12);
 
-// «Me apetece jugar» es independiente de las propuestas: guardar no propone,
-// proponer no guarda y filtrar no toca el borrador.
+// «Me apetece jugar» es la lista personal y sirve para elegir: guardar no
+// propone y proponer no guarda. «Proponer mis Me apetece» solo marca en el
+// borrador; nada se propone hasta pulsar «Guardar propuestas».
 const wishlistContext = ref<WishlistContext | null>(null);
 const savedGames = useGameWishlist(
     () => wishlistContext.value,
@@ -175,6 +179,31 @@ const filteredGames = computed(() =>
         ? matchingGames.value.filter((game) => savedGames.isSaved(game.id))
         : matchingGames.value,
 );
+
+// Los juegos de «Me apetece» que encajan con los filtros y faltan por proponer.
+const wishlistPending = computed(() =>
+    wishlistToPropose(
+        matchingGames.value.map((game) => game.id),
+        savedGames.isSaved,
+        selected.value,
+    ),
+);
+const proposeWishlist = () => {
+    const ids = wishlistPending.value;
+    if (!ids.length || !slot.value.save_url) return;
+    originals.value[slot.value.slot] ??= [...slot.value.game_ids];
+    drafts.value[slot.value.slot] = [...selected.value, ...ids];
+    saveMessage.value =
+        ids.length === 1
+            ? 'Añadido 1 juego a tus propuestas. Pulsa «Guardar propuestas».'
+            : `Añadidos ${ids.length} juegos a tus propuestas. Pulsa «Guardar propuestas».`;
+};
+const proposalText = (id: number) =>
+    proposalLabel({
+        total: slot.value.proposals?.[id] ?? 0,
+        savedByMe: slot.value.game_ids.includes(id),
+        selectedByMe: selected.value.includes(id),
+    });
 
 watch(
     [
@@ -514,25 +543,40 @@ const control =
                                 placeholder="Nombre del juego"
                             />
                         </label>
-                        <button
+                        <div
                             v-if="wishlistContext"
-                            type="button"
-                            class="mt-2 inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3.5 text-sm font-bold tabular-nums"
-                            :class="
-                                wishlistOnly
-                                    ? 'border-brand bg-brand text-white'
-                                    : 'border-zinc-300 text-brand-ink'
-                            "
-                            :aria-pressed="wishlistOnly"
-                            @click="wishlistOnly = !wishlistOnly"
+                            class="mt-2 flex flex-wrap gap-2"
                         >
-                            <Heart
-                                class="size-4 shrink-0"
-                                :class="{ 'fill-current': wishlistOnly }"
-                                aria-hidden="true"
-                            />
-                            Solo «Me apetece» ({{ savedMatchingCount }})
-                        </button>
+                            <button
+                                type="button"
+                                class="inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3.5 text-sm font-bold tabular-nums"
+                                :class="
+                                    wishlistOnly
+                                        ? 'border-brand bg-brand text-white'
+                                        : 'border-zinc-300 text-brand-ink'
+                                "
+                                :aria-pressed="wishlistOnly"
+                                @click="wishlistOnly = !wishlistOnly"
+                            >
+                                <Heart
+                                    class="size-4 shrink-0"
+                                    :class="{ 'fill-current': wishlistOnly }"
+                                    aria-hidden="true"
+                                />
+                                Solo «Me apetece» ({{ savedMatchingCount }})
+                            </button>
+                            <button
+                                v-if="wishlistPending.length"
+                                type="button"
+                                class="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-violet-100 px-3.5 text-sm font-bold text-violet-900 tabular-nums hover:bg-violet-200 disabled:opacity-60"
+                                :disabled="form.processing"
+                                @click="proposeWishlist"
+                            >
+                                Proponer mis «Me apetece» ({{
+                                    wishlistPending.length
+                                }})
+                            </button>
+                        </div>
                         <details
                             class="mt-2 rounded-xl border border-zinc-200 p-2.5"
                         >
@@ -687,6 +731,17 @@ const control =
                                                 jugadores
                                             </span>
                                             <span
+                                                v-if="proposalText(game.id)"
+                                                :id="`suggestion-count-${game.id}`"
+                                                class="mt-1 flex items-center gap-1 text-xs font-semibold text-violet-800"
+                                            >
+                                                <UsersRound
+                                                    class="size-3.5 shrink-0"
+                                                    aria-hidden="true"
+                                                />
+                                                {{ proposalText(game.id) }}
+                                            </span>
+                                            <span
                                                 class="mt-1 block text-xs font-semibold text-brand-ink"
                                                 >{{
                                                     openGame === game.id
@@ -710,6 +765,11 @@ const control =
                                         <input
                                             type="checkbox"
                                             :aria-label="`Proponer ${game.name}`"
+                                            :aria-describedby="
+                                                proposalText(game.id)
+                                                    ? `suggestion-count-${game.id}`
+                                                    : undefined
+                                            "
                                             :checked="
                                                 selected.includes(game.id)
                                             "

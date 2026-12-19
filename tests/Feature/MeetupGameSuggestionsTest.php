@@ -341,3 +341,40 @@ test('una pestaña de Inertia sin selección original no puede eliminar propuest
         ->post(($this->suggestUrl)(1), ['game_ids' => []])->assertSessionHasErrors('original_ids');
     $this->assertDatabaseCount('meetup_game_suggestions', 1);
 });
+
+test('los invitados ven cuántos proponen cada juego por turno, sin nombres', function () {
+    ($this->confirmAna)();
+    $this->post(($this->suggestUrl)(1), ['game_ids' => [$this->game->id]])->assertSessionHasNoErrors();
+    $this->post(($this->suggestUrl)(2), ['game_ids' => [$this->game->id, $this->otherGame->id]])->assertSessionHasNoErrors();
+    $this->miki->suggestedGames()->attach($this->game->id, ['meetup_slot' => 1]);
+    $this->miki->suggestedGames()->attach($this->otherGame->id, ['meetup_slot' => 2]);
+
+    // No cuentan: quien no va a ese turno, otra quedada ni juegos fuera del catálogo.
+    $absent = $this->meetup->invitations()->create([
+        'display_name' => 'Nombre ausente', 'first_game' => 'no', 'second_game' => 'no', 'responded_at' => now(),
+    ]);
+    $absent->suggestedGames()->attach($this->game->id, ['meetup_slot' => 1]);
+    $this->miki->suggestedGames()->attach($this->privateGame->id, ['meetup_slot' => 1]);
+    $other = Meetup::create([
+        'created_by' => $this->owner->id, 'name' => 'Otra', 'status' => 'open',
+        'starts_on' => now('Europe/Madrid')->addDays(3)->toDateString(),
+    ]);
+    $other->invitations()->create(['display_name' => 'Ajeno', 'first_game' => 'yes', 'responded_at' => now()])
+        ->suggestedGames()->attach($this->game->id, ['meetup_slot' => 1]);
+
+    $this->get($this->guestUrl)
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('suggestionSlots.0.proposals', [(string) $this->game->id => 2])
+            ->where('suggestionSlots.1.proposals', [
+                (string) $this->game->id => 1,
+                (string) $this->otherGame->id => 2,
+            ]))
+        ->assertDontSee('Nombre privado')
+        ->assertDontSee('Nombre ausente');
+
+    // Sin propuestas, un objeto vacío (no una lista).
+    $this->post(($this->suggestUrl)(1), ['game_ids' => []])->assertSessionHasNoErrors();
+    $this->miki->suggestedGames()->wherePivot('meetup_slot', 1)->detach();
+    $page = $this->get($this->guestUrl)->viewData('page');
+    expect(json_encode($page['props']['suggestionSlots'][0]['proposals']))->toBe('{}');
+});

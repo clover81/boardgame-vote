@@ -157,7 +157,21 @@ await run(browser, errors, async () => {
         name: 'Solo «Me apetece» (1)',
     });
     await onlySaved.click();
-    await page.getByRole('checkbox', { name: 'Proponer Azul' }).check();
+    // Un toque marca en el borrador los juegos de «Me apetece».
+    await page
+        .getByRole('button', { name: 'Proponer mis «Me apetece» (1)' })
+        .click();
+    assert.ok(
+        await page.getByRole('checkbox', { name: 'Proponer Azul' }).isChecked(),
+    );
+    await page.getByText('Lo propones tú').waitFor();
+    assert.equal(
+        await page
+            .getByRole('button', { name: /Proponer mis «Me apetece»/ })
+            .count(),
+        0,
+        'ya no queda nada por añadir',
+    );
     assert.equal(
         await page.getByRole('checkbox', { name: 'Proponer Cascadia' }).count(),
         0,
@@ -170,6 +184,7 @@ await run(browser, errors, async () => {
     );
     await page.getByRole('button', { name: 'Guardar propuestas (1)' }).click();
     await page.getByText('Propuestas guardadas.').waitFor();
+    await page.getByText('Lo propones tú').waitFor();
     await pressed(heart(page, 'Azul'), true);
     await pressed(heart(page, 'Cascadia'), false);
 

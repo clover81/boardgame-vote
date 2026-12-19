@@ -125,6 +125,8 @@ class PublicMeetupController extends Controller
                 return array_map(fn (int $slot) => [
                     'slot' => $slot,
                     'game_ids' => $saved->get($slot, collect())->pluck('id')->all(),
+                    // Solo números: los nombres de quien propone son del organizador.
+                    'proposals' => (object) MeetupGameSuggestions::proposalCounts($meetup, $slot),
                     'save_url' => in_array($slot, $openSlots, true)
                         ? route('meetups.public.guest.suggestions', [...$params, 'slot' => $slot]) : null,
                 ], $eligibleSlots);

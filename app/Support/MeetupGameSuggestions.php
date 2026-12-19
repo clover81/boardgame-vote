@@ -70,6 +70,24 @@ final class MeetupGameSuggestions
             ->all();
     }
 
+    /**
+     * Cuántos invitados proponen cada juego en un turno, sin nombres: es lo
+     * que ven los invitados. Cuenta solo a quien va (o quizá) a ese turno y
+     * solo juegos que siguen en el catálogo de la quedada.
+     *
+     * @return array<int, int>
+     */
+    public static function proposalCounts(Meetup $meetup, int $slot): array
+    {
+        return self::organizerProposals($meetup)
+            ->where('suggestion.meetup_slot', $slot)
+            ->groupBy('suggestion.game_id')
+            ->selectRaw('suggestion.game_id as game_id, count(distinct guest.id) as total')
+            ->pluck('total', 'game_id')
+            ->mapWithKeys(fn ($total, $gameId) => [(int) $gameId => (int) $total])
+            ->all();
+    }
+
     /** @return array<1|2, list<array{id: int, name: string, proposers: list<string>}>> */
     public static function overview(Meetup $meetup): array
     {
