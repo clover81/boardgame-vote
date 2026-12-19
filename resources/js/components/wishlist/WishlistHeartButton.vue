@@ -28,17 +28,17 @@ watch(
 </script>
 
 <template>
+    <!-- La zona táctil mide siempre 44 px; en la portada, el círculo visible es
+         algo menor y no crece con la letra grande, para no tapar la caja. -->
     <button
         type="button"
-        class="wishlist-heart grid size-11 shrink-0 cursor-pointer place-items-center rounded-full transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand motion-reduce:transition-none"
+        class="wishlist-heart group/heart grid shrink-0 cursor-pointer place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
         :class="[
             variant === 'cover'
-                ? saved
-                    ? 'bg-brand text-white shadow-md ring-2 ring-white/90'
-                    : 'bg-black/60 text-white shadow-md ring-1 ring-white/40 backdrop-blur-sm hover:bg-black/75'
+                ? 'size-[44px]'
                 : saved
-                  ? 'text-brand-ink hover:bg-brand/10'
-                  : 'text-zinc-500 hover:bg-zinc-100 hover:text-brand-ink',
+                  ? 'size-11 text-brand-ink transition-colors duration-200 hover:bg-brand/10 motion-reduce:transition-none'
+                  : 'size-11 text-zinc-500 transition-colors duration-200 hover:bg-zinc-100 hover:text-brand-ink motion-reduce:transition-none',
         ]"
         :aria-pressed="saved"
         :aria-label="`Me apetece jugar a ${gameName}`"
@@ -46,7 +46,28 @@ watch(
         :data-pending="pending || undefined"
         @click.stop.prevent="emit('toggle')"
     >
+        <span
+            v-if="variant === 'cover'"
+            class="grid size-[36px] place-items-center rounded-full shadow-[0_1px_2px_rgb(0_0_0/0.12),0_4px_12px_-2px_rgb(0_0_0/0.18)] ring-1 transition-[background-color,color,transform] duration-200 group-active/heart:scale-90 motion-reduce:transition-none motion-reduce:group-active/heart:scale-100"
+            :class="
+                saved
+                    ? 'bg-brand text-white ring-black/5'
+                    : 'bg-white/95 text-zinc-700 ring-black/5 backdrop-blur-sm group-hover/heart:bg-white group-hover/heart:text-brand-ink'
+            "
+        >
+            <Heart
+                class="size-[18px]"
+                :class="[
+                    saved ? 'fill-current' : '',
+                    { 'wishlist-beat': beat },
+                ]"
+                :stroke-width="2.2"
+                aria-hidden="true"
+                @animationend="beat = false"
+            />
+        </span>
         <Heart
+            v-else
             class="size-5"
             :class="[saved ? 'fill-current' : '', { 'wishlist-beat': beat }]"
             :stroke-width="2.4"

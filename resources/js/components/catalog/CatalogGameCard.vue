@@ -70,7 +70,7 @@ const complexityFormatter = new Intl.NumberFormat('es-ES', {
          crea un contexto de apilamiento que dejaría el corazón bajo el enlace. -->
         <WishlistHeartButton
             v-if="saved !== undefined"
-            class="absolute top-2 right-2 z-20 sm:top-3 sm:right-3"
+            class="absolute top-1 right-1 z-20 sm:top-2 sm:right-2"
             :saved="saved"
             :pending="savePending"
             :game-name="game.name"
