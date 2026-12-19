@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { nextTick, ref, watch } from 'vue';
 import PlayingCardsFanIcon from '@/components/icons/PlayingCardsFanIcon.vue';
 import {
     Dialog,
@@ -8,24 +9,44 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
+import { focusWasLost } from '@/lib/focus';
 import { formatPlayDate } from '@/lib/play-history';
 import type { PlayHistoryPlay } from '@/types/play-history';
 
 const open = defineModel<boolean>('open', { required: true });
 
-defineProps<{
+const props = defineProps<{
     play: PlayHistoryPlay | null;
     deleting: boolean;
+    error: string;
 }>();
 
 const emit = defineEmits<{
     confirm: [];
     closeAutoFocus: [event: Event];
 }>();
+
+// Mientras se borra, Escape o tocar fuera no cierran el diálogo.
+const setOpen = (value: boolean) => {
+    if (props.deleting) return;
+    open.value = value;
+};
+
+// Al desactivarse durante el borrado, el botón pierde el foco: si el
+// diálogo sigue abierto (falló la conexión), el foco vuelve a él.
+const confirmButton = ref<HTMLButtonElement | null>(null);
+watch(
+    () => props.deleting,
+    async (deleting, wasDeleting) => {
+        if (deleting || !wasDeleting) return;
+        await nextTick();
+        if (open.value && focusWasLost()) confirmButton.value?.focus();
+    },
+);
 </script>
 
 <template>
-    <Dialog v-model:open="open">
+    <Dialog :open="open" @update:open="setOpen">
         <DialogContent
             class="sm:max-w-md"
             @close-auto-focus="emit('closeAutoFocus', $event)"
@@ -70,6 +91,14 @@ const emit = defineEmits<{
                 </p>
             </div>
 
+            <p
+                v-if="error"
+                role="alert"
+                class="text-sm font-semibold text-red-700 dark:text-red-300"
+            >
+                {{ error }}
+            </p>
+
             <DialogFooter class="mt-3 gap-2 sm:gap-3">
                 <button
                     type="button"
@@ -81,6 +110,7 @@ const emit = defineEmits<{
                 </button>
 
                 <button
+                    ref="confirmButton"
                     type="button"
                     :disabled="deleting"
                     class="rounded-xl bg-red-600 px-5 py-3 font-bold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"

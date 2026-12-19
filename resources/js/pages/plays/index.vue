@@ -276,6 +276,7 @@ const clearFilters = async () => {
 const playToDelete = ref<PlayHistoryPlay | null>(null);
 const deletePlayDialogOpen = ref(false);
 const deletingPlay = ref(false);
+const deleteError = ref('');
 let deleteTrigger: HTMLButtonElement | null = null;
 let deleteFallback: number | undefined;
 
@@ -299,6 +300,7 @@ const deletePlay = (play: PlayHistoryPlay, event: MouseEvent) => {
     const index = list.findIndex((item) => item.id === play.id);
     deleteFallback = list[index + 1]?.id ?? list[index - 1]?.id;
     playToDelete.value = play;
+    deleteError.value = '';
     deletePlayDialogOpen.value = true;
 };
 
@@ -312,11 +314,18 @@ const confirmDeletePlay = () => {
 
         onStart: () => {
             deletingPlay.value = true;
+            deleteError.value = '';
         },
 
         onSuccess: () => {
             deletePlayDialogOpen.value = false;
             playToDelete.value = null;
+        },
+
+        onNetworkError: () => {
+            deleteError.value =
+                'No se ha podido confirmar el borrado. Revisa tu conexión y recarga el historial antes de volver a intentarlo.';
+            return false;
         },
 
         onFinish: () => {
@@ -487,6 +496,7 @@ const confirmDeletePlay = () => {
             v-model:open="deletePlayDialogOpen"
             :play="playToDelete"
             :deleting="deletingPlay"
+            :error="deleteError"
             @confirm="confirmDeletePlay"
             @close-auto-focus="restoreDeleteFocus"
         />
