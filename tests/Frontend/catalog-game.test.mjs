@@ -14,7 +14,7 @@ import {
     tutorialUrl,
 } from '../../resources/js/lib/external-links.ts';
 
-test('la modalidad usa la lista nueva, la antigua o el número de jugadores', () => {
+void test('la modalidad usa la lista nueva, la antigua o el número de jugadores', () => {
     assert.equal(
         catalogGameModeText({
             game_modes: ['competitive', 'solo'],
@@ -61,7 +61,7 @@ test('la modalidad usa la lista nueva, la antigua o el número de jugadores', ()
     );
 });
 
-test('jugadores y dificultad muestran «Sin datos» si faltan', () => {
+void test('jugadores y dificultad muestran «Sin datos» si faltan', () => {
     assert.equal(
         formatCatalogPlayers({ min_players: null, max_players: 4 }),
         'Sin datos',
@@ -77,7 +77,7 @@ test('jugadores y dificultad muestran «Sin datos» si faltan', () => {
     assert.equal(expansionCountLabel(3), '3 expansiones');
 });
 
-test('volver al catálogo conserva solo la vista filtrada', () => {
+void test('volver al catálogo conserva solo la vista filtrada', () => {
     assert.equal(
         catalogReturnUrl(undefined, 'tok', '/catalog/tok/games/1'),
         '/catalog/tok',
@@ -96,7 +96,7 @@ test('volver al catálogo conserva solo la vista filtrada', () => {
     );
 });
 
-test('solo se admiten enlaces web y el tutorial cae en una búsqueda', () => {
+void test('solo se admiten enlaces web y el tutorial cae en una búsqueda', () => {
     assert.equal(externalUrl('javascript:alert(1)'), undefined);
     assert.equal(externalUrl('https://example.com/a'), 'https://example.com/a');
     assert.equal(
