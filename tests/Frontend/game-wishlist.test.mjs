@@ -9,7 +9,9 @@ import {
     WISHLIST_LOCAL_LIMIT,
     WISHLIST_POSTPONED_KEY,
     WISHLIST_STORAGE_KEY,
+    WishlistImportCancelledError,
     WishlistImportError,
+    wishlistImportOutcome,
     WishlistRequestError,
 } from '../../resources/js/lib/game-wishlist.ts';
 
@@ -274,20 +276,124 @@ await test('datos nuevos del servidor sustituyen a lo conocido; los del historia
     assert.equal(store.isSaved(2), true);
 });
 
-await test('una página nueva no pisa un cambio en curso', async () => {
+await test('una página leída antes de guardar no pisa un cambio en curso', async () => {
     const transport = fakeTransport();
     const store = accountStore(transport);
     store.activate(server([], 10), 7, [1]);
     store.setSaved(azul, true);
 
-    // La página se leyó antes de que llegara el PUT.
-    store.activate(server([], 15), 7, [1]);
-    assert.equal(store.isSaved(1), true);
+    // La página se leyó (at=11) antes de que el servidor guardara (at=12).
+    store.activate(server([], 11), 7, [1]);
+    assert.equal(store.isSaved(1), true, 'se mantiene la intención');
 
     transport.calls[0].resolve({ at: 12 });
     await flush();
-    assert.equal(store.isSaved(1), true, 'la respuesta confirma lo pedido');
+    assert.equal(store.isSaved(1), true, 'la respuesta es más reciente');
     assert.equal(transport.calls.length, 1);
+});
+
+await test('una lectura posterior del servidor prevalece sobre una respuesta de escritura antigua', async () => {
+    const transport = fakeTransport();
+    const store = accountStore(transport);
+    store.activate(server([], 10), 7, [1, 2]);
+    store.setSaved(azul, true);
+
+    // El servidor guardó en at=20, pero una página leída en at=30 (p. ej.
+    // tras quitarlo en otra pestaña) dice que ya no está.
+    store.activate(server([], 30), 7, [1, 2]);
+    transport.calls[0].resolve({ at: 20 });
+    await flush();
+    assert.equal(store.isSaved(1), false, 'manda el dato de at=30');
+    assert.equal(store.isPending(1), false);
+    assert.equal(transport.calls.length, 1, 'no se reenvía nada');
+
+    // Con una intención posterior a esa lectura, gana la persona.
+    store.setSaved(cascadia, true);
+    store.activate(server([], 50), 7, [1, 2]);
+    store.setSaved(cascadia, false);
+    store.setSaved(cascadia, true);
+    transport.calls[1].resolve({ at: 40 });
+    await flush();
+    assert.equal(store.isSaved(2), true, 'el último clic sigue mostrándose');
+    assert.equal(transport.calls.length, 3, 'y se vuelve a enviar');
+    assert.equal(transport.calls[2].method, 'PUT');
+    transport.calls[2].resolve({ at: 60 });
+    await flush();
+    assert.equal(store.isSaved(2), true);
+    assert.equal(store.isPending(2), false);
+});
+
+await test('marcar un juego ya guardado no deja la cola atascada', async () => {
+    const transport = fakeTransport();
+    const store = accountStore(transport);
+    store.activate(server([1], 1), 7, [1]);
+
+    store.setSaved(azul, true);
+    await flush();
+    assert.equal(transport.calls.length, 0, 'no hay nada que enviar');
+    assert.equal(store.isPending(1), false);
+
+    store.toggle(azul);
+    await flush();
+    assert.deepEqual(
+        transport.calls.map((call) => call.method),
+        ['DELETE'],
+        'el siguiente cambio sí se envía',
+    );
+    transport.calls[0].resolve({ at: 2 });
+    await flush();
+    assert.equal(store.isSaved(1), false);
+});
+
+await test('«Deshacer» después de volver a guardar a mano sigue funcionando', async () => {
+    const transport = fakeTransport();
+    const store = accountStore(transport);
+    store.activate(server([1], 1), 7, [1]);
+
+    // Quitar (aparece «Deshacer»).
+    store.setSaved(azul, false);
+    transport.calls[0].resolve({ at: 2 });
+    await flush();
+    // Se vuelve a guardar desde el corazón.
+    store.setSaved(azul, true);
+    transport.calls[1].resolve({ at: 3 });
+    await flush();
+    // Y después se pulsa «Deshacer» del aviso antiguo: ya está guardado.
+    store.setSaved(azul, true);
+    await flush();
+    assert.equal(transport.calls.length, 2);
+    assert.equal(store.isSaved(1), true);
+    assert.equal(store.isPending(1), false);
+
+    // Quitar otra vez sí envía el DELETE.
+    store.toggle(azul);
+    await flush();
+    assert.deepEqual(
+        transport.calls.map((call) => call.method),
+        ['DELETE', 'PUT', 'DELETE'],
+    );
+});
+
+await test('una página sin contexto de la misma cuenta no cancela los cambios', async () => {
+    const transport = fakeTransport();
+    const store = accountStore(transport);
+    store.activate(server([], 1), 7, [1]);
+    store.setSaved(azul, true);
+
+    // Quedada cuyo catálogo aún no se ha cargado.
+    store.activate(null, 7);
+    assert.equal(transport.calls[0].signal.aborted, false);
+    transport.calls[0].resolve({ at: 2 });
+    await flush();
+
+    store.activate(server([], 1), 7, [1]);
+    assert.equal(store.isSaved(1), true, 'el cambio sigue en pie');
+    assert.equal(store.isPending(1), false);
+
+    // Cerrar sesión de verdad sí lo reinicia todo.
+    store.setSaved(azul, false);
+    store.activate(null, null);
+    assert.equal(transport.calls[1].signal.aborted, true);
 });
 
 await test('cada envío usa el contexto de la última intención', async () => {
@@ -496,6 +602,58 @@ await test('importar espera a los cambios en curso y luego gana la última inten
     assert.equal(store.isSaved(3), true);
 });
 
+await test('un DELETE pedido antes de importar no se repite tras la importación', async () => {
+    const storage = memoryStorage({ [WISHLIST_STORAGE_KEY]: localList(2) });
+    const transport = fakeTransport();
+    const store = accountStore(transport, storage);
+    store.activate(server([1], 1), 7, [1, 2]);
+    store.loadLocal();
+
+    // Se quita Azul y, con el DELETE en camino, se importa la lista del
+    // dispositivo (que también lo tiene): la importación es la última acción.
+    store.setSaved(azul, false);
+    const importing = store.importLocal([1, 2]);
+    await flush();
+    assert.equal(transport.imports.length, 0, 'espera al DELETE');
+    transport.calls[0].resolve({ at: 2 });
+    await flush();
+    transport.imports[0].resolve({ imported: [1, 2], rejected: [], at: 5 });
+    await importing;
+    await flush();
+
+    assert.equal(transport.calls.length, 1, 'no se repite el DELETE');
+    assert.equal(store.isSaved(1), true);
+    assert.equal(store.isSaved(2), true);
+    assert.equal(store.isPending(1), false);
+});
+
+await test('importar con el almacenamiento roto conserva la lista en memoria', async () => {
+    const broken = {
+        getItem() {
+            throw new Error('denied');
+        },
+        setItem() {
+            throw new Error('denied');
+        },
+    };
+    const transport = fakeTransport();
+    const store = createWishlistStore({ storage: () => broken, transport });
+    store.activate(local, null);
+    store.loadLocal();
+    store.setSaved(azul, true);
+    store.setSaved(cascadia, true);
+
+    store.activate(server([], 1), 7, [1]);
+    const importing = store.importLocal([1]);
+    await flush();
+    assert.deepEqual(transport.imports[0].ids, [1]);
+    transport.imports[0].resolve({ imported: [1], rejected: [], at: 2 });
+    await importing;
+
+    assert.equal(store.localCount(), 1, 'Cascadia sigue en memoria');
+    assert.deepEqual(store.importCandidates([2]), [2]);
+});
+
 await test('si la importación falla no se pierde nada', async () => {
     const raw = localList(1);
     const storage = memoryStorage({ [WISHLIST_STORAGE_KEY]: raw });
@@ -524,10 +682,54 @@ await test('una importación de una sesión anterior no toca la nueva', async ()
     store.activate(server([], 2), 8, [1]);
     assert.equal(transport.imports[0].signal.aborted, true);
     transport.imports[0].resolve({ imported: [1], rejected: [], at: 3 });
-    await importing;
+    await assert.rejects(importing, WishlistImportCancelledError);
 
     assert.equal(store.isSaved(1), false);
     assert.equal(store.localCount(), 1, 'sigue en el dispositivo');
+});
+
+await test('la oferta de importar solo se da por terminada si se ha enviado todo', () => {
+    const done = { imported: [1, 2], rejected: [], remaining: [] };
+    assert.deepEqual(wishlistImportOutcome({ result: done }, true), {
+        kind: 'done',
+        imported: 2,
+    });
+
+    // Cancelada por cambio de sesión: nada que anunciar.
+    assert.deepEqual(
+        wishlistImportOutcome(
+            { error: new WishlistImportCancelledError() },
+            true,
+        ),
+        { kind: 'ignored' },
+    );
+    // Resultado de otra sesión, aunque haya ido bien.
+    assert.deepEqual(wishlistImportOutcome({ result: done }, false), {
+        kind: 'ignored',
+    });
+
+    // Con juegos sin enviar nunca es un éxito.
+    const partial = { imported: [1], rejected: [], remaining: [2, 3] };
+    const left = wishlistImportOutcome({ result: partial }, true);
+    assert.equal(left.kind, 'message');
+    assert.match(left.text, /Faltan 2 juegos/);
+    const failed = wishlistImportOutcome(
+        { error: new WishlistImportError(partial, 500) },
+        true,
+    );
+    assert.equal(failed.kind, 'message');
+    assert.match(failed.text, /Faltan 2 juegos/);
+    assert.equal(
+        wishlistImportOutcome({ error: new Error('red') }, true).kind,
+        'message',
+    );
+
+    const rejected = wishlistImportOutcome(
+        { result: { imported: [1], rejected: [2], remaining: [] } },
+        true,
+    );
+    assert.equal(rejected.kind, 'message');
+    assert.match(rejected.text, /ya no está disponible/);
 });
 
 await test('«Ahora no» no vuelve a preguntar hasta que haya juegos nuevos', () => {

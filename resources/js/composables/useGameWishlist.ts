@@ -4,10 +4,11 @@ import { toast } from 'vue-sonner';
 import {
     createWishlistStore,
     WISHLIST_LOCAL_LIMIT,
-    WishlistImportError,
+    wishlistImportOutcome,
     WishlistRequestError,
     type WishlistContext,
     type WishlistGame,
+    type WishlistImportOutcome,
     type WishlistRequest,
     type WishlistStore,
 } from '@/lib/game-wishlist';
@@ -194,42 +195,44 @@ export function useWishlistImportOffer(
             (!finished.value && wishlist.shouldOfferImport(visibleIds())),
     );
 
-    const games = (count: number) =>
-        count === 1 ? '1 juego' : `${count} juegos`;
+    const page = usePage();
+    const account = () => page.props.auth?.user?.id ?? null;
 
     const accept = async () => {
         if (busy.value) return;
         busy.value = true;
         message.value = '';
         progress.value = '';
+        // Nada de lo que responda una sesión anterior se anuncia en esta.
+        const startedBy = account();
+        let outcome: WishlistImportOutcome;
         try {
-            const { imported, rejected } = await wishlist.importLocal(
+            const result = await wishlist.importLocal(
                 visibleIds(),
                 (done, total) => {
                     // Solo con varios lotes tiene sentido contar.
-                    if (done < total)
+                    if (done < total && account() === startedBy)
                         progress.value = `Añadiendo ${done} de ${total}…`;
                 },
             );
-            if (rejected.length) {
-                message.value = `Añadidos a tu cuenta: ${games(imported.length)}. ${games(rejected.length)} ya no ${rejected.length === 1 ? 'está disponible' : 'están disponibles'} aquí y ${rejected.length === 1 ? 'sigue' : 'siguen'} en este dispositivo.`;
-            } else {
-                finished.value = true;
-                toast.success(
-                    `${imported.length === 1 ? 'Añadido' : `Añadidos ${imported.length} juegos`} a «Me apetece jugar» en tu cuenta.`,
-                );
-            }
+            outcome = wishlistImportOutcome(
+                { result },
+                account() === startedBy,
+            );
         } catch (error) {
-            // Nunca se da por terminado si queda algo por enviar.
-            const partial =
-                error instanceof WishlistImportError ? error.result : null;
-            message.value =
-                partial && partial.imported.length
-                    ? `Añadidos a tu cuenta: ${games(partial.imported.length)}. Faltan ${games(partial.remaining.length)}, que siguen en este dispositivo: vuelve a intentarlo.`
-                    : 'No se ha podido añadir. Tu lista sigue en este dispositivo; vuelve a intentarlo.';
+            outcome = wishlistImportOutcome({ error }, account() === startedBy);
         } finally {
             busy.value = false;
             progress.value = '';
+        }
+
+        if (outcome.kind === 'message') {
+            message.value = outcome.text;
+        } else if (outcome.kind === 'done') {
+            finished.value = true;
+            toast.success(
+                `${outcome.imported === 1 ? 'Añadido' : `Añadidos ${outcome.imported} juegos`} a «Me apetece jugar» en tu cuenta.`,
+            );
         }
     };
 

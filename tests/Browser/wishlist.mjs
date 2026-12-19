@@ -62,6 +62,48 @@ await run(browser, errors, async () => {
     await page.unroute('**/apple-touch-icon.png');
     for (const route of covers) await route.continue();
 
+    // Con animaciones (lo habitual en Android), la portada que carga late con
+    // un filtro: el corazón tiene que seguir por encima del enlace de la ficha.
+    const animated = await browser.newContext({
+        ...mobile,
+        reducedMotion: 'no-preference',
+        baseURL,
+    });
+    const moving = await newPage(animated, errors);
+    const held = [];
+    await moving.route('**/apple-touch-icon.png', (route) => held.push(route));
+    await moving.goto(catalog, { waitUntil: 'domcontentloaded' });
+    const dixit = heart(moving, 'Dixit');
+    await dixit.waitFor();
+    assert.equal(
+        await moving
+            .locator('.catalog-premium-cover')
+            .first()
+            .evaluate((cover) => getComputedStyle(cover).animationName),
+        'cover-wait',
+        'la portada está esperando con la animación',
+    );
+    await dixit.scrollIntoViewIfNeeded();
+    const box = await dixit.boundingBox();
+    const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    assert.equal(
+        await moving.evaluate(({ x, y }) => {
+            const hit = document.elementFromPoint(x, y);
+            return (
+                hit?.closest('button')?.getAttribute('aria-label') ??
+                `${hit?.tagName} ${hit?.getAttribute('aria-label')}`
+            );
+        }, point),
+        'Me apetece jugar a Dixit',
+        'lo que hay bajo el dedo es el corazón',
+    );
+    await moving.mouse.click(point.x, point.y);
+    await pressed(dixit, true);
+    assert.equal(new URL(moving.url()).pathname, catalog);
+    await moving.unroute('**/apple-touch-icon.png');
+    for (const route of held) await route.continue();
+    await animated.close();
+
     // Sin sesión: se guarda en el dispositivo, sin abrir la ficha.
     await page.goto(catalog);
     await heart(page, 'Azul').click();
