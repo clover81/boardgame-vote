@@ -53,7 +53,10 @@ const props = defineProps<{
     wishlist?: WishlistContext;
 }>();
 
-const savedGames = useGameWishlist(() => props.wishlist);
+const savedGames = useGameWishlist(
+    () => props.wishlist,
+    () => props.games.map((game) => game.id),
+);
 const wishlistEnabled = computed(() => props.wishlist !== undefined);
 const wishlistOnly = ref(false);
 const { isSaved, isPending } = savedGames;
@@ -580,6 +583,7 @@ const restoreCatalogCard = () => {
                 :count="importOffer.count.value"
                 :busy="importOffer.busy.value"
                 :message="importOffer.message.value"
+                :progress="importOffer.progress.value"
                 @accept="importOffer.accept"
                 @postpone="importOffer.postpone"
             />

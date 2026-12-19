@@ -5,9 +5,11 @@ import {
     parseLocalWishlist,
     serializeLocalWishlist,
     WISHLIST_DEVICE_NOTICE_KEY,
+    WISHLIST_IMPORT_BATCH,
     WISHLIST_LOCAL_LIMIT,
     WISHLIST_POSTPONED_KEY,
     WISHLIST_STORAGE_KEY,
+    WishlistImportError,
     WishlistRequestError,
 } from '../../resources/js/lib/game-wishlist.ts';
 
@@ -34,22 +36,43 @@ const deferred = () => {
 // Transporte controlado: cada petición queda en espera hasta resolverla.
 const fakeTransport = () => {
     const calls = [];
+    const imports = [];
     return {
         calls,
-        send(url, method) {
+        imports,
+        send(url, method, options) {
             const step = deferred();
-            calls.push({ url, method, ...step });
+            calls.push({ url, method, ...options, ...step });
             return step.promise;
         },
-        importIds: async () => ({ imported: [], rejected: [] }),
+        importIds(url, ids, options) {
+            const step = deferred();
+            imports.push({ url, ids, ...options, ...step });
+            return step.promise;
+        },
     };
 };
 
-const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+const flush = async () => {
+    for (let i = 0; i < 5; i++)
+        await new Promise((resolve) => setTimeout(resolve, 0));
+};
 const azul = { id: 1, name: 'Azul' };
 const cascadia = { id: 2, name: 'Cascadia' };
-const server = (ids = []) => ({ url: '/catalog/x/me-apetece', ids });
-const local = { url: '/catalog/x/me-apetece', ids: null };
+const url = '/catalog/x/me-apetece';
+const server = (ids = [], at = 1) => ({ url, ids, at });
+const local = { url, ids: null };
+const localList = (count, from = 1) =>
+    serializeLocalWishlist(
+        Array.from({ length: count }, (_, i) => ({
+            id: from + i,
+            name: `Juego ${from + i}`,
+            savedAt: i,
+        })),
+    );
+
+const accountStore = (transport, storage = memoryStorage()) =>
+    createWishlistStore({ storage: () => storage, transport });
 
 await test('la lista local tolera datos dañados, duplicados y otras versiones', () => {
     assert.deepEqual(parseLocalWishlist(null), []);
@@ -76,15 +99,37 @@ await test('la lista local tolera datos dañados, duplicados y otras versiones',
             { id: 5, name: '', savedAt: 0 },
         ],
     );
+});
 
-    const many = Array.from({ length: WISHLIST_LOCAL_LIMIT + 5 }, (_, i) => ({
-        id: i + 1,
-        name: `Juego ${i}`,
-        savedAt: i,
-    }));
-    const kept = parseLocalWishlist(serializeLocalWishlist(many));
-    assert.equal(kept.length, WISHLIST_LOCAL_LIMIT);
-    assert.equal(kept.at(-1).id, WISHLIST_LOCAL_LIMIT + 5);
+await test('el límite local avisa y nunca descarta juegos ya guardados', () => {
+    // Una lista que ya supera el límite (p. ej. de otra versión) se conserva entera.
+    const over = WISHLIST_LOCAL_LIMIT + 5;
+    assert.equal(parseLocalWishlist(localList(over)).length, over);
+
+    const storage = memoryStorage({
+        [WISHLIST_STORAGE_KEY]: localList(WISHLIST_LOCAL_LIMIT),
+        [WISHLIST_DEVICE_NOTICE_KEY]: '1',
+    });
+    const store = createWishlistStore({
+        storage: () => storage,
+        transport: fakeTransport(),
+    });
+    store.activate(local, null);
+    store.loadLocal();
+
+    const extra = { id: 9999, name: 'Uno más' };
+    assert.equal(store.setSaved(extra, true), 'device-full');
+    assert.equal(store.isSaved(9999), false);
+    assert.equal(store.localCount(), WISHLIST_LOCAL_LIMIT);
+    assert.equal(
+        parseLocalWishlist(storage.getItem(WISHLIST_STORAGE_KEY)).length,
+        WISHLIST_LOCAL_LIMIT,
+    );
+
+    // Al quitar uno vuelve a caber.
+    assert.equal(store.setSaved({ id: 1, name: 'Juego 1' }, false), 'saved');
+    assert.equal(store.setSaved(extra, true), 'saved');
+    assert.equal(store.isSaved(9999), true);
 });
 
 await test('sin sesión guarda en el dispositivo solo el id y el nombre, sin peticiones', () => {
@@ -98,8 +143,9 @@ await test('sin sesión guarda en el dispositivo solo el id y el nombre, sin pet
     store.activate(local, null);
     store.loadLocal();
 
-    assert.equal(store.setSaved(azul, true), true, 'primer aviso');
-    assert.equal(store.setSaved(cascadia, true), false, 'aviso solo una vez');
+    assert.equal(store.setSaved(azul, true), 'first-on-device');
+    assert.equal(store.setSaved(cascadia, true), 'saved');
+    assert.equal(store.setSaved(cascadia, true), 'unchanged');
     assert.equal(store.isSaved(1), true);
     assert.equal(transport.calls.length, 0);
     assert.equal(storage.getItem(WISHLIST_DEVICE_NOTICE_KEY), '1');
@@ -112,17 +158,10 @@ await test('sin sesión guarda en el dispositivo solo el id y el nombre, sin pet
     });
 
     // Recargar la página: la lista sigue ahí.
-    const reloaded = createWishlistStore({ storage: () => storage, transport });
+    const reloaded = accountStore(transport, storage);
     reloaded.activate(local, null);
     reloaded.loadLocal();
     assert.equal(reloaded.isSaved(2), true);
-
-    store.setSaved(azul, false);
-    assert.equal(store.isSaved(1), false);
-    assert.equal(
-        JSON.parse(storage.getItem(WISHLIST_STORAGE_KEY)).items.length,
-        1,
-    );
 });
 
 await test('sin almacenamiento la lista sigue en memoria y se avisa', () => {
@@ -147,18 +186,11 @@ await test('sin almacenamiento la lista sigue en memoria y se avisa', () => {
 });
 
 await test('los cambios de otra pestaña se aplican', () => {
-    const storage = memoryStorage();
-    const store = createWishlistStore({
-        storage: () => storage,
-        transport: fakeTransport(),
-    });
+    const store = accountStore(fakeTransport());
     store.activate(local, null);
     store.loadLocal();
 
-    const value = serializeLocalWishlist([
-        { id: 9, name: 'Otra pestaña', savedAt: 1 },
-    ]);
-    store.syncFromStorage(WISHLIST_STORAGE_KEY, value);
+    store.syncFromStorage(WISHLIST_STORAGE_KEY, localList(1, 9));
     assert.equal(store.isSaved(9), true);
     store.syncFromStorage(WISHLIST_STORAGE_KEY, 'basura');
     assert.equal(store.isSaved(9), false);
@@ -166,11 +198,8 @@ await test('los cambios de otra pestaña se aplican', () => {
 
 await test('con sesión es optimista y las pulsaciones rápidas acaban en el último estado', async () => {
     const transport = fakeTransport();
-    const store = createWishlistStore({
-        storage: () => memoryStorage(),
-        transport,
-    });
-    store.activate(server([]), 7);
+    const store = accountStore(transport);
+    store.activate(server([]), 7, [1]);
 
     store.toggle(azul);
     assert.equal(store.isSaved(1), true, 'cambia al instante');
@@ -178,10 +207,10 @@ await test('con sesión es optimista y las pulsaciones rápidas acaban en el úl
     store.toggle(azul);
     store.toggle(azul);
     assert.equal(transport.calls.length, 1, 'una petición cada vez');
+    assert.equal(transport.calls[0].account, 7, 'con la cuenta esperada');
 
-    transport.calls[0].resolve();
+    transport.calls[0].resolve({ at: 5 });
     await flush();
-    // Tres pulsaciones: guardado. La primera ya lo guardó, no hay más envíos.
     assert.equal(transport.calls.length, 1);
     assert.equal(store.isSaved(1), true);
     assert.equal(store.isPending(1), false);
@@ -189,11 +218,11 @@ await test('con sesión es optimista y las pulsaciones rápidas acaban en el úl
     store.toggle(azul);
     store.toggle(azul);
     store.toggle(azul);
-    transport.calls[1].resolve();
+    transport.calls[1].resolve({ at: 6 });
     await flush();
     assert.deepEqual(
         transport.calls.map((call) => `${call.method} ${call.url}`),
-        ['PUT /catalog/x/me-apetece/1', 'DELETE /catalog/x/me-apetece/1'],
+        [`PUT ${url}/1`, `DELETE ${url}/1`],
     );
     assert.equal(store.isSaved(1), false);
 });
@@ -209,40 +238,115 @@ await test('si falla, se deshace el cambio y se avisa', async () => {
                 failures.push([game.name, saved, status]),
         },
     });
-    store.activate(server([2]), 7);
+    store.activate(server([2]), 7, [2]);
 
     store.setSaved(cascadia, false);
     assert.equal(store.isSaved(2), false);
-    transport.calls[0].reject(new WishlistRequestError(500));
+    transport.calls[0].reject(new WishlistRequestError(409));
     await flush();
 
     assert.equal(store.isSaved(2), true);
-    assert.deepEqual(failures, [['Cascadia', false, 500]]);
+    assert.equal(store.isPending(2), false);
+    assert.deepEqual(failures, [['Cascadia', false, 409]]);
 });
 
-await test('las páginas recuperadas del historial no deshacen cambios ya hechos', async () => {
+await test('datos nuevos del servidor sustituyen a lo conocido; los del historial no', async () => {
     const transport = fakeTransport();
+    const store = accountStore(transport);
+    store.activate(server([], 10), 7, [1, 2]);
+
+    store.setSaved(azul, true);
+    transport.calls[0].resolve({ at: 20 });
+    await flush();
+
+    // La ficha guardó el juego; el catálogo vuelve del historial con datos antiguos.
+    store.activate(server([], 10), 7, [1, 2]);
+    assert.equal(store.isSaved(1), true);
+
+    // Una página pedida después (p. ej. tras cambiarlo en otra pestaña) manda.
+    store.activate(server([2], 30), 7, [1, 2]);
+    assert.equal(store.isSaved(1), false);
+    assert.equal(store.isSaved(2), true);
+
+    // Volver otra vez a la página antigua no deshace lo nuevo.
+    store.activate(server([1], 10), 7, [1, 2]);
+    assert.equal(store.isSaved(1), false);
+    assert.equal(store.isSaved(2), true);
+});
+
+await test('una página nueva no pisa un cambio en curso', async () => {
+    const transport = fakeTransport();
+    const store = accountStore(transport);
+    store.activate(server([], 10), 7, [1]);
+    store.setSaved(azul, true);
+
+    // La página se leyó antes de que llegara el PUT.
+    store.activate(server([], 15), 7, [1]);
+    assert.equal(store.isSaved(1), true);
+
+    transport.calls[0].resolve({ at: 12 });
+    await flush();
+    assert.equal(store.isSaved(1), true, 'la respuesta confirma lo pedido');
+    assert.equal(transport.calls.length, 1);
+});
+
+await test('cada envío usa el contexto de la última intención', async () => {
+    const transport = fakeTransport();
+    const store = accountStore(transport);
+    const meetup = '/invitation/t/guest/1/c/me-apetece';
+    store.activate(server([], 1), 7, [1]);
+    store.setSaved(azul, true);
+
+    // Se cambia de página con el PUT aún en camino y se quita desde la quedada.
+    store.activate({ url: meetup, ids: [], at: 2 }, 7, [1]);
+    store.setSaved(azul, false);
+    transport.calls[0].resolve({ at: 3 });
+    await flush();
+
+    assert.deepEqual(
+        transport.calls.map((call) => `${call.method} ${call.url}`),
+        [`PUT ${url}/1`, `DELETE ${meetup}/1`],
+    );
+});
+
+await test('las respuestas de otra cuenta o sesión anterior no cambian nada', async () => {
+    const transport = fakeTransport();
+    const failures = [];
     const store = createWishlistStore({
         storage: () => memoryStorage(),
         transport,
+        events: { failed: () => failures.push('fallo') },
     });
-    store.activate(server([]), 7);
+    store.activate(server([], 1), 7, [1, 2]);
     store.setSaved(azul, true);
-    transport.calls[0].resolve();
-    await flush();
+    const first = transport.calls[0];
 
-    // La ficha guardó el juego; el catálogo vuelve con datos antiguos.
-    store.activate(server([]), 7);
-    assert.equal(store.isSaved(1), true);
+    // Cierra sesión y vuelve a entrar con la misma cuenta: otra generación.
+    store.activate(local, null);
+    assert.equal(first.signal.aborted, true, 'se cancela la petición');
+    store.activate(server([], 2), 7, [1, 2]);
+    assert.equal(store.isSaved(1), false);
+
+    first.resolve({ at: 99 });
+    await flush();
+    assert.equal(store.isSaved(1), false, 'la respuesta antigua se descarta');
+    assert.equal(store.isPending(1), false);
+
+    // Otra cuenta: tampoco hereda nada, ni errores tardíos.
+    store.setSaved(cascadia, true);
+    const second = transport.calls[1];
+    store.activate(server([], 3), 8, [1, 2]);
+    second.reject(new WishlistRequestError(500));
+    await flush();
+    assert.equal(store.isSaved(2), false);
+    assert.deepEqual(failures, []);
+    assert.equal(transport.calls.length, 2);
 });
 
 await test('al cambiar de cuenta o cerrar sesión no queda nada de la cuenta anterior', () => {
     const storage = memoryStorage();
-    const store = createWishlistStore({
-        storage: () => storage,
-        transport: fakeTransport(),
-    });
-    store.activate(server([1, 2]), 7);
+    const store = accountStore(fakeTransport(), storage);
+    store.activate(server([1, 2]), 7, [1, 2]);
     store.setSaved(azul, false);
 
     store.activate(local, null);
@@ -251,29 +355,16 @@ await test('al cambiar de cuenta o cerrar sesión no queda nada de la cuenta ant
     assert.equal(store.isSaved(1), false);
     assert.equal(storage.getItem(WISHLIST_STORAGE_KEY), null);
 
-    store.activate(server([2]), 8);
+    store.activate(server([2]), 8, [1, 2]);
     assert.equal(store.isSaved(1), false);
     assert.equal(store.isSaved(2), true);
 });
 
 await test('la lista del dispositivo solo pasa a la cuenta al pedirlo, y solo lo aceptado', async () => {
-    const storage = memoryStorage({
-        [WISHLIST_STORAGE_KEY]: serializeLocalWishlist([
-            { id: 1, name: 'Azul', savedAt: 1 },
-            { id: 2, name: 'Cascadia', savedAt: 1 },
-            { id: 3, name: 'De otro catálogo', savedAt: 1 },
-        ]),
-    });
-    let sent = null;
-    const transport = {
-        ...fakeTransport(),
-        importIds: async (url, ids) => {
-            sent = { url, ids };
-            return { imported: [1], rejected: [2] };
-        },
-    };
-    const store = createWishlistStore({ storage: () => storage, transport });
-    store.activate(server([]), 7);
+    const storage = memoryStorage({ [WISHLIST_STORAGE_KEY]: localList(3) });
+    const transport = fakeTransport();
+    const store = accountStore(transport, storage);
+    store.activate(server([], 1), 7, [1, 2]);
     store.loadLocal();
 
     // Con sesión, la lista local no se mezcla sola.
@@ -281,9 +372,14 @@ await test('la lista del dispositivo solo pasa a la cuenta al pedirlo, y solo lo
     assert.equal(store.shouldOfferImport([1, 2]), true);
     assert.deepEqual(store.importCandidates([1, 2]), [1, 2]);
 
-    const result = await store.importLocal([1, 2]);
-    assert.deepEqual(sent, { url: '/catalog/x/me-apetece', ids: [1, 2] });
-    assert.deepEqual(result, { imported: [1], rejected: [2] });
+    const importing = store.importLocal([1, 2]);
+    await flush();
+    assert.deepEqual(transport.imports[0].ids, [1, 2]);
+    assert.equal(transport.imports[0].account, 7);
+    transport.imports[0].resolve({ imported: [1], rejected: [2], at: 5 });
+    const result = await importing;
+
+    assert.deepEqual(result, { imported: [1], rejected: [2], remaining: [] });
     assert.equal(store.isSaved(1), true);
     assert.deepEqual(
         parseLocalWishlist(storage.getItem(WISHLIST_STORAGE_KEY)).map(
@@ -295,50 +391,155 @@ await test('la lista del dispositivo solo pasa a la cuenta al pedirlo, y solo lo
     assert.equal(store.shouldOfferImport([1, 2]), false);
 });
 
-await test('si la importación falla no se pierde nada', async () => {
-    const raw = serializeLocalWishlist([{ id: 1, name: 'Azul', savedAt: 1 }]);
-    const storage = memoryStorage({ [WISHLIST_STORAGE_KEY]: raw });
-    const store = createWishlistStore({
-        storage: () => storage,
-        transport: {
-            ...fakeTransport(),
-            importIds: async () => {
-                throw new WishlistRequestError(500);
-            },
-        },
-    });
-    store.activate(server([]), 7);
+await test('las listas de más de 200 se importan por lotes y un fallo no da nada por terminado', async () => {
+    const total = WISHLIST_IMPORT_BATCH * 2 + 50;
+    const storage = memoryStorage({ [WISHLIST_STORAGE_KEY]: localList(total) });
+    const transport = fakeTransport();
+    const store = accountStore(transport, storage);
+    const visible = Array.from({ length: total }, (_, i) => i + 1);
+    store.activate(server([], 1), 7, visible);
     store.loadLocal();
 
-    await assert.rejects(store.importLocal([1]));
+    const progress = [];
+    const importing = store.importLocal(visible, (done, all) =>
+        progress.push(`${done}/${all}`),
+    );
+    await flush();
+    assert.equal(transport.imports[0].ids.length, WISHLIST_IMPORT_BATCH);
+    transport.imports[0].resolve({
+        imported: transport.imports[0].ids,
+        rejected: [],
+        at: 5,
+    });
+    await flush();
+    assert.equal(transport.imports.length, 2);
+    transport.imports[1].reject(new WishlistRequestError(500));
+
+    await assert.rejects(importing, (error) => {
+        assert.ok(error instanceof WishlistImportError);
+        assert.equal(error.result.imported.length, WISHLIST_IMPORT_BATCH);
+        assert.equal(
+            error.result.remaining.length,
+            total - WISHLIST_IMPORT_BATCH,
+        );
+        return true;
+    });
+    assert.deepEqual(progress, [`${WISHLIST_IMPORT_BATCH}/${total}`]);
+    // Lo pendiente sigue en el dispositivo y se sigue ofreciendo.
+    assert.equal(store.localCount(), total - WISHLIST_IMPORT_BATCH);
+    assert.equal(store.shouldOfferImport(visible), true);
+    assert.equal(store.state.importing, false);
+
+    // Reintento: los lotes restantes.
+    const retry = store.importLocal(visible);
+    await flush();
+    assert.deepEqual(
+        transport.imports.slice(2).map((call) => call.ids.length),
+        [WISHLIST_IMPORT_BATCH],
+    );
+    transport.imports[2].resolve({
+        imported: transport.imports[2].ids,
+        rejected: [],
+        at: 6,
+    });
+    await flush();
+    transport.imports[3].resolve({
+        imported: transport.imports[3].ids,
+        rejected: [],
+        at: 7,
+    });
+    const done = await retry;
+    assert.equal(done.remaining.length, 0);
+    assert.equal(store.localCount(), 0);
+    assert.equal(store.shouldOfferImport(visible), false);
+});
+
+await test('importar espera a los cambios en curso y luego gana la última intención', async () => {
+    const storage = memoryStorage({ [WISHLIST_STORAGE_KEY]: localList(2) });
+    const transport = fakeTransport();
+    const store = accountStore(transport, storage);
+    store.activate(server([], 1), 7, [1, 2, 3]);
+    store.loadLocal();
+
+    // Un PUT de otro juego está en camino al pulsar «Añadir a mi cuenta».
+    store.setSaved({ id: 3, name: 'Otro' }, true);
+    const importing = store.importLocal([1, 2, 3]);
+    await flush();
+    assert.equal(transport.imports.length, 0, 'espera al PUT en curso');
+    transport.calls[0].resolve({ at: 2 });
+    await flush();
+    assert.equal(transport.imports.length, 1);
+
+    // Mientras se importa, la persona quita uno de los que se importan.
+    store.setSaved(azul, false);
+    assert.equal(store.isSaved(1), false);
+    await flush();
+    assert.equal(
+        transport.calls.length,
+        1,
+        'el cambio espera a la importación',
+    );
+
+    transport.imports[0].resolve({ imported: [1, 2], rejected: [], at: 3 });
+    await importing;
+    await flush();
+
+    // Tras importarlo, se envía el DELETE pedido entretanto.
+    assert.deepEqual(
+        transport.calls.map((call) => `${call.method} ${call.url}`),
+        [`PUT ${url}/3`, `DELETE ${url}/1`],
+    );
+    transport.calls[1].resolve({ at: 4 });
+    await flush();
+    assert.equal(store.isSaved(1), false);
+    assert.equal(store.isSaved(2), true);
+    assert.equal(store.isSaved(3), true);
+});
+
+await test('si la importación falla no se pierde nada', async () => {
+    const raw = localList(1);
+    const storage = memoryStorage({ [WISHLIST_STORAGE_KEY]: raw });
+    const transport = fakeTransport();
+    const store = accountStore(transport, storage);
+    store.activate(server([], 1), 7, [1]);
+    store.loadLocal();
+
+    const importing = store.importLocal([1]);
+    await flush();
+    transport.imports[0].reject(new WishlistRequestError(500));
+    await assert.rejects(importing, WishlistImportError);
     assert.equal(storage.getItem(WISHLIST_STORAGE_KEY), raw);
     assert.equal(store.shouldOfferImport([1]), true);
 });
 
+await test('una importación de una sesión anterior no toca la nueva', async () => {
+    const storage = memoryStorage({ [WISHLIST_STORAGE_KEY]: localList(1) });
+    const transport = fakeTransport();
+    const store = accountStore(transport, storage);
+    store.activate(server([], 1), 7, [1]);
+    store.loadLocal();
+
+    const importing = store.importLocal([1]);
+    await flush();
+    store.activate(server([], 2), 8, [1]);
+    assert.equal(transport.imports[0].signal.aborted, true);
+    transport.imports[0].resolve({ imported: [1], rejected: [], at: 3 });
+    await importing;
+
+    assert.equal(store.isSaved(1), false);
+    assert.equal(store.localCount(), 1, 'sigue en el dispositivo');
+});
+
 await test('«Ahora no» no vuelve a preguntar hasta que haya juegos nuevos', () => {
-    const storage = memoryStorage({
-        [WISHLIST_STORAGE_KEY]: serializeLocalWishlist([
-            { id: 1, name: 'Azul', savedAt: 1 },
-        ]),
-    });
-    const store = createWishlistStore({
-        storage: () => storage,
-        transport: fakeTransport(),
-    });
-    store.activate(server([]), 7);
+    const storage = memoryStorage({ [WISHLIST_STORAGE_KEY]: localList(1) });
+    const store = accountStore(fakeTransport(), storage);
+    store.activate(server([]), 7, [1, 2]);
     store.loadLocal();
 
     store.postponeImport([1, 2]);
     assert.equal(store.shouldOfferImport([1, 2]), false);
     assert.deepEqual(JSON.parse(storage.getItem(WISHLIST_POSTPONED_KEY)), [1]);
 
-    // Un juego nuevo guardado en el dispositivo (p. ej. en otra pestaña sin sesión).
-    store.syncFromStorage(
-        WISHLIST_STORAGE_KEY,
-        serializeLocalWishlist([
-            { id: 1, name: 'Azul', savedAt: 1 },
-            { id: 2, name: 'Cascadia', savedAt: 2 },
-        ]),
-    );
+    store.syncFromStorage(WISHLIST_STORAGE_KEY, localList(2));
     assert.equal(store.shouldOfferImport([1, 2]), true);
 });

@@ -7,8 +7,12 @@ import { reactive } from 'vue';
 export const WISHLIST_STORAGE_KEY = 'clover:me-apetece:v1';
 export const WISHLIST_POSTPONED_KEY = 'clover:me-apetece:importar-luego:v1';
 export const WISHLIST_DEVICE_NOTICE_KEY = 'clover:me-apetece:aviso:v1';
+// Máximo de juegos en la lista del dispositivo: al llegar se avisa y no se
+// añaden más; nunca se descartan juegos ya guardados.
 export const WISHLIST_LOCAL_LIMIT = 500;
-export const WISHLIST_IMPORT_LIMIT = 200;
+// Juegos por petición al pasar la lista a la cuenta (el mismo límite que
+// acepta el servidor). Las listas más largas se envían en varios lotes.
+export const WISHLIST_IMPORT_BATCH = 200;
 
 // Solo el identificador del juego y su nombre (para los avisos). Nunca
 // tokens del catálogo ni credenciales de invitación.
@@ -24,15 +28,19 @@ export interface WishlistGame {
 }
 
 // Datos que envía el servidor en cada página: ids === null significa que no
-// hay sesión iniciada y la lista es la del dispositivo.
+// hay sesión iniciada y la lista es la del dispositivo. «at» es el momento
+// del servidor (µs) en que se leyeron.
 export interface WishlistContext {
     url: string;
     ids: number[] | null;
+    at?: number;
 }
 
 export interface WishlistImportResult {
     imported: number[];
     rejected: number[];
+    // Juegos que no se han llegado a enviar porque falló un lote.
+    remaining: number[];
 }
 
 export class WishlistRequestError extends Error {
@@ -44,9 +52,35 @@ export class WishlistRequestError extends Error {
     }
 }
 
+// Falló un lote de la importación: los anteriores sí se guardaron.
+export class WishlistImportError extends Error {
+    readonly result: WishlistImportResult;
+    readonly status: number;
+
+    constructor(result: WishlistImportResult, status: number) {
+        super('wishlist import interrupted');
+        this.result = result;
+        this.status = status;
+    }
+}
+
+export interface WishlistRequest {
+    // Cuenta que la página cree tener: el servidor rechaza si no coincide.
+    account: number;
+    signal: AbortSignal;
+}
+
 export interface WishlistTransport {
-    send(url: string, method: 'PUT' | 'DELETE'): Promise<void>;
-    importIds(url: string, ids: number[]): Promise<WishlistImportResult>;
+    send(
+        url: string,
+        method: 'PUT' | 'DELETE',
+        request: WishlistRequest,
+    ): Promise<{ at?: number }>;
+    importIds(
+        url: string,
+        ids: number[],
+        request: WishlistRequest,
+    ): Promise<{ imported: number[]; rejected: number[]; at?: number }>;
 }
 
 export interface WishlistEvents {
@@ -54,10 +88,17 @@ export interface WishlistEvents {
     failed?: (game: WishlistGame, saved: boolean, status: number) => void;
 }
 
+export type WishlistSaveOutcome =
+    | 'saved'
+    | 'first-on-device'
+    | 'device-full'
+    | 'unchanged';
+
 const isGameId = (value: unknown): value is number =>
     typeof value === 'number' && Number.isSafeInteger(value) && value > 0;
 
-// Datos dañados o de otra versión: se conserva lo válido y se descarta el resto.
+// Datos dañados o de otra versión: se conserva lo válido y se descarta el
+// resto. Nunca se recorta una lista válida, aunque supere el límite.
 export const parseLocalWishlist = (raw: string | null): LocalWishlistItem[] => {
     if (!raw) return [];
 
@@ -90,11 +131,11 @@ export const parseLocalWishlist = (raw: string | null): LocalWishlistItem[] => {
         });
     }
 
-    return [...seen.values()].slice(-WISHLIST_LOCAL_LIMIT);
+    return [...seen.values()];
 };
 
 export const serializeLocalWishlist = (items: LocalWishlistItem[]): string =>
-    JSON.stringify({ v: 1, items: items.slice(-WISHLIST_LOCAL_LIMIT) });
+    JSON.stringify({ v: 1, items });
 
 export const parsePostponedImport = (raw: string | null): number[] => {
     try {
@@ -105,18 +146,23 @@ export const parsePostponedImport = (raw: string | null): number[] => {
     }
 };
 
+interface Known {
+    saved: boolean;
+    at: number;
+}
+
 interface WishlistState {
     // null: aún no se ha leído el almacenamiento (p. ej. al renderizar en el servidor).
     local: Map<number, LocalWishlistItem> | null;
     storageAvailable: boolean;
     context: WishlistContext | null;
     userId: number | null;
-    base: Set<number>;
-    // Cambios hechos en esta visita. Las páginas recuperadas del historial
-    // traen datos antiguos; estos valores mandan sobre ellos.
-    overrides: Map<number, boolean>;
-    confirmed: Map<number, boolean>;
+    // Lo último que se sabe del servidor de cada juego, con su momento.
+    known: Map<number, Known>;
+    // Última intención de la persona que aún no está confirmada.
+    wanted: Map<number, boolean>;
     pending: Set<number>;
+    importing: boolean;
     postponed: number[];
 }
 
@@ -140,14 +186,25 @@ export const createWishlistStore = ({
         storageAvailable: true,
         context: null,
         userId: null,
-        base: new Set(),
-        overrides: new Map(),
-        confirmed: new Map(),
+        known: new Map(),
+        wanted: new Map(),
         pending: new Set(),
+        importing: false,
         postponed: [],
     });
-    const running = new Set<number>();
+
+    // Cada cuenta (y cada vuelta a una cuenta) es una generación nueva: lo
+    // que responda el servidor para una generación anterior se descarta.
+    let generation = 0;
+    let controller = new AbortController();
+    const running = new Map<number, Promise<void>>();
+    // Peticiones sueltas que están en la red ahora mismo.
+    const sending = new Set<Promise<unknown>>();
+    // Dirección del contexto de la última intención de cada juego.
+    const intentUrl = new Map<number, string>();
     const games = new Map<number, WishlistGame>();
+    // Mientras se importa no se envían cambios sueltos, y al revés.
+    let gate: Promise<void> | null = null;
 
     const read = (key: string): string | null => {
         try {
@@ -170,14 +227,17 @@ export const createWishlistStore = ({
         }
     };
 
-    const loadLocal = () => {
-        if (state.local !== null) return;
-        state.local = new Map(
+    const readLocal = () =>
+        new Map(
             parseLocalWishlist(read(WISHLIST_STORAGE_KEY)).map((item) => [
                 item.id,
                 item,
             ]),
         );
+
+    const loadLocal = () => {
+        if (state.local !== null) return;
+        state.local = readLocal();
         state.postponed = parsePostponedImport(read(WISHLIST_POSTPONED_KEY));
     };
 
@@ -188,6 +248,9 @@ export const createWishlistStore = ({
     // Si no se puede escribir, la lista sigue en memoria mientras dure la página.
     const persistLocal = () =>
         write(WISHLIST_STORAGE_KEY, serializeLocalWishlist(localItems()));
+
+    const savePostponed = () =>
+        write(WISHLIST_POSTPONED_KEY, JSON.stringify(state.postponed));
 
     // Cambios hechos en otra pestaña.
     const syncFromStorage = (key: string | null, value: string | null) => {
@@ -205,92 +268,160 @@ export const createWishlistStore = ({
         }
     };
 
+    const isBusy = (id: number) => running.has(id) || state.pending.has(id);
+
+    // Datos más recientes que los que ya se conocen; nunca al revés.
+    const learn = (id: number, saved: boolean, at: number) => {
+        const current = state.known.get(id);
+        if (current && current.at > at) return;
+        state.known.set(id, { saved, at });
+    };
+
+    const resetAccount = (account: number | null) => {
+        generation++;
+        controller.abort();
+        controller = new AbortController();
+        running.clear();
+        sending.clear();
+        intentUrl.clear();
+        gate = null;
+        state.userId = account;
+        state.known = new Map();
+        state.wanted = new Map();
+        state.pending = new Set();
+        state.importing = false;
+    };
+
+    /**
+     * Página nueva o recuperada del historial. Los datos del servidor solo
+     * sustituyen a lo conocido si son más recientes; los juegos con cambios
+     * pendientes conservan la intención de la persona.
+     */
     const activate = (
         context: WishlistContext | null,
         userId: number | null,
+        visibleIds: Iterable<number> = [],
     ) => {
         state.context = context;
         const account = context?.ids == null ? null : userId;
 
         // Otra cuenta o sin sesión: nada de la cuenta anterior queda en memoria.
-        if (account !== state.userId) {
-            state.userId = account;
-            state.overrides = new Map();
-            state.confirmed = new Map();
-            state.pending = new Set();
-            running.clear();
-        }
+        if (account !== state.userId) resetAccount(account);
+        if (account === null || !context?.ids) return;
 
-        state.base = new Set(context?.ids ?? []);
+        const saved = new Set(context.ids);
+        const at = context.at ?? 0;
+        for (const id of new Set([...visibleIds, ...saved])) {
+            learn(id, saved.has(id), at);
+            if (!isBusy(id) && state.wanted.get(id) === saved.has(id))
+                state.wanted.delete(id);
+        }
     };
 
     const isServer = () => state.context?.ids != null && state.userId !== null;
 
+    const confirmedValue = (id: number) => state.known.get(id)?.saved ?? false;
+
     const isSaved = (id: number): boolean =>
         isServer()
-            ? (state.overrides.get(id) ?? state.base.has(id))
+            ? (state.wanted.get(id) ?? confirmedValue(id))
             : (state.local?.has(id) ?? false);
 
-    const confirmedValue = (id: number) =>
-        state.confirmed.get(id) ?? state.base.has(id);
+    const statusOf = (error: unknown) =>
+        error instanceof WishlistRequestError ? error.status : 0;
 
     // Una petición por juego cada vez; si se pulsa varias veces mientras
     // tanto, al terminar se envía solo el último estado. Así las respuestas
-    // nunca llegan desordenadas.
-    const syncGame = async (id: number, url: string, userId: number) => {
-        if (running.has(id)) return;
-        running.add(id);
+    // nunca llegan desordenadas. Cada envío usa el contexto de la última
+    // intención.
+    const syncGame = (id: number) => {
+        if (running.has(id)) return running.get(id) as Promise<void>;
+        const ownGeneration = generation;
+        const account = state.userId as number;
+        const { signal } = controller;
         state.pending.add(id);
 
-        try {
-            for (;;) {
-                if (state.userId !== userId) return;
-                const wanted = state.overrides.get(id);
-                const current = confirmedValue(id);
-                if (wanted === undefined || wanted === current) return;
+        const task = (async () => {
+            try {
+                for (;;) {
+                    while (gate) await gate;
+                    if (generation !== ownGeneration) return;
 
-                try {
-                    await transport.send(
+                    const wanted = state.wanted.get(id);
+                    const current = confirmedValue(id);
+                    if (wanted === undefined) return;
+                    if (wanted === current) {
+                        state.wanted.delete(id);
+                        return;
+                    }
+
+                    const url = intentUrl.get(id) ?? state.context?.url;
+                    if (!url) return;
+
+                    const request = transport.send(
                         `${url}/${id}`,
                         wanted ? 'PUT' : 'DELETE',
+                        { account, signal },
                     );
-                    if (state.userId !== userId) return;
-                    state.confirmed.set(id, wanted);
-                } catch (error) {
-                    if (state.userId !== userId) return;
-                    state.overrides.set(id, current);
-                    events.failed?.(
-                        games.get(id) ?? { id, name: '' },
-                        wanted,
-                        error instanceof WishlistRequestError
-                            ? error.status
-                            : 0,
-                    );
-                    return;
+                    sending.add(request);
+                    try {
+                        const response = await request;
+                        if (generation !== ownGeneration) return;
+                        // La respuesta confirma lo que se pidió: es la verdad
+                        // más reciente aunque una página la leyera antes.
+                        state.known.set(id, {
+                            saved: wanted,
+                            at: Math.max(
+                                response.at ?? 0,
+                                state.known.get(id)?.at ?? 0,
+                            ),
+                        });
+                    } catch (error) {
+                        if (generation !== ownGeneration) return;
+                        // Se deshace: vuelve a mostrarse lo confirmado.
+                        state.wanted.delete(id);
+                        events.failed?.(
+                            games.get(id) ?? { id, name: '' },
+                            wanted,
+                            statusOf(error),
+                        );
+                        return;
+                    } finally {
+                        sending.delete(request);
+                    }
+                }
+            } finally {
+                if (generation === ownGeneration) {
+                    running.delete(id);
+                    state.pending.delete(id);
                 }
             }
-        } finally {
-            running.delete(id);
-            if (state.userId === userId) state.pending.delete(id);
-        }
+        })();
+
+        running.set(id, task);
+        return task;
     };
 
-    // Devuelve true la primera vez que se guarda algo solo en este dispositivo.
-    const setSaved = (game: WishlistGame, saved: boolean): boolean => {
+    const setSaved = (
+        game: WishlistGame,
+        saved: boolean,
+    ): WishlistSaveOutcome => {
         games.set(game.id, { id: game.id, name: game.name });
 
         if (isServer()) {
             const { url } = state.context as WishlistContext;
-            state.overrides.set(game.id, saved);
-            void syncGame(game.id, url, state.userId as number);
-            return false;
+            intentUrl.set(game.id, url);
+            state.wanted.set(game.id, saved);
+            void syncGame(game.id);
+            return 'saved';
         }
 
         loadLocal();
         const local = state.local as Map<number, LocalWishlistItem>;
-        if (saved === local.has(game.id)) return false;
+        if (saved === local.has(game.id)) return 'unchanged';
 
         if (saved) {
+            if (local.size >= WISHLIST_LOCAL_LIMIT) return 'device-full';
             local.set(game.id, {
                 id: game.id,
                 name: game.name.slice(0, 200),
@@ -301,15 +432,9 @@ export const createWishlistStore = ({
         }
         persistLocal();
 
-        if (!saved || read(WISHLIST_DEVICE_NOTICE_KEY) !== null) return false;
+        if (!saved || read(WISHLIST_DEVICE_NOTICE_KEY) !== null) return 'saved';
         write(WISHLIST_DEVICE_NOTICE_KEY, '1');
-        return true;
-    };
-
-    const toggle = (game: WishlistGame): boolean => {
-        const saved = !isSaved(game.id);
-        setSaved(game, saved);
-        return saved;
+        return 'first-on-device';
     };
 
     // Juegos de este dispositivo que se podrían pasar a la cuenta aquí.
@@ -323,6 +448,7 @@ export const createWishlistStore = ({
     };
 
     const shouldOfferImport = (visibleIds: Iterable<number>): boolean => {
+        if (state.importing) return true;
         const postponed = new Set(state.postponed);
 
         return importCandidates(visibleIds).some(
@@ -336,41 +462,100 @@ export const createWishlistStore = ({
         state.postponed = [
             ...new Set([...state.postponed, ...importCandidates(visibleIds)]),
         ];
-        write(WISHLIST_POSTPONED_KEY, JSON.stringify(state.postponed));
+        savePostponed();
     };
 
-    // Solo se borran del dispositivo los juegos que la cuenta ha aceptado.
+    /**
+     * Pasar la lista del dispositivo a la cuenta, por lotes. Primero terminan
+     * los cambios en curso y, mientras dura, los nuevos esperan; al acabar,
+     * se envía lo que se haya pedido entretanto: gana la última intención.
+     * Solo se borran del dispositivo los juegos que la cuenta ha aceptado.
+     */
     const importLocal = async (
         visibleIds: Iterable<number>,
+        onProgress?: (done: number, total: number) => void,
     ): Promise<WishlistImportResult> => {
-        const ids = importCandidates(visibleIds).slice(
-            0,
-            WISHLIST_IMPORT_LIMIT,
-        );
+        const ids = importCandidates(visibleIds);
         const context = state.context;
-        const userId = state.userId;
-        if (!ids.length || !context || userId === null) {
-            return { imported: [], rejected: [] };
+        const account = state.userId;
+        if (!ids.length || !context || account === null || gate) {
+            return { imported: [], rejected: [], remaining: ids };
         }
 
-        const result = await transport.importIds(context.url, ids);
-        if (state.userId !== userId) return result;
+        const ownGeneration = generation;
+        const { signal } = controller;
+        const result: WishlistImportResult = {
+            imported: [],
+            rejected: [],
+            remaining: [...ids],
+        };
+        let failure: unknown = null;
+        let release = () => {};
+        gate = new Promise<void>((resolve) => (release = resolve));
+        state.importing = true;
 
-        // Releer por si otra pestaña ha cambiado la lista mientras tanto.
-        syncFromStorage(WISHLIST_STORAGE_KEY, read(WISHLIST_STORAGE_KEY));
-        for (const id of result.imported) {
-            state.local?.delete(id);
-            state.confirmed.set(id, true);
-            state.overrides.set(id, true);
+        try {
+            // Esperar solo a lo que ya está en la red: los demás cambios
+            // quedan a la espera de esta importación.
+            await Promise.allSettled(sending);
+
+            for (let i = 0; i < ids.length; i += WISHLIST_IMPORT_BATCH) {
+                const batch = ids.slice(i, i + WISHLIST_IMPORT_BATCH);
+                let response;
+                try {
+                    response = await transport.importIds(context.url, batch, {
+                        account,
+                        signal,
+                    });
+                } catch (error) {
+                    failure = error;
+                    break;
+                }
+                if (generation !== ownGeneration) break;
+
+                // Releer por si otra pestaña ha cambiado la lista mientras tanto.
+                syncFromStorage(
+                    WISHLIST_STORAGE_KEY,
+                    read(WISHLIST_STORAGE_KEY),
+                );
+                for (const id of response.imported) {
+                    state.local?.delete(id);
+                    learn(id, true, response.at ?? 0);
+                }
+                persistLocal();
+
+                result.imported.push(...response.imported);
+                result.rejected.push(...response.rejected);
+                const sent = new Set(batch);
+                result.remaining = result.remaining.filter(
+                    (id) => !sent.has(id),
+                );
+                onProgress?.(ids.length - result.remaining.length, ids.length);
+            }
+        } finally {
+            if (generation === ownGeneration) {
+                gate = null;
+                state.importing = false;
+            }
+            release();
         }
-        persistLocal();
+
+        if (generation !== ownGeneration) return result;
 
         // Los rechazados siguen en el dispositivo, sin volver a preguntar aquí.
         if (result.rejected.length) {
             state.postponed = [
                 ...new Set([...state.postponed, ...result.rejected]),
             ];
-            write(WISHLIST_POSTPONED_KEY, JSON.stringify(state.postponed));
+            savePostponed();
+        }
+
+        // Cambios pedidos durante la importación (p. ej. quitar uno que se
+        // estaba importando): se envían ahora, con el resultado ya conocido.
+        for (const id of state.wanted.keys()) void syncGame(id);
+
+        if (failure !== null) {
+            throw new WishlistImportError(result, statusOf(failure));
         }
 
         return result;
@@ -385,7 +570,7 @@ export const createWishlistStore = ({
         isSaved,
         isPending: (id: number) => state.pending.has(id),
         setSaved,
-        toggle,
+        toggle: (game: WishlistGame) => setSaved(game, !isSaved(game.id)),
         localCount: () => state.local?.size ?? 0,
         importCandidates,
         shouldOfferImport,

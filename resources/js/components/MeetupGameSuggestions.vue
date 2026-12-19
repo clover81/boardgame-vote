@@ -103,7 +103,10 @@ const visibleLimit = ref(12);
 // «Me apetece jugar» es independiente de las propuestas: guardar no propone,
 // proponer no guarda y filtrar no toca el borrador.
 const wishlistContext = ref<WishlistContext | null>(null);
-const savedGames = useGameWishlist(() => wishlistContext.value);
+const savedGames = useGameWishlist(
+    () => wishlistContext.value,
+    () => (games.value ?? []).map((game) => game.id),
+);
 const wishlistOnly = ref(false);
 const importOffer = useWishlistImportOffer(savedGames, () =>
     (games.value ?? []).map((game) => game.id),
@@ -391,6 +394,7 @@ const control =
                 :count="importOffer.count.value"
                 :busy="importOffer.busy.value"
                 :message="importOffer.message.value"
+                :progress="importOffer.progress.value"
                 @accept="importOffer.accept"
                 @postpone="importOffer.postpone"
             />

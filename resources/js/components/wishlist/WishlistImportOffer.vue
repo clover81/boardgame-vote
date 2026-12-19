@@ -7,6 +7,7 @@ defineProps<{
     count: number;
     busy: boolean;
     message: string;
+    progress?: string;
 }>();
 
 const emit = defineEmits<{ accept: []; postpone: [] }>();
@@ -46,7 +47,7 @@ const emit = defineEmits<{ accept: []; postpone: [] }>();
                 :disabled="busy"
                 @click="emit('accept')"
             >
-                {{ busy ? 'Añadiendo…' : 'Añadir a mi cuenta' }}
+                {{ busy ? progress || 'Añadiendo…' : 'Añadir a mi cuenta' }}
             </button>
             <button
                 type="button"

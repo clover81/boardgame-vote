@@ -45,12 +45,15 @@ foreach (['Ana', 'Bea'] as $name) {
     $players[$name] = Player::create(['created_by' => $owner->id, 'name' => $name, 'is_active' => true]);
 }
 
-foreach (['Azul', 'Cascadia'] as $name) {
+// Portadas servidas por la propia app (las externas están bloqueadas en las
+// pruebas). Dixit es la tercera tarjeta del catálogo: su portada es diferida.
+foreach (['Azul', 'Cascadia', 'Dixit'] as $name) {
     $game = Game::create([
         'name' => $name,
         'min_players' => 1,
         'max_players' => 4,
         'game_mode' => 'competitive',
+        'image_url' => getenv('APP_URL').'/apple-touch-icon.png',
         'is_active' => true,
     ]);
     $collection->games()->attach($game);

@@ -35,10 +35,36 @@ await run(browser, errors, async () => {
         if (request.url().includes('/me-apetece')) wishlistRequests++;
     });
 
+    // El corazón responde aunque las portadas aún no hayan llegado, y las
+    // portadas siguen siendo diferidas a partir de la tercera.
+    const covers = [];
+    await page.route('**/apple-touch-icon.png', (route) => covers.push(route));
+    await page.goto(catalog, { waitUntil: 'domcontentloaded' });
+    await heart(page, 'Dixit').click();
+    await pressed(heart(page, 'Dixit'), true);
+    await page.getByText('Se guarda en este dispositivo.').waitFor();
+    assert.equal(new URL(page.url()).pathname, catalog);
+    const loading = await page
+        .locator('img[id^="catalog-cover-"]')
+        .evaluateAll((images) =>
+            images.map((image) => [image.loading, image.complete]),
+        );
+    assert.deepEqual(
+        loading.map(([mode]) => mode),
+        ['eager', 'eager', 'lazy'],
+    );
+    assert.ok(
+        loading.some(([, complete]) => !complete),
+        'alguna portada sigue cargando al pulsar',
+    );
+    await heart(page, 'Dixit').click();
+    await pressed(heart(page, 'Dixit'), false);
+    await page.unroute('**/apple-touch-icon.png');
+    for (const route of covers) await route.continue();
+
     // Sin sesión: se guarda en el dispositivo, sin abrir la ficha.
     await page.goto(catalog);
     await heart(page, 'Azul').click();
-    await page.getByText('Se guarda en este dispositivo.').waitFor();
     await pressed(heart(page, 'Azul'), true);
     assert.equal(new URL(page.url()).pathname, catalog);
     assert.deepEqual(await localIds(page), [seed.game]);
@@ -142,6 +168,18 @@ await run(browser, errors, async () => {
     await pressed(heart(page, 'Cascadia'), true);
     console.log('La lista pasa a la cuenta al pedirlo');
 
+    // «Volver al inicio» sigue funcionando con los corazones en las tarjetas.
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await page.getByRole('button', { name: 'Volver al inicio' }).click();
+    await page.waitForFunction(() => window.scrollY === 0);
+
+    // Una pestaña abierta antes de cerrar sesión no puede cambiar la lista:
+    // se deshace el cambio y se avisa. (Sin registrar errores: el 401 es
+    // la respuesta esperada.)
+    const staleTab = await context.newPage();
+    await staleTab.goto(catalog);
+    await pressed(heart(staleTab, 'Azul'), true);
+
     // Al cerrar sesión, la lista de la cuenta no queda en el dispositivo.
     await page.evaluate(async () => {
         const token = document.cookie.match(/XSRF-TOKEN=([^;]+)/)[1];
@@ -150,6 +188,11 @@ await run(browser, errors, async () => {
             headers: { 'X-XSRF-TOKEN': decodeURIComponent(token) },
         });
     });
+    await heart(staleTab, 'Azul').click();
+    await staleTab.getByText('Tu sesión ha caducado').waitFor();
+    await pressed(heart(staleTab, 'Azul'), true);
+    await staleTab.close();
+
     await page.goto(catalog);
     await pressed(heart(page, 'Azul'), false);
     await pressed(heart(page, 'Cascadia'), false);

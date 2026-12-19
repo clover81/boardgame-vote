@@ -23,7 +23,10 @@ const props = defineProps<{
 }>();
 
 // El mismo estado que el catálogo: lo que cambie aquí se ve al volver.
-const savedGames = useGameWishlist(() => props.wishlist);
+const savedGames = useGameWishlist(
+    () => props.wishlist,
+    () => [props.game.id],
+);
 
 const page = usePage();
 const catalogUrl = computed(() =>
