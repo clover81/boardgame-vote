@@ -439,11 +439,15 @@ const pendingProposedGames = computed(() =>
     ),
 );
 
-const addProposedGames = () => {
+const addProposedGames = async () => {
     form.candidate_ids = [
         ...form.candidate_ids,
         ...pendingProposedGames.value.map((game) => game.id),
     ];
+
+    // El botón desaparece al no quedar sugeridos: el foco va al paso 3.
+    await nextTick();
+    gameFiltersHeading.value?.focus();
 };
 
 /*

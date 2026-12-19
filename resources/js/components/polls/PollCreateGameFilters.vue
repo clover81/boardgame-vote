@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { nextTick, ref } from 'vue';
 import type { PollCreateGameSort } from '@/types/poll-create';
 
 defineProps<{
@@ -19,6 +20,15 @@ const difficulty = defineModel<string>('difficulty', { required: true });
 const duration = defineModel<string>('duration', { required: true });
 const mode = defineModel<string>('mode', { required: true });
 const sort = defineModel<PollCreateGameSort>('sort', { required: true });
+
+const sortSelect = ref<HTMLSelectElement | null>(null);
+
+// «Reintentar» desaparece mientras se calcula: el foco pasa al orden.
+const retry = async () => {
+    emit('retry');
+    await nextTick();
+    sortSelect.value?.focus();
+};
 </script>
 
 <template>
@@ -39,9 +49,12 @@ const sort = defineModel<PollCreateGameSort>('sort', { required: true });
     <div id="poll-advanced-filters" :class="open ? 'block' : 'hidden sm:block'">
         <div class="mt-4 grid gap-4 sm:grid-cols-2">
             <div>
-                <label class="text-sm font-bold"> Dificultad </label>
+                <label for="poll-filter-difficulty" class="text-sm font-bold">
+                    Dificultad
+                </label>
 
                 <select
+                    id="poll-filter-difficulty"
                     v-model="difficulty"
                     class="premium-control mt-2 min-h-11 w-full rounded-xl px-3 py-3"
                 >
@@ -53,9 +66,12 @@ const sort = defineModel<PollCreateGameSort>('sort', { required: true });
             </div>
 
             <div>
-                <label class="text-sm font-bold"> Duración máxima </label>
+                <label for="poll-filter-duration" class="text-sm font-bold">
+                    Duración máxima
+                </label>
 
                 <select
+                    id="poll-filter-duration"
                     v-model="duration"
                     class="premium-control mt-2 min-h-11 w-full rounded-xl px-3 py-3"
                 >
@@ -71,9 +87,12 @@ const sort = defineModel<PollCreateGameSort>('sort', { required: true });
 
         <!-- FILTRO DE MODALIDAD -->
         <div class="mt-4">
-            <label class="text-sm font-bold"> Modalidad de juego </label>
+            <label for="poll-filter-mode" class="text-sm font-bold">
+                Modalidad de juego
+            </label>
 
             <select
+                id="poll-filter-mode"
                 v-model="mode"
                 class="premium-control mt-2 min-h-11 w-full rounded-xl px-3 py-3"
             >
@@ -101,10 +120,14 @@ const sort = defineModel<PollCreateGameSort>('sort', { required: true });
         <!-- ORDEN -->
 
         <div class="mt-5 max-w-sm">
-            <label class="text-sm font-bold"> Ordenar juegos por </label>
+            <label for="poll-filter-sort" class="text-sm font-bold">
+                Ordenar juegos por
+            </label>
 
             <select
+                id="poll-filter-sort"
                 v-model="sort"
+                ref="sortSelect"
                 class="premium-control mt-2 min-h-11 w-full rounded-xl px-3 py-3"
             >
                 <option value="name">Nombre</option>
@@ -137,14 +160,11 @@ const sort = defineModel<PollCreateGameSort>('sort', { required: true });
     </p>
     <div
         v-else-if="sort === 'group_history' && recommendationsError"
+        role="alert"
         class="mt-3 flex flex-wrap items-center gap-2 text-sm text-orange-700 dark:text-orange-300"
     >
         <span>{{ recommendationsError }}</span>
-        <button
-            type="button"
-            class="font-bold underline"
-            @click="emit('retry')"
-        >
+        <button type="button" class="font-bold underline" @click="retry">
             Reintentar
         </button>
     </div>
