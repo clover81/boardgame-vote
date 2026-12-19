@@ -732,25 +732,3 @@ const restoreCatalogCard = () => {
         />
     </div>
 </template>
-
-<style scoped>
-@media (prefers-reduced-motion: no-preference) {
-    .reveal-scroll-driven {
-        animation-name: catalog-rise;
-        animation-range: entry 0% entry 55%;
-    }
-    .reveal-on-scroll:not(.is-revealed) {
-        transform: translateY(6px) scale(0.989);
-    }
-}
-@keyframes catalog-rise {
-    from {
-        opacity: 0.35;
-        transform: translateY(6px) scale(0.989);
-    }
-    to {
-        opacity: 1;
-        transform: none;
-    }
-}
-</style>
