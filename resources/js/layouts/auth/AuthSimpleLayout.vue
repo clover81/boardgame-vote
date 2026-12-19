@@ -23,26 +23,28 @@ defineProps<{
         />
 
         <div class="relative z-10 w-full max-w-md">
-            <Link
-                :href="home()"
-                class="mx-auto flex w-fit items-center gap-3 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand"
-            >
-                <span
-                    class="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-brand shadow-lg shadow-brand/15"
+            <div role="banner">
+                <Link
+                    :href="home()"
+                    class="mx-auto flex w-fit items-center gap-3 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand"
                 >
-                    <RollingDicesIcon class="size-8 text-highlight-ink" />
-                </span>
-                <span class="flex flex-col">
                     <span
-                        class="text-lg leading-tight font-extrabold tracking-tight"
-                        >Juegos de mesa</span
+                        class="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-brand shadow-lg shadow-brand/15"
                     >
-                    <span
-                        class="text-xs font-bold tracking-[0.2em] text-brand-ink uppercase dark:text-highlight-ink"
-                        >Clover</span
-                    >
-                </span>
-            </Link>
+                        <RollingDicesIcon class="size-8 text-highlight-ink" />
+                    </span>
+                    <span class="flex flex-col">
+                        <span
+                            class="text-lg leading-tight font-extrabold tracking-tight"
+                            >Juegos de mesa</span
+                        >
+                        <span
+                            class="text-xs font-bold tracking-[0.2em] text-brand-ink uppercase dark:text-highlight-ink"
+                            >Clover</span
+                        >
+                    </span>
+                </Link>
+            </div>
 
             <main
                 class="mt-8 rounded-3xl border border-zinc-200/80 bg-white p-6 shadow-[0_16px_50px_rgba(24,20,36,0.07)] sm:p-8 dark:border-white/10 dark:bg-[#1b1628]"
@@ -61,11 +63,11 @@ defineProps<{
                 <slot />
             </main>
 
-            <p
+            <footer
                 class="mt-6 text-center text-xs text-zinc-500 dark:text-zinc-400"
             >
                 Juegos de mesa · Clover
-            </p>
+            </footer>
         </div>
     </div>
 </template>
