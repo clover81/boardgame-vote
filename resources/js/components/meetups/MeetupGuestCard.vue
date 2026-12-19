@@ -1,0 +1,250 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue';
+import { BellRing, Copy, ExternalLink, Mail, Share2 } from '@lucide/vue';
+import GuestAccountInvite from '@/components/GuestAccountInvite.vue';
+import MeetupGuestEditor from '@/components/MeetupGuestEditor.vue';
+import MeepleIcon from '@/components/icons/MeepleIcon.vue';
+import { meetupAnswerLabel, meetupWhatsappUrl } from '@/lib/meetup-format';
+import { playerNameColor, playerMeepleColor } from '@/lib/player-colors';
+import type { JourneyPhase } from '@/types/meetup-journey';
+import type {
+    MeetupAccountInvite,
+    MeetupActivityOption,
+    MeetupDetails,
+    MeetupInvitation,
+} from '@/types/meetups';
+
+const props = defineProps<{
+    meetup: MeetupDetails;
+    guest: MeetupInvitation;
+    activities: MeetupActivityOption[];
+    guestPhase: JourneyPhase;
+    accountInvite: MeetupAccountInvite | null;
+}>();
+
+const copied = ref<{ url: string; success: boolean } | null>(null);
+
+const whatsappUrl = computed(() =>
+    meetupWhatsappUrl(props.meetup, props.guest, props.guestPhase),
+);
+
+const shareLabel = computed(() => {
+    if (props.guestPhase !== 'attendance') return 'Avisar';
+
+    return props.guest.responded_at ? 'Reenviar' : 'WhatsApp';
+});
+
+const shareAriaLabel = computed(() => {
+    const guest = props.guest;
+    const target = guest.whatsapp_phone
+        ? `al chat de ${guest.display_name}`
+        : `a ${guest.display_name}`;
+
+    if (props.guestPhase !== 'attendance') {
+        return `Avisar por WhatsApp ${target} de la fase actual`;
+    }
+
+    return `${guest.responded_at ? 'Reenviar' : 'Enviar'} invitación por WhatsApp ${target}`;
+});
+
+const copyInvitation = async () => {
+    const url = props.guest.share_url;
+    if (!url) return;
+    try {
+        await navigator.clipboard.writeText(url);
+        copied.value = { url, success: true };
+    } catch {
+        copied.value = { url, success: false };
+    }
+};
+</script>
+
+<template>
+    <article class="premium-card min-w-0 rounded-xl p-2.5 sm:p-3">
+        <div
+            class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2"
+        >
+            <!-- flex-auto: si el nombre y las respuestas no caben, las respuestas bajan de línea en vez de partir el nombre. -->
+            <p
+                :class="[
+                    'flex min-w-0 flex-auto items-center gap-1.5 text-sm font-bold sm:text-base',
+                    playerNameColor(guest.display_name, guest.color),
+                ]"
+            >
+                <MeepleIcon
+                    :class="[
+                        'size-5 shrink-0',
+                        playerMeepleColor(guest.display_name, guest.color),
+                    ]"
+                    aria-hidden="true"
+                />
+                <span class="min-w-0 wrap-anywhere">{{
+                    guest.display_name
+                }}</span>
+                <span
+                    v-if="guest.account_status === 'self'"
+                    class="shrink-0 rounded-full bg-brand px-2 py-0.5 text-[11px] font-black text-white"
+                    >Tú</span
+                >
+                <span
+                    v-if="guest.push_alerts"
+                    class="inline-flex shrink-0 text-zinc-500 dark:text-zinc-400"
+                    title="Recibe los avisos en el móvil"
+                >
+                    <BellRing class="size-4" aria-hidden="true" />
+                    <span class="sr-only">(recibe los avisos en el móvil)</span>
+                </span>
+                <span
+                    v-else-if="guest.email_alerts"
+                    class="inline-flex shrink-0 text-zinc-500 dark:text-zinc-400"
+                    title="Recibe los avisos por correo"
+                >
+                    <Mail class="size-4" aria-hidden="true" />
+                    <span class="sr-only">(recibe los avisos por correo)</span>
+                </span>
+            </p>
+
+            <span
+                v-if="!guest.responded_at"
+                class="premium-pill premium-metadata rounded-full px-2.5 py-1 text-xs font-semibold"
+            >
+                Sin responder
+            </span>
+            <ul
+                v-else
+                class="flex flex-wrap items-center gap-1.5"
+                :aria-label="`Respuestas de ${guest.display_name}`"
+            >
+                <li
+                    v-for="activity in activities"
+                    :key="activity.key"
+                    :title="`${activity.label}: ${meetupAnswerLabel(guest[activity.key])}`"
+                    class="inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-bold"
+                    :class="{
+                        'bg-emerald-50 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300':
+                            guest[activity.key] === 'yes',
+                        'bg-red-50 text-red-800 dark:bg-red-500/15 dark:text-red-300':
+                            guest[activity.key] === 'no',
+                        'bg-amber-50 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300':
+                            guest[activity.key] === 'maybe',
+                        'premium-pill premium-metadata':
+                            guest[activity.key] === null,
+                    }"
+                >
+                    <component
+                        :is="activity.icon"
+                        class="size-3.5 shrink-0"
+                        aria-hidden="true"
+                    />
+                    <span class="sr-only">{{ activity.label }}:</span>
+                    {{ meetupAnswerLabel(guest[activity.key]) }}
+                </li>
+            </ul>
+        </div>
+
+        <MeetupGuestEditor
+            :meetup-id="meetup.id"
+            :guest="guest"
+            :has-second-game="meetup.has_second_game"
+            :has-dinner="meetup.has_dinner"
+            :status="meetup.status"
+            :has-personal-link="!!guest.personal_url"
+            :recovery-url="null"
+        >
+            <template
+                v-if="
+                    guest.share_url &&
+                    (meetup.accepting_responses || guestPhase !== 'attendance')
+                "
+                #share
+            >
+                <!-- Tú participas como uno más: abres tu enlace en vez de enviarlo. -->
+                <a
+                    v-if="guest.account_status === 'self'"
+                    :href="guest.share_url"
+                    class="flex min-h-11 min-w-24 flex-1 items-center justify-center gap-1.5 rounded-xl px-2 text-center text-xs font-bold max-[359px]:min-w-0 max-[359px]:px-1.5"
+                    :class="
+                        guest.responded_at
+                            ? 'premium-outline'
+                            : 'bg-brand text-white hover:bg-brand-hover'
+                    "
+                >
+                    <ExternalLink class="size-4 shrink-0" aria-hidden="true" />
+                    {{ guest.responded_at ? 'Abrir mi enlace' : 'Responder' }}
+                </a>
+                <template v-else>
+                    <a
+                        :href="whatsappUrl"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        :aria-label="shareAriaLabel"
+                        class="flex min-h-11 min-w-24 flex-1 items-center justify-center gap-1.5 rounded-xl px-2 text-center text-xs font-bold max-[359px]:min-w-0 max-[359px]:px-1.5"
+                        :class="
+                            guest.responded_at
+                                ? 'border border-emerald-700/30 text-emerald-800 hover:bg-emerald-50 dark:border-emerald-400/30 dark:text-emerald-300 dark:hover:bg-emerald-500/10'
+                                : 'bg-emerald-700 text-white hover:bg-emerald-800'
+                        "
+                    >
+                        <Share2 class="size-4 shrink-0" aria-hidden="true" />
+                        {{ shareLabel }}
+                    </a>
+                    <button
+                        type="button"
+                        class="premium-outline flex size-11 shrink-0 items-center justify-center rounded-xl max-[359px]:size-10"
+                        :aria-label="`Copiar enlace de ${guest.display_name}`"
+                        title="Copiar enlace personal"
+                        @click="copyInvitation()"
+                    >
+                        <Copy class="size-4" aria-hidden="true" />
+                    </button>
+                </template>
+            </template>
+            <template v-if="guest.personal_url" #link>
+                <label class="block text-xs font-semibold">
+                    Mostrar enlace personal
+                    <input
+                        :value="guest.personal_url"
+                        readonly
+                        :aria-label="`Enlace personal de ${guest.display_name}`"
+                        class="premium-control mt-1 min-h-11 w-full min-w-0 rounded-lg px-2 text-xs"
+                        @focus="($event.target as HTMLInputElement).select()"
+                    />
+                </label>
+            </template>
+            <template #feedback>
+                <div
+                    v-if="
+                        meetup.accepting_responses &&
+                        guest.share_url &&
+                        copied?.url === guest.share_url
+                    "
+                    class="min-w-0"
+                >
+                    <p role="status" class="premium-metadata text-xs">
+                        {{
+                            copied.success
+                                ? 'Enlace copiado. Compártelo solo con este invitado.'
+                                : 'No se ha podido copiar automáticamente. Selecciona el enlace.'
+                        }}
+                    </p>
+                    <input
+                        v-if="!copied.success"
+                        :value="guest.share_url"
+                        readonly
+                        :aria-label="`Copiar manualmente el enlace de ${guest.display_name}`"
+                        class="premium-control mt-1 min-h-11 w-full min-w-0 rounded-lg px-2 text-xs"
+                        @focus="($event.target as HTMLInputElement).select()"
+                    />
+                </div>
+            </template>
+        </MeetupGuestEditor>
+
+        <GuestAccountInvite
+            :meetup-id="meetup.id"
+            :guest="guest"
+            :invite="
+                accountInvite?.invitation_id === guest.id ? accountInvite : null
+            "
+        />
+    </article>
+</template>
