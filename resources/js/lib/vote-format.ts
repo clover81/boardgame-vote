@@ -15,30 +15,7 @@ export const formatPlaytime = ({
     return `${min || max} min`;
 };
 
-// Admitir únicamente enlaces web externos válidos.
-export const externalUrl = (url: string | null): string | undefined => {
-    if (!url) return undefined;
-
-    try {
-        const parsed = new URL(url);
-
-        return ['http:', 'https:'].includes(parsed.protocol)
-            ? parsed.href
-            : undefined;
-    } catch {
-        return undefined;
-    }
-};
-
-// Si no hay tutorial guardado, enlazamos a una búsqueda de YouTube,
-// identificada claramente como búsqueda, nunca como vídeo verificado.
-export const tutorialUrl = (
-    game: Pick<VoteGame, 'name' | 'youtube_url'>,
-): string =>
-    externalUrl(game.youtube_url) ??
-    `https://www.youtube.com/results?search_query=${encodeURIComponent(
-        `tutorial juego de mesa ${game.name} español`,
-    )}`;
+export { externalUrl, tutorialUrl } from '@/lib/external-links';
 
 // La votación pública usa siempre fondo claro, aunque la aplicación esté en modo oscuro.
 // Evitamos que las variantes dark: conviertan los nombres de colores en tonos pálidos.
