@@ -18,6 +18,7 @@ import MeetupResponseForm from '@/components/meetup-public/MeetupResponseForm.vu
 import MeetupSavedResponse from '@/components/meetup-public/MeetupSavedResponse.vue';
 import MeetupSchedule from '@/components/meetup-public/MeetupSchedule.vue';
 import MeetupWaitingNotice from '@/components/meetup-public/MeetupWaitingNotice.vue';
+import { focusWasLost } from '@/lib/focus';
 import { meetupDateLabel } from '@/lib/meetup-public';
 import type {
     MeetupJourney as Journey,
@@ -78,6 +79,10 @@ const proposalsBusy = computed(
 const progressMessage = ref('');
 const refreshSource = ref<'attendance' | 'suggestions'>('attendance');
 
+// El botón de actualizar de las propuestas se desactiva mientras trabaja:
+// al terminar, devolverle el foco (el de la asistencia lo hace su panel).
+const suggestionsRefreshButton = ref<HTMLButtonElement | null>(null);
+
 const refreshProgress = (source: 'attendance' | 'suggestions') => {
     if (refreshingProgress.value || proposalsBusy.value || form.processing)
         return;
@@ -103,8 +108,14 @@ const refreshProgress = (source: 'attendance' | 'suggestions') => {
             progressMessage.value = 'No se ha podido actualizar la asistencia.';
             return false;
         },
-        onFinish: () => {
+        onFinish: async () => {
             refreshingProgress.value = false;
+
+            if (source !== 'suggestions') return;
+            await nextTick();
+            if (focusWasLost()) {
+                suggestionsRefreshButton.value?.focus({ preventScroll: true });
+            }
         },
     });
 };
@@ -407,6 +418,7 @@ const cancelEditing = async () => {
                 >
                     <template #refresh>
                         <button
+                            ref="suggestionsRefreshButton"
                             type="button"
                             class="vote-premium-outline inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-violet-200 px-2.5 text-sm font-bold text-brand-ink disabled:opacity-60"
                             :disabled="

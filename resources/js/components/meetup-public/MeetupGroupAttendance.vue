@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { RefreshCw } from '@lucide/vue';
+import { nextTick, ref, watch } from 'vue';
+
+import { focusWasLost } from '@/lib/focus';
 
 import { meetupTurnRange } from '@/lib/meetup-public';
 import type { MeetupAttendanceProgress } from '@/types/meetup-public';
 
-defineProps<{
+const props = defineProps<{
     progress: MeetupAttendanceProgress;
     refreshing: boolean;
     disabled: boolean;
@@ -15,6 +18,20 @@ defineProps<{
 const emit = defineEmits<{
     refresh: [];
 }>();
+
+// El botón se desactiva mientras actualiza: al terminar, devolverle el foco.
+const refreshButton = ref<HTMLButtonElement | null>(null);
+
+watch(
+    () => props.refreshing,
+    async (refreshing, wasRefreshing) => {
+        if (refreshing || !wasRefreshing) return;
+
+        await nextTick();
+
+        if (focusWasLost()) refreshButton.value?.focus({ preventScroll: true });
+    },
+);
 </script>
 
 <template>
@@ -30,6 +47,7 @@ const emit = defineEmits<{
                 Asistencia del grupo
             </h2>
             <button
+                ref="refreshButton"
                 type="button"
                 class="vote-premium-outline inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border border-violet-200 px-2.5 text-sm font-bold text-brand-ink disabled:opacity-60"
                 :disabled="disabled"

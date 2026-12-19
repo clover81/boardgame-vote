@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { CheckCircle2, Pencil } from '@lucide/vue';
-import { ref } from 'vue';
+import { nextTick, onMounted, ref } from 'vue';
 
 import PushOptIn from '@/components/PushOptIn.vue';
+import { focusWasLost } from '@/lib/focus';
 import {
     meetupAnswerClass,
     meetupAnswerLabel,
@@ -11,7 +12,7 @@ import {
 import { pushDescription } from '@/lib/push-copy';
 import type { MeetupActivity, MeetupOwnResponse } from '@/types/meetup-public';
 
-defineProps<{
+const props = defineProps<{
     activities: MeetupActivity[];
     ownResponse: MeetupOwnResponse;
     justSaved: boolean;
@@ -29,6 +30,18 @@ const emit = defineEmits<{
 const editResponseButton = ref<HTMLButtonElement | null>(null);
 
 defineExpose({ editButton: editResponseButton });
+
+// Al guardar, el formulario desaparece y el foco caía al principio de la
+// página: llevarlo al aviso de respuesta guardada.
+const savedHeading = ref<HTMLHeadingElement | null>(null);
+
+onMounted(async () => {
+    if (!props.justSaved) return;
+
+    await nextTick();
+
+    if (focusWasLost()) savedHeading.value?.focus({ preventScroll: true });
+});
 </script>
 
 <template>
@@ -42,7 +55,12 @@ defineExpose({ editButton: editResponseButton });
             >
                 <CheckCircle2 class="size-7" aria-hidden="true" />
             </span>
-            <h2 class="mt-2 text-xl font-black" role="status">
+            <h2
+                ref="savedHeading"
+                tabindex="-1"
+                class="mt-2 text-xl font-black"
+                role="status"
+            >
                 {{ justSaved ? '¡Respuesta guardada!' : 'Tu respuesta' }}
             </h2>
         </div>
