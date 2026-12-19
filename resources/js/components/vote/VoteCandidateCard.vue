@@ -59,7 +59,9 @@ const emit = defineEmits<{
         }"
     >
         <!-- Una portada pequeña y completa, también en móvil. -->
-        <div class="flex min-w-0 gap-3 p-3 sm:gap-4 sm:p-4 lg:min-h-[14.25rem]">
+        <div
+            class="flex min-w-0 flex-wrap gap-3 p-3 sm:flex-nowrap sm:gap-4 sm:p-4 lg:min-h-[14.25rem]"
+        >
             <div
                 class="flex h-32 w-24 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-zinc-100 p-1.5 shadow-inner sm:h-44 sm:w-32"
             >
@@ -80,7 +82,7 @@ const emit = defineEmits<{
                 >
             </div>
 
-            <div class="min-w-0 flex-1">
+            <div class="min-w-[9rem] flex-1">
                 <div class="mb-2 min-h-7">
                     <span
                         v-if="isFirst"

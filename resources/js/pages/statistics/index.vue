@@ -171,7 +171,9 @@ const counters = [
 
         <div class="mt-5 grid gap-4 sm:mt-8 sm:gap-6 lg:grid-cols-2">
             <section class="premium-panel min-w-0 rounded-2xl p-4 sm:p-6">
-                <div class="flex items-baseline justify-between gap-3">
+                <div
+                    class="flex flex-wrap items-baseline justify-between gap-x-3"
+                >
                     <h2 class="text-xl font-black">Los más jugados</h2>
                     <Link
                         id="statistics-link-history"
@@ -188,7 +190,7 @@ const counters = [
                     <li
                         v-for="game in rankedGames"
                         :key="game.id"
-                        class="statistics-premium-row flex items-center gap-2.5 rounded-xl p-2.5 sm:gap-3"
+                        class="statistics-premium-row flex flex-wrap items-center gap-2.5 rounded-xl p-2.5 sm:gap-3"
                     >
                         <span
                             class="premium-pill flex size-7 shrink-0 items-center justify-center rounded-lg text-sm font-black tabular-nums"
@@ -210,7 +212,7 @@ const counters = [
                             />
                             <span v-else aria-hidden="true">🎲</span>
                         </div>
-                        <div class="min-w-0 flex-1">
+                        <div class="min-w-[8rem] flex-1">
                             <Link
                                 :id="`statistics-link-played-${game.id}`"
                                 :href="`/games/${game.id}?from=statistics`"
@@ -275,7 +277,9 @@ const counters = [
             </section>
 
             <section class="premium-panel min-w-0 rounded-2xl p-4 sm:p-6">
-                <div class="flex items-baseline justify-between gap-3">
+                <div
+                    class="flex flex-wrap items-baseline justify-between gap-x-3"
+                >
                     <h2 class="text-xl font-black">Para repescar</h2>
                     <Link
                         id="statistics-link-new-poll"
@@ -297,7 +301,7 @@ const counters = [
                     <li
                         v-for="game in unpickedGames"
                         :key="game.id"
-                        class="statistics-premium-row flex items-center gap-2.5 rounded-xl p-2.5 sm:gap-3"
+                        class="statistics-premium-row flex flex-wrap items-center gap-2.5 rounded-xl p-2.5 sm:gap-3"
                     >
                         <div
                             class="flex h-12 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-zinc-100 dark:bg-zinc-800"
@@ -315,7 +319,7 @@ const counters = [
                             />
                             <span v-else aria-hidden="true">🎲</span>
                         </div>
-                        <div class="min-w-0 flex-1">
+                        <div class="min-w-[8rem] flex-1">
                             <Link
                                 :id="`statistics-link-candidate-${game.id}`"
                                 :href="`/games/${game.id}?from=statistics`"

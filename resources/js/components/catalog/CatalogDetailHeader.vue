@@ -12,7 +12,7 @@ defineProps<{
 <template>
     <header class="catalog-premium-header bg-hero-deep text-white">
         <div
-            class="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-8 sm:py-4"
+            class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-3 sm:px-8 sm:py-4"
         >
             <Link
                 data-back-link

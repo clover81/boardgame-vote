@@ -27,10 +27,10 @@ const emit = defineEmits<{
     <article
         class="poll-premium-card rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm sm:p-5 dark:border-zinc-800 dark:bg-zinc-950"
     >
-        <header class="flex items-start justify-between gap-3">
-            <div class="min-w-0">
+        <header class="flex flex-wrap items-start justify-between gap-x-3">
+            <div class="min-w-[min(100%,10rem)] flex-1">
                 <p
-                    class="premium-metadata flex items-center gap-1.5 text-xs font-semibold sm:text-sm"
+                    class="premium-metadata flex flex-wrap items-center gap-x-1.5 text-xs font-semibold sm:text-sm"
                 >
                     <CalendarHeart
                         class="size-4 shrink-0 text-violet-600 dark:text-[#BBA6FF]"

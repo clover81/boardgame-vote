@@ -39,7 +39,9 @@ watch(
         class="vote-premium-panel mt-4 rounded-2xl border bg-white p-4 sm:p-6"
         aria-labelledby="meetup-attendance-progress"
     >
-        <div class="flex items-center justify-between gap-3">
+        <div
+            class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1"
+        >
             <h2
                 id="meetup-attendance-progress"
                 class="min-w-0 text-lg font-black"
