@@ -1,22 +1,12 @@
 <script setup lang="ts">
-import {
-    drawFinalists,
-    getSecondPreferenceTieBreak,
-} from '@/lib/poll-tiebreak';
-import YoutubeLogoIcon from '@/components/icons/YoutubeLogoIcon.vue';
-import { Medal } from '@lucide/vue';
-
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 
 import { Head, router, useForm } from '@inertiajs/vue3';
 
 import AlertError from '@/components/AlertError.vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
-import VoteCelebration from '@/components/VoteCelebration.vue';
 import VoteProgressDock from '@/components/VoteProgressDock.vue';
 import AccountHomeLink from '@/components/AccountHomeLink.vue';
-import { pushDescription } from '@/lib/push-copy';
-import PushOptIn from '@/components/PushOptIn.vue';
 import VoteCandidateCard from '@/components/vote/VoteCandidateCard.vue';
 import VoteConfirmPanel from '@/components/vote/VoteConfirmPanel.vue';
 import VoteHeroHeader from '@/components/vote/VoteHeroHeader.vue';
@@ -25,10 +15,20 @@ import VoteSavedPanel from '@/components/vote/VoteSavedPanel.vue';
 import VoteSessionGames from '@/components/vote/VoteSessionGames.vue';
 import MeetupJourney from '@/components/MeetupJourney.vue';
 import type { MeetupJourney as Journey } from '@/types/meetup-journey';
-import { normalizeSearchText } from '@/lib/search-text';
-import VoteWinnerCard from '@/components/vote/VoteWinnerCard.vue';
-import VoteTieNotice from '@/components/vote/VoteTieNotice.vue';
-import VoteResultRow from '@/components/vote/VoteResultRow.vue';
+import VoteCandidateToolbar from '@/components/vote/VoteCandidateToolbar.vue';
+import VoteResultsSection from '@/components/vote/VoteResultsSection.vue';
+import {
+    filterVoteCandidates,
+    myChoiceLabel as choiceLabelFor,
+    preferencePointsLabel as pointsLabelFor,
+    savedCandidate,
+    sessionWinnerCandidateId as winnerCandidateFor,
+    sortSessionCandidates,
+    storedVote as storedVoteFor,
+    voteButtonLabel as buttonLabelFor,
+    voteOptionLabel as optionLabelFor,
+    type VoteCandidateSort,
+} from '@/lib/vote-page';
 
 /*
 |--------------------------------------------------------------------------
@@ -37,14 +37,8 @@ import VoteResultRow from '@/components/vote/VoteResultRow.vue';
 */
 
 import type {
-    VoteCandidate as Candidate,
-    VoteCandidateHistory as CandidateHistory,
-    VoteCandidateHistoryParticipant as CandidateHistoryParticipant,
-    VoteExpansion as Expansion,
     VoteLinkedSession as LinkedSession,
-    VoteParticipant as Participant,
     VotePoll as Poll,
-    VoteRecord as Vote,
     VoteResult as Result,
 } from '@/types/vote';
 
@@ -63,13 +57,6 @@ const props = defineProps<{
 const colorForParticipant = (id: number): string | null =>
     props.poll.participants.find((participant) => participant.id === id)
         ?.color ?? null;
-
-const resultExpansion = (candidateId: number): Expansion | null => {
-    return (
-        props.poll.candidates.find((candidate) => candidate.id === candidateId)
-            ?.expansion ?? null
-    );
-};
 
 /*
 |--------------------------------------------------------------------------
@@ -97,7 +84,7 @@ const confirmationPanel = computed(() => confirmationCard.value?.root ?? null);
 const voteError = computed(() => confirmationCard.value?.errorBox ?? null);
 
 const candidateSearch = ref('');
-const candidateSort = ref<'name' | 'name_desc'>('name');
+const candidateSort = ref<VoteCandidateSort>('name');
 const lastSelectedCandidateId = ref<number | null>(null);
 
 const goToConfirmation = () => {
@@ -142,36 +129,13 @@ const editVote = async () => {
     );
 };
 
-const candidateSearchInput = ref<HTMLInputElement | null>(null);
-
-const clearCandidateSearch = (event: MouseEvent) => {
-    candidateSearch.value = '';
-
-    if (event.detail === 0) candidateSearchInput.value?.focus();
-};
-
-const visibleCandidates = computed(() => {
-    const terms = normalizeSearchText(candidateSearch.value)
-        .split(' ')
-        .filter(Boolean);
-
-    return props.poll.candidates
-        .filter(({ game }) => {
-            const name = normalizeSearchText(game.name);
-            return terms.every((term) => name.includes(term));
-        })
-        .sort((a, b) => {
-            const comparison = a.game.name.localeCompare(b.game.name, 'es', {
-                sensitivity: 'base',
-            });
-
-            return (
-                (candidateSort.value === 'name_desc'
-                    ? -comparison
-                    : comparison) || a.id - b.id
-            );
-        });
-});
+const visibleCandidates = computed(() =>
+    filterVoteCandidates(
+        props.poll.candidates,
+        candidateSearch.value,
+        candidateSort.value,
+    ),
+);
 
 const brokenCoverIds = ref<number[]>([]);
 const markCoverAsBroken = (candidateId: number) => {
@@ -180,16 +144,8 @@ const markCoverAsBroken = (candidateId: number) => {
     }
 };
 
-const voteOptionLabel = (candidateId: number | null): string | null => {
-    const candidate = props.poll.candidates.find(
-        (option) => option.id === candidateId,
-    );
-    if (!candidate) return null;
-
-    return candidate.expansion
-        ? `${candidate.game.name} + ${candidate.expansion.name}`
-        : candidate.game.name;
-};
+const voteOptionLabel = (candidateId: number | null): string | null =>
+    optionLabelFor(props.poll.candidates, candidateId);
 
 const selectedFirstLabel = computed(() =>
     voteOptionLabel(form.first_candidate_id),
@@ -216,12 +172,7 @@ const hasPreviousVote = computed(() => {
 */
 
 const storedVote = (): Record<number, number> =>
-    Object.fromEntries(
-        (selectedParticipant.value?.votes ?? []).map((vote) => [
-            vote.position,
-            vote.candidate_id,
-        ]),
-    );
+    storedVoteFor(selectedParticipant.value?.votes ?? []);
 
 const reloadVote = () => window.location.reload();
 
@@ -244,20 +195,8 @@ const closedBeforeConfirmation = computed(
     () => props.poll.status === 'closed' && form.hasErrors,
 );
 
-const preferencePointsLabel = (position: 1 | 2 | 3): string => {
-    const points =
-        props.poll.ranking_slots !== null
-            ? Math.max(0, props.poll.ranking_slots - position + 1)
-            : props.poll.single_choice
-              ? 1
-              : position === 1
-                ? 2
-                : position === 2
-                  ? 1
-                  : 0;
-
-    return `${points} ${points === 1 ? 'punto' : 'puntos'}`;
-};
+const preferencePointsLabel = (position: 1 | 2 | 3): string =>
+    pointsLabelFor(props.poll, position);
 
 watch(requiredVoteCount, (count) => {
     if (count < 2) form.second_candidate_id = null;
@@ -291,24 +230,17 @@ const showSearchConfirmation = computed(
         ),
 );
 
-const voteButtonLabel = computed(() => {
-    if (form.processing) return 'Guardando...';
-    if (canSubmit.value) {
-        return needsSecondChoice.value ? 'Confirmar votos' : 'Confirmar voto';
-    }
-    if (form.first_candidate_id === null) {
-        return needsSecondChoice.value
-            ? 'Elige tu 1.ª opción'
-            : 'Elige un juego';
-    }
-    if (needsSecondChoice.value && form.second_candidate_id === null) {
-        return 'Elige tu 2.ª opción';
-    }
-    if (needsThirdChoice.value && form.third_candidate_id === null) {
-        return 'Elige tu 3.ª opción';
-    }
-    return 'Revisa tus elecciones';
-});
+const voteButtonLabel = computed(() =>
+    buttonLabelFor({
+        processing: form.processing,
+        canSubmit: canSubmit.value,
+        needsSecondChoice: needsSecondChoice.value,
+        needsThirdChoice: needsThirdChoice.value,
+        first: form.first_candidate_id,
+        second: form.second_candidate_id,
+        third: form.third_candidate_id,
+    }),
+);
 
 /*
 |--------------------------------------------------------------------------
@@ -456,12 +388,9 @@ const restoreSavedVote = () => {
     form.original_vote = storedVote();
     const savedVotes = selectedParticipant.value?.votes ?? [];
 
-    form.first_candidate_id =
-        savedVotes.find((vote) => vote.position === 1)?.candidate_id ?? null;
-    form.second_candidate_id =
-        savedVotes.find((vote) => vote.position === 2)?.candidate_id ?? null;
-    form.third_candidate_id =
-        savedVotes.find((vote) => vote.position === 3)?.candidate_id ?? null;
+    form.first_candidate_id = savedCandidate(savedVotes, 1);
+    form.second_candidate_id = savedCandidate(savedVotes, 2);
+    form.third_candidate_id = savedCandidate(savedVotes, 3);
     form.clearErrors();
     voteConnectionError.value = '';
     voteSaved.value = true;
@@ -477,7 +406,10 @@ const cancelVoteEdit = async () => {
 
 const checkingResults = ref(false);
 const resultStatus = ref<'idle' | 'open' | 'error'>('idle');
-const resultsHeading = ref<HTMLElement | null>(null);
+const resultsSection = ref<InstanceType<typeof VoteResultsSection> | null>(
+    null,
+);
+const resultsHeading = computed(() => resultsSection.value?.heading ?? null);
 
 const refreshVoteStatus = () => {
     if (props.poll.status === 'draft') {
@@ -577,98 +509,28 @@ const submit = () => {
     });
 };
 
-const hasRecordedVotes = computed(() =>
-    props.results.some((result) => result.points > 0),
+const sessionWinnerCandidateId = computed(() =>
+    winnerCandidateFor(props.poll, props.results),
 );
-
-const finalists = computed(() =>
-    drawFinalists(props.results, props.poll.tie_break_outcome?.draw_game_ids),
-);
-
-const finalTieBreakWinner = computed(
-    () => props.poll.tie_break_outcome?.winner ?? null,
-);
-
-const winningResult = computed(() =>
-    props.results.find((result) => result.is_winner),
-);
-const featuredWinnerName = computed(
-    () =>
-        winningResult.value?.game.name ?? finalTieBreakWinner.value?.game_name,
-);
-
-const sessionWinnerCandidateId = computed(() => {
-    if (props.poll.status !== 'closed') return null;
-    if (winningResult.value) return winningResult.value.candidate_id;
-
-    const winningGameId = finalTieBreakWinner.value?.game_id;
-    const tieBreakCandidate = props.poll.candidates.find(
-        (candidate) => candidate.game.id === winningGameId,
-    );
-
-    return tieBreakCandidate?.id ?? null;
-});
 
 // Los juegos siguen accesibles después de votar y al cerrar la sesión.
-const sessionCandidates = computed(() => {
-    const ranks = new Map(
-        props.results.map((result) => [result.candidate_id, result.rank]),
-    );
-
-    return [...props.poll.candidates].sort((a, b) => {
-        if (props.poll.status === 'closed') {
-            const winner = sessionWinnerCandidateId.value;
-            const winnerOrder =
-                Number(b.id === winner) - Number(a.id === winner);
-            if (winnerOrder !== 0) return winnerOrder;
-
-            const aRank = ranks.get(a.id) ?? Number.MAX_SAFE_INTEGER;
-            const bRank = ranks.get(b.id) ?? Number.MAX_SAFE_INTEGER;
-            if (aRank !== bRank) return aRank - bRank;
-        }
-
-        return a.game.name.localeCompare(b.game.name, 'es', {
-            sensitivity: 'base',
-        });
-    });
-});
+const sessionCandidates = computed(() =>
+    sortSessionCandidates(
+        props.poll,
+        props.results,
+        sessionWinnerCandidateId.value,
+    ),
+);
 
 const sessionResult = (candidateId: number): Result | undefined =>
     props.results.find((result) => result.candidate_id === candidateId);
 
-const secondPreferenceTieBreak = computed(() =>
-    getSecondPreferenceTieBreak(props.results, props.poll.scoring_version),
-);
-
-const winningCandidate = computed(() =>
-    props.poll.candidates.find(
-        (candidate) => candidate.id === sessionWinnerCandidateId.value,
-    ),
-);
-const winningGame = computed(() => winningCandidate.value?.game);
-
-const resultUnit = (points: number): string =>
-    props.poll.single_choice || props.poll.ranking_slots === 1
-        ? points === 1
-            ? 'voto'
-            : 'votos'
-        : points === 1
-          ? 'punto'
-          : 'puntos';
-
-const myChoiceLabel = (candidateId: number): string | null => {
-    const position = selectedParticipant.value?.votes.find(
-        (vote) => vote.candidate_id === candidateId,
-    )?.position;
-
-    if (position === 1) {
-        return needsSecondChoice.value ? 'Tu primera opción' : '✓ Tu voto';
-    }
-    if (position === 2) return 'Tu segunda opción';
-    if (position === 3) return 'Tu tercera opción';
-
-    return null;
-};
+const myChoiceLabel = (candidateId: number): string | null =>
+    choiceLabelFor(
+        selectedParticipant.value?.votes ?? [],
+        candidateId,
+        needsSecondChoice.value,
+    );
 </script>
 
 <template>
@@ -741,185 +603,17 @@ const myChoiceLabel = (candidateId: number): string | null => {
                 Actualizar estado
             </button>
 
-            <section v-if="poll.status === 'closed'" class="mx-auto max-w-3xl">
-                <h2
-                    ref="resultsHeading"
-                    tabindex="-1"
-                    class="scroll-mt-6 text-2xl font-bold sm:text-3xl"
-                >
-                    Resultado de la votación
-                </h2>
-                <VoteCelebration
-                    v-if="featuredWinnerName"
-                    :key="poll.id + ':' + currentParticipantId"
-                    :poll-id="poll.id"
-                    :participant-id="currentParticipantId"
-                />
-
-                <a
-                    v-if="!featuredWinnerName"
-                    href="#session-games"
-                    class="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl border border-violet-200 bg-white px-4 py-2.5 text-sm font-bold text-brand-ink shadow-sm hover:bg-violet-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-                >
-                    <YoutubeLogoIcon
-                        class="size-5 shrink-0"
-                        aria-hidden="true"
-                    />
-                    Ver juegos y tutoriales
-                </a>
-
-                <div v-if="hasRecordedVotes" class="mt-2 text-sm text-zinc-600">
-                    <ul
-                        v-if="needsSecondChoice"
-                        aria-label="Puntuación por preferencia"
-                        class="flex flex-wrap gap-2"
-                    >
-                        <li class="rounded-lg bg-zinc-100 px-2.5 py-1">
-                            1.ª opción ·
-                            <span class="font-semibold whitespace-nowrap">{{
-                                preferencePointsLabel(1)
-                            }}</span>
-                        </li>
-                        <li class="rounded-lg bg-zinc-100 px-2.5 py-1">
-                            2.ª opción ·
-                            <span class="font-semibold whitespace-nowrap">{{
-                                preferencePointsLabel(2)
-                            }}</span>
-                        </li>
-                        <li
-                            v-if="needsThirdChoice"
-                            class="rounded-lg bg-zinc-100 px-2.5 py-1"
-                        >
-                            3.ª opción ·
-                            <span class="font-semibold whitespace-nowrap">{{
-                                preferencePointsLabel(3)
-                            }}</span>
-                        </li>
-                    </ul>
-                    <p v-else>
-                        <template
-                            v-if="
-                                poll.single_choice || poll.ranking_slots === 1
-                            "
-                            >Un voto por persona.</template
-                        >
-                        <template v-else>
-                            Cada voto vale
-                            <span class="font-semibold whitespace-nowrap">{{
-                                preferencePointsLabel(1)
-                            }}</span
-                            >.
-                        </template>
-                    </p>
-                </div>
-
-                <div
-                    v-if="hasRecordedVotes || featuredWinnerName"
-                    class="mt-5 mb-5"
-                >
-                    <VoteWinnerCard
-                        v-if="featuredWinnerName"
-                        :winner-name="featuredWinnerName"
-                        :candidate="winningCandidate"
-                        :result="winningResult"
-                        :final-tie-break-winner="finalTieBreakWinner"
-                        :second-preference-tie-break="secondPreferenceTieBreak"
-                        :cover-broken="
-                            !!winningCandidate &&
-                            brokenCoverIds.includes(winningCandidate.id)
-                        "
-                        :result-unit="resultUnit"
-                        @cover-error="
-                            winningCandidate &&
-                            markCoverAsBroken(winningCandidate.id)
-                        "
-                    />
-
-                    <VoteTieNotice
-                        v-else
-                        :results="results"
-                        :finalists="finalists"
-                        :single-vote="
-                            poll.single_choice || poll.ranking_slots === 1
-                        "
-                        :tie-break-outcome="poll.tie_break_outcome"
-                    />
-                </div>
-
-                <PushOptIn
-                    v-if="journey?.push"
-                    :public-key="journey.push.public_key"
-                    :url="journey.push.url"
-                    :description="pushDescription('result')"
-                />
-
-                <details
-                    v-if="hasRecordedVotes"
-                    :open="results.length <= 4"
-                    class="group/classification mt-7"
-                >
-                    <summary
-                        class="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-white px-4 py-3 font-bold text-brand-ink shadow-sm hover:bg-violet-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand [&::-webkit-details-marker]:hidden"
-                    >
-                        <span class="inline-flex min-w-0 items-center gap-2">
-                            <Medal
-                                class="size-5 shrink-0"
-                                :stroke-width="2"
-                                aria-hidden="true"
-                            />
-                            <span v-if="finalTieBreakWinner && !winningResult"
-                                >Clasificación original</span
-                            >
-                            <span v-else
-                                >Clasificación<span class="hidden sm:inline">
-                                    completa</span
-                                ></span
-                            >
-                            <span
-                                class="shrink-0 rounded-md bg-violet-50 px-1.5 text-xs"
-                            >
-                                {{ results.length
-                                }}<span class="sr-only">
-                                    {{
-                                        results.length === 1
-                                            ? 'juego'
-                                            : 'juegos'
-                                    }}</span
-                                >
-                            </span>
-                        </span>
-                        <span
-                            aria-hidden="true"
-                            class="shrink-0 text-xl transition-transform group-open/classification:rotate-180"
-                            >⌄</span
-                        >
-                    </summary>
-                    <div class="mt-4 space-y-4">
-                        <VoteResultRow
-                            v-for="result in results"
-                            :key="result.candidate_id"
-                            :result="result"
-                            :expansion="resultExpansion(result.candidate_id)"
-                            :cover-broken="
-                                brokenCoverIds.includes(result.candidate_id)
-                            "
-                            :needs-second-choice="needsSecondChoice"
-                            :needs-third-choice="needsThirdChoice"
-                            :unit="resultUnit(result.points)"
-                            @cover-error="
-                                markCoverAsBroken(result.candidate_id)
-                            "
-                        />
-                    </div>
-                </details>
-
-                <div
-                    v-else
-                    class="mt-7 rounded-2xl border border-dashed p-6 text-center text-zinc-500"
-                >
-                    No hay votos registrados.
-                </div>
-            </section>
+            <VoteResultsSection
+                v-if="poll.status === 'closed'"
+                ref="resultsSection"
+                :poll="poll"
+                :results="results"
+                :current-participant-id="currentParticipantId"
+                :winner-candidate-id="sessionWinnerCandidateId"
+                :broken-cover-ids="brokenCoverIds"
+                :push="journey?.push"
+                @cover-error="markCoverAsBroken"
+            />
 
             <VoteSavedPanel
                 v-if="
@@ -977,69 +671,14 @@ const myChoiceLabel = (candidateId: number): string | null => {
 
                 <!-- JUEGOS -->
 
-                <div
-                    v-if="poll.candidates.length >= 8"
-                    class="vote-premium-panel mb-4 rounded-xl border bg-white p-3 sm:p-4"
-                >
-                    <label for="vote-candidate-search" class="text-sm font-bold"
-                        >Buscar juego</label
-                    >
-                    <input
-                        id="vote-candidate-search"
-                        ref="candidateSearchInput"
-                        v-model="candidateSearch"
-                        type="search"
-                        class="mt-2 w-full rounded-xl border border-zinc-300 px-3 py-2.5 focus-visible:outline-2 focus-visible:outline-brand"
-                        placeholder="Nombre del juego…"
-                    />
-                    <p role="status" class="mt-2 text-sm text-zinc-600">
-                        {{
-                            !visibleCandidates.length
-                                ? 'No hay juegos que coincidan con la búsqueda'
-                                : visibleCandidates.length === 1
-                                  ? '1 juego encontrado'
-                                  : `${visibleCandidates.length} juegos encontrados`
-                        }}
-                    </p>
-                    <button
-                        v-if="!visibleCandidates.length"
-                        type="button"
-                        class="mt-2 min-h-11 rounded-lg px-2 text-sm font-bold text-brand-ink hover:underline focus-visible:outline-2 focus-visible:outline-brand"
-                        @click="clearCandidateSearch"
-                    >
-                        Mostrar todos los juegos
-                    </button>
-                    <button
-                        v-if="showSearchConfirmation"
-                        type="button"
-                        aria-controls="vote-confirmation"
-                        class="mt-2 inline-flex min-h-11 items-center gap-2 rounded-xl border border-violet-200 bg-violet-50 px-3 py-2 text-sm font-bold text-brand-ink hover:bg-violet-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-                        @click="goToConfirmation"
-                    >
-                        Ver resumen y confirmar
-                        <span aria-hidden="true">↓</span>
-                    </button>
-                </div>
-
-                <div
-                    v-if="poll.candidates.length > 1"
-                    class="mb-4 flex items-center justify-end gap-2"
-                >
-                    <label
-                        for="vote-candidate-sort"
-                        class="text-sm font-semibold text-zinc-700"
-                    >
-                        Ordenar:
-                    </label>
-                    <select
-                        id="vote-candidate-sort"
-                        v-model="candidateSort"
-                        class="min-h-11 rounded-xl border border-zinc-300 bg-white px-3 py-2 text-sm font-semibold text-zinc-900 focus-visible:outline-2 focus-visible:outline-brand"
-                    >
-                        <option value="name">Nombre (A–Z)</option>
-                        <option value="name_desc">Nombre (Z–A)</option>
-                    </select>
-                </div>
+                <VoteCandidateToolbar
+                    v-model:search="candidateSearch"
+                    v-model:sort="candidateSort"
+                    :candidate-count="poll.candidates.length"
+                    :visible-count="visibleCandidates.length"
+                    :show-search-confirmation="showSearchConfirmation"
+                    @go-to-confirmation="goToConfirmation"
+                />
 
                 <div class="grid items-stretch gap-4 lg:grid-cols-2">
                     <VoteCandidateCard
