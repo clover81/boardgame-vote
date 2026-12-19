@@ -5,6 +5,7 @@ import PlayingCardsFanIcon from '@/components/icons/PlayingCardsFanIcon.vue';
 defineProps<{
     href: string;
     returnHandlers: { onStart: () => void; onFinish: () => void };
+    returning: boolean;
 }>();
 </script>
 
@@ -17,9 +18,16 @@ defineProps<{
                 data-back-link
                 :href="href"
                 v-bind="returnHandlers"
+                :aria-busy="returning"
                 class="inline-flex min-h-11 items-center gap-2 rounded-lg text-sm font-semibold text-zinc-300 transition hover:text-highlight-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-highlight active:opacity-70"
             >
-                ← Volver al catálogo
+                <span
+                    v-if="returning"
+                    class="size-4 animate-spin rounded-full border-2 border-white/40 border-t-white motion-reduce:animate-none"
+                    aria-hidden="true"
+                />
+                <template v-if="returning">Cargando catálogo…</template>
+                <template v-else>← Volver al catálogo</template>
             </Link>
 
             <div class="flex shrink-0 items-center gap-2 sm:gap-3">

@@ -41,6 +41,7 @@ const returnHandlers = {
         <CatalogDetailHeader
             :href="catalogUrl"
             :return-handlers="returnHandlers"
+            :returning="returningToCatalog"
         />
 
         <main class="mx-auto max-w-7xl px-4 py-4 sm:px-8 sm:py-10">

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Link as ChainIcon } from '@lucide/vue';
-import { nextTick, ref } from 'vue';
+import { nextTick, onBeforeUnmount, ref } from 'vue';
 import YoutubeLogoIcon from '@/components/icons/YoutubeLogoIcon.vue';
 import { externalUrl, tutorialUrl } from '@/lib/external-links';
 import type { CatalogGameDetail } from '@/types/catalog-game';
@@ -15,11 +15,17 @@ const shareMessage = ref('');
 const manualShareUrl = ref('');
 const manualShareInput = ref<HTMLInputElement | null>(null);
 
+// «¡Enlace copiado!» se retira solo; el aviso del enlace manual se queda
+// mientras el campo siga a la vista.
+let clearMessageTimer: ReturnType<typeof setTimeout> | undefined;
+onBeforeUnmount(() => clearTimeout(clearMessageTimer));
+
 const shareGame = async () => {
     if (sharePending.value) return;
 
     sharePending.value = true;
     try {
+        clearTimeout(clearMessageTimer);
         shareMessage.value = '';
         manualShareUrl.value = '';
 
@@ -48,6 +54,10 @@ const shareGame = async () => {
         try {
             await navigator.clipboard.writeText(url);
             shareMessage.value = '¡Enlace copiado!';
+            clearMessageTimer = setTimeout(
+                () => (shareMessage.value = ''),
+                4000,
+            );
         } catch {
             manualShareUrl.value = url;
             shareMessage.value = 'Puedes copiar el enlace manualmente.';
@@ -78,17 +88,6 @@ const shareGame = async () => {
             /></span>
             Compartir juego
         </button>
-
-        <span
-            role="status"
-            :class="
-                shareMessage
-                    ? 'self-center text-sm font-semibold text-brand-ink'
-                    : 'sr-only'
-            "
-        >
-            {{ shareMessage }}
-        </span>
 
         <a
             v-if="externalUrl(game.bgg_url)"
@@ -122,6 +121,17 @@ const shareGame = async () => {
             />
         </a>
     </div>
+
+    <p
+        role="status"
+        :class="
+            shareMessage
+                ? 'mt-3 text-sm font-semibold text-brand-ink'
+                : 'sr-only'
+        "
+    >
+        {{ shareMessage }}
+    </p>
 
     <label
         v-if="manualShareUrl"
