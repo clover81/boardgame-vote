@@ -5,13 +5,15 @@ namespace App\Http\Controllers;
 use App\Models\Game;
 use App\Models\GameCollection;
 use App\Models\User;
+use App\Support\GameWishlist;
 use App\Support\UiPalette;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class PublicCatalogController extends Controller
 {
-    public function index(string $token): Response
+    public function index(Request $request, string $token): Response
     {
         $owner = User::query()
             ->where('catalog_share_token', $token)
@@ -73,10 +75,15 @@ class PublicCatalogController extends Controller
             'catalogToken' => $token,
             'collections' => $collections,
             'games' => $games,
+            'wishlist' => GameWishlist::props(
+                $request->user(),
+                route('catalog.wishlist.import', $token, false),
+                $games->pluck('id'),
+            ),
         ]);
     }
 
-    public function show(string $token, int $game): Response
+    public function show(Request $request, string $token, int $game): Response
     {
         $owner = User::query()
             ->where('catalog_share_token', $token)
@@ -114,6 +121,11 @@ class PublicCatalogController extends Controller
 
         return Inertia::render('catalog/show', [
             'catalogToken' => $token,
+            'wishlist' => GameWishlist::props(
+                $request->user(),
+                route('catalog.wishlist.import', $token, false),
+                [$game->id],
+            ),
 
             'game' => [
                 'id' => $game->id,

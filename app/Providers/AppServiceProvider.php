@@ -39,6 +39,11 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(120)->by((string) $request->ip());
         });
 
+        // «Me apetece jugar»: por cuenta, con margen para pulsaciones rápidas.
+        RateLimiter::for('game-wishlist', function (Request $request) {
+            return Limit::perMinute(120)->by('wishlist:'.($request->user()->id ?? $request->ip()));
+        });
+
         RateLimiter::for('public-vote-write', function (Request $request) {
             return Limit::perMinute(60)->by((string) $request->ip());
         });
