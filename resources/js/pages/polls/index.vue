@@ -9,7 +9,6 @@ import { computed, nextTick, ref } from 'vue';
 
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 
-import AppLayout from '@/layouts/AppLayout.vue';
 import InvitedMeetups from '@/components/InvitedMeetups.vue';
 import type { InvitedMeetup } from '@/components/InvitedMeetups.vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
@@ -287,171 +286,169 @@ const confirmPollDeletion = () => {
 <template>
     <Head title="Votaciones" />
 
-    <AppLayout>
+    <div
+        class="clover-premium polls-premium poll-list-premium mx-auto w-full max-w-7xl px-4 py-4 sm:px-6 sm:py-6"
+    >
+        <!-- ================================================== -->
+        <!-- CABECERA                                           -->
+        <!-- ================================================== -->
+
+        <PhotoHero
+            ref="pollListHeadingHero"
+            :title="guestOnly ? 'Votaciones' : 'Mis votaciones'"
+            :subtitle="
+                guestOnly
+                    ? 'Tus votaciones abiertas.'
+                    : 'Elegid a qué jugar en cada quedada.'
+            "
+            kicker="Votaciones · Clover"
+            :icon="Vote"
+        />
+
         <div
-            class="clover-premium polls-premium poll-list-premium mx-auto w-full max-w-7xl px-4 py-4 sm:px-6 sm:py-6"
+            class="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
         >
+            <Link
+                v-if="!guestOnly"
+                @start="cancelScheduledFilters"
+                :href="withPollListReturn('/polls/create')"
+                class="premium-primary poll-premium-new inline-flex min-h-11 w-full items-center justify-center gap-2.5 rounded-xl px-4 py-2 font-bold motion-safe:hover:-translate-y-0.5 sm:min-h-12 sm:w-auto"
+            >
+                <RollingDicesIcon
+                    class="poll-list-dice size-7 shrink-0"
+                    aria-hidden="true"
+                />
+                <span>Nueva votación</span>
+            </Link>
+        </div>
+
+        <InvitedMeetups
+            class="mt-4 sm:mt-6"
+            :meetups="invitedVotes"
+            title="Tus votaciones abiertas"
+            hint="Votaciones de quedadas a las que te han invitado."
+            heading-id="invited-votes-heading"
+        />
+
+        <!-- Amigo que no organiza: solo sus votaciones abiertas. -->
+        <template v-if="guestOnly">
+            <p
+                v-if="!invitedVotes.length"
+                class="mt-4 rounded-2xl border border-border bg-card p-4 text-center text-sm text-muted-foreground"
+            >
+                Cuando te inviten a votar, aparecerá aquí.
+            </p>
+            <p
+                class="mt-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-2xl border border-dashed border-border px-4 py-3 text-sm text-muted-foreground"
+            >
+                <span>¿Quieres organizar tú una quedada?</span>
+                <Link
+                    href="/meetups/create"
+                    class="-my-2 inline-flex min-h-11 items-center gap-1.5 font-bold text-brand-ink dark:text-highlight-ink"
+                >
+                    <CalendarPlus class="size-4" aria-hidden="true" />
+                    Organizar
+                </Link>
+            </p>
+        </template>
+
+        <template v-else>
+            <PollListStatusTabs
+                :status="statusFilter"
+                :total="polls.length"
+                :counts="statusCounts"
+                @select="selectStatus"
+            />
+
             <!-- ================================================== -->
-            <!-- CABECERA                                           -->
+            <!-- FILTROS                                            -->
             <!-- ================================================== -->
 
-            <PhotoHero
-                ref="pollListHeadingHero"
-                :title="guestOnly ? 'Votaciones' : 'Mis votaciones'"
-                :subtitle="
-                    guestOnly
-                        ? 'Tus votaciones abiertas.'
-                        : 'Elegid a qué jugar en cada quedada.'
-                "
-                kicker="Votaciones · Clover"
-                :icon="Vote"
+            <PollListFilters
+                v-model:search="search"
+                v-model:collection-id="collectionId"
+                :collections="collections"
+                :filter-status="filterStatus"
+                :filtered-count="filteredCount"
+                :has-active-filters="hasActiveFilters"
+                @search-input="scheduleSearch"
+                @flush="flushScheduledFilters"
+                @apply="applyFilters"
+                @clear="clearFilters"
             />
+
+            <!-- ================================================== -->
+            <!-- VOTACIONES                                         -->
+            <!-- ================================================== -->
 
             <div
-                class="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+                v-if="pollGroups.length"
+                class="mt-4 space-y-3 sm:mt-6 sm:space-y-4"
             >
-                <Link
-                    v-if="!guestOnly"
-                    @start="cancelScheduledFilters"
-                    :href="withPollListReturn('/polls/create')"
-                    class="premium-primary poll-premium-new inline-flex min-h-11 w-full items-center justify-center gap-2.5 rounded-xl px-4 py-2 font-bold motion-safe:hover:-translate-y-0.5 sm:min-h-12 sm:w-auto"
-                >
-                    <RollingDicesIcon
-                        class="poll-list-dice size-7 shrink-0"
-                        aria-hidden="true"
+                <template v-for="group in pollGroups" :key="group.key">
+                    <PollGroupCard
+                        v-if="group.kind !== 'single'"
+                        :group="group"
+                        :deleting="deletingPollId !== null"
+                        :list-return="withPollListReturn"
+                        @leave="cancelScheduledFilters"
+                        @remember="rememberPoll"
+                        @delete="requestPollDeletion"
                     />
-                    <span>Nueva votación</span>
-                </Link>
+
+                    <PollSingleCard
+                        v-for="poll in group.kind === 'single'
+                            ? group.polls
+                            : []"
+                        :key="poll.id"
+                        :poll="poll"
+                        :deleting="deletingPollId !== null"
+                        :list-return="withPollListReturn"
+                        @leave="cancelScheduledFilters"
+                        @remember="rememberPoll"
+                        @delete="requestPollDeletion"
+                    />
+                </template>
             </div>
 
-            <InvitedMeetups
-                class="mt-4 sm:mt-6"
-                :meetups="invitedVotes"
-                title="Tus votaciones abiertas"
-                hint="Votaciones de quedadas a las que te han invitado."
-                heading-id="invited-votes-heading"
-            />
+            <!-- SIN RESULTADOS -->
 
-            <!-- Amigo que no organiza: solo sus votaciones abiertas. -->
-            <template v-if="guestOnly">
-                <p
-                    v-if="!invitedVotes.length"
-                    class="mt-4 rounded-2xl border border-border bg-card p-4 text-center text-sm text-muted-foreground"
-                >
-                    Cuando te inviten a votar, aparecerá aquí.
+            <div
+                v-if="filterStatus === 'idle' && filteredCount === 0"
+                class="mt-8 rounded-2xl border border-dashed border-zinc-300 p-10 text-center dark:border-zinc-700"
+            >
+                <p class="text-lg font-black">
+                    {{
+                        hasNoPolls
+                            ? 'Todavía no hay votaciones'
+                            : 'No hay votaciones que coincidan'
+                    }}
                 </p>
-                <p
-                    class="mt-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-2xl border border-dashed border-border px-4 py-3 text-sm text-muted-foreground"
-                >
-                    <span>¿Quieres organizar tú una quedada?</span>
-                    <Link
-                        href="/meetups/create"
-                        class="-my-2 inline-flex min-h-11 items-center gap-1.5 font-bold text-brand-ink dark:text-highlight-ink"
-                    >
-                        <CalendarPlus class="size-4" aria-hidden="true" />
-                        Organizar
-                    </Link>
+
+                <p class="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
+                    {{
+                        hasNoPolls
+                            ? 'Crea tu primera votación para elegir a qué jugar.'
+                            : 'Prueba con otras palabras o elimina alguno de los filtros aplicados.'
+                    }}
                 </p>
-            </template>
+            </div>
+        </template>
+        <PollDeleteDialog
+            v-model:open="deleteDialogOpen"
+            v-model:confirmation="deletionConfirmation"
+            :poll="pollToDelete"
+            :requires-word="requiresDeletionWord"
+            :can-confirm="canConfirmDeletion"
+            :deleting="deletingPollId !== null"
+            @confirm="confirmPollDeletion"
+            @close-auto-focus="restoreDeleteFocus"
+        />
 
-            <template v-else>
-                <PollListStatusTabs
-                    :status="statusFilter"
-                    :total="polls.length"
-                    :counts="statusCounts"
-                    @select="selectStatus"
-                />
-
-                <!-- ================================================== -->
-                <!-- FILTROS                                            -->
-                <!-- ================================================== -->
-
-                <PollListFilters
-                    v-model:search="search"
-                    v-model:collection-id="collectionId"
-                    :collections="collections"
-                    :filter-status="filterStatus"
-                    :filtered-count="filteredCount"
-                    :has-active-filters="hasActiveFilters"
-                    @search-input="scheduleSearch"
-                    @flush="flushScheduledFilters"
-                    @apply="applyFilters"
-                    @clear="clearFilters"
-                />
-
-                <!-- ================================================== -->
-                <!-- VOTACIONES                                         -->
-                <!-- ================================================== -->
-
-                <div
-                    v-if="pollGroups.length"
-                    class="mt-4 space-y-3 sm:mt-6 sm:space-y-4"
-                >
-                    <template v-for="group in pollGroups" :key="group.key">
-                        <PollGroupCard
-                            v-if="group.kind !== 'single'"
-                            :group="group"
-                            :deleting="deletingPollId !== null"
-                            :list-return="withPollListReturn"
-                            @leave="cancelScheduledFilters"
-                            @remember="rememberPoll"
-                            @delete="requestPollDeletion"
-                        />
-
-                        <PollSingleCard
-                            v-for="poll in group.kind === 'single'
-                                ? group.polls
-                                : []"
-                            :key="poll.id"
-                            :poll="poll"
-                            :deleting="deletingPollId !== null"
-                            :list-return="withPollListReturn"
-                            @leave="cancelScheduledFilters"
-                            @remember="rememberPoll"
-                            @delete="requestPollDeletion"
-                        />
-                    </template>
-                </div>
-
-                <!-- SIN RESULTADOS -->
-
-                <div
-                    v-if="filterStatus === 'idle' && filteredCount === 0"
-                    class="mt-8 rounded-2xl border border-dashed border-zinc-300 p-10 text-center dark:border-zinc-700"
-                >
-                    <p class="text-lg font-black">
-                        {{
-                            hasNoPolls
-                                ? 'Todavía no hay votaciones'
-                                : 'No hay votaciones que coincidan'
-                        }}
-                    </p>
-
-                    <p class="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
-                        {{
-                            hasNoPolls
-                                ? 'Crea tu primera votación para elegir a qué jugar.'
-                                : 'Prueba con otras palabras o elimina alguno de los filtros aplicados.'
-                        }}
-                    </p>
-                </div>
-            </template>
-            <PollDeleteDialog
-                v-model:open="deleteDialogOpen"
-                v-model:confirmation="deletionConfirmation"
-                :poll="pollToDelete"
-                :requires-word="requiresDeletionWord"
-                :can-confirm="canConfirmDeletion"
-                :deleting="deletingPollId !== null"
-                @confirm="confirmPollDeletion"
-                @close-auto-focus="restoreDeleteFocus"
-            />
-
-            <ScrollToTopProgress
-                :position-context="pollPositionContext"
-                @position-restored="restorePoll"
-                compact-on-mobile
-            />
-        </div>
-    </AppLayout>
+        <ScrollToTopProgress
+            :position-context="pollPositionContext"
+            @position-restored="restorePoll"
+            compact-on-mobile
+        />
+    </div>
 </template>

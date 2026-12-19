@@ -5,7 +5,6 @@ import { computed, nextTick, ref } from 'vue';
 
 import { Head, router, usePage } from '@inertiajs/vue3';
 
-import AppLayout from '@/layouts/AppLayout.vue';
 import BggSyncPanel from '@/components/collections/BggSyncPanel.vue';
 import CollectionCard from '@/components/collections/CollectionCard.vue';
 import DeleteCollectionDialog from '@/components/collections/DeleteCollectionDialog.vue';
@@ -182,115 +181,111 @@ const confirmDeleteCollection = () => {
 <template>
     <Head title="Colecciones" />
 
-    <AppLayout>
+    <div
+        class="clover-premium collections-premium @container/collections mx-auto w-full max-w-7xl px-4 pt-4 pb-24 sm:px-6 sm:pt-6"
+    >
+        <!-- ================================================== -->
+        <!-- CABECERA                                           -->
+        <!-- ================================================== -->
+
+        <PhotoHero
+            title="Mis colecciones"
+            subtitle="Organiza tus juegos en colecciones."
+            kicker="Ludoteca · Clover"
+            :icon="LibraryBig"
+        />
+
+        <NewCollectionForm />
+
+        <!-- ================================================== -->
+        <!-- ERROR GENERAL                                      -->
+        <!-- ================================================== -->
+
         <div
-            class="clover-premium collections-premium @container/collections mx-auto w-full max-w-7xl px-4 pt-4 pb-24 sm:px-6 sm:pt-6"
+            v-if="$page.props.errors.collection"
+            class="mt-6 rounded-xl bg-red-50 p-4 text-sm font-semibold text-red-700 dark:bg-red-950/30 dark:text-red-300"
         >
-            <!-- ================================================== -->
-            <!-- CABECERA                                           -->
-            <!-- ================================================== -->
+            {{ $page.props.errors.collection }}
+        </div>
 
-            <PhotoHero
-                title="Mis colecciones"
-                subtitle="Organiza tus juegos en colecciones."
-                kicker="Ludoteca · Clover"
-                :icon="LibraryBig"
+        <!-- ================================================== -->
+        <!-- LISTADO                                            -->
+        <!-- ================================================== -->
+
+        <div
+            v-if="collections.length"
+            class="mt-4 space-y-3 sm:mt-6 sm:space-y-4"
+        >
+            <CollectionCard
+                v-for="collection in collections"
+                :key="collection.id"
+                :collection="collection"
+                :changing-visibility="changingVisibility"
+                :sync-in-progress="collectionSyncInProgress(collection)"
+                @open-games="rememberCollection($event, collection.id)"
+                @make-default="makeDefault(collection)"
+                @toggle-public="togglePublic(collection)"
+                @delete="deleteCollection(collection)"
             />
+        </div>
 
-            <NewCollectionForm />
+        <!-- SIN COLECCIONES -->
 
-            <!-- ================================================== -->
-            <!-- ERROR GENERAL                                      -->
-            <!-- ================================================== -->
+        <div
+            v-else
+            class="mt-8 rounded-2xl border border-dashed border-zinc-300 p-10 text-center dark:border-zinc-700"
+        >
+            <p class="text-lg font-bold text-zinc-900 dark:text-zinc-100">
+                No tienes colecciones
+            </p>
 
-            <div
-                v-if="$page.props.errors.collection"
-                class="mt-6 rounded-xl bg-red-50 p-4 text-sm font-semibold text-red-700 dark:bg-red-950/30 dark:text-red-300"
-            >
-                {{ $page.props.errors.collection }}
-            </div>
+            <p class="mt-2 text-zinc-500 dark:text-zinc-400">
+                Crea la primera para empezar a organizar tus juegos.
+            </p>
+        </div>
+        <!-- Colecciones de otros usuarios: SOLO LECTURA. -->
+        <section
+            id="friend-collections"
+            v-if="friendCollections.length"
+            class="mt-10 scroll-mt-24"
+        >
+            <h2 class="premium-heading mb-4 text-2xl font-black tracking-tight">
+                De otros usuarios
+            </h2>
 
-            <!-- ================================================== -->
-            <!-- LISTADO                                            -->
-            <!-- ================================================== -->
-
-            <div
-                v-if="collections.length"
-                class="mt-4 space-y-3 sm:mt-6 sm:space-y-4"
-            >
-                <CollectionCard
-                    v-for="collection in collections"
-                    :key="collection.id"
-                    :collection="collection"
-                    :changing-visibility="changingVisibility"
-                    :sync-in-progress="collectionSyncInProgress(collection)"
-                    @open-games="rememberCollection($event, collection.id)"
-                    @make-default="makeDefault(collection)"
-                    @toggle-public="togglePublic(collection)"
-                    @delete="deleteCollection(collection)"
+            <div class="space-y-4">
+                <FriendCollectionCard
+                    v-for="friendCollection in friendCollections"
+                    :key="friendCollection.id"
+                    :collection="friendCollection"
+                    @open-games="
+                        rememberCollection($event, friendCollection.id)
+                    "
                 />
             </div>
+        </section>
 
-            <!-- SIN COLECCIONES -->
-
-            <div
-                v-else
-                class="mt-8 rounded-2xl border border-dashed border-zinc-300 p-10 text-center dark:border-zinc-700"
-            >
-                <p class="text-lg font-bold text-zinc-900 dark:text-zinc-100">
-                    No tienes colecciones
-                </p>
-
-                <p class="mt-2 text-zinc-500 dark:text-zinc-400">
-                    Crea la primera para empezar a organizar tus juegos.
-                </p>
-            </div>
-            <!-- Colecciones de otros usuarios: SOLO LECTURA. -->
-            <section
-                id="friend-collections"
-                v-if="friendCollections.length"
-                class="mt-10 scroll-mt-24"
-            >
-                <h2
-                    class="premium-heading mb-4 text-2xl font-black tracking-tight"
-                >
-                    De otros usuarios
-                </h2>
-
-                <div class="space-y-4">
-                    <FriendCollectionCard
-                        v-for="friendCollection in friendCollections"
-                        :key="friendCollection.id"
-                        :collection="friendCollection"
-                        @open-games="
-                            rememberCollection($event, friendCollection.id)
-                        "
-                    />
-                </div>
-            </section>
-
-            <!-- COMPARTIR CATÁLOGO -->
-            <ShareCatalogSection
-                v-if="publicCatalogPath"
-                :path="publicCatalogPath"
-            />
-
-            <!-- SINCRONIZACIÓN BGG -->
-            <BggSyncPanel :collections="collections" />
-        </div>
-        <DeleteCollectionDialog
-            v-model:open="deleteCollectionDialogOpen"
-            :name="collectionToDelete?.name"
-            :sync-in-progress="selectedCollectionSyncInProgress"
-            :error="deleteCollectionError"
-            :deleting="deletingCollection"
-            @confirm="confirmDeleteCollection"
-            @close-auto-focus="restoreDeleteFocus"
+        <!-- COMPARTIR CATÁLOGO -->
+        <ShareCatalogSection
+            v-if="publicCatalogPath"
+            :path="publicCatalogPath"
         />
-        <ScrollToTopProgress
-            :remember-position="false"
-            @position-restored="restoreCollection"
-            compact-on-mobile
-        />
-    </AppLayout>
+
+        <!-- SINCRONIZACIÓN BGG -->
+        <BggSyncPanel :collections="collections" />
+    </div>
+    <DeleteCollectionDialog
+        v-model:open="deleteCollectionDialogOpen"
+        :name="collectionToDelete?.name"
+        :sync-in-progress="selectedCollectionSyncInProgress"
+        :error="deleteCollectionError"
+        :deleting="deletingCollection"
+        @confirm="confirmDeleteCollection"
+        @close-auto-focus="restoreDeleteFocus"
+    />
+    <ScrollToTopProgress
+        :remember-position="false"
+        @position-restored="restoreCollection"
+        compact-on-mobile
+    />
 </template>

@@ -1,0 +1,18 @@
+{
+    "comment": "Diseño de cada página de Inertia. La primera regla que coincide gana; sin coincidencia, el diseño de la aplicación. Lo leen app.ts y App\\Support\\PageLayouts (para precargarlo).",
+    "rules": [
+        { "page": "Welcome", "layouts": [] },
+        { "prefix": "catalog/", "layouts": [] },
+        { "page": "meetups/public", "layouts": [] },
+        { "page": "meetups/access", "layouts": [] },
+        { "page": "notifications/unsubscribe", "layouts": [] },
+        { "page": "app/start", "layouts": [] },
+        { "prefix": "alerts/", "layouts": [] },
+        { "prefix": "join/", "layouts": [] },
+        { "page": "vote/show", "layouts": [] },
+        { "page": "auth/Login", "layouts": [] },
+        { "prefix": "auth/", "layouts": ["auth"] },
+        { "prefix": "settings/", "layouts": ["app", "settings"] }
+    ],
+    "default": ["app"]
+}

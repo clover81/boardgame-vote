@@ -25,7 +25,6 @@ import {
     invalidIdealPlayerCounts,
 } from '@/lib/game-edit';
 import { getPollReturnUrl } from '@/lib/poll-return';
-import AppLayout from '@/layouts/AppLayout.vue';
 import type {
     GameEditBggResult as BggSearchResult,
     GameEditCollection as Collection,
@@ -430,283 +429,269 @@ useUnsavedChanges(
 <template>
     <Head :title="`Editar ${game.name}`" />
 
-    <AppLayout>
-        <div
-            class="clover-premium game-form-premium mx-auto w-full max-w-5xl px-4 py-4 sm:px-6 sm:py-6 2xl:max-w-7xl"
+    <div
+        class="clover-premium game-form-premium mx-auto w-full max-w-5xl px-4 py-4 sm:px-6 sm:py-6 2xl:max-w-7xl"
+    >
+        <GameEditHeader
+            :back-link="gameBackLink"
+            :game-name="game.name"
+            :read-only="globalFieldsReadOnly"
+        />
+
+        <GameEditBggLink
+            v-model:query="bggQuery"
+            :bgg-id="game.bgg_id"
+            :bgg-url="game.bgg_url"
+            :read-only="globalFieldsReadOnly"
+            :results="bggResults"
+            :searching="bggSearching"
+            :linking-id="bggLinkingId"
+            :error="bggError"
+            :search-completed="bggSearchCompleted"
+            :busy="form.processing || deleting || removingCollectionId !== null"
+            @search="searchBgg"
+            @link="linkWithBgg"
+        />
+
+        <form
+            class="premium-panel space-y-6 rounded-2xl p-4 sm:p-6"
+            @submit.prevent="submit"
         >
-            <GameEditHeader
-                :back-link="gameBackLink"
-                :game-name="game.name"
-                :read-only="globalFieldsReadOnly"
-            />
-
-            <GameEditBggLink
-                v-model:query="bggQuery"
-                :bgg-id="game.bgg_id"
-                :bgg-url="game.bgg_url"
-                :read-only="globalFieldsReadOnly"
-                :results="bggResults"
-                :searching="bggSearching"
-                :linking-id="bggLinkingId"
-                :error="bggError"
-                :search-completed="bggSearchCompleted"
-                :busy="
-                    form.processing || deleting || removingCollectionId !== null
-                "
-                @search="searchBgg"
-                @link="linkWithBgg"
-            />
-
-            <form
-                class="premium-panel space-y-6 rounded-2xl p-4 sm:p-6"
-                @submit.prevent="submit"
+            <fieldset
+                :inert="form.processing"
+                :disabled="globalFieldsReadOnly"
+                class="min-w-0 space-y-6 disabled:opacity-60"
             >
-                <fieldset
-                    :inert="form.processing"
-                    :disabled="globalFieldsReadOnly"
-                    class="min-w-0 space-y-6 disabled:opacity-60"
-                >
-                    <div>
-                        <label
-                            for="edit-game-name"
-                            class="mb-2 block font-semibold"
-                        >
-                            Nombre
-                        </label>
+                <div>
+                    <label
+                        for="edit-game-name"
+                        class="mb-2 block font-semibold"
+                    >
+                        Nombre
+                    </label>
 
-                        <input
-                            id="edit-game-name"
-                            v-model="form.name"
-                            type="text"
-                            class="premium-control min-h-11 w-full rounded-xl px-3 py-3 sm:px-4"
-                        />
-
-                        <InputError :message="form.errors.name" />
-                    </div>
-
-                    <GameFormPlayers
-                        id-prefix="edit-game"
-                        v-model:min-players="form.min_players"
-                        v-model:max-players="form.max_players"
-                        v-model:ideal-player-counts="form.ideal_player_counts"
-                        :from-bgg="false"
-                        :player-numbers="playerNumbers"
-                        :invalid-ideal-players="invalidIdealPlayers"
-                        :errors="form.errors"
-                        @remove-invalid-ideal-players="
-                            removeInvalidIdealPlayers
-                        "
+                    <input
+                        id="edit-game-name"
+                        v-model="form.name"
+                        type="text"
+                        class="premium-control min-h-11 w-full rounded-xl px-3 py-3 sm:px-4"
                     />
 
-                    <GameFormDetails
-                        id-prefix="edit-game"
-                        v-model:min-playtime="form.min_playtime"
-                        v-model:max-playtime="form.max_playtime"
-                        v-model:complexity="form.complexity"
-                        v-model:game-modes="form.game_modes"
-                        v-model:short-description="form.short_description"
-                        v-model:additional-information="
-                            form.additional_information
-                        "
-                        :errors="form.errors"
-                    />
+                    <InputError :message="form.errors.name" />
+                </div>
 
-                    <GameFormLinks
-                        id-prefix="edit-game"
-                        v-model:image-url="form.image_url"
-                        v-model:bgg-url="form.bgg_url"
-                        v-model:youtube-url="form.youtube_url"
-                        :name="form.name"
-                        :errors="form.errors"
-                    />
-                </fieldset>
-
-                <GameCollectionsField
-                    :inert="form.processing"
-                    v-model="form.collection_ids"
-                    :collections="collections"
-                    :error="form.errors.collection_ids"
+                <GameFormPlayers
+                    id-prefix="edit-game"
+                    v-model:min-players="form.min_players"
+                    v-model:max-players="form.max_players"
+                    v-model:ideal-player-counts="form.ideal_player_counts"
+                    :from-bgg="false"
+                    :player-numbers="playerNumbers"
+                    :invalid-ideal-players="invalidIdealPlayers"
+                    :errors="form.errors"
+                    @remove-invalid-ideal-players="removeInvalidIdealPlayers"
                 />
 
-                <div aria-live="polite">
-                    <p
-                        v-for="collection in affectedCollections"
-                        :key="collection.id"
-                        class="mt-2 text-sm text-amber-800 dark:text-amber-300"
-                    >
-                        <strong>{{ collection.name }}</strong>
-                        ·
-                        {{
-                            gameExpansionNotice(
-                                collection.game_expansions_count,
-                            )
-                        }}
-                    </p>
-                </div>
+                <GameFormDetails
+                    id-prefix="edit-game"
+                    v-model:min-playtime="form.min_playtime"
+                    v-model:max-playtime="form.max_playtime"
+                    v-model:complexity="form.complexity"
+                    v-model:game-modes="form.game_modes"
+                    v-model:short-description="form.short_description"
+                    v-model:additional-information="form.additional_information"
+                    :errors="form.errors"
+                />
 
-                <div
-                    v-if="form.hasErrors || saveConnectionError"
-                    ref="saveError"
-                    tabindex="-1"
+                <GameFormLinks
+                    id-prefix="edit-game"
+                    v-model:image-url="form.image_url"
+                    v-model:bgg-url="form.bgg_url"
+                    v-model:youtube-url="form.youtube_url"
+                    :name="form.name"
+                    :errors="form.errors"
+                />
+            </fieldset>
+
+            <GameCollectionsField
+                :inert="form.processing"
+                v-model="form.collection_ids"
+                :collections="collections"
+                :error="form.errors.collection_ids"
+            />
+
+            <div aria-live="polite">
+                <p
+                    v-for="collection in affectedCollections"
+                    :key="collection.id"
+                    class="mt-2 text-sm text-amber-800 dark:text-amber-300"
                 >
-                    <AlertError
-                        :title="
-                            saveConnectionError
-                                ? 'No se ha podido confirmar el guardado'
-                                : 'No se han podido guardar los cambios'
-                        "
-                        :errors="[
-                            ...Object.values(form.errors),
-                            ...(saveConnectionError
-                                ? [saveConnectionError]
-                                : []),
-                        ]"
-                    />
-                </div>
+                    <strong>{{ collection.name }}</strong>
+                    ·
+                    {{ gameExpansionNotice(collection.game_expansions_count) }}
+                </p>
+            </div>
 
-                <p role="status" class="sr-only">
-                    {{ form.processing ? 'Guardando los cambios…' : '' }}
+            <div
+                v-if="form.hasErrors || saveConnectionError"
+                ref="saveError"
+                tabindex="-1"
+            >
+                <AlertError
+                    :title="
+                        saveConnectionError
+                            ? 'No se ha podido confirmar el guardado'
+                            : 'No se han podido guardar los cambios'
+                    "
+                    :errors="[
+                        ...Object.values(form.errors),
+                        ...(saveConnectionError ? [saveConnectionError] : []),
+                    ]"
+                />
+            </div>
+
+            <p role="status" class="sr-only">
+                {{ form.processing ? 'Guardando los cambios…' : '' }}
+            </p>
+
+            <div
+                class="sticky bottom-[calc(var(--bottom-nav-offset,0px)+0.5rem)] z-20 -mx-1 rounded-3xl bg-background/90 p-1 backdrop-blur-md sm:static sm:mx-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none"
+            >
+                <button
+                    type="submit"
+                    :disabled="
+                        form.processing ||
+                        deleting ||
+                        removingCollectionId !== null ||
+                        bggLinkingId !== null
+                    "
+                    class="premium-primary min-h-12 w-full rounded-2xl px-6 py-3.5 font-black disabled:cursor-not-allowed disabled:opacity-50 sm:rounded-xl sm:py-3"
+                >
+                    {{
+                        form.processing
+                            ? 'Guardando...'
+                            : globalFieldsReadOnly
+                              ? 'Guardar colecciones'
+                              : 'Guardar cambios'
+                    }}
+                </button>
+            </div>
+        </form>
+
+        <BggExpansionsImporter
+            v-if="!globalFieldsReadOnly"
+            class="mt-10"
+            :game-id="game.id"
+            :bgg-id="game.bgg_id"
+            :disabled="bggLinkingId !== null"
+        />
+
+        <section class="premium-panel mt-8 rounded-2xl p-4 sm:p-6">
+            <div>
+                <p
+                    class="text-xs font-black tracking-wide text-brand-ink uppercase dark:text-highlight-ink"
+                >
+                    MI JUEGO
                 </p>
 
-                <div
-                    class="sticky bottom-[calc(var(--bottom-nav-offset,0px)+0.5rem)] z-20 -mx-1 rounded-3xl bg-background/90 p-1 backdrop-blur-md sm:static sm:mx-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none"
+                <h2
+                    ref="expansionsHeading"
+                    tabindex="-1"
+                    class="mt-1 text-xl font-black"
                 >
-                    <button
-                        type="submit"
-                        :disabled="
-                            form.processing ||
-                            deleting ||
-                            removingCollectionId !== null ||
-                            bggLinkingId !== null
-                        "
-                        class="premium-primary min-h-12 w-full rounded-2xl px-6 py-3.5 font-black disabled:cursor-not-allowed disabled:opacity-50 sm:rounded-xl sm:py-3"
-                    >
-                        {{
-                            form.processing
-                                ? 'Guardando...'
-                                : globalFieldsReadOnly
-                                  ? 'Guardar colecciones'
-                                  : 'Guardar cambios'
-                        }}
-                    </button>
-                </div>
-            </form>
+                    Expansiones guardadas
+                </h2>
 
-            <BggExpansionsImporter
-                v-if="!globalFieldsReadOnly"
-                class="mt-10"
-                :game-id="game.id"
-                :bgg-id="game.bgg_id"
-                :disabled="bggLinkingId !== null"
-            />
+                <p class="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
+                    Expansiones disponibles para votaciones y partidas.
+                </p>
+            </div>
 
-            <section class="premium-panel mt-8 rounded-2xl p-4 sm:p-6">
-                <div>
-                    <p
-                        class="text-xs font-black tracking-wide text-brand-ink uppercase dark:text-highlight-ink"
-                    >
-                        MI JUEGO
-                    </p>
+            <div
+                v-if="!game.expansions.length"
+                class="mt-5 rounded-xl border border-dashed border-zinc-300 p-6 text-center text-sm text-zinc-500 dark:border-zinc-700 dark:text-zinc-400"
+            >
+                Este juego todavía no tiene expansiones guardadas.
+            </div>
 
-                    <h2
-                        ref="expansionsHeading"
-                        tabindex="-1"
-                        class="mt-1 text-xl font-black"
-                    >
-                        Expansiones guardadas
-                    </h2>
+            <div v-else class="mt-6 space-y-4">
+                <GameEditExpansionCard
+                    v-for="expansion in game.expansions"
+                    :key="expansion.id"
+                    v-model:name="expansionForm.name"
+                    v-model:image-url="expansionForm.image_url"
+                    v-model:bgg-url="expansionForm.bgg_url"
+                    v-model:youtube-url="expansionForm.youtube_url"
+                    v-model:notes="expansionForm.notes"
+                    v-model:is-active="expansionForm.is_active"
+                    :expansion="expansion"
+                    :editing="editingExpansionId === expansion.id"
+                    :read-only="globalFieldsReadOnly"
+                    :shared-game="sharedGame"
+                    :processing="expansionForm.processing"
+                    :errors="expansionForm.errors"
+                    :connection-error="expansionConnectionError"
+                    :cover-broken="
+                        !!expansion.image_url &&
+                        brokenExpansionCovers[expansion.id] ===
+                            expansion.image_url
+                    "
+                    @edit="editExpansion(expansion)"
+                    @cancel="cancelExpansionEdit"
+                    @save="saveExpansion(expansion)"
+                    @delete="deleteExpansion(expansion)"
+                    @cover-error="
+                        brokenExpansionCovers[expansion.id] =
+                            expansion.image_url
+                    "
+                />
+            </div>
+        </section>
 
-                    <p class="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
-                        Expansiones disponibles para votaciones y partidas.
-                    </p>
-                </div>
-
-                <div
-                    v-if="!game.expansions.length"
-                    class="mt-5 rounded-xl border border-dashed border-zinc-300 p-6 text-center text-sm text-zinc-500 dark:border-zinc-700 dark:text-zinc-400"
-                >
-                    Este juego todavía no tiene expansiones guardadas.
-                </div>
-
-                <div v-else class="mt-6 space-y-4">
-                    <GameEditExpansionCard
-                        v-for="expansion in game.expansions"
-                        :key="expansion.id"
-                        v-model:name="expansionForm.name"
-                        v-model:image-url="expansionForm.image_url"
-                        v-model:bgg-url="expansionForm.bgg_url"
-                        v-model:youtube-url="expansionForm.youtube_url"
-                        v-model:notes="expansionForm.notes"
-                        v-model:is-active="expansionForm.is_active"
-                        :expansion="expansion"
-                        :editing="editingExpansionId === expansion.id"
-                        :read-only="globalFieldsReadOnly"
-                        :shared-game="sharedGame"
-                        :processing="expansionForm.processing"
-                        :errors="expansionForm.errors"
-                        :connection-error="expansionConnectionError"
-                        :cover-broken="
-                            !!expansion.image_url &&
-                            brokenExpansionCovers[expansion.id] ===
-                                expansion.image_url
-                        "
-                        @edit="editExpansion(expansion)"
-                        @cancel="cancelExpansionEdit"
-                        @save="saveExpansion(expansion)"
-                        @delete="deleteExpansion(expansion)"
-                        @cover-error="
-                            brokenExpansionCovers[expansion.id] =
-                                expansion.image_url
-                        "
-                    />
-                </div>
-            </section>
-
-            <GameEditCollections
-                :collections="currentCollections"
-                :game-name="game.name"
-                :disabled="
-                    deleting ||
-                    form.processing ||
-                    removingCollectionId !== null ||
-                    bggLinkingId !== null
-                "
-                :removing-id="removingCollectionId"
-                @remove="detachCollection"
-            />
-
-            <hr class="my-10 border-zinc-200 dark:border-zinc-800" />
-
-            <GameEditDangerZone
-                v-if="!globalFieldsReadOnly"
-                :error="deleteError"
-                :disabled="
-                    deleting ||
-                    form.processing ||
-                    removingCollectionId !== null ||
-                    bggLinkingId !== null
-                "
-                :deleting="deleting"
-                @delete="deleteGame"
-            />
-        </div>
-        <GameEditDeleteDialog
-            v-model:open="deleteDialogOpen"
+        <GameEditCollections
+            :collections="currentCollections"
             :game-name="game.name"
+            :disabled="
+                deleting ||
+                form.processing ||
+                removingCollectionId !== null ||
+                bggLinkingId !== null
+            "
+            :removing-id="removingCollectionId"
+            @remove="detachCollection"
+        />
+
+        <hr class="my-10 border-zinc-200 dark:border-zinc-800" />
+
+        <GameEditDangerZone
+            v-if="!globalFieldsReadOnly"
+            :error="deleteError"
+            :disabled="
+                deleting ||
+                form.processing ||
+                removingCollectionId !== null ||
+                bggLinkingId !== null
+            "
             :deleting="deleting"
-            @confirm="confirmDeleteGame"
+            @delete="deleteGame"
         />
-        <GameEditExpansionDeleteDialog
-            v-model:open="expansionDeleteDialogOpen"
-            :expansion-name="expansionToDelete?.name"
-            :deleting="deletingExpansion"
-            @confirm="confirmDeleteExpansion"
-            @close-auto-focus="restoreExpansionDeleteFocus"
-        />
-        <ScrollToTopProgress
-            :remember-position="false"
-            compact-on-mobile
-            hide-on-mobile
-        />
-    </AppLayout>
+    </div>
+    <GameEditDeleteDialog
+        v-model:open="deleteDialogOpen"
+        :game-name="game.name"
+        :deleting="deleting"
+        @confirm="confirmDeleteGame"
+    />
+    <GameEditExpansionDeleteDialog
+        v-model:open="expansionDeleteDialogOpen"
+        :expansion-name="expansionToDelete?.name"
+        :deleting="deletingExpansion"
+        @confirm="confirmDeleteExpansion"
+        @close-auto-focus="restoreExpansionDeleteFocus"
+    />
+    <ScrollToTopProgress
+        :remember-position="false"
+        compact-on-mobile
+        hide-on-mobile
+    />
 </template>

@@ -4,7 +4,6 @@ import { Gamepad2 } from '@lucide/vue';
 import { computed, nextTick, ref } from 'vue';
 import { Head, Link, usePage } from '@inertiajs/vue3';
 
-import AppLayout from '@/layouts/AppLayout.vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 import RollingDicesIcon from '@/components/icons/RollingDicesIcon.vue';
 import { useListFilters } from '@/composables/useListFilters';
@@ -327,207 +326,204 @@ const removeFilter = async (key: FilterKey, event: MouseEvent) => {
 <template>
     <Head title="Mi colección" />
 
-    <AppLayout>
-        <div
-            class="games-premium clover-premium @container/games mx-auto w-full max-w-7xl px-4 py-4 sm:px-6 sm:py-6"
+    <div
+        class="games-premium clover-premium @container/games mx-auto w-full max-w-7xl px-4 py-4 sm:px-6 sm:py-6"
+    >
+        <!-- ================================================== -->
+        <!-- CABECERA                                           -->
+        <!-- ================================================== -->
+
+        <Link
+            data-back-link
+            v-if="selected_collection_id !== null"
+            href="/collections"
+            class="mb-4 inline-flex min-h-11 items-center rounded-md text-sm font-semibold text-brand-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:text-highlight-ink dark:focus-visible:outline-highlight"
         >
-            <!-- ================================================== -->
-            <!-- CABECERA                                           -->
-            <!-- ================================================== -->
+            <span aria-hidden="true" class="mr-1.5">←</span> Volver a
+            colecciones
+        </Link>
 
-            <Link
-                data-back-link
-                v-if="selected_collection_id !== null"
-                href="/collections"
-                class="mb-4 inline-flex min-h-11 items-center rounded-md text-sm font-semibold text-brand-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:text-highlight-ink dark:focus-visible:outline-highlight"
-            >
-                <span aria-hidden="true" class="mr-1.5">←</span> Volver a
-                colecciones
-            </Link>
+        <PhotoHero
+            ref="gamesHeadingHero"
+            :title="groupMode ? 'Juegos del grupo' : 'Mis juegos'"
+            :subtitle="
+                groupMode
+                    ? 'Todos los juegos que tenemos para jugar.'
+                    : 'Los juegos que tienes para jugar.'
+            "
+            kicker="Ludoteca · Clover"
+            :icon="Gamepad2"
+        />
 
-            <PhotoHero
-                ref="gamesHeadingHero"
-                :title="groupMode ? 'Juegos del grupo' : 'Mis juegos'"
-                :subtitle="
-                    groupMode
-                        ? 'Todos los juegos que tenemos para jugar.'
-                        : 'Los juegos que tienes para jugar.'
-                "
-                kicker="Ludoteca · Clover"
-                :icon="Gamepad2"
-            />
-
+        <div
+            class="mt-3 flex flex-col gap-3 @min-[40rem]/games:flex-row @min-[40rem]/games:items-center @min-[40rem]/games:justify-between"
+        >
             <div
-                class="mt-3 flex flex-col gap-3 @min-[40rem]/games:flex-row @min-[40rem]/games:items-center @min-[40rem]/games:justify-between"
-            >
-                <div
-                    v-if="!groupMode"
-                    class="grid gap-2 @min-[40rem]/games:flex @min-[40rem]/games:flex-wrap"
-                    :class="guestOnly ? 'grid-cols-1' : 'grid-cols-2'"
-                >
-                    <!-- Sin votaciones ni jugadores propios, crear una votación no lleva a nada. -->
-                    <Link
-                        v-if="!guestOnly"
-                        :href="`/polls/create?back=${encodeURIComponent(gamesReturnUrl)}${selectedCollectionId === null ? '' : `&collection_id=${selectedCollectionId}`}`"
-                        @start="cancelScheduledFilters"
-                        class="premium-secondary inline-flex min-h-11 min-w-0 items-center justify-center gap-2 rounded-xl px-2.5 py-2 text-center text-sm font-bold sm:min-h-12 sm:px-4 sm:text-base"
-                    >
-                        <RollingDicesIcon
-                            class="size-5 shrink-0 sm:size-7"
-                            aria-hidden="true"
-                        />
-                        <span>Nueva votación</span>
-                    </Link>
-
-                    <Link
-                        :href="`/games/create?back=${encodeURIComponent(gamesReturnUrl)}${selectedCollectionId === null ? '' : `&collection_id=${selectedCollectionId}`}`"
-                        @start="cancelScheduledFilters"
-                        class="premium-primary inline-flex min-h-11 min-w-0 items-center justify-center rounded-xl px-2.5 py-2 text-center text-sm font-bold sm:min-h-12 sm:px-5 sm:text-base"
-                    >
-                        + Añadir juego
-                    </Link>
-                </div>
-            </div>
-
-            <!-- Juegos del grupo: el amigo sin juegos propios va directo a ellos. -->
-            <GroupCollectionsList
-                v-if="groupMode"
-                :collections="groupCollections ?? []"
-                :add-game-href="`/games/create?back=${encodeURIComponent(gamesReturnUrl)}`"
-            />
-
-            <!-- ================================================== -->
-            <!-- BUSCADOR Y FILTROS                                 -->
-            <!-- ================================================== -->
-
-            <GameCatalogFilters
                 v-if="!groupMode"
-                v-model:search="search"
-                v-model:show-mobile-filters="showMobileFilters"
-                v-model:played-filter="playedFilter"
-                v-model:player-count="playerCount"
-                v-model:selected-collection-id="selectedCollectionId"
-                v-model:duration-limit="durationLimit"
-                v-model:difficulty="difficulty"
-                v-model:game-mode="gameMode"
-                v-model:sort-order="sortOrder"
-                :collections="collections"
-                :games-count="games.length"
-                :filter-status="filterStatus"
-                :advanced-filter-count="advancedFilterCount"
-                :has-active-filters="hasActiveFilters"
-                :has-chips="activeFilterChips.length > 0"
-                @apply="applyFilters"
-                @schedule-search="scheduleSearch"
-                @reveal="revealGames"
-                @clear="clearFilters"
-            />
-
-            <!-- Filtros activos: cada etiqueta puede quitarse por separado. -->
-            <GameFilterChips
-                v-if="activeFilterChips.length"
-                :chips="activeFilterChips"
-                @remove="removeFilter"
-            />
-
-            <!-- ================================================== -->
-            <!-- JUEGOS                                             -->
-            <!-- ================================================== -->
-
-            <div
-                v-if="games.length"
-                id="games-results"
-                tabindex="-1"
-                class="grid scroll-mt-4 gap-4 sm:gap-5 @min-[32rem]/games:grid-cols-2 @min-[50rem]/games:grid-cols-3"
+                class="grid gap-2 @min-[40rem]/games:flex @min-[40rem]/games:flex-wrap"
+                :class="guestOnly ? 'grid-cols-1' : 'grid-cols-2'"
             >
-                <GameCatalogCard
-                    v-for="(game, index) in games"
-                    :key="game.id"
-                    :game="game"
-                    :index="index"
-                    :return-url="gamesReturnUrl"
-                    :cover-broken="
-                        !!game.image_url &&
-                        brokenCoverUrls.get(game.id) === game.image_url
-                    "
-                    @link-click="rememberPrivateGame($event, game.id)"
-                    @link-start="cancelScheduledFilters"
-                    @cover-error="markCoverAsBroken(game)"
-                />
-            </div>
-
-            <!-- ================================================== -->
-            <!-- SIN RESULTADOS                                     -->
-            <!-- ================================================== -->
-
-            <div
-                v-else-if="filterStatus === 'idle' && hasActiveFilters"
-                id="games-results"
-                tabindex="-1"
-                class="scroll-mt-4 rounded-2xl border border-dashed border-zinc-300 p-10 text-center dark:border-zinc-700"
-            >
-                <p class="text-lg font-black text-zinc-900 dark:text-zinc-100">
-                    {{
-                        selectedCollectionIsEmpty
-                            ? 'Esta colección está vacía'
-                            : 'No hay juegos que coincidan'
-                    }}
-                </p>
-
-                <p class="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
-                    {{
-                        selectedCollectionIsEmpty
-                            ? 'Puedes volver al listado de todos tus juegos.'
-                            : 'Prueba otra búsqueda o cambia alguno de los filtros.'
-                    }}
-                </p>
-
-                <button
-                    type="button"
-                    class="mt-4 min-h-11 rounded-xl px-4 font-bold text-brand-ink hover:bg-violet-50 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:text-highlight-ink dark:hover:bg-violet-950/40 dark:focus-visible:outline-highlight"
-                    @click="clearFilters"
+                <!-- Sin votaciones ni jugadores propios, crear una votación no lleva a nada. -->
+                <Link
+                    v-if="!guestOnly"
+                    :href="`/polls/create?back=${encodeURIComponent(gamesReturnUrl)}${selectedCollectionId === null ? '' : `&collection_id=${selectedCollectionId}`}`"
+                    @start="cancelScheduledFilters"
+                    class="premium-secondary inline-flex min-h-11 min-w-0 items-center justify-center gap-2 rounded-xl px-2.5 py-2 text-center text-sm font-bold sm:min-h-12 sm:px-4 sm:text-base"
                 >
-                    {{
-                        selectedCollectionIsEmpty
-                            ? 'Ver todos mis juegos'
-                            : 'Limpiar filtros'
-                    }}
-                </button>
-            </div>
+                    <RollingDicesIcon
+                        class="size-5 shrink-0 sm:size-7"
+                        aria-hidden="true"
+                    />
+                    <span>Nueva votación</span>
+                </Link>
 
-            <!-- ================================================== -->
-            <!-- COLECCIÓN VACÍA                                    -->
-            <!-- ================================================== -->
-
-            <div
-                v-else-if="filterStatus === 'idle' && !groupMode"
-                id="games-results"
-                tabindex="-1"
-                class="scroll-mt-4 rounded-2xl border border-dashed border-zinc-300 px-5 py-8 text-center dark:border-zinc-700"
-            >
-                <p class="text-lg font-black text-zinc-900 dark:text-zinc-100">
-                    Tu colección está vacía
-                </p>
-                <p
-                    class="mx-auto mt-2 max-w-sm text-sm leading-6 text-zinc-600 dark:text-zinc-400"
-                >
-                    Añade los juegos que tenéis. Puedes buscarlos en
-                    BoardGameGeek para traer la portada, los jugadores y la
-                    duración.
-                </p>
                 <Link
                     :href="`/games/create?back=${encodeURIComponent(gamesReturnUrl)}${selectedCollectionId === null ? '' : `&collection_id=${selectedCollectionId}`}`"
-                    class="premium-primary mt-5 inline-flex min-h-11 items-center justify-center rounded-xl px-5 text-sm font-bold"
+                    @start="cancelScheduledFilters"
+                    class="premium-primary inline-flex min-h-11 min-w-0 items-center justify-center rounded-xl px-2.5 py-2 text-center text-sm font-bold sm:min-h-12 sm:px-5 sm:text-base"
                 >
-                    + Añadir el primer juego
+                    + Añadir juego
                 </Link>
             </div>
+        </div>
 
-            <ScrollToTopProgress
-                :position-context="gamesPositionContext"
-                @position-restored="restorePrivateGame"
-                compact-on-mobile
+        <!-- Juegos del grupo: el amigo sin juegos propios va directo a ellos. -->
+        <GroupCollectionsList
+            v-if="groupMode"
+            :collections="groupCollections ?? []"
+            :add-game-href="`/games/create?back=${encodeURIComponent(gamesReturnUrl)}`"
+        />
+
+        <!-- ================================================== -->
+        <!-- BUSCADOR Y FILTROS                                 -->
+        <!-- ================================================== -->
+
+        <GameCatalogFilters
+            v-if="!groupMode"
+            v-model:search="search"
+            v-model:show-mobile-filters="showMobileFilters"
+            v-model:played-filter="playedFilter"
+            v-model:player-count="playerCount"
+            v-model:selected-collection-id="selectedCollectionId"
+            v-model:duration-limit="durationLimit"
+            v-model:difficulty="difficulty"
+            v-model:game-mode="gameMode"
+            v-model:sort-order="sortOrder"
+            :collections="collections"
+            :games-count="games.length"
+            :filter-status="filterStatus"
+            :advanced-filter-count="advancedFilterCount"
+            :has-active-filters="hasActiveFilters"
+            :has-chips="activeFilterChips.length > 0"
+            @apply="applyFilters"
+            @schedule-search="scheduleSearch"
+            @reveal="revealGames"
+            @clear="clearFilters"
+        />
+
+        <!-- Filtros activos: cada etiqueta puede quitarse por separado. -->
+        <GameFilterChips
+            v-if="activeFilterChips.length"
+            :chips="activeFilterChips"
+            @remove="removeFilter"
+        />
+
+        <!-- ================================================== -->
+        <!-- JUEGOS                                             -->
+        <!-- ================================================== -->
+
+        <div
+            v-if="games.length"
+            id="games-results"
+            tabindex="-1"
+            class="grid scroll-mt-4 gap-4 sm:gap-5 @min-[32rem]/games:grid-cols-2 @min-[50rem]/games:grid-cols-3"
+        >
+            <GameCatalogCard
+                v-for="(game, index) in games"
+                :key="game.id"
+                :game="game"
+                :index="index"
+                :return-url="gamesReturnUrl"
+                :cover-broken="
+                    !!game.image_url &&
+                    brokenCoverUrls.get(game.id) === game.image_url
+                "
+                @link-click="rememberPrivateGame($event, game.id)"
+                @link-start="cancelScheduledFilters"
+                @cover-error="markCoverAsBroken(game)"
             />
         </div>
-    </AppLayout>
+
+        <!-- ================================================== -->
+        <!-- SIN RESULTADOS                                     -->
+        <!-- ================================================== -->
+
+        <div
+            v-else-if="filterStatus === 'idle' && hasActiveFilters"
+            id="games-results"
+            tabindex="-1"
+            class="scroll-mt-4 rounded-2xl border border-dashed border-zinc-300 p-10 text-center dark:border-zinc-700"
+        >
+            <p class="text-lg font-black text-zinc-900 dark:text-zinc-100">
+                {{
+                    selectedCollectionIsEmpty
+                        ? 'Esta colección está vacía'
+                        : 'No hay juegos que coincidan'
+                }}
+            </p>
+
+            <p class="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
+                {{
+                    selectedCollectionIsEmpty
+                        ? 'Puedes volver al listado de todos tus juegos.'
+                        : 'Prueba otra búsqueda o cambia alguno de los filtros.'
+                }}
+            </p>
+
+            <button
+                type="button"
+                class="mt-4 min-h-11 rounded-xl px-4 font-bold text-brand-ink hover:bg-violet-50 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:text-highlight-ink dark:hover:bg-violet-950/40 dark:focus-visible:outline-highlight"
+                @click="clearFilters"
+            >
+                {{
+                    selectedCollectionIsEmpty
+                        ? 'Ver todos mis juegos'
+                        : 'Limpiar filtros'
+                }}
+            </button>
+        </div>
+
+        <!-- ================================================== -->
+        <!-- COLECCIÓN VACÍA                                    -->
+        <!-- ================================================== -->
+
+        <div
+            v-else-if="filterStatus === 'idle' && !groupMode"
+            id="games-results"
+            tabindex="-1"
+            class="scroll-mt-4 rounded-2xl border border-dashed border-zinc-300 px-5 py-8 text-center dark:border-zinc-700"
+        >
+            <p class="text-lg font-black text-zinc-900 dark:text-zinc-100">
+                Tu colección está vacía
+            </p>
+            <p
+                class="mx-auto mt-2 max-w-sm text-sm leading-6 text-zinc-600 dark:text-zinc-400"
+            >
+                Añade los juegos que tenéis. Puedes buscarlos en BoardGameGeek
+                para traer la portada, los jugadores y la duración.
+            </p>
+            <Link
+                :href="`/games/create?back=${encodeURIComponent(gamesReturnUrl)}${selectedCollectionId === null ? '' : `&collection_id=${selectedCollectionId}`}`"
+                class="premium-primary mt-5 inline-flex min-h-11 items-center justify-center rounded-xl px-5 text-sm font-bold"
+            >
+                + Añadir el primer juego
+            </Link>
+        </div>
+
+        <ScrollToTopProgress
+            :position-context="gamesPositionContext"
+            @position-restored="restorePrivateGame"
+            compact-on-mobile
+        />
+    </div>
 </template>
