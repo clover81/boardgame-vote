@@ -74,7 +74,24 @@ await run(browser, errors, async () => {
 
     await page.getByRole('button', { name: 'Añadir clave de acceso' }).click();
     await page.locator('#passkey-name').fill('Móvil de prueba');
+    // Si el servidor rechaza el alta, se muestra lo que envió el navegador
+    // (una credencial del autenticador virtual) para poder reproducirlo.
+    const registration = page.waitForRequest(
+        (request) =>
+            request.method() === 'POST' &&
+            new URL(request.url()).pathname === '/user/passkeys',
+    );
     await page.getByRole('button', { name: 'Registrar clave' }).click();
+    const request = await registration;
+    const response = await request.response();
+    if (response.status() >= 400) {
+        console.error(
+            browser.version(),
+            response.status(),
+            await response.text(),
+        );
+        console.error(request.postData());
+    }
     await page.getByText('Móvil de prueba').waitFor();
     console.log('Clave de acceso registrada');
 
