@@ -376,21 +376,27 @@ const openLatest = () => {
 
 <style scoped>
 @media (prefers-reduced-motion: no-preference) {
-    .journey-pulse {
+    /* Solo escala y opacidad: el móvil lo anima sin repintar en cada
+       fotograma (una sombra animada sí obliga a repintar). */
+    .journey-pulse::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        border: 2px solid rgb(82 0 255 / 0.45);
         animation: journey-pulse 2.2s ease-out infinite;
-        box-shadow: 0 0 0 0 rgb(82 0 255 / 0.45);
     }
 }
 
 @keyframes journey-pulse {
     0% {
-        box-shadow: 0 0 0 0 rgb(82 0 255 / 0.45);
+        opacity: 1;
+        transform: scale(1);
     }
-    70% {
-        box-shadow: 0 0 0 10px rgb(82 0 255 / 0);
-    }
+    70%,
     100% {
-        box-shadow: 0 0 0 0 rgb(82 0 255 / 0);
+        opacity: 0;
+        transform: scale(1.55);
     }
 }
 </style>

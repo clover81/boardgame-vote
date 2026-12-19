@@ -52,7 +52,7 @@ watch(
             :class="
                 saved
                     ? 'bg-brand text-white ring-black/5'
-                    : 'bg-white/95 text-zinc-700 ring-black/5 backdrop-blur-sm group-hover/heart:bg-white group-hover/heart:text-brand-ink'
+                    : 'bg-white/95 text-zinc-700 ring-black/5 group-hover/heart:bg-white group-hover/heart:text-brand-ink'
             "
         >
             <Heart
