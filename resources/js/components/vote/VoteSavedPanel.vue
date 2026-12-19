@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { Clock, LoaderCircle, Trophy } from '@lucide/vue';
-import { ref } from 'vue';
+import { nextTick, ref, watch } from 'vue';
 import YoutubeLogoIcon from '@/components/icons/YoutubeLogoIcon.vue';
 import PushOptIn from '@/components/PushOptIn.vue';
+import { focusWasLost } from '@/lib/focus';
 import { pushDescription } from '@/lib/push-copy';
 
-defineProps<{
+const props = defineProps<{
     participantName: string;
     needsSecondChoice: boolean;
     needsThirdChoice: boolean;
@@ -28,6 +29,21 @@ const panel = ref<HTMLElement | null>(null);
 const heading = ref<HTMLElement | null>(null);
 
 defineExpose({ panel, heading });
+
+// Mientras consulta, el botón se desactiva y el foco se pierde: al terminar
+// (si la votación sigue abierta), devolverlo al botón, junto al aviso.
+const refreshButton = ref<HTMLButtonElement | null>(null);
+
+watch(
+    () => props.checkingResults,
+    async (checking, wasChecking) => {
+        if (checking || !wasChecking) return;
+
+        await nextTick();
+
+        if (focusWasLost()) refreshButton.value?.focus({ preventScroll: true });
+    },
+);
 </script>
 
 <template>
@@ -124,6 +140,7 @@ defineExpose({ panel, heading });
                  la notificación: no hace falta comprobarlo a mano. -->
             <button
                 v-if="!inMeetup"
+                ref="refreshButton"
                 type="button"
                 class="vote-premium-primary flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand px-4 py-3 text-center font-bold text-white hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-wait disabled:opacity-70"
                 :disabled="checkingResults"
