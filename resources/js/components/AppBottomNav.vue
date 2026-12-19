@@ -23,7 +23,7 @@ const moreActive = computed(
 <template>
     <nav
         aria-label="Navegación principal"
-        class="app-bottom-nav fixed inset-x-0 bottom-0 z-30 border-t border-border/70 bg-background/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-lg supports-[backdrop-filter]:bg-background/75 md:hidden"
+        class="app-bottom-nav fixed inset-x-0 bottom-0 z-30 border-t border-border/70 bg-background pb-[env(safe-area-inset-bottom)] md:hidden"
     >
         <ul class="mx-auto grid h-16 max-w-lg grid-cols-5">
             <li v-for="tab in tabs" :key="tab.href">
