@@ -3,8 +3,6 @@ import { useUnsavedChanges } from '@/composables/useUnsavedChanges';
 import { backLink, fromDashboard } from '@/lib/back-link';
 import { getPollBackPath } from '@/lib/poll-return';
 import { today } from '@/lib/local-date';
-import MeepleIcon from '@/components/icons/MeepleIcon.vue';
-import { playerNameColor } from '@/lib/player-colors';
 import { computed, nextTick, ref, watch } from 'vue';
 
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
@@ -19,6 +17,9 @@ import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 import PlayPollExpansions from '@/components/play-form/PlayPollExpansions.vue';
 import PlayPollGamePicker from '@/components/play-form/PlayPollGamePicker.vue';
 import PlayPollIntro from '@/components/play-form/PlayPollIntro.vue';
+import PlayNotesField from '@/components/play-form/PlayNotesField.vue';
+import PlayParticipantsField from '@/components/play-form/PlayParticipantsField.vue';
+import PlaySaveBar from '@/components/play-form/PlaySaveBar.vue';
 import { pollOtherGames } from '@/lib/play-form';
 import type {
     PlayFormPlayer,
@@ -162,6 +163,13 @@ watch(
         }
     },
 );
+
+const saveHints = computed(() => [
+    ...(form.game_ids.length === 0 ? ['Selecciona al menos un juego.'] : []),
+    ...(form.player_ids.length === 0
+        ? ['Selecciona al menos un jugador.']
+        : []),
+]);
 
 const saveError = ref<HTMLDivElement | null>(null);
 const saveConnectionError = ref('');
@@ -343,60 +351,14 @@ useUnsavedChanges(() => form.isDirty);
                 <!-- JUGADORES                                          -->
                 <!-- ================================================== -->
 
-                <section
+                <PlayParticipantsField
+                    v-model:player-ids="form.player_ids"
                     :inert="form.processing"
-                    class="premium-panel rounded-2xl p-4 sm:p-6"
-                >
-                    <h2 class="text-xl font-bold">Participantes</h2>
-
-                    <p class="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-                        Los participantes de la votación vienen marcados. Puedes
-                        añadir otros jugadores habituales o desmarcar a quienes
-                        no jugaron.
-                    </p>
-
-                    <div class="mt-5 grid gap-3 sm:grid-cols-2">
-                        <label
-                            v-for="participant in players"
-                            :key="participant.id"
-                            class="cursor-pointer"
-                        >
-                            <input
-                                v-model="form.player_ids"
-                                type="checkbox"
-                                :value="participant.id"
-                                class="peer sr-only"
-                            />
-
-                            <div
-                                class="flex min-h-14 items-center justify-between gap-3 rounded-xl border-2 border-zinc-200 p-4 font-semibold transition-[transform,border-color,background-color,box-shadow] duration-200 peer-checked:border-brand peer-checked:bg-violet-50 peer-checked:ring-2 peer-checked:ring-brand/20 peer-focus-visible:ring-4 peer-focus-visible:ring-violet-400/40 hover:-translate-y-0.5 hover:border-violet-400 hover:shadow-[0_8px_20px_rgba(82,0,255,0.10)] motion-reduce:transform-none motion-reduce:transition-none dark:border-zinc-800 dark:peer-checked:bg-violet-950/30"
-                            >
-                                <span
-                                    :class="playerNameColor(participant.name)"
-                                    class="inline-flex min-w-0 items-center gap-2"
-                                >
-                                    <MeepleIcon
-                                        class="h-4 w-4 shrink-0"
-                                        aria-hidden="true"
-                                    />
-                                    <span class="min-w-0 break-words">{{
-                                        participant.name
-                                    }}</span>
-                                </span>
-                                <span
-                                    v-if="
-                                        form.player_ids.includes(participant.id)
-                                    "
-                                    aria-hidden="true"
-                                    class="shrink-0 rounded-full bg-brand px-2 py-0.5 text-xs font-bold text-white"
-                                    >✓</span
-                                >
-                            </div>
-                        </label>
-                    </div>
-
-                    <InputError :message="form.errors.player_ids" />
-                </section>
+                    :players="players"
+                    heading="Participantes"
+                    description="Los participantes de la votación vienen marcados. Puedes añadir otros jugadores habituales o desmarcar a quienes no jugaron."
+                    :error="form.errors.player_ids"
+                />
 
                 <div
                     :inert="form.processing"
@@ -437,22 +399,13 @@ useUnsavedChanges(() => form.isDirty);
                 <!-- NOTAS                                              -->
                 <!-- ================================================== -->
 
-                <section
+                <PlayNotesField
+                    v-model="form.notes"
                     :inert="form.processing"
-                    class="premium-panel rounded-2xl p-4 sm:p-6"
-                >
-                    <label for="play-notes" class="font-bold"> Notas </label>
-
-                    <textarea
-                        id="play-notes"
-                        v-model="form.notes"
-                        rows="4"
-                        class="premium-control mt-3 w-full min-w-0 rounded-xl px-3 py-3"
-                        placeholder="Ej: Partida muy ajustada..."
-                    />
-
-                    <InputError :message="form.errors.notes" />
-                </section>
+                    input-id="play-notes"
+                    placeholder="Ej: Partida muy ajustada..."
+                    :error="form.errors.notes"
+                />
 
                 <!-- ================================================== -->
                 <!-- GUARDAR                                            -->
@@ -492,51 +445,27 @@ useUnsavedChanges(() => form.isDirty);
                     />
                 </div>
 
-                <p role="status" class="sr-only">
-                    {{ form.processing ? 'Guardando la partida…' : '' }}
-                </p>
-
-                <p
-                    v-if="
-                        !form.processing &&
-                        (form.game_ids.length === 0 ||
-                            form.player_ids.length === 0)
-                    "
-                    aria-live="polite"
-                    class="mb-3 text-sm text-zinc-600 dark:text-zinc-400"
-                >
-                    {{
-                        form.game_ids.length === 0 &&
-                        form.player_ids.length === 0
-                            ? 'Selecciona al menos un juego y un jugador.'
-                            : form.game_ids.length === 0
-                              ? 'Selecciona al menos un juego.'
-                              : 'Selecciona al menos un jugador.'
-                    }}
-                </p>
-
-                <button
-                    type="submit"
+                <PlaySaveBar
+                    :hints="saveHints"
                     :disabled="
                         form.processing ||
                         form.game_ids.length === 0 ||
                         form.player_ids.length === 0
                     "
-                    class="play-premium-submit w-full rounded-2xl bg-brand px-6 py-4 text-lg font-black text-white shadow-[0_12px_28px_rgba(82,0,255,0.18)] transition-[background-color,transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:bg-brand-hover hover:shadow-[0_14px_32px_rgba(82,0,255,0.28)] focus-visible:ring-4 focus-visible:ring-violet-400/40 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0 motion-reduce:transform-none motion-reduce:transition-none"
-                >
-                    {{
-                        form.processing
-                            ? 'Guardando...'
-                            : form.game_ids.length > 1
-                              ? `Registrar ${form.game_ids.length} partidas`
-                              : 'Registrar partida'
-                    }}
-                </button>
+                    :processing="form.processing"
+                    :label="
+                        form.game_ids.length > 1
+                            ? `Registrar ${form.game_ids.length} partidas`
+                            : 'Registrar partida'
+                    "
+                    processing-label="Guardando..."
+                />
             </form>
         </div>
         <ScrollToTopProgress
             :remember-position="false"
             compact-on-mobile
+            hide-on-mobile
             hide-near-bottom
             :hide-near-bottom-distance="96"
         />

@@ -82,7 +82,7 @@ const finishGameSelection = async () => {
 </script>
 
 <template>
-    <section class="premium-panel rounded-2xl p-4 sm:p-5">
+    <section class="premium-panel rounded-2xl p-4 sm:p-6">
         <!-- Selector compacto de juego para edicion -->
         <div class="flex flex-wrap items-start justify-between gap-3">
             <div>

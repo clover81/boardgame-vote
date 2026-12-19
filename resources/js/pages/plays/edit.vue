@@ -1,8 +1,6 @@
 <script setup lang="ts">
 import { useUnsavedChanges } from '@/composables/useUnsavedChanges';
 import { backLabel } from '@/lib/back-link';
-import { playerNameColor } from '@/lib/player-colors';
-import MeepleIcon from '@/components/icons/MeepleIcon.vue';
 import { computed, nextTick, watch, ref } from 'vue';
 
 import { Head, Link, useForm } from '@inertiajs/vue3';
@@ -17,6 +15,9 @@ import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 import PlayMeetupSelect from '@/components/PlayMeetupSelect.vue';
 import type { PlayMeetupOption } from '@/components/PlayMeetupSelect.vue';
 import PlayEditGamePicker from '@/components/play-form/PlayEditGamePicker.vue';
+import PlayNotesField from '@/components/play-form/PlayNotesField.vue';
+import PlayParticipantsField from '@/components/play-form/PlayParticipantsField.vue';
+import PlaySaveBar from '@/components/play-form/PlaySaveBar.vue';
 import type { PlayFormGame, PlayFormPlayer } from '@/types/play-form';
 
 interface Play {
@@ -137,6 +138,15 @@ watch(
     },
 );
 
+const saveHints = computed(() => [
+    ...(selectedGame.value
+        ? []
+        : ['Selecciona un juego disponible en tus colecciones.']),
+    ...(form.player_ids.length === 0
+        ? ['Selecciona al menos un participante.']
+        : []),
+]);
+
 const saveError = ref<HTMLDivElement | null>(null);
 const saveConnectionError = ref('');
 
@@ -213,7 +223,10 @@ useUnsavedChanges(() => form.isDirty);
                 </h1>
             </div>
 
-            <form class="mt-6 space-y-5" @submit.prevent="submit">
+            <form
+                class="mt-5 space-y-5 sm:mt-8 sm:space-y-8"
+                @submit.prevent="submit"
+            >
                 <!-- ================================================== -->
                 <!-- JUEGO                                              -->
                 <!-- ================================================== -->
@@ -234,7 +247,7 @@ useUnsavedChanges(() => form.isDirty);
                 <!-- Expansión y fecha comparten bloque para acortar el formulario. -->
                 <section
                     :inert="form.processing"
-                    class="premium-panel grid gap-5 rounded-2xl p-4 sm:grid-cols-2 sm:p-5"
+                    class="premium-panel grid gap-5 rounded-2xl p-4 sm:grid-cols-2 sm:p-6"
                 >
                     <div class="min-w-0">
                         <label
@@ -309,62 +322,13 @@ useUnsavedChanges(() => form.isDirty);
 
                 <!-- PARTICIPANTES -->
 
-                <section
+                <PlayParticipantsField
+                    v-model:player-ids="form.player_ids"
                     :inert="form.processing"
-                    class="premium-panel rounded-2xl p-4 sm:p-5"
-                >
-                    <h2 class="text-xl font-bold">¿Quién jugó?</h2>
-
-                    <div
-                        class="mt-4 grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-3"
-                    >
-                        <label
-                            v-for="player in players"
-                            :key="player.id"
-                            class="cursor-pointer"
-                        >
-                            <input
-                                v-model="form.player_ids"
-                                type="checkbox"
-                                :value="player.id"
-                                class="peer sr-only"
-                            />
-
-                            <div
-                                class="flex h-full min-h-12 items-center justify-between gap-2 rounded-xl border border-zinc-200 bg-zinc-50 px-3.5 py-2.5 font-semibold text-zinc-900 transition-all duration-200 peer-checked:border-violet-500 peer-checked:bg-violet-50 peer-checked:ring-2 peer-checked:ring-violet-400/40 peer-focus-visible:ring-2 peer-focus-visible:ring-brand hover:-translate-y-0.5 hover:border-violet-400 hover:shadow-sm motion-reduce:transition-none dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100 dark:peer-checked:border-violet-400 dark:peer-checked:bg-violet-950/30 dark:hover:border-violet-400"
-                            >
-                                <span class="min-w-0 break-words"
-                                    ><span
-                                        :class="[
-                                            'inline-flex items-center gap-1.5',
-                                            playerNameColor(player.name),
-                                        ]"
-                                        ><MeepleIcon
-                                            class="h-3.5 w-3.5 shrink-0"
-                                        />{{ player.name }}</span
-                                    ></span
-                                >
-                                <svg
-                                    v-if="form.player_ids.includes(player.id)"
-                                    class="ml-auto h-4 w-4 shrink-0 text-brand-ink dark:text-highlight-ink"
-                                    viewBox="0 0 24 24"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    stroke-width="2.5"
-                                    aria-hidden="true"
-                                >
-                                    <path
-                                        d="m5 12 4 4L19 6"
-                                        stroke-linecap="round"
-                                        stroke-linejoin="round"
-                                    />
-                                </svg>
-                            </div>
-                        </label>
-                    </div>
-
-                    <InputError :message="form.errors.player_ids" />
-                </section>
+                    :players="players"
+                    heading="¿Quién jugó?"
+                    :error="form.errors.player_ids"
+                />
 
                 <PlayTeamResultPicker
                     :inert="form.processing"
@@ -387,24 +351,13 @@ useUnsavedChanges(() => form.isDirty);
 
                 <!-- NOTAS -->
 
-                <section
+                <PlayNotesField
+                    v-model="form.notes"
                     :inert="form.processing"
-                    class="premium-panel rounded-2xl p-4 sm:p-5"
-                >
-                    <label for="edit-play-notes" class="font-bold">
-                        Notas
-                    </label>
-
-                    <textarea
-                        id="edit-play-notes"
-                        v-model="form.notes"
-                        rows="4"
-                        class="premium-control mt-3 w-full min-w-0 rounded-xl px-3 py-3"
-                        placeholder="Notas de la partida..."
-                    />
-
-                    <InputError :message="form.errors.notes" />
-                </section>
+                    input-id="edit-play-notes"
+                    placeholder="Notas de la partida..."
+                    :error="form.errors.notes"
+                />
 
                 <!-- GUARDAR -->
 
@@ -436,45 +389,18 @@ useUnsavedChanges(() => form.isDirty);
                     </button>
                 </div>
 
-                <p role="status" class="sr-only">
-                    {{ form.processing ? 'Guardando la partida…' : '' }}
-                </p>
-
-                <!-- En móvil el botón queda siempre a mano sobre la barra inferior. -->
-                <div
-                    class="sticky bottom-[calc(var(--bottom-nav-offset,0px)+0.5rem)] z-20 -mx-1 rounded-3xl bg-background/90 p-1 backdrop-blur-md sm:static sm:mx-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none"
-                >
-                    <p
-                        v-if="
-                            !form.processing &&
-                            (!selectedGame || form.player_ids.length === 0)
-                        "
-                        aria-live="polite"
-                        class="mb-2 px-2 text-sm text-zinc-600 sm:mb-3 sm:px-0 dark:text-zinc-400"
-                    >
-                        <span v-if="!selectedGame" class="block">
-                            Selecciona un juego disponible en tus colecciones.
-                        </span>
-                        <span v-if="form.player_ids.length === 0" class="block">
-                            Selecciona al menos un participante.
-                        </span>
-                    </p>
-
-                    <button
-                        type="submit"
-                        :disabled="
-                            form.processing ||
-                            !!form.errors.play_version ||
-                            !selectedGame ||
-                            form.player_ids.length === 0
-                        "
-                        class="play-premium-submit w-full rounded-2xl bg-brand px-6 py-3.5 text-lg font-black text-white transition hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50 sm:py-4"
-                    >
-                        {{
-                            form.processing ? 'Guardando...' : 'Guardar cambios'
-                        }}
-                    </button>
-                </div>
+                <PlaySaveBar
+                    :hints="saveHints"
+                    :disabled="
+                        form.processing ||
+                        !!form.errors.play_version ||
+                        !selectedGame ||
+                        form.player_ids.length === 0
+                    "
+                    :processing="form.processing"
+                    label="Guardar cambios"
+                    processing-label="Guardando..."
+                />
             </form>
         </div>
         <ScrollToTopProgress
