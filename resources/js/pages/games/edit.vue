@@ -1,12 +1,16 @@
 <script setup lang="ts">
 import { useUnsavedChanges } from '@/composables/useUnsavedChanges';
 import { backLink } from '@/lib/back-link';
-import PencilSparklesIcon from '@/components/icons/PencilSparklesIcon.vue';
-import { BuildingComplexPlus } from '@lucide/vue';
-import { Link as ChainIcon } from '@lucide/vue';
 import { computed, nextTick, ref } from 'vue';
-import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
+import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import GameCollectionsField from '@/components/GameCollectionsField.vue';
+import GameEditBggLink from '@/components/games/GameEditBggLink.vue';
+import GameEditCollections from '@/components/games/GameEditCollections.vue';
+import GameEditDangerZone from '@/components/games/GameEditDangerZone.vue';
+import GameEditDeleteDialog from '@/components/games/GameEditDeleteDialog.vue';
+import GameEditExpansionCard from '@/components/games/GameEditExpansionCard.vue';
+import GameEditExpansionDeleteDialog from '@/components/games/GameEditExpansionDeleteDialog.vue';
+import GameEditHeader from '@/components/games/GameEditHeader.vue';
 import GameFormDetails from '@/components/games/GameFormDetails.vue';
 import GameFormLinks from '@/components/games/GameFormLinks.vue';
 import GameFormPlayers from '@/components/games/GameFormPlayers.vue';
@@ -14,67 +18,20 @@ import BggExpansionsImporter from '@/components/BggExpansionsImporter.vue';
 import AlertError from '@/components/AlertError.vue';
 import InputError from '@/components/InputError.vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
-import { getPollReturnUrl } from '@/lib/poll-return';
 import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
+    gameEditNavigation,
+    gameExpansionNotice,
+    gameIdealPlayerNumbers,
+    invalidIdealPlayerCounts,
+} from '@/lib/game-edit';
+import { getPollReturnUrl } from '@/lib/poll-return';
 import AppLayout from '@/layouts/AppLayout.vue';
-
-interface Collection {
-    id: number;
-    name: string;
-    is_default: boolean;
-    game_expansions_count: number;
-}
-
-interface Expansion {
-    id: number;
-    bgg_id: number | null;
-    name: string;
-    image_url: string | null;
-    bgg_url: string | null;
-    youtube_url: string | null;
-    notes: string | null;
-    is_active: boolean;
-}
-
-interface BggSearchResult {
-    id: number;
-    name: string;
-    year_published: number | null;
-}
-
-interface Game {
-    id: number;
-    bgg_id: number | null;
-    name: string;
-    image_url: string | null;
-
-    min_players: number;
-    max_players: number;
-
-    min_playtime: number | null;
-    max_playtime: number | null;
-
-    complexity: string | number | null;
-
-    game_mode: string | null;
-    game_modes: string[] | null;
-
-    short_description: string | null;
-    additional_information: string | null;
-
-    bgg_url: string | null;
-    youtube_url: string | null;
-
-    ideal_player_counts: number[];
-    expansions: Expansion[];
-}
+import type {
+    GameEditBggResult as BggSearchResult,
+    GameEditCollection as Collection,
+    GameEditExpansion as Expansion,
+    GameEditGame as Game,
+} from '@/types/game-edit';
 
 const props = defineProps<{
     game: Game;
@@ -292,33 +249,17 @@ const confirmDeleteExpansion = () => {
     );
 };
 
-const playerNumbers = computed(() => {
-    const limit = Math.min(
-        20,
-        Math.max(8, Number(form.max_players) || 0, ...form.ideal_player_counts),
-    );
+const playerNumbers = computed(() =>
+    gameIdealPlayerNumbers(form.max_players, form.ideal_player_counts),
+);
 
-    return Array.from({ length: limit }, (_, index) => index + 1);
-});
-
-const invalidIdealPlayers = computed(() => {
-    const min = Number(form.min_players);
-    const max = Number(form.max_players);
-
-    const validRange =
-        Number.isInteger(min) &&
-        Number.isInteger(max) &&
-        min >= 1 &&
-        max >= min;
-
-    return form.ideal_player_counts.filter(
-        (number) =>
-            !Number.isInteger(number) ||
-            number < 1 ||
-            number > 20 ||
-            (validRange && (number < min || number > max)),
-    );
-});
+const invalidIdealPlayers = computed(() =>
+    invalidIdealPlayerCounts(
+        form.min_players,
+        form.max_players,
+        form.ideal_player_counts,
+    ),
+);
 
 const removeInvalidIdealPlayers = () => {
     form.ideal_player_counts = form.ideal_player_counts.filter(
@@ -360,42 +301,17 @@ const submit = () => {
 };
 
 const page = usePage();
-const pollReturn = computed(() => getPollReturnUrl(page.url));
-const gameSource = computed(() =>
-    new URLSearchParams(page.url.split('?')[1]).get('from'),
+const navigation = computed(() =>
+    gameEditNavigation(
+        page.url,
+        props.game.id,
+        getPollReturnUrl(page.url),
+        props.return_player_id,
+    ),
 );
-const backToGames = computed(() => {
-    const back = new URLSearchParams(page.url.split('?')[1]).get('back');
-
-    return back?.startsWith('/games?') ? back : '/games';
-});
-
-const gameListReturnQuery = computed(
-    () => `?back=${encodeURIComponent(backToGames.value)}`,
-);
-
-const gameBackLink = computed(() => {
-    // Abierta desde la ficha: vuelve a la ficha, con su mismo origen.
-    if (new URLSearchParams(page.url.split('?')[1]).get('desde') === 'ficha')
-        return backLink(updateUrl.value);
-    if (pollReturn.value) return backLink(pollReturn.value);
-    if (props.return_player_id)
-        return backLink(`/players/${props.return_player_id}`);
-    if (gameSource.value === 'history') return backLink('/plays');
-    if (gameSource.value === 'statistics') return backLink('/statistics');
-
-    return backLink(backToGames.value);
-});
-const updateUrl = computed(() => {
-    const path = `/games/${props.game.id}`;
-    if (pollReturn.value)
-        return `${path}?poll_return=${encodeURIComponent(pollReturn.value)}`;
-    if (props.return_player_id)
-        return `${path}?player_return=${props.return_player_id}`;
-    if (gameSource.value === 'history' || gameSource.value === 'statistics')
-        return `${path}?from=${gameSource.value}`;
-    return `${path}${gameListReturnQuery.value}`;
-});
+const gameListReturnQuery = computed(() => navigation.value.listReturnQuery);
+const gameBackLink = computed(() => backLink(navigation.value.backHref));
+const updateUrl = computed(() => navigation.value.updateUrl);
 
 const deleting = ref(false);
 const removingCollectionId = ref<number | null>(null);
@@ -412,11 +328,6 @@ const affectedCollections = computed(() =>
             !form.collection_ids.includes(collection.id),
     ),
 );
-
-const expansionNotice = ({ game_expansions_count: count }: Collection) =>
-    count === 1
-        ? 'Se conservará 1 expansión sin el juego base.'
-        : `Se conservarán ${count} expansiones sin el juego base.`;
 
 const detachCollection = (collection: Collection) => {
     if (
@@ -510,180 +421,28 @@ useUnsavedChanges(
         <div
             class="clover-premium game-form-premium mx-auto w-full max-w-5xl px-4 py-4 sm:px-6 sm:py-6 2xl:max-w-7xl"
         >
-            <div class="mb-6">
-                <Link
-                    data-back-link
-                    :href="gameBackLink.href"
-                    class="-my-3 inline-block py-3 text-sm font-medium text-brand-ink hover:underline dark:text-highlight-ink"
-                >
-                    ← {{ gameBackLink.label }}
-                </Link>
+            <GameEditHeader
+                :back-link="gameBackLink"
+                :game-name="game.name"
+                :read-only="globalFieldsReadOnly"
+            />
 
-                <h1
-                    class="premium-heading mt-4 text-2xl font-black tracking-tight sm:text-3xl"
-                >
-                    Editar juego
-                </h1>
-
-                <p class="mt-2 text-zinc-500 dark:text-zinc-400">
-                    {{ game.name }}
-                </p>
-
-                <div
-                    v-if="globalFieldsReadOnly"
-                    role="status"
-                    class="mt-4 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm leading-6 text-amber-950 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200"
-                >
-                    <p class="font-bold">Ficha compartida: datos protegidos</p>
-                    <p class="mt-1">
-                        Este juego también se utiliza en otra cuenta o en su
-                        historial. Puedes cambiar las colecciones de tu cuenta,
-                        pero no los datos generales ni las expansiones
-                        compartidas.
-                    </p>
-                </div>
-            </div>
-
-            <section
-                aria-labelledby="bgg-link-title"
-                class="premium-panel mt-5 mb-5 rounded-2xl p-4 sm:mt-6 sm:mb-6 sm:p-6"
-            >
-                <p
-                    class="text-xs font-black tracking-wider text-brand-ink uppercase dark:text-highlight-ink"
-                >
-                    BOARDGAMEGEEK
-                </p>
-                <h2 id="bgg-link-title" class="mt-1 text-xl font-black">
-                    Datos de BoardGameGeek
-                </h2>
-
-                <div
-                    v-if="game.bgg_id"
-                    class="mt-5 rounded-xl bg-green-50 p-4 dark:bg-green-950/20"
-                >
-                    <p class="font-bold text-green-700 dark:text-green-300">
-                        ✓ Juego vinculado con BGG
-                    </p>
-                    <p class="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-                        BGG #{{ game.bgg_id }}
-                    </p>
-                    <a
-                        v-if="game.bgg_url"
-                        :href="game.bgg_url"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        class="mt-3 inline-block text-sm font-bold text-brand-ink hover:underline dark:text-highlight-ink"
-                    >
-                        Ver en BoardGameGeek
-                        <ChainIcon
-                            class="ml-1 inline-block h-4 w-4 shrink-0 align-[-0.15em]"
-                            aria-hidden="true"
-                        />
-                    </a>
-                </div>
-
-                <template v-else-if="!globalFieldsReadOnly">
-                    <p class="mt-3 text-sm text-zinc-500 dark:text-zinc-400">
-                        Este juego fue creado manualmente. Puedes buscarlo por
-                        nombre, pegar una URL de BGG o escribir directamente su
-                        ID.
-                    </p>
-
-                    <form class="mt-5" @submit.prevent="searchBgg">
-                        <label for="bgg-link-query" class="sr-only"
-                            >Nombre, URL o ID de BGG</label
-                        >
-                        <div class="flex gap-2 sm:gap-3">
-                            <input
-                                id="bgg-link-query"
-                                v-model="bggQuery"
-                                type="text"
-                                maxlength="255"
-                                placeholder="Sky Team, URL o ID de BGG"
-                                class="premium-control min-h-11 min-w-0 flex-1 rounded-xl px-4 py-3"
-                            />
-                            <button
-                                type="submit"
-                                :disabled="
-                                    bggSearching ||
-                                    bggLinkingId !== null ||
-                                    !bggQuery.trim()
-                                "
-                                class="premium-primary min-h-11 shrink-0 rounded-xl px-4 py-3 font-bold disabled:cursor-not-allowed disabled:opacity-40 sm:px-5"
-                            >
-                                <template v-if="bggSearching"
-                                    >Buscando...</template
-                                >
-                                <template v-else
-                                    >Buscar<span class="max-[25rem]:hidden">
-                                        en BGG</span
-                                    ></template
-                                >
-                            </button>
-                        </div>
-                    </form>
-
-                    <p class="mt-3 text-xs text-zinc-500 dark:text-zinc-400">
-                        Al vincularlo se conserva tu juego actual. Solo se
-                        rellenarán los datos que estén vacíos.
-                    </p>
-                    <div
-                        v-if="bggError"
-                        role="alert"
-                        class="mt-4 rounded-xl bg-red-50 p-4 text-sm font-semibold text-red-600 dark:bg-red-950/20 dark:text-red-300"
-                    >
-                        {{ bggError }}
-                    </div>
-                    <p
-                        v-if="
-                            bggSearchCompleted &&
-                            !bggResults.length &&
-                            !bggError
-                        "
-                        role="status"
-                        class="mt-4 text-sm text-zinc-600 dark:text-zinc-400"
-                    >
-                        No se han encontrado juegos en BoardGameGeek.
-                    </p>
-
-                    <div v-if="bggResults.length" class="mt-5 space-y-3">
-                        <article
-                            v-for="result in bggResults"
-                            :key="result.id"
-                            class="flex flex-col gap-4 rounded-xl border border-zinc-200 p-4 transition-all duration-200 focus-within:border-brand focus-within:ring-4 focus-within:ring-brand/20 hover:-translate-y-0.5 hover:border-brand hover:shadow-md motion-reduce:transform-none sm:flex-row sm:items-center sm:justify-between dark:border-zinc-800"
-                        >
-                            <div class="min-w-0">
-                                <h3 class="font-black">{{ result.name }}</h3>
-                                <p
-                                    class="mt-1 text-sm text-zinc-500 dark:text-zinc-400"
-                                >
-                                    BGG #{{ result.id
-                                    }}<span v-if="result.year_published">
-                                        · {{ result.year_published }}</span
-                                    >
-                                </p>
-                            </div>
-                            <button
-                                type="button"
-                                :disabled="
-                                    bggLinkingId !== null ||
-                                    form.processing ||
-                                    deleting ||
-                                    removingCollectionId !== null
-                                "
-                                class="shrink-0 rounded-xl bg-highlight px-4 py-2.5 font-black text-black disabled:cursor-not-allowed disabled:opacity-40"
-                                @click="linkWithBgg(result)"
-                            >
-                                {{
-                                    bggLinkingId === result.id
-                                        ? 'Vinculando...'
-                                        : 'Vincular y completar'
-                                }}
-                            </button>
-                        </article>
-                    </div>
-                </template>
-            </section>
+            <GameEditBggLink
+                v-model:query="bggQuery"
+                :bgg-id="game.bgg_id"
+                :bgg-url="game.bgg_url"
+                :read-only="globalFieldsReadOnly"
+                :results="bggResults"
+                :searching="bggSearching"
+                :linking-id="bggLinkingId"
+                :error="bggError"
+                :search-completed="bggSearchCompleted"
+                :busy="
+                    form.processing || deleting || removingCollectionId !== null
+                "
+                @search="searchBgg"
+                @link="linkWithBgg"
+            />
 
             <form
                 class="premium-panel space-y-6 rounded-2xl p-4 sm:p-6"
@@ -763,7 +522,12 @@ useUnsavedChanges(
                         class="mt-2 text-sm text-amber-800 dark:text-amber-300"
                     >
                         <strong>{{ collection.name }}</strong>
-                        · {{ expansionNotice(collection) }}
+                        ·
+                        {{
+                            gameExpansionNotice(
+                                collection.game_expansions_count,
+                            )
+                        }}
                     </p>
                 </div>
 
@@ -848,494 +612,79 @@ useUnsavedChanges(
                 </div>
 
                 <div v-else class="mt-6 space-y-4">
-                    <article
+                    <GameEditExpansionCard
                         v-for="expansion in game.expansions"
                         :key="expansion.id"
-                        class="rounded-2xl border border-zinc-200 p-4 dark:border-zinc-800"
-                    >
-                        <!-- VISTA -->
-
-                        <div
-                            v-if="editingExpansionId !== expansion.id"
-                            class="flex gap-4"
-                        >
-                            <div
-                                class="h-28 w-20 shrink-0 overflow-hidden rounded-lg bg-zinc-100 dark:bg-zinc-900"
-                            >
-                                <img
-                                    v-if="
-                                        expansion.image_url &&
-                                        brokenExpansionCovers[expansion.id] !==
-                                            expansion.image_url
-                                    "
-                                    :key="expansion.image_url"
-                                    :src="expansion.image_url"
-                                    :alt="expansion.name"
-                                    class="h-full w-full object-contain p-1"
-                                    @error="
-                                        brokenExpansionCovers[expansion.id] =
-                                            expansion.image_url
-                                    "
-                                />
-
-                                <div
-                                    v-else
-                                    class="flex h-full items-center justify-center text-2xl"
-                                >
-                                    <BuildingComplexPlus
-                                        class="inline-block size-6 shrink-0 align-[-0.15em] text-brand-ink-strong dark:text-highlight-ink"
-                                        :stroke-width="2"
-                                        aria-hidden="true"
-                                    />
-                                </div>
-                            </div>
-
-                            <div class="min-w-0 flex-1">
-                                <div class="flex flex-wrap items-center gap-2">
-                                    <p class="font-black">
-                                        {{ expansion.name }}
-                                    </p>
-
-                                    <span
-                                        v-if="expansion.bgg_id"
-                                        class="rounded-full bg-zinc-100 px-2 py-1 text-xs font-black text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
-                                    >
-                                        BGG
-                                    </span>
-
-                                    <span
-                                        v-if="!expansion.is_active"
-                                        class="rounded-full bg-zinc-200 px-2 py-1 text-xs font-bold text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300"
-                                    >
-                                        Inactiva
-                                    </span>
-                                </div>
-
-                                <p
-                                    v-if="expansion.notes"
-                                    class="mt-2 text-sm text-zinc-500 dark:text-zinc-400"
-                                >
-                                    {{ expansion.notes }}
-                                </p>
-
-                                <div class="mt-4 flex flex-wrap gap-2">
-                                    <a
-                                        v-if="expansion.bgg_url"
-                                        :href="expansion.bgg_url"
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        class="rounded-lg border border-zinc-300 px-3 py-2 text-sm font-bold dark:border-zinc-700"
-                                    >
-                                        Ver en BGG
-                                        <ChainIcon
-                                            class="ml-1 inline-block h-4 w-4 shrink-0 align-[-0.15em]"
-                                            aria-hidden="true"
-                                        />
-                                    </a>
-
-                                    <a
-                                        v-if="expansion.youtube_url"
-                                        :href="expansion.youtube_url"
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        class="rounded-lg border border-zinc-300 px-3 py-2 text-sm font-bold dark:border-zinc-700"
-                                    >
-                                        Tutorial
-                                        <ChainIcon
-                                            class="ml-1 inline-block h-4 w-4 shrink-0 align-[-0.15em]"
-                                            aria-hidden="true"
-                                        />
-                                    </a>
-
-                                    <button
-                                        v-if="!globalFieldsReadOnly"
-                                        :disabled="expansionForm.processing"
-                                        type="button"
-                                        class="rounded-lg bg-brand px-3 py-2 text-sm font-bold text-white"
-                                        @click="editExpansion(expansion)"
-                                    >
-                                        <span
-                                            class="inline-flex items-center justify-center gap-1.5"
-                                            ><PencilSparklesIcon
-                                                class="h-4 w-4 shrink-0 text-brand-ink dark:text-highlight-ink"
-                                            />Editar</span
-                                        >
-                                    </button>
-
-                                    <button
-                                        v-if="!sharedGame"
-                                        :disabled="expansionForm.processing"
-                                        type="button"
-                                        class="rounded-lg border border-red-500 px-3 py-2 text-sm font-bold text-red-700 dark:text-red-400"
-                                        @click="deleteExpansion(expansion)"
-                                    >
-                                        Eliminar
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- EDICIÓN -->
-
-                        <form
-                            :inert="expansionForm.processing"
-                            v-else
-                            class="space-y-4"
-                            @submit.prevent="saveExpansion(expansion)"
-                        >
-                            <div>
-                                <label class="text-sm font-bold">
-                                    Nombre
-                                </label>
-
-                                <input
-                                    v-model="expansionForm.name"
-                                    type="text"
-                                    class="mt-1 w-full rounded-xl border border-zinc-300 bg-white px-4 py-3 dark:border-zinc-700 dark:bg-zinc-900"
-                                />
-                            </div>
-
-                            <div>
-                                <label class="text-sm font-bold">
-                                    URL imagen
-                                </label>
-
-                                <input
-                                    v-model="expansionForm.image_url"
-                                    type="url"
-                                    class="mt-1 w-full rounded-xl border border-zinc-300 bg-white px-4 py-3 dark:border-zinc-700 dark:bg-zinc-900"
-                                />
-                            </div>
-
-                            <div>
-                                <label class="text-sm font-bold">
-                                    BoardGameGeek
-                                </label>
-
-                                <input
-                                    v-model="expansionForm.bgg_url"
-                                    type="url"
-                                    class="mt-1 w-full rounded-xl border border-zinc-300 bg-white px-4 py-3 dark:border-zinc-700 dark:bg-zinc-900"
-                                />
-                            </div>
-
-                            <div>
-                                <label class="text-sm font-bold">
-                                    Tutorial YouTube
-                                </label>
-
-                                <input
-                                    v-model="expansionForm.youtube_url"
-                                    type="url"
-                                    class="mt-1 w-full rounded-xl border border-zinc-300 bg-white px-4 py-3 dark:border-zinc-700 dark:bg-zinc-900"
-                                />
-                            </div>
-
-                            <div>
-                                <label class="text-sm font-bold"> Notas </label>
-
-                                <textarea
-                                    v-model="expansionForm.notes"
-                                    rows="3"
-                                    class="mt-1 w-full rounded-xl border border-zinc-300 bg-white px-4 py-3 dark:border-zinc-700 dark:bg-zinc-900"
-                                ></textarea>
-                            </div>
-
-                            <label class="flex items-center gap-3">
-                                <input
-                                    v-model="expansionForm.is_active"
-                                    type="checkbox"
-                                />
-
-                                <span class="text-sm font-bold">
-                                    Expansión activa
-                                </span>
-                            </label>
-
-                            <div
-                                v-if="Object.keys(expansionForm.errors).length"
-                                role="alert"
-                                class="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/20 dark:text-red-300"
-                            >
-                                <p class="font-bold">
-                                    No se ha podido guardar la expansión.
-                                </p>
-                                <p
-                                    v-for="(
-                                        error, field
-                                    ) in expansionForm.errors"
-                                    :key="field"
-                                    class="mt-1"
-                                >
-                                    {{ error }}
-                                </p>
-                            </div>
-
-                            <div class="flex gap-2">
-                                <button
-                                    type="submit"
-                                    :disabled="expansionForm.processing"
-                                    class="rounded-xl bg-brand px-5 py-3 font-bold text-white disabled:opacity-50"
-                                >
-                                    Guardar expansión
-                                </button>
-
-                                <button
-                                    :disabled="expansionForm.processing"
-                                    type="button"
-                                    class="rounded-xl border border-zinc-300 px-5 py-3 font-bold dark:border-zinc-700"
-                                    @click="cancelExpansionEdit"
-                                >
-                                    Cancelar
-                                </button>
-                            </div>
-                        </form>
-                        <p
-                            v-if="
-                                editingExpansionId === expansion.id &&
-                                expansionConnectionError
-                            "
-                            role="alert"
-                            class="mt-3 text-sm text-red-700 dark:text-red-300"
-                        >
-                            {{ expansionConnectionError }}
-                        </p>
-                    </article>
+                        v-model:name="expansionForm.name"
+                        v-model:image-url="expansionForm.image_url"
+                        v-model:bgg-url="expansionForm.bgg_url"
+                        v-model:youtube-url="expansionForm.youtube_url"
+                        v-model:notes="expansionForm.notes"
+                        v-model:is-active="expansionForm.is_active"
+                        :expansion="expansion"
+                        :editing="editingExpansionId === expansion.id"
+                        :read-only="globalFieldsReadOnly"
+                        :shared-game="sharedGame"
+                        :processing="expansionForm.processing"
+                        :errors="expansionForm.errors"
+                        :connection-error="expansionConnectionError"
+                        :cover-broken="
+                            !!expansion.image_url &&
+                            brokenExpansionCovers[expansion.id] ===
+                                expansion.image_url
+                        "
+                        @edit="editExpansion(expansion)"
+                        @cancel="cancelExpansionEdit"
+                        @save="saveExpansion(expansion)"
+                        @delete="deleteExpansion(expansion)"
+                        @cover-error="
+                            brokenExpansionCovers[expansion.id] =
+                                expansion.image_url
+                        "
+                    />
                 </div>
             </section>
 
-            <section
-                aria-labelledby="current-collections-title"
-                class="premium-panel mt-8 rounded-2xl p-4 sm:mt-10 sm:p-6"
-            >
-                <h2
-                    id="current-collections-title"
-                    class="font-black text-brand-ink dark:text-highlight-ink"
-                >
-                    COLECCIONES
-                </h2>
-
-                <p class="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
-                    Quitar de una colección conserva el juego, sus expansiones,
-                    partidas y participación en votaciones.
-                </p>
-
-                <ul class="mt-4 divide-y divide-zinc-200 dark:divide-zinc-800">
-                    <li
-                        v-for="collection in currentCollections"
-                        :key="collection.id"
-                        class="flex items-center justify-between gap-4 py-3"
-                    >
-                        <div class="min-w-0">
-                            <strong>{{ collection.name }}</strong>
-                            <p
-                                v-if="collection.game_expansions_count"
-                                :id="`notice-${collection.id}`"
-                                class="mt-1 text-sm text-amber-800 dark:text-amber-300"
-                            >
-                                {{ expansionNotice(collection) }}
-                            </p>
-                        </div>
-                        <button
-                            type="button"
-                            :aria-describedby="
-                                collection.game_expansions_count
-                                    ? `notice-${collection.id}`
-                                    : undefined
-                            "
-                            :aria-label="`Quitar ${game.name} de ${collection.name}`"
-                            :disabled="
-                                deleting ||
-                                form.processing ||
-                                removingCollectionId !== null ||
-                                bggLinkingId !== null
-                            "
-                            class="shrink-0 rounded-xl border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-700 transition hover:border-brand hover:text-brand-ink disabled:cursor-not-allowed disabled:opacity-40 dark:border-zinc-700 dark:text-zinc-200 dark:hover:text-highlight-ink"
-                            @click="detachCollection(collection)"
-                        >
-                            {{
-                                removingCollectionId === collection.id
-                                    ? 'Quitando...'
-                                    : 'Quitar'
-                            }}
-                        </button>
-                    </li>
-                </ul>
-            </section>
+            <GameEditCollections
+                :collections="currentCollections"
+                :game-name="game.name"
+                :disabled="
+                    deleting ||
+                    form.processing ||
+                    removingCollectionId !== null ||
+                    bggLinkingId !== null
+                "
+                :removing-id="removingCollectionId"
+                @remove="detachCollection"
+            />
 
             <hr class="my-10 border-zinc-200 dark:border-zinc-800" />
 
-            <section
+            <GameEditDangerZone
                 v-if="!globalFieldsReadOnly"
-                aria-labelledby="danger-zone-title"
-                class="rounded-2xl border border-red-200 bg-red-50/50 p-5 sm:p-6 dark:border-red-900 dark:bg-red-950/10"
-            >
-                <p
-                    id="danger-zone-title"
-                    class="text-xs font-black tracking-wide text-red-600 dark:text-red-400"
-                >
-                    ZONA DE PELIGRO
-                </p>
-
-                <h2
-                    class="mt-2 text-xl font-bold text-red-700 dark:text-red-300"
-                >
-                    Eliminar juego definitivamente
-                </h2>
-
-                <p class="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
-                    Solo se puede borrar definitivamente un juego sin partidas
-                    ni participación en votaciones. Si tiene historial, puedes
-                    quitarlo de tus colecciones sin perder datos.
-                </p>
-
-                <p
-                    v-if="deleteError"
-                    role="alert"
-                    class="mt-3 text-sm font-semibold text-red-700 dark:text-red-400"
-                >
-                    {{ deleteError }}
-                </p>
-
-                <button
-                    type="button"
-                    :disabled="
-                        deleting ||
-                        form.processing ||
-                        removingCollectionId !== null ||
-                        bggLinkingId !== null
-                    "
-                    class="mt-4 rounded-xl bg-red-600 px-5 py-3 font-bold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-40"
-                    @click="deleteGame"
-                >
-                    {{
-                        deleting ? 'Eliminando...' : 'Eliminar definitivamente'
-                    }}
-                </button>
-            </section>
+                :error="deleteError"
+                :disabled="
+                    deleting ||
+                    form.processing ||
+                    removingCollectionId !== null ||
+                    bggLinkingId !== null
+                "
+                :deleting="deleting"
+                @delete="deleteGame"
+            />
         </div>
-        <Dialog v-model:open="deleteDialogOpen">
-            <DialogContent class="sm:max-w-md">
-                <DialogHeader>
-                    <div
-                        class="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-red-100 text-2xl dark:bg-red-950"
-                        aria-hidden="true"
-                    >
-                        🗑️
-                    </div>
-
-                    <DialogTitle class="text-xl font-black">
-                        ¿Eliminar este juego?
-                    </DialogTitle>
-
-                    <DialogDescription class="pt-2 text-sm leading-6">
-                        Estás a punto de eliminar definitivamente
-                        <strong class="font-bold text-foreground">
-                            {{ game.name }} </strong
-                        >.
-                    </DialogDescription>
-                </DialogHeader>
-
-                <div
-                    class="rounded-xl border border-red-200 bg-red-50 p-4 text-sm leading-6 text-red-800 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300"
-                >
-                    <p class="font-bold">
-                        ⚠️ Esta acción no se puede deshacer.
-                    </p>
-
-                    <p class="mt-2">
-                        El borrado se bloqueará si el juego tiene partidas o
-                        aparece en una votación. Al eliminar un juego sin uso
-                        también se eliminarán sus expansiones.
-                    </p>
-                </div>
-
-                <DialogFooter class="mt-3 gap-2 sm:gap-3">
-                    <button
-                        type="button"
-                        class="rounded-xl border border-zinc-300 px-5 py-3 font-semibold transition hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800"
-                        @click="deleteDialogOpen = false"
-                    >
-                        Cancelar
-                    </button>
-
-                    <button
-                        type="button"
-                        :disabled="deleting"
-                        class="rounded-xl bg-red-600 px-5 py-3 font-bold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
-                        @click="confirmDeleteGame"
-                    >
-                        {{ deleting ? 'Eliminando...' : 'Sí, eliminar juego' }}
-                    </button>
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
-        <Dialog v-model:open="expansionDeleteDialogOpen">
-            <DialogContent class="sm:max-w-md">
-                <DialogHeader>
-                    <div
-                        class="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-red-100 text-2xl dark:bg-red-950"
-                        aria-hidden="true"
-                    >
-                        <BuildingComplexPlus
-                            class="inline-block size-6 shrink-0 align-[-0.15em] text-brand-ink-strong dark:text-highlight-ink"
-                            :stroke-width="2"
-                            aria-hidden="true"
-                        />
-                    </div>
-
-                    <DialogTitle class="text-xl font-black">
-                        ¿Eliminar esta expansión?
-                    </DialogTitle>
-
-                    <DialogDescription class="pt-2 text-sm leading-6">
-                        Vas a eliminar
-                        <strong class="font-bold text-foreground">
-                            {{ expansionToDelete?.name }}
-                        </strong>
-                        del catálogo del juego en todas tus colecciones.
-                    </DialogDescription>
-                </DialogHeader>
-
-                <div
-                    class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200"
-                >
-                    <p class="font-bold">
-                        ⚠️ Esta acción no se puede deshacer.
-                    </p>
-
-                    <p class="mt-2">
-                        Las partidas y votaciones se conservarán. La expansión
-                        dejará de figurar en ambas. Si otra cuenta la utiliza,
-                        el borrado se bloqueará.
-                    </p>
-                </div>
-
-                <DialogFooter class="mt-3 gap-2 sm:gap-3">
-                    <button
-                        type="button"
-                        :disabled="deletingExpansion"
-                        class="rounded-xl border border-zinc-300 px-5 py-3 font-semibold transition hover:bg-zinc-100 disabled:opacity-50 dark:border-zinc-700 dark:hover:bg-zinc-800"
-                        @click="expansionDeleteDialogOpen = false"
-                    >
-                        Cancelar
-                    </button>
-
-                    <button
-                        type="button"
-                        :disabled="deletingExpansion"
-                        class="rounded-xl bg-red-600 px-5 py-3 font-bold text-white transition hover:bg-red-700 disabled:opacity-50"
-                        @click="confirmDeleteExpansion"
-                    >
-                        {{
-                            deletingExpansion
-                                ? 'Eliminando...'
-                                : 'Sí, eliminar expansión'
-                        }}
-                    </button>
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
+        <GameEditDeleteDialog
+            v-model:open="deleteDialogOpen"
+            :game-name="game.name"
+            :deleting="deleting"
+            @confirm="confirmDeleteGame"
+        />
+        <GameEditExpansionDeleteDialog
+            v-model:open="expansionDeleteDialogOpen"
+            :expansion-name="expansionToDelete?.name"
+            :deleting="deletingExpansion"
+            @confirm="confirmDeleteExpansion"
+        />
         <ScrollToTopProgress
             :remember-position="false"
             compact-on-mobile
