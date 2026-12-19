@@ -9,7 +9,7 @@
         "check": "vp check",
         "check:fix": "vp check --fix",
         "types:check": "vue-tsc --noEmit",
-        "test:frontend": "node --experimental-strip-types --test tests/Frontend/*.test.mjs"
+        "test:frontend": "node --experimental-strip-types --import ./tests/Frontend/resolve-ts.mjs --test tests/Frontend/*.test.mjs"
     },
     "dependencies": {
         "@inertiajs/vite": "^3.0.0",
