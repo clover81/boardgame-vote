@@ -59,6 +59,27 @@ export const gamesInCollections = <T extends CompatibleGame>(
     );
 };
 
+// Añade, por cada juego que no esté ya en las colecciones elegidas, la
+// primera colección que lo contiene, para que pueda ser candidato.
+export const collectionIdsIncludingGames = (
+    currentIds: number[],
+    games: { collection_ids: number[] }[],
+    collections: { id: number }[],
+): number[] => {
+    const ids = [...currentIds];
+
+    for (const game of games) {
+        if (game.collection_ids.some((id) => ids.includes(id))) continue;
+
+        const collection = collections.find((item) =>
+            game.collection_ids.includes(item.id),
+        );
+        if (collection) ids.push(collection.id);
+    }
+
+    return ids;
+};
+
 const supportsPlayers = (game: CompatibleGame, playerCount: number) =>
     playerCount >= game.min_players && playerCount <= game.max_players;
 

@@ -11,7 +11,11 @@ import BggSelectedGame from '@/components/games/BggSelectedGame.vue';
 import BggLoadNotices from '@/components/games/BggLoadNotices.vue';
 import BggImportByUrl from '@/components/games/BggImportByUrl.vue';
 import BggExistingGame from '@/components/games/BggExistingGame.vue';
+import BggDescription from '@/components/games/BggDescription.vue';
 import BggExpansionsPicker from '@/components/games/BggExpansionsPicker.vue';
+import { useBggExpansionLookup } from '@/composables/useBggExpansionLookup';
+import { useBggSearch } from '@/composables/useBggSearch';
+import { bggRange } from '@/lib/bgg-ranges';
 import type {
     BggExpansion,
     BggGameDetail,
@@ -64,10 +68,6 @@ const bggUrl = ref('');
 const importingBgg = ref(false);
 const bggImportError = ref('');
 const bggDescription = ref('');
-const availableBggExpansions = ref<BggExpansion[] | null>(null);
-const bggExpansionsLoading = ref(false);
-const bggExpansionsError = ref('');
-let bggExpansionsRequest = 0;
 
 const existingImportedBggGame = ref<ExistingBggGame | null>(null);
 
@@ -122,56 +122,32 @@ const form = useForm({
     bgg_expansion_ids: [] as number[],
 });
 
-const fillBggPlayerRange = ({
-    min_players,
-    max_players,
-}: Pick<BggGameDetail, 'min_players' | 'max_players'>) => {
-    const min =
-        typeof min_players === 'number' &&
-        Number.isInteger(min_players) &&
-        min_players > 0 &&
-        min_players <= 255
-            ? min_players
-            : null;
-    const max =
-        typeof max_players === 'number' &&
-        Number.isInteger(max_players) &&
-        max_players > 0 &&
-        max_players <= 255
-            ? max_players
-            : null;
-    const reversed = min !== null && max !== null && min > max;
+const fillBggPlayerRange = (
+    game: Pick<BggGameDetail, 'min_players' | 'max_players'>,
+) => {
+    const { min, max } = bggRange(game.min_players, game.max_players, 255);
 
-    form.min_players = reversed ? null : min;
-    form.max_players = reversed ? null : max;
+    form.min_players = min;
+    form.max_players = max;
 };
 
-const fillBggPlaytime = ({
-    min_playtime,
-    max_playtime,
-}: Pick<BggGameDetail, 'min_playtime' | 'max_playtime'>) => {
-    const min =
-        min_playtime !== null &&
-        Number.isInteger(min_playtime) &&
-        min_playtime > 0
-            ? min_playtime
-            : null;
-    const max =
-        max_playtime !== null &&
-        Number.isInteger(max_playtime) &&
-        max_playtime > 0
-            ? max_playtime
-            : null;
-    const reversed = min !== null && max !== null && min > max;
+const fillBggPlaytime = (
+    game: Pick<BggGameDetail, 'min_playtime' | 'max_playtime'>,
+) => {
+    const { min, max } = bggRange(game.min_playtime, game.max_playtime);
 
-    form.min_playtime = reversed ? null : min;
-    form.max_playtime = reversed ? null : max;
+    form.min_playtime = min;
+    form.max_playtime = max;
 };
 
-const bggQuery = ref('');
-const bggResults = ref<BggSearchResult[]>([]);
-const bggSearching = ref(false);
-const bggHasSearched = ref(false);
+const {
+    query: bggQuery,
+    results: bggResults,
+    searching: bggSearching,
+    hasSearched: bggHasSearched,
+    error: bggError,
+    search: searchBgg,
+} = useBggSearch({ isBusy: () => bggBusy.value });
 const bggLoading = ref(false);
 const bggBusy = computed(
     () =>
@@ -181,7 +157,6 @@ const bggBusy = computed(
         form.processing ||
         existingGameForm.processing,
 );
-const bggError = ref('');
 const selectedBggId = ref<number | null>(null);
 const selectedBggGame = ref<BggGameDetail | null>(null);
 const existingBggGame = ref<
@@ -207,96 +182,16 @@ const alreadyInAllCollections = computed(
         collectionsForGame.value.length === 0,
 );
 
-const loadSelectedBggExpansions = async () => {
-    const selected = selectedBggGame.value;
-    if (!selected || bggBusy.value || bggExpansionsLoading.value) return;
-
-    const requestId = ++bggExpansionsRequest;
-    bggExpansionsLoading.value = true;
-    bggExpansionsError.value = '';
-
-    try {
-        const response = await fetch(
-            `/games/import/bgg?url=${selected.bgg_id}`,
-            { headers: { Accept: 'application/json' } },
-        );
-        const data = await response.json();
-
-        if (
-            requestId !== bggExpansionsRequest ||
-            selectedBggGame.value?.bgg_id !== selected.bgg_id
-        )
-            return;
-
-        if (!response.ok) {
-            bggExpansionsError.value =
-                data?.errors?.url?.[0] ??
-                'No se han podido consultar las expansiones.';
-            return;
-        }
-
-        availableBggExpansions.value = Array.isArray(data.game?.expansions)
-            ? data.game.expansions
-            : [];
-    } catch {
-        if (requestId === bggExpansionsRequest) {
-            bggExpansionsError.value =
-                'No se ha podido conectar con BoardGameGeek.';
-        }
-    } finally {
-        if (requestId === bggExpansionsRequest) {
-            bggExpansionsLoading.value = false;
-        }
-    }
-};
-
-const resetBggExpansionLookup = () => {
-    bggExpansionsRequest++;
-    bggExpansionsLoading.value = false;
-    bggExpansionsError.value = '';
-    availableBggExpansions.value = null;
-};
-
-const searchBgg = async () => {
-    if (bggBusy.value) return;
-
-    const query = bggQuery.value.trim();
-
-    if (query.length < 2) {
-        bggError.value = 'Escribe al menos 2 caracteres.';
-        return;
-    }
-
-    bggSearching.value = true;
-    bggHasSearched.value = false;
-    bggError.value = '';
-    bggResults.value = [];
-
-    try {
-        const response = await fetch(
-            `/games/bgg/search?q=${encodeURIComponent(query)}`,
-            {
-                headers: {
-                    Accept: 'application/json',
-                },
-            },
-        );
-
-        const data = await response.json();
-
-        if (!response.ok) {
-            bggError.value = data?.message ?? 'No se ha podido buscar en BGG.';
-            return;
-        }
-
-        bggResults.value = data.results ?? [];
-        bggHasSearched.value = true;
-    } catch {
-        bggError.value = 'No se ha podido conectar con BoardGameGeek.';
-    } finally {
-        bggSearching.value = false;
-    }
-};
+const {
+    expansions: availableBggExpansions,
+    loading: bggExpansionsLoading,
+    error: bggExpansionsError,
+    load: loadSelectedBggExpansions,
+    reset: resetBggExpansionLookup,
+} = useBggExpansionLookup({
+    isBusy: () => bggBusy.value,
+    selectedBggId: () => selectedBggGame.value?.bgg_id ?? null,
+});
 
 const loadBggGame = async (result: BggSearchResult) => {
     if (bggBusy.value || selectedBggGame.value?.bgg_id === result.bgg_id)
@@ -753,25 +648,10 @@ useUnsavedChanges(
                 @back="closeExistingImportedGame"
             />
 
-            <div
+            <BggDescription
                 v-if="!existingImportedBggGame && bggDescription"
-                class="mt-5 rounded-xl bg-zinc-100 p-4 dark:bg-zinc-900"
-            >
-                <p class="font-bold text-zinc-900 dark:text-zinc-100">
-                    Descripción recibida de BGG
-                </p>
-
-                <p
-                    class="mt-2 max-h-48 overflow-y-auto text-sm leading-6 whitespace-pre-line text-zinc-600 dark:text-zinc-300"
-                >
-                    {{ bggDescription }}
-                </p>
-
-                <p class="mt-3 text-xs text-zinc-500 dark:text-zinc-400">
-                    La descripción de BGG puede estar en inglés. Tu descripción
-                    corta en español sigue siendo editable manualmente.
-                </p>
-            </div>
+                :description="bggDescription"
+            />
 
             <BggExpansionsPicker
                 v-if="
