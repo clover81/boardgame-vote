@@ -3,10 +3,6 @@ import { useUnsavedChanges } from '@/composables/useUnsavedChanges';
 import { backLink, fromDashboard } from '@/lib/back-link';
 import { getPollBackPath } from '@/lib/poll-return';
 import { today } from '@/lib/local-date';
-import MeepleIcon from '@/components/icons/MeepleIcon.vue';
-import { playerNameColor } from '@/lib/player-colors';
-import { BuildingComplexPlus } from '@lucide/vue';
-import PlayingCardsFanIcon from '@/components/icons/PlayingCardsFanIcon.vue';
 import { computed, nextTick, ref, watch } from 'vue';
 
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
@@ -18,6 +14,19 @@ import PlayTeamResultPicker from '@/components/PlayTeamResultPicker.vue';
 import type { TeamResult } from '@/lib/play-results';
 import InputError from '@/components/InputError.vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
+import PlayPollExpansions from '@/components/play-form/PlayPollExpansions.vue';
+import PlayPollGamePicker from '@/components/play-form/PlayPollGamePicker.vue';
+import PlayPollIntro from '@/components/play-form/PlayPollIntro.vue';
+import PlayNotesField from '@/components/play-form/PlayNotesField.vue';
+import PlayParticipantsField from '@/components/play-form/PlayParticipantsField.vue';
+import PlaySaveBar from '@/components/play-form/PlaySaveBar.vue';
+import { pollOtherGames } from '@/lib/play-form';
+import type {
+    PlayFormPlayer,
+    PlayPollCandidate,
+    PlayPollGame,
+    PlayPollSummary,
+} from '@/types/play-form';
 
 const page = usePage();
 const pollReturnQuery = computed(() => {
@@ -28,47 +37,6 @@ const pollReturnQuery = computed(() => {
     return back ? `?back=${encodeURIComponent(back)}` : '';
 });
 
-interface Player {
-    id: number;
-    name: string;
-}
-
-interface Expansion {
-    id: number;
-    name: string;
-}
-
-interface Game {
-    id: number;
-    name: string;
-    uses_team_result: boolean;
-    image_url: string | null;
-
-    /*
-     * Expansión indicada al crear
-     * la votación.
-     */
-    planned_expansion_id: number | null;
-
-    expansions: Expansion[];
-}
-
-interface Poll {
-    id: number;
-    name: string;
-    has_clear_winner: boolean;
-    has_recorded_votes: boolean;
-}
-
-interface Candidate {
-    id: number;
-    game: {
-        id: number;
-        name: string;
-    };
-    planned_expansion_id: number | null;
-}
-
 interface Defaults {
     game_ids: number[];
     expansion_ids: Record<number, number | null>;
@@ -77,10 +45,10 @@ interface Defaults {
 }
 
 const props = defineProps<{
-    poll: Poll;
-    candidates: Candidate[];
-    players: Player[];
-    games: Game[];
+    poll: PlayPollSummary;
+    candidates: PlayPollCandidate[];
+    players: PlayFormPlayer[];
+    games: PlayPollGame[];
     defaults: Defaults;
     initial_game_id?: number | null;
     initial_expansion_id?: number | null;
@@ -131,72 +99,10 @@ const form = useForm({
     notes: '',
 });
 
-const toggleGame = (gameId: number) => {
-    if (form.game_ids.includes(gameId)) {
-        form.game_ids = form.game_ids.filter((id) => id !== gameId);
-    } else {
-        form.game_ids = [...form.game_ids, gameId];
-    }
-};
-
-const isGameSelected = (gameId: number) => {
-    return form.game_ids.includes(gameId);
-};
-
-// Con el ganador ya marcado, el resto de juegos se pliega: casi siempre
-// se juega el ganador y la lista completa ocupa casi una pantalla.
-const showAllCandidates = ref(initialGameId === null);
-
-const shownCandidates = computed(() =>
-    showAllCandidates.value
-        ? props.candidates
-        : props.candidates.filter(
-              (candidate) =>
-                  candidate.game.id === initialGameId ||
-                  isGameSelected(candidate.game.id),
-          ),
+// Para ofrecer un juego fuera de la votación.
+const hasOtherGames = computed(
+    () => pollOtherGames(props.games, props.candidates).length > 0,
 );
-
-// Las portadas vienen de la lista de juegos, no de los candidatos.
-const gameById = computed(
-    () => new Map(props.games.map((game) => [game.id, game])),
-);
-
-const brokenCoverIds = ref<number[]>([]);
-
-const coverFor = (gameId: number): string | null =>
-    gameById.value.get(gameId)?.image_url ?? null;
-
-const markCoverAsBroken = (gameId: number) => {
-    if (!brokenCoverIds.value.includes(gameId)) {
-        brokenCoverIds.value.push(gameId);
-    }
-};
-
-const candidateGameIds = computed(() =>
-    props.candidates.map((candidate) => candidate.game.id),
-);
-
-const otherGames = computed(() =>
-    props.games.filter((game) => !candidateGameIds.value.includes(game.id)),
-);
-
-const selectedOtherGameId = computed({
-    get: () =>
-        form.game_ids.find((gameId) =>
-            otherGames.value.some((game) => game.id === gameId),
-        ) ?? null,
-    set: (gameId: number | null) => {
-        const selectedCandidates = form.game_ids.filter((id) =>
-            candidateGameIds.value.includes(id),
-        );
-
-        form.game_ids =
-            gameId === null
-                ? selectedCandidates
-                : [...selectedCandidates, gameId];
-    },
-});
 
 /*
 |--------------------------------------------------------------------------
@@ -257,6 +163,13 @@ watch(
         }
     },
 );
+
+const saveHints = computed(() => [
+    ...(form.game_ids.length === 0 ? ['Selecciona al menos un juego.'] : []),
+    ...(form.player_ids.length === 0
+        ? ['Selecciona al menos un jugador.']
+        : []),
+]);
 
 const saveError = ref<HTMLDivElement | null>(null);
 const saveConnectionError = ref('');
@@ -368,279 +281,37 @@ useUnsavedChanges(() => form.isDirty);
                 class="mt-5 space-y-5 sm:mt-8 sm:space-y-8"
                 @submit.prevent="submit"
             >
-                <div
-                    class="rounded-2xl border border-violet-200 bg-violet-50 p-5 dark:border-violet-900 dark:bg-violet-950/20"
-                >
-                    <p
-                        v-if="!poll.has_clear_winner"
-                        class="mb-2 font-black text-orange-700 dark:text-orange-300"
-                    >
-                        {{
-                            poll.has_recorded_votes
-                                ? 'Resultado: empate'
-                                : 'No hay votos registrados'
-                        }}
-                    </p>
-
-                    <p class="font-black text-brand-ink dark:text-violet-300">
-                        <PlayingCardsFanIcon
-                            class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-violet-600 dark:text-violet-300"
-                            aria-hidden="true"
-                        />
-                        ¿Qué acabasteis jugando?
-                    </p>
-
-                    <p
-                        v-if="initialGameId !== null"
-                        class="mt-2 text-sm leading-6 text-zinc-600 dark:text-zinc-300"
-                    >
-                        El ganador está seleccionado. Desmárcalo si no lo
-                        jugasteis.
-                    </p>
-                    <p
-                        v-else
-                        class="mt-2 text-sm leading-6 text-zinc-600 dark:text-zinc-300"
-                    >
-                        Selecciona los juegos que jugasteis<template
-                            v-if="otherGames.length"
-                        >
-                            o añade uno fuera de la votación</template
-                        >.
-                    </p>
-                </div>
+                <PlayPollIntro
+                    :poll="poll"
+                    :winner-preselected="initialGameId !== null"
+                    :has-other-games="hasOtherGames"
+                />
 
                 <!-- ================================================== -->
                 <!-- JUEGO                                              -->
                 <!-- ================================================== -->
 
-                <section
+                <PlayPollGamePicker
+                    v-model:game-ids="form.game_ids"
                     :inert="form.processing"
-                    class="premium-panel rounded-2xl p-4 sm:p-6"
-                >
-                    <h2 class="text-xl font-bold">Juego jugado</h2>
-
-                    <div v-if="candidates.length" class="mt-5">
-                        <h3
-                            class="text-sm font-black text-zinc-500 dark:text-zinc-400"
-                        >
-                            {{
-                                showAllCandidates
-                                    ? 'JUEGOS DE LA VOTACIÓN'
-                                    : 'GANADOR DE LA VOTACIÓN'
-                            }}
-                        </h3>
-
-                        <div class="mt-3 grid gap-3 sm:grid-cols-2">
-                            <button
-                                v-for="candidate in shownCandidates"
-                                :key="candidate.id"
-                                type="button"
-                                class="group flex min-w-0 items-center gap-3 rounded-2xl border-2 p-3 text-left shadow-sm transition-[transform,border-color,box-shadow,background-color] duration-200 focus-visible:ring-4 focus-visible:ring-violet-400/40 focus-visible:outline-none enabled:hover:-translate-y-0.5 enabled:hover:border-violet-500 enabled:hover:shadow-[0_12px_26px_rgba(82,0,255,0.14)] disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transform-none motion-reduce:transition-none sm:gap-4 sm:p-4"
-                                :class="
-                                    isGameSelected(candidate.game.id)
-                                        ? 'border-brand bg-violet-50 ring-2 ring-brand/30 dark:bg-violet-950/30'
-                                        : 'border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900'
-                                "
-                                :aria-pressed="
-                                    isGameSelected(candidate.game.id)
-                                "
-                                :disabled="
-                                    !games.some(
-                                        (game) => game.id === candidate.game.id,
-                                    )
-                                "
-                                @click="toggleGame(candidate.game.id)"
-                            >
-                                <span
-                                    class="flex h-24 w-[4.75rem] shrink-0 items-center justify-center overflow-hidden rounded-xl bg-zinc-100 p-1.5 sm:h-28 sm:w-20 dark:bg-zinc-800"
-                                >
-                                    <img
-                                        v-if="
-                                            coverFor(candidate.game.id) &&
-                                            !brokenCoverIds.includes(
-                                                candidate.game.id,
-                                            )
-                                        "
-                                        :src="
-                                            coverFor(candidate.game.id) ??
-                                            undefined
-                                        "
-                                        :alt="`Portada de ${candidate.game.name}`"
-                                        loading="lazy"
-                                        class="h-full w-full object-contain transition-transform duration-200 group-hover:scale-105 motion-reduce:transition-none"
-                                        @error="
-                                            markCoverAsBroken(candidate.game.id)
-                                        "
-                                    />
-                                    <span
-                                        v-else
-                                        class="text-center text-xs text-zinc-500 dark:text-zinc-400"
-                                    >
-                                        <PlayingCardsFanIcon
-                                            class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-violet-600 dark:text-violet-300"
-                                            aria-hidden="true"
-                                        />
-                                        Sin portada
-                                    </span>
-                                </span>
-
-                                <span class="min-w-0 flex-1">
-                                    <span
-                                        class="block leading-snug font-black break-words text-zinc-900 dark:text-zinc-100"
-                                    >
-                                        {{ candidate.game.name }}
-                                    </span>
-
-                                    <span
-                                        v-if="isGameSelected(candidate.game.id)"
-                                        class="mt-2 inline-flex rounded-full bg-brand px-2.5 py-1 text-xs font-bold text-white"
-                                    >
-                                        ✓ Seleccionado
-                                    </span>
-
-                                    <span
-                                        v-if="
-                                            !games.some(
-                                                (game) =>
-                                                    game.id ===
-                                                    candidate.game.id,
-                                            )
-                                        "
-                                        class="mt-2 block text-sm text-zinc-500 dark:text-zinc-400"
-                                    >
-                                        Este juego está inactivo o ya no
-                                        pertenece a tus colecciones.
-                                    </span>
-
-                                    <span
-                                        v-if="candidate.planned_expansion_id"
-                                        class="mt-2 block text-sm font-semibold text-brand-ink dark:text-violet-300"
-                                    >
-                                        <BuildingComplexPlus
-                                            class="mr-1 inline-block size-4 shrink-0 align-[-0.15em] text-brand-ink-strong dark:text-highlight-ink"
-                                            :stroke-width="2"
-                                            aria-hidden="true"
-                                        />
-                                        Expansión prevista
-                                    </span>
-                                </span>
-                            </button>
-                        </div>
-                    </div>
-
-                    <button
-                        v-if="!showAllCandidates"
-                        type="button"
-                        class="premium-outline mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-xl px-4 text-sm font-bold sm:w-auto"
-                        @click="showAllCandidates = true"
-                    >
-                        ¿Jugasteis otro juego?
-                    </button>
-
-                    <div
-                        v-if="showAllCandidates || !candidates.length"
-                        class="mt-6"
-                    >
-                        <label
-                            v-if="otherGames.length"
-                            for="other-game"
-                            class="mb-2 block text-sm font-bold text-zinc-700 dark:text-zinc-300"
-                        >
-                            Añadir un juego fuera de la votación
-                        </label>
-
-                        <select
-                            v-if="otherGames.length"
-                            id="other-game"
-                            v-model="selectedOtherGameId"
-                            class="premium-control min-h-11 w-full min-w-0 rounded-xl px-3 py-3"
-                        >
-                            <option :value="null">
-                                {{
-                                    selectedOtherGameId === null
-                                        ? 'Selecciona otro juego…'
-                                        : 'Quitar juego adicional'
-                                }}
-                            </option>
-                            <option
-                                v-for="game in otherGames"
-                                :key="game.id"
-                                :value="game.id"
-                            >
-                                {{ game.name }}
-                            </option>
-                        </select>
-
-                        <p
-                            v-if="!otherGames.length"
-                            class="mt-3 text-sm text-zinc-500 dark:text-zinc-400"
-                        >
-                            No hay otros juegos activos en tus colecciones.
-                        </p>
-                    </div>
-
-                    <InputError :message="form.errors.game_ids" />
-                </section>
+                    :candidates="candidates"
+                    :games="games"
+                    :initial-game-id="initialGameId"
+                    :error="form.errors.game_ids"
+                />
 
                 <!-- ================================================== -->
                 <!-- EXPANSIÓN                                          -->
                 <!-- ================================================== -->
 
                 <!-- Solo si algún juego elegido tiene expansiones. -->
-                <section
-                    :inert="form.processing"
+                <PlayPollExpansions
                     v-if="selectedGames.some((game) => game.expansions.length)"
-                    class="premium-panel rounded-2xl p-4 sm:p-6"
-                >
-                    <h2 class="text-xl font-bold">Expansiones jugadas</h2>
-
-                    <div
-                        v-for="game in selectedGames.filter(
-                            (game) => game.expansions.length,
-                        )"
-                        :key="game.id"
-                        class="mt-5"
-                    >
-                        <label
-                            :for="`played-expansion-${game.id}`"
-                            class="block text-sm font-bold"
-                        >
-                            {{ game.name }}
-
-                            <span
-                                class="font-normal text-zinc-500 dark:text-zinc-400"
-                            >
-                                (opcional)
-                            </span>
-                        </label>
-
-                        <select
-                            :id="`played-expansion-${game.id}`"
-                            v-model="form.expansion_ids[game.id]"
-                            :disabled="!game.expansions.length"
-                            class="premium-control mt-2 min-h-11 w-full min-w-0 rounded-xl px-3 py-3 disabled:cursor-not-allowed disabled:opacity-50"
-                        >
-                            <option :value="null">Sin expansión</option>
-
-                            <option
-                                v-for="expansion in game.expansions"
-                                :key="expansion.id"
-                                :value="expansion.id"
-                            >
-                                {{ expansion.name }}
-                            </option>
-                        </select>
-
-                        <p
-                            v-if="!game.expansions.length"
-                            class="mt-2 text-xs text-zinc-500 dark:text-zinc-400"
-                        >
-                            Este juego no tiene expansiones activas.
-                        </p>
-                    </div>
-
-                    <InputError :message="form.errors.expansion_ids" />
-                </section>
+                    v-model:expansion-ids="form.expansion_ids"
+                    :inert="form.processing"
+                    :selected-games="selectedGames"
+                    :error="form.errors.expansion_ids"
+                />
 
                 <!-- ================================================== -->
                 <!-- FECHA                                              -->
@@ -680,60 +351,14 @@ useUnsavedChanges(() => form.isDirty);
                 <!-- JUGADORES                                          -->
                 <!-- ================================================== -->
 
-                <section
+                <PlayParticipantsField
+                    v-model:player-ids="form.player_ids"
                     :inert="form.processing"
-                    class="premium-panel rounded-2xl p-4 sm:p-6"
-                >
-                    <h2 class="text-xl font-bold">Participantes</h2>
-
-                    <p class="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-                        Los participantes de la votación vienen marcados. Puedes
-                        añadir otros jugadores habituales o desmarcar a quienes
-                        no jugaron.
-                    </p>
-
-                    <div class="mt-5 grid gap-3 sm:grid-cols-2">
-                        <label
-                            v-for="participant in players"
-                            :key="participant.id"
-                            class="cursor-pointer"
-                        >
-                            <input
-                                v-model="form.player_ids"
-                                type="checkbox"
-                                :value="participant.id"
-                                class="peer sr-only"
-                            />
-
-                            <div
-                                class="flex min-h-14 items-center justify-between gap-3 rounded-xl border-2 border-zinc-200 p-4 font-semibold transition-[transform,border-color,background-color,box-shadow] duration-200 peer-checked:border-brand peer-checked:bg-violet-50 peer-checked:ring-2 peer-checked:ring-brand/20 peer-focus-visible:ring-4 peer-focus-visible:ring-violet-400/40 hover:-translate-y-0.5 hover:border-violet-400 hover:shadow-[0_8px_20px_rgba(82,0,255,0.10)] motion-reduce:transform-none motion-reduce:transition-none dark:border-zinc-800 dark:peer-checked:bg-violet-950/30"
-                            >
-                                <span
-                                    :class="playerNameColor(participant.name)"
-                                    class="inline-flex min-w-0 items-center gap-2"
-                                >
-                                    <MeepleIcon
-                                        class="h-4 w-4 shrink-0"
-                                        aria-hidden="true"
-                                    />
-                                    <span class="min-w-0 break-words">{{
-                                        participant.name
-                                    }}</span>
-                                </span>
-                                <span
-                                    v-if="
-                                        form.player_ids.includes(participant.id)
-                                    "
-                                    aria-hidden="true"
-                                    class="shrink-0 rounded-full bg-brand px-2 py-0.5 text-xs font-bold text-white"
-                                    >✓</span
-                                >
-                            </div>
-                        </label>
-                    </div>
-
-                    <InputError :message="form.errors.player_ids" />
-                </section>
+                    :players="players"
+                    heading="Participantes"
+                    description="Los participantes de la votación vienen marcados. Puedes añadir otros jugadores habituales o desmarcar a quienes no jugaron."
+                    :error="form.errors.player_ids"
+                />
 
                 <div
                     :inert="form.processing"
@@ -774,22 +399,13 @@ useUnsavedChanges(() => form.isDirty);
                 <!-- NOTAS                                              -->
                 <!-- ================================================== -->
 
-                <section
+                <PlayNotesField
+                    v-model="form.notes"
                     :inert="form.processing"
-                    class="premium-panel rounded-2xl p-4 sm:p-6"
-                >
-                    <label for="play-notes" class="font-bold"> Notas </label>
-
-                    <textarea
-                        id="play-notes"
-                        v-model="form.notes"
-                        rows="4"
-                        class="premium-control mt-3 w-full min-w-0 rounded-xl px-3 py-3"
-                        placeholder="Ej: Partida muy ajustada..."
-                    />
-
-                    <InputError :message="form.errors.notes" />
-                </section>
+                    input-id="play-notes"
+                    placeholder="Ej: Partida muy ajustada..."
+                    :error="form.errors.notes"
+                />
 
                 <!-- ================================================== -->
                 <!-- GUARDAR                                            -->
@@ -829,51 +445,27 @@ useUnsavedChanges(() => form.isDirty);
                     />
                 </div>
 
-                <p role="status" class="sr-only">
-                    {{ form.processing ? 'Guardando la partida…' : '' }}
-                </p>
-
-                <p
-                    v-if="
-                        !form.processing &&
-                        (form.game_ids.length === 0 ||
-                            form.player_ids.length === 0)
-                    "
-                    aria-live="polite"
-                    class="mb-3 text-sm text-zinc-600 dark:text-zinc-400"
-                >
-                    {{
-                        form.game_ids.length === 0 &&
-                        form.player_ids.length === 0
-                            ? 'Selecciona al menos un juego y un jugador.'
-                            : form.game_ids.length === 0
-                              ? 'Selecciona al menos un juego.'
-                              : 'Selecciona al menos un jugador.'
-                    }}
-                </p>
-
-                <button
-                    type="submit"
+                <PlaySaveBar
+                    :hints="saveHints"
                     :disabled="
                         form.processing ||
                         form.game_ids.length === 0 ||
                         form.player_ids.length === 0
                     "
-                    class="play-premium-submit w-full rounded-2xl bg-brand px-6 py-4 text-lg font-black text-white shadow-[0_12px_28px_rgba(82,0,255,0.18)] transition-[background-color,transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:bg-brand-hover hover:shadow-[0_14px_32px_rgba(82,0,255,0.28)] focus-visible:ring-4 focus-visible:ring-violet-400/40 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0 motion-reduce:transform-none motion-reduce:transition-none"
-                >
-                    {{
-                        form.processing
-                            ? 'Guardando...'
-                            : form.game_ids.length > 1
-                              ? `Registrar ${form.game_ids.length} partidas`
-                              : 'Registrar partida'
-                    }}
-                </button>
+                    :processing="form.processing"
+                    :label="
+                        form.game_ids.length > 1
+                            ? `Registrar ${form.game_ids.length} partidas`
+                            : 'Registrar partida'
+                    "
+                    processing-label="Guardando..."
+                />
             </form>
         </div>
         <ScrollToTopProgress
             :remember-position="false"
             compact-on-mobile
+            hide-on-mobile
             hide-near-bottom
             :hide-near-bottom-distance="96"
         />

@@ -2,10 +2,6 @@
 import { useUnsavedChanges } from '@/composables/useUnsavedChanges';
 import { backLabel } from '@/lib/back-link';
 import { today } from '@/lib/local-date';
-import { gameSearchTerms, matchesGameName } from '@/lib/search-text';
-import { playerNameColor } from '@/lib/player-colors';
-import MeepleIcon from '@/components/icons/MeepleIcon.vue';
-import PlayingCardsFanIcon from '@/components/icons/PlayingCardsFanIcon.vue';
 import { computed, nextTick, ref, watch } from 'vue';
 import { CalendarHeart } from '@lucide/vue';
 
@@ -16,38 +12,18 @@ import AlertError from '@/components/AlertError.vue';
 import PlayWinnersPicker from '@/components/PlayWinnersPicker.vue';
 import PlayTeamResultPicker from '@/components/PlayTeamResultPicker.vue';
 import type { TeamResult } from '@/lib/play-results';
+import type { PlayFormGame, PlayFormPlayer } from '@/types/play-form';
 import InputError from '@/components/InputError.vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 import PlayMeetupSelect from '@/components/PlayMeetupSelect.vue';
-
-/*
-|--------------------------------------------------------------------------
-| Tipos
-|--------------------------------------------------------------------------
-*/
-
-interface Expansion {
-    id: number;
-    name: string;
-}
-
-interface Game {
-    id: number;
-    name: string;
-    uses_team_result: boolean;
-    image_url: string | null;
-
-    expansions: Expansion[];
-}
-
-interface Player {
-    id: number;
-    name: string;
-}
+import PlayManualGamePicker from '@/components/play-form/PlayManualGamePicker.vue';
+import PlayNotesField from '@/components/play-form/PlayNotesField.vue';
+import PlayParticipantsField from '@/components/play-form/PlayParticipantsField.vue';
+import PlaySaveBar from '@/components/play-form/PlaySaveBar.vue';
 
 const props = defineProps<{
-    games: Game[];
-    players: Player[];
+    games: PlayFormGame[];
+    players: PlayFormPlayer[];
 
     selected_game_id: number | null;
     selected_player_id: number | null;
@@ -149,74 +125,6 @@ const playStoreUrl = computed(() => {
 |--------------------------------------------------------------------------
 */
 
-const gameSearch = ref('');
-const searchTerms = computed(() => gameSearchTerms(gameSearch.value));
-
-const matchingGamesCount = computed(
-    () =>
-        props.games.filter((game) =>
-            matchesGameName(game.name, searchTerms.value),
-        ).length,
-);
-
-const searchableGames = computed(() =>
-    props.games.filter(
-        (game) =>
-            game.id === Number(form.game_id) ||
-            matchesGameName(game.name, searchTerms.value),
-    ),
-);
-
-// Mostrar primero unas pocas fichas: la colección puede tener cientos de juegos.
-// Si ya hay un juego elegido, mantenerlo visible aunque no esté entre los primeros.
-const visibleGameLimit = ref(24);
-watch(gameSearch, () => {
-    visibleGameLimit.value = 24;
-});
-
-const visibleGames = computed(() => {
-    const firstGames = searchableGames.value.slice(0, visibleGameLimit.value);
-    const selected = props.games.find(
-        (game) => game.id === Number(form.game_id),
-    );
-
-    return selected && !firstGames.some((game) => game.id === selected.id)
-        ? [selected, ...firstGames]
-        : firstGames;
-});
-
-const gameResults = ref<HTMLDivElement | null>(null);
-
-const showMoreGames = async () => {
-    const visibleIds = new Set(visibleGames.value.map((game) => game.id));
-    visibleGameLimit.value += 24;
-
-    const firstNewGame = visibleGames.value.find(
-        (game) => !visibleIds.has(game.id),
-    );
-    if (!firstNewGame) return;
-
-    await nextTick();
-    gameResults.value
-        ?.querySelector<HTMLInputElement>(
-            `input[data-game-id="${firstNewGame.id}"]`,
-        )
-        ?.focus();
-};
-
-const brokenCoverIds = ref<number[]>([]);
-const markCoverAsBroken = (id: number) => {
-    if (!brokenCoverIds.value.includes(id)) {
-        brokenCoverIds.value.push(id);
-    }
-};
-
-// Pulsar de nuevo el mismo juego elimina la selección.
-// Al cambiar game_id, el watch existente limpia la expansión anterior.
-const toggleGame = (gameId: number): void => {
-    form.game_id = Number(form.game_id) === gameId ? null : gameId;
-};
-
 const selectedGame = computed(
     () => props.games.find((game) => game.id === form.game_id) ?? null,
 );
@@ -260,11 +168,12 @@ watch(
     },
 );
 
-const preventSearchSubmit = (event: KeyboardEvent) => {
-    if (!event.isComposing) {
-        event.preventDefault();
-    }
-};
+const saveHints = computed(() => [
+    ...(form.game_id === null ? ['Selecciona al menos un juego.'] : []),
+    ...(form.player_ids.length === 0
+        ? ['Selecciona al menos un jugador.']
+        : []),
+]);
 
 const saveError = ref<HTMLDivElement | null>(null);
 const saveConnectionError = ref('');
@@ -386,152 +295,12 @@ useUnsavedChanges(() => form.isDirty);
                 <!-- JUEGO                                              -->
                 <!-- ================================================== -->
 
-                <section
+                <PlayManualGamePicker
+                    v-model:game-id="form.game_id"
                     :inert="form.processing"
-                    class="premium-panel rounded-2xl p-4 sm:p-6"
-                >
-                    <h2 class="text-xl font-bold">¿A qué jugasteis?</h2>
-
-                    <p
-                        v-if="games.length"
-                        class="mt-1 text-sm text-zinc-500 dark:text-zinc-400"
-                    >
-                        Busca y selecciona el juego base.
-                    </p>
-
-                    <div v-if="games.length" class="mt-5">
-                        <label
-                            for="manual-game-search"
-                            class="block text-sm font-semibold text-zinc-700 dark:text-zinc-200"
-                        >
-                            Buscar juego
-                        </label>
-                        <input
-                            id="manual-game-search"
-                            v-model="gameSearch"
-                            @keydown.enter="preventSearchSubmit"
-                            type="search"
-                            autocomplete="off"
-                            placeholder="Ej.: castillo blanco, agrícola..."
-                            class="premium-control mt-2 min-h-11 w-full min-w-0 rounded-xl px-3 py-3"
-                        />
-                        <p
-                            class="mt-2 text-xs text-zinc-500 dark:text-zinc-400"
-                            aria-live="polite"
-                        >
-                            {{
-                                gameSearch.trim()
-                                    ? matchingGamesCount + ' juegos encontrados'
-                                    : props.games.length + ' juegos disponibles'
-                            }}
-                        </p>
-                    </div>
-
-                    <div v-else class="mt-3">
-                        <p class="text-sm text-zinc-600 dark:text-zinc-400">
-                            Necesitas un juego activo en una de tus colecciones
-                            para registrar la partida.
-                        </p>
-                        <Link
-                            href="/games"
-                            class="mt-1 inline-flex min-h-11 items-center rounded text-sm font-bold text-brand-ink underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 dark:text-highlight-ink"
-                        >
-                            Ir a Mis juegos
-                        </Link>
-                    </div>
-
-                    <div
-                        v-if="games.length"
-                        ref="gameResults"
-                        class="mt-4 grid gap-2 sm:grid-cols-2 sm:gap-3 lg:grid-cols-3"
-                    >
-                        <label
-                            v-for="game in visibleGames"
-                            :key="game.id"
-                            class="group min-w-0 cursor-pointer"
-                        >
-                            <input
-                                :checked="Number(form.game_id) === game.id"
-                                type="checkbox"
-                                :value="game.id"
-                                :data-game-id="game.id"
-                                @change="toggleGame(game.id)"
-                                class="peer sr-only"
-                            />
-
-                            <div
-                                class="flex h-full min-w-0 items-center gap-3 rounded-2xl border-2 border-zinc-200 bg-white p-2 shadow-sm transition-[transform,border-color,box-shadow,background-color] duration-200 group-hover:-translate-y-0.5 group-hover:border-violet-500 group-hover:shadow-[0_12px_26px_rgba(82,0,255,0.14)] peer-checked:border-brand peer-checked:bg-violet-50 peer-checked:ring-2 peer-checked:ring-brand/30 peer-focus-visible:ring-4 peer-focus-visible:ring-violet-400/40 motion-reduce:transform-none motion-reduce:transition-none sm:p-3 dark:border-zinc-800 dark:bg-zinc-900 dark:peer-checked:bg-violet-950/30"
-                            >
-                                <span
-                                    class="flex h-16 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-zinc-100 p-1 sm:h-28 sm:w-20 sm:rounded-xl sm:p-1.5 dark:bg-zinc-800"
-                                >
-                                    <img
-                                        v-if="
-                                            game.image_url &&
-                                            !brokenCoverIds.includes(game.id)
-                                        "
-                                        :src="game.image_url"
-                                        :alt="`Portada de ${game.name}`"
-                                        loading="lazy"
-                                        class="h-full w-full object-contain transition-transform duration-200 group-hover:scale-105 motion-reduce:transition-none"
-                                        @error="markCoverAsBroken(game.id)"
-                                    />
-                                    <span
-                                        v-else
-                                        class="text-center text-xs text-zinc-500 dark:text-zinc-400"
-                                    >
-                                        <PlayingCardsFanIcon
-                                            class="inline-block size-4 shrink-0 align-[-0.14em] text-violet-600 sm:mr-1 dark:text-violet-300"
-                                            aria-hidden="true"
-                                        />
-                                        <span class="sr-only sm:not-sr-only"
-                                            >Sin portada</span
-                                        >
-                                    </span>
-                                </span>
-
-                                <span class="min-w-0 flex-1">
-                                    <span
-                                        class="block leading-snug font-bold break-words text-zinc-900 dark:text-zinc-100"
-                                    >
-                                        {{ game.name }}
-                                    </span>
-                                    <span
-                                        v-if="Number(form.game_id) === game.id"
-                                        class="mt-1 inline-flex rounded-full bg-brand px-2.5 py-0.5 text-xs font-bold text-white sm:mt-2 sm:py-1"
-                                    >
-                                        ✓ Seleccionado
-                                    </span>
-                                </span>
-                            </div>
-                        </label>
-                    </div>
-
-                    <p
-                        v-if="gameSearch.trim() && matchingGamesCount === 0"
-                        class="mt-4 text-sm text-zinc-500 dark:text-zinc-400"
-                    >
-                        {{
-                            form.game_id === null
-                                ? 'No se encontraron juegos con esa búsqueda.'
-                                : 'No se encontraron juegos con esa búsqueda. Tu selección se mantiene.'
-                        }}
-                    </p>
-
-                    <button
-                        v-if="searchableGames.length > visibleGameLimit"
-                        type="button"
-                        class="mt-4 w-full rounded-xl border border-violet-300 px-4 py-3 text-sm font-bold text-brand-ink transition hover:border-brand hover:bg-violet-50 focus-visible:ring-4 focus-visible:ring-violet-400/30 focus-visible:outline-none dark:border-violet-600 dark:text-violet-300 dark:hover:bg-violet-950/30"
-                        @click="showMoreGames"
-                    >
-                        Mostrar más juegos ({{
-                            Math.min(visibleGameLimit, searchableGames.length)
-                        }}
-                        de {{ searchableGames.length }})
-                    </button>
-
-                    <InputError :message="form.errors.game_id" />
-                </section>
+                    :games="games"
+                    :error="form.errors.game_id"
+                />
 
                 <!-- ================================================== -->
                 <!-- EXPANSIÓN                                          -->
@@ -612,74 +381,14 @@ useUnsavedChanges(() => form.isDirty);
                 <!-- PARTICIPANTES                                      -->
                 <!-- ================================================== -->
 
-                <section
+                <PlayParticipantsField
+                    v-model:player-ids="form.player_ids"
                     :inert="form.processing"
-                    class="premium-panel rounded-2xl p-4 sm:p-6"
-                >
-                    <h2 class="text-xl font-bold">¿Quién jugó?</h2>
-
-                    <p
-                        v-if="players.length"
-                        class="mt-1 text-sm text-zinc-500 dark:text-zinc-400"
-                    >
-                        Selecciona los participantes reales de la partida.
-                    </p>
-
-                    <div
-                        v-if="players.length"
-                        class="mt-4 grid grid-cols-2 gap-2 sm:mt-5 sm:gap-3"
-                    >
-                        <label
-                            v-for="player in players"
-                            :key="player.id"
-                            class="cursor-pointer"
-                        >
-                            <input
-                                v-model="form.player_ids"
-                                type="checkbox"
-                                :value="player.id"
-                                class="peer sr-only"
-                            />
-
-                            <div
-                                class="flex h-full min-h-12 items-center justify-between gap-2 rounded-xl border-2 border-zinc-200 bg-white px-3 py-2.5 font-semibold text-zinc-900 shadow-sm transition-[transform,border-color,background-color,box-shadow] duration-200 peer-checked:border-brand peer-checked:bg-violet-50 peer-checked:ring-2 peer-checked:ring-brand/20 peer-focus-visible:ring-4 peer-focus-visible:ring-violet-400/40 hover:-translate-y-0.5 hover:border-violet-400 hover:shadow-[0_8px_20px_rgba(82,0,255,0.10)] motion-reduce:transform-none motion-reduce:transition-none sm:min-h-14 sm:gap-3 sm:p-4 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100 dark:peer-checked:bg-violet-950/30"
-                            >
-                                <span class="min-w-0 break-words"
-                                    ><span
-                                        :class="[
-                                            'inline-flex items-center gap-1.5',
-                                            playerNameColor(player.name),
-                                        ]"
-                                        ><MeepleIcon
-                                            class="h-3.5 w-3.5 shrink-0"
-                                        />{{ player.name }}</span
-                                    ></span
-                                >
-                                <span
-                                    v-if="form.player_ids.includes(player.id)"
-                                    class="shrink-0 rounded-full bg-brand px-2 py-0.5 text-xs font-bold text-white"
-                                >
-                                    ✓
-                                </span>
-                            </div>
-                        </label>
-                    </div>
-
-                    <div v-else class="mt-3">
-                        <p class="text-sm text-zinc-600 dark:text-zinc-400">
-                            Añade o reactiva un jugador para poder
-                            seleccionarlo.
-                        </p>
-                        <Link
-                            href="/players"
-                            class="mt-1 inline-flex min-h-11 items-center rounded text-sm font-bold text-brand-ink underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 dark:text-highlight-ink"
-                        >
-                            Gestionar jugadores
-                        </Link>
-                    </div>
-
-                    <InputError :message="form.errors.player_ids" />
-                </section>
+                    :players="players"
+                    heading="¿Quién jugó?"
+                    description="Selecciona los participantes reales de la partida."
+                    :error="form.errors.player_ids"
+                />
 
                 <PlayTeamResultPicker
                     :inert="form.processing"
@@ -702,22 +411,13 @@ useUnsavedChanges(() => form.isDirty);
                 <!-- NOTAS                                              -->
                 <!-- ================================================== -->
 
-                <section
+                <PlayNotesField
+                    v-model="form.notes"
                     :inert="form.processing"
-                    class="premium-panel rounded-2xl p-4 sm:p-6"
-                >
-                    <label for="play-notes" class="font-bold"> Notas </label>
-
-                    <textarea
-                        id="play-notes"
-                        v-model="form.notes"
-                        rows="4"
-                        class="premium-control mt-3 w-full min-w-0 rounded-xl px-3 py-3"
-                        placeholder="Ej: Primera partida con Matcha, partida muy igualada..."
-                    ></textarea>
-
-                    <InputError :message="form.errors.notes" />
-                </section>
+                    input-id="play-notes"
+                    placeholder="Ej: Primera partida con Matcha, partida muy igualada..."
+                    :error="form.errors.notes"
+                />
 
                 <!-- ================================================== -->
                 <!-- GUARDAR                                            -->
@@ -743,49 +443,17 @@ useUnsavedChanges(() => form.isDirty);
                     />
                 </div>
 
-                <p role="status" class="sr-only">
-                    {{ form.processing ? 'Guardando la partida…' : '' }}
-                </p>
-
-                <!-- En móvil el botón queda siempre a mano sobre la barra inferior. -->
-                <div
-                    class="sticky bottom-[calc(var(--bottom-nav-offset,0px)+0.5rem)] z-20 -mx-1 rounded-3xl bg-background/90 p-1 backdrop-blur-md sm:static sm:mx-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none"
-                >
-                    <p
-                        v-if="
-                            !form.processing &&
-                            (form.game_id === null ||
-                                form.player_ids.length === 0)
-                        "
-                        aria-live="polite"
-                        class="mb-2 px-2 text-sm text-zinc-600 sm:mb-3 sm:px-0 dark:text-zinc-400"
-                    >
-                        {{
-                            form.game_id === null &&
-                            form.player_ids.length === 0
-                                ? 'Selecciona al menos un juego y un jugador.'
-                                : form.game_id === null
-                                  ? 'Selecciona al menos un juego.'
-                                  : 'Selecciona al menos un jugador.'
-                        }}
-                    </p>
-
-                    <button
-                        type="submit"
-                        :disabled="
-                            form.processing ||
-                            form.game_id === null ||
-                            form.player_ids.length === 0
-                        "
-                        class="play-premium-submit w-full rounded-2xl bg-brand px-6 py-3.5 text-lg font-black text-white shadow-[0_12px_28px_rgba(82,0,255,0.18)] transition-[background-color,transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:bg-brand-hover hover:shadow-[0_14px_32px_rgba(82,0,255,0.28)] focus-visible:ring-4 focus-visible:ring-violet-400/40 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 motion-reduce:transform-none motion-reduce:transition-none sm:py-4"
-                    >
-                        {{
-                            form.processing
-                                ? 'Registrando...'
-                                : 'Registrar partida'
-                        }}
-                    </button>
-                </div>
+                <PlaySaveBar
+                    :hints="saveHints"
+                    :disabled="
+                        form.processing ||
+                        form.game_id === null ||
+                        form.player_ids.length === 0
+                    "
+                    :processing="form.processing"
+                    label="Registrar partida"
+                    processing-label="Registrando..."
+                />
             </form>
         </div>
         <ScrollToTopProgress
