@@ -32,7 +32,9 @@ const pollStatusLabel: Record<string, string> = {
                     aria-hidden="true"
                 />
             </div>
-            <div class="min-w-0 flex-1">
+            <!-- Ancho base en rem: con letra grande, la etiqueta baja de línea
+                 en vez de montarse sobre el título. -->
+            <div class="min-w-0 flex-1 basis-28">
                 <h3 class="premium-heading text-sm font-black sm:text-base">
                     {{ activity.label }}
                 </h3>
