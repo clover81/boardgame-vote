@@ -112,7 +112,7 @@ const counters = [
         <PhotoHero
             title="Estadísticas"
             subtitle="Qué jugáis, cuánto y quién gana."
-            kicker="Grupo · Clover"
+            kicker="Grupo"
             :icon="BarChart3"
         />
 

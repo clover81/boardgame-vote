@@ -15,7 +15,7 @@ defineProps<{
     <PhotoHero
         :title="title"
         :subtitle="subtitle"
-        :kicker="kicker ?? 'Grupo · Clover'"
+        :kicker="kicker ?? 'Grupo'"
         :icon="icon"
     />
 </template>

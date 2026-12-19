@@ -59,12 +59,15 @@ html.dark[data-ui-palette='calm-blue'] {
 }
 
 /*
- * El catálogo público usa fondo claro aunque la cuenta tenga tema oscuro:
- * ahí se mantiene el tono petróleo para que los textos sigan siendo legibles.
+ * El catálogo público y las páginas de invitado (quedada y votación) usan
+ * fondo claro aunque el móvil tenga tema oscuro: ahí se mantienen los tonos
+ * de fondo claro para que los textos sigan siendo legibles.
  */
-html.dark[data-ui-palette='calm-blue'] .catalog-public-light {
+html.dark[data-ui-palette='calm-blue']
+    :is(.catalog-public-light, .clover-vote-premium) {
     --brand-ink: #14656b;
     --brand-ink-strong: #14656b;
+    --highlight-ink: #8a4f1c;
 }
 
 /* Sobre fotografía o superficies oscuras de marca, el acento va en claro. */

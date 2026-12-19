@@ -179,7 +179,7 @@ const markBroken = (id: number) => {
     >
         <GroupHero
             title="Nuestro grupo"
-            kicker="Historial · Clover"
+            kicker="Grupo"
             subtitle="Revive las partidas que hemos compartido."
             :icon="UsersRound"
         />

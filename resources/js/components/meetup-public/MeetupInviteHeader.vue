@@ -35,7 +35,7 @@ defineProps<{
                     <CalendarHeart class="size-6" aria-hidden="true" />
                 </span>
                 <div>
-                    <p class="font-bold">Quedadas · Clover</p>
+                    <p class="font-bold">Clover</p>
                     <p class="text-xs text-violet-100">Invitación personal</p>
                 </div>
             </div>

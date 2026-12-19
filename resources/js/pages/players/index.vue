@@ -60,7 +60,7 @@ const togglePlayer = (player: Player) => {
         <PhotoHero
             title="Jugadores habituales"
             subtitle="Las personas con las que soléis jugar."
-            kicker="Grupo · Clover"
+            kicker="Grupo"
             :icon="Users"
         />
 

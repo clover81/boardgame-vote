@@ -348,7 +348,7 @@ const confirmDeletePlay = () => {
             ref="historyHeadingHero"
             title="Partidas jugadas"
             subtitle="Lo que habéis jugado y quién ganó."
-            kicker="Partidas · Clover"
+            kicker="Organizar"
             :icon="History"
         />
 

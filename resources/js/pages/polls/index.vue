@@ -301,7 +301,7 @@ const confirmPollDeletion = () => {
                     ? 'Tus votaciones abiertas.'
                     : 'Elegid a qué jugar en cada quedada.'
             "
-            kicker="Votaciones · Clover"
+            kicker="Organizar"
             :icon="Vote"
         />
 

@@ -55,14 +55,15 @@ onMounted(async () => {
             >
                 <CheckCircle2 class="size-7" aria-hidden="true" />
             </span>
-            <h2
-                ref="savedHeading"
-                tabindex="-1"
-                class="mt-2 text-xl font-black"
-                role="status"
-            >
-                {{ justSaved ? '¡Respuesta guardada!' : 'Tu respuesta' }}
-            </h2>
+            <div role="status">
+                <h2
+                    ref="savedHeading"
+                    tabindex="-1"
+                    class="mt-2 text-xl font-black"
+                >
+                    {{ justSaved ? '¡Respuesta guardada!' : 'Tu respuesta' }}
+                </h2>
+            </div>
         </div>
 
         <div class="mt-3 space-y-2">

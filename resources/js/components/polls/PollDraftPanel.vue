@@ -32,7 +32,9 @@ const emit = defineEmits<{
 
 <template>
     <div class="premium-panel rounded-2xl p-4 sm:p-5">
-        <p class="text-xs font-black tracking-wide text-zinc-400 uppercase">
+        <p
+            class="text-xs font-black tracking-wide text-zinc-500 uppercase dark:text-zinc-400"
+        >
             Siguiente paso
         </p>
 
