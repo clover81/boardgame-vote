@@ -15,7 +15,13 @@ export interface DashboardOpenPoll {
     candidates_count: number;
 }
 
+export interface DashboardFriendCatalog {
+    browse_url: string;
+    wishlist_url: string;
+}
+
 export interface DashboardFriendHome {
+    catalog?: DashboardFriendCatalog | null;
     meetups: InvitedMeetup[];
     group_access: boolean;
     group_plays: DashboardRecentPlay[];

@@ -106,6 +106,10 @@ await run(browser, errors, async () => {
 
     // Sin sesión: se guarda en el dispositivo, sin abrir la ficha.
     await page.goto(catalog);
+    assert.equal(
+        await page.getByRole('link', { name: /Volver a Inicio/i }).count(),
+        0,
+    );
     await heart(page, 'Azul').click();
     await pressed(heart(page, 'Azul'), true);
     assert.equal(new URL(page.url()).pathname, catalog);
@@ -255,4 +259,44 @@ await run(browser, errors, async () => {
     await pressed(heart(page, 'Cascadia'), false);
     await page.getByRole('button', { name: 'Me apetece (0)' }).waitFor();
     console.log('Tras cerrar sesión no queda la lista de la cuenta');
+
+    // El amigo entra directamente desde Inicio, sin tener que abrir un enlace
+    // externo. Su lista sigue siendo independiente de la del organizador.
+    const friendContext = await browser.newContext({ ...mobile, baseURL });
+    const friend = await newPage(friendContext, errors);
+    await login(friend, 'favoritos@example.test');
+    await friend.getByRole('heading', { name: 'Me apetece jugar' }).waitFor();
+    await friend
+        .getByRole('link', { name: 'Explorar juegos del grupo' })
+        .click();
+    await heart(friend, 'Azul').waitFor();
+    assert.equal(new URL(friend.url()).pathname, catalog);
+    await pressed(heart(friend, 'Azul'), false);
+    await pressed(heart(friend, 'Cascadia'), false);
+
+    const friendSaved = friend.waitForResponse(
+        (response) =>
+            response.request().method() === 'PUT' &&
+            response.url().includes('/me-apetece/'),
+    );
+    await heart(friend, 'Dixit').click();
+    assert.equal((await friendSaved).status(), 200);
+    await friend.getByRole('link', { name: /Volver a Inicio/ }).click();
+    await friend.getByRole('link', { name: 'Ver mi lista personal' }).click();
+    const personalFilter = friend.getByRole('button', {
+        name: 'Me apetece (1)',
+    });
+    await personalFilter.waitFor();
+    await pressed(personalFilter, true);
+    await heart(friend, 'Dixit').waitFor();
+    await pressed(heart(friend, 'Dixit'), true);
+    assert.equal(await heart(friend, 'Azul').count(), 0);
+    await friend.getByRole('link', { name: /Volver a Inicio/ }).click();
+    await friend
+        .getByRole('link', { name: 'Explorar juegos del grupo' })
+        .click();
+    await heart(friend, 'Azul').waitFor();
+    await pressed(heart(friend, 'Dixit'), true);
+    await friendContext.close();
+    console.log('El amigo abre el catálogo y su lista personal desde Inicio');
 });

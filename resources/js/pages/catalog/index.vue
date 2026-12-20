@@ -281,7 +281,8 @@ const copyFilteredCatalog = async () => {
 const filtersStorageKey = `catalog-filters:${props.catalogToken}`;
 
 // La URL de Inertia está disponible también al renderizar en el servidor.
-const params = new URL(usePage().url, 'http://localhost').searchParams;
+const page = usePage();
+const params = new URL(page.url, 'http://localhost').searchParams;
 const hasSharedFilters = params.get('view') === 'filtered';
 
 const restoreCatalogFilters = () => {
@@ -538,6 +539,7 @@ const restoreCatalogCard = () => {
             <CatalogHero
                 :owner-name="catalogOwnerName"
                 :base-path="catalogBasePath"
+                :show-home-link="!!page.props.auth?.user"
                 :games-count="games.length"
                 :collections-count="collections.length"
             />

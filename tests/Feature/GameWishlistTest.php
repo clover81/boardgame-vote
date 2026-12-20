@@ -3,6 +3,7 @@
 use App\Models\Game;
 use App\Models\GameCollection;
 use App\Models\Meetup;
+use App\Models\Player;
 use App\Models\User;
 use App\Support\GameWishlist;
 use App\Support\MeetupPersonalLink;
@@ -254,4 +255,86 @@ test('las páginas con la lista de la cuenta no se guardan en ninguna caché', f
     $this->putJson(($this->catalogUrl)($this->azul->id))->assertHeader('Cache-Control', 'no-store, private');
     $this->postJson(($this->catalogUrl)(), ['game_ids' => [$this->azul->id]])
         ->assertHeader('Cache-Control', 'no-store, private');
+});
+
+test('inicio del amigo enlaza el catálogo público y su lista personal sin compartir estadísticas ni tener quedadas', function () {
+    $player = Player::create([
+        'created_by' => $this->owner->id, 'name' => 'Amigo', 'is_active' => true,
+    ]);
+    $this->friend->forceFill(['profile_player_id' => $player->id])->save();
+    $this->stranger->forceFill(['catalog_share_token' => 'otro-catalogo'])->save();
+
+    $browse = '/catalog/'.$this->token;
+    $wishlist = $browse.'?view=filtered&lista=me-apetece&panel=closed';
+
+    ($this->signIn)($this->owner)->putJson(($this->catalogUrl)($this->azul->id))->assertOk();
+    ($this->signIn)($this->friend)->putJson(($this->catalogUrl)($this->cascadia->id))->assertOk();
+
+    $this->get(route('dashboard'))->assertOk()
+        ->assertHeader('Cache-Control', 'no-store, private')
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('friend.meetups', 0)
+            ->where('friend.group_access', false)
+            ->where('friend.catalog.browse_url', $browse)
+            ->where('friend.catalog.wishlist_url', $wishlist));
+
+    foreach ([$browse, $wishlist] as $url) {
+        $this->get($url)->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('games', 3)
+                ->where('wishlist.ids', [$this->cascadia->id]));
+    }
+
+    $this->owner->forceFill(['catalog_share_token' => 'catalogo-renovado'])->save();
+    $this->get($browse)->assertNotFound();
+    $this->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page
+        ->where('friend.catalog.browse_url', '/catalog/catalogo-renovado')
+        ->where('friend.catalog.wishlist_url', '/catalog/catalogo-renovado?view=filtered&lista=me-apetece&panel=closed'));
+});
+
+test('inicio no ofrece el catálogo si está desactivado o solo hay juegos privados o archivados', function () {
+    $player = Player::create([
+        'created_by' => $this->owner->id, 'name' => 'Amigo', 'is_active' => true,
+    ]);
+    $this->friend->forceFill(['profile_player_id' => $player->id])->save();
+    $this->actingAs($this->friend);
+
+    $this->owner->forceFill(['catalog_share_token' => null])->save();
+    $this->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page->where('friend.catalog', null));
+
+    $this->owner->forceFill(['catalog_share_token' => $this->token])->save();
+    foreach ([$this->azul, $this->azulCopy, $this->cascadia] as $game) {
+        $game->update(['is_active' => false]);
+    }
+    $this->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page->where('friend.catalog', null));
+
+    $this->azul->update(['is_active' => true]);
+    GameCollection::query()->where('created_by', $this->owner->id)->update(['is_public' => false]);
+    $this->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page->where('friend.catalog', null));
+});
+
+test('inicio no revela el enlace del organizador a cuentas ajenas o sin vinculación válida', function () {
+    $player = Player::create([
+        'created_by' => $this->owner->id, 'name' => 'Amigo', 'is_active' => true,
+    ]);
+    $this->friend->forceFill(['profile_player_id' => $player->id])->save();
+
+    foreach ([$this->owner, $this->stranger] as $user) {
+        $this->actingAs($user)->get(route('dashboard'))
+            ->assertInertia(fn (Assert $page) => $page->where('friend', null));
+    }
+
+    $this->friend->forceFill(['email_verified_at' => null])->save();
+    $this->actingAs($this->friend)->get(route('dashboard'))
+        ->assertInertia(fn (Assert $page) => $page->where('friend', null));
+
+    $this->friend->forceFill(['email_verified_at' => now()])->save();
+    $player->update(['is_active' => false]);
+    $this->actingAs($this->friend)->get(route('dashboard'))
+        ->assertInertia(fn (Assert $page) => $page->where('friend', null));
+
+    $player->update(['is_active' => true]);
+    $this->friend->forceFill(['profile_player_id' => null])->save();
+    $this->actingAs($this->friend)->get(route('dashboard'))
+        ->assertInertia(fn (Assert $page) => $page->where('friend', null));
 });

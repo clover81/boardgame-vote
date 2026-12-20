@@ -7,6 +7,7 @@ use App\Models\Play;
 use App\Models\Player;
 use App\Models\Poll;
 use App\Models\User;
+use App\Services\GroupCatalogLinks;
 use App\Services\GroupStatisticsService;
 use App\Support\FriendInvitations;
 use App\Support\MeetupJourney;
@@ -180,6 +181,7 @@ class DashboardController extends Controller
         return [
             'meetups' => $meetups,
             'group_access' => $groupAccess,
+            'catalog' => app(GroupCatalogLinks::class)->forCatalog((int) $player->created_by),
             // Solo si no tiene partidas propias que enseñar.
             'group_plays' => $groupAccess && $withoutOwnPlays ? $this->recentPlays((int) $player->created_by, shared: true) : [],
             // ¿Organiza también él? Si no, sus atajos son los del grupo.

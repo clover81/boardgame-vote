@@ -4,9 +4,31 @@ namespace App\Services;
 
 use App\Models\Game;
 use App\Models\User;
+use App\Support\GameWishlist;
 
 class GroupCatalogLinks
 {
+    /** @return array{browse_url: string, wishlist_url: string}|null */
+    public function forCatalog(int $ownerId): ?array
+    {
+        $owner = User::query()->whereKey($ownerId)->first(['id', 'catalog_share_token']);
+        $token = $owner?->catalog_share_token;
+
+        if ($owner === null || ! is_string($token) || $token === '' || ! GameWishlist::catalogGames($owner)->exists()) {
+            return null;
+        }
+
+        return [
+            'browse_url' => route('catalog.public', ['token' => $token], false),
+            'wishlist_url' => route('catalog.public', [
+                'token' => $token,
+                'view' => 'filtered',
+                'lista' => 'me-apetece',
+                'panel' => 'closed',
+            ], false),
+        ];
+    }
+
     /**
      * Only link games that are already available in the owner's public catalog.
      * The catalog controller rechecks visibility when the link is opened.
