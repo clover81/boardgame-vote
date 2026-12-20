@@ -79,8 +79,14 @@ async function swingPage(page, url, label, animated) {
 
     const samples = await page.evaluate(() => window.swingSamples);
     if (animated) {
-        assert.ok(samples.some(({ angle }) => angle < -4), 'sin entrada');
-        assert.ok(samples.some(({ angle }) => angle > 0.5), 'sin rebote');
+        assert.ok(
+            samples.some(({ angle }) => angle < -4),
+            'sin entrada',
+        );
+        assert.ok(
+            samples.some(({ angle }) => angle > 0.5),
+            'sin rebote',
+        );
         assert.ok(samples.every((sample) => sample.label === label));
         assert.ok(samples.every((sample) => !sample.overflow));
     } else {
