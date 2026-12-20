@@ -420,7 +420,7 @@ Route::middleware(Authenticate::class)->group(function () {
         '/dashboard',
         [DashboardController::class, 'index']
     )
-        ->middleware('auth')
+        ->middleware(['auth', PrivateWhenAuthenticated::class])
         ->name('dashboard');
 
     /*

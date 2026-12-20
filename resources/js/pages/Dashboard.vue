@@ -17,6 +17,7 @@ import DashboardRecentPlays from '@/components/dashboard/DashboardRecentPlays.vu
 import DashboardShortcuts from '@/components/dashboard/DashboardShortcuts.vue';
 import DashboardTasks from '@/components/dashboard/DashboardTasks.vue';
 import DashboardUpcomingMeetups from '@/components/dashboard/DashboardUpcomingMeetups.vue';
+import DashboardWishlist from '@/components/dashboard/DashboardWishlist.vue';
 import InvitedMeetups from '@/components/InvitedMeetups.vue';
 import EmailVerificationCard from '@/components/EmailVerificationCard.vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
@@ -158,6 +159,8 @@ const quickLinks = [
             v-if="friendIdle"
             :last-meetup="friend?.last_meetup"
         />
+
+        <DashboardWishlist v-if="friend?.catalog" :catalog="friend.catalog" />
 
         <!-- PRÓXIMA QUEDADA -->
         <section

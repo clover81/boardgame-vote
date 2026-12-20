@@ -5,6 +5,7 @@ import { Dices, Layers3, Trophy } from '@lucide/vue';
 defineProps<{
     ownerName?: string;
     basePath?: string;
+    showHomeLink?: boolean;
     gamesCount: number;
     collectionsCount: number;
 }>();
@@ -41,11 +42,19 @@ defineProps<{
             <div>
                 <Link
                     data-back-link
-                    v-if="basePath"
-                    href="/collections#friend-collections"
+                    v-if="basePath || showHomeLink"
+                    :href="
+                        basePath
+                            ? '/collections#friend-collections'
+                            : '/dashboard'
+                    "
                     class="mb-5 inline-flex min-h-11 items-center text-sm font-bold text-highlight-ink underline-offset-4 hover:underline focus-visible:underline"
                 >
-                    ← Volver a mis colecciones
+                    {{
+                        basePath
+                            ? '← Volver a mis colecciones'
+                            : '← Volver a Inicio'
+                    }}
                 </Link>
                 <div class="flex items-center gap-3 sm:gap-4">
                     <span
