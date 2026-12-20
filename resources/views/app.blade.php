@@ -7,6 +7,11 @@
         {{-- Inline script to detect system dark mode preference and apply it immediately --}}
         <script>
             (function() {
+                // También funciona en iOS, donde la app instalada puede usar navigator.standalone.
+                if (window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true) {
+                    document.documentElement.dataset.cloverStandalone = '';
+                }
+
                 const appearance = '{{ $appearance ?? "system" }}';
 
                 if (appearance === 'system') {
@@ -83,8 +88,8 @@
                 width: min(42vw, 9.5rem);
             }
 
-            @media (display-mode: standalone) {
-                #clover-launch { display: grid; }
+            html[data-clover-standalone] #clover-launch {
+                display: grid;
             }
 
             #clover-launch[data-ready] {

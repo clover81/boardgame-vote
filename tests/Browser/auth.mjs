@@ -119,16 +119,27 @@ async function signatureLaunch(animated, failSafe = false) {
     });
     try {
         const page = await newPage(context, errors);
-        const cdp = await context.newCDPSession(page);
-        await cdp.send('Emulation.setEmulatedMedia', {
-            features: [
-                { name: 'display-mode', value: 'standalone' },
-                {
-                    name: 'prefers-reduced-motion',
-                    value: animated ? 'no-preference' : 'reduce',
-                },
-            ],
-        });
+        await page.addInitScript(
+            ({ ios }) => {
+                if (ios) {
+                    Object.defineProperty(navigator, 'standalone', {
+                        value: true,
+                        configurable: true,
+                    });
+                } else {
+                    // CDP no admite emular display-mode. Simulamos exclusivamente
+                    // la señal del sistema, no el CSS ni el ciclo de vida de Vue.
+                    const original = window.matchMedia.bind(window);
+                    window.matchMedia = (query) =>
+                        original(
+                            query === '(display-mode: standalone)'
+                                ? '(min-width: 0px)'
+                                : query,
+                        );
+                }
+            },
+            { ios: failSafe },
+        );
         await page.route('**/build/assets/*.js', async (route) => {
             await modules;
             await route.continue();
@@ -138,6 +149,10 @@ async function signatureLaunch(animated, failSafe = false) {
         const splash = page.locator('#clover-launch');
         await splash.waitFor({ state: 'visible' });
         assert.equal(await splash.getAttribute('aria-hidden'), 'true');
+        assert.equal(
+            await page.locator('html').getAttribute('data-clover-standalone'),
+            '',
+        );
         assert.equal(
             await splash.evaluate((el) => getComputedStyle(el).pointerEvents),
             'none',
