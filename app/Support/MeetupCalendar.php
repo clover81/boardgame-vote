@@ -30,7 +30,7 @@ final class MeetupCalendar
     }
 
     /**
-     * Archivo iCalendar de la quedada. El UID es estable, así que volver a
+     * Archivo iCalendar de la sesión. El UID es estable, así que volver a
      * importarlo actualiza el evento en lugar de duplicarlo.
      */
     public static function ics(Meetup $meetup, ?string $link = null): string
@@ -72,7 +72,7 @@ final class MeetupCalendar
 
     public static function filename(Meetup $meetup): string
     {
-        return 'clover-quedada-'.$meetup->id.'.ics';
+        return 'clover-sesion-'.$meetup->id.'.ics';
     }
 
     public static function googleUrl(Meetup $meetup, ?string $link = null): string

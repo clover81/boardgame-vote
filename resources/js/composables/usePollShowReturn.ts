@@ -4,7 +4,7 @@ import { backLink } from '@/lib/back-link';
 import { getPollBackPath } from '@/lib/poll-return';
 
 /**
- * De dónde se llegó a la ficha de una votación (quedada, historial o listado
+ * De dónde se llegó a la ficha de una votación (sesión, historial o listado
  * con filtros) y cómo conservarlo en los enlaces y acciones de la ficha.
  */
 export function usePollShowReturn(meetupId: () => number | null) {

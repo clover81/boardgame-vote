@@ -45,7 +45,7 @@ export const whenLabel = (date: string, today: string): string => {
 
 /*
 |--------------------------------------------------------------------------
-| Próxima quedada
+| Próxima sesión
 |--------------------------------------------------------------------------
 */
 
@@ -79,7 +79,7 @@ export interface MeetupProgressRow {
 }
 
 /**
- * Barras de progreso de la próxima quedada: en plena votación importa
+ * Barras de progreso de la próxima sesión: en plena votación importa
  * quién ha votado en cada juego (por separado, sin sumar), y antes, quién
  * ha respondido a la asistencia.
  */

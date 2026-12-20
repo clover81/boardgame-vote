@@ -961,7 +961,7 @@ html.dark .meetup-premium .meetup-status[data-status='cancelled'] {
 }
 
 /*
- * Tarjeta de la próxima quedada en Inicio: el mismo degradado profundo que
+ * Tarjeta de la próxima sesión en Inicio: el mismo degradado profundo que
  * las demás cabeceras. En la paleta Original, el lima se suaviza dentro de
  * la tarjeta para que no resulte chillón sobre el violeta.
  */

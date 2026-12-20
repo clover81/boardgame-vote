@@ -59,7 +59,7 @@ html.dark[data-ui-palette='calm-blue'] {
 }
 
 /*
- * El catálogo público y las páginas de invitado (quedada y votación) usan
+ * El catálogo público y las páginas de invitado (sesión y votación) usan
  * fondo claro aunque el móvil tenga tema oscuro: ahí se mantienen los tonos
  * de fondo claro para que los textos sigan siendo legibles.
  */

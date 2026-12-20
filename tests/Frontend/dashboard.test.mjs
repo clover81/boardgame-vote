@@ -11,7 +11,7 @@ import {
     whenLabel,
 } from '../../resources/js/lib/dashboard.ts';
 
-await test('cuándo es la quedada', () => {
+await test('cuándo es la sesión', () => {
     const today = '2026-12-19';
 
     assert.equal(daysUntil('2026-12-22', today), 3);

@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Plazos de las votaciones:
- *  - 4 horas antes, recuerda a quien no ha votado (votaciones de quedadas);
+ *  - 4 horas antes, recuerda a quien no ha votado (votaciones de sesiones);
  *  - al vencer, cierra la votación si hay algún voto completo y avisa del
  *    resultado; si nadie ha votado, la deja abierta y avisa al organizador.
  */

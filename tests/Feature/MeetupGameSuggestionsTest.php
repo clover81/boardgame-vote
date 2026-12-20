@@ -383,7 +383,7 @@ test('los invitados ven cuántos proponen cada juego por turno, sin nombres', fu
     $this->miki->suggestedGames()->attach($this->game->id, ['meetup_slot' => 1]);
     $this->miki->suggestedGames()->attach($this->otherGame->id, ['meetup_slot' => 2]);
 
-    // No cuentan: quien no va a ese turno, otra quedada ni juegos fuera del catálogo.
+    // No cuentan: quien no va a ese turno, otra sesión ni juegos fuera del catálogo.
     $absent = $this->meetup->invitations()->create([
         'display_name' => 'Nombre ausente', 'first_game' => 'no', 'second_game' => 'no', 'responded_at' => now(),
     ]);

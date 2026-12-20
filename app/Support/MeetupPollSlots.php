@@ -7,13 +7,13 @@ use App\Models\Poll;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * Votaciones ligadas a una quedada: cada quedada tiene hasta dos huecos
+ * Votaciones ligadas a una sesión: cada sesión tiene hasta dos huecos
  * (juego 1 y juego 2) y cada hueco, como mucho, una votación.
  */
 final class MeetupPollSlots
 {
     /**
-     * Una votación en borrador solo se abre si su quedada sigue esperándola:
+     * Una votación en borrador solo se abre si su sesión sigue esperándola:
      * con votación, sin cancelar, sin pasar la fecha y con ese juego
      * todavía programado.
      */
@@ -24,7 +24,7 @@ final class MeetupPollSlots
         }
 
         if ($meetup->skip_voting) {
-            return 'Esta quedada está marcada sin votación. Activa la votación en la quedada para poder abrirla.';
+            return 'Esta sesión está marcada sin votación. Activa la votación en la sesión para poder abrirla.';
         }
 
         return self::preparationError($meetup, (int) $poll->meetup_slot);

@@ -84,7 +84,7 @@ const groups = computed(() => {
                 <SidebarMenuItem>
                     <SidebarMenuButton
                         as-child
-                        tooltip="Nueva quedada"
+                        tooltip="Nueva sesión de juegos"
                         class="clover-primary nav-premium-primary h-11 rounded-xl bg-brand px-3 font-bold text-white hover:bg-brand-hover hover:text-white active:bg-brand-hover active:text-white"
                     >
                         <Link
@@ -94,7 +94,7 @@ const groups = computed(() => {
                             <CalendarPlus
                                 class="palette-sidebar-primary-icon size-4 text-highlight-ink"
                             />
-                            <span>Nueva quedada</span>
+                            <span>Nueva sesión de juegos</span>
                         </Link>
                     </SidebarMenuButton>
                 </SidebarMenuItem>

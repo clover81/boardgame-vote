@@ -16,7 +16,7 @@ import {
 
 /**
  * Notificaciones de la cuenta en este móvil: respuestas y votos de tus
- * quedadas y, si eres invitado con cuenta, los avisos de las de tus amigos.
+ * sesiones y, si eres invitado con cuenta, los avisos de las de tus amigos.
  */
 export function useAccountPush() {
     const page = usePage();

@@ -39,7 +39,7 @@ function toggle() {
                     Notificaciones en este móvil
                 </h2>
                 <p class="mt-0.5 text-sm text-muted-foreground">
-                    Respuestas y votos de tus quedadas, y avisos de las quedadas
+                    Respuestas y votos de tus sesiones, y avisos de las sesiones
                     a las que te invitan. Si no llegan, te escribimos por
                     correo.
                 </p>

@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Recuerda a los invitados que aún no han confirmado que el plazo de la
- * quedada vence en unas horas. Cada quedada se recuerda una sola vez por
+ * sesión vence en unas horas. Cada sesión se recuerda una sola vez por
  * plazo: si el organizador lo cambia, se vuelve a avisar con el nuevo.
  */
 class SendMeetupReminders extends Command
@@ -52,7 +52,7 @@ class SendMeetupReminders extends Command
                 });
             });
 
-        $this->info("Quedadas recordadas: {$sent}");
+        $this->info("Sesiones recordadas: {$sent}");
 
         return self::SUCCESS;
     }

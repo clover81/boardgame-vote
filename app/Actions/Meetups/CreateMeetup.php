@@ -11,8 +11,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Crea una quedada con sus invitados. Un reenvío del mismo formulario
- * (misma clave de envío) devuelve la quedada ya creada.
+ * Crea una sesión con sus invitados. Un reenvío del mismo formulario
+ * (misma clave de envío) devuelve la sesión ya creada.
  *
  * @phpstan-import-type MeetupFormData from MeetupForm
  */

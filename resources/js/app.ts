@@ -33,7 +33,7 @@ const appName = 'Juegos de mesa · Clover';
 void createInertiaApp({
     title: (title) => (title ? `${title} - ${appName}` : appName),
     // La página y su diseño se descargan a la vez: quien abre un enlace de
-    // invitado (votar, quedada, catálogo…) no descarga el menú de la app.
+    // invitado (votar, sesión, catálogo…) no descarga el menú de la app.
     resolve: async (name) => {
         const pages = import.meta.glob<{ default: DefineComponent }>(
             './pages/**/*.vue',

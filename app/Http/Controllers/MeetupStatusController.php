@@ -47,7 +47,7 @@ class MeetupStatusController extends Controller
                 ->lockForUpdate()->first(['id']) !== null;
 
             if ($hasPlays) {
-                // Fuera de la quedada, el juego 2 sigue unido al juego 1 para
+                // Fuera de la sesión, el juego 2 sigue unido al juego 1 para
                 // que la sesión se vea junta en la lista de votaciones.
                 $slots = $polls->pluck('id', 'meetup_slot');
                 $first = $slots->get(1);
@@ -82,8 +82,8 @@ class MeetupStatusController extends Controller
 
         return redirect()->route('meetups.index')
             ->with('success', $keptPolls
-                ? 'Quedada eliminada. Sus votaciones se conservan porque tienen partidas registradas.'
-                : 'Quedada eliminada definitivamente, junto con sus votaciones.');
+                ? 'Sesión eliminada. Sus votaciones se conservan porque tienen partidas registradas.'
+                : 'Sesión eliminada definitivamente, junto con sus votaciones.');
     }
 
     public function open(Request $request, Meetup $meetup): RedirectResponse
@@ -124,7 +124,7 @@ class MeetupStatusController extends Controller
         });
 
         return redirect()->route('meetups.show', $meetup)
-            ->with('success', 'Quedada abierta para recibir respuestas.');
+            ->with('success', 'Sesión abierta para recibir respuestas.');
     }
 
     public function close(Request $request, Meetup $meetup): RedirectResponse
@@ -180,7 +180,7 @@ class MeetupStatusController extends Controller
 
         return redirect()
             ->route('meetups.show', $meetup)
-            ->with('success', 'Quedada cancelada.');
+            ->with('success', 'Sesión cancelada.');
     }
 
     /**
@@ -214,16 +214,16 @@ class MeetupStatusController extends Controller
                 ->whereIn('status', ['open', 'closed'])
                 ->exists()) {
                 throw ValidationException::withMessages([
-                    'skip_voting' => 'Esta quedada ya tiene una votación en marcha o cerrada.',
+                    'skip_voting' => 'Esta sesión ya tiene una votación en marcha o cerrada.',
                 ])->redirectTo(route('meetups.show', $meetup));
             }
 
-            // Las partidas registradas sin votación cuelgan de la quedada: con
+            // Las partidas registradas sin votación cuelgan de la sesión: con
             // votación el recorrido las buscaría por votación y desaparecerían.
             if (! $skip && $locked->skip_voting
                 && Play::query()->where('meetup_id', $locked->id)->exists()) {
                 throw ValidationException::withMessages([
-                    'skip_voting' => 'Esta quedada tiene partidas registradas. Para volver a activar la votación, edítalas y desvincúlalas de la quedada. Se conservarán en tu historial.',
+                    'skip_voting' => 'Esta sesión tiene partidas registradas. Para volver a activar la votación, edítalas y desvincúlalas de la sesión. Se conservarán en tu historial.',
                 ])->redirectTo(route('meetups.show', $meetup));
             }
 
@@ -232,7 +232,7 @@ class MeetupStatusController extends Controller
 
         return redirect()->route('meetups.show', $meetup)
             ->with('success', $skip
-                ? 'Esta quedada no tendrá votación: tú eliges los juegos.'
-                : 'La votación vuelve a formar parte de la quedada.');
+                ? 'Esta sesión no tendrá votación: tú eliges los juegos.'
+                : 'La votación vuelve a formar parte de la sesión.');
     }
 }

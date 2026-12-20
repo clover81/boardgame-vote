@@ -7,8 +7,8 @@
  */
 const LABELS: Array<[RegExp, string]> = [
     [/^\/dashboard(?:[?#]|$)/, 'Volver al inicio'],
-    [/^\/meetups\/\d+/, 'Volver a la quedada'],
-    [/^\/meetups(?:[?#]|$)/, 'Volver a quedadas'],
+    [/^\/meetups\/\d+/, 'Volver a la sesión'],
+    [/^\/meetups(?:[?#]|$)/, 'Volver a sesiones'],
     [/^\/polls\/\d+/, 'Volver a la votación'],
     [/^\/polls(?:[?#]|$)/, 'Volver a votaciones'],
     [/^\/games\/\d+/, 'Volver al juego'],

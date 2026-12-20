@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Guarda los cambios de una quedada editable: datos, horario e invitados.
+ * Guarda los cambios de una sesión editable: datos, horario e invitados.
  * Las actividades no cambian si ya hay respuestas o votaciones, un cambio
  * de horario con respuestas exige confirmar que se avisará a los invitados
  * y no se retiran invitados que ya han respondido.
@@ -41,7 +41,7 @@ final class UpdateMeetup
                 )
             ) {
                 throw ValidationException::withMessages([
-                    'has_second_game' => 'No se pueden cambiar las actividades de una quedada con confirmaciones abiertas o respuestas registradas.',
+                    'has_second_game' => 'No se pueden cambiar las actividades de una sesión con confirmaciones abiertas o respuestas registradas.',
                 ]);
             }
 
@@ -129,7 +129,7 @@ final class UpdateMeetup
                 }
             }
 
-            // Con la quedada ya abierta, los nuevos reciben la invitación
+            // Con la sesión ya abierta, los nuevos reciben la invitación
             // (al confirmarse la transacción); los demás no la repiten.
             rescue(fn () => app(MeetupGuestNotifier::class)->guestsAdded($locked, $added));
 

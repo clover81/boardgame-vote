@@ -232,7 +232,7 @@ const submit = () => {
     );
 };
 
-// Desde Inicio se vuelve a Inicio; desde la quedada, a la quedada.
+// Desde Inicio se vuelve a Inicio; desde la sesión, a la sesión.
 const registerBackLink = computed(() =>
     backLink(
         fromDashboard(page.url)

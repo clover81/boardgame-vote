@@ -1,5 +1,5 @@
 /**
- * Propuestas de juegos en una quedada: cuántos proponen cada juego (solo el
+ * Propuestas de juegos en una sesión: cuántos proponen cada juego (solo el
  * número, sin nombres) y qué juegos de «Me apetece» se pueden proponer.
  */
 

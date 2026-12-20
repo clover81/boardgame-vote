@@ -19,14 +19,14 @@ export type BottomNavTab = { label: string; href: string; icon: LucideIcon };
  * Lo que más se usa desde el móvil, a un toque en la barra inferior.
  * El resto vive en "Más", que abre el menú lateral sin repetir estas.
  *
- * Quien organiza ve las votaciones dentro de cada quedada y en Inicio, así
+ * Quien organiza ve las votaciones dentro de cada sesión y en Inicio, así
  * que a un toque tiene sus partidas. El amigo que no organiza no tiene
  * partidas propias: para él, Votaciones es donde están sus votos abiertos.
  */
 export function bottomNavTabs(guestOnly = false): BottomNavTab[] {
     return [
         { label: 'Inicio', href: '/dashboard', icon: House },
-        { label: 'Quedadas', href: '/meetups', icon: CalendarHeart },
+        { label: 'Sesiones', href: '/meetups', icon: CalendarHeart },
         guestOnly
             ? { label: 'Votaciones', href: '/polls', icon: Vote }
             : { label: 'Partidas', href: '/plays', icon: History },
@@ -50,7 +50,7 @@ export function withoutBottomNav(
 }
 
 /**
- * Menú principal agrupado por intención: organizar la próxima quedada,
+ * Menú principal agrupado por intención: organizar la próxima sesión,
  * cuidar la ludoteca y mirar al grupo. Lo comparten la barra lateral,
  * la barra superior y la barra inferior del móvil.
  */
@@ -69,7 +69,7 @@ export function navGroups(
             {
                 items: [
                     {
-                        title: 'Quedadas',
+                        title: 'Sesiones',
                         href: '/meetups',
                         icon: CalendarHeart,
                     },
@@ -112,7 +112,7 @@ export function navGroups(
             label: 'Organizar',
             items: [
                 {
-                    title: 'Quedadas',
+                    title: 'Sesiones',
                     href: '/meetups',
                     icon: CalendarHeart,
                 },

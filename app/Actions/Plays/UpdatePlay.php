@@ -11,7 +11,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Guarda la edición de una partida: juego, expansión, fecha, notas,
- * jugadores, ganadores o resultado del equipo y quedada.
+ * jugadores, ganadores o resultado del equipo y sesión.
  */
 final class UpdatePlay
 {
@@ -37,7 +37,7 @@ final class UpdatePlay
             ]);
         }
 
-        // Quedada: solo en partidas manuales. Se conserva la actual aunque ya
+        // Sesión: solo en partidas manuales. Se conserva la actual aunque ya
         // no sea elegible; otra nueva tiene que ser propia y sin votación.
         $meetupId = $play->meetup_id;
         if (array_key_exists('meetup_id', $validated)) {
@@ -45,14 +45,14 @@ final class UpdatePlay
 
             if ($play->poll_id !== null && $requested !== null) {
                 throw ValidationException::withMessages([
-                    'meetup_id' => 'Esta partida es de una votación: su quedada no se cambia.',
+                    'meetup_id' => 'Esta partida es de una votación: su sesión no se cambia.',
                 ]);
             }
 
             if ($requested !== null && $requested !== (int) $play->meetup_id
                 && PlayForm::skipVotingMeetup($userId, $requested) === null) {
                 throw ValidationException::withMessages([
-                    'meetup_id' => 'La quedada seleccionada no está disponible.',
+                    'meetup_id' => 'La sesión seleccionada no está disponible.',
                 ]);
             }
 
@@ -140,7 +140,7 @@ final class UpdatePlay
                 $meetupId,
                 $userId
             ) {
-                // Una quedada nueva se vuelve a leer bloqueada, como al registrar.
+                // Una sesión nueva se vuelve a leer bloqueada, como al registrar.
                 if ($meetupId !== null && $meetupId !== (int) $play->meetup_id && ! Meetup::query()
                     ->whereKey($meetupId)
                     ->where('created_by', $userId)
@@ -149,7 +149,7 @@ final class UpdatePlay
                     ->lockForUpdate()
                     ->exists()) {
                     throw ValidationException::withMessages([
-                        'meetup_id' => 'La quedada seleccionada no está disponible.',
+                        'meetup_id' => 'La sesión seleccionada no está disponible.',
                     ]);
                 }
 

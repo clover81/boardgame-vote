@@ -12,7 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Jugadores de un borrador vinculado a una quedada: quitar a alguien o
+ * Jugadores de un borrador vinculado a una sesión: quitar a alguien o
  * añadir a un invitado que ha confirmado asistencia.
  */
 final class PollParticipantController extends Controller

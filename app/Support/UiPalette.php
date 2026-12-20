@@ -9,7 +9,7 @@ use Inertia\Inertia;
  * Paleta de colores de la interfaz.
  *
  * Cada organizador elige la suya y sus invitados la ven igual en las
- * páginas públicas (quedada, votación, catálogo), para que la app tenga
+ * páginas públicas (sesión, votación, catálogo), para que la app tenga
  * el mismo aspecto para todo el grupo.
  */
 final class UiPalette

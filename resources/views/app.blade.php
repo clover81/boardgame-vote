@@ -175,11 +175,11 @@
                 $shareAlerts = request()->routeIs('player-alerts.show');
             @endphp
             <meta name="robots" content="noindex, nofollow">
-            <meta name="description" content="{{ $shareAlerts ? 'Instala Clover y recibe un aviso en el móvil cuando te inviten a una quedada.' : 'Crea tu cuenta y vincúlala con tu jugador del grupo.' }}">
+            <meta name="description" content="{{ $shareAlerts ? 'Instala Clover y recibe un aviso en el móvil cuando te inviten a una sesión de juegos.' : 'Crea tu cuenta y vincúlala con tu jugador del grupo.' }}">
             <meta property="og:type" content="website">
             <meta property="og:site_name" content="Juegos de mesa · Clover">
             <meta property="og:title" content="{{ $shareAlerts ? '🔔 Activa tus avisos de Clover' : '🎲 Únete al grupo en Clover' }}">
-            <meta property="og:description" content="{{ $shareAlerts ? 'Instala Clover y recibe un aviso en el móvil cuando te inviten a una quedada.' : 'Crea tu cuenta y vincúlala con tu jugador del grupo.' }}">
+            <meta property="og:description" content="{{ $shareAlerts ? 'Instala Clover y recibe un aviso en el móvil cuando te inviten a una sesión de juegos.' : 'Crea tu cuenta y vincúlala con tu jugador del grupo.' }}">
             <meta property="og:image" content="{{ asset('images/catalog-shelf-comic.webp') }}">
         @endif
 

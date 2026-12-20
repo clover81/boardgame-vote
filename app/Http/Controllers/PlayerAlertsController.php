@@ -105,9 +105,9 @@ class PlayerAlertsController extends Controller
             // Identidad propia: no se mezcla con la app del organizador.
             'id' => '/app/invitado',
             // Al abrirla instalada vuelve aquí para activar los avisos; una vez
-            // activados, la página lleva a su quedada.
+            // activados, la página lleva a su sesión.
             'start_url' => route('player-alerts.show', ['player' => $found->id, 'token' => $token], false),
-            'description' => 'Tus quedadas de juegos de mesa: asistencia, votación, resultado y partida.',
+            'description' => 'Tus sesiones de juegos de mesa: asistencia, votación, resultado y partida.',
         ], 200, [
             'Content-Type' => 'application/manifest+json',
         ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
@@ -148,8 +148,8 @@ class PlayerAlertsController extends Controller
         $push = new SendDevicePush((int) $device->id, [
             'title' => 'Avisos activados',
             'body' => $organizer
-                ? "Te avisaremos aquí cuando {$organizer} te invite a una quedada."
-                : 'Te avisaremos aquí cuando te inviten a una quedada.',
+                ? "Te avisaremos aquí cuando {$organizer} te invite a una sesión de juegos."
+                : 'Te avisaremos aquí cuando te inviten a una sesión de juegos.',
             'url' => route('app.start'),
             'tag' => 'clover-avisos',
         ]);

@@ -24,8 +24,8 @@ defineProps<{ lastMeetup?: DashboardLastMeetup | null }>();
                     Estás al día
                 </h2>
                 <p class="mt-0.5 text-sm text-muted-foreground">
-                    Cuando te inviten a una quedada, aparecerá aquí para que
-                    confirmes si vas y votes a qué jugar.
+                    Cuando te inviten a una sesión de juegos, aparecerá aquí
+                    para que confirmes si vas y votes a qué jugar.
                 </p>
             </div>
         </div>
@@ -51,7 +51,7 @@ defineProps<{ lastMeetup?: DashboardLastMeetup | null }>();
                 <span
                     class="block text-xs font-bold tracking-wide text-muted-foreground uppercase"
                 >
-                    Tu última quedada
+                    Tu última sesión
                 </span>
                 <span class="block truncate font-bold text-foreground">
                     {{ lastMeetup.name }}

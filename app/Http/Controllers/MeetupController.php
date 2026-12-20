@@ -33,7 +33,7 @@ class MeetupController extends Controller
 
         return redirect()
             ->route('meetups.show', $meetup)
-            ->with('success', 'Quedada guardada correctamente.');
+            ->with('success', 'Sesión guardada correctamente.');
     }
 
     public function show(Request $request, Meetup $meetup): Response
@@ -89,6 +89,6 @@ class MeetupController extends Controller
                 ->with('meetup_attendance_updated', $meetup->id);
         }
 
-        return redirect()->to($next)->with('success', 'Quedada actualizada.');
+        return redirect()->to($next)->with('success', 'Sesión actualizada.');
     }
 }

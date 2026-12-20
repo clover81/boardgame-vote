@@ -9,7 +9,7 @@ class StorePollRequest extends FormRequest
 {
     /**
      * Quién puede usar cada colección, jugador y juego lo comprueba
-     * CreatePoll, que conoce al usuario y el contexto de la quedada.
+     * CreatePoll, que conoce al usuario y el contexto de la sesión.
      *
      * @return array<string, ValidationRule|array<mixed>|string>
      */

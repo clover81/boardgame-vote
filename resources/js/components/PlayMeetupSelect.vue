@@ -9,9 +9,9 @@ export interface PlayMeetupOption {
 }
 
 /*
-| ¿De qué quedada sin votación es la partida? Sale en el enlace de sus
+| ¿De qué sesión sin votación es la partida? Sale en el enlace de sus
 | invitados, así que nunca se asocia sola: si la fecha coincide con una
-| única quedada, se sugiere y quien registra la acepta con un toque.
+| única sesión, se sugiere y quien registra la acepta con un toque.
 */
 const props = defineProps<{
     options: PlayMeetupOption[];
@@ -40,14 +40,14 @@ const id = computed(() => props.inputId ?? 'play-meetup');
 <template>
     <div v-if="options.length" class="min-w-0">
         <label :for="id" class="block text-sm font-bold">
-            ¿De qué quedada?
+            ¿De qué sesión?
         </label>
         <select
             :id="id"
             v-model="meetupId"
             class="premium-control mt-2 min-h-11 w-full min-w-0 rounded-xl px-3 py-3"
         >
-            <option :value="null">De ninguna quedada</option>
+            <option :value="null">De ninguna sesión</option>
             <option
                 v-for="option in options"
                 :key="option.id"
@@ -65,7 +65,7 @@ const id = computed(() => props.inputId ?? 'play-meetup');
             ¿Es de «{{ suggestion.name }}»? Asociarla
         </button>
         <p class="mt-2 text-xs text-zinc-500 dark:text-zinc-400">
-            Así sale en el enlace de los invitados de esa quedada.
+            Así sale en el enlace de los invitados de esa sesión.
         </p>
         <InputError :message="error" />
     </div>

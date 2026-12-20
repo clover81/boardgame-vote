@@ -184,7 +184,7 @@ const togglePlayer = (player: Player) => {
                 class="mx-auto mt-2 max-w-sm text-sm leading-6 text-zinc-600 dark:text-zinc-400"
             >
                 Añade a las personas con las que soléis jugar. Así podrás
-                invitarlas a las quedadas y apuntar quién juega cada partida.
+                invitarlas a las sesiones y apuntar quién juega cada partida.
             </p>
             <Link
                 href="/players/create"

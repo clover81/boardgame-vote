@@ -2,7 +2,7 @@ import type { MeetupAnswer } from '@/types/meetup-public';
 
 /*
 |--------------------------------------------------------------------------
-| Enlace personal de la quedada: textos sin estado
+| Enlace personal de la sesión: textos sin estado
 |--------------------------------------------------------------------------
 */
 
@@ -42,7 +42,7 @@ export const meetupAnswerClass = (answer: MeetupAnswer): string => {
     return 'bg-zinc-100 text-zinc-600';
 };
 
-/** Fecha completa de la quedada, con mayúscula inicial. */
+/** Fecha completa de la sesión, con mayúscula inicial. */
 export const meetupDateLabel = (startsOn: string): string => {
     const date = new Intl.DateTimeFormat('es-ES', {
         dateStyle: 'full',

@@ -27,7 +27,7 @@ const props = defineProps<{
     selected_game_id: number | null;
     selected_player_id: number | null;
     submissionKey: string;
-    // Quedada sin votación para la que se registra la partida.
+    // Sesión sin votación para la que se registra la partida.
     meetup?: { id: number; name: string; starts_on: string } | null;
     meetupOptions?: { id: number; name: string; starts_on: string }[];
 }>();
@@ -94,7 +94,7 @@ const form = useForm({
 });
 
 /*
-| Quedada sin votación: se elige a la vista (ver PlayMeetupSelect).
+| Sesión sin votación: se elige a la vista (ver PlayMeetupSelect).
 */
 const meetupChoices = computed(() => {
     const options = props.meetupOptions ?? [];
@@ -279,7 +279,7 @@ useUnsavedChanges(() => form.isDirty);
                 class="mt-2 inline-flex max-w-full items-center gap-1.5 rounded-full bg-brand/10 px-3 py-1 text-sm font-bold text-brand-ink dark:bg-highlight/10 dark:text-highlight-ink"
             >
                 <CalendarHeart class="size-4 shrink-0" aria-hidden="true" />
-                <span class="truncate">Para la quedada {{ meetup.name }}</span>
+                <span class="truncate">Para la sesión {{ meetup.name }}</span>
             </p>
         </div>
 

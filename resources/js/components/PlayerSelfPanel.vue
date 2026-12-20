@@ -54,12 +54,12 @@ const unmark = () => {
                 </h2>
                 <p class="premium-metadata mt-1 text-sm leading-5">
                     <template v-if="selfPlayer.is_self">
-                        En tus quedadas participas como un invitado más: te
+                        En tus sesiones participas como un invitado más: te
                         apuntas y votas desde «Responder», y te llegan sus
                         avisos en los móviles donde actives las notificaciones.
                     </template>
                     <template v-else>
-                        Márcalo para apuntarte y votar en tus propias quedadas
+                        Márcalo para apuntarte y votar en tus propias sesiones
                         como uno más, con los avisos en tu móvil.
                     </template>
                 </p>

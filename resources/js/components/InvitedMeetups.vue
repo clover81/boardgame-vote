@@ -49,7 +49,7 @@ const datedMeetups = computed(() =>
 </script>
 
 <template>
-    <!-- Quedadas de otros a las que te han invitado: cada una lleva a tu
+    <!-- Sesiones de otros a las que te han invitado: cada una lleva a tu
          invitación personal, con sus fases. -->
     <section v-if="meetups.length" :aria-labelledby="headingId">
         <h2 :id="headingId" class="text-lg font-black text-foreground">

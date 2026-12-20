@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\DB;
  * Guarda el voto de un participante en una votación pública.
  *
  * Se usa tanto desde el enlace de voto clásico como desde el enlace personal
- * de una quedada. Debe llamarse dentro de una transacción con la votación
+ * de una sesión. Debe llamarse dentro de una transacción con la votación
  * bloqueada (lockForUpdate) para sustituir el voto de forma atómica.
  */
 class PublicPollVote

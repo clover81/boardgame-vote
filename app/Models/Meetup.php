@@ -104,7 +104,7 @@ class Meetup extends Model
         return $this->hasMany(Poll::class);
     }
 
-    /** El día de la quedada ya pasó (en su zona horaria). */
+    /** El día de la sesión ya pasó (en su zona horaria). */
     public function hasPassed(): bool
     {
         return $this->starts_on->toDateString() < now($this->timezone)->toDateString();

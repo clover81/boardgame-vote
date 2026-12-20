@@ -165,7 +165,7 @@ watch(
             v-if="meetup.opening_issue === 'past'"
             class="premium-metadata mt-3 text-sm"
         >
-            Ya ha pasado la fecha de esta quedada.
+            Ya ha pasado la fecha de esta sesión.
         </p>
         <p
             v-else-if="meetup.opening_issue === 'expired' && meetup.can_edit"

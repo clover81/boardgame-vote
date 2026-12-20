@@ -161,13 +161,13 @@ async function activate() {
                         <h1
                             class="mt-2 text-3xl font-black tracking-tight sm:text-4xl"
                         >
-                            ¡No te pierdas ninguna quedada!
+                            ¡No te pierdas ninguna sesión!
                         </h1>
                         <p class="mt-2 text-sm leading-6 text-violet-100">
                             {{
                                 organizer
-                                    ? `Te avisaremos cuando ${organizer} te invite a una quedada.`
-                                    : 'Te avisaremos cuando te inviten a una quedada.'
+                                    ? `Te avisaremos cuando ${organizer} te invite a una sesión de juegos.`
+                                    : 'Te avisaremos cuando te inviten a una sesión de juegos.'
                             }}
                         </p>
                     </div>
@@ -207,9 +207,9 @@ async function activate() {
                 <p
                     class="premium-metadata mt-3 border-t border-border pt-3 text-sm leading-6"
                 >
-                    Te llegará un aviso cuando te inviten a una quedada, se abra
-                    la votación, haya resultado o se registre la partida. No
-                    necesitas cuenta.
+                    Te llegará un aviso cuando te inviten a una sesión de
+                    juegos, se abra la votación, haya resultado o se registre la
+                    partida. No necesitas cuenta.
                 </p>
             </section>
 
@@ -415,7 +415,7 @@ async function activate() {
                 </h2>
                 <p class="premium-metadata mt-2 text-sm leading-6">
                     Te hemos enviado un aviso de prueba. A partir de ahora te
-                    avisaremos en este móvil cada vez que haya una quedada.
+                    avisaremos en este móvil cada vez que haya una sesión.
                 </p>
                 <p
                     v-if="!appReady && !ios"

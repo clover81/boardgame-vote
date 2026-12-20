@@ -9,7 +9,7 @@ use Illuminate\Support\Collection;
 final class PublicCatalogCards
 {
     /**
-     * La misma tarjeta en el catálogo compartido y las propuestas de una quedada.
+     * La misma tarjeta en el catálogo compartido y las propuestas de una sesión.
      * El contexto aporta su consulta autorizada; las colecciones también se
      * limitan a las públicas del organizador.
      *

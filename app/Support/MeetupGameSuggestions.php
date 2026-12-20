@@ -73,7 +73,7 @@ final class MeetupGameSuggestions
     /**
      * Cuántos invitados proponen cada juego en un turno, sin nombres: es lo
      * que ven los invitados. Cuenta solo a quien va (o quizá) a ese turno y
-     * solo juegos que siguen en el catálogo de la quedada.
+     * solo juegos que siguen en el catálogo de la sesión.
      *
      * @return array<int, int>
      */

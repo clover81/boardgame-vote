@@ -73,7 +73,7 @@ function dismiss() {
                     </template>
                     <template v-else>
                         Cuando alguien confirme asistencia o vote en tus
-                        quedadas, y cuando avancen las quedadas a las que te
+                        sesiones, y cuando avancen las sesiones a las que te
                         invitan.
                     </template>
                 </p>

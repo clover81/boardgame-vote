@@ -12,7 +12,7 @@ const props = defineProps<{
     /** Quién ha propuesto cada juego, por id de juego. */
     gameSuggestions: Record<number, string[]>;
     participantsCount: number;
-    /** Al llegar desde las propuestas de la quedada, empieza filtrado. */
+    /** Al llegar desde las propuestas de la sesión, empieza filtrado. */
     startWithSuggestions: boolean;
     addingCandidateId: number | null;
     /** La página está recargando: no se puede añadir todavía. */
@@ -96,7 +96,7 @@ const showMore = async () => {
 };
 
 defineExpose({
-    /** Si se está mostrando solo lo propuesto en la quedada. */
+    /** Si se está mostrando solo lo propuesto en la sesión. */
     isSuggestedOnly: () => suggestedOnly.value,
     /** Vacía la búsqueda y vuelve a buscar en todas las colecciones. */
     reset: (nextContext: SearchContext = null) => {

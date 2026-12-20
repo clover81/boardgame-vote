@@ -48,9 +48,9 @@ const props = defineProps<{
     linkedSession: LinkedSession | null;
     currentParticipantId: number | null;
     voteToken: string | null;
-    /** Recorrido de la quedada cuando se vota desde su enlace personal. */
+    /** Recorrido de la sesión cuando se vota desde su enlace personal. */
     journey?: Journey | null;
-    /** Dirección de voto propia del enlace de la quedada. */
+    /** Dirección de voto propia del enlace de la sesión. */
     voteUrl?: string | null;
 }>();
 

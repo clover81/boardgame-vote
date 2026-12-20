@@ -16,9 +16,9 @@ const props = defineProps<{
     plays: PollRegisteredPlay[];
     /** Dirección de esta votación, para volver desde la ficha del juego. */
     returnUrl: string;
-    /** Se llegó desde la quedada: al editar se vuelve a ella. */
+    /** Se llegó desde la sesión: al editar se vuelve a ella. */
     fromMeetup: boolean;
-    /** Lista a la que vuelve la edición cuando no se viene de la quedada. */
+    /** Lista a la que vuelve la edición cuando no se viene de la sesión. */
     editBack: string;
 }>();
 

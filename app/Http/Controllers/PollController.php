@@ -198,7 +198,7 @@ class PollController extends Controller
     }
 
     /**
-     * Borra una votación propia. Con «redo», vuelve a la quedada para
+     * Borra una votación propia. Con «redo», vuelve a la sesión para
      * prepararla de nuevo; si no, al listado con los mismos filtros.
      */
     public function destroy(Request $request, Poll $poll, DeletePoll $deletePoll): RedirectResponse

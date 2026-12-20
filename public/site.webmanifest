@@ -1,7 +1,7 @@
 {
     "name": "Juegos de mesa · Clover",
     "short_name": "Clover",
-    "description": "Organiza quedadas, vota a qué jugar y registra vuestras partidas.",
+    "description": "Organiza sesiones, vota a qué jugar y registra vuestras partidas.",
     "lang": "es",
     "dir": "ltr",
     "id": "/dashboard",
@@ -34,7 +34,7 @@
     ],
     "shortcuts": [
         {
-            "name": "Nueva quedada",
+            "name": "Nueva sesión de juegos",
             "url": "/meetups/create",
             "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
         },

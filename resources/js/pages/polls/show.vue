@@ -241,7 +241,7 @@ const pollDisplayName = computed(() =>
                 class="-my-3 inline-flex items-center gap-1.5 py-3 text-sm font-semibold text-brand-ink hover:underline dark:text-highlight-ink"
             >
                 <CalendarHeart class="size-4" aria-hidden="true" />
-                Ver la quedada
+                Ver la sesión
             </Link>
         </div>
 

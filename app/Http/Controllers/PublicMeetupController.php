@@ -63,7 +63,7 @@ class PublicMeetupController extends Controller
         $params = ['token' => $token, 'invitation' => $invitation, 'credential' => $credential];
         $eligibleSlots = MeetupGameSuggestions::eligibleSlots($meetup, $guest);
 
-        // Un único enlace para toda la quedada: la fase visible depende de lo
+        // Un único enlace para toda la sesión: la fase visible depende de lo
         // que el organizador haya desbloqueado (o de la fase que se consulte).
         $journey = MeetupJourney::forGuest($meetup, $guest, $request->query('fase'), $request->query('juego'));
         $view = $journey->view();
@@ -93,7 +93,7 @@ class PublicMeetupController extends Controller
                 'plays' => $plays,
             ],
             // «¿Ya lo jugasteis?»: los juegos que este invitado ha jugado en la
-            // quedada, para ofrecerle quitarlos de su «Me apetece jugar».
+            // sesión, para ofrecerle quitarlos de su «Me apetece jugar».
             'playedWishlist' => $this->playedWishlist($request, $plays, $params),
             'meetup' => [
                 'name' => $meetup->name,
@@ -183,7 +183,7 @@ class PublicMeetupController extends Controller
             [$meetup, $guest] = MeetupPersonalLink::find($token, $invitation, $credential, sharedLock: true);
             if ($meetup->status === 'cancelled') {
                 return redirect()->to(MeetupPersonalLink::url($meetup, $guest))
-                    ->withErrors(['vote' => 'La quedada está cancelada.']);
+                    ->withErrors(['vote' => 'La sesión está cancelada.']);
             }
 
             $locked = Poll::query()->lockForUpdate()->findOrFail($poll);
@@ -372,7 +372,7 @@ class PublicMeetupController extends Controller
             ]), $validated['response_version'] ?? null);
         } catch (HttpExceptionInterface $exception) {
             if ($exception->getStatusCode() === 409) {
-                return redirect()->to($url)->with('error', 'La quedada ya no admite respuestas.');
+                return redirect()->to($url)->with('error', 'La sesión ya no admite respuestas.');
             }
             throw $exception;
         }

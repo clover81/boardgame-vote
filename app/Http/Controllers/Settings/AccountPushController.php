@@ -12,9 +12,9 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
- * Notificaciones en el móvil para una cuenta: avisos de sus quedadas y
+ * Notificaciones en el móvil para una cuenta: avisos de sus sesiones y
  * votaciones como organizador y, si la cuenta está ligada a un jugador, las
- * de las quedadas a las que la invitan.
+ * de las sesiones a las que la invitan.
  */
 class AccountPushController extends Controller
 {

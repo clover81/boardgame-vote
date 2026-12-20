@@ -68,7 +68,7 @@ const form = useForm({
 
     notes: props.play.notes ?? '',
 
-    // Solo las partidas manuales cambian de quedada (el servidor ignora el
+    // Solo las partidas manuales cambian de sesión (el servidor ignora el
     // campo en las de una votación).
     meetup_id: props.play.meetup_id,
 });

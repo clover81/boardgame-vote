@@ -60,7 +60,7 @@ onMounted(() => {
 });
 
 const form = useForm({
-    name: 'Quedada de juegos',
+    name: 'Sesión de juegos',
     starts_on: props.today,
     first_game_time: '',
     has_second_game: true,
@@ -97,7 +97,7 @@ const requiresScheduleConfirmation = computed(
 
 /** Qué falta para poder guardar; se muestra junto al botón fijo del móvil. */
 const submitHint = computed((): string | null => {
-    if (!form.name.trim()) return 'Ponle un nombre a la quedada.';
+    if (!form.name.trim()) return 'Ponle un nombre a la sesión.';
     if (!form.starts_on) return 'Elige el día.';
     if (!form.player_ids.length) return 'Invita al menos a una persona.';
     if (requiresScheduleConfirmation.value && !form.confirm_schedule_change)
@@ -121,10 +121,10 @@ const protectedIds = computed(() => props.protectedPlayerIds ?? []);
 
 const title = computed(() =>
     props.editingId
-        ? 'Editar quedada'
+        ? 'Editar sesión'
         : props.duplicating
-          ? 'Duplicar quedada'
-          : 'Nueva quedada',
+          ? 'Duplicar sesión'
+          : 'Nueva sesión de juegos',
 );
 
 const backUrl = computed(() => {
@@ -262,7 +262,7 @@ const selectedDateLabel = computed(() =>
                 </h2>
 
                 <label class="block text-sm font-semibold">
-                    Nombre de la quedada
+                    Nombre de la sesión
                     <input
                         v-model="form.name"
                         required
@@ -306,7 +306,7 @@ const selectedDateLabel = computed(() =>
                     </div>
 
                     <label class="block text-sm font-semibold">
-                        Fecha de la quedada
+                        Fecha de la sesión
 
                         <input
                             v-model="form.starts_on"
@@ -618,7 +618,7 @@ const selectedDateLabel = computed(() =>
 
             <AlertError
                 v-if="form.hasErrors || connectionError"
-                title="Revisa los datos de la quedada"
+                title="Revisa los datos de la sesión"
                 :errors="[
                     ...Object.values(form.errors),
                     ...(connectionError ? [connectionError] : []),
@@ -646,7 +646,7 @@ const selectedDateLabel = computed(() =>
                             ? 'Guardando...'
                             : editingId
                               ? 'Guardar cambios'
-                              : 'Crear quedada'
+                              : 'Crear sesión'
                     }}
                 </button>
             </div>
@@ -655,7 +655,7 @@ const selectedDateLabel = computed(() =>
                 {{
                     editingId
                         ? 'Se conservarán los enlaces y las respuestas existentes.'
-                        : 'La quedada se guardará como borrador.'
+                        : 'La sesión se guardará como borrador.'
                 }}
             </p>
         </form>

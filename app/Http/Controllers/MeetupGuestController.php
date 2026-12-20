@@ -48,7 +48,7 @@ class MeetupGuestController extends Controller
                     'size:64',
                 ],
             ], [
-                'response_version.required' => 'Actualiza la quedada antes de editar la asistencia.',
+                'response_version.required' => 'Actualiza la sesión antes de editar la asistencia.',
             ])['response_version'] ?? null;
 
             if ($version !== null && ! hash_equals(MeetupResponseService::responseVersion($locked, $guest), $version)) {

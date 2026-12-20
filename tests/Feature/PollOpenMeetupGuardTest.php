@@ -50,7 +50,7 @@ beforeEach(function () {
     }
 });
 
-test('se abre una votación en borrador de una quedada con votación', function () {
+test('se abre una votación en borrador de una sesión con votación', function () {
     $this->actingAs($this->owner)
         ->patch(route('polls.open', $this->poll))
         ->assertSessionHasNoErrors();
@@ -58,7 +58,7 @@ test('se abre una votación en borrador de una quedada con votación', function 
     expect($this->poll->fresh()->status)->toBe('open');
 });
 
-test('no se abre una votación si su quedada no puede tenerla', function (array $changes, string $message) {
+test('no se abre una votación si su sesión no puede tenerla', function (array $changes, string $message) {
     $this->meetup->update($changes);
 
     $this->actingAs($this->owner)
@@ -73,7 +73,7 @@ test('no se abre una votación si su quedada no puede tenerla', function (array 
 })->with([
     'sin votación' => [
         ['skip_voting' => true],
-        'Esta quedada está marcada sin votación. Activa la votación en la quedada para poder abrirla.',
+        'Esta sesión está marcada sin votación. Activa la votación en la sesión para poder abrirla.',
     ],
     'cancelada' => [['status' => 'cancelled'], 'La partida está cancelada.'],
     'fecha pasada' => [

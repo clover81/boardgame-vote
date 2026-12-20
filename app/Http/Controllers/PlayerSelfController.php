@@ -9,7 +9,7 @@ use Illuminate\Http\Request;
 
 /**
  * El organizador marca qué jugador de su colección es él. Así puede
- * apuntarse y votar en sus propias quedadas como un invitado más, y recibe
+ * apuntarse y votar en sus propias sesiones como un invitado más, y recibe
  * esos avisos en los móviles donde activó las notificaciones de su cuenta.
  */
 class PlayerSelfController extends Controller
@@ -24,7 +24,7 @@ class PlayerSelfController extends Controller
 
         return redirect()
             ->route('players.show', $player)
-            ->with('success', 'Listo: en tus quedadas apareces como '.$player->name.'.');
+            ->with('success', 'Listo: en tus sesiones apareces como '.$player->name.'.');
     }
 
     public function destroy(Request $request, Player $player): RedirectResponse

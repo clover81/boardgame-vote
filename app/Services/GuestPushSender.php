@@ -183,7 +183,7 @@ class GuestPushSender
 
         return $this->deliverTo($webPush, $subscription, self::message([
             'title' => 'Notificaciones de Clover activadas',
-            'body' => 'Así te llegarán los avisos de tus quedadas.',
+            'body' => 'Así te llegarán los avisos de tus sesiones.',
             'url' => route('dashboard'),
             'tag' => 'clover-test',
         ]), 'clover-test');

@@ -9,8 +9,8 @@ use App\Services\GroupStatisticsService;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * Próximas quedadas a las que han invitado al jugador ligado a una cuenta,
- * con su fase y la acción que toca. Se muestran igual en Inicio, Quedadas y
+ * Próximas sesiones a las que han invitado al jugador ligado a una cuenta,
+ * con su fase y la acción que toca. Se muestran igual en Inicio, Sesiones y
  * Votaciones, y cada una lleva a su invitación personal.
  */
 class FriendInvitations

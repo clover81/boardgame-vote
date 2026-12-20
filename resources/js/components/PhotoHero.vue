@@ -21,7 +21,7 @@ defineExpose({ heading });
 <template>
     <!--
         Cabecera con la estantería de fondo, el mismo estilo que la página
-        pública de una quedada: la foto ocupa toda la tarjeta y un degradado
+        pública de una sesión: la foto ocupa toda la tarjeta y un degradado
         oscuro deja el texto legible.
     -->
     <header

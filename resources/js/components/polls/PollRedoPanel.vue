@@ -55,8 +55,8 @@ const redoPoll = () => {
             <template v-else>
                 <p class="text-sm leading-6 text-zinc-700 dark:text-zinc-300">
                     Rehacer borra esta votación, con sus juegos y votos, y te
-                    lleva a la quedada para prepararla de nuevo. La quedada y
-                    sus invitados no cambian.
+                    lleva a la sesión para prepararla de nuevo. La sesión y sus
+                    invitados no cambian.
                 </p>
                 <label
                     v-if="redo.requires_word"

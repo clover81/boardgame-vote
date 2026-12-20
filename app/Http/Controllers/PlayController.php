@@ -93,11 +93,11 @@ class PlayController extends Controller
             );
         }
 
-        // Sin otro destino pedido, de vuelta a la quedada de la partida.
+        // Sin otro destino pedido, de vuelta a la sesión de la partida.
         if ($meetup !== null) {
             return redirect()
                 ->route('meetups.show', $meetup)
-                ->with('success', 'Partida registrada en la quedada.');
+                ->with('success', 'Partida registrada en la sesión.');
         }
 
         return redirect()
@@ -177,7 +177,7 @@ class PlayController extends Controller
                     'max:2000',
                 ],
 
-                // Sin el campo, la partida conserva su quedada.
+                // Sin el campo, la partida conserva su sesión.
                 'meetup_id' => ['sometimes', 'nullable', 'integer'],
             ], [
                 'play_version.required' => 'Actualiza la partida antes de guardar.',

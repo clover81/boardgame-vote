@@ -299,7 +299,7 @@ const confirmPollDeletion = () => {
             :subtitle="
                 guestOnly
                     ? 'Tus votaciones abiertas.'
-                    : 'Elegid a qué jugar en cada quedada.'
+                    : 'Elegid a qué jugar en cada sesión.'
             "
             kicker="Organizar"
             :icon="Vote"
@@ -326,7 +326,7 @@ const confirmPollDeletion = () => {
             class="mt-4 sm:mt-6"
             :meetups="invitedVotes"
             title="Tus votaciones abiertas"
-            hint="Votaciones de quedadas a las que te han invitado."
+            hint="Votaciones de sesiones a las que te han invitado."
             heading-id="invited-votes-heading"
         />
 
@@ -341,7 +341,7 @@ const confirmPollDeletion = () => {
             <p
                 class="mt-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-2xl border border-dashed border-border px-4 py-3 text-sm text-muted-foreground"
             >
-                <span>¿Quieres organizar tú una quedada?</span>
+                <span>¿Quieres organizar tú una sesión de juegos?</span>
                 <Link
                     href="/meetups/create"
                     class="-my-2 inline-flex min-h-11 items-center gap-1.5 font-bold text-brand-ink dark:text-highlight-ink"

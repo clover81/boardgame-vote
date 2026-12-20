@@ -35,7 +35,7 @@ const confirm = () => {
                 </h1>
                 <p class="mt-3 text-sm leading-6 text-zinc-600">
                     Hola, {{ playerName }}. Ya no te llegarán correos cuando una
-                    quedada cambie de fase. Tu enlace personal seguirá
+                    sesión cambie de fase. Tu enlace personal seguirá
                     funcionando igual.
                 </p>
                 <button

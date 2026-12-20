@@ -1,4 +1,4 @@
-// El invitado responde a la quedada desde su enlace personal en el móvil y
+// El invitado responde a la sesión desde su enlace personal en el móvil y
 // el organizador ve la respuesta y el comentario.
 import {
     baseURL,

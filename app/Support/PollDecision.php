@@ -268,7 +268,7 @@ final class PollDecision
     }
 
     /**
-     * Partidas registradas para una quedada sin votación, con el mismo
+     * Partidas registradas para una sesión sin votación, con el mismo
      * criterio que su recorrido.
      *
      * @return list<array{game: string, winners: list<string>, team_result: 'won'|'lost'|null}>

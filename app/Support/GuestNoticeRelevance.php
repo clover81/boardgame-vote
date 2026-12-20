@@ -11,7 +11,7 @@ use Carbon\CarbonInterface;
 
 /**
  * Un aviso a un invitado espera en la cola: antes de enviarlo (correo o
- * móvil) se comprueba que sigue teniendo sentido. La quedada puede haberse
+ * móvil) se comprueba que sigue teniendo sentido. La sesión puede haberse
  * cancelado, el invitado retirado, la votación cerrado o el voto completado.
  * Las cancelaciones también requieren un enlace personal vigente.
  */
@@ -20,7 +20,7 @@ final class GuestNoticeRelevance
     /** @param array{kind: string, invitation: int, poll?: int|null, deadline?: string|null, plays?: array<int, string>, result?: string}|null $context */
     public static function stillRelevant(?array $context, int $playerId, string $actionUrl): bool
     {
-        // Avisos encolados antes de este cambio, o sin quedada detrás.
+        // Avisos encolados antes de este cambio, o sin sesión detrás.
         if ($context === null) {
             return true;
         }
@@ -28,7 +28,7 @@ final class GuestNoticeRelevance
         $guest = MeetupInvitation::query()->with('meetup')->find($context['invitation']);
         $meetup = $guest?->meetup;
 
-        // Invitado retirado o quedada borrada: su enlace ya no funciona.
+        // Invitado retirado o sesión borrada: su enlace ya no funciona.
         if ($guest === null || $meetup === null || $guest->player_id !== $playerId) {
             return false;
         }

@@ -37,7 +37,7 @@ const withoutGameSuffix = (name: string): string =>
     name.replace(/\s*·\s*Juego\s*[12]$/u, '');
 
 /*
-| Una tarjeta por quedada con sus juegos dentro; las votaciones sueltas
+| Una tarjeta por sesión con sus juegos dentro; las votaciones sueltas
 | siguen con su propia tarjeta. Un desempate va con su votación original.
 */
 export const groupPollList = <T extends GroupablePoll>(

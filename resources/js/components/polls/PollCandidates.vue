@@ -9,7 +9,7 @@ import type { PollAvailableGame, PollCandidate } from '@/types/poll';
 const props = defineProps<{
     status: 'draft' | 'open' | 'closed';
     candidates: PollCandidate[];
-    /** Quién propuso cada juego en la quedada, por id de juego. */
+    /** Quién propuso cada juego en la sesión, por id de juego. */
     gameSuggestions: Record<number, string[]>;
     participantsCount: number;
     availableGames: PollAvailableGame[];

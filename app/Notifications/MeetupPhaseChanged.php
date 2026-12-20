@@ -18,7 +18,7 @@ use Illuminate\Notifications\Notification;
 use Symfony\Component\Mime\Email;
 
 /**
- * Aviso a un invitado cuando la quedada pasa de fase: invitación, votación
+ * Aviso a un invitado cuando la sesión pasa de fase: invitación, votación
  * abierta, resultado, partida registrada o cancelación. Lleva su enlace
  * personal para entrar directamente y un enlace para darse de baja.
  *
@@ -80,7 +80,7 @@ class MeetupPhaseChanged extends Notification implements ShouldBeEncrypted, Shou
     }
 
     // Mientras el aviso esperaba en la cola, el organizador puede haber
-    // cambiado el correo, el invitado haberse dado de baja, o la quedada o la
+    // cambiado el correo, el invitado haberse dado de baja, o la sesión o la
     // votación haber cambiado de modo que el aviso ya no tiene sentido.
     public function shouldSend(object $notifiable, string $channel): bool
     {

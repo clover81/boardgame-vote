@@ -21,7 +21,7 @@ defineProps<{ meetups: DashboardMeetupSummary[] }>();
                 href="/meetups"
                 class="-my-3 inline-block py-3 text-sm font-bold text-brand-ink dark:text-highlight-ink"
             >
-                Quedadas
+                Sesiones
             </Link>
         </div>
         <ul class="mt-3 space-y-2">

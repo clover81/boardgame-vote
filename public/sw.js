@@ -23,7 +23,7 @@ self.addEventListener('push', (event) => {
             body: data.body || '',
             icon: data.icon || '/icons/icon-192.png',
             badge: data.badge || '/icons/icon-192.png',
-            // La nueva sustituye a la anterior con la misma etiqueta: una por quedada
+            // La nueva sustituye a la anterior con la misma etiqueta: una por sesión
             // y otra por cada juego (votación, resultado y partida).
             tag: data.tag || 'clover',
             renotify: true,

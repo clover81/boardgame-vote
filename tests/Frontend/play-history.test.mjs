@@ -78,7 +78,7 @@ const history = [
         played_at: '2026-02-01',
         team_result: null,
         notes: null,
-        poll: { id: 9, name: 'Quedada de febrero' },
+        poll: { id: 9, name: 'Sesión de febrero' },
         game: { id: 10, name: 'Azul', image_url: null },
         expansion: null,
         players: [ana, bea],

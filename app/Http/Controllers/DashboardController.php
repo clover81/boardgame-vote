@@ -43,7 +43,7 @@ class DashboardController extends Controller
             ->take(5)
             ->get();
 
-        // Las de una misma quedada juntas y en orden: juego 1 antes que juego 2.
+        // Las de una misma sesión juntas y en orden: juego 1 antes que juego 2.
         $groupOrder = $openPolls->map(fn (Poll $poll) => $poll->meetup_id ?? 'poll-'.$poll->id)->unique()->values()->flip();
         $openPolls = $openPolls
             ->sortBy([
@@ -187,13 +187,13 @@ class DashboardController extends Controller
             // ¿Organiza también él? Si no, sus atajos son los del grupo.
             'organizes' => Player::query()->where('created_by', $user->id)->exists(),
             // Sin nada a la vista, su Inicio no queda vacío: cómo acabó la
-            // última quedada a la que fue invitado (es su propia invitación).
+            // última sesión a la que fue invitado (es su propia invitación).
             'last_meetup' => $meetups === [] ? $this->lastFriendMeetup($player) : null,
         ];
     }
 
     /**
-     * Última quedada pasada a la que invitaron al jugador, con lo que se
+     * Última sesión pasada a la que invitaron al jugador, con lo que se
      * jugó (o el juego elegido, si aún no se ha registrado la partida).
      *
      * @return array{id: int, name: string, starts_on: string, url: string, games: list<array{game: string, winners: list<string>, team_result: 'won'|'lost'|null}>}|null
@@ -245,7 +245,7 @@ class DashboardController extends Controller
     }
 
     /**
-     * Próxima quedada con todo lo necesario para mostrar su fase y el
+     * Próxima sesión con todo lo necesario para mostrar su fase y el
      * siguiente paso del organizador, y las siguientes en una lista corta.
      *
      * @return array{0: array<string, mixed>|null, 1: list<array<string, mixed>>}
@@ -271,7 +271,7 @@ class DashboardController extends Controller
             ->take(4)
             ->get();
 
-        // El día después toca registrar la partida: una quedada de la última
+        // El día después toca registrar la partida: una sesión de la última
         // semana con partida pendiente va delante de la próxima.
         $recent = $query()
             ->whereIn('status', ['open', 'closed'])
@@ -340,7 +340,7 @@ class DashboardController extends Controller
                 ...$summary($next),
                 'has_second_game' => $next->has_second_game,
                 'skip_voting' => $next->skip_voting,
-                // Puede ser la quedada de ayer con la partida pendiente.
+                // Puede ser la sesión de ayer con la partida pendiente.
                 'has_passed' => $next->hasPassed(),
                 'can_edit' => true,
                 'can_change_voting_mode' => true,
@@ -355,13 +355,13 @@ class DashboardController extends Controller
     /** @var array<int, MeetupJourney> */
     private array $journeys = [];
 
-    /** El recorrido de cada quedada se monta una sola vez por petición. */
+    /** El recorrido de cada sesión se monta una sola vez por petición. */
     private function journey(Meetup $meetup): MeetupJourney
     {
         return $this->journeys[$meetup->id] ??= MeetupJourney::forOrganizer($meetup);
     }
 
-    /** "Juego 2" cuando la quedada tiene dos: el nombre largo se corta en el móvil. */
+    /** "Juego 2" cuando la sesión tiene dos: el nombre largo se corta en el móvil. */
     private static function slotLabel(Poll $poll): ?string
     {
         if (! $poll->meetup?->has_second_game || $poll->meetup_slot === null) {

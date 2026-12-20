@@ -74,7 +74,7 @@ class Play extends Model
     }
 
     /**
-     * Quedada sin votación en la que se jugó (las de votación la sacan de
+     * Sesión sin votación en la que se jugó (las de votación la sacan de
      * su votación).
      *
      * @return BelongsTo<Meetup, $this>

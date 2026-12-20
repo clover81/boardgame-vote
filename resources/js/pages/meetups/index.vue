@@ -181,16 +181,16 @@ const statusLabel = (meetup: Meetup & { displayStatus: string }) =>
 </script>
 
 <template>
-    <Head title="Quedadas" />
+    <Head title="Sesiones" />
 
     <div
         class="clover-premium meetup-premium mx-auto box-border w-full max-w-7xl min-w-0 px-4 pt-4 pb-24 sm:px-6 sm:pt-6"
     >
         <PhotoHero
-            :title="guestOnly ? 'Quedadas' : 'Mis quedadas'"
+            :title="guestOnly ? 'Sesiones' : 'Mis sesiones'"
             :subtitle="
                 guestOnly
-                    ? 'Las quedadas a las que te invitan.'
+                    ? 'Las sesiones a las que te invitan.'
                     : 'Organiza tu próxima sesión de juegos.'
             "
             kicker="Organizar"
@@ -203,7 +203,7 @@ const statusLabel = (meetup: Meetup & { displayStatus: string }) =>
             class="premium-primary mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-5 py-2 font-bold sm:min-h-12 sm:w-auto"
         >
             <CalendarPlus class="size-5 shrink-0" aria-hidden="true" />
-            Nueva quedada
+            Nueva sesión de juegos
         </Link>
 
         <InvitedMeetups
@@ -219,12 +219,12 @@ const statusLabel = (meetup: Meetup & { displayStatus: string }) =>
                 v-if="!invited.length"
                 class="mt-4 rounded-2xl border border-border bg-card p-4 text-center text-sm text-muted-foreground"
             >
-                Cuando te inviten a una quedada, aparecerá aquí.
+                Cuando te inviten a una sesión de juegos, aparecerá aquí.
             </p>
             <p
                 class="mt-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-2xl border border-dashed border-border px-4 py-3 text-sm text-muted-foreground"
             >
-                <span>¿Quieres organizar tú una quedada?</span>
+                <span>¿Quieres organizar tú una sesión de juegos?</span>
                 <Link
                     href="/meetups/create"
                     class="-my-2 inline-flex min-h-11 items-center gap-1.5 font-bold text-brand-ink dark:text-highlight-ink"
@@ -238,7 +238,7 @@ const statusLabel = (meetup: Meetup & { displayStatus: string }) =>
         <div
             v-if="meetups.length"
             role="group"
-            aria-label="Filtrar quedadas"
+            aria-label="Filtrar sesiones"
             class="premium-panel mt-3 grid grid-cols-3 gap-1.5 rounded-2xl p-1.5 sm:gap-2 sm:p-2"
         >
             <button
@@ -335,7 +335,7 @@ const statusLabel = (meetup: Meetup & { displayStatus: string }) =>
                     />
                 </div>
 
-                <!-- Respuestas o votos: solo importan antes de la quedada. -->
+                <!-- Respuestas o votos: solo importan antes de la sesión. -->
                 <template
                     v-for="row in isUpcoming(meetup)
                         ? progressRows(meetup)
@@ -382,8 +382,8 @@ const statusLabel = (meetup: Meetup & { displayStatus: string }) =>
             <p class="premium-heading font-bold">
                 {{
                     filter === 'upcoming'
-                        ? 'No tienes próximas quedadas'
-                        : 'Todavía no hay quedadas en el historial'
+                        ? 'No tienes próximas sesiones'
+                        : 'Todavía no hay sesiones en el historial'
                 }}
             </p>
             <button
@@ -404,7 +404,7 @@ const statusLabel = (meetup: Meetup & { displayStatus: string }) =>
                 aria-hidden="true"
             />
             <h2 class="premium-heading mt-3 text-lg font-bold">
-                Tu próxima quedada empieza aquí
+                Tu próxima sesión de juegos empieza aquí
             </h2>
             <p class="premium-metadata mt-2 text-sm">
                 Invita a tus amigos y reúne sus confirmaciones en un mismo
