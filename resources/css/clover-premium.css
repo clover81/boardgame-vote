@@ -589,6 +589,7 @@ html.dark[data-ui-palette='original']
 .swing-card.is-swinging {
     position: relative;
     z-index: 10;
+    will-change: transform;
 }
 
 .badge-slot {

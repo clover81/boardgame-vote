@@ -45,7 +45,85 @@ function totp(secret) {
     );
 }
 
+// Recoge la entrada desde antes de montar Vue; no depende de la velocidad de carga.
+async function swingPage(page, url, label, animated) {
+    await page.addInitScript(() => {
+        window.swingSamples = [];
+        new MutationObserver(() => {
+            for (const card of document.querySelectorAll('.is-swinging')) {
+                const transform = card.style.transform;
+                const angle = transform.match(/rotate\(([-.0-9]+)deg\)/);
+                if (angle) {
+                    window.swingSamples.push({
+                        label: card.getAttribute('aria-label'),
+                        angle: Number(angle[1]),
+                        overflow:
+                            document.documentElement.scrollWidth >
+                            document.documentElement.clientWidth,
+                    });
+                }
+            }
+        }).observe(document, {
+            subtree: true,
+            childList: true,
+            attributes: true,
+            attributeFilter: ['class', 'style'],
+        });
+    });
+
+    await page.goto(url);
+    const card = page.getByRole('region', { name: label });
+    await card.waitFor();
+    await card.locator('.badge-slot').waitFor();
+    await page.waitForFunction(() => !document.querySelector('.is-swinging'));
+
+    const samples = await page.evaluate(() => window.swingSamples);
+    if (animated) {
+        assert.ok(
+            samples.some(({ angle }) => angle < -4),
+            'sin entrada',
+        );
+        assert.ok(
+            samples.some(({ angle }) => angle > 0.5),
+            'sin rebote',
+        );
+        assert.ok(samples.every((sample) => sample.label === label));
+        assert.ok(samples.every((sample) => !sample.overflow));
+    } else {
+        assert.deepEqual(samples, [], 'movimiento reducido no respetado');
+    }
+    assert.equal(await card.evaluate((el) => el.style.transform), '');
+}
+
 await run(browser, errors, async () => {
+    // También se comprueba la animación real del formulario, con la preferencia
+    // normal de Android y con movimiento reducido.
+    for (const animated of [true, false]) {
+        const swingContext = await browser.newContext({
+            ...mobile,
+            baseURL,
+            reducedMotion: animated ? 'no-preference' : 'reduce',
+        });
+        const signIn = await newPage(swingContext, errors);
+        await swingPage(
+            signIn,
+            '/login',
+            'Formulario de inicio de sesión',
+            animated,
+        );
+        const registration = await newPage(swingContext, errors);
+        await swingPage(
+            registration,
+            seed.registrationLink,
+            'Formulario de registro',
+            animated,
+        );
+        await registration.locator('#name').fill('Mi nombre');
+        assert.equal(await registration.locator('.is-swinging').count(), 0);
+        await swingContext.close();
+    }
+    console.log('Balanceo y movimiento reducido: acceso y registro');
+
     const context = await browser.newContext({ ...mobile, baseURL });
     const page = await newPage(context, errors);
     const cdp = await context.newCDPSession(page);

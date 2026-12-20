@@ -5,6 +5,7 @@ use App\Models\GameCollection;
 use App\Models\Meetup;
 use App\Models\Player;
 use App\Models\User;
+use App\Services\PlayerAccountLinkService;
 use App\Support\MeetupPersonalLink;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\Artisan;
@@ -88,6 +89,19 @@ User::factory()->create([
     'two_factor_confirmed_at' => now(),
 ])->save();
 
+// Invitación independiente para probar la tarjeta de registro sin crear cuentas.
+$registrationPlayer = Player::create([
+    'created_by' => $owner->id,
+    'name' => 'Invitada de prueba',
+    'is_active' => true,
+]);
+$registrationToken = app(PlayerAccountLinkService::class)->invite(
+    $owner,
+    $registrationPlayer,
+    'registro@example.test',
+    true,
+);
+
 file_put_contents(getenv('BROWSER_SEED'), json_encode([
     'meetup' => $meetup->id,
     'game' => Game::query()->where('name', 'Azul')->value('id'),
@@ -96,4 +110,5 @@ file_put_contents(getenv('BROWSER_SEED'), json_encode([
     'catalog' => 'catalogo-de-prueba',
     'guestLinks' => $links,
     'twoFactorSecret' => $twoFactorSecret,
+    'registrationLink' => route('players.account.join', $registrationToken, false),
 ], JSON_PRETTY_PRINT));
