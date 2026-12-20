@@ -82,14 +82,19 @@ class PublicMeetupController extends Controller
             ]);
         }
 
+        $plays = $view === 'play' ? $journey->playsForSelectedSlot() : [];
+
         return Inertia::render('meetups/public', [
             'journey' => $journey->toArray(),
             'journeyView' => [
                 'mode' => $view,
                 'slot' => $journey->slot,
                 'waiting' => $view === 'waiting' ? $this->waitingReason($journey) : null,
-                'plays' => $view === 'play' ? $journey->playsForSelectedSlot() : [],
+                'plays' => $plays,
             ],
+            // «¿Ya lo jugasteis?»: los juegos que este invitado ha jugado en la
+            // quedada, para ofrecerle quitarlos de su «Me apetece jugar».
+            'playedWishlist' => $this->playedWishlist($request, $plays, $params),
             'meetup' => [
                 'name' => $meetup->name,
                 'starts_on' => $meetup->starts_on->toDateString(),
@@ -203,6 +208,32 @@ class PublicMeetupController extends Controller
                 MeetupJourney::phaseUrl($meetup, $guest, 'voting', $slot)
             );
         });
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $plays  Las de playsForSelectedSlot().
+     * @param  array{token: string, invitation: int, credential: string}  $params
+     * @return array{url: string, ids: list<int>|null, at: int, game_ids: list<int>}|null
+     */
+    private function playedWishlist(Request $request, array $plays, array $params): ?array
+    {
+        $gameIds = array_values(array_unique(array_map(
+            fn (array $play): int => (int) data_get($play, 'game.id'),
+            array_filter($plays, fn (array $play): bool => in_array(true, array_column((array) ($play['players'] ?? []), 'is_you'), true)),
+        )));
+
+        if ($gameIds === []) {
+            return null;
+        }
+
+        return [
+            ...GameWishlist::props(
+                $request->user(),
+                route('meetups.public.guest.wishlist.import', $params, false),
+                $gameIds,
+            ),
+            'game_ids' => $gameIds,
+        ];
     }
 
     /** @return array{title: string, text: string} */
