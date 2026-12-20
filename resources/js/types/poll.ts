@@ -121,3 +121,84 @@ export interface PollParticipant {
     color: string | null;
     has_voted: boolean;
 }
+
+export interface PollShowCollection {
+    id: number;
+    name: string;
+}
+
+export interface PollRegisteredPlayDetails extends PollRegisteredPlay {
+    id: number;
+    played_at: string;
+    game: {
+        id: number;
+        name: string;
+        image_url: string | null;
+    };
+    expansion: {
+        id: number;
+        name: string;
+    } | null;
+    was_candidate: boolean;
+    was_winner: boolean;
+}
+
+/** La votación tal como la recibe su ficha de administración. */
+export interface PollShow {
+    id: number;
+    name: string;
+    token: string;
+
+    status: 'draft' | 'open' | 'closed';
+    voting_deadline: string | null;
+    voting_deadline_label: string | null;
+    voting_deadline_passed: boolean;
+
+    has_clear_winner: boolean;
+    can_create_tie_break: boolean;
+    can_draw_tie_break: boolean;
+    tie_break_outcome: PollTieBreakOutcome | null;
+    tie_break_poll: PollTieBreakLink | null;
+    original_poll: {
+        id: number;
+        name: string;
+    } | null;
+    single_choice: boolean;
+    ranking_slots: number | null;
+    scoring_version: number;
+
+    session_position: 1 | 2 | null;
+    planned_second_game: boolean;
+    can_add_second_game: boolean;
+    meetup_id: number | null;
+    game_suggestions: Record<number, string[]>;
+    prepare_second_meetup_game_url: string | null;
+    addable_meetup_guests: { id: number; display_name: string }[];
+    meetup_guest_addition_error: string | null;
+    opening_candidate_error: string | null;
+    opening_meetup_error: string | null;
+    opening_incompatible_candidate_ids: number[];
+    addition_incompatible_candidate_ids: number[];
+    meetup_attendance: {
+        confirmed_not_in_poll: string[];
+        poll_not_confirmed: string[];
+    } | null;
+    linked_poll: {
+        id: number;
+        name: string;
+        status: 'draft' | 'open' | 'closed';
+    } | null;
+    redo?: { block_reason: string | null; requires_word: boolean } | null;
+
+    participants_count: number;
+    voted_participants_count: number;
+    required_votes: number;
+    candidate_count: number;
+    required_vote_count: number;
+
+    participants: PollParticipant[];
+    candidates: PollCandidate[];
+    collections: PollShowCollection[];
+    plays: PollRegisteredPlay[];
+    registered_play: PollRegisteredPlayDetails | null;
+}
