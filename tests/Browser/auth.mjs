@@ -51,9 +51,8 @@ async function swingPage(page, url, label, animated) {
         window.swingSamples = [];
         new MutationObserver(() => {
             for (const card of document.querySelectorAll('.is-swinging')) {
-                const angle = card.style.transform.match(
-                    /rotate\(([-.0-9]+)deg\)/,
-                );
+                const transform = card.style.transform;
+                const angle = transform.match(/rotate\(([-.0-9]+)deg\)/);
                 if (angle) {
                     window.swingSamples.push({
                         label: card.getAttribute('aria-label'),
@@ -80,12 +79,12 @@ async function swingPage(page, url, label, animated) {
 
     const samples = await page.evaluate(() => window.swingSamples);
     if (animated) {
-        assert.ok(samples.some(({ angle }) => angle < -4), 'falta la entrada');
-        assert.ok(samples.some(({ angle }) => angle > 0.5), 'falta el rebote');
+        assert.ok(samples.some(({ angle }) => angle < -4), 'sin entrada');
+        assert.ok(samples.some(({ angle }) => angle > 0.5), 'sin rebote');
         assert.ok(samples.every((sample) => sample.label === label));
         assert.ok(samples.every((sample) => !sample.overflow));
     } else {
-        assert.deepEqual(samples, [], 'no debe animar con movimiento reducido');
+        assert.deepEqual(samples, [], 'movimiento reducido no respetado');
     }
     assert.equal(await card.evaluate((el) => el.style.transform), '');
 }
@@ -117,7 +116,7 @@ await run(browser, errors, async () => {
         assert.equal(await registration.locator('.is-swinging').count(), 0);
         await swingContext.close();
     }
-    console.log('Tarjetas de acceso y registro: balanceo y movimiento reducido');
+    console.log('Balanceo y movimiento reducido: acceso y registro');
 
     const context = await browser.newContext({ ...mobile, baseURL });
     const page = await newPage(context, errors);
