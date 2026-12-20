@@ -38,7 +38,10 @@ defineProps<{ catalog: DashboardFriendCatalog }>();
                 :href="catalog.browse_url"
                 class="clover-primary flex min-h-11 items-center gap-2 rounded-xl bg-brand px-3 py-2.5 text-sm font-bold text-white transition hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
             >
-                <Gamepad2 class="size-5 shrink-0 text-highlight" aria-hidden="true" />
+                <Gamepad2
+                    class="size-5 shrink-0 text-highlight"
+                    aria-hidden="true"
+                />
                 <span class="flex-1">Explorar juegos del grupo</span>
                 <ChevronRight class="size-4 shrink-0" aria-hidden="true" />
             </Link>
