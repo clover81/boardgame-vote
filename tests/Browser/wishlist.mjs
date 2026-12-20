@@ -296,9 +296,7 @@ await run(browser, errors, async () => {
     const friend = await newPage(friendContext, errors);
     await login(friend, 'favoritos@example.test');
     await friend.getByRole('heading', { name: 'Me apetece jugar' }).waitFor();
-    await friend
-        .getByRole('link', { name: 'Ver todos los juegos' })
-        .click();
+    await friend.getByRole('link', { name: 'Ver todos los juegos' }).click();
     await heart(friend, 'Azul').waitFor();
     assert.equal(new URL(friend.url()).pathname, catalog);
     await pressed(heart(friend, 'Azul'), false);
@@ -322,9 +320,7 @@ await run(browser, errors, async () => {
     await pressed(heart(friend, 'Dixit'), true);
     assert.equal(await heart(friend, 'Azul').count(), 0);
     await friend.getByRole('link', { name: /Volver a Inicio/ }).click();
-    await friend
-        .getByRole('link', { name: 'Ver todos los juegos' })
-        .click();
+    await friend.getByRole('link', { name: 'Ver todos los juegos' }).click();
     await heart(friend, 'Azul').waitFor();
     await pressed(heart(friend, 'Dixit'), true);
     await friend.getByRole('link', { name: /Volver a Inicio/ }).click();
