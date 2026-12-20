@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { usePollCreateForm } from '@/composables/usePollCreateForm';
 import { usePollCreateGameList } from '@/composables/usePollCreateGameList';
 import { usePollGroupRecommendations } from '@/composables/usePollGroupRecommendations';
 import { useUnsavedChanges } from '@/composables/useUnsavedChanges';
@@ -13,7 +14,7 @@ import {
 } from '@/lib/poll-create-rules';
 
 import { computed, nextTick, ref, watch } from 'vue';
-import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import PollCreateGameFilters from '@/components/polls/PollCreateGameFilters.vue';
 import PollCreateGameSearch from '@/components/polls/PollCreateGameSearch.vue';
 import PollCreateBasics from '@/components/polls/PollCreateBasics.vue';
@@ -32,23 +33,10 @@ import PollCreateSubmit from '@/components/polls/PollCreateSubmit.vue';
 import type {
     PollCreateGame as Game,
     PollCreateGameSort,
+    PollCreateProps,
 } from '@/types/poll-create';
 import InputError from '@/components/InputError.vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
-
-interface Player {
-    id: number;
-    name: string;
-}
-
-interface Collection {
-    id: number;
-    name: string;
-
-    is_default: boolean;
-
-    games_count: number;
-}
 
 const page = usePage();
 const returnUrl = computed(
@@ -64,34 +52,7 @@ const pollBackQuery = computed(() =>
         : `?back=${encodeURIComponent(returnUrl.value)}`,
 );
 
-const props = defineProps<{
-    players: Player[];
-
-    collections: Collection[];
-
-    games: Game[];
-
-    submissionKey: string;
-
-    initialCandidateId: number | null;
-    initialCollectionId: number | null;
-
-    meetupSource?: {
-        id: number;
-        slot: number;
-        name: string;
-        poll_name: string;
-        game_suggestions: Record<number, string[]>;
-        player_ids: number[];
-    } | null;
-
-    parentPoll?: {
-        id: number;
-        name: string;
-        player_ids: number[];
-        collection_ids: number[];
-    } | null;
-}>();
+const props = defineProps<PollCreateProps>();
 
 // Si una portada externa falla, mostramos la alternativa en todas sus apariciones.
 const brokenCoverIds = ref<number[]>([]);
@@ -121,142 +82,17 @@ const reviewingSuggestions = computed(
 );
 const suggestedOnly = ref(reviewingSuggestions.value);
 
-const defaultCollectionIds = computed(() => {
-    const ids = props.parentPoll
-        ? props.parentPoll.collection_ids.filter((id) =>
-              props.collections.some((collection) => collection.id === id),
-          )
-        : props.initialCollectionId !== null
-          ? [props.initialCollectionId]
-          : props.collections
-                .filter((collection) => collection.is_default)
-                .map((collection) => collection.id);
-
-    const gamesToInclude = reviewingSuggestions.value
-        ? [...proposedGames.value]
-        : [];
-    if (!props.parentPoll && initialCandidate.value) {
-        gamesToInclude.unshift(initialCandidate.value);
-    }
-
-    return collectionIdsIncludingGames(ids, gamesToInclude, props.collections);
-});
-
-const defaultPlayerIds = computed(() => {
-    const ids =
-        props.meetupSource?.player_ids ?? props.parentPoll?.player_ids ?? [];
-
-    return ids.filter((id) => props.players.some((player) => player.id === id));
-});
-
-const defaultPollName = computed(
-    () =>
-        props.meetupSource?.poll_name ??
-        (props.parentPoll
-            ? `${props.parentPoll.name.slice(0, 230)} · Juego 2`
-            : 'Partida'),
-);
-
-const defaultCandidateIds = computed(() =>
-    initialCandidate.value ? [initialCandidate.value.id] : [],
-);
-
-const form = useForm({
-    name: defaultPollName.value,
-    meetup_id: props.meetupSource?.id ?? null,
-    meetup_slot: props.meetupSource?.slot ?? null,
-    ranking_slots: null as number | null,
-    submission_key: props.submissionKey,
-    create_second_game: false,
-    parent_poll_id: props.parentPoll?.id ?? null,
-
-    collection_ids: [...defaultCollectionIds.value],
-
-    player_ids: [...defaultPlayerIds.value],
-
-    candidate_ids: [...defaultCandidateIds.value],
-
-    candidate_notes: {} as Record<string, string>,
-
-    /*
-     * Juego -> expansión prevista.
-     *
-     * Ejemplo:
-     *
-     * {
-     *     4: 7
-     * }
-     *
-     * juego 4 -> expansión 7
-     */
-    candidate_expansion_ids: {} as Record<string, number | null>,
-});
-
-// Si Inertia reutiliza el componente al cambiar de juego,
-// reconstruir las selecciones propias de esa votación.
-watch(
-    [
-        () => props.parentPoll?.id,
-        () => props.initialCandidateId,
-        () => props.initialCollectionId,
-        () => props.meetupSource?.id,
-        () => props.meetupSource?.slot,
-    ],
-    () => {
-        const parent = props.parentPoll;
-
-        form.name = defaultPollName.value;
-        form.meetup_id = props.meetupSource?.id ?? null;
-        form.meetup_slot = props.meetupSource?.slot ?? null;
-
-        form.parent_poll_id = parent?.id ?? null;
-        form.create_second_game = false;
-        form.ranking_slots = null;
-        form.submission_key = props.submissionKey;
-
+const { form, togglePlayer, isPlayerSelected } = usePollCreateForm(props, {
+    initialCandidate,
+    proposedGames,
+    reviewingSuggestions,
+    onReset: () => {
         suggestedOnly.value = reviewingSuggestions.value;
-        form.collection_ids = [...defaultCollectionIds.value];
-        form.player_ids = [...defaultPlayerIds.value];
-        form.candidate_ids = [...defaultCandidateIds.value];
-        form.candidate_notes = {};
-        form.candidate_expansion_ids = {};
-        form.clearErrors();
     },
-);
+});
 
-// Mostrar "No especificar" cuando todavía no se ha elegido expansión.
-watch(
-    () => [...form.candidate_ids],
-    (candidateIds) => {
-        for (const id of candidateIds) {
-            const game = props.games.find((game) => game.id === id);
-
-            if (
-                game?.expansions.length &&
-                form.candidate_expansion_ids[id] === undefined
-            ) {
-                form.candidate_expansion_ids[id] = null;
-            }
-        }
-    },
-    { immediate: true },
-);
 // Las expansiones iniciales forman parte de los valores de partida.
 form.defaults();
-
-const togglePlayer = (playerId: number) => {
-    const ids = form.player_ids.map(Number);
-
-    if (ids.includes(playerId)) {
-        form.player_ids = ids.filter((id) => id !== playerId);
-    } else {
-        form.player_ids = [...ids, playerId];
-    }
-};
-
-// La selección de jugadores se consulta siempre desde el formulario.
-const isPlayerSelected = (playerId: number): boolean =>
-    form.player_ids.includes(playerId);
 
 const selectedPlayers = computed(() => {
     return props.players.filter((player) => isPlayerSelected(player.id));
@@ -501,35 +337,6 @@ const clearCandidates = async () => {
     await nextTick();
     gameFiltersHeading.value?.focus();
 };
-
-/*
-|--------------------------------------------------------------------------
-| Si quitamos un candidato limpiamos su información
-|--------------------------------------------------------------------------
-*/
-
-watch(
-    () => [...form.candidate_ids],
-    (candidateIds) => {
-        const selected = new Set(candidateIds);
-
-        for (const gameId of Object.keys(form.candidate_notes)) {
-            const id = Number(gameId);
-
-            if (!selected.has(id)) {
-                delete form.candidate_notes[id];
-            }
-        }
-
-        for (const gameId of Object.keys(form.candidate_expansion_ids)) {
-            const id = Number(gameId);
-
-            if (!selected.has(id)) {
-                delete form.candidate_expansion_ids[id];
-            }
-        }
-    },
-);
 
 const submitPanel = ref<InstanceType<typeof PollCreateSubmit> | null>(null);
 const saveConnectionError = ref('');

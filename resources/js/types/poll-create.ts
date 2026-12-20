@@ -46,3 +46,43 @@ export interface PollCreateGroupRecommendation {
     last_group_played_at: string | null;
     last_selected_played_at: string | null;
 }
+
+export interface PollCreatePlayer {
+    id: number;
+    name: string;
+}
+
+export interface PollCreateCollection {
+    id: number;
+    name: string;
+    is_default: boolean;
+    games_count: number;
+}
+
+export interface PollCreateMeetupSource {
+    id: number;
+    slot: number;
+    name: string;
+    poll_name: string;
+    game_suggestions: Record<number, string[]>;
+    player_ids: number[];
+}
+
+export interface PollCreateParentPoll {
+    id: number;
+    name: string;
+    player_ids: number[];
+    collection_ids: number[];
+}
+
+/** Lo que recibe la página de crear votación. */
+export interface PollCreateProps {
+    players: PollCreatePlayer[];
+    collections: PollCreateCollection[];
+    games: PollCreateGame[];
+    submissionKey: string;
+    initialCandidateId: number | null;
+    initialCollectionId: number | null;
+    meetupSource?: PollCreateMeetupSource | null;
+    parentPoll?: PollCreateParentPoll | null;
+}

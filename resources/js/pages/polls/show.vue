@@ -1,30 +1,16 @@
 <script setup lang="ts">
-import { backLink } from '@/lib/back-link';
-import PollDeadlineControl from '@/components/PollDeadlineControl.vue';
-import { getPollBackPath } from '@/lib/poll-return';
-import { pollResultShareText } from '@/lib/poll-result-share';
-import {
-    drawFinalists,
-    getSecondPreferenceTieBreak,
-    pollScoringExplanation,
-} from '@/lib/poll-tiebreak';
 import { CalendarHeart } from '@lucide/vue';
-
-import PlayingCardsFanIcon from '@/components/icons/PlayingCardsFanIcon.vue';
+import { usePollShowReturn } from '@/composables/usePollShowReturn';
+import { pollStatusLabel as statusLabel } from '@/lib/poll-list';
 
 import { computed, nextTick, ref, watch } from 'vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 import PollRedoPanel from '@/components/polls/PollRedoPanel.vue';
-import PollRegisteredPlays from '@/components/polls/PollRegisteredPlays.vue';
-import PollResultRow from '@/components/polls/PollResultRow.vue';
-import PollWinnerBanner from '@/components/polls/PollWinnerBanner.vue';
-import PollResultShare from '@/components/polls/PollResultShare.vue';
-import PollVoteLinks from '@/components/polls/PollVoteLinks.vue';
-import PollVoteProgress from '@/components/polls/PollVoteProgress.vue';
+import PollOpenPanel from '@/components/polls/PollOpenPanel.vue';
+import PollResultsSection from '@/components/polls/PollResultsSection.vue';
 import PollCloseDialog from '@/components/polls/PollCloseDialog.vue';
-import PollDrawDialog from '@/components/polls/PollDrawDialog.vue';
 import PollSessionGames from '@/components/polls/PollSessionGames.vue';
 import PollHeaderFacts from '@/components/polls/PollHeaderFacts.vue';
 import PollVotingModeForm from '@/components/polls/PollVotingModeForm.vue';
@@ -32,105 +18,10 @@ import PollParticipants from '@/components/polls/PollParticipants.vue';
 import PollAttendanceDifferences from '@/components/polls/PollAttendanceDifferences.vue';
 import PollDraftPanel from '@/components/polls/PollDraftPanel.vue';
 import PollCandidates from '@/components/polls/PollCandidates.vue';
-import type {
-    PollParticipant,
-    PollAvailableGame,
-    PollCandidate,
-    PollExpansion,
-    PollRegisteredPlay,
-    PollResult,
-    PollTieBreakLink,
-    PollTieBreakOutcome,
-} from '@/types/poll';
-
-/*
-|--------------------------------------------------------------------------
-| Tipos
-|--------------------------------------------------------------------------
-*/
-
-interface Collection {
-    id: number;
-    name: string;
-}
-
-interface RegisteredPlayDetails extends PollRegisteredPlay {
-    id: number;
-    played_at: string;
-    game: {
-        id: number;
-        name: string;
-        image_url: string | null;
-    };
-    expansion: {
-        id: number;
-        name: string;
-    } | null;
-    was_candidate: boolean;
-    was_winner: boolean;
-}
-
-interface Poll {
-    id: number;
-    name: string;
-    token: string;
-
-    status: 'draft' | 'open' | 'closed';
-    voting_deadline: string | null;
-    voting_deadline_label: string | null;
-    voting_deadline_passed: boolean;
-
-    has_clear_winner: boolean;
-    can_create_tie_break: boolean;
-    can_draw_tie_break: boolean;
-    tie_break_outcome: PollTieBreakOutcome | null;
-    tie_break_poll: PollTieBreakLink | null;
-    original_poll: {
-        id: number;
-        name: string;
-    } | null;
-    single_choice: boolean;
-    ranking_slots: number | null;
-    scoring_version: number;
-
-    session_position: 1 | 2 | null;
-    planned_second_game: boolean;
-    can_add_second_game: boolean;
-    meetup_id: number | null;
-    game_suggestions: Record<number, string[]>;
-    prepare_second_meetup_game_url: string | null;
-    addable_meetup_guests: { id: number; display_name: string }[];
-    meetup_guest_addition_error: string | null;
-    opening_candidate_error: string | null;
-    opening_meetup_error: string | null;
-    opening_incompatible_candidate_ids: number[];
-    addition_incompatible_candidate_ids: number[];
-    meetup_attendance: {
-        confirmed_not_in_poll: string[];
-        poll_not_confirmed: string[];
-    } | null;
-    linked_poll: {
-        id: number;
-        name: string;
-        status: 'draft' | 'open' | 'closed';
-    } | null;
-    redo?: { block_reason: string | null; requires_word: boolean } | null;
-
-    participants_count: number;
-    voted_participants_count: number;
-    required_votes: number;
-    candidate_count: number;
-    required_vote_count: number;
-
-    participants: PollParticipant[];
-    candidates: PollCandidate[];
-    collections: Collection[];
-    plays: PollRegisteredPlay[];
-    registered_play: RegisteredPlayDetails | null;
-}
+import type { PollAvailableGame, PollResult, PollShow } from '@/types/poll';
 
 const props = defineProps<{
-    poll: Poll;
+    poll: PollShow;
     results: PollResult[];
     availableGames: PollAvailableGame[];
     canAddCandidates: boolean;
@@ -141,49 +32,14 @@ const props = defineProps<{
 }>();
 
 const page = usePage();
-const pollQuery = computed(
-    () => new URLSearchParams(page.url.split('?')[1]?.split('#')[0]),
-);
-const fromHistory = computed(() => pollQuery.value.get('from') === 'history');
-const fromMeetup = computed(
-    () =>
-        props.poll.meetup_id !== null &&
-        pollQuery.value.get('from') === 'meetup',
-);
-const meetupPreparationUrl = computed(
-    () =>
-        `/meetups/${props.poll.meetup_id}?focus=preparar-juegos#preparar-juegos`,
-);
-
-const backToPolls = computed(() => {
-    const back = pollQuery.value.get('back');
-
-    return getPollBackPath(back) ?? '/polls';
-});
-
-const pollBackLink = computed(() =>
-    backLink(
-        fromMeetup.value
-            ? meetupPreparationUrl.value
-            : fromHistory.value
-              ? '/plays'
-              : backToPolls.value,
-    ),
-);
-
-const withPollReturn = (path: string) => {
-    const params = new URLSearchParams();
-
-    if (fromMeetup.value) params.set('from', 'meetup');
-    if (backToPolls.value !== '/polls') params.set('back', backToPolls.value);
-
-    return params.size
-        ? `${path}${path.includes('?') ? '&' : '?'}${params}`
-        : path;
-};
-
-const pollNavigationUrl = (id: number): string =>
-    withPollReturn(`/polls/${id}${fromHistory.value ? '?from=history' : ''}`);
+const {
+    pollQuery,
+    fromMeetup,
+    meetupPreparationUrl,
+    pollBackLink,
+    withPollReturn,
+    pollNavigationUrl,
+} = usePollShowReturn(() => props.poll.meetup_id);
 
 const refreshingVotes = ref(false);
 
@@ -220,36 +76,6 @@ const refreshAttendance = () => {
     });
 };
 
-const secondPreferenceTieBreak = computed(() =>
-    getSecondPreferenceTieBreak(props.results, props.poll.scoring_version),
-);
-
-const finalists = computed(() =>
-    drawFinalists(props.results, props.poll.tie_break_outcome?.draw_game_ids),
-);
-
-const finalTieBreakWinner = computed(
-    () => props.poll.tie_break_outcome?.winner ?? null,
-);
-
-// Cerrada con empate y sin ganador todavía (ni desempate ni sorteo).
-const unresolvedTie = computed(
-    () =>
-        props.poll.status === 'closed' &&
-        !props.poll.has_clear_winner &&
-        !finalTieBreakWinner.value,
-);
-
-const resultLink = computed(() =>
-    props.sharedResultsUrl && typeof window !== 'undefined'
-        ? new URL(props.sharedResultsUrl, window.location.origin).href
-        : null,
-);
-
-const resultText = computed(() =>
-    pollResultShareText(props.poll, props.results, resultLink.value),
-);
-
 const openSuggestedCandidates =
     props.canAddCandidates &&
     fromMeetup.value &&
@@ -267,13 +93,6 @@ const pollError = computed(() => {
     const errors = page.props.errors as Record<string, string>;
     return errors.poll ?? errors.play ?? errors.ranking_slots ?? null;
 });
-
-const resultExpansion = (candidateId: number): PollExpansion | null => {
-    return (
-        props.poll.candidates.find((candidate) => candidate.id === candidateId)
-            ?.expansion ?? null
-    );
-};
 
 const pendingParticipants = computed(() => {
     return props.poll.participants.filter(
@@ -301,7 +120,7 @@ const canOpenPoll = computed(
 */
 
 const openingPoll = ref(false);
-const voteLinks = ref<InstanceType<typeof PollVoteLinks> | null>(null);
+const openPanel = ref<InstanceType<typeof PollOpenPanel> | null>(null);
 const pollErrorAlert = ref<HTMLElement | null>(null);
 const attendanceDifferences = ref<InstanceType<
     typeof PollAttendanceDifferences
@@ -344,7 +163,7 @@ const openPoll = () => {
             onStart: () => {
                 openingPoll.value = true;
             },
-            onSuccess: () => nextTick(() => voteLinks.value?.focusHeading()),
+            onSuccess: () => nextTick(() => openPanel.value?.focusVoteLinks()),
             onError: () => nextTick(() => pollErrorAlert.value?.focus()),
             onFinish: () => {
                 openingPoll.value = false;
@@ -359,28 +178,6 @@ const openPoll = () => {
 |--------------------------------------------------------------------------
 */
 
-const creatingTieBreak = ref(false);
-
-const createTieBreak = () => {
-    if (creatingTieBreak.value || !props.poll.can_create_tie_break) return;
-
-    router.post(
-        withPollReturn(`/polls/${props.poll.id}/tie-break`),
-        {},
-        {
-            preserveScroll: true,
-            onStart: () => {
-                creatingTieBreak.value = true;
-            },
-            onFinish: () => {
-                creatingTieBreak.value = false;
-            },
-        },
-    );
-};
-
-const drawDialogOpen = ref(false);
-
 const canClosePoll = computed(
     () =>
         props.poll.status === 'open' && props.poll.voted_participants_count > 0,
@@ -388,8 +185,9 @@ const canClosePoll = computed(
 
 const closePollDialogOpen = ref(false);
 const closingPoll = ref(false);
-const closePollButton = ref<HTMLButtonElement | null>(null);
-const resultsHeading = ref<HTMLElement | null>(null);
+const resultsSection = ref<InstanceType<typeof PollResultsSection> | null>(
+    null,
+);
 
 watch(
     () => props.poll.status,
@@ -418,18 +216,6 @@ const pollDisplayName = computed(() =>
         ? props.poll.name.replace(/\s*·\s*Juego\s*[12]$/u, '')
         : props.poll.name,
 );
-
-const statusLabel = (status: Poll['status']): string => {
-    if (status === 'draft') {
-        return 'Borrador';
-    }
-
-    if (status === 'open') {
-        return 'Abierta';
-    }
-
-    return 'Cerrada';
-};
 </script>
 
 <template>
@@ -613,55 +399,16 @@ const statusLabel = (status: Poll['status']): string => {
 
                 <!-- ABIERTA -->
 
-                <div
+                <PollOpenPanel
                     v-if="poll.status === 'open'"
-                    class="rounded-2xl border-2 border-highlight bg-white p-5 dark:bg-zinc-950"
-                >
-                    <PollVoteProgress
-                        :voted="poll.voted_participants_count"
-                        :total="poll.participants_count"
-                        :refreshing="refreshingVotes"
-                        @refresh="refreshVotes"
-                    />
-
-                    <!-- ENLACES INDIVIDUALES -->
-
-                    <PollVoteLinks
-                        ref="voteLinks"
-                        :participants="poll.participants"
-                        :poll-token="poll.token"
-                        :poll-name="poll.name"
-                    />
-
-                    <!-- PLAZO -->
-                    <PollDeadlineControl
-                        :poll-id="poll.id"
-                        :deadline="poll.voting_deadline"
-                        :deadline-label="poll.voting_deadline_label"
-                        :deadline-passed="poll.voting_deadline_passed"
-                    />
-
-                    <!-- CERRAR -->
-
-                    <button
-                        ref="closePollButton"
-                        type="button"
-                        :disabled="!canClosePoll || closingPoll"
-                        class="mt-4 w-full rounded-xl border border-red-200 px-5 py-3 font-bold text-red-600 transition enabled:hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-red-900 dark:enabled:hover:bg-red-950/30"
-                        @click="closePoll"
-                    >
-                        Cerrar votación
-                    </button>
-                    <div
-                        v-if="!canClosePoll"
-                        class="mt-2 text-sm text-zinc-600 dark:text-zinc-400"
-                    >
-                        <p>
-                            Podrás cerrarla cuando haya al menos un voto
-                            completo.
-                        </p>
-                    </div>
-                </div>
+                    ref="openPanel"
+                    :poll="poll"
+                    :refreshing="refreshingVotes"
+                    :can-close="canClosePoll"
+                    :closing="closingPoll"
+                    @refresh="refreshVotes"
+                    @close="closePoll"
+                />
             </div>
         </div>
 
@@ -684,121 +431,13 @@ const statusLabel = (status: Poll['status']): string => {
         <!-- RESULTADOS                                         -->
         <!-- ================================================== -->
 
-        <section v-if="poll.status === 'closed'" class="mt-8 sm:mt-10">
-            <div class="mb-6">
-                <p class="font-semibold text-brand-ink">RESULTADOS</p>
-
-                <h2
-                    class="mt-1 text-2xl font-bold text-zinc-900 dark:text-zinc-100"
-                    ref="resultsHeading"
-                    tabindex="-1"
-                >
-                    Clasificación final
-                </h2>
-
-                <p class="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
-                    {{ pollScoringExplanation(poll) }}
-                </p>
-            </div>
-
-            <!-- Con un empate sin resolver, primero el aviso y sus botones:
-                 compartir un empate antes de resolverlo no sirve de mucho. -->
-            <div class="flex flex-col">
-                <PollResultShare
-                    v-if="results.length"
-                    class="mb-5"
-                    :class="{ 'order-last': unresolvedTie }"
-                    :text="resultText"
-                    :link="resultLink"
-                    :shareable="poll.status === 'closed'"
-                    :secondary="unresolvedTie"
-                />
-
-                <PollWinnerBanner
-                    v-if="results.length && poll.status === 'closed'"
-                    :results="results"
-                    :has-clear-winner="poll.has_clear_winner"
-                    :second-preference-tie-break="secondPreferenceTieBreak"
-                    :final-tie-break-winner="finalTieBreakWinner"
-                    :finalists="finalists"
-                    :single-vote="
-                        poll.single_choice || poll.ranking_slots === 1
-                    "
-                    :tie-break-outcome="poll.tie_break_outcome"
-                    :tie-break-url="
-                        poll.tie_break_poll
-                            ? pollNavigationUrl(poll.tie_break_poll.id)
-                            : null
-                    "
-                    :tie-break-status="
-                        poll.tie_break_poll
-                            ? statusLabel(poll.tie_break_poll.status)
-                            : null
-                    "
-                    :can-create-tie-break="poll.can_create_tie_break"
-                    :can-draw-tie-break="poll.can_draw_tie_break"
-                    :creating-tie-break="creatingTieBreak"
-                    @create-tie-break="createTieBreak"
-                    @draw="drawDialogOpen = true"
-                />
-            </div>
-
-            <div v-if="results.length" class="space-y-4">
-                <PollResultRow
-                    v-for="result in results"
-                    :key="result.candidate_id"
-                    :result="result"
-                    :expansion="resultExpansion(result.candidate_id)"
-                    :game-url="`/games/${result.game.id}?poll_return=${encodeURIComponent(page.url)}`"
-                    :show-preferences="!poll.single_choice"
-                    :show-third-votes="poll.required_vote_count === 3"
-                    :counts-votes="
-                        poll.single_choice || poll.ranking_slots === 1
-                    "
-                />
-            </div>
-
-            <p
-                v-else
-                class="mt-5 rounded-2xl border border-dashed border-zinc-300 p-6 text-center text-zinc-500 dark:border-zinc-700 dark:text-zinc-400"
-            >
-                No hay votos registrados.
-            </p>
-
-            <!-- PARTIDAS REALMENTE JUGADAS -->
-
-            <PollRegisteredPlays
-                v-if="poll.plays.length"
-                :plays="poll.plays"
-                :return-url="page.url"
-                :from-meetup="fromMeetup"
-                :edit-back="fromHistory ? '/plays' : backToPolls"
-            />
-
-            <!-- TODAVÍA NO REGISTRADA -->
-
-            <div v-else-if="poll.original_poll" class="mt-8">
-                <Link
-                    :href="pollNavigationUrl(poll.original_poll.id)"
-                    class="inline-flex min-h-11 items-center rounded-xl bg-brand px-5 py-2.5 font-bold text-white hover:bg-brand-hover"
-                >
-                    Volver a la votación original para registrar la partida
-                </Link>
-            </div>
-
-            <div v-else class="mt-8">
-                <Link
-                    :href="withPollReturn(`/polls/${poll.id}/register-play`)"
-                    class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand px-5 py-2.5 font-bold text-white transition hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-                >
-                    <PlayingCardsFanIcon
-                        class="size-5 shrink-0 text-highlight-ink"
-                        aria-hidden="true"
-                    />
-                    Registrar partida
-                </Link>
-            </div>
-        </section>
+        <PollResultsSection
+            v-if="poll.status === 'closed'"
+            ref="resultsSection"
+            :poll="poll"
+            :results="results"
+            :shared-results-url="sharedResultsUrl"
+        />
 
         <!-- ================================================== -->
         <!-- PARTICIPANTES                                      -->
@@ -869,13 +508,8 @@ const statusLabel = (status: Poll['status']): string => {
         :can-close="canClosePoll"
         :refreshing="refreshingVotes"
         :pending-count="pendingParticipants.length"
-        :return-focus-to="() => resultsHeading ?? closePollButton"
-    />
-
-    <PollDrawDialog
-        v-model:open="drawDialogOpen"
-        :draw-url="withPollReturn(`/polls/${poll.id}/tie-break/draw`)"
-        :can-draw="poll.can_draw_tie_break"
-        :finalists="finalists"
+        :return-focus-to="
+            () => resultsSection?.heading ?? openPanel?.closeButton ?? null
+        "
     />
 </template>
