@@ -99,8 +99,11 @@ function harness(t, reduced = false) {
         querySelector: () => ({ offsetTop: 16, offsetHeight: 10 }),
     };
     const frame = (now) => {
-        for (const [id, callback] of [...frames]) {
-            frames.delete(id);
+        // Los callbacks inscritos mientras se ejecuta este fotograma quedan
+        // para el siguiente, igual que requestAnimationFrame en el navegador.
+        const pending = Array.from(frames.values());
+        frames.clear();
+        for (const callback of pending) {
             callback(now);
         }
     };
