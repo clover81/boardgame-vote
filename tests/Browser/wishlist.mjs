@@ -215,9 +215,7 @@ await run(browser, errors, async () => {
     await login(page, 'clover@example.test');
     await page.goto('/dashboard');
     await page.getByRole('heading', { name: 'Me apetece jugar' }).waitFor();
-    await page
-        .getByRole('link', { name: 'Explorar juegos del grupo' })
-        .click();
+    await page.getByRole('link', { name: 'Explorar juegos del grupo' }).click();
     await page.getByRole('link', { name: /Volver a Inicio/i }).waitFor();
     assert.equal(new URL(page.url()).pathname, catalog);
     await page
@@ -260,9 +258,7 @@ await run(browser, errors, async () => {
     await page.getByRole('link', { name: /Volver a Inicio/i }).click();
     await page.getByRole('heading', { name: 'Me apetece jugar' }).waitFor();
     assert.equal(new URL(page.url()).pathname, '/dashboard');
-    console.log(
-        'El organizador abre su lista desde Inicio y vuelve a su Inicio',
-    );
+    console.log('El organizador abre su lista desde Inicio');
 
     // Una pestaña abierta antes de cerrar sesión no puede cambiar la lista:
     // se deshace el cambio y se avisa. (Sin registrar errores: el 401 es
