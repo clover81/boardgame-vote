@@ -1,33 +1,29 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { router, useForm } from '@inertiajs/vue3';
-import { Dices, ExternalLink, Heart, RefreshCw, UsersRound } from '@lucide/vue';
+import { Dices, Heart, RefreshCw } from '@lucide/vue';
 import InputError from '@/components/InputError.vue';
-import WishlistHeartButton from '@/components/wishlist/WishlistHeartButton.vue';
+import SuggestionFilters from '@/components/meetup-suggestions/SuggestionFilters.vue';
+import SuggestionGameItem from '@/components/meetup-suggestions/SuggestionGameItem.vue';
+import type {
+    SuggestionGame as Game,
+    SuggestionGameDetail,
+    SuggestionGameDetailState,
+    SuggestionPlayerFilter,
+} from '@/components/meetup-suggestions/types';
 import WishlistImportOffer from '@/components/wishlist/WishlistImportOffer.vue';
 import {
     useGameWishlist,
     useWishlistImportOffer,
 } from '@/composables/useGameWishlist';
 import type { WishlistContext } from '@/lib/game-wishlist';
-import { proposalLabel, wishlistToPropose } from '@/lib/meetup-proposals';
+import {
+    fitsPlayerCount,
+    proposalLabel,
+    wishlistToPropose,
+} from '@/lib/meetup-proposals';
 import { gameSearchTerms } from '@/lib/search-text';
 import { matchesPollGameFilters } from '@/lib/poll-game-filters';
-
-interface Game {
-    id: number;
-    name: string;
-    image_url: string | null;
-    min_players: number | null;
-    max_players: number | null;
-    min_playtime: number | null;
-    max_playtime: number | null;
-    complexity: string | number | null;
-    game_modes: string[] | null;
-    game_mode: string | null;
-    ideal_player_counts: number[];
-    detail_url: string;
-}
 
 interface Slot {
     slot: number;
@@ -41,12 +37,6 @@ interface Turn {
     slot: number;
     confirmed: number;
     maybe: number;
-}
-
-interface GameDetail {
-    description: string | null;
-    bgg_url: string | null;
-    youtube_url: string | null;
 }
 
 const props = defineProps<{
@@ -75,7 +65,7 @@ const form = useForm({
     original_ids: [] as number[],
 });
 const query = ref('');
-const playerFilters = ref<Record<number, number | 'auto' | 'all'>>({});
+const playerFilters = ref<Record<number, SuggestionPlayerFilter>>({});
 const playerFilter = computed({
     get: () => playerFilters.value[slot.value.slot] ?? 'auto',
     set: (value) => {
@@ -96,7 +86,7 @@ const playerOptions = computed(() =>
     Math.max(props.guestCount, playerCount.value),
 );
 const openGame = ref<number | null>(null);
-const gameDetails = ref<Record<number, GameDetail | 'loading' | 'error'>>({});
+const gameDetails = ref<Record<number, SuggestionGameDetailState>>({});
 const idealOnly = ref(false);
 const difficulty = ref('all');
 const duration = ref('all');
@@ -151,15 +141,7 @@ const terms = computed(() => gameSearchTerms(query.value));
 const matchingGames = computed(() =>
     (games.value ?? []).filter(
         (game) =>
-            (!playerCount.value ||
-                (game.min_players !== null &&
-                    game.max_players !== null &&
-                    game.min_players <= playerCount.value &&
-                    playerCount.value <= game.max_players &&
-                    (!idealOnly.value ||
-                        game.ideal_player_counts.includes(
-                            playerCount.value,
-                        )))) &&
+            fitsPlayerCount(game, playerCount.value, idealOnly.value) &&
             matchesPollGameFilters(game, {
                 terms: terms.value,
                 difficulty: difficulty.value,
@@ -259,18 +241,6 @@ const loadGames = () => {
     });
 };
 
-const externalUrl = (value: string | null | undefined) => {
-    if (!value) return undefined;
-    try {
-        const url = new URL(value);
-        return ['http:', 'https:'].includes(url.protocol)
-            ? url.href
-            : undefined;
-    } catch {
-        return undefined;
-    }
-};
-
 const loadGameDetail = async (game: Game) => {
     gameDetails.value[game.id] = 'loading';
     try {
@@ -278,7 +248,8 @@ const loadGameDetail = async (game: Game) => {
             headers: { Accept: 'application/json' },
         });
         if (!response.ok) throw new Error('Game detail unavailable');
-        gameDetails.value[game.id] = (await response.json()) as GameDetail;
+        gameDetails.value[game.id] =
+            (await response.json()) as SuggestionGameDetail;
     } catch {
         gameDetails.value[game.id] = 'error';
     }
@@ -289,12 +260,6 @@ const toggleGameDetail = (game: Game) => {
     if (openGame.value !== null && !gameDetails.value[game.id])
         void loadGameDetail(game);
 };
-
-const currentGameDetail = computed(() => {
-    const detail =
-        openGame.value === null ? null : gameDetails.value[openGame.value];
-    return detail && typeof detail === 'object' ? detail : null;
-});
 
 const toggleCatalog = () => {
     if (!expanded.value && games.value === null && props.attendanceBusy) return;
@@ -577,96 +542,17 @@ const control =
                                 }})
                             </button>
                         </div>
-                        <details
-                            class="mt-2 rounded-xl border border-zinc-200 p-2.5"
-                        >
-                            <summary
-                                class="flex min-h-9 cursor-pointer items-center text-sm font-bold text-brand-ink"
-                            >
-                                Filtros
-                            </summary>
-                            <div class="grid grid-cols-2 gap-2">
-                                <label class="min-w-0 text-xs font-bold"
-                                    >Jugadores
-                                    <select
-                                        v-model="playerFilter"
-                                        :class="control"
-                                    >
-                                        <option value="auto">
-                                            {{
-                                                expectedPlayers
-                                                    ? `Previstos (${expectedPlayers})`
-                                                    : 'Según asistencia'
-                                            }}
-                                        </option>
-                                        <option value="all">Cualquiera</option>
-                                        <option
-                                            v-for="count in playerOptions"
-                                            :key="count"
-                                            :value="count"
-                                        >
-                                            {{ count }}
-                                        </option>
-                                    </select>
-                                </label>
-                                <label class="min-w-0 text-xs font-bold"
-                                    >Duración máxima
-                                    <select v-model="duration" :class="control">
-                                        <option value="all">Cualquiera</option>
-                                        <option
-                                            v-for="limit in [
-                                                30, 60, 90, 120, 180,
-                                            ]"
-                                            :key="limit"
-                                            :value="String(limit)"
-                                        >
-                                            {{ limit }} min
-                                        </option>
-                                    </select>
-                                </label>
-                                <label class="min-w-0 text-xs font-bold"
-                                    >Dificultad
-                                    <select
-                                        v-model="difficulty"
-                                        :class="control"
-                                    >
-                                        <option value="all">Cualquiera</option>
-                                        <option value="easy">Ligero</option>
-                                        <option value="medium">Medio</option>
-                                        <option value="hard">Experto</option>
-                                    </select>
-                                </label>
-                                <label class="min-w-0 text-xs font-bold"
-                                    >Modalidad
-                                    <select v-model="mode" :class="control">
-                                        <option value="all">Cualquiera</option>
-                                        <option value="competitive">
-                                            Competitivo
-                                        </option>
-                                        <option value="cooperative">
-                                            Cooperativo
-                                        </option>
-                                        <option value="semi_cooperative">
-                                            Semicooperativo
-                                        </option>
-                                        <option value="unknown">
-                                            Sin clasificar
-                                        </option>
-                                    </select>
-                                </label>
-                            </div>
-                            <label
-                                v-if="playerCount"
-                                class="mt-2 flex min-h-11 items-center gap-2 text-sm"
-                            >
-                                <input
-                                    v-model="idealOnly"
-                                    type="checkbox"
-                                    class="size-4 accent-brand"
-                                />
-                                Solo ideales a {{ playerCount }}
-                            </label>
-                        </details>
+                        <SuggestionFilters
+                            v-model:player-filter="playerFilter"
+                            v-model:duration="duration"
+                            v-model:difficulty="difficulty"
+                            v-model:mode="mode"
+                            v-model:ideal-only="idealOnly"
+                            :expected-players="expectedPlayers"
+                            :player-options="playerOptions"
+                            :player-count="playerCount"
+                            :control="control"
+                        />
                         <p
                             v-if="!filteredGames.length"
                             class="mt-3 text-sm text-zinc-600"
@@ -680,192 +566,35 @@ const control =
                             }}
                         </p>
                         <ul v-else class="mt-3 grid gap-2 sm:grid-cols-2">
-                            <li
+                            <SuggestionGameItem
                                 v-for="game in filteredGames.slice(
                                     0,
                                     visibleLimit,
                                 )"
                                 :key="game.id"
-                                class="overflow-hidden rounded-xl border border-zinc-200"
-                                :class="{
-                                    'bg-violet-50': selected.includes(game.id),
-                                }"
-                            >
-                                <div
-                                    class="flex items-center gap-2 px-2.5 py-1.5"
-                                >
-                                    <button
-                                        type="button"
-                                        class="flex min-h-11 min-w-0 flex-1 items-center gap-2 text-left"
-                                        :aria-label="`${openGame === game.id ? 'Ocultar' : 'Ver'} ficha de ${game.name}`"
-                                        :aria-expanded="openGame === game.id"
-                                        :aria-controls="
-                                            openGame === game.id
-                                                ? `suggestion-game-${game.id}`
-                                                : undefined
-                                        "
-                                        @click="toggleGameDetail(game)"
-                                    >
-                                        <img
-                                            v-if="game.image_url"
-                                            :src="game.image_url"
-                                            alt=""
-                                            loading="lazy"
-                                            referrerpolicy="no-referrer"
-                                            class="size-10 shrink-0 rounded object-contain"
-                                        />
-                                        <span
-                                            class="min-w-0 text-sm font-bold wrap-anywhere"
-                                        >
-                                            {{ game.name }}
-                                            <span
-                                                v-if="game.min_players"
-                                                class="mt-0.5 block text-xs font-normal text-zinc-600"
-                                            >
-                                                {{
-                                                    game.min_players ===
-                                                    game.max_players
-                                                        ? game.min_players
-                                                        : `${game.min_players}–${game.max_players}`
-                                                }}
-                                                jugadores
-                                            </span>
-                                            <span
-                                                v-if="proposalText(game.id)"
-                                                :id="`suggestion-count-${game.id}`"
-                                                class="mt-1 flex items-center gap-1 text-xs font-semibold text-violet-800"
-                                            >
-                                                <UsersRound
-                                                    class="size-3.5 shrink-0"
-                                                    aria-hidden="true"
-                                                />
-                                                {{ proposalText(game.id) }}
-                                            </span>
-                                            <span
-                                                class="mt-1 block text-xs font-semibold text-brand-ink"
-                                                >{{
-                                                    openGame === game.id
-                                                        ? 'Ocultar ficha'
-                                                        : 'Ver ficha'
-                                                }}</span
-                                            >
-                                        </span>
-                                    </button>
-                                    <WishlistHeartButton
-                                        v-if="wishlistContext"
-                                        variant="plain"
-                                        :saved="savedGames.isSaved(game.id)"
-                                        :pending="savedGames.isPending(game.id)"
-                                        :game-name="game.name"
-                                        @toggle="savedGames.toggle(game)"
-                                    />
-                                    <label
-                                        class="flex size-11 shrink-0 cursor-pointer items-center justify-center"
-                                    >
-                                        <input
-                                            type="checkbox"
-                                            :aria-label="`Proponer ${game.name}`"
-                                            :aria-describedby="
-                                                proposalText(game.id)
-                                                    ? `suggestion-count-${game.id}`
-                                                    : undefined
-                                            "
-                                            :checked="
-                                                selected.includes(game.id)
-                                            "
-                                            :disabled="form.processing"
-                                            class="size-5 accent-brand"
-                                            @change="toggleGame(game.id)"
-                                        />
-                                    </label>
-                                </div>
-                                <div
-                                    v-if="openGame === game.id"
-                                    :id="`suggestion-game-${game.id}`"
-                                    class="border-t border-zinc-200 px-3 py-2.5 text-sm"
-                                >
-                                    <p
-                                        v-if="
-                                            gameDetails[game.id] === 'loading'
-                                        "
-                                        role="status"
-                                    >
-                                        Cargando ficha…
-                                    </p>
-                                    <template
-                                        v-else-if="
-                                            gameDetails[game.id] === 'error'
-                                        "
-                                    >
-                                        <p role="alert">
-                                            No se ha podido cargar la ficha.
-                                        </p>
-                                        <button
-                                            type="button"
-                                            class="min-h-11 font-bold text-brand-ink"
-                                            @click="loadGameDetail(game)"
-                                        >
-                                            Reintentar
-                                        </button>
-                                    </template>
-                                    <template v-else-if="currentGameDetail">
-                                        <p
-                                            class="wrap-anywhere whitespace-pre-line text-zinc-700"
-                                        >
-                                            {{
-                                                currentGameDetail.description ||
-                                                'Todavía no hay una descripción.'
-                                            }}
-                                        </p>
-                                        <div class="mt-2 flex flex-wrap gap-2">
-                                            <a
-                                                :href="
-                                                    externalUrl(
-                                                        currentGameDetail.youtube_url,
-                                                    ) ??
-                                                    `https://www.youtube.com/results?search_query=${encodeURIComponent(`tutorial juego de mesa ${game.name} español`)}`
-                                                "
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                class="vote-premium-outline inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-violet-200 px-2.5 font-bold text-brand-ink"
-                                            >
-                                                {{
-                                                    externalUrl(
-                                                        currentGameDetail.youtube_url,
-                                                    )
-                                                        ? 'Ver tutorial'
-                                                        : 'Buscar tutorial'
-                                                }}
-                                                <ExternalLink
-                                                    class="size-3.5"
-                                                    aria-hidden="true"
-                                                />
-                                            </a>
-                                            <a
-                                                v-if="
-                                                    externalUrl(
-                                                        currentGameDetail.bgg_url,
-                                                    )
-                                                "
-                                                :href="
-                                                    externalUrl(
-                                                        currentGameDetail.bgg_url,
-                                                    )
-                                                "
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                class="vote-premium-outline inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-violet-200 px-2.5 font-bold text-brand-ink"
-                                            >
-                                                BGG
-                                                <ExternalLink
-                                                    class="size-3.5"
-                                                    aria-hidden="true"
-                                                />
-                                            </a>
-                                        </div>
-                                    </template>
-                                </div>
-                            </li>
+                                :game="game"
+                                :selected="selected.includes(game.id)"
+                                :open="openGame === game.id"
+                                :detail="gameDetails[game.id]"
+                                :proposal-text="proposalText(game.id)"
+                                :disabled="form.processing"
+                                :wishlist="
+                                    wishlistContext
+                                        ? {
+                                              saved: savedGames.isSaved(
+                                                  game.id,
+                                              ),
+                                              pending: savedGames.isPending(
+                                                  game.id,
+                                              ),
+                                          }
+                                        : null
+                                "
+                                @toggle-detail="toggleGameDetail(game)"
+                                @retry-detail="loadGameDetail(game)"
+                                @toggle="toggleGame(game.id)"
+                                @toggle-wishlist="savedGames.toggle(game)"
+                            />
                         </ul>
                         <button
                             v-if="filteredGames.length > visibleLimit"

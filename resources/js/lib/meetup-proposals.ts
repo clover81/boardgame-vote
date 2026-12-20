@@ -36,3 +36,26 @@ export const wishlistToPropose = (
     const chosen = new Set(selected);
     return [...new Set(ids)].filter((id) => isSaved(id) && !chosen.has(id));
 };
+
+/**
+ * El juego admite a ese número de jugadores (0 = cualquiera) y, si se pide,
+ * es uno de sus números ideales.
+ */
+export function fitsPlayerCount(
+    game: {
+        min_players: number | null;
+        max_players: number | null;
+        ideal_player_counts: number[];
+    },
+    count: number,
+    idealOnly: boolean,
+) {
+    return (
+        !count ||
+        (game.min_players !== null &&
+            game.max_players !== null &&
+            game.min_players <= count &&
+            count <= game.max_players &&
+            (!idealOnly || game.ideal_player_counts.includes(count)))
+    );
+}
