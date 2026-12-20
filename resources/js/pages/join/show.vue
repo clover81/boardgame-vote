@@ -12,7 +12,7 @@ import {
 } from '@lucide/vue';
 import { computed, ref } from 'vue';
 
-import RollingDicesIcon from '@/components/icons/RollingDicesIcon.vue';
+import AppLogoIcon from '@/components/AppLogoIcon.vue';
 import MeepleIcon from '@/components/icons/MeepleIcon.vue';
 import InterfacePalettePicker from '@/components/InterfacePalettePicker.vue';
 import PasswordInput from '@/components/PasswordInput.vue';
@@ -159,11 +159,9 @@ const accept = () => {
                     class="relative z-10 flex min-h-44 flex-col justify-between p-5 sm:min-h-64 sm:p-8"
                 >
                     <div class="flex items-center gap-3">
-                        <span
-                            class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-white/15 text-highlight ring-1 ring-white/25"
-                        >
-                            <RollingDicesIcon class="size-8" />
-                        </span>
+                        <AppLogoIcon
+                            class="size-11 rounded-xl ring-1 ring-white/15"
+                        />
                         <div>
                             <p class="font-black">Juegos de mesa</p>
                             <p

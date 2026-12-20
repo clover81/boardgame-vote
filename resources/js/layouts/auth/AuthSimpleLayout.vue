@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
-import RollingDicesIcon from '@/components/icons/RollingDicesIcon.vue';
+import AppLogoIcon from '@/components/AppLogoIcon.vue';
 import { home } from '@/routes';
 
 defineProps<{
@@ -28,11 +28,9 @@ defineProps<{
                     :href="home()"
                     class="mx-auto flex w-fit items-center gap-3 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand"
                 >
-                    <span
-                        class="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-brand shadow-lg shadow-brand/15"
-                    >
-                        <RollingDicesIcon class="size-8 text-highlight-ink" />
-                    </span>
+                    <AppLogoIcon
+                        class="size-12 rounded-2xl shadow-lg shadow-black/15"
+                    />
                     <span class="flex flex-col">
                         <span
                             class="text-lg leading-tight font-extrabold tracking-tight"

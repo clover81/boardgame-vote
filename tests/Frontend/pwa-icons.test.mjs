@@ -18,6 +18,8 @@ await test('Clover conserva su identidad al cambiar el icono', () => {
     assert.equal(manifest.id, '/dashboard');
     assert.equal(manifest.start_url, '/app');
     assert.equal(manifest.scope, '/');
+    assert.equal(manifest.background_color, '#100c17');
+    assert.equal(manifest.theme_color, '#100c17');
     assert.deepEqual(manifest.icons, [
         {
             src: '/icons/signature-192.png',

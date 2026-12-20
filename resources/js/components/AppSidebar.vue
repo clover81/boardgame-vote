@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { Link, usePage } from '@inertiajs/vue3';
 import { computed, watch } from 'vue';
-import { CalendarPlus, Dices } from '@lucide/vue';
+import { CalendarPlus } from '@lucide/vue';
+import AppLogoIcon from '@/components/AppLogoIcon.vue';
 
 import NavMain from '@/components/NavMain.vue';
 import SidebarAppearanceSwitcher from '@/components/SidebarAppearanceSwitcher.vue';
@@ -57,13 +58,9 @@ const groups = computed(() => {
                 <SidebarMenuItem>
                     <SidebarMenuButton size="lg" as-child>
                         <Link href="/dashboard" @click="closeMobileSidebar">
-                            <div
-                                class="clover-brand nav-premium-brand flex size-9 shrink-0 items-center justify-center rounded-xl bg-brand"
-                            >
-                                <Dices
-                                    class="palette-sidebar-primary-icon size-5 text-highlight-ink"
-                                />
-                            </div>
+                            <AppLogoIcon
+                                class="nav-premium-brand size-9 rounded-xl"
+                            />
 
                             <div class="grid min-w-0 flex-1 text-left">
                                 <span class="truncate text-sm font-extrabold">

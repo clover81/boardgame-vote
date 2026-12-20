@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
-import { BellRing, Dices, LinkIcon } from '@lucide/vue';
+import { BellRing, LinkIcon } from '@lucide/vue';
 import { onMounted, ref } from 'vue';
+import AppLogoIcon from '@/components/AppLogoIcon.vue';
 import { resumeFromPush } from '@/lib/push-subscription';
 import { login } from '@/routes';
 
@@ -10,7 +11,7 @@ defineProps<{
     alertsLinkUsed?: boolean;
 }>();
 
-// Mientras se comprueba si este móvil tiene avisos activos no se muestra nada.
+// Mientras se comprueba si este móvil tiene avisos activos, mostramos la marca.
 const checking = ref(true);
 const subscribedAs = ref<string | null>(null);
 
@@ -40,8 +41,12 @@ onMounted(async () => {
     <main
         class="clover-vote-premium meetup-public flex min-h-screen items-center px-3 py-6 text-zinc-900 sm:px-6"
     >
+        <div v-if="checking" role="status" class="mx-auto text-center">
+            <AppLogoIcon loading class="size-24 rounded-3xl" />
+            <span class="sr-only">Abriendo Clover…</span>
+        </div>
         <section
-            v-if="!checking"
+            v-else
             class="vote-premium-panel mx-auto w-full max-w-xl rounded-2xl border bg-white p-6 text-center sm:p-8"
         >
             <template v-if="subscribedAs !== null">
@@ -71,10 +76,7 @@ onMounted(async () => {
             </template>
 
             <template v-else>
-                <Dices
-                    class="mx-auto size-11 text-brand-ink"
-                    aria-hidden="true"
-                />
+                <AppLogoIcon class="mx-auto size-14 rounded-2xl" />
                 <h1 class="mt-4 text-2xl font-black">
                     {{
                         alertsLinkUsed
