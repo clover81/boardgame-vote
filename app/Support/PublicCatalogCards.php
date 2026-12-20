@@ -14,7 +14,7 @@ final class PublicCatalogCards
      * limitan a las públicas del organizador.
      *
      * @param  Builder<Game>  $games
-     * @return Collection<int, array<string, mixed>>
+     * @return Collection<int, covariant array<string, mixed>>
      */
     public static function from(Builder $games, int $ownerId): Collection
     {
