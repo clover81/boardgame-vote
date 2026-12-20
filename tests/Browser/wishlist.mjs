@@ -215,7 +215,7 @@ await run(browser, errors, async () => {
     await login(page, 'clover@example.test');
     await page.goto('/dashboard');
     await page.getByRole('heading', { name: 'Me apetece jugar' }).waitFor();
-    await page.getByRole('link', { name: 'Explorar juegos del grupo' }).click();
+    await page.getByRole('link', { name: 'Ver todos los juegos' }).click();
     await page.getByRole('link', { name: /Volver a Inicio/i }).waitFor();
     assert.equal(new URL(page.url()).pathname, catalog);
     await page
@@ -297,7 +297,7 @@ await run(browser, errors, async () => {
     await login(friend, 'favoritos@example.test');
     await friend.getByRole('heading', { name: 'Me apetece jugar' }).waitFor();
     await friend
-        .getByRole('link', { name: 'Explorar juegos del grupo' })
+        .getByRole('link', { name: 'Ver todos los juegos' })
         .click();
     await heart(friend, 'Azul').waitFor();
     assert.equal(new URL(friend.url()).pathname, catalog);
@@ -323,7 +323,7 @@ await run(browser, errors, async () => {
     assert.equal(await heart(friend, 'Azul').count(), 0);
     await friend.getByRole('link', { name: /Volver a Inicio/ }).click();
     await friend
-        .getByRole('link', { name: 'Explorar juegos del grupo' })
+        .getByRole('link', { name: 'Ver todos los juegos' })
         .click();
     await heart(friend, 'Azul').waitFor();
     await pressed(heart(friend, 'Dixit'), true);

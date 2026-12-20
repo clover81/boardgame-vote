@@ -42,7 +42,7 @@ defineProps<{ catalog: DashboardFriendCatalog }>();
                     class="size-5 shrink-0 text-highlight"
                     aria-hidden="true"
                 />
-                <span class="flex-1">Explorar juegos del grupo</span>
+                <span class="flex-1">Ver todos los juegos</span>
                 <ChevronRight class="size-4 shrink-0" aria-hidden="true" />
             </Link>
             <Link
