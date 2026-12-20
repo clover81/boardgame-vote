@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { vSwingCard } from '@/lib/swing-card';
-import RollingDicesIcon from '@/components/icons/RollingDicesIcon.vue';
+import AppLogoIcon from '@/components/AppLogoIcon.vue';
 import { store } from '@/routes/login';
 import { request } from '@/routes/password';
 
@@ -54,11 +54,9 @@ const heroImage = '/images/login-estanteria-estilo-catalogo.webp';
                 <div
                     class="flex w-fit items-center gap-3 rounded-2xl border border-white/10 bg-[#170a2d]/80 px-3 py-2 shadow-lg backdrop-blur-md"
                 >
-                    <div
-                        class="flex size-12 shrink-0 items-center justify-center rounded-2xl border border-white/10 bg-[#4e13a8]/95 shadow-lg shadow-black/20"
-                    >
-                        <RollingDicesIcon class="size-8 text-[#cdd87a]" />
-                    </div>
+                    <AppLogoIcon
+                        class="size-12 rounded-2xl shadow-lg ring-1 shadow-black/20 ring-white/10"
+                    />
                     <div>
                         <p
                             class="text-lg leading-tight font-extrabold tracking-tight drop-shadow-md"
@@ -124,11 +122,7 @@ const heroImage = '/images/login-estanteria-estilo-catalogo.webp';
         >
             <div class="w-full max-w-[440px]">
                 <div class="mb-7 flex items-center gap-3 lg:hidden">
-                    <div
-                        class="flex size-11 items-center justify-center rounded-xl bg-gradient-to-br from-[#8c2bff] to-brand"
-                    >
-                        <RollingDicesIcon class="size-7 text-[#cdd87a]" />
-                    </div>
+                    <AppLogoIcon class="size-11 rounded-xl" />
                     <div>
                         <p class="text-base leading-tight font-black">
                             Juegos de mesa

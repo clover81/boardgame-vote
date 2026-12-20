@@ -64,6 +64,9 @@ void createInertiaApp({
     progress: {
         color: '#4B5563',
     },
+}).then(() => {
+    // Solo en el primer montaje: nunca espera a que termine la animación.
+    document.getElementById('clover-launch')?.setAttribute('data-ready', '');
 });
 
 // La paleta se recalcula al navegar sin recargar (incluido entrar y salir)

@@ -72,9 +72,19 @@ async function swingPage(page, url, label, animated) {
     });
 
     await page.goto(url);
+    const splash = page.locator('#clover-launch');
+    assert.equal(
+        await splash.evaluate((el) => getComputedStyle(el).display),
+        'none',
+    );
     const card = page.getByRole('region', { name: label });
     await card.waitFor();
     await card.locator('.badge-slot').waitFor();
+    await page.waitForFunction(() =>
+        [
+            ...document.querySelectorAll('img[src="/icons/signature-192.png"]'),
+        ].some((image) => image.complete && image.naturalWidth === 192),
+    );
     await page.waitForFunction(() => !document.querySelector('.is-swinging'));
 
     const samples = await page.evaluate(() => window.swingSamples);
@@ -95,7 +105,109 @@ async function swingPage(page, url, label, animated) {
     assert.equal(await card.evaluate((el) => el.style.transform), '');
 }
 
+// La pantalla de arranque se muestra solo en la app instalada. Retenemos los
+// módulos para ver el estado anterior al montaje y los liberamos inmediatamente.
+async function signatureLaunch(animated, failSafe = false) {
+    const context = await browser.newContext({
+        ...mobile,
+        baseURL,
+        reducedMotion: animated ? 'no-preference' : 'reduce',
+    });
+    let release;
+    const modules = new Promise((resolve) => {
+        release = resolve;
+    });
+    try {
+        const page = await newPage(context, errors);
+        await page.addInitScript(
+            ({ ios }) => {
+                if (ios) {
+                    Object.defineProperty(navigator, 'standalone', {
+                        value: true,
+                        configurable: true,
+                    });
+                } else {
+                    // CDP no admite emular display-mode. Simulamos exclusivamente
+                    // la señal del sistema, no el CSS ni el ciclo de vida de Vue.
+                    const original = window.matchMedia.bind(window);
+                    window.matchMedia = (query) =>
+                        original(
+                            query === '(display-mode: standalone)'
+                                ? '(min-width: 0px)'
+                                : query,
+                        );
+                }
+            },
+            { ios: failSafe },
+        );
+        await page.route('**/build/assets/*.js', async (route) => {
+            await modules;
+            await route.continue();
+        });
+
+        await page.goto('/login', { waitUntil: 'commit' });
+        const splash = page.locator('#clover-launch');
+        await splash.waitFor({ state: 'visible' });
+        assert.equal(await splash.getAttribute('aria-hidden'), 'true');
+        assert.equal(
+            await page.locator('html').getAttribute('data-clover-standalone'),
+            '',
+        );
+        assert.equal(
+            await splash.evaluate((el) => getComputedStyle(el).pointerEvents),
+            'none',
+        );
+        const mark = splash.locator('.clover-signature-motion');
+        assert.equal(
+            await mark.evaluate(
+                (el) => getComputedStyle(el, '::after').animationName,
+            ),
+            animated ? 'clover-signature-orbit' : 'none',
+        );
+        assert.equal(
+            await mark.evaluate(
+                (el) => getComputedStyle(el, '::before').transform,
+            ),
+            'none',
+        );
+        if (animated) {
+            await page.waitForFunction(() => {
+                const mark = document.querySelector(
+                    '#clover-launch .clover-signature-motion',
+                );
+                const matrix = getComputedStyle(mark, '::after').transform;
+                return (
+                    matrix !== 'none' && matrix !== 'matrix(1, 0, 0, 1, 0, 0)'
+                );
+            });
+        }
+        if (failSafe) {
+            // Si el módulo no responde, la cubierta se retira por CSS.
+            await splash.waitFor({ state: 'hidden', timeout: 8000 });
+            assert.equal(await splash.getAttribute('data-ready'), null);
+        }
+        release();
+        await page.locator('#email').waitFor();
+        await page.waitForFunction(() =>
+            document.getElementById('clover-launch').hasAttribute('data-ready'),
+        );
+        await splash.waitFor({ state: 'hidden' });
+        await page.locator('#email').fill('clover@example.test');
+    } finally {
+        release();
+        await context.close();
+    }
+}
+
 await run(browser, errors, async () => {
+    for (const animated of [true, false]) {
+        await signatureLaunch(animated);
+    }
+    await signatureLaunch(false, true);
+    console.log(
+        'Arranque Signature: app instalada, movimiento reducido y retirada de emergencia',
+    );
+
     // También se comprueba la animación real del formulario, con la preferencia
     // normal de Android y con movimiento reducido.
     for (const animated of [true, false]) {

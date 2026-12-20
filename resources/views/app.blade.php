@@ -7,6 +7,11 @@
         {{-- Inline script to detect system dark mode preference and apply it immediately --}}
         <script>
             (function() {
+                // También funciona en iOS, donde la app instalada puede usar navigator.standalone.
+                if (window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true) {
+                    document.documentElement.dataset.cloverStandalone = '';
+                }
+
                 const appearance = '{{ $appearance ?? "system" }}';
 
                 if (appearance === 'system') {
@@ -27,6 +32,85 @@
 
             html.dark {
                 background-color: oklch(0.145 0 0);
+            }
+
+            /* La marca de arranque está disponible incluso antes del JS y del CSS de Vite.
+               Las dos capas usan la misma imagen: únicamente gira el anillo exterior. */
+            .clover-signature-motion {
+                position: relative;
+                display: inline-block;
+                flex: none;
+                aspect-ratio: 1;
+                overflow: hidden;
+                background-color: #100c17;
+            }
+
+            .clover-signature-motion::before,
+            .clover-signature-motion::after {
+                position: absolute;
+                inset: 0;
+                content: '';
+                background: url('/icons/signature-512.png') center / 100% 100% no-repeat;
+            }
+
+            .clover-signature-motion::before {
+                mask-image: radial-gradient(circle closest-side, #000 64%, transparent 65%);
+            }
+
+            .clover-signature-motion::after {
+                mask-image: radial-gradient(circle closest-side, transparent 66%, #000 67% 81%, transparent 82%);
+                animation: clover-signature-orbit 2.4s cubic-bezier(.45, .05, .55, .95) 3;
+            }
+
+            @supports not (mask-image: radial-gradient(black, transparent)) {
+                .clover-signature-motion::before { mask-image: none; }
+                .clover-signature-motion::after { display: none; }
+            }
+
+            @keyframes clover-signature-orbit {
+                to { transform: rotate(1turn); }
+            }
+
+            /* Solo en la app instalada, no en enlaces web compartidos.
+               El primer montaje lo quita inmediatamente; si falla, desaparece solo. */
+            #clover-launch {
+                display: none;
+                position: fixed;
+                inset: 0;
+                z-index: 1000;
+                place-items: center;
+                pointer-events: none;
+                background: #100c17;
+                animation: clover-launch-timeout .2s ease 6s forwards;
+            }
+
+            #clover-launch .clover-signature-motion {
+                width: min(42vw, 9.5rem);
+            }
+
+            html[data-clover-standalone] #clover-launch {
+                display: grid;
+            }
+
+            #clover-launch[data-ready] {
+                opacity: 0;
+                visibility: hidden;
+                animation: none;
+                transition: opacity .16s ease, visibility 0s .16s;
+            }
+
+            #clover-launch[data-ready] .clover-signature-motion::after {
+                animation-play-state: paused;
+            }
+
+            @keyframes clover-launch-timeout {
+                to { opacity: 0; visibility: hidden; }
+            }
+
+            @media (prefers-reduced-motion: reduce) {
+                .clover-signature-motion::after { animation: none; }
+                #clover-launch { animation-timing-function: step-end; }
+                #clover-launch[data-ready] { transition: none; }
             }
         </style>
 
@@ -188,6 +272,9 @@
         </x-inertia::head>
     </head>
     <body class="font-sans antialiased">
+        <div id="clover-launch" aria-hidden="true">
+            <span class="clover-signature-motion"></span>
+        </div>
         <x-inertia::app />
     </body>
 </html>
