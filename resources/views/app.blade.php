@@ -32,13 +32,13 @@
 
         <link rel="icon" href="/favicon.ico?v=6" sizes="any">
         <link rel="icon" href="/favicon.svg?v=6" type="image/svg+xml">
-        <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=6">
+        <link rel="apple-touch-icon" href="/icons/signature-180.png">
 
         {{-- Instalable como app en la pantalla de inicio del móvil. --}}
         @php
             $appManifest = $page['props']['journey']['app_manifest'] ?? $page['props']['appManifest'] ?? null;
         @endphp
-        <link rel="manifest" href="{{ is_string($appManifest) ? $appManifest : '/site.webmanifest?v=2' }}">
+        <link rel="manifest" href="{{ is_string($appManifest) ? $appManifest : '/site.webmanifest?v=3' }}">
         <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
         <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)">
         <meta name="mobile-web-app-capable" content="yes">
