@@ -268,7 +268,7 @@ test('en Colección, el amigo sin juegos propios ve los juegos del grupo y no la
 
     $this->actingAs($friend)->get(route('games.index'))
         ->assertInertia(fn (Assert $page) => $page
-            ->where('guestOnly', true)
+            ->missing('guestOnly')
             ->has('groupCollections', 1)
             ->where('groupCollections.0.name', 'Juegos de casa')
             ->where('groupCollections.0.owner_name', $this->owner->name)
@@ -280,7 +280,7 @@ test('en Colección, el amigo sin juegos propios ve los juegos del grupo y no la
     $this->get(route('games.index'))->assertInertia(fn (Assert $page) => $page->where('groupCollections', []));
 
     $this->actingAs($this->owner)->get(route('games.index'))
-        ->assertInertia(fn (Assert $page) => $page->where('guestOnly', false)->where('groupCollections', []));
+        ->assertInertia(fn (Assert $page) => $page->where('groupCollections', []));
 });
 
 test('el menú se simplifica para el amigo que no organiza y vuelve a ser completo en cuanto organiza algo', function () {

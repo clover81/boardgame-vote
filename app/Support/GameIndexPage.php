@@ -4,8 +4,6 @@ namespace App\Support;
 
 use App\Models\Game;
 use App\Models\GameCollection;
-use App\Models\Player;
-use App\Models\Poll;
 use App\Services\GroupStatisticsService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -204,9 +202,6 @@ final class GameIndexPage
                 ->values(),
             'selected_collection_id' => $collectionId,
             'selected_played' => $playedFilter,
-            // Amigo que no organiza: sin votaciones ni jugadores propios.
-            'guestOnly' => ! Poll::query()->where('created_by', $request->user()->id)->exists()
-                && ! Player::query()->where('created_by', $request->user()->id)->exists(),
             'groupCollections' => self::groupCollections($request),
             'filters' => [
                 'q' => $search,
