@@ -1,4 +1,4 @@
-// «¿Ya lo jugasteis?»: tras jugar en una quedada, ofrecer quitar esos juegos
+// «¿Ya lo jugasteis?»: tras jugar en una sesión, ofrecer quitar esos juegos
 // de «Me apetece jugar». «Mantener» se recuerda en el dispositivo para no
 // volver a preguntar por el mismo juego.
 

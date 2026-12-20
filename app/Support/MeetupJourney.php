@@ -17,10 +17,10 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 
 /**
- * Recorrido completo de una quedada desde un único enlace personal:
+ * Recorrido completo de una sesión desde un único enlace personal:
  * asistencia → votación → resultado → partida.
  *
- * Las fases no se guardan: se deducen del estado real de la quedada, de sus
+ * Las fases no se guardan: se deducen del estado real de la sesión, de sus
  * votaciones (una por turno de juego, con su posible desempate) y de las
  * partidas registradas. Así el organizador solo tiene que seguir usando la
  * aplicación como siempre y el enlace del invitado avanza solo.
@@ -38,7 +38,7 @@ use Illuminate\Support\Facades\Auth;
  */
 final class MeetupJourney
 {
-    /** @var array<int, bool> Empates de esta instantánea de la quedada. */
+    /** @var array<int, bool> Empates de esta instantánea de la sesión. */
     private array $ties = [];
 
     /** @var list<Phase> */
@@ -164,9 +164,9 @@ final class MeetupJourney
     }
 
     /**
-     * Partidas registradas desde las votaciones de la quedada. Si la quedada
+     * Partidas registradas desde las votaciones de la sesión. Si la sesión
      * no tiene votación, las registradas para ella (no basta la fecha: dos
-     * quedadas el mismo día se mezclarían).
+     * sesiones el mismo día se mezclarían).
      *
      * @param  Collection<int, Poll>  $polls
      * @return EloquentCollection<int, Play>
@@ -294,7 +294,7 @@ final class MeetupJourney
     }
 
     /**
-     * Fase más avanzada a la que ha llegado la quedada.
+     * Fase más avanzada a la que ha llegado la sesión.
      *
      * @param  array<Phase, StepStatus>  $statuses
      * @return Phase
@@ -434,7 +434,7 @@ final class MeetupJourney
 
     /**
      * Etiqueta corta de la fase para el organizador: dice en qué punto
-     * está la quedada en lugar de un "Abierta" o "Cerrada" genérico.
+     * está la sesión en lugar de un "Abierta" o "Cerrada" genérico.
      */
     public function phaseLabel(): ?string
     {
@@ -456,7 +456,7 @@ final class MeetupJourney
         };
     }
 
-    /** ¿Hay un juego elegido (o una quedada sin votación) sin partida registrada? */
+    /** ¿Hay un juego elegido (o una sesión sin votación) sin partida registrada? */
     public function playPending(): bool
     {
         if (! in_array($this->meetup->status, ['open', 'closed'], true)) {
@@ -575,7 +575,7 @@ final class MeetupJourney
                     'state' => $slot['state'],
                     // Resultado aún sin ganador: el botón dice "Empate".
                     'tied' => $this->slotTied($slot),
-                    // El organizador cambia de juego en la vista previa de su quedada.
+                    // El organizador cambia de juego en la vista previa de su sesión.
                     'url' => $guest
                         ? self::phaseUrl($this->meetup, $guest, $this->phase, $slot['slot'])
                         : route('meetups.show', ['meetup' => $this->meetup->id, 'juego' => $slot['slot']], false),
@@ -594,7 +594,7 @@ final class MeetupJourney
                 ? route('group.statistics', [], false)
                 : null,
             // Notificaciones en el móvil: solo para invitados con jugador y en
-            // quedadas que aún pueden avanzar. Si quien mira es la cuenta de
+            // sesiones que aún pueden avanzar. Si quien mira es la cuenta de
             // ese jugador, los avisos se gestionan desde su cuenta (Inicio y
             // Ajustes), así que no se ofrece un segundo interruptor aquí.
             'push' => $guest && $guest->player_id !== null && GuestPushSender::enabled()
@@ -705,7 +705,7 @@ final class MeetupJourney
     }
 
     /**
-     * Turno de la quedada al que pertenece una votación (o su desempate).
+     * Turno de la sesión al que pertenece una votación (o su desempate).
      *
      * @return 1|2|null
      */
@@ -732,7 +732,7 @@ final class MeetupJourney
     }
 
     /**
-     * Enlace personal de la quedada equivalente a un enlace de voto clásico.
+     * Enlace personal de la sesión equivalente a un enlace de voto clásico.
      */
     public static function urlForPollParticipant(Poll $poll, PollParticipant $participant): ?string
     {

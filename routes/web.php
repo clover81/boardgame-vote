@@ -60,7 +60,7 @@ Route::middleware([ProtectPublicVote::class, 'throttle:60,1'])->group(function (
         ->name('app.guest.manifest');
 });
 
-// La app instalada sin quedada conocida vuelve a la última con el permiso del móvil.
+// La app instalada sin sesión conocida vuelve a la última con el permiso del móvil.
 Route::post('/app/resume', [AppLaunchController::class, 'resume'])
     ->middleware('throttle:30,1')
     ->name('app.resume');
@@ -80,7 +80,7 @@ Route::get('/voy/{invitation}/{code}', [PublicMeetupController::class, 'redirect
     ->middleware(ProtectPublicVote::class)
     ->name('meetups.public.guest.short');
 
-// Baja de los avisos por correo de las quedadas (enlace firmado del correo).
+// Baja de los avisos por correo de las sesiones (enlace firmado del correo).
 Route::middleware(['signed', 'throttle:20,1'])->group(function () {
     Route::get('/avisos/baja/{player}', [PlayerNotificationController::class, 'show'])
         ->whereNumber('player')

@@ -40,7 +40,7 @@ beforeEach(function () {
     ];
 });
 
-test('una partida manual muestra su quedada y las compatibles para cambiarla', function () {
+test('una partida manual muestra su sesión y las compatibles para cambiarla', function () {
     $this->actingAs($this->owner)->get(route('plays.edit', $this->play))
         ->assertInertia(fn (Assert $page) => $page
             ->where('play.is_manual', true)
@@ -49,7 +49,7 @@ test('una partida manual muestra su quedada y las compatibles para cambiarla', f
                 === collect([$this->morning->id, $this->evening->id])->sort()->values()->all()));
 });
 
-test('se puede cambiar de quedada, desvincular y conservarla al editar otra cosa', function () {
+test('se puede cambiar de sesión, desvincular y conservarla al editar otra cosa', function () {
     $this->actingAs($this->owner);
 
     $this->put(route('plays.update', $this->play), ($this->payload)(['meetup_id' => $this->evening->id]))
@@ -66,15 +66,15 @@ test('se puede cambiar de quedada, desvincular y conservarla al editar otra cosa
     expect($this->play->fresh()->meetup_id)->toBeNull();
 });
 
-test('solo se elige una quedada propia y sin votación', function (string $which) {
+test('solo se elige una sesión propia y sin votación', function (string $which) {
     $this->actingAs($this->owner)
         ->put(route('plays.update', $this->play), ($this->payload)(['meetup_id' => $this->{$which}->id]))
-        ->assertSessionHasErrors(['meetup_id' => 'La quedada seleccionada no está disponible.']);
+        ->assertSessionHasErrors(['meetup_id' => 'La sesión seleccionada no está disponible.']);
 
     expect($this->play->fresh()->meetup_id)->toBe($this->morning->id);
 })->with(['withVoting', 'foreign']);
 
-test('la quedada actual se conserva aunque ya no sea elegible', function () {
+test('la sesión actual se conserva aunque ya no sea elegible', function () {
     // Ya no entraría en la lista (más de 30 días), pero sigue siendo la suya.
     $this->morning->update(['starts_on' => now('Europe/Madrid')->subDays(60)->toDateString()]);
 
@@ -95,7 +95,7 @@ test('una partida de votación conserva su vinculación', function () {
         ->assertInertia(fn (Assert $page) => $page->where('play.is_manual', false)->where('meetupOptions', []));
 
     $this->put(route('plays.update', $this->play), ($this->payload)(['meetup_id' => $this->evening->id]))
-        ->assertSessionHasErrors(['meetup_id' => 'Esta partida es de una votación: su quedada no se cambia.']);
+        ->assertSessionHasErrors(['meetup_id' => 'Esta partida es de una votación: su sesión no se cambia.']);
 
     $this->put(route('plays.update', $this->play), ($this->payload)(['meetup_id' => null]))
         ->assertSessionHasNoErrors();
@@ -111,7 +111,7 @@ test('una ficha antigua no deshace correcciones de la partida ni del historial',
     match ($change) {
         'ganador' => $this->play->players()->updateExistingPivot($this->player->id, ['is_winner' => false]),
         'participantes' => $this->play->players()->attach($other->id),
-        'quedada' => $this->play->update(['meetup_id' => $this->evening->id]),
+        'sesión' => $this->play->update(['meetup_id' => $this->evening->id]),
         'notas' => $this->play->update(['notes' => 'Corrección posterior']),
     };
 
@@ -123,14 +123,14 @@ test('una ficha antigua no deshace correcciones de la partida ni del historial',
 
     $current = $this->play->fresh();
     expect($current->notes)->toBe($change === 'notas' ? 'Corrección posterior' : null)
-        ->and($current->meetup_id)->toBe($change === 'quedada' ? $this->evening->id : $this->morning->id)
+        ->and($current->meetup_id)->toBe($change === 'sesión' ? $this->evening->id : $this->morning->id)
         ->and($current->players)->toHaveCount($change === 'participantes' ? 2 : 1);
     $ranking = app(GroupPlayerStatisticsService::class)->summarize($this->player)['ranking'];
     expect($ranking[0]['wins'])->toBe($change === 'ganador' ? 0 : 1)
         ->and($ranking[0]['win_rate'])->toBe($change === 'ganador' ? null : 100);
-})->with(['ganador', 'participantes', 'quedada', 'notas']);
+})->with(['ganador', 'participantes', 'sesión', 'notas']);
 
-test('una edición actual permite actualizar el ganador y la quedada', function () {
+test('una edición actual permite actualizar el ganador y la sesión', function () {
     $edit = route('plays.edit', $this->play);
     $version = $this->actingAs($this->owner)->get($edit)->inertiaProps('play.version');
     $this->from($edit)->withHeader('X-Inertia', 'true')

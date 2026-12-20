@@ -22,11 +22,11 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
  * Punto de arranque de la app instalada en el móvil.
  *
  * El organizador entra en su panel; un invitado sin cuenta vuelve a su
- * enlace personal: el de la quedada de hoy o la próxima a la que está invitado.
+ * enlace personal: el de la sesión de hoy o la próxima a la que está invitado.
  */
 class AppLaunchController extends Controller
 {
-    /** Candidatas leídas por consulta al buscar la quedada que abrir. */
+    /** Candidatas leídas por consulta al buscar la sesión que abrir. */
     private const CHUNK = 5;
 
     public function start(Request $request): RedirectResponse|Response
@@ -54,9 +54,9 @@ class AppLaunchController extends Controller
     }
 
     /**
-     * La app instalada desde un enlace de avisos no conoce ninguna quedada:
+     * La app instalada desde un enlace de avisos no conoce ninguna sesión:
      * con el permiso de notificaciones del móvil (secreto de ese navegador)
-     * se busca su jugador y su quedada más reciente.
+     * se busca su jugador y su sesión más reciente.
      */
     public function resume(Request $request): JsonResponse
     {
@@ -97,7 +97,7 @@ class AppLaunchController extends Controller
             // Identidad propia: no se mezcla con la app del organizador.
             'id' => '/app/invitado',
             'start_url' => route('app.guest', ['invitation' => $invitation, 'code' => $code], false),
-            'description' => 'Tus quedadas de juegos de mesa: asistencia, votación, resultado y partida.',
+            'description' => 'Tus sesiones de juegos de mesa: asistencia, votación, resultado y partida.',
         ], 200, [
             'Content-Type' => 'application/manifest+json',
         ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
@@ -114,7 +114,7 @@ class AppLaunchController extends Controller
     }
 
     /**
-     * La quedada más reciente del mismo organizador a la que está invitado
+     * La sesión más reciente del mismo organizador a la que está invitado
      * este jugador. Si no hay otra, el enlace original.
      *
      * @return array{Meetup, MeetupInvitation}
@@ -129,14 +129,14 @@ class AppLaunchController extends Controller
     }
 
     /**
-     * La quedada que más le sirve al abrir la app: la de hoy; si no, la
+     * La sesión que más le sirve al abrir la app: la de hoy; si no, la
      * próxima en la que tiene algo pendiente (confirmar o votar); si no, la
      * próxima; y si no hay ninguna por delante, la última celebrada.
      *
      * Cada criterio lee sus candidatas en bloques pequeños y se detiene en
      * la primera válida: nunca se carga todo el historial, y un límite fijo
      * tampoco puede dejar fuera la buena. «Hoy» depende de la zona horaria
-     * de cada quedada, así que la base de datos filtra con un día de margen
+     * de cada sesión, así que la base de datos filtra con un día de margen
      * y el corte exacto se hace después, bloque a bloque.
      *
      * @return array{Meetup, MeetupInvitation}|null

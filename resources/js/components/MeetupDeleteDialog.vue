@@ -84,14 +84,14 @@ const remove = () => {
                     class="flex items-center gap-2 text-red-700 dark:text-red-300"
                 >
                     <Trash2 class="size-5 shrink-0" aria-hidden="true" />
-                    Eliminar quedada
+                    Eliminar sesión
                 </DialogTitle>
                 <DialogDescription class="text-left break-words">
-                    Se eliminarán la quedada, las invitaciones y las respuestas.
-                    Los enlaces de la quedada dejarán de funcionar. Las partidas
+                    Se eliminarán la sesión, las invitaciones y las respuestas.
+                    Los enlaces de la sesión dejarán de funcionar. Las partidas
                     seguirán en el historial. Si alguna votación o desempate
                     tiene una partida registrada, se conservarán todas las
-                    votaciones de la quedada. En caso contrario, se eliminarán.
+                    votaciones de la sesión. En caso contrario, se eliminarán.
                     Esta acción no se puede deshacer.
                 </DialogDescription>
             </DialogHeader>

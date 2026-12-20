@@ -10,7 +10,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Formulario de quedada: validación (con el plazo en hora española),
+ * Formulario de sesión: validación (con el plazo en hora española),
  * valores iniciales al editar o duplicar y qué se puede cambiar.
  *
  * @phpstan-type MeetupFormData array{
@@ -109,7 +109,7 @@ final class MeetupForm
                 || $deadline->toDateString() > $validated['starts_on']
             ) {
                 throw ValidationException::withMessages([
-                    'response_deadline_at' => 'El plazo debe ser futuro y no posterior al día de la quedada.',
+                    'response_deadline_at' => 'El plazo debe ser futuro y no posterior al día de la sesión.',
                 ]);
             }
 

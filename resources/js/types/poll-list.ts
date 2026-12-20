@@ -37,7 +37,7 @@ export interface PollListPoll {
 
 export interface PollListGroup {
     key: string;
-    /** single: votación suelta; session: dos juegos sin quedada. */
+    /** single: votación suelta; session: dos juegos sin sesión. */
     kind: 'meetup' | 'session' | 'single';
     title: string;
     meetupId: number | null;

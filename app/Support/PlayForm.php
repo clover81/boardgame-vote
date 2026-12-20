@@ -37,7 +37,7 @@ final class PlayForm
     }
 
     /**
-     * Quedadas sin votación recientes del propietario, para elegir a cuál
+     * Sesiones sin votación recientes del propietario, para elegir a cuál
      * pertenece una partida manual. La ya asociada se incluye siempre.
      *
      * @return list<array{id: int, name: string, starts_on: string}>
@@ -67,7 +67,7 @@ final class PlayForm
     }
 
     /**
-     * Quedada propia sin votación, abierta o cerrada, a la que se puede
+     * Sesión propia sin votación, abierta o cerrada, a la que se puede
      * asociar una partida manual.
      */
     public static function skipVotingMeetup(int $userId, int $meetupId): ?Meetup

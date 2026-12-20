@@ -57,7 +57,7 @@ const props = defineProps<{
 
 const showRegistration = computed(() => props.available && !props.account);
 
-// Activar avisos antes de vincular: así ya le llegan las quedadas al móvil.
+// Activar avisos antes de vincular: así ya le llegan las sesiones al móvil.
 type JoinPushState = 'idle' | 'busy' | 'on' | 'denied' | 'ios' | 'failed';
 const pushState = ref<JoinPushState>('idle');
 
@@ -521,7 +521,7 @@ const accept = () => {
                                         class="premium-metadata mt-0.5 text-sm leading-5"
                                     >
                                         Te llegará una notificación cada vez que
-                                        te inviten a una quedada.
+                                        te inviten a una sesión de juegos.
                                     </p>
                                     <button
                                         type="button"

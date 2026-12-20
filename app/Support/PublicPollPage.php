@@ -11,7 +11,7 @@ use Inertia\Response;
 
 /**
  * Página pública de una votación (vote/show), compartida por el enlace de
- * voto clásico, los resultados compartidos y el enlace personal de quedada.
+ * voto clásico, los resultados compartidos y el enlace personal de sesión.
  */
 final class PublicPollPage
 {

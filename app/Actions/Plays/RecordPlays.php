@@ -18,7 +18,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Registra una o varias partidas, a mano o desde una votación cerrada,
- * comprobando que juegos, jugadores, ganadores y quedada son del usuario.
+ * comprobando que juegos, jugadores, ganadores y sesión son del usuario.
  */
 final class RecordPlays
 {
@@ -46,7 +46,7 @@ final class RecordPlays
 
             if ($meetup === null) {
                 throw ValidationException::withMessages([
-                    'meetup_id' => 'La quedada seleccionada no está disponible.',
+                    'meetup_id' => 'La sesión seleccionada no está disponible.',
                 ]);
             }
         }
@@ -204,7 +204,7 @@ final class RecordPlays
                 $meetup,
                 &$createdPlays
             ): bool {
-                // La quedada se vuelve a leer bloqueada: si entretanto dejó de
+                // La sesión se vuelve a leer bloqueada: si entretanto dejó de
                 // ser sin votación (o se canceló), la partida no se vincula.
                 // Mismo bloqueo que al cambiar la modalidad.
                 if ($meetup !== null && ! Meetup::query()
@@ -215,7 +215,7 @@ final class RecordPlays
                     ->lockForUpdate()
                     ->exists()) {
                     throw ValidationException::withMessages([
-                        'meetup_id' => 'La quedada seleccionada no está disponible.',
+                        'meetup_id' => 'La sesión seleccionada no está disponible.',
                     ]);
                 }
 

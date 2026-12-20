@@ -28,7 +28,7 @@ const guestsWithEmail = computed(
 <template>
     <section
         class="premium-panel mt-3 rounded-2xl p-4 sm:p-6"
-        aria-label="Detalles de la quedada"
+        aria-label="Detalles de la sesión"
     >
         <div class="space-y-2 text-sm">
             <p class="flex items-center gap-2">
@@ -78,9 +78,9 @@ const guestsWithEmail = computed(
         <p class="premium-metadata mt-3 text-xs" role="status">
             {{
                 meetup.status === 'cancelled'
-                    ? 'Avisos de respuestas suspendidos: quedada cancelada.'
+                    ? 'Avisos de respuestas suspendidos: sesión cancelada.'
                     : !meetup.notify_by_email
-                      ? 'Avisos de respuestas desactivados para esta quedada.'
+                      ? 'Avisos de respuestas desactivados para esta sesión.'
                       : meetup.response_push_available
                         ? 'Te avisaremos en el móvil cuando respondan.'
                         : !meetup.mail_notifications_available
@@ -96,7 +96,7 @@ const guestsWithEmail = computed(
             class="premium-outline flex min-h-11 items-center justify-center gap-2 rounded-xl px-2 py-2.5 text-sm font-bold"
         >
             <Pencil class="size-4 shrink-0" aria-hidden="true" />
-            Editar quedada
+            Editar sesión
         </Link>
     </div>
 

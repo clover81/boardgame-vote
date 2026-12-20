@@ -45,8 +45,8 @@ class PublicPollController extends Controller
             ->where('vote_token', $voteToken)
             ->firstOrFail();
 
-        // Las votaciones de una quedada se viven desde el enlace personal de
-        // la quedada: el enlace antiguo lleva a la misma fase de ese recorrido.
+        // Las votaciones de una sesión se viven desde el enlace personal de
+        // la sesión: el enlace antiguo lleva a la misma fase de ese recorrido.
         $journeyUrl = MeetupJourney::urlForPollParticipant($poll, $participant);
         if ($journeyUrl !== null) {
             return redirect()->to($journeyUrl);

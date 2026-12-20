@@ -1,5 +1,5 @@
 // «Me apetece jugar»: guardar desde el catálogo sin sesión, filtrar, abrir la
-// ficha y volver, encontrarlo en las propuestas de la quedada sin que
+// ficha y volver, encontrarlo en las propuestas de la sesión sin que
 // proponer cambie la lista, y pasarlo a la cuenta al iniciar sesión.
 import assert from 'node:assert/strict';
 import {
@@ -142,7 +142,7 @@ await run(browser, errors, async () => {
     assert.equal(wishlistRequests, 0, 'sin sesión no hay peticiones');
     console.log('Azul guardado en el dispositivo y filtrado');
 
-    // Propuestas de la quedada: Bea confirma y encuentra Azul en su lista.
+    // Propuestas de la sesión: Bea confirma y encuentra Azul en su lista.
     await page.goto(seed.guestLinks.Bea);
     await page.getByText('¡Hola, Bea!').waitFor();
     const activities = page.locator('fieldset');

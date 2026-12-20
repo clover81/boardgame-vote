@@ -390,7 +390,7 @@ test('la segunda partida puede prepararse independientemente cuando la primera y
         $voteTokens[$position] = $participant->vote_token;
 
         // El enlace de voto clásico lleva a la misma votación dentro del
-        // enlace personal de la quedada.
+        // enlace personal de la sesión.
         $this->get($personalUrls[$position])
             ->assertRedirectContains('/invitation/'.$this->meetup->public_token.'/guest/');
 

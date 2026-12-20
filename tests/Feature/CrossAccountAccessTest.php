@@ -81,7 +81,7 @@ test('another account cannot read or change any resource it does not own', funct
 
     $player = Player::create(['created_by' => $owner->id, 'name' => 'Ana', 'is_active' => true]);
 
-    $meetup = Meetup::create(['created_by' => $owner->id, 'name' => 'Quedada', 'starts_on' => '2026-12-20']);
+    $meetup = Meetup::create(['created_by' => $owner->id, 'name' => 'Sesión', 'starts_on' => '2026-12-20']);
     $invitation = $meetup->invitations()->create(['display_name' => 'Ana', 'player_id' => $player->id]);
 
     $poll = Poll::create(['created_by' => $owner->id, 'name' => 'Votación', 'token' => 'XACC01', 'status' => 'open']);

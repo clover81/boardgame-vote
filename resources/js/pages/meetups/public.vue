@@ -252,7 +252,7 @@ const cancelEditing = async () => {
 </script>
 
 <template>
-    <Head title="Quedadas · Clover" />
+    <Head title="Sesiones · Clover" />
 
     <main class="clover-vote-premium meetup-public min-h-screen text-zinc-900">
         <div
@@ -325,7 +325,7 @@ const cancelEditing = async () => {
                     role="status"
                     class="mt-4 rounded-2xl border border-red-200 bg-red-50 p-4 text-red-900"
                 >
-                    <h2 class="text-lg font-black">Quedada cancelada</h2>
+                    <h2 class="text-lg font-black">Sesión cancelada</h2>
                     <p class="mt-2 text-sm leading-6">
                         El organizador ha cancelado esta reunión. Ya no se
                         admiten nuevas respuestas.

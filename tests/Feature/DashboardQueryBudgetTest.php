@@ -11,7 +11,7 @@ use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 
 /**
- * Un panel con todo a la vez: la quedada de mañana con sus dos votaciones
+ * Un panel con todo a la vez: la sesión de mañana con sus dos votaciones
  * cerradas (una con ganador y otra empatada), la de ayer con la partida
  * pendiente, otras próximas y varias partidas pendientes.
  */

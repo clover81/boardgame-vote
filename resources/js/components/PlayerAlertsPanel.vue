@@ -49,7 +49,7 @@ const devicesLabel = computed(() =>
 );
 
 // Resumen de cómo le llegan los avisos: así se ve a quién hay que mandar
-// el enlace de cada quedada por WhatsApp.
+// el enlace de cada sesión por WhatsApp.
 const hasPush = computed(
     () => props.alerts.enabled && props.alerts.devices > 0,
 );
@@ -89,10 +89,10 @@ const channel = computed(() => {
         tone: 'none',
         title: 'Solo enlace',
         hint: props.alerts.account
-            ? 'No le llega ningún aviso. Que active los avisos desde Inicio en su cuenta de Clover, o mándale el enlace de cada quedada por WhatsApp.'
+            ? 'No le llega ningún aviso. Que active los avisos desde Inicio en su cuenta de Clover, o mándale el enlace de cada sesión por WhatsApp.'
             : props.alerts.email === 'unsubscribed'
-              ? 'Se dio de baja de los correos. Mándale el enlace de cada quedada por WhatsApp o comparte el enlace de avisos.'
-              : 'No le llega ningún aviso. Mándale el enlace de cada quedada por WhatsApp o comparte el enlace de avisos.',
+              ? 'Se dio de baja de los correos. Mándale el enlace de cada sesión por WhatsApp o comparte el enlace de avisos.'
+              : 'No le llega ningún aviso. Mándale el enlace de cada sesión por WhatsApp o comparte el enlace de avisos.',
     };
 });
 
@@ -133,7 +133,7 @@ const whatsappUrl = computed(() => {
     const message = [
         `¡Hola, ${props.player.name}!`,
         '',
-        'Instala Clover y activa los avisos: te llegará una notificación cuando te invite a una quedada, se abra la votación o haya resultado.',
+        'Instala Clover y activa los avisos: te llegará una notificación cuando te invite a una sesión de juegos, se abra la votación o haya resultado.',
         '',
         'Tu enlace de avisos:',
         url,
@@ -163,8 +163,8 @@ const whatsappUrl = computed(() => {
                 </h2>
                 <p class="premium-metadata mt-1 text-sm leading-5">
                     {{ player.name }} recibirá una notificación cuando le
-                    invites a una quedada, se abra la votación, haya resultado o
-                    se registre la partida.{{
+                    invites a una sesión de juegos, se abra la votación, haya
+                    resultado o se registre la partida.{{
                         alerts.account ? '' : ' No necesita cuenta.'
                     }}
                 </p>

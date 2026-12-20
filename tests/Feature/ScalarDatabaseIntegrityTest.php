@@ -19,7 +19,7 @@ beforeEach(function () {
     $collection = GameCollection::create(['created_by' => $owner->id, 'name' => 'Colección']);
     $meetup = Meetup::create([
         'created_by' => $owner->id,
-        'name' => 'Quedada',
+        'name' => 'Sesión',
         'starts_on' => '2026-12-20',
         'has_second_game' => true,
     ]);
@@ -82,7 +82,7 @@ test('MySQL rechaza modificaciones fuera del dominio y conserva el dato anterior
     'cuatro preferencias' => ['polls', 'ranking_slots', 4, 'polls_ranking_slots_check'],
     'resultado desconocido' => ['plays', 'team_result', 'draw', 'plays_team_result_check'],
     'estado BGG desconocido' => ['game_collections', 'bgg_sync_status', 'unknown', 'collections_bgg_status_check'],
-    'estado de quedada desconocido' => ['meetups', 'status', 'unknown', 'meetups_status_check'],
+    'estado de sesión desconocido' => ['meetups', 'status', 'unknown', 'meetups_status_check'],
     'sesión cero' => ['meetup_game_suggestions', 'meetup_slot', 0, 'suggestions_slot_check'],
     'tercera sesión' => ['meetup_game_suggestions', 'meetup_slot', 3, 'suggestions_slot_check'],
 ]);

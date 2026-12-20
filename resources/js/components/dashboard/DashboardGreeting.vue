@@ -44,7 +44,7 @@ defineProps<{
             class="clover-primary hidden h-11 items-center gap-2 rounded-xl bg-brand px-4 text-sm font-bold text-white shadow-sm transition hover:bg-brand-hover sm:inline-flex"
         >
             <CalendarPlus class="size-4 text-highlight" />
-            Nueva quedada
+            Nueva sesión de juegos
         </Link>
     </header>
 </template>

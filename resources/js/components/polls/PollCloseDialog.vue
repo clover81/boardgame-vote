@@ -12,7 +12,7 @@ import {
 } from '@/components/ui/dialog';
 
 const props = defineProps<{
-    /** Dirección para cerrar, con la vuelta a la quedada o la lista. */
+    /** Dirección para cerrar, con la vuelta a la sesión o la lista. */
     closeUrl: string;
     canClose: boolean;
     /** Se están recargando los votos al abrir el diálogo. */

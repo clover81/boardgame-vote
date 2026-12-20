@@ -70,7 +70,7 @@ await test('el filtro de jugadores de las propuestas respeta mínimo, máximo e 
 
 await test('los favoritos compatibles aparecen primero sin cambiar la selección ni el orden de cada grupo', () => {
     const games = [{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }];
-    // El favorito 5 no está disponible con los filtros de esta quedada.
+    // El favorito 5 no está disponible con los filtros de esta sesión.
     const favorites = new Set([2, 4, 5]);
     const saved = (id) => favorites.has(id);
     assert.deepEqual(

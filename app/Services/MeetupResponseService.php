@@ -60,7 +60,7 @@ class MeetupResponseService
             abort_unless(
                 $lockedMeetup->acceptsResponses(),
                 409,
-                'Esta quedada ya no admite respuestas.'
+                'Esta sesión ya no admite respuestas.'
             );
 
             // La invitación debe pertenecer a esta partida.

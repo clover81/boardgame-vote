@@ -167,7 +167,7 @@ test('cuando se abre la votación el mismo enlace muestra la votación y permite
     expect($participant->votes()->pluck('poll_candidate_id')->all())->toBe([$candidate->id]);
 });
 
-test('el formulario no puede elegir participante ni votar en votaciones ajenas a la quedada', function () {
+test('el formulario no puede elegir participante ni votar en votaciones ajenas a la sesión', function () {
     $this->meetup->update(['status' => 'closed']);
     $poll = journeyPoll($this->meetup, $this->players->take(2)->all(), $this->games->all());
     $ana = $this->guests[0];
@@ -194,7 +194,7 @@ test('el formulario no puede elegir participante ni votar en votaciones ajenas a
     expect($miki->votes()->count())->toBe(0)
         ->and($poll->participants()->where('player_id', $this->players[0]->id)->sole()->votes()->count())->toBe(1);
 
-    // Una votación sin relación con la quedada no es accesible.
+    // Una votación sin relación con la sesión no es accesible.
     $foreign = journeyPoll($this->meetup, $this->players->take(2)->all(), $this->games->all(), 'open', [
         'meetup_id' => null,
         'meetup_slot' => null,
@@ -242,7 +242,7 @@ test('quien no participa no ve la votación abierta pero sí el resultado al cer
         );
 });
 
-test('el enlace de voto clásico redirige al recorrido de la quedada', function () {
+test('el enlace de voto clásico redirige al recorrido de la sesión', function () {
     $this->meetup->update(['status' => 'closed']);
     $poll = journeyPoll($this->meetup, $this->players->take(2)->all(), $this->games->all());
     $participant = $poll->participants()->where('player_id', $this->players[1]->id)->sole();
@@ -250,7 +250,7 @@ test('el enlace de voto clásico redirige al recorrido de la quedada', function 
     $this->get(route('vote.participant.show', [$poll->token, $participant->vote_token]))
         ->assertRedirect(($this->url)($this->guests[1], ['fase' => 'votacion']));
 
-    // Un participante que no fue invitado a la quedada mantiene su enlace.
+    // Un participante que no fue invitado a la sesión mantiene su enlace.
     $outsider = $poll->participants()->create(['display_name' => 'Invitada externa']);
     $this->get(route('vote.participant.show', [$poll->token, $outsider->vote_token]))
         ->assertOk()
@@ -490,7 +490,7 @@ test('«¿Ya lo jugasteis?»: solo quien jugó recibe sus juegos, y su lista sol
         ->toBe([$this->games[1]->id]);
 });
 
-test('una quedada sin votación salta de la asistencia a la partida', function () {
+test('una sesión sin votación salta de la asistencia a la partida', function () {
     $this->meetup->update(['status' => 'closed', 'skip_voting' => true]);
 
     $this->get(($this->url)($this->guests[0], ['fase' => 'votacion']))
@@ -513,7 +513,7 @@ test('una quedada sin votación salta de la asistencia a la partida', function (
     ]);
     $play->players()->attach([$this->players[0]->id => ['is_winner' => true]]);
 
-    // Otra partida suelta del mismo día, sin quedada, no cuenta.
+    // Otra partida suelta del mismo día, sin sesión, no cuenta.
     Play::create([
         'created_by' => $this->owner->id,
         'game_id' => $this->games[0]->id,
@@ -529,7 +529,7 @@ test('una quedada sin votación salta de la asistencia a la partida', function (
         );
 });
 
-test('dos quedadas sin votación el mismo día muestran cada una solo su partida', function () {
+test('dos sesiones sin votación el mismo día muestran cada una solo su partida', function () {
     $this->meetup->update(['status' => 'closed', 'skip_voting' => true]);
     $evening = Meetup::create([
         'created_by' => $this->owner->id,
@@ -553,7 +553,7 @@ test('dos quedadas sin votación el mismo día muestran cada una solo su partida
     $this->players[0]->update(['contact_email' => 'ana@example.com']);
     $this->players[2]->update(['contact_email' => 'dani@example.com']);
 
-    // Se registra desde cada quedada: el formulario lleva su fecha.
+    // Se registra desde cada sesión: el formulario lleva su fecha.
     $this->actingAs($this->owner)
         ->get(route('plays.create', ['meetup' => $evening->id]))
         ->assertInertia(fn (Assert $page) => $page
@@ -570,7 +570,7 @@ test('dos quedadas sin votación el mismo día muestran cada una solo su partida
         ])->assertRedirect(route('meetups.show', $meetup));
     }
 
-    // Cada aviso va a la quedada de su partida, no a la primera del día.
+    // Cada aviso va a la sesión de su partida, no a la primera del día.
     $sent = collect(Notification::sent(new AnonymousNotifiable, MeetupPhaseChanged::class))
         ->map(fn (MeetupPhaseChanged $notification) => $notification->email.' → '.$notification->toMail(new AnonymousNotifiable)->subject)
         ->sort()->values()->all();
@@ -593,7 +593,7 @@ test('dos quedadas sin votación el mismo día muestran cada una solo su partida
             ->where('journeyView.plays.0.game.name', 'Cascadia'));
 });
 
-test('una partida solo se asocia a una quedada propia sin votación', function () {
+test('una partida solo se asocia a una sesión propia sin votación', function () {
     $other = User::factory()->create();
     $foreign = Meetup::create(['created_by' => $other->id, 'name' => 'Ajena', 'starts_on' => $this->meetup->starts_on->toDateString(), 'status' => 'open', 'skip_voting' => true]);
     $withVoting = $this->meetup; // skip_voting = false
@@ -715,7 +715,7 @@ test('con dos juegos el invitado puede cambiar entre las votaciones de cada turn
         );
 });
 
-test('con dos juegos el organizador cambia de juego en la vista previa de su quedada', function () {
+test('con dos juegos el organizador cambia de juego en la vista previa de su sesión', function () {
     $this->meetup->update(['status' => 'closed', 'has_second_game' => true]);
     journeyPoll($this->meetup, $this->players->take(2)->all(), $this->games->all());
     journeyPoll($this->meetup, $this->players->take(2)->all(), $this->games->all(), 'open', [
@@ -750,7 +750,7 @@ test('el organizador ve el recorrido de sus invitados sin enlaces personales', f
         ->assertInertia(fn (Assert $page) => $page->where('journey', null));
 });
 
-test('el organizador puede quitar y recuperar la votación de la quedada', function () {
+test('el organizador puede quitar y recuperar la votación de la sesión', function () {
     $this->actingAs($this->owner)
         ->patch(route('meetups.voting', $this->meetup), ['skip_voting' => true])
         ->assertRedirect(route('meetups.show', $this->meetup))
@@ -777,7 +777,7 @@ test('no se puede quitar la votación si ya hay una abierta o cerrada', function
     expect($this->meetup->fresh()->skip_voting)->toBeFalse();
 });
 
-test('otra cuenta no puede cambiar la votación de una quedada ajena', function () {
+test('otra cuenta no puede cambiar la votación de una sesión ajena', function () {
     $this->actingAs(User::factory()->create())
         ->patch(route('meetups.voting', $this->meetup), ['skip_voting' => true])
         ->assertForbidden();
@@ -866,7 +866,7 @@ test('el organizador ve la fase en palabras y cuántos han votado en cada juego'
         ->where('openPolls.0.id', $first->id)
         ->where('openPolls.1.id', $second->id));
 
-    // En la quedada, "Preparar los juegos" dice cuántos han votado en cada una.
+    // En la sesión, "Preparar los juegos" dice cuántos han votado en cada una.
     $this->actingAs($this->owner)->get('/meetups/'.$this->meetup->id)->assertInertia(fn (Assert $page) => $page
         ->where('meetupPolls.0.voted_count', 1)
         ->where('meetupPolls.1.voted_count', 0));
@@ -914,7 +914,7 @@ test('con un juego elegido y otro empatado, el organizador ve el ganador y el em
             === [['Juego 1', false], ['Juego 2', true]]));
 });
 
-test('el día después, la quedada con la partida pendiente sigue en Inicio y en la lista lo dice', function () {
+test('el día después, la sesión con la partida pendiente sigue en Inicio y en la lista lo dice', function () {
     $this->meetup->update(['starts_on' => now('Europe/Madrid')->subDay()->toDateString()]);
     $poll = journeyPoll($this->meetup, $this->players->take(2)->all(), $this->games->all(), 'closed');
     $poll->participants()->where('player_id', $this->players[0]->id)->firstOrFail()->votes()->create([
@@ -959,7 +959,7 @@ test('el día después, la quedada con la partida pendiente sigue en Inicio y en
         ->where('meetups.1.phase_label', null));
 });
 
-test('el panel de la quedada indica si ya pasó su día', function () {
+test('el panel de la sesión indica si ya pasó su día', function () {
     $this->actingAs($this->owner)
         ->get(route('meetups.show', $this->meetup))
         ->assertInertia(fn (Assert $page) => $page->where('meetup.has_passed', false));
@@ -975,7 +975,7 @@ test('el panel de la quedada indica si ya pasó su día', function () {
         ->assertInertia(fn (Assert $page) => $page->where('meetup.has_passed', false));
 });
 
-test('pasado el día la quedada ya no se edita, pero aún puede pasar a sin votación', function () {
+test('pasado el día la sesión ya no se edita, pero aún puede pasar a sin votación', function () {
     $this->meetup->update(['starts_on' => now('Europe/Madrid')->subDay()->toDateString()]);
 
     $this->actingAs($this->owner)
@@ -993,7 +993,7 @@ test('pasado el día la quedada ya no se edita, pero aún puede pasar a sin vota
         ->assertInertia(fn (Assert $page) => $page->where('meetup.can_change_voting_mode', false));
 });
 
-test('sin votación, registrar al día siguiente desde Inicio cierra la quedada de ayer', function (bool $keepsMeetupDate) {
+test('sin votación, registrar al día siguiente desde Inicio cierra la sesión de ayer', function (bool $keepsMeetupDate) {
     $this->meetup->update(['starts_on' => now('Europe/Madrid')->subDay()->toDateString(), 'skip_voting' => true]);
     GameCollection::create(['created_by' => $this->owner->id, 'name' => 'Mis juegos'])
         ->games()->attach($this->games->pluck('id')->all());
@@ -1003,13 +1003,13 @@ test('sin votación, registrar al día siguiente desde Inicio cierra la quedada 
         ->where('nextMeetup.has_passed', true)
         ->where('nextMeetup.skip_voting', true));
 
-    // El botón de Inicio abre el formulario con el día de la quedada, no hoy.
+    // El botón de Inicio abre el formulario con el día de la sesión, no hoy.
     $this->get(route('plays.create', ['meetup' => $this->meetup->id]))
         ->assertInertia(fn (Assert $page) => $page
             ->where('meetup.id', $this->meetup->id)
             ->where('meetup.starts_on', now('Europe/Madrid')->subDay()->toDateString()));
 
-    // Aunque se cambie la fecha, la partida va con su quedada.
+    // Aunque se cambie la fecha, la partida va con su sesión.
     $this->post(route('plays.store'), [
         'game_ids' => [$this->games[0]->id],
         'played_at' => $keepsMeetupDate ? $this->meetup->starts_on->toDateString() : now('Europe/Madrid')->toDateString(),
@@ -1019,9 +1019,9 @@ test('sin votación, registrar al día siguiente desde Inicio cierra la quedada 
 
     expect(MeetupJourney::forOrganizer($this->meetup->fresh())->playPending())->toBeFalse();
     $this->get('/dashboard')->assertInertia(fn (Assert $page) => $page->where('nextMeetup', null));
-})->with(['con el día de la quedada' => true, 'con la fecha de hoy' => false]);
+})->with(['con el día de la sesión' => true, 'con la fecha de hoy' => false]);
 
-test('pasado el día sin votación abierta, la quedada sigue pendiente hasta registrar lo jugado', function () {
+test('pasado el día sin votación abierta, la sesión sigue pendiente hasta registrar lo jugado', function () {
     $this->meetup->update(['starts_on' => now('Europe/Madrid')->subDay()->toDateString()]);
     $draft = journeyPoll($this->meetup, $this->players->take(2)->all(), $this->games->all(), 'draft');
     GameCollection::create(['created_by' => $this->owner->id, 'name' => 'Mis juegos'])
@@ -1070,7 +1070,7 @@ test('pasado el día sin votación abierta, cuenta quien confirmó cualquier par
     '2.ª confirmada sin 2.ª partida programada' => [false, 'no', 'yes', null, false],
 ]);
 
-test('una quedada pasada que sí votó no se marca pendiente por esta vía', function () {
+test('una sesión pasada que sí votó no se marca pendiente por esta vía', function () {
     $this->meetup->update(['starts_on' => now('Europe/Madrid')->subDay()->toDateString()]);
     $poll = journeyPoll($this->meetup, $this->players->take(2)->all(), $this->games->all(), 'closed');
     Play::create(['game_id' => $this->games[0]->id, 'played_at' => $this->meetup->starts_on, 'created_by' => $this->owner->id, 'poll_id' => $poll->id]);
@@ -1088,7 +1088,7 @@ test('con partidas sin votación registradas no se puede volver a la votación',
             ->where('meetup.manual_plays', [['id' => $play->id, 'game' => $this->games[0]->name]]));
 
     $this->patch(route('meetups.voting', $this->meetup), ['skip_voting' => false])
-        ->assertSessionHasErrors(['skip_voting' => 'Esta quedada tiene partidas registradas. Para volver a activar la votación, edítalas y desvincúlalas de la quedada. Se conservarán en tu historial.']);
+        ->assertSessionHasErrors(['skip_voting' => 'Esta sesión tiene partidas registradas. Para volver a activar la votación, edítalas y desvincúlalas de la sesión. Se conservarán en tu historial.']);
     expect($this->meetup->fresh()->skip_voting)->toBeTrue();
 
     // La partida sigue en el recorrido de los invitados.
@@ -1106,12 +1106,12 @@ test('con partidas sin votación registradas no se puede volver a la votación',
     expect($this->meetup->fresh()->skip_voting)->toBeFalse();
 });
 
-test('si la quedada deja de ser sin votación mientras se registra, la partida no se vincula', function () {
+test('si la sesión deja de ser sin votación mientras se registra, la partida no se vincula', function () {
     $this->meetup->update(['status' => 'closed', 'skip_voting' => true]);
     GameCollection::create(['created_by' => $this->owner->id, 'name' => 'Mis juegos'])
         ->games()->attach($this->games->pluck('id')->all());
 
-    // Justo después de validar la quedada, otra pestaña vuelve a la votación.
+    // Justo después de validar la sesión, otra pestaña vuelve a la votación.
     $changed = false;
     DB::listen(function (QueryExecuted $query) use (&$changed) {
         if (! $changed && preg_match('/from [`"]?meetups[`"]?/', $query->sql) && str_contains($query->sql, 'skip_voting')) {
@@ -1125,7 +1125,7 @@ test('si la quedada deja de ser sin votación mientras se registra, la partida n
         'played_at' => $this->meetup->starts_on->toDateString(),
         'player_ids' => [$this->players[0]->id, $this->players[1]->id],
         'meetup_id' => $this->meetup->id,
-    ])->assertSessionHasErrors(['meetup_id' => 'La quedada seleccionada no está disponible.']);
+    ])->assertSessionHasErrors(['meetup_id' => 'La sesión seleccionada no está disponible.']);
 
     expect($changed)->toBeTrue()
         ->and(Play::count())->toBe(0);

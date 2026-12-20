@@ -84,7 +84,7 @@ watch(
             />
         </div>
 
-        <!-- En una quedada su enlace ya es el de la invitación. -->
+        <!-- En una sesión su enlace ya es el de la invitación. -->
         <p
             v-if="!inMeetup"
             class="mt-4 rounded-xl bg-violet-50 px-3 py-2.5 text-sm text-violet-900"
@@ -136,7 +136,7 @@ watch(
         </div>
 
         <div class="mt-6 grid gap-3">
-            <!-- En una quedada, la página cambia sola de fase y llega
+            <!-- En una sesión, la página cambia sola de fase y llega
                  la notificación: no hace falta comprobarlo a mano. -->
             <button
                 v-if="!inMeetup"

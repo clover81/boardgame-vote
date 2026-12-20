@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\URL;
 
 /**
- * Avisa por correo a los invitados de una quedada cada vez que pasa de fase,
+ * Avisa por correo a los invitados de una sesión cada vez que pasa de fase,
  * con su enlace personal para seguir sin depender de que alguien les escriba.
  *
  * Solo reciben aviso los jugadores con correo guardado por el organizador
@@ -28,14 +28,14 @@ use Illuminate\Support\Facades\URL;
  */
 final class MeetupGuestNotifier
 {
-    /** La quedada se ha abierto: toca confirmar asistencia. */
+    /** La sesión se ha abierto: toca confirmar asistencia. */
     public function meetupOpened(Meetup $meetup): void
     {
         $this->sendInvitation($meetup, $this->recipients($meetup));
     }
 
     /**
-     * Invitados añadidos con la quedada ya abierta: reciben la misma
+     * Invitados añadidos con la sesión ya abierta: reciben la misma
      * invitación que el resto al abrirla. Solo ellos, y solo si aún se
      * aceptan respuestas.
      *
@@ -57,7 +57,7 @@ final class MeetupGuestNotifier
     {
         $this->send($meetup, $recipients, fn (MeetupInvitation $guest) => [
             'subject' => "Clover · Te invitan a {$meetup->name}",
-            'eyebrow' => '📅 NUEVA QUEDADA',
+            'eyebrow' => '📅 NUEVA SESIÓN DE JUEGOS',
             'heading' => "¿Te apuntas a {$meetup->name}?",
             'lines' => ['Confirma si vienes y propón a qué te apetece jugar.'],
             'action' => 'Confirmar asistencia',
@@ -105,10 +105,10 @@ final class MeetupGuestNotifier
     {
         $this->send($meetup, $this->recipients($meetup), fn (MeetupInvitation $guest) => [
             'subject' => "Clover · {$meetup->name} se cancela",
-            'eyebrow' => '❌ QUEDADA CANCELADA',
+            'eyebrow' => '❌ SESIÓN CANCELADA',
             'heading' => "{$meetup->name} queda cancelada",
-            'lines' => ['El organizador ha cancelado la quedada. ¡Otra vez será!'],
-            'action' => 'Ver la quedada',
+            'lines' => ['El organizador ha cancelado la sesión. ¡Otra vez será!'],
+            'action' => 'Ver la sesión',
             'url' => MeetupJourney::phaseUrl($meetup, $guest),
             'kind' => 'cancelled',
         ]);
@@ -229,7 +229,7 @@ final class MeetupGuestNotifier
 
     /**
      * Partidas recién registradas. Se avisa a los jugadores de la partida
-     * que estaban invitados a la quedada.
+     * que estaban invitados a la sesión.
      *
      * @param  EloquentCollection<int, Play>  $plays
      */
@@ -324,7 +324,7 @@ final class MeetupGuestNotifier
      * Cada notificación sustituye en el móvil a la anterior con la misma
      * etiqueta. La votación, el resultado y la partida de cada juego van con
      * la suya, para que abrir la del segundo no borre la del primero; los
-     * avisos de la quedada (invitación, recordatorio, cancelación) con la
+     * avisos de la sesión (invitación, recordatorio, cancelación) con la
      * general.
      */
     public static function pushTag(Meetup $meetup, ?int $slot): string
@@ -454,7 +454,7 @@ final class MeetupGuestNotifier
             return $meetup;
         }
 
-        // Quedadas sin votación: solo la quedada para la que se registró.
+        // Sesiones sin votación: solo la sesión para la que se registró.
         if ($play->meetup_id === null) {
             return null;
         }

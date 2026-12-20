@@ -58,8 +58,8 @@ onMounted(async () => {
                 </h1>
                 <p class="mt-3 text-sm leading-6 text-zinc-600">
                     Tienes los avisos activados en este móvil. Ahora mismo no
-                    hay ninguna quedada; te avisaremos en cuanto haya una y
-                    desde aquí entrarás directo.
+                    hay ninguna sesión; te avisaremos en cuanto haya una y desde
+                    aquí entrarás directo.
                 </p>
                 <!-- Quien también organiza no debe quedarse aquí atascado. -->
                 <Link
@@ -90,7 +90,7 @@ onMounted(async () => {
                             ? 'Sirve para un solo móvil y ya se activó en otro, o tu organizador te ha mandado uno nuevo. Si has cambiado de móvil, pídele otro enlace.'
                             : expired
                               ? 'Tu organizador ha cambiado tu enlace personal. Abre el último que te haya mandado por WhatsApp, correo o notificación y, si quieres, vuelve a instalar la app desde allí.'
-                              : 'Para entrar en tu quedada, abre el enlace personal que te mandó tu organizador por WhatsApp, correo o notificación.'
+                              : 'Para entrar en tu sesión, abre el enlace personal que te mandó tu organizador por WhatsApp, correo o notificación.'
                     }}
                 </p>
                 <div
@@ -103,7 +103,7 @@ onMounted(async () => {
                     />
                     <p>
                         Consejo: instala la app desde tu enlace personal. Así,
-                        al abrirla, irás directo a tu quedada.
+                        al abrirla, irás directo a tu sesión.
                     </p>
                 </div>
                 <Link

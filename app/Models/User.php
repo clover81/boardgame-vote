@@ -64,7 +64,7 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 
     /**
      * Jugador de su propia colección que es esta persona: con él se apunta
-     * y vota en sus quedadas como un invitado más.
+     * y vota en sus sesiones como un invitado más.
      *
      * @return BelongsTo<Player, $this>
      */

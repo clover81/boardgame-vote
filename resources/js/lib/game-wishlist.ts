@@ -385,7 +385,7 @@ export const createWishlistStore = ({
         state.context = context;
 
         // Otra cuenta o sin sesión: nada de la cuenta anterior queda en memoria.
-        // Una página sin contexto (p. ej. una quedada cuyo catálogo aún no se
+        // Una página sin contexto (p. ej. una sesión cuyo catálogo aún no se
         // ha cargado) no es un cambio de cuenta: los cambios en curso siguen.
         if (userId !== state.userId) resetAccount(userId);
         if (userId === null || !context?.ids) return;

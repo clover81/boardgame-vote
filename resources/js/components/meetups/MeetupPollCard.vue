@@ -260,7 +260,7 @@ const pollStatusLabel: Record<string, string> = {
             </Link>
         </template>
         <p v-else class="premium-metadata text-xs">
-            No se pueden preparar nuevas votaciones para esta quedada.
+            No se pueden preparar nuevas votaciones para esta sesión.
         </p>
     </article>
 </template>

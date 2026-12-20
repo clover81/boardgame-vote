@@ -5,7 +5,7 @@ import type { PollCreateGame, PollCreateProps } from '@/types/poll-create';
 
 /**
  * Formulario de crear votación: valores de partida según de dónde se llega
- * (quedada, primer juego o ficha de un juego), reinicio cuando Inertia
+ * (sesión, primer juego o ficha de un juego), reinicio cuando Inertia
  * reutiliza la página y limpieza de notas y expansiones de los candidatos
  * que se quitan.
  */

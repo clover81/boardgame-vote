@@ -60,7 +60,7 @@ test('no se puede marcar como propio un jugador de otra colección', function ()
     expect($other->fresh()->self_player_id)->toBeNull();
 });
 
-test('en la quedada sales como «Tú», sin invitación a crear cuenta, y los demás sin correo piden añadirlo', function () {
+test('en la sesión sales como «Tú», sin invitación a crear cuenta, y los demás sin correo piden añadirlo', function () {
     $this->owner->forceFill(['self_player_id' => $this->me->id])->save();
     $meetup = Meetup::create(['created_by' => $this->owner->id, 'name' => 'Sábado', 'starts_on' => now()->addDays(3)->toDateString(), 'status' => 'open']);
     $meetup->invitations()->create(['player_id' => $this->me->id, 'display_name' => 'Alejandro']);
@@ -87,7 +87,7 @@ test('como participante no te avisas de lo que haces tú, pero sí de los record
     $this->friend->update(['contact_email' => 'alejo@example.com']);
     $meetup->invitations()->create(['player_id' => $this->friend->id, 'display_name' => 'Alejo']);
 
-    // Abrir la quedada avisa a los demás, no a ti.
+    // Abrir la sesión avisa a los demás, no a ti.
     $this->actingAs($this->owner)->patch(route('meetups.open', $meetup))->assertRedirect();
     Queue::assertNotPushed(SendGuestPush::class);
     Notification::assertSentOnDemandTimes(MeetupPhaseChanged::class, 1);
@@ -154,7 +154,7 @@ test('el Inicio de un amigo con cuenta muestra sus invitaciones, las partidas de
         ->assertInertia(fn (Assert $page) => $page->where('friend', null));
 });
 
-test('el resumen de la ultima quedada de un amigo incluye las partidas sin votacion', function () {
+test('el resumen de la ultima sesión de un amigo incluye las partidas sin votacion', function () {
     $friend = User::factory()->create(['profile_player_id' => $this->friend->id]);
     $azul = Game::create(['name' => 'Azul', 'min_players' => 2, 'max_players' => 4]);
     $cascadia = Game::create(['name' => 'Cascadia', 'min_players' => 1, 'max_players' => 4]);
@@ -166,7 +166,7 @@ test('el resumen de la ultima quedada de un amigo incluye las partidas sin votac
     $first->players()->attach([$this->friend->id => ['is_winner' => true], $this->me->id => ['is_winner' => false]]);
     $second = Play::create(['created_by' => $this->owner->id, 'game_id' => $cascadia->id, 'played_at' => $past->starts_on, 'meetup_id' => $past->id]);
     $second->players()->attach([$this->friend->id => ['is_winner' => false], $this->me->id => ['is_winner' => true]]);
-    // Una partida del mismo día sin quedada no se mezcla.
+    // Una partida del mismo día sin sesión no se mezcla.
     Play::create(['created_by' => $this->owner->id, 'game_id' => $cascadia->id, 'played_at' => $past->starts_on]);
 
     $this->actingAs($friend)->get(route('dashboard'))
@@ -178,7 +178,7 @@ test('el resumen de la ultima quedada de un amigo incluye las partidas sin votac
             ]));
 });
 
-test('sin invitaciones a la vista, el Inicio de un amigo cuenta cómo acabó su última quedada', function () {
+test('sin invitaciones a la vista, el Inicio de un amigo cuenta cómo acabó su última sesión', function () {
     $friend = User::factory()->create(['profile_player_id' => $this->friend->id]);
     $game = Game::create(['name' => 'Azul', 'min_players' => 2, 'max_players' => 4]);
     $past = Meetup::create(['created_by' => $this->owner->id, 'name' => 'Sábado pasado', 'starts_on' => now('Europe/Madrid')->subDays(5)->toDateString(), 'status' => 'closed']);
@@ -186,7 +186,7 @@ test('sin invitaciones a la vista, el Inicio de un amigo cuenta cómo acabó su 
     $poll = Poll::create(['created_by' => $this->owner->id, 'name' => 'Sábado pasado', 'token' => 'LAST-MEETUP', 'status' => 'closed', 'ranking_slots' => 2, 'meetup_id' => $past->id, 'meetup_slot' => 1]);
     $play = Play::create(['created_by' => $this->owner->id, 'game_id' => $game->id, 'played_at' => $past->starts_on, 'poll_id' => $poll->id]);
     $play->players()->attach([$this->friend->id => ['is_winner' => true], $this->me->id => ['is_winner' => false]]);
-    // Una quedada pasada a la que no fue no cuenta.
+    // Una sesión pasada a la que no fue no cuenta.
     Meetup::create(['created_by' => $this->owner->id, 'name' => 'Sin él', 'starts_on' => now('Europe/Madrid')->subDay()->toDateString(), 'status' => 'closed'])
         ->invitations()->create(['player_id' => $this->me->id, 'display_name' => 'Alejandro']);
 
@@ -211,7 +211,7 @@ test('sin el correo confirmado, un amigo no ve sus invitaciones en Inicio', func
         ->assertInertia(fn (Assert $page) => $page->where('friend', null));
 });
 
-test('un amigo con cuenta ve sus invitaciones también en Quedadas y Votaciones, y vuelve a Inicio desde ellas', function () {
+test('un amigo con cuenta ve sus invitaciones también en Sesiones y Votaciones, y vuelve a Inicio desde ellas', function () {
     $friend = User::factory()->create(['profile_player_id' => $this->friend->id]);
     $meetup = Meetup::create(['created_by' => $this->owner->id, 'name' => 'Viernes de juegos', 'starts_on' => now('Europe/Madrid')->addDays(2)->toDateString(), 'status' => 'open']);
     $guest = $meetup->invitations()->create(['player_id' => $this->friend->id, 'display_name' => 'Alejo']);

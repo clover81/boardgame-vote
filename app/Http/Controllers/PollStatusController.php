@@ -24,7 +24,7 @@ final class PollStatusController extends Controller
         abort_unless($poll->created_by === $userId, 403);
 
         return DB::transaction(function () use ($poll, $userId) {
-            // La quedada se bloquea antes que la votación, en el mismo orden
+            // La sesión se bloquea antes que la votación, en el mismo orden
             // que al cambiar el modo sin votación, para que no se crucen.
             $meetup = $poll->meetup_id !== null
                 ? Meetup::query()->whereKey($poll->meetup_id)->lockForUpdate()->first()

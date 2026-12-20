@@ -73,7 +73,7 @@
 
         @if ($unsubscribeUrl ?? null)
             <p style="margin:14px 0 0;font-size:13px;line-height:1.6;color:#64596e;">
-                Es tu enlace personal de la quedada: no hace falta iniciar sesión.
+                Es tu enlace personal para esta sesión de juegos: no necesitas entrar con tu cuenta.
                 No lo reenvíes, porque con él se responde en tu nombre.
             </p>
 

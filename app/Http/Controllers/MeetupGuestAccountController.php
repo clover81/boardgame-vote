@@ -10,7 +10,7 @@ use Illuminate\Http\Request;
 
 /**
  * Invitar a crear cuenta en Clover a un invitado directamente desde la
- * quedada, con el correo que el organizador ya tiene guardado.
+ * sesión, con el correo que el organizador ya tiene guardado.
  */
 class MeetupGuestAccountController extends Controller
 {

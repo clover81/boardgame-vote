@@ -42,7 +42,7 @@ const emailDescribedBy = computed(() => {
         </legend>
         <p class="-mt-2 text-sm text-zinc-600 dark:text-zinc-400">
             Solo lo ves tú. Con correo le llegan solos los avisos de cada fase
-            de la quedada; con teléfono puedes escribirle por WhatsApp con el
+            de la sesión; con teléfono puedes escribirle por WhatsApp con el
             mensaje ya preparado.
         </p>
 

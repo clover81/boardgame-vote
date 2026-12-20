@@ -16,7 +16,7 @@ const cancelConfirmation = defineModel<boolean>('cancelConfirmation', {
 defineEmits<{ cancel: [] }>();
 
 // Igual que al cerrar confirmaciones: el foco va a «Volver» y, al
-// descartar, regresa a «Cancelar quedada».
+// descartar, regresa a «Cancelar sesión».
 const cancelButton = ref<HTMLButtonElement | null>(null);
 const backButton = ref<HTMLButtonElement | null>(null);
 const heading = ref<HTMLHeadingElement | null>(null);
@@ -49,7 +49,7 @@ watch(
             Otras opciones
         </h2>
         <p class="premium-metadata mt-1 text-sm">
-            Crea otra quedada con los mismos datos e invitados.
+            Crea otra sesión con los mismos datos e invitados.
         </p>
         <div class="mt-3 grid">
             <Link
@@ -57,7 +57,7 @@ watch(
                 class="premium-outline flex min-h-11 items-center justify-center gap-2 rounded-xl px-2 py-2.5 text-sm font-bold"
             >
                 <CopyPlus class="size-4 shrink-0" aria-hidden="true" />
-                Duplicar quedada
+                Duplicar sesión
             </Link>
         </div>
 
@@ -66,7 +66,7 @@ watch(
             <summary
                 class="premium-metadata min-h-11 cursor-pointer py-3 text-sm font-semibold"
             >
-                Cancelar o eliminar la quedada
+                Cancelar o eliminar la sesión
             </summary>
 
             <template v-if="meetup.status !== 'cancelled'">
@@ -77,7 +77,7 @@ watch(
                     class="min-h-11 w-full rounded-xl border border-red-300 px-3 text-sm font-bold text-red-700 dark:border-red-900 dark:text-red-300"
                     @click="cancelConfirmation = true"
                 >
-                    Cancelar quedada
+                    Cancelar sesión
                 </button>
 
                 <div

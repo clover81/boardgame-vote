@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Pruebas en el navegador sobre una base SQLite temporal:
 #   poll    votación con desempate y partida registrada
-#   meetup  un invitado responde a la quedada desde su enlace personal
+#   meetup  un invitado responde a la sesión desde su enlace personal
 #   wishlist «Me apetece jugar»: catálogo, ficha, propuestas y cuenta
 #   auth    contraseña con «Recordarme», clave de acceso y dos pasos
 #   pages   todas las pantallas en móvil, claro y oscuro, con letra grande

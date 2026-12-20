@@ -39,7 +39,7 @@ const emit = defineEmits<{
                     />
                     <span>{{
                         group.kind === 'meetup'
-                            ? 'Quedada'
+                            ? 'Sesión'
                             : 'Sesión de dos juegos'
                     }}</span>
                     <span v-if="group.date" aria-hidden="true">·</span>
@@ -59,7 +59,7 @@ const emit = defineEmits<{
                 :href="`/meetups/${group.meetupId}`"
                 class="-mt-1 -mr-1 inline-flex min-h-11 shrink-0 items-center gap-0.5 rounded-xl px-2 text-sm font-bold text-brand-ink hover:bg-violet-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:text-highlight-ink dark:hover:bg-violet-950/40"
             >
-                Ver quedada
+                Ver sesión
                 <ChevronRight class="size-4" aria-hidden="true" />
             </Link>
         </header>

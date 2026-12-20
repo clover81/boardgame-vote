@@ -239,7 +239,7 @@ test('the organizer sees who gets notifications on the phone', function () {
             ->where('invitations.1.push_alerts', true));
 });
 
-test('una notificación en cola no sale, ni por correo, si la quedada se cancela mientras espera', function () {
+test('una notificación en cola no sale, ni por correo, si la sesión se cancela mientras espera', function () {
     $this->meetup->update(['status' => 'open']);
     $guest = $this->meetup->invitations()->where('player_id', $this->ana->id)->first();
     $fallback = new MeetupPhaseChanged(

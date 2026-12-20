@@ -165,16 +165,16 @@ const answerDetails = (answer: Answer) => {
 </script>
 
 <template>
-    <Head title="Próximas quedadas · Nuestro grupo" />
+    <Head title="Próximas sesiones · Nuestro grupo" />
 
     <div
         class="clover-premium mx-auto box-border w-full max-w-7xl min-w-0 px-4 pt-4 pb-24 sm:px-6 sm:pt-6"
     >
         <GroupHero
-            title="Próximas quedadas"
+            title="Próximas sesiones"
             :subtitle="
                 ownerOverview
-                    ? 'Tus quedadas y los juegos que hemos elegido.'
+                    ? 'Tus sesiones y los juegos que hemos elegido.'
                     : 'Las invitaciones y los juegos que hemos elegido.'
             "
             :icon="CalendarHeart"
@@ -192,18 +192,18 @@ const answerDetails = (answer: Answer) => {
                     <CalendarHeart class="size-5 shrink-0" />
                     {{
                         ownerOverview
-                            ? 'Tus próximas quedadas'
+                            ? 'Tus próximas sesiones'
                             : groupView.is_owner
-                              ? `Próximas quedadas de ${playerName}`
-                              : 'Mis próximas quedadas'
+                              ? `Próximas sesiones de ${playerName}`
+                              : 'Mis próximas sesiones'
                     }}
                 </h2>
 
                 <p class="premium-metadata mt-2 text-sm leading-5">
                     {{
                         ownerOverview
-                            ? 'Todas tus quedadas desde hoy.'
-                            : 'Las próximas diez quedadas con invitación.'
+                            ? 'Todas tus sesiones desde hoy.'
+                            : 'Las próximas diez sesiones con invitación.'
                     }}
                 </p>
 
@@ -365,8 +365,8 @@ const answerDetails = (answer: Answer) => {
 
                     {{
                         ownerOverview
-                            ? 'No tienes próximas quedadas.'
-                            : 'No hay próximas quedadas pendientes.'
+                            ? 'No tienes próximas sesiones.'
+                            : 'No hay próximas sesiones pendientes.'
                     }}
                 </div>
             </section>

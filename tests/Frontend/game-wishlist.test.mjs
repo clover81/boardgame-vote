@@ -380,7 +380,7 @@ await test('una página sin contexto de la misma cuenta no cancela los cambios',
     store.activate(server([], 1), 7, [1]);
     store.setSaved(azul, true);
 
-    // Quedada cuyo catálogo aún no se ha cargado.
+    // Sesión cuyo catálogo aún no se ha cargado.
     store.activate(null, 7);
     assert.equal(transport.calls[0].signal.aborted, false);
     transport.calls[0].resolve({ at: 2 });
@@ -403,7 +403,7 @@ await test('cada envío usa el contexto de la última intención', async () => {
     store.activate(server([], 1), 7, [1]);
     store.setSaved(azul, true);
 
-    // Se cambia de página con el PUT aún en camino y se quita desde la quedada.
+    // Se cambia de página con el PUT aún en camino y se quita desde la sesión.
     store.activate({ url: meetup, ids: [], at: 2 }, 7, [1]);
     store.setSaved(azul, false);
     transport.calls[0].resolve({ at: 3 });

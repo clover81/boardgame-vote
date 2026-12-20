@@ -18,7 +18,7 @@ const items = [
     },
     {
         id: 'activity',
-        label: 'Quedadas',
+        label: 'Sesiones',
         href: '/group/activity',
         icon: CalendarHeart,
     },

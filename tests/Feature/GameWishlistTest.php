@@ -155,7 +155,7 @@ test('las colecciones de amigos solo admiten sus juegos activos y nunca las prop
     $this->deleteJson($base.'/'.$this->azul->id)->assertNotFound();
 });
 
-test('la quedada usa la cuenta de la sesión, no el enlace, y solo los juegos que se pueden proponer', function () {
+test('la sesión de juegos usa la cuenta con la que se ha entrado, no el enlace, y solo los juegos que se pueden proponer', function () {
     $meetup = Meetup::create([
         'created_by' => $this->owner->id,
         'name' => 'Noche de juegos',
@@ -296,7 +296,7 @@ test('inicio del organizador no crea un enlace público ni ofrece un catálogo s
     $this->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page->where('ownCatalog', null));
 });
 
-test('inicio del amigo enlaza el catálogo público y su lista personal sin compartir estadísticas ni tener quedadas', function () {
+test('inicio del amigo enlaza el catálogo público y su lista personal sin compartir estadísticas ni tener sesiones', function () {
     $player = Player::create([
         'created_by' => $this->owner->id, 'name' => 'Amigo', 'is_active' => true,
     ]);

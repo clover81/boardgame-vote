@@ -91,7 +91,7 @@ test('los enlaces dejan de funcionar al eliminar la partida', function () {
     $this->post($personalUrl.'/respond', ['first_game' => 'yes'])->assertNotFound();
 });
 
-test('sin partidas registradas las votaciones se borran con la quedada', function () {
+test('sin partidas registradas las votaciones se borran con la sesión', function () {
     $game = Game::create(['name' => 'Juego de prueba', 'min_players' => 1, 'max_players' => 4]);
     $first = Poll::create([
         'created_by' => $this->owner->id, 'name' => 'Partida de prueba · Juego 1',
@@ -114,7 +114,7 @@ test('sin partidas registradas las votaciones se borran con la quedada', functio
 
     $this->actingAs($this->owner)->delete($this->deleteUrl, ['confirmation' => 'ELIMINAR'])
         ->assertSessionHasNoErrors()->assertRedirect(route('meetups.index'))
-        ->assertSessionHas('success', 'Quedada eliminada definitivamente, junto con sus votaciones.');
+        ->assertSessionHas('success', 'Sesión eliminada definitivamente, junto con sus votaciones.');
 
     $this->assertDatabaseMissing('meetups', ['id' => $this->meetup->id]);
     foreach ([$first, $second, $tieBreak] as $poll) {
@@ -126,7 +126,7 @@ test('sin partidas registradas las votaciones se borran con la quedada', functio
     $this->assertDatabaseHas('players', ['id' => $this->player->id]);
 });
 
-test('una partida en el juego 2 conserva las dos votaciones de la quedada', function () {
+test('una partida en el juego 2 conserva las dos votaciones de la sesión', function () {
     $game = Game::create(['name' => 'Juego de prueba', 'min_players' => 1, 'max_players' => 4]);
     $first = Poll::create([
         'created_by' => $this->owner->id, 'name' => 'Juego 1', 'token' => 'MEETUP-KEEP-ONE',
@@ -139,13 +139,13 @@ test('una partida en el juego 2 conserva las dos votaciones de la quedada', func
     Play::create(['created_by' => $this->owner->id, 'poll_id' => $second->id, 'game_id' => $game->id, 'played_at' => now()->toDateString()]);
 
     $this->actingAs($this->owner)->delete($this->deleteUrl, ['confirmation' => 'ELIMINAR'])
-        ->assertSessionHas('success', 'Quedada eliminada. Sus votaciones se conservan porque tienen partidas registradas.');
+        ->assertSessionHas('success', 'Sesión eliminada. Sus votaciones se conservan porque tienen partidas registradas.');
 
     $this->assertDatabaseHas('polls', ['id' => $first->id, 'meetup_id' => null, 'parent_poll_id' => null]);
     $this->assertDatabaseHas('polls', ['id' => $second->id, 'meetup_id' => null, 'parent_poll_id' => $first->id]);
 });
 
-test('borrar la quedada conserva la partida manual con su resultado y sus jugadores', function () {
+test('borrar la sesión conserva la partida manual con su resultado y sus jugadores', function () {
     $this->meetup->update(['skip_voting' => true]);
     $game = Game::create(['name' => 'Azul', 'min_players' => 2, 'max_players' => 4]);
     $play = Play::create([

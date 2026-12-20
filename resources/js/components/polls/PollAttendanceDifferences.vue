@@ -4,7 +4,7 @@ import { ref } from 'vue';
 
 defineProps<{
     meetupId: number;
-    /** Diferencias entre la asistencia de la quedada y la votación. */
+    /** Diferencias entre la asistencia de la sesión y la votación. */
     attendance: {
         confirmed_not_in_poll: string[];
         poll_not_confirmed: string[];

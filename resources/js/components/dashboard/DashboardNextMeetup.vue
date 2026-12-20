@@ -84,7 +84,7 @@ const stepIcon = (step: JourneyStep) => {
                 <span class="text-white/90">{{
                     daysUntil(meetup.starts_on, today) < 0
                         ? 'Pendiente de cerrar'
-                        : 'Próxima quedada'
+                        : 'Próxima sesión'
                 }}</span>
                 <span
                     v-if="meetup.status === 'draft'"
@@ -166,7 +166,7 @@ const stepIcon = (step: JourneyStep) => {
             <ol
                 v-if="meetup.journey"
                 class="mt-4 grid grid-cols-4 gap-1.5 sm:mt-6"
-                aria-label="Fases de la quedada"
+                aria-label="Fases de la sesión"
             >
                 <li
                     v-for="step in meetup.journey.steps"
@@ -269,7 +269,7 @@ const stepIcon = (step: JourneyStep) => {
                         :href="`/meetups/${meetup.id}?from=dashboard`"
                         class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-white/10 px-4 text-sm font-bold text-white ring-1 ring-white/20 transition hover:bg-white/20"
                     >
-                        Ver quedada
+                        Ver sesión
                     </Link>
                 </div>
             </div>

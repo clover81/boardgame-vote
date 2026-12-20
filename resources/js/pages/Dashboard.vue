@@ -82,7 +82,7 @@ const shownPlays = computed(() =>
 const groupLinks = [
     { label: 'Historial del grupo', href: '/group', icon: History },
     {
-        label: 'Quedadas del grupo',
+        label: 'Sesiones del grupo',
         href: '/group/activity',
         icon: CalendarHeart,
     },
@@ -104,7 +104,7 @@ const shownQuickLinks = computed(() => {
 });
 
 // Amigo sin invitaciones a la vista: en vez de un Inicio vacío, se le dice
-// que está al día y cómo acabó la última quedada a la que fue.
+// que está al día y cómo acabó la última sesión a la que fue.
 const friendIdle = computed(
     () => isGuestOnly.value && !props.friend?.meetups.length,
 );
@@ -154,11 +154,11 @@ const quickLinks = [
         <!-- Un solo aviso a la vez: primero confirmar el correo. -->
         <AccountPushCard v-if="!emailVerification" />
 
-        <!-- TUS QUEDADAS (como invitado) -->
+        <!-- TUS SESIONES (como invitado) -->
         <InvitedMeetups
             v-if="friend"
             :meetups="friend.meetups"
-            title="Tus próximas quedadas"
+            title="Tus próximas sesiones"
             heading-id="friend-meetups-heading"
         />
 
@@ -170,7 +170,7 @@ const quickLinks = [
 
         <DashboardWishlist v-if="wishlistCatalog" :catalog="wishlistCatalog" />
 
-        <!-- PRÓXIMA QUEDADA -->
+        <!-- PRÓXIMA SESIÓN -->
         <section
             v-if="nextMeetup || !isGuestOnly"
             aria-labelledby="next-meetup-heading"
@@ -186,7 +186,7 @@ const quickLinks = [
                 class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-2xl border border-dashed border-border px-4 py-3 text-sm text-muted-foreground"
             >
                 <span id="next-meetup-heading"
-                    >¿Quieres organizar tú una quedada?</span
+                    >¿Quieres organizar tú una sesión de juegos?</span
                 >
                 <Link
                     href="/meetups/create"
@@ -210,7 +210,7 @@ const quickLinks = [
                     id="next-meetup-heading"
                     class="mt-4 text-xl font-black text-foreground"
                 >
-                    No hay ninguna quedada a la vista
+                    No hay ninguna sesión a la vista
                 </h2>
                 <p class="mt-1 max-w-sm text-sm text-muted-foreground">
                     Elige fecha e invita al grupo. Cada uno recibirá su enlace
@@ -221,7 +221,7 @@ const quickLinks = [
                     class="clover-primary mt-5 inline-flex h-11 items-center gap-2 rounded-xl bg-brand px-5 text-sm font-bold text-white transition hover:bg-brand-hover"
                 >
                     <CalendarPlus class="size-4 text-highlight" />
-                    Organizar quedada
+                    Organizar sesión
                 </Link>
             </article>
         </section>
@@ -249,7 +249,7 @@ const quickLinks = [
             </div>
 
             <aside class="space-y-8 lg:col-span-2">
-                <!-- MÁS QUEDADAS -->
+                <!-- MÁS SESIONES -->
                 <DashboardUpcomingMeetups
                     v-if="upcomingMeetups.length"
                     :meetups="upcomingMeetups"
@@ -268,7 +268,7 @@ const quickLinks = [
             v-if="isGuestOnly"
             class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-2xl border border-dashed border-border px-4 py-3 text-sm text-muted-foreground"
         >
-            <span>¿Quieres organizar tú una quedada?</span>
+            <span>¿Quieres organizar tú una sesión de juegos?</span>
             <Link
                 href="/meetups/create"
                 class="-my-2 inline-flex min-h-11 items-center gap-1.5 font-bold text-brand-ink dark:text-highlight-ink"

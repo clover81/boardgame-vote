@@ -5,7 +5,7 @@ use App\Models\Poll;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
 
-test('la lista de votaciones muestra la fecha de la quedada y no la de creación', function () {
+test('la lista de votaciones muestra la fecha de la sesión y no la de creación', function () {
     $this->withoutVite();
     $owner = User::factory()->create();
 

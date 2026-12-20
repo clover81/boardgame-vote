@@ -124,7 +124,7 @@ test('the invitation email carries the meetup as a calendar event', function () 
         $html = (string) $mail->render();
 
         return $attachment !== null
-            && $attachment['name'] === 'clover-quedada-'.$this->meetup->id.'.ics'
+            && $attachment['name'] === 'clover-sesion-'.$this->meetup->id.'.ics'
             && str_starts_with($attachment['options']['mime'], 'text/calendar')
             && str_contains($attachment['data'], 'SUMMARY:Sábado de juegos')
             && str_contains($attachment['data'], 'METHOD:PUBLISH')
@@ -339,7 +339,7 @@ test('dos jugadores con el mismo correo reciben cada uno su aviso con su enlace'
             && $notification->email === 'ana@example.com');
 });
 
-test('al abrir la quedada, cada jugador de un correo compartido recibe su invitación', function () {
+test('al abrir la sesión, cada jugador de un correo compartido recibe su invitación', function () {
     $this->miki->update(['contact_email' => 'ana@example.com']);
 
     $this->actingAs($this->owner)->patch(route('meetups.open', $this->meetup))->assertRedirect();
@@ -355,7 +355,7 @@ test('al abrir la quedada, cada jugador de un correo compartido recibe su invita
     expect($players)->toBe([$this->ana->id, $this->miki->id]);
 });
 
-test('los invitados añadidos con la quedada abierta reciben la invitación, solo ellos', function (string $status, bool $sent) {
+test('los invitados añadidos con la sesión abierta reciben la invitación, solo ellos', function (string $status, bool $sent) {
     $this->meetup->update(['status' => $status]);
     $leo = Player::create(['created_by' => $this->owner->id, 'name' => 'Leo', 'is_active' => true, 'contact_email' => 'leo@example.com']);
     $meetup = $this->meetup->fresh();
@@ -400,7 +400,7 @@ function stillSends(MeetupPhaseChanged $notification): bool
     return $notification->shouldSend((new AnonymousNotifiable)->route('mail', $notification->email), 'mail');
 }
 
-test('una invitación en cola no sale si la quedada se cancela o el invitado se retira', function () {
+test('una invitación en cola no sale si la sesión se cancela o el invitado se retira', function () {
     $this->actingAs($this->owner)->patch(route('meetups.open', $this->meetup))->assertRedirect();
     $invitation = queuedNoticeFor($this->ana);
 
@@ -414,7 +414,7 @@ test('una invitación en cola no sale si la quedada se cancela o el invitado se 
     expect(stillSends($invitation))->toBeFalse();
 });
 
-test('el aviso de cancelación sale aunque la quedada ya esté cancelada', function () {
+test('el aviso de cancelación sale aunque la sesión ya esté cancelada', function () {
     $this->meetup->update(['status' => 'open']);
     $this->actingAs($this->owner)->patch(route('meetups.cancel', $this->meetup))->assertRedirect();
 
@@ -558,7 +558,7 @@ test('la invitación en cola sigue vinculada al jugador original', function () {
     expect(stillSends($notice))->toBeFalse();
 });
 
-test('descarta el aviso de cancelación si la quedada ya se eliminó', function () {
+test('descarta el aviso de cancelación si la sesión ya se eliminó', function () {
     $this->meetup->update(['status' => 'open']);
     $this->actingAs($this->owner)->patch(route('meetups.cancel', $this->meetup))->assertRedirect();
     $notice = queuedNoticeFor($this->ana);

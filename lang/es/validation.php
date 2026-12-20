@@ -230,7 +230,7 @@ return [
         'response_deadline_at' => 'plazo para responder',
         'ranking_slots' => 'número de puestos',
         'candidate_ids' => 'juegos candidatos',
-        'meetup_id' => 'quedada',
+        'meetup_id' => 'sesión',
         'phone' => 'teléfono',
         'color' => 'color',
         'year' => 'año',

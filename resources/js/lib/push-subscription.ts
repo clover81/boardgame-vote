@@ -255,7 +255,7 @@ export type ResumeResult = {
 };
 
 /**
- * La app instalada desde un enlace de avisos no guarda ninguna quedada: con
+ * La app instalada desde un enlace de avisos no guarda ninguna sesión: con
  * el permiso de notificaciones de este móvil se busca la más reciente.
  */
 export async function resumeFromPush(): Promise<ResumeResult | null> {

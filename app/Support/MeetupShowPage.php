@@ -18,8 +18,8 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Panel del organizador de una quedada: datos, invitados con su respuesta,
- * contacto y enlaces, votaciones de la quedada y fases que ven los
+ * Panel del organizador de una sesión: datos, invitados con su respuesta,
+ * contacto y enlaces, votaciones de la sesión y fases que ven los
  * invitados.
  */
 final class MeetupShowPage

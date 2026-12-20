@@ -87,7 +87,7 @@ const heroImage = '/images/login-estanteria-estilo-catalogo.webp';
                     <p
                         class="mt-4 max-w-md text-base leading-relaxed text-white/85 drop-shadow-[0_2px_9px_rgba(10,3,20,0.95)]"
                     >
-                        Un espacio para organizar quedadas de juegos de mesa,
+                        Un espacio para organizar sesiones de juegos de mesa,
                         compartir experiencias y descubrir nuevos juegos.
                     </p>
                     <ul
@@ -98,7 +98,7 @@ const heroImage = '/images/login-estanteria-estilo-catalogo.webp';
                                 class="size-4 text-[#cdd87a]"
                                 aria-hidden="true"
                             />
-                            Quedadas
+                            Sesiones
                         </li>
                         <li class="flex items-center gap-1.5">
                             <ListChecks
@@ -151,10 +151,10 @@ const heroImage = '/images/login-estanteria-estilo-catalogo.webp';
                     <h1
                         class="premium-heading text-3xl leading-tight font-black tracking-tight sm:text-4xl lg:[@media(max-height:800px)]:text-3xl"
                     >
-                        Tu próxima quedada empieza aquí.
+                        Tu próxima sesión de juegos empieza aquí.
                     </h1>
                     <p class="premium-metadata mt-3 text-sm leading-relaxed">
-                        Entra para organizar tu próxima quedada.
+                        Entra para organizar tu próxima sesión de juegos.
                     </p>
                 </div>
 

@@ -13,7 +13,7 @@ defineProps<{
     /** Jugadores que faltan para llegar a dos. */
     missingPlayers: number;
     missingCandidate: boolean;
-    /** Hay confirmados de la quedada que se pueden añadir. */
+    /** Hay confirmados de la sesión que se pueden añadir. */
     hasAddableGuests: boolean;
     meetupId: number | null;
     meetupError: string | null;
@@ -93,7 +93,7 @@ const emit = defineEmits<{
                     :href="`/meetups/${meetupId}`"
                     class="inline-flex min-h-11 items-center underline underline-offset-2"
                 >
-                    Ir a la quedada
+                    Ir a la sesión
                 </Link>
             </li>
             <li v-if="candidateError" class="wrap-anywhere">

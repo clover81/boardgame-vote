@@ -12,7 +12,7 @@ import {
 } from '@/components/ui/dialog';
 
 const props = defineProps<{
-    /** Dirección del sorteo, con la vuelta a la quedada o la lista. */
+    /** Dirección del sorteo, con la vuelta a la sesión o la lista. */
     drawUrl: string;
     canDraw: boolean;
     /** Juegos empatados que entran en el sorteo. */

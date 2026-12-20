@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * «Me apetece jugar»: lista privada de cada cuenta. Cada contexto (catálogo
- * público, colección de un amigo o quedada) decide qué juegos son accesibles;
+ * público, colección de un amigo o sesión) decide qué juegos son accesibles;
  * aquí solo se lee o se cambia la lista dentro de ese conjunto.
  */
 final class GameWishlist

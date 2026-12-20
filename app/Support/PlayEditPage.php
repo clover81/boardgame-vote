@@ -102,7 +102,7 @@ final class PlayEditPage
 
                     'team_result' => $play->team_result,
 
-                    // Solo las partidas manuales eligen quedada; las de una
+                    // Solo las partidas manuales eligen sesión; las de una
                     // votación siguen la suya.
                     'is_manual' => $play->poll_id === null,
                     'meetup_id' => $play->meetup_id,

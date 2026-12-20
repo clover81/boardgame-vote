@@ -6,7 +6,7 @@ export interface NextStepMeetup {
     has_second_game: boolean;
     skip_voting: boolean;
     can_edit: boolean;
-    // Cambiar a sin votación también se puede con la quedada ya pasada
+    // Cambiar a sin votación también se puede con la sesión ya pasada
     // (para registrar lo que se jugó); editarla, no.
     can_change_voting_mode: boolean;
     // Pasado el día ya no se preparan ni abren votaciones: solo queda
@@ -65,8 +65,8 @@ export function playResultText(play: PlaySummary): string | null {
 }
 
 /**
- * Qué le toca hacer al organizador para que la quedada avance a la
- * siguiente fase. Lo usan el panel de la quedada y la pantalla de inicio.
+ * Qué le toca hacer al organizador para que la sesión avance a la
+ * siguiente fase. Lo usan el panel de la sesión y la pantalla de inicio.
  */
 export function meetupNextStep(
     meetup: NextStepMeetup,
@@ -80,13 +80,13 @@ export function meetupNextStep(
         `/polls/${id}?${fromDashboard ? 'back=%2Fdashboard' : 'from=meetup'}${extra}`;
 
     if (meetup.status === 'cancelled') {
-        return { text: 'La quedada está cancelada.' };
+        return { text: 'La sesión está cancelada.' };
     }
 
     if (meetup.status === 'draft' || !journey) {
         return {
-            text: 'La quedada está en borrador. Ábrela para enviar el enlace personal a cada invitado.',
-            label: 'Revisar y abrir quedada',
+            text: 'La sesión está en borrador. Ábrela para enviar el enlace personal a cada invitado.',
+            label: 'Revisar y abrir sesión',
             href: `/meetups/${meetup.id}${fromDashboard ? '?from=dashboard' : ''}`,
         };
     }
@@ -106,11 +106,11 @@ export function meetupNextStep(
 
     if (meetup.skip_voting) {
         return status('play') === 'done'
-            ? { text: '¡Quedada completada! Los invitados ya ven la partida.' }
+            ? { text: '¡Sesión completada! Los invitados ya ven la partida.' }
             : {
                   text: 'Sin votación: cuando juguéis, registra la partida de ese día y aparecerá en el enlace de todos.',
                   label: 'Registrar partida',
-                  // La partida va a esta quedada, no a cualquiera de ese día.
+                  // La partida va a esta sesión, no a cualquiera de ese día.
                   href: `/plays/create?meetup=${meetup.id}`,
               };
     }
@@ -173,7 +173,7 @@ export function meetupNextStep(
             .map(describe)
             .join(' ');
 
-    // Un empate hay que resolverlo antes de la quedada: va por delante de
+    // Un empate hay que resolverlo antes de la sesión: va por delante de
     // registrar la partida de otro juego, que se hace después de jugar.
     for (const slot of [1, 2]) {
         const poll = pollFor(slot);
@@ -200,14 +200,14 @@ export function meetupNextStep(
         }
     }
 
-    // Pasado el día sin que ninguna votación llegara a abrirse, la quedada
+    // Pasado el día sin que ninguna votación llegara a abrirse, la sesión
     // fue en la práctica sin votación: se registra lo que se jugó así.
     if (
         meetup.has_passed &&
         !polls.some((poll) => ['open', 'closed'].includes(poll.status))
     ) {
         return {
-            text: 'La votación no llegó a abrirse. Si jugasteis, pasa la quedada a sin votación y registra lo que jugasteis: aparecerá en el enlace de todos.',
+            text: 'La votación no llegó a abrirse. Si jugasteis, pasa la sesión a sin votación y registra lo que jugasteis: aparecerá en el enlace de todos.',
             label: 'Registrar sin votación',
             href: meetup.can_change_voting_mode
                 ? `/meetups/${meetup.id}/voting`
@@ -217,7 +217,7 @@ export function meetupNextStep(
         };
     }
 
-    // Antes de la quedada, primero que todos los juegos queden decididos
+    // Antes de la sesión, primero que todos los juegos queden decididos
     // (preparar y abrir votaciones); registrar partidas va después de
     // jugar. Pasado el día, solo queda registrar.
     for (const slot of meetup.has_passed ? [] : slots) {
@@ -277,7 +277,7 @@ export function meetupNextStep(
 
     return {
         text: [
-            '¡Quedada completada!',
+            '¡Sesión completada!',
             decided(),
             'Los invitados ya ven cómo fue.',
         ]

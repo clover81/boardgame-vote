@@ -28,7 +28,7 @@ defineProps<{ catalog: DashboardFriendCatalog }>();
                 <p class="mt-1 text-sm text-muted-foreground">
                     Marca los juegos que te apetece jugar con un corazón. Tu
                     lista es privada y puedes usarla para proponer juegos en las
-                    quedadas.
+                    sesiones.
                 </p>
             </div>
         </div>

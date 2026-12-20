@@ -132,7 +132,7 @@ test('a deadline moved after the first lookup is not reminded early', function (
         }
     });
 
-    $this->artisan('meetups:send-reminders')->expectsOutputToContain('Quedadas recordadas: 0');
+    $this->artisan('meetups:send-reminders')->expectsOutputToContain('Sesiones recordadas: 0');
 
     expect($moved)->toBeTrue()
         ->and($this->meetup->fresh()->attendance_reminder_sent_at)->toBeNull();

@@ -18,7 +18,7 @@ export const meetupAnswerLabel = (answer: MeetupAnswer): string => {
     }[answer];
 };
 
-// Mensaje de WhatsApp para cada invitado según la fase de la quedada.
+// Mensaje de WhatsApp para cada invitado según la fase de la sesión.
 export const meetupWhatsappUrl = (
     meetup: MeetupDetails,
     guest: MeetupInvitation,

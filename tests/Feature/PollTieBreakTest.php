@@ -703,7 +703,7 @@ test('el sorteo excluye candidatos que no lideran', function () {
     );
 });
 
-test('el panel de la quedada reconoce el ganador del sorteo', function () {
+test('el panel de la sesión reconoce el ganador del sorteo', function () {
     $meetup = Meetup::create([
         'created_by' => $this->owner->id,
         'name' => 'Sábado de juegos',
@@ -742,7 +742,7 @@ test('el panel de la quedada reconoce el ganador del sorteo', function () {
             ->where('meetupPolls.0.winner', $winner->name)
             ->where('meetupPolls.0.tied_games', []));
 
-    // La tarjeta de la próxima quedada en Inicio usa el mismo cálculo.
+    // La tarjeta de la próxima sesión en Inicio usa el mismo cálculo.
     $this->get(route('dashboard'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page

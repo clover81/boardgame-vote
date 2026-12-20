@@ -22,7 +22,7 @@ beforeEach(function () {
     $this->makeMeetup = function (string $startsOn, string $status = 'open', ?User $owner = null): array {
         $meetup = Meetup::create([
             'created_by' => ($owner ?? $this->owner)->id,
-            'name' => 'Quedada '.$startsOn,
+            'name' => 'Sesión '.$startsOn,
             'starts_on' => $startsOn,
             'status' => $status,
         ]);
@@ -211,7 +211,7 @@ it('finds a pending meetup behind many upcoming ones already answered', function
     $this->travelTo(CarbonImmutable::parse('2026-12-14 10:00', 'Europe/Madrid'));
     [$past, $pastInvite] = ($this->makeMeetup)('2026-12-10', 'closed');
 
-    // 25 quedadas por delante ya confirmadas y sin nada que hacer.
+    // 25 sesiones por delante ya confirmadas y sin nada que hacer.
     foreach (range(1, 25) as $daysAhead) {
         [, $invite] = ($this->makeMeetup)(now()->addDays($daysAhead)->toDateString());
         $invite->forceFill(['responded_at' => now(), 'first_game' => 'yes'])->save();
@@ -238,7 +238,7 @@ it('finds a pending meetup behind many upcoming ones already answered', function
     $this->get(($this->appPath)($past, $pastInvite))
         ->assertRedirect(MeetupPersonalLink::url($target, $targetInvite));
 
-    // Sin consultas por cada quedada examinada.
+    // Sin consultas por cada sesión examinada.
     expect(count(DB::getQueryLog()))->toBeLessThan(15);
 })->with(['asistencia', 'votación']);
 

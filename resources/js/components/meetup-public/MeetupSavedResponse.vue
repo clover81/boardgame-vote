@@ -118,7 +118,7 @@ onMounted(async () => {
         >
             {{
                 cancelled
-                    ? 'La quedada está cancelada.'
+                    ? 'La sesión está cancelada.'
                     : 'Las confirmaciones están cerradas.'
             }}
         </p>

@@ -21,7 +21,7 @@ use Inertia\Inertia;
  * candidatos, comprobando que todo pertenece al usuario.
  *
  * Devuelve la votación creada (o la ya guardada con la misma clave de
- * envío) o, si la quedada ya no la admite, la redirección que lo explica.
+ * envío) o, si la sesión ya no la admite, la redirección que lo explica.
  */
 final class CreatePoll
 {
@@ -311,7 +311,7 @@ final class CreatePoll
 
                         if (! empty($validated['create_second_game'])) {
                             throw ValidationException::withMessages([
-                                'meetup_id' => 'Prepara cada votación desde su quedada.',
+                                'meetup_id' => 'Prepara cada votación desde su sesión.',
                             ]);
                         }
 

@@ -166,7 +166,7 @@ test('el organizador puede quitar los avisos de los móviles del jugador', funct
     expect(PushSubscription::count())->toBe(0);
 });
 
-test('la app instalada lleva al móvil con avisos a su quedada más reciente', function () {
+test('la app instalada lleva al móvil con avisos a su sesión más reciente', function () {
     $endpoint = 'https://fcm.googleapis.com/fcm/send/ana-phone';
 
     $this->postJson(route('app.resume'), ['endpoint' => $endpoint])

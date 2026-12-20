@@ -10,7 +10,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Formulario de quedada para crear, editar o duplicar.
+ * Formulario de sesión para crear, editar o duplicar.
  */
 final class MeetupFormPage
 {

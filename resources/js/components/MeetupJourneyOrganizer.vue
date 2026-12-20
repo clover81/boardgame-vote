@@ -37,7 +37,7 @@ const nextStep = computed(() =>
 const groupMessage = computed(() => {
     const name = `*${props.meetup.name}*`;
     const reminder =
-        'Abrid vuestro enlace personal de la quedada (el mismo de siempre).';
+        'Abrid vuestro enlace personal de la sesión (el mismo de siempre).';
 
     const lines: Record<Journey['current'], string> = {
         attendance:
@@ -69,7 +69,7 @@ const copyMessage = async () => {
 
 /*
 |--------------------------------------------------------------------------
-| Quedada sin votación
+| Sesión sin votación
 |--------------------------------------------------------------------------
 */
 
@@ -102,7 +102,7 @@ const toggleVoting = () => {
             Lo que ven tus invitados
         </h2>
         <p class="premium-metadata mt-1 text-sm">
-            Cada invitado usa un único enlace para toda la quedada. Las fases se
+            Cada invitado usa un único enlace para toda la sesión. Las fases se
             desbloquean solas a medida que avanzas.
         </p>
 
@@ -188,7 +188,7 @@ const toggleVoting = () => {
             />
             <span class="min-w-0">
                 <span class="block text-sm font-bold">
-                    Esta quedada no tendrá votación
+                    Esta sesión no tendrá votación
                 </span>
                 <span class="premium-metadata block text-xs leading-5">
                     Tú eliges los juegos: los invitados pasan de la asistencia
@@ -199,8 +199,8 @@ const toggleVoting = () => {
                     id="skip-voting-locked"
                     class="mt-1 block text-xs font-semibold text-orange-800 dark:text-orange-300"
                 >
-                    Esta quedada tiene partidas registradas. Para volver a
-                    activar la votación, edítalas y desvincúlalas de la quedada.
+                    Esta sesión tiene partidas registradas. Para volver a
+                    activar la votación, edítalas y desvincúlalas de la sesión.
                     Se conservarán en tu historial.
                     <span
                         v-if="meetup.manual_plays?.length"

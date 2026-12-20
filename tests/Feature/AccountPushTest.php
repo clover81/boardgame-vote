@@ -135,7 +135,7 @@ test('el organizador con el móvil activado recibe la respuesta como notificaci�
         && $job->fallback instanceof MeetupResponseReceived);
 });
 
-test('la notificación de respuestas llega aunque el correo esté apagado, y respeta la preferencia de la quedada', function () {
+test('la notificación de respuestas llega aunque el correo esté apagado, y respeta la preferencia de la sesión', function () {
     config(['mail.meetup_notifications' => false]);
     ($this->device)(['user_id' => $this->owner->id]);
     $meetup = Meetup::create(['created_by' => $this->owner->id, 'name' => 'Sábado', 'starts_on' => now()->addDays(3)->toDateString(), 'status' => 'open', 'notify_by_email' => true]);

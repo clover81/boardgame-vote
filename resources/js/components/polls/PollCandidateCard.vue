@@ -16,7 +16,7 @@ defineProps<{
     candidate: PollCandidate;
     /** Enlace a la ficha del juego, con la vuelta a esta votación. */
     editUrl: string;
-    /** Quién lo ha propuesto desde la quedada. */
+    /** Quién lo ha propuesto desde la sesión. */
     suggestedBy: string[];
     /** Aforo incompatible al abrir la votación o al añadir un jugador. */
     incompatibility: 'opening' | 'addition' | null;

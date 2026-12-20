@@ -13,7 +13,7 @@ use Inertia\Response;
 
 /**
  * Listado de votaciones del organizador, con lo que se puede borrar o
- * preparar en cada una y las votaciones de quedadas a las que le invitan.
+ * preparar en cada una y las votaciones de sesiones a las que le invitan.
  */
 final class PollIndexPage
 {
@@ -118,7 +118,7 @@ final class PollIndexPage
             ->mapWithKeys(fn ($id) => [(int) $id => true])
             ->all();
 
-        // La lista agrupa por quedada; un desempate va con la de su original.
+        // La lista agrupa por sesión; un desempate va con la de su original.
         $pollMeetups = $polls->mapWithKeys(fn (Poll $poll) => [
             $poll->id => $poll->meetup !== null
                 ? ['id' => $poll->meetup->id, 'name' => $poll->meetup->name]
@@ -186,7 +186,7 @@ final class PollIndexPage
                     $playedPollIds[(int) ($poll->tie_break_for_poll_id ?? $poll->id)]
                 ),
                 'created_at' => $poll->created_at?->toIso8601String(),
-                // La fecha que importa es la de la quedada, no cuándo se creó.
+                // La fecha que importa es la de la sesión, no cuándo se creó.
                 'meetup_date' => $poll->meetup?->starts_on?->toDateString(),
                 'meetup' => $pollMeetups[$poll->id]
                     ?? ($poll->tie_break_for_poll_id !== null
@@ -205,7 +205,7 @@ final class PollIndexPage
 
         return Inertia::render('polls/index', [
             'polls' => $polls,
-            // Votaciones abiertas en quedadas de otros a las que le han invitado.
+            // Votaciones abiertas en sesiones de otros a las que le han invitado.
             'invitedVotes' => array_values(array_filter(
                 FriendInvitations::forUser($user),
                 fn (array $meetup) => $meetup['view'] === 'poll',

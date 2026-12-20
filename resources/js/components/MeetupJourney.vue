@@ -79,7 +79,7 @@ const headline = computed(() => {
 
     if (selected?.state === 'played') {
         return games.every((game) => game.state === 'played')
-            ? '¡Partida registrada! Así fue la quedada.'
+            ? '¡Partida registrada! Así fue la sesión.'
             : `¡Partida registrada! Así fue el juego ${selected.slot}.`;
     }
 
@@ -94,7 +94,7 @@ const headline = computed(() => {
     }
 
     if (current === 'play' && !selected) {
-        return '¡Partida registrada! Así fue la quedada.';
+        return '¡Partida registrada! Así fue la sesión.';
     }
 
     if (status('voting') === 'current') {
@@ -183,7 +183,7 @@ const openLatest = () => {
 
 <template>
     <nav
-        aria-label="Fases de la quedada"
+        aria-label="Fases de la sesión"
         class="vote-premium-panel rounded-2xl border bg-white p-3 sm:p-4"
         :class="{ 'dark:border-zinc-800 dark:bg-zinc-900/60': themed }"
     >
@@ -297,7 +297,7 @@ const openLatest = () => {
             {{ headline }}
         </p>
 
-        <!-- Turnos de juego cuando la quedada tiene dos partidas -->
+        <!-- Turnos de juego cuando la sesión tiene dos partidas -->
         <div
             v-if="journey.games.length && journey.phase !== 'attendance'"
             class="mt-2.5 grid grid-cols-2 gap-2"
@@ -361,7 +361,7 @@ const openLatest = () => {
                 aria-hidden="true"
             />
             <p class="min-w-0 flex-1 text-sm font-bold">
-                ¡Hay novedades en la quedada!
+                ¡Hay novedades en la sesión!
             </p>
             <button
                 type="button"

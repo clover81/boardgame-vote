@@ -60,7 +60,7 @@ const whatsappUrl = computed(() => {
     const message = [
         `¡Hola, ${props.guest.display_name}!`,
         '',
-        'Te invito a crear tu cuenta en Clover, la app de nuestras quedadas.',
+        'Te invito a crear tu cuenta en Clover, la app de nuestras sesiones.',
         'Podrás ver tus estadísticas y las partidas del grupo.',
         '',
         'Tu invitación personal:',

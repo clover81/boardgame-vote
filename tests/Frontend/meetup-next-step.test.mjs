@@ -129,7 +129,7 @@ void test('Con un juego jugado y otro pendiente, se dice quién ganó y qué fal
     );
 });
 
-void test('Quedada completada: los ganadores de cada juego', () => {
+void test('Sesión completada: los ganadores de cada juego', () => {
     const step = meetupNextStep(
         meetup,
         [
@@ -147,11 +147,11 @@ void test('Quedada completada: los ganadores de cada juego', () => {
 
     assert.equal(
         step.text,
-        '¡Quedada completada! Juego 1: Azul, ganó Miki. Juego 2: Cascadia, ganaron Ana y Dani. Los invitados ya ven cómo fue.',
+        '¡Sesión completada! Juego 1: Azul, ganó Miki. Juego 2: Cascadia, ganaron Ana y Dani. Los invitados ya ven cómo fue.',
     );
 });
 
-void test('Antes de la quedada, abrir el borrador del juego 2 va antes que registrar el juego 1', () => {
+void test('Antes de la sesión, abrir el borrador del juego 2 va antes que registrar el juego 1', () => {
     const step = meetupNextStep(
         meetup,
         [closed(11, 1, { winner: 'Azul' }), poll(12, 2, 'draft')],
@@ -166,7 +166,7 @@ void test('Antes de la quedada, abrir el borrador del juego 2 va antes que regis
     );
 });
 
-void test('Antes de la quedada, preparar la votación del juego 2 va antes que registrar el juego 1', () => {
+void test('Antes de la sesión, preparar la votación del juego 2 va antes que registrar el juego 1', () => {
     const step = meetupNextStep(
         meetup,
         [closed(11, 1, { winner: 'Azul' })],
@@ -210,7 +210,7 @@ void test('Una partida cooperativa se resume con el resultado del equipo', () =>
 
     assert.equal(
         step.text,
-        '¡Quedada completada! Se jugó Pandemic, ganasteis todos; Spirit Island, ganó el juego. Los invitados ya ven cómo fue.',
+        '¡Sesión completada! Se jugó Pandemic, ganasteis todos; Spirit Island, ganó el juego. Los invitados ya ven cómo fue.',
     );
 });
 
@@ -232,7 +232,7 @@ void test('Con varios juegos registrados desde la misma votación, salen todos',
 
     assert.equal(
         step.text,
-        '¡Quedada completada! Se jugó Azul, ganó Miki; Catan, ganaron Ana y Dani. Los invitados ya ven cómo fue.',
+        '¡Sesión completada! Se jugó Azul, ganó Miki; Catan, ganaron Ana y Dani. Los invitados ya ven cómo fue.',
     );
 });
 
@@ -241,7 +241,7 @@ for (const { scenario, polls } of [
     { scenario: 'con la votación en borrador', polls: [poll(11, 1, 'draft')] },
 ]) {
     void test(`Pasado el día ${scenario}: se ofrece registrar sin votación, no "completada"`, () => {
-        // Así llega desde la ficha de la quedada: ya no se edita, pero sí
+        // Así llega desde la ficha de la sesión: ya no se edita, pero sí
         // se puede cambiar la modalidad.
         const step = meetupNextStep(
             {

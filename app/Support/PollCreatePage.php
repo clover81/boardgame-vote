@@ -14,7 +14,7 @@ use Inertia\Response;
 
 /**
  * Formulario para crear una votación: jugadores, colecciones y juegos del
- * organizador, y lo que llega ya elegido desde una quedada o desde la
+ * organizador, y lo que llega ya elegido desde una sesión o desde la
  * primera votación de la sesión.
  */
 final class PollCreatePage
@@ -229,7 +229,7 @@ final class PollCreatePage
     }
 
     /**
-     * Datos de la quedada desde la que se prepara la votación: nombre
+     * Datos de la sesión desde la que se prepara la votación: nombre
      * propuesto, juegos sugeridos e invitados que han confirmado ese juego.
      *
      * @return array<string, mixed>

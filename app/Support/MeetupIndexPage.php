@@ -9,7 +9,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Quedadas que organiza el usuario, con la fase y los votos de las que
+ * Sesiones que organiza el usuario, con la fase y los votos de las que
  * siguen en marcha, y las de otros a las que le han invitado.
  */
 final class MeetupIndexPage
@@ -61,9 +61,9 @@ final class MeetupIndexPage
 
         return Inertia::render('meetups/index', [
             'meetups' => $meetups,
-            // Quedadas de otros a las que le han invitado (cuenta de amigo).
+            // Sesiones de otros a las que le han invitado (cuenta de amigo).
             'invited' => FriendInvitations::forUser($request->user()),
-            // Amigo que no organiza: ni quedadas ni jugadores propios.
+            // Amigo que no organiza: ni sesiones ni jugadores propios.
             'guestOnly' => $meetups->isEmpty()
                 && ! Player::query()->where('created_by', $request->user()->id)->exists(),
             'today' => now(self::TIMEZONE)->toDateString(),

@@ -12,18 +12,18 @@ beforeEach(function () {
     $this->owner = User::factory()->create();
     $this->meetup = Meetup::create([
         'created_by' => $this->owner->id,
-        'name' => 'Quedada de prueba',
+        'name' => 'Sesión de prueba',
         'starts_on' => now('Europe/Madrid')->addDays(3)->toDateString(),
         'status' => 'open',
     ]);
     $this->poll = Poll::create([
-        'created_by' => $this->owner->id, 'name' => 'Quedada de prueba · Juego 1',
+        'created_by' => $this->owner->id, 'name' => 'Sesión de prueba · Juego 1',
         'token' => 'REDO-TEST-ONE', 'status' => 'open', 'single_choice' => true,
         'meetup_id' => $this->meetup->id, 'meetup_slot' => 1,
     ]);
 });
 
-test('rehacer borra la votación y vuelve a preparar la quedada', function () {
+test('rehacer borra la votación y vuelve a preparar la sesión', function () {
     $this->actingAs($this->owner)
         ->delete(route('polls.destroy', $this->poll), ['redo' => true, 'confirmation' => 'ELIMINAR'])
         ->assertRedirect(route('meetups.show', ['meetup' => $this->meetup->id, 'focus' => 'preparar-juegos']).'#preparar-juegos')
@@ -47,7 +47,7 @@ test('la página de la votación ofrece rehacer solo si se puede', function () {
             ->where('poll.redo.block_reason', 'Ya tiene una partida registrada, así que se conserva.'));
 });
 
-test('una votación sin quedada no ofrece rehacer', function () {
+test('una votación sin sesión no ofrece rehacer', function () {
     $this->poll->update(['meetup_id' => null, 'meetup_slot' => null]);
 
     $this->actingAs($this->owner)->get(route('polls.show', $this->poll))

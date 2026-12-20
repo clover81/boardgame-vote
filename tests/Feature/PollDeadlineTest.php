@@ -222,7 +222,7 @@ test('after a deadline without votes the poll stays open, the vote counts and th
     Notification::assertSentToTimes($this->owner, PollDeadlinePassedWithoutVotes::class, 1);
 
     // El invitado ya no ve una hora de cierre que pasó; el organizador sí sabe que venció.
-    // (Sin quedada, el enlace clásico muestra la votación en vez de redirigir.)
+    // (Sin sesión, el enlace clásico muestra la votación en vez de redirigir.)
     $this->poll->update(['meetup_id' => null, 'meetup_slot' => null]);
     $this->get(route('vote.participant.show', [$this->poll->token, $ana->vote_token]))
         ->assertInertia(fn (Assert $page) => $page->where('poll.voting_deadline_label', null));

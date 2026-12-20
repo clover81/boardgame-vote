@@ -35,7 +35,7 @@ const statusDotClass = (status: PollStatus): string =>
 <template>
     <nav
         v-if="linkedPoll && sessionPosition"
-        aria-label="Juegos de la quedada"
+        aria-label="Juegos de la sesión"
         class="mt-4"
     >
         <div

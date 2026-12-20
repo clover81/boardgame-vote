@@ -4,10 +4,10 @@ import { backLabel, fromDashboard } from '../../resources/js/lib/back-link.ts';
 
 void test('Cada destino tiene siempre el mismo nombre', () => {
     assert.equal(backLabel('/dashboard'), 'Volver al inicio');
-    assert.equal(backLabel('/meetups'), 'Volver a quedadas');
+    assert.equal(backLabel('/meetups'), 'Volver a sesiones');
     assert.equal(
         backLabel('/meetups/4?focus=preparar-juegos#preparar-juegos'),
-        'Volver a la quedada',
+        'Volver a la sesión',
     );
     assert.equal(backLabel('/polls?status=closed'), 'Volver a votaciones');
     assert.equal(backLabel('/polls/3?from=history'), 'Volver a la votación');

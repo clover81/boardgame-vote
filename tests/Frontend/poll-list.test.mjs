@@ -33,8 +33,8 @@ const poll = (id, extra = {}) => ({
     ...extra,
 });
 
-await test('agrupa por quedada y ordena juego 1, desempate y juego 2', () => {
-    const meetup = { id: 7, name: 'Quedada' };
+await test('agrupa por sesión y ordena juego 1, desempate y juego 2', () => {
+    const meetup = { id: 7, name: 'Sesión' };
     const groups = groupPollList([
         poll(3, { meetup, session_position: 2, meetup_date: '2026-12-01' }),
         poll(4, { tie_break_for_poll_id: 1 }),
@@ -44,7 +44,7 @@ await test('agrupa por quedada y ordena juego 1, desempate y juego 2', () => {
 
     assert.equal(groups.length, 2);
     assert.equal(groups[0].kind, 'meetup');
-    assert.equal(groups[0].title, 'Quedada');
+    assert.equal(groups[0].title, 'Sesión');
     assert.equal(groups[0].date, '2026-12-01T12:00:00');
     assert.deepEqual(
         groups[0].polls.map((item) => item.id),

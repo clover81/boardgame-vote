@@ -103,7 +103,7 @@ final class PlayCreatePage
             $selectedPlayerId = null;
         }
 
-        // Partida de una quedada sin votación: se registra para esa quedada.
+        // Partida de una sesión sin votación: se registra para esa sesión.
         $meetup = $request->filled('meetup')
             ? PlayForm::skipVotingMeetup((int) $request->user()->id, $request->integer('meetup'))
             : null;
@@ -121,8 +121,8 @@ final class PlayCreatePage
                     'starts_on' => $meetup->starts_on->toDateString(),
                 ],
 
-                // Quedadas sin votación recientes, para elegir a cuál pertenece
-                // una partida registrada desde fuera de la quedada.
+                // Sesiones sin votación recientes, para elegir a cuál pertenece
+                // una partida registrada desde fuera de la sesión.
                 'meetupOptions' => PlayForm::meetupOptions((int) $request->user()->id),
 
                 'selected_game_id' => $selectedGameId,

@@ -11,7 +11,7 @@ defineProps<{
 </script>
 
 <template>
-    <!-- Cabecera común de las páginas del grupo, con el estilo de Quedadas. -->
+    <!-- Cabecera común de las páginas del grupo, con el estilo de Sesiones. -->
     <PhotoHero
         :title="title"
         :subtitle="subtitle"

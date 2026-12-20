@@ -9,7 +9,7 @@ export function pushDescription(phase: JourneyPhase): string {
         attendance:
             'Una notificación cuando se abra la votación, haya resultado o se registre la partida.',
         voting: 'Una notificación cuando haya resultado o se registre la partida.',
-        result: 'Una notificación cuando se registre la partida y cuando te inviten a otra quedada.',
-        play: 'Una notificación cuando te inviten a la próxima quedada.',
+        result: 'Una notificación cuando se registre la partida y cuando te inviten a otra sesión.',
+        play: 'Una notificación cuando te inviten a la próxima sesión.',
     }[phase];
 }

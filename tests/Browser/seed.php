@@ -60,10 +60,10 @@ foreach (['Azul', 'Cascadia', 'Dixit'] as $name) {
     $collection->games()->attach($game);
 }
 
-// Quedada abierta a la que responden los invitados desde su enlace personal.
+// Sesión abierta a la que responden los invitados desde su enlace personal.
 $meetup = Meetup::create([
     'created_by' => $owner->id,
-    'name' => 'Quedada del viernes',
+    'name' => 'Sesión del viernes',
     'starts_on' => now('Europe/Madrid')->addDays(5)->toDateString(),
     'first_game_time' => '18:00',
     'has_dinner' => true,
