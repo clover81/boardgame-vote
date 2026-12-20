@@ -18,11 +18,12 @@ export type SwingState = {
     vy: number;
 };
 
-// Como en la referencia: vuelve en ~0,2 s, pasa menos de un grado al otro
-// lado y a la vista queda quieta en algo menos de medio segundo.
-const STIFFNESS = 150;
-const DAMPING = 14;
+// Una primera oscilación de unos 2° y una segunda, mucho más pequeña.
+// El movimiento visible termina en unos 0,65 s, sin un frenazo artificial.
+const STIFFNESS = 160;
+const DAMPING = 10;
 const REST = 0.01;
+const MAX_DURATION_MS = 1500;
 
 export const restingState = (): SwingState => ({
     angle: 0,
@@ -70,27 +71,51 @@ function apply(element: HTMLElement, state: SwingState): void {
     element.style.transform = `translate3d(${state.x}px, ${state.y}px, 0) rotate(${state.angle}deg)`;
 }
 
-export const vSwingCard: Directive<SwingElement> = {
-    mounted(element) {
-        if (
-            typeof window === 'undefined' ||
-            window.matchMedia('(prefers-reduced-motion: reduce)').matches
-        ) {
+export const vSwingCard: Directive<SwingElement, boolean | undefined> = {
+    mounted(element, binding) {
+        if (typeof window === 'undefined' || binding.value === false) {
+            return;
+        }
+
+        const reducedMotion = window.matchMedia(
+            '(prefers-reduced-motion: reduce)',
+        );
+
+        if (reducedMotion.matches) {
             return;
         }
 
         let state = entrancePose();
         let frame = 0;
-        let last = performance.now();
+        const start = performance.now();
+        let last = start;
 
-        // Se pinta ya inclinada para que no se vea un salto antes de balancearse.
-        element.style.transformOrigin = '50% 0';
+        // El pivote está en la ranura de la tarjeta, no en el centro del panel.
+        // La clase se pone primero para que la tarjeta sea el offsetParent.
         element.classList.add('is-swinging');
+        const slot = element.querySelector<HTMLElement>(':scope > .badge-slot');
+        const pivot = slot ? slot.offsetTop + slot.offsetHeight / 2 : 0;
+        element.style.transformOrigin = `50% ${pivot}px`;
         apply(element, state);
 
+        const cleanup = () => {
+            cancelAnimationFrame(frame);
+            element.style.transform = '';
+            element.style.transformOrigin = '';
+            element.classList.remove('is-swinging');
+            delete element.__swingCleanup;
+        };
+
         const tick = (now: number) => {
-            // Pasos pequeños para que el muelle sea estable aunque baje la tasa de fotogramas.
-            let elapsed = Math.min((now - last) / 1000, 0.05);
+            if (reducedMotion.matches || now - start >= MAX_DURATION_MS) {
+                cleanup();
+
+                return;
+            }
+
+            // Recupera el tiempo transcurrido tras un fotograma lento sin
+            // alargar artificialmente la animación. Los pasos siguen siendo pequeños.
+            let elapsed = Math.max(0, (now - last) / 1000);
             last = now;
 
             while (elapsed > 0) {
@@ -100,9 +125,7 @@ export const vSwingCard: Directive<SwingElement> = {
             }
 
             if (isResting(state)) {
-                element.style.transform = '';
-                element.style.transformOrigin = '';
-                element.classList.remove('is-swinging');
+                cleanup();
 
                 return;
             }
@@ -112,7 +135,14 @@ export const vSwingCard: Directive<SwingElement> = {
         };
 
         frame = requestAnimationFrame(tick);
-        element.__swingCleanup = () => cancelAnimationFrame(frame);
+        element.__swingCleanup = cleanup;
+    },
+    updated(element, binding) {
+        // Si el registro pasa a una cuenta existente, no queda una tarjeta moviéndose.
+        // Las actualizaciones del formulario no vuelven a lanzar la entrada.
+        if (binding.value === false) {
+            element.__swingCleanup?.();
+        }
     },
     unmounted(element) {
         element.__swingCleanup?.();

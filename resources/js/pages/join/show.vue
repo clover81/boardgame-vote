@@ -10,7 +10,7 @@ import {
     UsersRound,
     BellRing,
 } from '@lucide/vue';
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 
 import RollingDicesIcon from '@/components/icons/RollingDicesIcon.vue';
 import MeepleIcon from '@/components/icons/MeepleIcon.vue';
@@ -54,6 +54,8 @@ const props = defineProps<{
     };
     push?: { public_key: string; url: string } | null;
 }>();
+
+const showRegistration = computed(() => props.available && !props.account);
 
 // Activar avisos antes de vincular: así ya le llegan las quedadas al móvil.
 type JoinPushState = 'idle' | 'busy' | 'on' | 'denied' | 'ios' | 'failed';
@@ -191,12 +193,15 @@ const accept = () => {
             </header>
 
             <section
-                v-swing-card
+                v-swing-card="!showRegistration"
                 aria-label="Tu jugador en el grupo"
                 class="premium-panel swing-card mt-4 rounded-2xl p-4 pt-3 sm:p-5 sm:pt-4"
             >
-                <!-- Ranura de acreditación: tu jugador cuelga de aquí. -->
-                <span aria-hidden="true" class="badge-slot mb-3!"></span>
+                <span
+                    v-if="!showRegistration"
+                    aria-hidden="true"
+                    class="badge-slot mb-3!"
+                ></span>
 
                 <div class="flex min-w-0 items-center gap-4">
                     <div
@@ -248,7 +253,20 @@ const accept = () => {
                 </p>
             </section>
 
-            <section class="premium-panel mt-4 rounded-2xl p-4 sm:p-6">
+            <section
+                v-swing-card="showRegistration"
+                :aria-label="
+                    showRegistration ? 'Formulario de registro' : undefined
+                "
+                class="premium-panel swing-card mt-4 rounded-2xl p-4 sm:p-6"
+            >
+                <!-- En el registro, el formulario es la única tarjeta que se balancea. -->
+                <span
+                    v-if="showRegistration"
+                    aria-hidden="true"
+                    class="badge-slot"
+                ></span>
+
                 <div v-if="!available" class="space-y-3" role="alert">
                     <AlertCircle class="size-8 text-amber-600" />
 
