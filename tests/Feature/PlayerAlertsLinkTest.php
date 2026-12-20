@@ -101,7 +101,10 @@ test('el enlace de avisos muestra la página de instalación con la paleta del o
     $this->get(($this->alertsUrl)($token, 'player-alerts.manifest'))
         ->assertOk()
         ->assertHeader('Content-Type', 'application/manifest+json')
-        ->assertJsonPath('start_url', "/avisos/{$this->ana->id}/{$token}");
+        ->assertJsonPath('start_url', "/avisos/{$this->ana->id}/{$token}")
+        ->assertJsonPath('id', '/app/invitado')
+        ->assertJsonPath('icons.0.src', '/icons/signature-192.png')
+        ->assertJsonPath('icons.2.src', '/icons/signature-maskable-512.png');
 });
 
 test('un enlace inventado o de un jugador inactivo no revela nada', function () {

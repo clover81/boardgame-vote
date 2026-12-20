@@ -91,6 +91,9 @@ it('serves a manifest whose start url is the guest link', function () {
         ->assertJsonPath('start_url', $path)
         ->assertJsonPath('id', '/app/invitado')
         ->assertJsonPath('short_name', 'Clover')
+        ->assertJsonPath('icons.0.src', '/icons/signature-192.png')
+        ->assertJsonPath('icons.2.src', '/icons/signature-maskable-512.png')
+        ->assertJsonPath('icons.2.purpose', 'maskable')
         ->assertJsonMissingPath('shortcuts');
 });
 
@@ -109,7 +112,11 @@ it('links the guest manifest from the personal page', function () {
 });
 
 it('keeps the generic manifest elsewhere', function () {
-    $this->get('/app')->assertSee('href="/site.webmanifest?v=2"', false);
+    $this->get('/app')
+        ->assertSee('href="/site.webmanifest?v=3"', false)
+        ->assertSee('href="/icons/signature-180.png"', false)
+        ->assertSee('href="/favicon.svg?v=6"', false)
+        ->assertSee('href="/favicon.ico?v=6"', false);
 });
 
 it('opens the next meetup instead of the furthest one', function () {
