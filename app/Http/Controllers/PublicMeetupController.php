@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Game;
 use App\Models\Meetup;
 use App\Models\Poll;
 use App\Services\MeetupResponseService;
@@ -12,6 +11,7 @@ use App\Support\MeetupCalendar;
 use App\Support\MeetupGameSuggestions;
 use App\Support\MeetupJourney;
 use App\Support\MeetupPersonalLink;
+use App\Support\PublicCatalogCards;
 use App\Support\PublicPollPage;
 use App\Support\UiPalette;
 use Illuminate\Http\JsonResponse;
@@ -136,16 +136,13 @@ class PublicMeetupController extends Controller
                         ? route('meetups.public.guest.suggestions', [...$params, 'slot' => $slot]) : null,
                 ], $eligibleSlots);
             },
-            'suggestionGames' => Inertia::optional(fn () => $eligibleSlots === [] ? [] : MeetupGameSuggestions::games($meetup)
-                ->with('idealPlayerCounts:id,game_id,player_count')
-                ->orderBy('name')
-                ->get(['id', 'name', 'image_url', 'min_players', 'max_players', 'min_playtime', 'max_playtime', 'complexity', 'game_mode', 'game_modes'])
-                ->map(fn (Game $game) => [
-                    ...$game->only(['id', 'name', 'image_url', 'min_playtime', 'max_playtime', 'game_mode', 'game_modes']),
-                    ...$game->catalogPlayerRange(),
-                    'complexity' => $game->ratedComplexity(),
-                    'detail_url' => route('meetups.public.guest.suggestion-game', [...$params, 'game' => $game->id], false),
-                ])),
+            'suggestionGames' => Inertia::optional(fn () => $eligibleSlots === [] ? [] : PublicCatalogCards::from(
+                MeetupGameSuggestions::games($meetup),
+                (int) $meetup->created_by,
+            )->map(fn (array $game) => [
+                ...$game,
+                'detail_url' => route('meetups.public.guest.suggestion-game', [...$params, 'game' => $game['id']], false),
+            ])),
             // Se pide junto con el catálogo de propuestas; la cuenta sale de la sesión.
             'suggestionWishlist' => Inertia::optional(fn () => GameWishlist::props(
                 $request->user(),

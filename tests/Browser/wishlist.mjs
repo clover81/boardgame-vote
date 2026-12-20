@@ -158,9 +158,17 @@ await run(browser, errors, async () => {
         .getByRole('button', { name: 'Ver catálogo y mis propuestas' })
         .click();
     const onlySaved = page.getByRole('button', {
-        name: 'Solo «Me apetece» (1)',
+        name: 'Me apetece (1)',
     });
-    await onlySaved.click();
+    await onlySaved.waitFor();
+    await pressed(onlySaved, true);
+    assert.equal(
+        await page.getByRole('checkbox', { name: 'Proponer Azul' }).isChecked(),
+        false,
+    );
+    await page.getByRole('button', { name: 'Ver ficha de Azul' }).click();
+    await page.getByText('Todavía no hay una descripción.').waitFor();
+    await page.getByRole('button', { name: 'Cerrar ficha' }).click();
     // Un toque marca en el borrador los juegos de «Me apetece».
     await page
         .getByRole('button', { name: 'Proponer mis «Me apetece» (1)' })
@@ -181,7 +189,7 @@ await run(browser, errors, async () => {
         0,
     );
     // Cambiar el filtro no pierde la propuesta pendiente.
-    await onlySaved.click();
+    await page.getByRole('button', { name: 'Todos (3)' }).click();
     await page.getByRole('checkbox', { name: 'Proponer Azul' }).waitFor();
     assert.ok(
         await page.getByRole('checkbox', { name: 'Proponer Azul' }).isChecked(),
@@ -297,6 +305,76 @@ await run(browser, errors, async () => {
         .click();
     await heart(friend, 'Azul').waitFor();
     await pressed(heart(friend, 'Dixit'), true);
+    await friend.getByRole('link', { name: /Volver a Inicio/ }).click();
+    await friend.getByRole('link', { name: 'Confirmar asistencia' }).click();
+    await friend.getByText('¡Hola, Amigo del catálogo!').waitFor();
+    const friendActivities = friend.locator('fieldset');
+    for (let i = 0; i < (await friendActivities.count()); i++) {
+        await friendActivities
+            .nth(i)
+            .locator('label', { hasText: /^\s*Sí\s*$/ })
+            .click();
+    }
+    await friend
+        .getByRole('button', { name: 'Confirmar mi asistencia' })
+        .click();
+    await friend.getByText('¡Respuesta guardada!').waitFor();
+    await friend
+        .getByRole('button', { name: 'Ver catálogo y mis propuestas' })
+        .click();
+    const friendFavorites = friend.getByRole('button', {
+        name: 'Me apetece (1)',
+    });
+    await friendFavorites.waitFor();
+    await pressed(friendFavorites, true);
+    await heart(friend, 'Dixit').waitFor();
+    assert.equal(
+        await friend
+            .getByRole('checkbox', { name: 'Proponer Dixit' })
+            .isChecked(),
+        false,
+    );
+    assert.equal(await heart(friend, 'Azul').count(), 0);
+
+    // La misma tarjeta, con la lista personal intacta y un borrador de propuestas.
+    await friend
+        .getByRole('button', { name: 'Proponer mis «Me apetece» (1)' })
+        .click();
+    await friend.getByRole('button', { name: 'Todos (3)' }).click();
+    assert.equal(
+        await friend
+            .locator('.catalog-premium-card')
+            .first()
+            .getByRole('heading', { level: 3 })
+            .innerText(),
+        'Dixit',
+    );
+    await friend.getByRole('checkbox', { name: 'Proponer Azul' }).check();
+    await pressed(heart(friend, 'Azul'), false);
+    await friend
+        .getByRole('button', { name: 'Guardar propuestas (2)' })
+        .click();
+    await friend.getByText('Propuestas guardadas.').waitFor();
+    await friend.reload();
+    await friend
+        .getByRole('button', { name: 'Ver catálogo y mis propuestas' })
+        .click();
+    await friend.getByRole('button', { name: 'Todos (3)' }).click();
+    assert.ok(
+        await friend
+            .getByRole('checkbox', { name: 'Proponer Azul' })
+            .isChecked(),
+    );
+    assert.ok(
+        await friend
+            .getByRole('checkbox', { name: 'Proponer Dixit' })
+            .isChecked(),
+    );
+    await pressed(heart(friend, 'Azul'), false);
+    await pressed(heart(friend, 'Dixit'), true);
+
     await friendContext.close();
-    console.log('El amigo abre el catálogo y su lista personal desde Inicio');
+    console.log(
+        'El amigo propone desde el mismo catálogo sin cambiar su lista personal',
+    );
 });

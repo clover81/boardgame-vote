@@ -6,6 +6,7 @@ use App\Models\Game;
 use App\Models\GameCollection;
 use App\Models\User;
 use App\Support\GameWishlist;
+use App\Support\PublicCatalogCards;
 use App\Support\UiPalette;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -27,49 +28,11 @@ class PublicCatalogController extends Controller
             ->orderBy('name')
             ->get(['id', 'name']);
 
-        $collectionIds = $collections->pluck('id');
-
         // Solo juegos activos de las colecciones públicas.
-        $games = Game::query()
-            ->where('is_active', true)
-            ->whereHas('collections', fn ($query) => $query->whereIn(
-                'game_collections.id',
-                $collectionIds
-            )
-            )
-            ->with([
-                'idealPlayerCounts:id,game_id,player_count',
-                'collections' => fn ($query) => $query
-                    ->select(['game_collections.id', 'game_collections.name'])
-                    ->whereIn(
-                        'game_collections.id',
-                        $collectionIds
-                    )->orderBy('game_collections.name'),
-            ])
-            ->orderBy('name')
-            ->get(Game::CATALOG_CARD_COLUMNS)
-            ->map(fn (Game $game) => [
-                'id' => $game->id,
-                'name' => $game->name,
-                'image_url' => $game->image_url,
-                ...$game->catalogPlayerRange(),
-                'min_playtime' => $game->min_playtime,
-                'max_playtime' => $game->max_playtime,
-                'complexity' => $game->ratedComplexity(),
-                'game_mode' => $game->game_mode,
-                'game_modes' => $game->game_modes
-                    ?? ($game->game_mode ? [$game->game_mode] : []),
-                'short_description' => $game->short_description,
-                'bgg_url' => $game->bgg_url,
-                'youtube_url' => $game->youtube_url,
-                'collections' => $game->collections
-                    ->map(fn ($collection) => [
-                        'id' => $collection->id,
-                        'name' => $collection->name,
-                    ])
-                    ->values(),
-            ])
-            ->values();
+        $games = PublicCatalogCards::from(
+            GameWishlist::catalogGames($owner),
+            (int) $owner->id,
+        );
 
         return Inertia::render('catalog/index', [
             'catalogToken' => $token,

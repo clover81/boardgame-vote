@@ -26,8 +26,15 @@ defineProps<{
     index: number;
     opening: boolean;
     coverBroken: boolean;
-    detailsUrl: string;
-    beforeOpen: () => boolean;
+    detailsUrl?: string;
+    beforeOpen?: () => boolean;
+    proposal?: {
+        selected: boolean;
+        disabled: boolean;
+        open: boolean;
+        text: string | null;
+        detailId: string;
+    };
     saved?: boolean;
     savePending?: boolean;
 }>();
@@ -36,6 +43,8 @@ const emit = defineEmits<{
     linkClick: [event: MouseEvent];
     coverError: [];
     toggleSaved: [];
+    toggleProposal: [];
+    toggleDetail: [];
 }>();
 
 const complexityFormatter = new Intl.NumberFormat('es-ES', {
@@ -51,12 +60,23 @@ const complexityFormatter = new Intl.NumberFormat('es-ES', {
         class="catalog-premium-card group relative flex h-full flex-col overflow-hidden rounded-3xl border border-zinc-200 bg-white shadow-sm transition duration-300 hover:border-brand hover:shadow-xl motion-reduce:transition-none"
         :class="{
             'border-brand': opening,
+            'ring-2 ring-brand/40': proposal?.selected,
         }"
         :aria-busy="opening"
     >
         <!-- Enlace que permite abrir la ficha pulsando
          sobre cualquier zona libre de la tarjeta -->
+        <button
+            v-if="proposal"
+            type="button"
+            :aria-label="`${proposal.open ? 'Ocultar' : 'Ver'} ficha de ${game.name}`"
+            :aria-expanded="proposal.open"
+            :aria-controls="proposal.open ? proposal.detailId : undefined"
+            class="absolute inset-0 z-10 rounded-3xl focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-brand"
+            @click="emit('toggleDetail')"
+        />
         <Link
+            v-else-if="detailsUrl"
             :id="`catalog-card-link-${game.id}`"
             :href="detailsUrl"
             :aria-label="`Ver ficha de ${game.name}`"
@@ -98,6 +118,7 @@ const complexityFormatter = new Intl.NumberFormat('es-ES', {
                 :loading="index < 2 ? 'eager' : 'lazy'"
                 :fetchpriority="index === 0 ? 'high' : 'auto'"
                 decoding="async"
+                :referrerpolicy="proposal ? 'no-referrer' : undefined"
                 v-image-fade
                 :id="`catalog-cover-${game.id}`"
                 class="catalog-box h-full w-full object-contain drop-shadow-xl"
@@ -124,6 +145,15 @@ const complexityFormatter = new Intl.NumberFormat('es-ES', {
                     {{ game.name }}
                 </h3>
             </div>
+
+            <p
+                v-if="proposal?.text"
+                :id="`catalog-proposal-count-${game.id}`"
+                class="mt-1 flex items-center gap-1.5 text-xs font-semibold text-brand-ink"
+            >
+                <UsersRound class="size-4 shrink-0" aria-hidden="true" />
+                {{ proposal.text }}
+            </p>
 
             <!-- Los jugadores ideales no ocultan la portada. -->
             <div v-if="game.ideal_player_counts.length" class="mt-2">
@@ -281,7 +311,41 @@ const complexityFormatter = new Intl.NumberFormat('es-ES', {
                     </a>
                 </div>
 
+                <span
+                    v-if="proposal"
+                    aria-hidden="true"
+                    class="pointer-events-none mb-1 flex min-h-9 items-center justify-center text-sm font-bold text-brand-ink"
+                >
+                    {{
+                        proposal.open ? 'Ocultar ficha' : 'Ver ficha del juego'
+                    }}
+                </span>
+                <label
+                    v-if="proposal"
+                    class="relative z-20 flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-center text-sm font-bold focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand"
+                    :class="
+                        proposal.selected
+                            ? 'border-brand bg-brand text-white'
+                            : 'border-brand/30 bg-brand/5 text-brand-ink'
+                    "
+                >
+                    <input
+                        type="checkbox"
+                        :aria-label="`Proponer ${game.name}`"
+                        :aria-describedby="
+                            proposal.text
+                                ? `catalog-proposal-count-${game.id}`
+                                : undefined
+                        "
+                        :checked="proposal.selected"
+                        :disabled="proposal.disabled"
+                        class="size-5 shrink-0 accent-brand"
+                        @change="emit('toggleProposal')"
+                    />
+                    {{ proposal.selected ? 'Seleccionado' : 'Proponer' }}
+                </label>
                 <div
+                    v-else
                     aria-hidden="true"
                     class="catalog-premium-action pointer-events-none hidden min-h-11 items-center justify-center gap-2 rounded-xl bg-brand px-3 py-2.5 text-center text-sm font-extrabold text-white shadow-sm transition-all duration-200 group-focus-within:ring-2 group-focus-within:ring-brand group-focus-within:ring-offset-2 group-hover:bg-brand-hover group-hover:shadow-lg motion-reduce:transition-none min-[480px]:flex"
                 >
@@ -289,6 +353,13 @@ const complexityFormatter = new Intl.NumberFormat('es-ES', {
                     <span aria-hidden="true">→</span>
                 </div>
             </div>
+        </div>
+        <div
+            v-if="proposal?.open"
+            :id="proposal.detailId"
+            class="relative z-20 border-t border-zinc-200 p-4 text-sm sm:p-5"
+        >
+            <slot />
         </div>
     </article>
 </template>

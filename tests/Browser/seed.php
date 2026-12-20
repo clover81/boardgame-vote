@@ -77,7 +77,7 @@ foreach ($players as $name => $player) {
     $links[$name] = parse_url(MeetupPersonalLink::url($meetup, $invitation), PHP_URL_PATH);
 }
 
-// Catálogo compartido y una cuenta vinculada sin invitaciones.
+// Catálogo compartido y una cuenta vinculada con invitación.
 $wishlistPlayer = Player::create([
     'created_by' => $owner->id,
     'name' => 'Amigo del catálogo',
@@ -87,6 +87,11 @@ User::factory()->create([
     'email' => 'favoritos@example.test',
     'password' => Hash::make(getenv('BROWSER_PASSWORD')),
     'profile_player_id' => $wishlistPlayer->id,
+]);
+
+$meetup->invitations()->create([
+    'player_id' => $wishlistPlayer->id,
+    'display_name' => $wishlistPlayer->name,
 ]);
 
 // Una cuenta con verificación en dos pasos.

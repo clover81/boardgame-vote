@@ -37,6 +37,21 @@ export const wishlistToPropose = (
     return [...new Set(ids)].filter((id) => isSaved(id) && !chosen.has(id));
 };
 
+/** Los favoritos compatibles primero, sin modificar la lista ni seleccionarlos. */
+export function prioritizeWishlist<T extends { id: number }>(
+    games: readonly T[],
+    isSaved: (id: number) => boolean,
+    savedOnly: boolean,
+): T[] {
+    const favorites: T[] = [];
+    const others: T[] = [];
+    for (const game of games) {
+        if (isSaved(game.id)) favorites.push(game);
+        else if (!savedOnly) others.push(game);
+    }
+    return [...favorites, ...others];
+}
+
 /**
  * El juego admite a ese número de jugadores (0 = cualquiera) y, si se pide,
  * es uno de sus números ideales.

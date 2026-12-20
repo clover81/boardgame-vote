@@ -84,6 +84,40 @@ test('el progreso muestra cantidades por turno tras responder y el catálogo sol
         ->assertDontSee('Juego privado');
 });
 
+test('el catálogo de propuestas comparte las tarjetas públicas sin mostrar colecciones privadas ni ajenas', function () {
+    $this->game->update([
+        'short_description' => 'Un juego de estrategia.',
+        'full_description' => 'Ficha extensa que se carga al abrir.',
+        'bgg_url' => 'https://boardgamegeek.com/boardgame/2651',
+        'youtube_url' => 'https://www.youtube.com/watch?v=example',
+    ]);
+    $private = $this->privateGame->collections()->sole();
+    $this->game->collections()->attach($private->id);
+    $foreign = GameCollection::forceCreate([
+        'created_by' => User::factory()->create()->id, 'name' => 'Colección ajena', 'is_public' => true,
+    ]);
+    $this->game->collections()->attach($foreign->id);
+    $this->owner->forceFill(['catalog_share_token' => 'catalogo-compartido'])->save();
+
+    ($this->confirmAna)();
+
+    $publicCards = $this->get('/catalog/catalogo-compartido')->viewData('page')['props']['games'];
+    $suggestionCards = $this->get($this->guestUrl, [
+        'X-Inertia-Partial-Component' => 'meetups/public',
+        'X-Inertia-Partial-Data' => 'suggestionGames',
+    ])->viewData('page')['props']['suggestionGames'];
+
+    expect($suggestionCards)->toHaveCount(2);
+    foreach ($suggestionCards as $index => $card) {
+        expect($card)->toHaveKey('detail_url');
+        unset($card['detail_url']);
+        expect($card)->toEqual($publicCards[$index]);
+    }
+    expect($suggestionCards[0]['collections'])->toHaveCount(1)
+        ->and($suggestionCards[0]['collections'][0]['name'])->toBe('Juegos públicos')
+        ->and($suggestionCards[0])->not->toHaveKey('full_description');
+});
+
 test('la ficha se carga desde la invitación y respeta la visibilidad del catálogo', function () {
     $this->game->update([
         'short_description' => 'Descripción breve.',
