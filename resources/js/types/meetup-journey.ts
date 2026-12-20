@@ -59,7 +59,7 @@ export interface JourneyPlay {
     id: number;
     played_at: string;
     team_result: 'won' | 'lost' | null;
-    game: { name: string; image_url: string | null };
+    game: { id: number; name: string; image_url: string | null };
     expansion_name: string | null;
     players: JourneyPlayPlayer[];
 }
@@ -69,4 +69,12 @@ export interface MeetupJourneyView {
     slot: number;
     waiting: { title: string; text: string } | null;
     plays: JourneyPlay[];
+}
+
+/** «¿Ya lo jugasteis?»: la lista de quien mira y los juegos que jugó. */
+export interface PlayedWishlist {
+    url: string;
+    ids: number[] | null;
+    at: number;
+    game_ids: number[];
 }

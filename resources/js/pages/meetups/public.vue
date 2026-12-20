@@ -15,6 +15,7 @@ import MeetupCalendarLinks from '@/components/meetup-public/MeetupCalendarLinks.
 import MeetupGroupAttendance from '@/components/meetup-public/MeetupGroupAttendance.vue';
 import MeetupInviteHeader from '@/components/meetup-public/MeetupInviteHeader.vue';
 import MeetupPersonalLink from '@/components/meetup-public/MeetupPersonalLink.vue';
+import MeetupPlayedWishlist from '@/components/meetup-public/MeetupPlayedWishlist.vue';
 import MeetupResponseForm from '@/components/meetup-public/MeetupResponseForm.vue';
 import MeetupSavedResponse from '@/components/meetup-public/MeetupSavedResponse.vue';
 import MeetupSchedule from '@/components/meetup-public/MeetupSchedule.vue';
@@ -24,6 +25,7 @@ import { meetupDateLabel } from '@/lib/meetup-public';
 import type {
     MeetupJourney as Journey,
     MeetupJourneyView,
+    PlayedWishlist,
 } from '@/types/meetup-journey';
 import type {
     MeetupActivity,
@@ -61,6 +63,7 @@ const props = defineProps<{
     personalLink: string | null;
     journey?: Journey | null;
     journeyView?: MeetupJourneyView | null;
+    playedWishlist?: PlayedWishlist | null;
 }>();
 
 const viewMode = computed(() => props.journeyView?.mode ?? 'attendance');
@@ -281,6 +284,11 @@ const cancelEditing = async () => {
 
             <template v-else-if="viewMode === 'play' && journeyView">
                 <MeetupJourneyPlays :plays="journeyView.plays" />
+                <MeetupPlayedWishlist
+                    v-if="playedWishlist"
+                    :plays="journeyView.plays"
+                    :wishlist="playedWishlist"
+                />
                 <!-- Primero la partida; las propuestas, al final. -->
                 <PushOptIn
                     v-if="journey?.push"

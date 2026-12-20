@@ -652,6 +652,7 @@ final class MeetupJourney
             'played_at' => $play->played_at->toDateString(),
             'team_result' => $play->team_result,
             'game' => [
+                'id' => $play->game->id,
                 'name' => $play->game->name,
                 'image_url' => $play->game->image_url,
             ],
