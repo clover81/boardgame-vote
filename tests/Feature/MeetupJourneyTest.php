@@ -435,6 +435,61 @@ test('al registrar la partida se desbloquea la fase final con ganadores', functi
         );
 });
 
+test('«¿Ya lo jugasteis?»: solo quien jugó recibe sus juegos, y su lista solo con sesión', function () {
+    $this->meetup->update(['status' => 'closed']);
+    $poll = journeyPoll($this->meetup, $this->players->take(2)->all(), $this->games->all(), 'closed');
+
+    $play = Play::create([
+        'created_by' => $this->owner->id,
+        'poll_id' => $poll->id,
+        'game_id' => $this->games[0]->id,
+        'played_at' => $this->meetup->starts_on->toDateString(),
+    ]);
+    $play->players()->attach([
+        $this->players[0]->id => ['is_winner' => true],
+        $this->players[1]->id => ['is_winner' => false],
+    ]);
+    $played = $this->games[0]->id;
+
+    // Sin sesión: los juegos que jugó, y la lista vive en el dispositivo.
+    $this->get(($this->url)($this->guests[0]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('journeyView.plays.0.game.id', $played)
+            ->where('playedWishlist.game_ids', [$played])
+            ->where('playedWishlist.ids', null)
+            ->where('playedWishlist.url', fn ($url) => str_ends_with($url, '/me-apetece'))
+        );
+
+    // Quien no jugó no recibe la pregunta.
+    $this->get(($this->url)($this->guests[2]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('journeyView.mode', 'play')
+            ->where('playedWishlist', null)
+        );
+
+    // Con sesión: solo dice si esos juegos están en su lista, nada más.
+    $account = User::factory()->create();
+    DB::table('game_wishlist_items')->insert([
+        ['user_id' => $account->id, 'game_id' => $played, 'created_at' => now(), 'updated_at' => now()],
+        ['user_id' => $account->id, 'game_id' => $this->games[1]->id, 'created_at' => now(), 'updated_at' => now()],
+    ]);
+    $this->actingAs($account)->get(($this->url)($this->guests[0]))
+        ->assertInertia(fn (Assert $page) => $page->where('playedWishlist.ids', [$played]));
+
+    // Y puede quitarlo desde el mismo enlace.
+    $this->actingAs($account)
+        ->withHeader('X-Clover-Account', (string) $account->id)
+        ->deleteJson(route('meetups.public.guest.wishlist.destroy', [
+            'token' => $this->meetup->public_token,
+            'invitation' => $this->guests[0]->id,
+            'credential' => MeetupPersonalLink::credential($this->meetup, $this->guests[0]),
+            'game' => $played,
+        ]))
+        ->assertOk();
+    expect(DB::table('game_wishlist_items')->where('user_id', $account->id)->pluck('game_id')->all())
+        ->toBe([$this->games[1]->id]);
+});
+
 test('una quedada sin votación salta de la asistencia a la partida', function () {
     $this->meetup->update(['status' => 'closed', 'skip_voting' => true]);
 
