@@ -113,6 +113,9 @@ class DashboardController extends Controller
                     ? ['email' => $request->user()->email]
                     : null,
             'friend' => $this->friendHome($request->user(), $recentPlays === []),
+            // También el organizador puede guardar lo que le apetece jugar.
+            // Solo se enlaza su catálogo si ya lo tiene compartido.
+            'ownCatalog' => app(GroupCatalogLinks::class)->forCatalog($userId),
         ]);
     }
 

@@ -257,6 +257,45 @@ test('las páginas con la lista de la cuenta no se guardan en ninguna caché', f
         ->assertHeader('Cache-Control', 'no-store, private');
 });
 
+test('inicio del organizador ofrece su catálogo compartido y su propia lista sin vincular un jugador', function () {
+    $browse = '/catalog/'.$this->token;
+    $wishlist = $browse.'?view=filtered&lista=me-apetece&panel=closed';
+
+    ($this->signIn)($this->friend)->putJson(($this->catalogUrl)($this->cascadia->id))->assertOk();
+    ($this->signIn)($this->owner)->putJson(($this->catalogUrl)($this->azul->id))->assertOk();
+
+    $this->get(route('dashboard'))->assertOk()
+        ->assertHeader('Cache-Control', 'no-store, private')
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('friend', null)
+            ->where('ownCatalog.browse_url', $browse)
+            ->where('ownCatalog.wishlist_url', $wishlist));
+
+    foreach ([$browse, $wishlist] as $url) {
+        $this->get($url)->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('games', 3)
+                ->where('wishlist.ids', [$this->azul->id]));
+    }
+
+    $this->actingAs($this->stranger)->get(route('dashboard'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('friend', null)
+            ->where('ownCatalog', null));
+});
+
+test('inicio del organizador no crea un enlace público ni ofrece un catálogo sin juegos visibles', function () {
+    $this->actingAs($this->owner);
+
+    $this->owner->forceFill(['catalog_share_token' => null])->save();
+    $this->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page->where('ownCatalog', null));
+    expect($this->owner->fresh()->catalog_share_token)->toBeNull();
+
+    $this->owner->forceFill(['catalog_share_token' => $this->token])->save();
+    GameCollection::query()->where('created_by', $this->owner->id)->update(['is_public' => false]);
+    $this->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page->where('ownCatalog', null));
+});
+
 test('inicio del amigo enlaza el catálogo público y su lista personal sin compartir estadísticas ni tener quedadas', function () {
     $player = Player::create([
         'created_by' => $this->owner->id, 'name' => 'Amigo', 'is_active' => true,

@@ -23,6 +23,7 @@ import EmailVerificationCard from '@/components/EmailVerificationCard.vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 import { longDashboardDate } from '@/lib/dashboard';
 import type {
+    DashboardFriendCatalog,
     DashboardFriendHome as FriendHome,
     DashboardMeetupSummary as MeetupSummary,
     DashboardNextMeetup as NextMeetup,
@@ -43,6 +44,7 @@ const props = withDefaults(
         upcomingMeetups?: MeetupSummary[];
         emailVerification?: { email: string } | null;
         friend?: FriendHome | null;
+        ownCatalog?: DashboardFriendCatalog | null;
     }>(),
     {
         today: () => new Date().toISOString().slice(0, 10),
@@ -50,6 +52,7 @@ const props = withDefaults(
         upcomingMeetups: () => [],
         emailVerification: null,
         friend: null,
+        ownCatalog: null,
     },
 );
 
@@ -62,6 +65,11 @@ const props = withDefaults(
 */
 
 const isGuestOnly = computed(() => !!props.friend && !props.friend.organizes);
+
+// Mismo acceso para el organizador y para sus amigos, sin crear enlaces públicos.
+const wishlistCatalog = computed(
+    () => props.friend?.catalog ?? props.ownCatalog,
+);
 
 const groupPlays = computed(
     () => !props.recentPlays.length && !!props.friend?.group_plays.length,
@@ -160,7 +168,7 @@ const quickLinks = [
             :last-meetup="friend?.last_meetup"
         />
 
-        <DashboardWishlist v-if="friend?.catalog" :catalog="friend.catalog" />
+        <DashboardWishlist v-if="wishlistCatalog" :catalog="wishlistCatalog" />
 
         <!-- PRÓXIMA QUEDADA -->
         <section
