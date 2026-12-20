@@ -5,7 +5,6 @@ import { computed, nextTick, ref } from 'vue';
 import { Head, Link, usePage } from '@inertiajs/vue3';
 
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
-import RollingDicesIcon from '@/components/icons/RollingDicesIcon.vue';
 import { useListFilters } from '@/composables/useListFilters';
 import { rememberListCard, restoreListCard } from '@/lib/list-card-return';
 import { gameModeLabels, sortLabels } from '@/lib/game-catalog';
@@ -32,8 +31,6 @@ const props = defineProps<{
         difficulty: '' | 'light' | 'medium' | 'heavy';
         sort: string;
     };
-
-    guestOnly?: boolean;
 
     groupCollections?: {
         id: number;
@@ -358,25 +355,7 @@ const removeFilter = async (key: FilterKey, event: MouseEvent) => {
         <div
             class="mt-3 flex flex-col gap-3 @min-[40rem]/games:flex-row @min-[40rem]/games:items-center @min-[40rem]/games:justify-between"
         >
-            <div
-                v-if="!groupMode"
-                class="grid gap-2 @min-[40rem]/games:flex @min-[40rem]/games:flex-wrap"
-                :class="guestOnly ? 'grid-cols-1' : 'grid-cols-2'"
-            >
-                <!-- Sin votaciones ni jugadores propios, crear una votación no lleva a nada. -->
-                <Link
-                    v-if="!guestOnly"
-                    :href="`/polls/create?back=${encodeURIComponent(gamesReturnUrl)}${selectedCollectionId === null ? '' : `&collection_id=${selectedCollectionId}`}`"
-                    @start="cancelScheduledFilters"
-                    class="premium-secondary inline-flex min-h-11 min-w-0 items-center justify-center gap-2 rounded-xl px-2.5 py-2 text-center text-sm font-bold sm:min-h-12 sm:px-4 sm:text-base"
-                >
-                    <RollingDicesIcon
-                        class="size-5 shrink-0 sm:size-7"
-                        aria-hidden="true"
-                    />
-                    <span>Nueva votación</span>
-                </Link>
-
+            <div v-if="!groupMode" class="grid @min-[40rem]/games:flex">
                 <Link
                     :href="`/games/create?back=${encodeURIComponent(gamesReturnUrl)}${selectedCollectionId === null ? '' : `&collection_id=${selectedCollectionId}`}`"
                     @start="cancelScheduledFilters"
