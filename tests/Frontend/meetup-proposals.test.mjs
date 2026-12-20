@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+    fitsPlayerCount,
     proposalLabel,
     wishlistToPropose,
 } from '../../resources/js/lib/meetup-proposals.ts';
@@ -35,4 +36,33 @@ await test('«Proponer mis Me apetece» añade solo los guardados que faltan', (
         wishlistToPropose([1, 2], (id) => saved.has(id), [1, 2]),
         [],
     );
+});
+
+await test('el filtro de jugadores de las propuestas respeta mínimo, máximo e ideales', () => {
+    const game = { min_players: 2, max_players: 5, ideal_player_counts: [4] };
+
+    // Sin número (0), cualquier juego vale; también los que no lo indican.
+    assert.equal(fitsPlayerCount(game, 0, true), true);
+    assert.equal(
+        fitsPlayerCount(
+            { min_players: null, max_players: null, ideal_player_counts: [] },
+            0,
+            false,
+        ),
+        true,
+    );
+    assert.equal(
+        fitsPlayerCount(
+            { min_players: null, max_players: 4, ideal_player_counts: [] },
+            3,
+            false,
+        ),
+        false,
+    );
+    assert.equal(fitsPlayerCount(game, 1, false), false);
+    assert.equal(fitsPlayerCount(game, 2, false), true);
+    assert.equal(fitsPlayerCount(game, 5, false), true);
+    assert.equal(fitsPlayerCount(game, 6, false), false);
+    assert.equal(fitsPlayerCount(game, 3, true), false);
+    assert.equal(fitsPlayerCount(game, 4, true), true);
 });
