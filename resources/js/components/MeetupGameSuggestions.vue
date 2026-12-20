@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import { router, useForm } from '@inertiajs/vue3';
-import { Dices, Heart, RefreshCw } from '@lucide/vue';
+import { Dices, RefreshCw } from '@lucide/vue';
 import InputError from '@/components/InputError.vue';
-import SuggestionFilters from '@/components/meetup-suggestions/SuggestionFilters.vue';
+import CatalogFilters from '@/components/catalog/CatalogFilters.vue';
 import SuggestionGameItem from '@/components/meetup-suggestions/SuggestionGameItem.vue';
 import type {
     SuggestionGame as Game,
@@ -12,6 +12,7 @@ import type {
     SuggestionPlayerFilter,
 } from '@/components/meetup-suggestions/types';
 import WishlistImportOffer from '@/components/wishlist/WishlistImportOffer.vue';
+import WishlistViewSwitch from '@/components/wishlist/WishlistViewSwitch.vue';
 import {
     useGameWishlist,
     useWishlistImportOffer,
@@ -19,11 +20,20 @@ import {
 import type { WishlistContext } from '@/lib/game-wishlist';
 import {
     fitsPlayerCount,
+    prioritizeWishlist,
     proposalLabel,
     wishlistToPropose,
 } from '@/lib/meetup-proposals';
-import { gameSearchTerms } from '@/lib/search-text';
-import { matchesPollGameFilters } from '@/lib/poll-game-filters';
+import {
+    catalogGameModeLabels,
+    catalogGameModes,
+    catalogSearchIndex,
+    catalogSearchTerms,
+    filterCatalogGames,
+    searchCatalogGames,
+    sortCatalogGames,
+} from '@/lib/catalog-filters';
+import type { CatalogDifficulty } from '@/types/catalog';
 
 interface Slot {
     slot: number;
@@ -88,9 +98,68 @@ const playerOptions = computed(() =>
 const openGame = ref<number | null>(null);
 const gameDetails = ref<Record<number, SuggestionGameDetailState>>({});
 const idealOnly = ref(false);
-const difficulty = ref('all');
-const duration = ref('all');
-const mode = ref('all');
+const difficulty = ref<CatalogDifficulty>('');
+const duration = ref<number | ''>('');
+const mode = ref('');
+const collectionId = ref<number | ''>('');
+const showAdvancedFilters = ref(false);
+const resultHeading = ref<HTMLHeadingElement | null>(null);
+const brokenCoverUrls = ref(new Map<number, string>());
+const playerCountModel = computed<number | ''>({
+    get: () => playerCount.value || '',
+    set: (count) => {
+        playerFilter.value = count || 'all';
+    },
+});
+const collections = computed(() => {
+    const byId = new Map(
+        (games.value ?? []).flatMap((game) =>
+            game.collections.map(
+                (collection) => [collection.id, collection] as const,
+            ),
+        ),
+    );
+    return [...byId.values()].sort((a, b) =>
+        a.name.localeCompare(b.name, 'es'),
+    );
+});
+const gameModeOptions = computed(() => {
+    const available = new Set((games.value ?? []).flatMap(catalogGameModes));
+    return Object.entries(catalogGameModeLabels).filter(([mode]) =>
+        available.has(mode),
+    );
+});
+const playerChoices = computed(() =>
+    Array.from({ length: playerOptions.value }, (_, index) => index + 1),
+);
+const advancedFilterCount = computed(
+    () =>
+        Number(playerFilter.value !== 'auto') +
+        Number(idealOnly.value) +
+        Number(duration.value !== '') +
+        Number(difficulty.value !== '') +
+        Number(mode.value !== '') +
+        Number(collectionId.value !== ''),
+);
+const hasFilters = computed(
+    () => !!query.value.trim() || advancedFilterCount.value > 0,
+);
+const clearFilters = () => {
+    query.value = '';
+    playerFilter.value = 'auto';
+    idealOnly.value = false;
+    duration.value = '';
+    difficulty.value = '';
+    mode.value = '';
+    collectionId.value = '';
+};
+const showResults = () => {
+    resultHeading.value?.focus({ preventScroll: true });
+    resultHeading.value?.scrollIntoView({ block: 'start' });
+};
+const markCoverAsBroken = (game: Game) => {
+    if (game.image_url) brokenCoverUrls.value.set(game.id, game.image_url);
+};
 const visibleLimit = ref(12);
 
 // «Me apetece jugar» es la lista personal y sirve para elegir: guardar no
@@ -101,7 +170,13 @@ const savedGames = useGameWishlist(
     () => wishlistContext.value,
     () => (games.value ?? []).map((game) => game.id),
 );
-const wishlistOnly = ref(false);
+const wishlistViews = ref<Record<number, boolean>>({});
+const wishlistOnly = computed({
+    get: () => wishlistViews.value[slot.value.slot] ?? false,
+    set: (value) => {
+        wishlistViews.value[slot.value.slot] = value;
+    },
+});
 const importOffer = useWishlistImportOffer(savedGames, () =>
     (games.value ?? []).map((game) => game.id),
 );
@@ -137,17 +212,29 @@ const pendingSlots = computed(() =>
         .map((current) => current.slot),
 );
 const hasChanges = computed(() => pendingSlots.value.includes(slot.value.slot));
-const terms = computed(() => gameSearchTerms(query.value));
+const terms = computed(() => catalogSearchTerms(query.value));
+const normalizedGameSearch = computed(() =>
+    catalogSearchIndex(games.value ?? []),
+);
+const emptySearchIndex: ReturnType<typeof catalogSearchIndex> = new Map();
+const searchIndex = () =>
+    terms.value.length ? normalizedGameSearch.value : emptySearchIndex;
 const matchingGames = computed(() =>
-    (games.value ?? []).filter(
-        (game) =>
-            fitsPlayerCount(game, playerCount.value, idealOnly.value) &&
-            matchesPollGameFilters(game, {
-                terms: terms.value,
+    searchCatalogGames(
+        filterCatalogGames(
+            (games.value ?? []).filter((game) =>
+                fitsPlayerCount(game, playerCount.value, idealOnly.value),
+            ),
+            {
+                playerCount: '',
+                collectionId: collectionId.value,
+                durationLimit: duration.value,
                 difficulty: difficulty.value,
-                duration: duration.value,
-                mode: mode.value,
-            }),
+                selectedGameMode: mode.value,
+            },
+        ),
+        terms.value,
+        searchIndex(),
     ),
 );
 const savedMatchingCount = computed(() =>
@@ -156,12 +243,23 @@ const savedMatchingCount = computed(() =>
 const savedTotal = computed(() =>
     savedGames.countSaved((games.value ?? []).map((game) => game.id)),
 );
-const filteredGames = computed(() =>
-    wishlistOnly.value
-        ? matchingGames.value.filter((game) => savedGames.isSaved(game.id))
-        : matchingGames.value,
-);
-
+const filteredGames = computed(() => {
+    const sorted = sortCatalogGames(
+        matchingGames.value,
+        'name',
+        terms.value,
+        searchIndex(),
+    );
+    return prioritizeWishlist(sorted, savedGames.isSaved, wishlistOnly.value);
+});
+const chooseInitialView = () => {
+    if (
+        wishlistViews.value[slot.value.slot] === undefined &&
+        games.value !== null
+    ) {
+        wishlistOnly.value = savedMatchingCount.value > 0;
+    }
+};
 // Los juegos de «Me apetece» que encajan con los filtros y faltan por proponer.
 const wishlistPending = computed(() =>
     wishlistToPropose(
@@ -196,6 +294,7 @@ watch(
         difficulty,
         duration,
         mode,
+        collectionId,
         wishlistOnly,
     ],
     () => {
@@ -212,7 +311,7 @@ const loadGames = () => {
     catalogMessage.value = '';
     router.reload({
         only: ['suggestionGames', 'suggestionSlots', 'suggestionWishlist'],
-        onSuccess: (page) => {
+        onSuccess: async (page) => {
             const previousCount = selected.value.length;
             games.value = page.props.suggestionGames as Game[];
             wishlistContext.value =
@@ -221,6 +320,10 @@ const loadGames = () => {
                     | undefined) ?? null;
             openGame.value = null;
             gameDetails.value = {};
+            // Dejar que el almacén reconcilie la lista de la cuenta antes
+            // de elegir la vista inicial. No se cambia si el invitado ya eligió.
+            await nextTick();
+            chooseInitialView();
 
             if (updating) {
                 catalogMessage.value =
@@ -270,6 +373,7 @@ const toggleCatalog = () => {
 
 const selectSlot = (number: number) => {
     activeSlot.value = number;
+    chooseInitialView();
     openGame.value = null;
     form.clearErrors();
     saveMessage.value = '';
@@ -326,9 +430,6 @@ const save = () => {
         },
     });
 };
-
-const control =
-    'mt-1 min-h-11 w-full min-w-0 rounded-lg border border-zinc-300 bg-white px-2.5 text-sm';
 </script>
 
 <template>
@@ -381,7 +482,11 @@ const control =
             Tienes propuestas sin guardar.
         </p>
 
-        <div v-if="expanded" id="meetup-suggestions-picker" class="mt-2">
+        <div
+            v-if="expanded"
+            id="meetup-suggestions-picker"
+            class="catalog-premium mt-2 rounded-2xl"
+        >
             <WishlistImportOffer
                 v-if="wishlistContext && importOffer.show.value"
                 class="mb-3"
@@ -499,41 +604,17 @@ const control =
                         proponer.
                     </p>
                     <template v-else>
-                        <label class="mt-3 block text-sm font-bold">
-                            Buscar juego
-                            <input
-                                v-model="query"
-                                type="search"
-                                :class="control"
-                                placeholder="Nombre del juego"
+                        <div class="mt-3 space-y-3">
+                            <WishlistViewSwitch
+                                v-if="wishlistContext"
+                                v-model="wishlistOnly"
+                                :all-count="matchingGames.length"
+                                :saved-count="savedMatchingCount"
                             />
-                        </label>
-                        <div
-                            v-if="wishlistContext"
-                            class="mt-2 flex flex-wrap gap-2"
-                        >
                             <button
+                                v-if="wishlistContext && wishlistPending.length"
                                 type="button"
-                                class="inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3.5 text-sm font-bold tabular-nums"
-                                :class="
-                                    wishlistOnly
-                                        ? 'border-brand bg-brand text-white'
-                                        : 'border-zinc-300 text-brand-ink'
-                                "
-                                :aria-pressed="wishlistOnly"
-                                @click="wishlistOnly = !wishlistOnly"
-                            >
-                                <Heart
-                                    class="size-4 shrink-0"
-                                    :class="{ 'fill-current': wishlistOnly }"
-                                    aria-hidden="true"
-                                />
-                                Solo «Me apetece» ({{ savedMatchingCount }})
-                            </button>
-                            <button
-                                v-if="wishlistPending.length"
-                                type="button"
-                                class="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-violet-100 px-3.5 text-sm font-bold text-violet-900 tabular-nums hover:bg-violet-200 disabled:opacity-60"
+                                class="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-violet-100 px-3.5 text-sm font-bold text-violet-900 tabular-nums hover:bg-violet-200 disabled:opacity-60"
                                 :disabled="form.processing"
                                 @click="proposeWishlist"
                             >
@@ -541,18 +622,144 @@ const control =
                                     wishlistPending.length
                                 }})
                             </button>
+                            <CatalogFilters
+                                v-model:search="query"
+                                v-model:player-count="playerCountModel"
+                                v-model:collection-id="collectionId"
+                                v-model:duration-limit="duration"
+                                v-model:difficulty="difficulty"
+                                v-model:selected-game-mode="mode"
+                                v-model:show-advanced-filters="
+                                    showAdvancedFilters
+                                "
+                                :player-options="playerChoices"
+                                :collections="collections"
+                                :game-mode-options="gameModeOptions"
+                                :advanced-filter-count="advancedFilterCount"
+                                :has-filters="hasFilters"
+                                sort-by="name"
+                                :shareable="false"
+                                :copy-pending="false"
+                                link-message=""
+                                manual-link=""
+                                :results-count="filteredGames.length"
+                                @clear="clearFilters"
+                                @show-results="showResults"
+                            >
+                                <template #player-filter>
+                                    <div>
+                                        <label
+                                            for="catalog-players"
+                                            class="text-sm font-bold"
+                                        >
+                                            Jugadores
+                                        </label>
+                                        <select
+                                            id="catalog-players"
+                                            v-model="playerFilter"
+                                            class="catalog-premium-control mt-2 min-h-11 w-full rounded-xl px-3 py-2.5"
+                                        >
+                                            <option value="auto">
+                                                {{
+                                                    expectedPlayers
+                                                        ? `Previstos (${expectedPlayers})`
+                                                        : 'Según asistencia'
+                                                }}
+                                            </option>
+                                            <option value="all">
+                                                Cualquier número
+                                            </option>
+                                            <option
+                                                v-for="count in playerChoices"
+                                                :key="count"
+                                                :value="count"
+                                            >
+                                                {{ count }}
+                                                {{
+                                                    count === 1
+                                                        ? 'jugador'
+                                                        : 'jugadores'
+                                                }}
+                                            </option>
+                                        </select>
+                                        <label
+                                            v-if="playerCount"
+                                            class="mt-1 flex min-h-11 items-center gap-2 text-sm"
+                                        >
+                                            <input
+                                                v-model="idealOnly"
+                                                type="checkbox"
+                                                class="size-4 shrink-0 accent-brand"
+                                            />
+                                            Solo ideales a {{ playerCount }}
+                                        </label>
+                                    </div>
+                                </template>
+                            </CatalogFilters>
                         </div>
-                        <SuggestionFilters
-                            v-model:player-filter="playerFilter"
-                            v-model:duration="duration"
-                            v-model:difficulty="difficulty"
-                            v-model:mode="mode"
-                            v-model:ideal-only="idealOnly"
-                            :expected-players="expectedPlayers"
-                            :player-options="playerOptions"
-                            :player-count="playerCount"
-                            :control="control"
-                        />
+                        <div
+                            class="sticky top-2 z-30 mt-3 space-y-2 rounded-2xl border border-zinc-200 bg-white p-2 shadow-sm"
+                        >
+                            <button
+                                type="button"
+                                :disabled="
+                                    form.processing ||
+                                    loading ||
+                                    attendanceBusy ||
+                                    !hasChanges
+                                "
+                                class="vote-premium-primary min-h-11 w-full rounded-xl bg-brand px-4 py-2 text-sm font-bold text-white disabled:opacity-60"
+                                @click="save"
+                            >
+                                {{
+                                    form.processing
+                                        ? 'Guardando…'
+                                        : `Guardar propuestas (${selected.length})`
+                                }}
+                            </button>
+                            <p
+                                v-if="saveMessage"
+                                role="status"
+                                class="mt-2 text-sm font-semibold text-zinc-700"
+                            >
+                                {{ saveMessage }}
+                            </p>
+                            <button
+                                v-if="form.errors.original_ids"
+                                type="button"
+                                class="mt-2 min-h-11 text-sm font-bold text-brand-ink"
+                                :disabled="
+                                    loading || form.processing || attendanceBusy
+                                "
+                                @click="discardDraft"
+                            >
+                                Descartar mi borrador y ver las propuestas
+                                actuales
+                            </button>
+                            <InputError
+                                :message="Object.values(form.errors)[0]"
+                                class="mt-2"
+                            />
+                        </div>
+                        <h3
+                            ref="resultHeading"
+                            tabindex="-1"
+                            class="mt-4 scroll-mt-24 text-sm font-bold text-zinc-700"
+                            aria-live="polite"
+                        >
+                            {{ filteredGames.length }}
+                            {{
+                                filteredGames.length === 1
+                                    ? 'juego disponible'
+                                    : 'juegos disponibles'
+                            }}
+                            <span v-if="playerCount">
+                                · para {{ playerCount }}
+                                {{
+                                    playerCount === 1 ? 'jugador' : 'jugadores'
+                                }}</span
+                            >
+                        </h3>
                         <p
                             v-if="!filteredGames.length"
                             class="mt-3 text-sm text-zinc-600"
@@ -565,14 +772,23 @@ const control =
                                       : 'Aún no tienes juegos en «Me apetece». Pulsa el corazón de un juego para guardarlo.'
                             }}
                         </p>
-                        <ul v-else class="mt-3 grid gap-2 sm:grid-cols-2">
+                        <ul
+                            v-else
+                            class="mt-3 grid gap-3 min-[480px]:grid-cols-2"
+                        >
                             <SuggestionGameItem
-                                v-for="game in filteredGames.slice(
+                                v-for="(game, index) in filteredGames.slice(
                                     0,
                                     visibleLimit,
                                 )"
                                 :key="game.id"
                                 :game="game"
+                                :index="index"
+                                :cover-broken="
+                                    !!game.image_url &&
+                                    brokenCoverUrls.get(game.id) ===
+                                        game.image_url
+                                "
                                 :selected="selected.includes(game.id)"
                                 :open="openGame === game.id"
                                 :detail="gameDetails[game.id]"
@@ -594,6 +810,7 @@ const control =
                                 @retry-detail="loadGameDetail(game)"
                                 @toggle="toggleGame(game.id)"
                                 @toggle-wishlist="savedGames.toggle(game)"
+                                @cover-error="markCoverAsBroken(game)"
                             />
                         </ul>
                         <button
@@ -605,44 +822,7 @@ const control =
                             Mostrar más juegos
                         </button>
                     </template>
-                    <button
-                        type="button"
-                        :disabled="
-                            form.processing ||
-                            loading ||
-                            attendanceBusy ||
-                            !hasChanges
-                        "
-                        class="vote-premium-primary mt-3 min-h-11 w-full rounded-xl bg-brand px-4 py-2 text-sm font-bold text-white disabled:opacity-60"
-                        @click="save"
-                    >
-                        {{
-                            form.processing
-                                ? 'Guardando…'
-                                : `Guardar propuestas (${selected.length})`
-                        }}
-                    </button>
-                    <p
-                        v-if="saveMessage"
-                        role="status"
-                        class="mt-2 text-sm font-semibold text-zinc-700"
-                    >
-                        {{ saveMessage }}
-                    </p>
                 </template>
-                <button
-                    v-if="form.errors.original_ids"
-                    type="button"
-                    class="mt-2 min-h-11 text-sm font-bold text-brand-ink"
-                    :disabled="loading || form.processing || attendanceBusy"
-                    @click="discardDraft"
-                >
-                    Descartar mi borrador y ver las propuestas actuales
-                </button>
-                <InputError
-                    :message="Object.values(form.errors)[0]"
-                    class="mt-2"
-                />
             </template>
         </div>
     </section>

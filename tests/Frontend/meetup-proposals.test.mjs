@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
     fitsPlayerCount,
+    prioritizeWishlist,
     proposalLabel,
     wishlistToPropose,
 } from '../../resources/js/lib/meetup-proposals.ts';
@@ -65,4 +66,32 @@ await test('el filtro de jugadores de las propuestas respeta mínimo, máximo e 
     assert.equal(fitsPlayerCount(game, 6, false), false);
     assert.equal(fitsPlayerCount(game, 3, true), false);
     assert.equal(fitsPlayerCount(game, 4, true), true);
+});
+
+await test('los favoritos compatibles aparecen primero sin cambiar la selección ni el orden de cada grupo', () => {
+    const games = [{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }];
+    // El favorito 5 no está disponible con los filtros de esta quedada.
+    const favorites = new Set([2, 4, 5]);
+    const saved = (id) => favorites.has(id);
+    assert.deepEqual(
+        prioritizeWishlist(games, saved, false).map((game) => game.id),
+        [2, 4, 1, 3],
+    );
+    assert.deepEqual(
+        prioritizeWishlist(games, saved, true).map((game) => game.id),
+        [2, 4],
+    );
+    assert.deepEqual(
+        games.map((game) => game.id),
+        [1, 2, 3, 4],
+    );
+    assert.deepEqual([...favorites], [2, 4, 5]);
+    assert.deepEqual(
+        prioritizeWishlist(games, () => false, true),
+        [],
+    );
+    assert.deepEqual(
+        prioritizeWishlist(games, () => false, false),
+        games,
+    );
 });

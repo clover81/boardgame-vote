@@ -138,30 +138,33 @@ defineExpose({ focusManualLink: () => manualLinkInput.value?.focus() });
                 id="catalog-filter-fields"
                 :class="showAdvancedFilters ? 'contents' : 'hidden md:contents'"
             >
-                <div>
-                    <label for="catalog-players" class="text-sm font-bold">
-                        Jugadores ideales
-                    </label>
+                <slot name="player-filter">
+                    <div>
+                        <label for="catalog-players" class="text-sm font-bold">
+                            Jugadores ideales
+                        </label>
 
-                    <select
-                        id="catalog-players"
-                        v-model.number="playerCount"
-                        class="catalog-premium-control mt-2 min-h-11 w-full rounded-xl px-3 py-2.5"
-                    >
-                        <option value="">Cualquier número</option>
-                        <option
-                            v-for="number in playerOptions"
-                            :key="number"
-                            :value="number"
+                        <select
+                            id="catalog-players"
+                            v-model.number="playerCount"
+                            class="catalog-premium-control mt-2 min-h-11 w-full rounded-xl px-3 py-2.5"
                         >
-                            {{ number }}
-                            {{ number === 1 ? 'jugador' : 'jugadores' }}
-                        </option>
-                    </select>
-                    <p class="mt-2 text-xs text-zinc-500">
-                        Solo juegos recomendados para ese número de jugadores.
-                    </p>
-                </div>
+                            <option value="">Cualquier número</option>
+                            <option
+                                v-for="number in playerOptions"
+                                :key="number"
+                                :value="number"
+                            >
+                                {{ number }}
+                                {{ number === 1 ? 'jugador' : 'jugadores' }}
+                            </option>
+                        </select>
+                        <p class="mt-2 text-xs text-zinc-500">
+                            Solo juegos recomendados para ese número de
+                            jugadores.
+                        </p>
+                    </div>
+                </slot>
 
                 <div>
                     <label for="catalog-collection" class="text-sm font-bold">

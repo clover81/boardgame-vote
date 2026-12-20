@@ -1,15 +1,6 @@
-export interface SuggestionGame {
-    id: number;
-    name: string;
-    image_url: string | null;
-    min_players: number | null;
-    max_players: number | null;
-    min_playtime: number | null;
-    max_playtime: number | null;
-    complexity: string | number | null;
-    game_modes: string[] | null;
-    game_mode: string | null;
-    ideal_player_counts: number[];
+import type { PublicCatalogGame } from '@/types/catalog';
+
+export interface SuggestionGame extends PublicCatalogGame {
     detail_url: string;
 }
 
