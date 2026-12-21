@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
-import { BellRing, CalendarX2, LinkIcon, RotateCw } from '@lucide/vue';
+import { BellRing, CalendarSync, LinkIcon, RotateCw } from '@lucide/vue';
 import { onMounted, ref } from 'vue';
 import AppLogoIcon from '@/components/AppLogoIcon.vue';
 import { checkWithTimeout } from '@/lib/app-start';
@@ -68,24 +68,23 @@ onMounted(() => {
             class="vote-premium-panel mx-auto w-full max-w-xl rounded-2xl border bg-white p-6 text-center sm:p-8"
         >
             <template v-if="removed">
-                <CalendarX2
+                <CalendarSync
                     class="mx-auto size-11 text-brand-ink"
                     aria-hidden="true"
                 />
                 <h1 class="mt-4 text-2xl font-black">
-                    Ya no tienes invitación a esta sesión
+                    La sesión ha sido modificada
                 </h1>
+                <p
+                    v-if="removed.meetup"
+                    class="mt-2 text-base font-bold text-zinc-700"
+                >
+                    «{{ removed.meetup }}»
+                </p>
                 <p class="mt-3 text-sm leading-6 text-zinc-600">
-                    <template v-if="removed.meetup">
-                        La sesión «{{ removed.meetup }}» ha sido modificada.
-                    </template>
-                    <template v-else>La sesión ha sido modificada.</template>
                     Habla con
                     {{ removed.organizer ?? 'quien te invitó' }}
                     si tienes alguna duda.
-                </p>
-                <p class="mt-3 text-sm leading-6 text-zinc-600">
-                    Cuando te inviten a otra sesión, te llegará un enlace nuevo.
                 </p>
                 <Link
                     :href="login()"
