@@ -7,6 +7,7 @@ use App\Models\MeetupInvitation;
 use App\Models\User;
 use App\Notifications\MeetupResponseReceived;
 use App\Support\MeetupPersonalLink;
+use App\Support\PushIcon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -188,6 +189,7 @@ class MeetupResponseService
                     'body' => $lockedMeetup->name.' · '.$counts->completed.' de '.$counts->total.' han respondido',
                     'url' => route('meetups.show', $lockedMeetup->id),
                     'tag' => 'meetup-response-'.$lockedMeetup->id,
+                    'icon' => PushIcon::forPlayer($invitation->player_id, $invitation->display_name),
                 ];
 
                 DB::afterCommit(fn () => rescue(
