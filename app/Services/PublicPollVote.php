@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Poll;
 use App\Models\PollParticipant;
 use App\Notifications\PollVoteReceived;
+use App\Support\PushIcon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -162,6 +163,10 @@ class PublicPollVote
                 'body' => $poll->name.' · '.$completed.' de '.$total.' votos',
                 'url' => route('polls.show', $poll->id),
                 'tag' => 'poll-vote-'.$poll->id,
+                // Con todos los votos el aviso es de la votación, no de una persona.
+                'icon' => $completed === $total
+                    ? PushIcon::LOGO
+                    : PushIcon::forPlayer($participant->player_id, $participant->display_name),
             ];
 
             DB::afterCommit(fn () => rescue(fn () => AccountNotifier::send(

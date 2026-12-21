@@ -132,6 +132,7 @@ test('el organizador con el móvil activado recibe la respuesta como notificaci�
         && $job->payload['title'] === 'Miki ha respondido'
         && $job->payload['body'] === 'Sábado de juegos · 1 de 2 han respondido'
         && $job->payload['url'] === route('meetups.show', $meetup)
+        && $job->payload['icon'] === '/icons/meeples/yellow.png'
         && $job->fallback instanceof MeetupResponseReceived);
 });
 
@@ -175,7 +176,15 @@ test('el organizador recibe en el móvil cada voto completo, aunque el correo de
     Queue::assertPushed(SendAccountPush::class, fn (SendAccountPush $job) => $job->payload['title'] === 'Ana ha votado'
         && $job->payload['body'] === 'Juego del sábado · 1 de 2 votos'
         && $job->payload['url'] === route('polls.show', $poll)
+        && $job->payload['icon'] === '/icons/meeples/pink.png'
         && $job->fallback === null);
+
+    // El último voto es de la votación entera: va el logo.
+    $bea = $poll->participants()->where('display_name', 'Bea')->sole();
+    $this->post(route('vote.participant.store', [$poll->token, $bea->vote_token]), ['first_candidate_id' => $candidate->id])
+        ->assertSessionHasNoErrors();
+    Queue::assertPushed(SendAccountPush::class, fn (SendAccountPush $job) => $job->payload['title'] === 'Ya han votado todos: Juego del sábado'
+        && $job->payload['icon'] === '/icons/signature-192.png');
 });
 
 test('el aviso de plazo vencido sin votos llega al móvil del organizador', function () {

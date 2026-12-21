@@ -11,6 +11,7 @@ use App\Notifications\MeetupPhaseChanged;
 use App\Services\GuestPushSender;
 use App\Services\MeetupGuestNotifier;
 use App\Support\MeetupJourney;
+use App\Support\PushIcon;
 use GuzzleHttp\Psr7\Request as Psr7Request;
 use GuzzleHttp\Psr7\Response as Psr7Response;
 use Illuminate\Notifications\AnonymousNotifiable;
@@ -427,7 +428,7 @@ test('una cuenta que activa los avisos recibe lo pendiente de su jugador', funct
     Queue::assertPushed(SendDevicePush::class, fn (SendDevicePush $job) => $job->payload['title'] === 'Tienes pendiente: Sábado de juegos');
 });
 
-test('the notification carries only the status bar badge, not a second app icon', function () {
+test('each player gets their own meeple as the large icon, with the status bar badge', function () {
     ($this->subscribe)($this->ana, 'https://fcm.googleapis.com/fcm/send/ok');
 
     $sent = [];
@@ -448,10 +449,25 @@ test('the notification carries only the status bar badge, not a second app icon'
         }
     };
 
+    $this->ana->update(['color' => 'teal']);
+    $sender->send($this->ana->id, ['title' => 'H', 'body' => 'B', 'url' => '/', 'tag' => 't']);
+    // Quien protagoniza el aviso manda sobre el destinatario.
+    $sender->send($this->ana->id, ['title' => 'H', 'body' => 'B', 'url' => '/', 'tag' => 't', 'icon' => PushIcon::meeple('red')]);
+    $this->ana->update(['color' => null]);
     $sender->send($this->ana->id, ['title' => 'H', 'body' => 'B', 'url' => '/', 'tag' => 't']);
 
-    expect($sent)->toHaveCount(1)
-        ->and($sent[0])->not->toHaveKey('icon')
+    expect($sent)->toHaveCount(3)
+        ->and($sent[0]['icon'])->toBe('/icons/meeples/teal.png')
+        ->and($sent[1]['icon'])->toBe('/icons/meeples/red.png')
+        // Ana sin color guardado usa el mismo color de respaldo que la app.
+        ->and($sent[2]['icon'])->toBe('/icons/meeples/pink.png')
         ->and($sent[0]['badge'])->toBe('/icons/badge-96.png')
         ->and(public_path('icons/badge-96.png'))->toBeFile();
+
+    foreach ([...PushIcon::COLORS, 'neutral'] as $color) {
+        expect(public_path("icons/meeples/{$color}.png"))->toBeFile();
+    }
+    expect(public_path(ltrim(PushIcon::LOGO, '/')))->toBeFile()
+        ->and(PushIcon::meeple(null, 'Desconocido'))->toBe('/icons/meeples/neutral.png')
+        ->and(PushIcon::meeple('no-existe', 'Miki'))->toBe('/icons/meeples/yellow.png');
 });

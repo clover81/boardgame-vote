@@ -24,7 +24,7 @@ class SendGuestPush implements ShouldBeEncrypted, ShouldQueue
     public int $tries = 1;
 
     /**
-     * @param  array{title: string, body: string, url: string, tag: string}  $payload
+     * @param  array{title: string, body: string, url: string, tag: string, icon?: string}  $payload
      * @param  array{kind: string, invitation: int, poll?: int|null, deadline?: string|null, plays?: array<int, string>, result?: string}|null  $context  Para comprobar al enviar que sigue teniendo sentido.
      */
     public function __construct(

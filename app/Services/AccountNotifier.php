@@ -13,7 +13,7 @@ use Illuminate\Notifications\Notification;
  */
 class AccountNotifier
 {
-    /** @param array{title: string, body: string, url: string, tag: string} $payload */
+    /** @param array{title: string, body: string, url: string, tag: string, icon?: string} $payload */
     public static function send(?User $user, array $payload, ?Notification $mail): void
     {
         if ($user === null) {

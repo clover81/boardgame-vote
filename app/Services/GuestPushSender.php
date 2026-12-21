@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\PushSubscription;
 use App\Models\User;
+use App\Support\PushIcon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Log;
 use Minishlink\WebPush\Subscription;
@@ -120,16 +121,19 @@ class GuestPushSender
     }
 
     /**
-     * @param  array{title: string, body: string, url: string, tag: string}  $payload
+     * @param  array{title: string, body: string, url: string, tag: string, icon?: string}  $payload
      * @return bool Si llegó al menos a un móvil.
      */
     public function send(int $playerId, array $payload): bool
     {
+        // A cada jugador, su propio meeple.
+        $payload['icon'] ??= PushIcon::forPlayer($playerId);
+
         return $this->deliver(self::forPlayer($playerId), $payload);
     }
 
     /**
-     * @param  array{title: string, body: string, url: string, tag: string}  $payload
+     * @param  array{title: string, body: string, url: string, tag: string, icon?: string}  $payload
      * @return bool Si llegó al menos a un móvil.
      */
     public function sendToUser(int $userId, array $payload): bool
@@ -140,16 +144,21 @@ class GuestPushSender
     /**
      * A un único móvil, si sigue registrado.
      *
-     * @param  array{title: string, body: string, url: string, tag: string}  $payload
+     * @param  array{title: string, body: string, url: string, tag: string, icon?: string}  $payload
      */
     public function sendToDevice(int $subscriptionId, array $payload): bool
     {
+        $playerId = PushSubscription::query()->whereKey($subscriptionId)->value('player_id');
+        if ($playerId !== null) {
+            $payload['icon'] ??= PushIcon::forPlayer((int) $playerId);
+        }
+
         return $this->deliver(PushSubscription::query()->whereKey($subscriptionId), $payload);
     }
 
     /**
      * @param  Builder<PushSubscription>  $query
-     * @param  array{title: string, body: string, url: string, tag: string}  $payload
+     * @param  array{title: string, body: string, url: string, tag: string, icon?: string}  $payload
      */
     private function deliver(Builder $query, array $payload): bool
     {
@@ -206,16 +215,18 @@ class GuestPushSender
             'body' => 'Así te llegarán los avisos de tus sesiones.',
             'url' => route('dashboard'),
             'tag' => 'clover-test',
+            'icon' => $subscription->player_id !== null ? PushIcon::forPlayer($subscription->player_id) : PushIcon::LOGO,
         ]), 'clover-test');
     }
 
-    /** @param array{title: string, body: string, url: string, tag: string} $payload */
+    /** @param array{title: string, body: string, url: string, tag: string, icon?: string} $payload */
     private static function message(array $payload): string
     {
         return json_encode([
             ...$payload,
-            // Solo la insignia (silueta blanca para la barra de estado): el
-            // icono de la app ya lo pone el sistema y no se repite al lado.
+            // Imagen grande: el meeple de quien protagoniza el aviso o el logo.
+            'icon' => $payload['icon'] ?? PushIcon::LOGO,
+            // Silueta blanca para la barra de estado.
             'badge' => '/icons/badge-96.png',
         ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
     }

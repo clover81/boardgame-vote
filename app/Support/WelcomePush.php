@@ -38,7 +38,7 @@ class WelcomePush
 
     /**
      * @param  list<int>  $playerIds
-     * @return array{title: string, body: string, url: string, tag: string}|null
+     * @return array{title: string, body: string, url: string, tag: string, icon?: string}|null
      */
     public static function pendingPayload(array $playerIds): ?array
     {
