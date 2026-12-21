@@ -168,7 +168,11 @@ const quickLinks = [
             :last-meetup="friend?.last_meetup"
         />
 
-        <DashboardWishlist v-if="wishlistCatalog" :catalog="wishlistCatalog" />
+        <DashboardWishlist
+            v-if="wishlistCatalog"
+            :catalog="wishlistCatalog"
+            :sharing="friend?.wishlist_sharing"
+        />
 
         <!-- PRÓXIMA SESIÓN -->
         <section

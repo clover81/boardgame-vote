@@ -185,6 +185,11 @@ class DashboardController extends Controller
             'meetups' => $meetups,
             'group_access' => $groupAccess,
             'catalog' => app(GroupCatalogLinks::class)->forCatalog((int) $player->created_by),
+            // ¿Ve el organizador su lista «Me apetece jugar»? Lo decide él.
+            'wishlist_sharing' => [
+                'shared' => (bool) $user->share_wishlist,
+                'organizer' => (string) $player->creator?->name,
+            ],
             // Solo si no tiene partidas propias que enseñar.
             'group_plays' => $groupAccess && $withoutOwnPlays ? $this->recentPlays((int) $player->created_by, shared: true) : [],
             // ¿Organiza también él? Si no, sus atajos son los del grupo.

@@ -10,6 +10,7 @@ use App\Services\GuestPushSender;
 use App\Services\PlayerAccountLinkService;
 use App\Support\PhoneNumber;
 use App\Support\PlayerAlertsLink;
+use App\Support\PlayerGameInterests;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -144,6 +145,7 @@ class PlayerController extends Controller
                 'email',
                 'email_verified_at',
                 'group_statistics_player_id',
+                'share_wishlist',
             ]);
 
         $linkedAccount = $linkedAccounts->count() === 1
@@ -186,6 +188,12 @@ class PlayerController extends Controller
                 : null;
 
         return Inertia::render('players/show', [
+            // Lo que ha propuesto y, si la comparte, su lista «Me apetece».
+            'interests' => PlayerGameInterests::for(
+                $player,
+                (int) $userId,
+                $linkedAccount !== null && $linkedAccount->hasVerifiedEmail() ? $linkedAccount : null,
+            ),
             'alerts' => [
                 'enabled' => GuestPushSender::enabled(),
                 // Todos los móviles a los que le llega, también los de su cuenta.

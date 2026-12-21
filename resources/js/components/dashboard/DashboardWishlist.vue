@@ -1,9 +1,34 @@
 <script setup lang="ts">
-import { Link } from '@inertiajs/vue3';
+import { Link, router } from '@inertiajs/vue3';
 import { ChevronRight, Gamepad2, Heart } from '@lucide/vue';
-import type { DashboardFriendCatalog } from '@/types/dashboard';
+import { ref } from 'vue';
+import type {
+    DashboardFriendCatalog,
+    DashboardWishlistSharing,
+} from '@/types/dashboard';
 
-defineProps<{ catalog: DashboardFriendCatalog }>();
+const props = defineProps<{
+    catalog: DashboardFriendCatalog;
+    // Solo el amigo ligado a otro organizador decide si este ve su lista.
+    sharing?: DashboardWishlistSharing | null;
+}>();
+
+const saving = ref(false);
+
+const toggleSharing = () => {
+    if (!props.sharing || saving.value) return;
+
+    router.put(
+        '/me-apetece/compartir',
+        { shared: !props.sharing.shared },
+        {
+            preserveScroll: true,
+            preserveState: true,
+            onStart: () => (saving.value = true),
+            onFinish: () => (saving.value = false),
+        },
+    );
+};
 </script>
 
 <template>
@@ -26,11 +51,53 @@ defineProps<{ catalog: DashboardFriendCatalog }>();
                     Me apetece jugar
                 </h2>
                 <p class="mt-1 text-sm text-muted-foreground">
-                    Marca los juegos que te apetece jugar con un corazón. Tu
-                    lista es privada y puedes usarla para proponer juegos en las
-                    sesiones.
+                    Marca los juegos que te apetece jugar con un corazón.
+                    {{
+                        sharing?.shared
+                            ? `${sharing.organizer} ve tu lista y te la tiene en cuenta al preparar las sesiones.`
+                            : 'Tu lista es privada y puedes usarla para proponer juegos en las sesiones.'
+                    }}
                 </p>
             </div>
+        </div>
+
+        <div
+            v-if="sharing && sharing.organizer"
+            class="flex items-center justify-between gap-3 rounded-xl bg-muted/60 px-3 py-2"
+        >
+            <p
+                id="dashboard-wishlist-sharing"
+                class="min-w-0 text-sm font-semibold text-foreground"
+            >
+                Compartir mi lista con {{ sharing.organizer }}
+            </p>
+            <!-- Zona táctil de 44 px alrededor del interruptor. -->
+            <button
+                type="button"
+                role="switch"
+                :aria-checked="sharing.shared"
+                aria-labelledby="dashboard-wishlist-sharing"
+                class="-my-1 -mr-1 flex size-11 w-14 shrink-0 items-center justify-center rounded-full disabled:opacity-60"
+                :disabled="saving"
+                @click="toggleSharing"
+            >
+                <span
+                    class="relative inline-flex h-7 w-12 items-center rounded-full transition-colors"
+                    :class="
+                        sharing.shared
+                            ? 'bg-brand'
+                            : 'bg-zinc-300 dark:bg-zinc-600'
+                    "
+                    aria-hidden="true"
+                >
+                    <span
+                        class="inline-block size-5 rounded-full bg-white shadow transition-transform"
+                        :class="
+                            sharing.shared ? 'translate-x-6' : 'translate-x-1'
+                        "
+                    />
+                </span>
+            </button>
         </div>
 
         <div class="grid gap-2 sm:grid-cols-2">

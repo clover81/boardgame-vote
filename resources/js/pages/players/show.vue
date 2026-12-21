@@ -10,6 +10,8 @@ import { Head, Link, usePage } from '@inertiajs/vue3';
 import { rememberListCard, restoreListCard } from '@/lib/list-card-return';
 
 import PlayerAccountPanel from '@/components/PlayerAccountPanel.vue';
+import PlayerInterests from '@/components/players/PlayerInterests.vue';
+import type { PlayerInterestsData } from '@/components/players/PlayerInterests.vue';
 import PlayerSelfPanel from '@/components/PlayerSelfPanel.vue';
 import type { PlayerSelf } from '@/components/PlayerSelfPanel.vue';
 import PlayerAlertsPanel from '@/components/PlayerAlertsPanel.vue';
@@ -95,6 +97,8 @@ const props = defineProps<{
     frequent_players: FrequentPlayer[];
 
     recent_plays: RecentPlay[];
+
+    interests: PlayerInterestsData;
 }>();
 
 const playerCardReturnKey = `player-game-card-return:${usePage().props.auth.user?.id}`;
@@ -419,6 +423,12 @@ const formatDate = (date: string | null): string => {
                 </p>
             </section>
         </div>
+
+        <PlayerInterests
+            :player-id="player.id"
+            :player-name="player.name"
+            :interests="interests"
+        />
 
         <!-- HISTORIAL -->
         <section class="premium-panel mt-6 rounded-2xl p-4 sm:p-6">

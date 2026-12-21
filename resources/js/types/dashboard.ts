@@ -20,8 +20,14 @@ export interface DashboardFriendCatalog {
     wishlist_url: string;
 }
 
+export interface DashboardWishlistSharing {
+    shared: boolean;
+    organizer: string;
+}
+
 export interface DashboardFriendHome {
     catalog?: DashboardFriendCatalog | null;
+    wishlist_sharing?: DashboardWishlistSharing | null;
     meetups: InvitedMeetup[];
     group_access: boolean;
     group_plays: DashboardRecentPlay[];

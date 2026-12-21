@@ -48,6 +48,7 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             'password' => 'hashed',
             'two_factor_confirmed_at' => 'datetime',
             'self_player_id' => 'integer',
+            'share_wishlist' => 'boolean',
         ];
     }
 
