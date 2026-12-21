@@ -2,6 +2,10 @@
 
 namespace App\Providers;
 
+use App\Passkeys\LoggedPasskeyRegistrationRequest;
+use App\Passkeys\LoggedPasskeyVerificationRequest;
+use App\Passkeys\LoggedStorePasskey;
+use App\Passkeys\LoggedVerifyPasskey;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -10,6 +14,10 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use Laravel\Passkeys\Actions\StorePasskey;
+use Laravel\Passkeys\Actions\VerifyPasskey;
+use Laravel\Passkeys\Http\Requests\PasskeyRegistrationRequest;
+use Laravel\Passkeys\Http\Requests\PasskeyVerificationRequest;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -18,7 +26,12 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // Las claves de acceso anotan en el registro el motivo real de cada
+        // fallo; el paquete solo devuelve un mensaje genérico.
+        $this->app->bind(PasskeyRegistrationRequest::class, LoggedPasskeyRegistrationRequest::class);
+        $this->app->bind(PasskeyVerificationRequest::class, LoggedPasskeyVerificationRequest::class);
+        $this->app->bind(StorePasskey::class, LoggedStorePasskey::class);
+        $this->app->bind(VerifyPasskey::class, LoggedVerifyPasskey::class);
     }
 
     /**

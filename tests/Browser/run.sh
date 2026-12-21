@@ -28,6 +28,9 @@ export APP_CONFIG_CACHE="$tmp/config.php" APP_KEY="base64:$(openssl rand -base64
 export DB_CONNECTION=sqlite DB_URL='' DB_DATABASE="$tmp/browser.sqlite"
 export SESSION_DRIVER=database CACHE_STORE=array QUEUE_CONNECTION=sync
 export MAIL_MAILER=array NIGHTWATCH_ENABLED=false
+# Los avisos y errores de Laravel van al registro del servidor, que se
+# muestra si una prueba falla (p. ej. el motivo real de una clave rechazada).
+export LOG_CHANNEL=stderr LOG_LEVEL=warning
 export BROWSER_PASSWORD="$(openssl rand -hex 18)" BROWSER_SEED="$tmp/seed.json"
 
 touch "$DB_DATABASE"
@@ -44,5 +47,9 @@ curl --retry 8 --retry-connrefused --retry-delay 1 -fs "$APP_URL/login" >/dev/nu
 kill -0 "$server"
 for test in ${BROWSER_TESTS:-poll meetup wishlist auth pages}; do
     echo "== $test"
-    node "tests/Browser/$test.mjs"
+    node "tests/Browser/$test.mjs" || {
+        echo "== Avisos y errores del servidor durante $test" >&2
+        grep -E '\.(WARNING|ERROR|CRITICAL|ALERT|EMERGENCY):' -A12 "$tmp/server.log" | tail -n 120 >&2 || true
+        exit 1
+    }
 done
