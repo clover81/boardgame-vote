@@ -5,6 +5,7 @@ import { initializeInstallPrompt } from '@/composables/useInstallApp';
 import { initializeFlashToast } from '@/lib/flashToast';
 import { initializeHistoryNavigation } from '@/lib/history-navigation';
 import { pageLayoutKeys } from '@/lib/page-layouts';
+import { initializeResumeRefresh } from '@/lib/resume-refresh';
 import type { LayoutKey } from '@/lib/page-layouts';
 import pageLayoutRules from '@/page-layouts.json';
 
@@ -92,3 +93,24 @@ initializeFlashToast();
 
 // Guarda el aviso de instalación para ofrecerlo desde el menú.
 initializeInstallPrompt();
+
+// Al volver a la app tras un rato fuera, las pantallas de la app (no los
+// enlaces de invitado, que ya avisan de novedades) piden sus datos de nuevo.
+let currentComponent: string | null = null;
+let visiting = false;
+router.on('navigate', (event) => {
+    currentComponent = event.detail.page.component;
+});
+router.on('start', () => {
+    visiting = true;
+});
+router.on('finish', () => {
+    visiting = false;
+});
+initializeResumeRefresh({
+    eligible: () =>
+        !visiting &&
+        currentComponent !== null &&
+        layoutKeys(currentComponent).includes('app'),
+    refresh: () => router.reload(),
+});

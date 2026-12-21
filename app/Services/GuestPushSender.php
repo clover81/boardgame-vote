@@ -94,9 +94,29 @@ class GuestPushSender
         ])));
     }
 
+    /**
+     * Móviles de una cuenta: los activados con ella y los del jugador que es
+     * esa cuenta (el organizador que los activó desde su propio enlace de
+     * invitado). Si la cuenta los desactivó en ese móvil, no se cuenta.
+     *
+     * @return Builder<PushSubscription>
+     */
+    public static function forUser(int $userId): Builder
+    {
+        $user = User::query()->find($userId, ['id', 'self_player_id', 'profile_player_id']);
+        $playerIds = array_values(array_filter([$user?->self_player_id, $user?->profile_player_id]));
+
+        return PushSubscription::query()->where(fn (Builder $query) => $query
+            ->where('user_id', $userId)
+            ->when($playerIds !== [], fn (Builder $query) => $query->orWhere(fn (Builder $own) => $own
+                ->whereIn('player_id', $playerIds)
+                ->where(fn (Builder $declined) => $declined->whereNull('account_declined_by')
+                    ->orWhere('account_declined_by', '<>', $userId)))));
+    }
+
     public static function userHasDevices(int $userId): bool
     {
-        return self::enabled() && PushSubscription::query()->where('user_id', $userId)->exists();
+        return self::enabled() && self::forUser($userId)->exists();
     }
 
     /**
@@ -114,7 +134,7 @@ class GuestPushSender
      */
     public function sendToUser(int $userId, array $payload): bool
     {
-        return $this->deliver(PushSubscription::query()->where('user_id', $userId), $payload);
+        return $this->deliver(self::forUser($userId), $payload);
     }
 
     /**

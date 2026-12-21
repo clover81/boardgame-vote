@@ -325,3 +325,27 @@ test('la ficha del jugador cuenta los móviles de su cuenta y no ofrece enlace d
         ->where('alerts.guest_devices', 0)
         ->where('alerts.account', true));
 });
+
+test('el organizador que activó los avisos desde su propio enlace de jugador recibe las respuestas en ese móvil, salvo si los desactivó en su cuenta', function () {
+    $me = Player::create(['created_by' => $this->owner->id, 'name' => 'Yo', 'is_active' => true]);
+    $this->owner->forceFill(['self_player_id' => $me->id])->save();
+    $device = ($this->device)(['player_id' => $me->id]);
+
+    expect(GuestPushSender::userHasDevices($this->owner->id))->toBeTrue()
+        ->and(GuestPushSender::forUser($this->owner->id)->pluck('id')->all())->toBe([$device->id]);
+
+    $meetup = Meetup::create(['created_by' => $this->owner->id, 'name' => 'Sábado de juegos', 'starts_on' => now()->addDays(3)->toDateString(), 'status' => 'open', 'notify_by_email' => true]);
+    $guest = $meetup->invitations()->create(['display_name' => 'Miki']);
+
+    app(MeetupResponseService::class)->respond($meetup, $guest->id, MeetupPersonalLink::credential($meetup, $guest), ['first_game' => 'yes']);
+
+    Notification::assertNothingSent();
+    Queue::assertPushed(SendAccountPush::class, fn (SendAccountPush $job) => $job->userId === $this->owner->id);
+
+    // Desactivados en la cuenta: ese móvil sigue siendo solo de invitado.
+    $device->forceFill(['account_declined_by' => $this->owner->id])->save();
+    expect(GuestPushSender::userHasDevices($this->owner->id))->toBeFalse();
+
+    // Otra cuenta no hereda móviles de un jugador que no es ella.
+    expect(GuestPushSender::userHasDevices(User::factory()->create()->id))->toBeFalse();
+});
