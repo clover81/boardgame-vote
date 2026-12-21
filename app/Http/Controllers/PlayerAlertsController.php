@@ -2,13 +2,13 @@
 
 namespace App\Http\Controllers;
 
-use App\Jobs\SendDevicePush;
 use App\Models\Player;
 use App\Models\PushSubscription;
 use App\Services\GuestPushSender;
 use App\Support\PlayerAlertsLink;
 use App\Support\PushSubscriptionRegistrar;
 use App\Support\UiPalette;
+use App\Support\WelcomePush;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -133,28 +133,19 @@ class PlayerAlertsController extends Controller
         return response()->json(['subscribed' => true]);
     }
 
-    /**
-     * Primer aviso, para que vea que le llegan. Solo al móvil que se acaba de
-     * activar: sus otros móviles ya tenían los avisos.
-     */
+    /** Primer aviso al móvil recién activado (ver WelcomePush). */
     public static function sendWelcome(Player $player, ?PushSubscription $device): void
     {
-        if ($device === null) {
-            return;
-        }
-
         $organizer = $player->creator?->name;
 
-        $push = new SendDevicePush((int) $device->id, [
-            'title' => 'Avisos activados',
-            'body' => $organizer
+        WelcomePush::send(
+            $device,
+            [(int) $player->id],
+            $organizer
                 ? "Te avisaremos aquí cuando {$organizer} te invite a una sesión de juegos."
                 : 'Te avisaremos aquí cuando te inviten a una sesión de juegos.',
-            'url' => route('app.start'),
-            'tag' => 'clover-avisos',
-        ]);
-
-        DB::afterCommit(fn () => rescue(fn () => dispatch($push)));
+            route('app.start'),
+        );
     }
 
     private function authorizeOwner(Request $request, Player $player): void

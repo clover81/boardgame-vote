@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\GroupStatisticsService;
 use App\Services\GuestPushSender;
 use App\Support\PushSubscriptionRegistrar;
+use App\Support\WelcomePush;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -70,7 +71,15 @@ class AccountPushController extends Controller
     {
         abort_unless(GuestPushSender::enabled(), 404);
 
-        PushSubscriptionRegistrar::storeForUser($request, (int) $request->user()?->id, PushSubscriptionRegistrar::validate($request));
+        $user = $request->user();
+        $device = PushSubscriptionRegistrar::storeForUser($request, (int) $user?->id, PushSubscriptionRegistrar::validate($request));
+
+        WelcomePush::send(
+            $device,
+            $user === null ? [] : self::ownPlayerIds($user),
+            'Así te llegarán los avisos de tus sesiones.',
+            route('dashboard'),
+        );
 
         return response()->json(['subscribed' => true]);
     }
