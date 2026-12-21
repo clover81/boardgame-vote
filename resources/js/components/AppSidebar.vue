@@ -8,6 +8,7 @@ import NavMain from '@/components/NavMain.vue';
 import SidebarAppearanceSwitcher from '@/components/SidebarAppearanceSwitcher.vue';
 import SidebarInstallApp from '@/components/SidebarInstallApp.vue';
 import NavUser from '@/components/NavUser.vue';
+import { formatAppVersion } from '@/lib/app-version';
 import { navGroups, withoutBottomNav } from '@/lib/navigation';
 
 import {
@@ -20,6 +21,9 @@ import {
     SidebarMenuItem,
     useSidebar,
 } from '@/components/ui/sidebar';
+
+// Fecha del despliegue: así se sabe si el móvil ya tiene el último cambio.
+const appVersion = formatAppVersion(__APP_BUILT_AT__);
 
 const page = usePage();
 const { isMobile, setOpenMobile } = useSidebar();
@@ -106,6 +110,12 @@ const groups = computed(() => {
             <SidebarInstallApp />
             <SidebarAppearanceSwitcher />
             <NavUser />
+            <p
+                v-if="appVersion"
+                class="px-2 pt-1 text-xs text-muted-foreground group-data-[collapsible=icon]:hidden"
+            >
+                {{ appVersion }}
+            </p>
         </SidebarFooter>
     </Sidebar>
 

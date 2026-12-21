@@ -7,6 +7,10 @@ import { bunny } from 'laravel-vite-plugin/fonts';
 import { defineConfig, lazyPlugins } from 'vite-plus';
 
 export default defineConfig({
+    // Fecha del despliegue, que se ve al pie de «Más».
+    define: {
+        __APP_BUILT_AT__: JSON.stringify(new Date().toISOString()),
+    },
     plugins: lazyPlugins(() => [
         laravel({
             input: ['resources/css/app.css', 'resources/js/app.ts'],
