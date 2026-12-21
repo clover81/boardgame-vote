@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CalendarHeart } from '@lucide/vue';
+import { CalendarHeart, RefreshCw } from '@lucide/vue';
 import { usePollShowReturn } from '@/composables/usePollShowReturn';
 import { pollStatusLabel as statusLabel } from '@/lib/poll-list';
 
@@ -247,39 +247,6 @@ const pollDisplayName = computed(() =>
 
         <!-- ================================================== -->
 
-        <div v-if="poll.meetup_id && poll.status === 'draft'" class="mt-3">
-            <div class="flex flex-wrap gap-2">
-                <button
-                    v-if="poll.status === 'draft'"
-                    type="button"
-                    :disabled="refreshingVotes || addingCandidateId !== null"
-                    class="premium-outline min-h-11 rounded-xl px-3 text-sm font-bold disabled:opacity-50"
-                    @click="refreshAttendance"
-                >
-                    {{
-                        refreshingVotes
-                            ? 'Actualizando…'
-                            : 'Actualizar asistencia y propuestas'
-                    }}
-                </button>
-            </div>
-            <p
-                v-if="attendanceRefreshResult === 'updated'"
-                role="status"
-                class="mt-2 text-sm text-emerald-700 dark:text-emerald-300"
-            >
-                Asistencia y propuestas actualizadas.
-            </p>
-            <p
-                v-else-if="attendanceRefreshResult === 'failed'"
-                role="alert"
-                class="mt-2 text-sm text-red-700 dark:text-red-300"
-            >
-                No se han podido actualizar la asistencia y las propuestas.
-                Vuelve a intentarlo.
-            </p>
-        </div>
-
         <div v-if="poll.original_poll" class="mt-3">
             <Link
                 data-back-link
@@ -344,6 +311,43 @@ const pollDisplayName = computed(() =>
                         :candidates-count="poll.candidates.length"
                     />
                 </PollHeaderFacts>
+
+                <div v-if="poll.meetup_accepts_responses" class="mt-2">
+                    <button
+                        type="button"
+                        :disabled="
+                            refreshingVotes || addingCandidateId !== null
+                        "
+                        class="-my-1 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-brand-ink hover:underline disabled:opacity-50 dark:text-highlight-ink"
+                        @click="refreshAttendance"
+                    >
+                        <RefreshCw
+                            class="size-4 shrink-0"
+                            :class="{ 'animate-spin': refreshingVotes }"
+                            aria-hidden="true"
+                        />
+                        {{
+                            refreshingVotes
+                                ? 'Actualizando…'
+                                : 'Actualizar asistencia y propuestas'
+                        }}
+                    </button>
+                    <p
+                        v-if="attendanceRefreshResult === 'updated'"
+                        role="status"
+                        class="text-sm text-emerald-700 dark:text-emerald-300"
+                    >
+                        Asistencia y propuestas actualizadas.
+                    </p>
+                    <p
+                        v-else-if="attendanceRefreshResult === 'failed'"
+                        role="alert"
+                        class="text-sm text-red-700 dark:text-red-300"
+                    >
+                        No se han podido actualizar la asistencia y las
+                        propuestas. Vuelve a intentarlo.
+                    </p>
+                </div>
             </div>
 
             <!-- ================================================== -->

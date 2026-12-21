@@ -179,6 +179,7 @@ export interface PollShow {
     opening_meetup_error: string | null;
     opening_incompatible_candidate_ids: number[];
     addition_incompatible_candidate_ids: number[];
+    meetup_accepts_responses: boolean;
     meetup_attendance: {
         confirmed_not_in_poll: string[];
         poll_not_confirmed: string[];
