@@ -173,7 +173,8 @@ void test('Antes de la sesión, preparar la votación del juego 2 va antes que r
         resultJourney,
     );
 
-    assert.equal(step.label, 'Preparar votación de la segunda partida');
+    assert.equal(step.label, 'Preparar votación');
+    assert.match(step.text, /de la segunda partida/);
     assert.equal(
         step.href,
         '/polls/create?meetup_id=7&meetup_slot=2&propuestas=1#poll-candidates',

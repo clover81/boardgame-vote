@@ -246,7 +246,7 @@ export function meetupNextStep(
                 ]
                     .filter(Boolean)
                     .join(' '),
-                label: `Preparar votación${partidaLabel(slot)}`,
+                label: 'Preparar votación',
                 href: `/polls/create?meetup_id=${meetup.id}&meetup_slot=${slot}&propuestas=1#poll-candidates`,
             };
         }
