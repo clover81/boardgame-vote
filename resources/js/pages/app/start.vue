@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
-import { BellRing, LinkIcon } from '@lucide/vue';
+import { BellRing, LinkIcon, RotateCw } from '@lucide/vue';
 import { onMounted, ref } from 'vue';
 import AppLogoIcon from '@/components/AppLogoIcon.vue';
+import { checkWithTimeout } from '@/lib/app-start';
 import { resumeFromPush } from '@/lib/push-subscription';
 import { login } from '@/routes';
 
@@ -14,26 +15,36 @@ defineProps<{
 // Mientras se comprueba si este móvil tiene avisos activos, mostramos la marca.
 const checking = ref(true);
 const subscribedAs = ref<string | null>(null);
+// La comprobación no respondió (red cortada o a medias): no sabemos si hay sesión.
+const unreachable = ref(false);
 
-onMounted(async () => {
-    try {
-        const result = await resumeFromPush();
+const check = async () => {
+    checking.value = true;
+    unreachable.value = false;
 
-        if (result?.url) {
-            window.location.replace(result.url);
+    const result = await checkWithTimeout((signal) => resumeFromPush(signal));
 
-            return;
-        }
+    if (result.status === 'unreachable') {
+        unreachable.value = true;
+        checking.value = false;
 
-        if (result?.subscribed) {
-            subscribedAs.value = result.name ?? '';
-        }
-    } catch {
-        // Sin conexión o sin permiso: se muestra la bienvenida normal.
+        return;
+    }
+
+    if (result.value?.url) {
+        window.location.replace(result.value.url);
+
+        return;
+    }
+
+    if (result.value?.subscribed) {
+        subscribedAs.value = result.value.name ?? '';
     }
 
     checking.value = false;
-});
+};
+
+onMounted(check);
 </script>
 
 <template>
@@ -79,14 +90,31 @@ onMounted(async () => {
                 <AppLogoIcon class="mx-auto size-14 rounded-2xl" />
                 <h1 class="mt-4 text-2xl font-black">
                     {{
-                        alertsLinkUsed
-                            ? 'Este enlace de avisos ya se usó'
-                            : expired
-                              ? 'Este enlace ya no funciona'
-                              : '¡Hola! Te damos la bienvenida a Clover'
+                        unreachable
+                            ? '¡Hola! Te damos la bienvenida a Clover'
+                            : alertsLinkUsed
+                              ? 'Este enlace de avisos ya se usó'
+                              : expired
+                                ? 'Este enlace ya no funciona'
+                                : '¡Hola! Te damos la bienvenida a Clover'
                     }}
                 </h1>
-                <p class="mt-3 text-sm leading-6 text-zinc-600">
+                <template v-if="unreachable">
+                    <p class="mt-3 text-sm leading-6 text-zinc-600">
+                        No hemos podido comprobar si tienes una sesión
+                        pendiente: parece que la conexión va lenta o se ha
+                        cortado.
+                    </p>
+                    <button
+                        type="button"
+                        class="mt-5 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand px-5 text-base font-bold text-white shadow-sm transition-colors hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:w-auto"
+                        @click="check"
+                    >
+                        <RotateCw class="size-5" aria-hidden="true" />
+                        Reintentar
+                    </button>
+                </template>
+                <p v-else class="mt-3 text-sm leading-6 text-zinc-600">
                     {{
                         alertsLinkUsed
                             ? 'Sirve para un solo móvil y ya se activó en otro, o tu organizador te ha mandado uno nuevo. Si has cambiado de móvil, pídele otro enlace.'
@@ -96,7 +124,7 @@ onMounted(async () => {
                     }}
                 </p>
                 <div
-                    v-if="!alertsLinkUsed"
+                    v-if="!alertsLinkUsed && !unreachable"
                     class="mt-5 flex items-start gap-3 rounded-xl bg-violet-50 p-4 text-left text-sm leading-6 text-zinc-700"
                 >
                     <LinkIcon
