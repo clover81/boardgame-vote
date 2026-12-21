@@ -426,3 +426,32 @@ test('una cuenta que activa los avisos recibe lo pendiente de su jugador', funct
 
     Queue::assertPushed(SendDevicePush::class, fn (SendDevicePush $job) => $job->payload['title'] === 'Tienes pendiente: Sábado de juegos');
 });
+
+test('the notification carries only the status bar badge, not a second app icon', function () {
+    ($this->subscribe)($this->ana, 'https://fcm.googleapis.com/fcm/send/ok');
+
+    $sent = [];
+    $client = Mockery::mock(WebPush::class);
+    $client->shouldReceive('sendOneNotification')->andReturnUsing(function ($subscription, $message) use (&$sent) {
+        $sent[] = json_decode($message, true);
+
+        return new MessageSentReport(new Psr7Request('POST', $subscription->getEndpoint()), new Psr7Response(201), true);
+    });
+
+    $sender = new class($client) extends GuestPushSender
+    {
+        public function __construct(private WebPush $fake) {}
+
+        protected function client(): WebPush
+        {
+            return $this->fake;
+        }
+    };
+
+    $sender->send($this->ana->id, ['title' => 'H', 'body' => 'B', 'url' => '/', 'tag' => 't']);
+
+    expect($sent)->toHaveCount(1)
+        ->and($sent[0])->not->toHaveKey('icon')
+        ->and($sent[0]['badge'])->toBe('/icons/badge-96.png')
+        ->and(public_path('icons/badge-96.png'))->toBeFile();
+});

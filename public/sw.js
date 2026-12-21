@@ -21,8 +21,11 @@ self.addEventListener('push', (event) => {
     event.waitUntil(
         self.registration.showNotification(title, {
             body: data.body || '',
-            icon: data.icon || '/icons/icon-192.png',
-            badge: data.badge || '/icons/icon-192.png',
+            // Sin imagen grande: Android ya muestra el icono de la app y la
+            // repetiría a la derecha. La insignia de la barra de estado es una
+            // silueta blanca sobre transparente, como pide Android.
+            ...(data.icon ? { icon: data.icon } : {}),
+            badge: data.badge || '/icons/badge-96.png',
             // La nueva sustituye a la anterior con la misma etiqueta: una por sesión
             // y otra por cada juego (votación, resultado y partida).
             tag: data.tag || 'clover',
