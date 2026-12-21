@@ -56,12 +56,17 @@ final class MeetupGameSuggestions
         return array_values(array_diff($eligibleSlots, $started));
     }
 
-    /** @return array<int, list<string>> */
+    /**
+     * Lo que proponen quienes van (o quizá) a una partida. Los invitados no
+     * suelen afinar por partida: un juego propuesto en cualquiera de las dos
+     * cuenta en todas las partidas a las que va quien lo propone.
+     *
+     * @return array<int, list<string>>
+     */
     public static function forOrganizer(Meetup $meetup, int $slot): array
     {
         /** @var Collection<int, object{game_id: int, display_name: string}> $rows */
-        $rows = self::organizerProposals($meetup)
-            ->where('suggestion.meetup_slot', $slot)
+        $rows = self::attendeeProposals($meetup, $slot)
             ->orderBy('guest.display_name')
             ->get(['suggestion.game_id', 'guest.display_name']);
 
@@ -91,21 +96,44 @@ final class MeetupGameSuggestions
     /** @return array<1|2, list<array{id: int, name: string, proposers: list<string>}>> */
     public static function overview(Meetup $meetup): array
     {
-        /** @var Collection<int, object{meetup_slot: 1|2, game_id: int, name: string, display_name: string}> $rows */
-        $rows = self::organizerProposals($meetup)
-            ->join('games', 'games.id', '=', 'suggestion.game_id')
-            ->orderBy('games.name')
-            ->orderBy('games.id')
-            ->orderBy('guest.display_name')
-            ->get(['suggestion.meetup_slot', 'suggestion.game_id', 'games.name', 'guest.display_name']);
+        $slots = $meetup->has_second_game ? [1, 2] : [1];
+        $overview = [];
+        foreach ($slots as $slot) {
+            /** @var Collection<int, object{game_id: int, name: string, display_name: string}> $rows */
+            $rows = self::attendeeProposals($meetup, $slot)
+                ->join('games', 'games.id', '=', 'suggestion.game_id')
+                ->orderBy('games.name')
+                ->orderBy('games.id')
+                ->orderBy('guest.display_name')
+                ->get(['suggestion.game_id', 'games.name', 'guest.display_name']);
 
-        return $rows->groupBy(fn ($row) => $row->meetup_slot)
-            ->map(fn ($turn) => array_values($turn->groupBy(fn ($row) => $row->game_id)->map(fn ($proposals) => [
+            if ($rows->isEmpty()) {
+                continue;
+            }
+
+            $overview[$slot] = array_values($rows->groupBy(fn ($row) => $row->game_id)->map(fn ($proposals) => [
                 'id' => (int) $proposals->first()->game_id,
                 'name' => $proposals->first()->name,
                 'proposers' => array_values($proposals->map(fn ($proposal) => $proposal->display_name)->unique()->all()),
-            ])->all()))
-            ->all();
+            ])->all());
+        }
+
+        return $overview;
+    }
+
+    /** Propuestas de cualquier partida hechas por quien va (o quizá) a esta. */
+    private static function attendeeProposals(Meetup $meetup, int $slot): QueryBuilder
+    {
+        return DB::table('meetup_game_suggestions as suggestion')
+            ->join('meetup_invitations as guest', 'guest.id', '=', 'suggestion.meetup_invitation_id')
+            ->where('guest.meetup_id', $meetup->id)
+            ->whereIn('suggestion.game_id', self::games($meetup)->select('games.id'))
+            ->whereNotNull('guest.responded_at')
+            ->whereIn($slot === 2 ? 'guest.second_game' : 'guest.first_game', ['yes', 'maybe'])
+            // Sin segunda partida, las propuestas que quedaran de ella no cuentan.
+            ->when(! $meetup->has_second_game, fn ($query) => $query
+                ->where('suggestion.meetup_slot', 1)
+                ->when($slot === 2, fn ($none) => $none->whereRaw('1 = 0')));
     }
 
     private static function organizerProposals(Meetup $meetup): QueryBuilder

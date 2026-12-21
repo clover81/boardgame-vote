@@ -151,7 +151,7 @@ test('la ficha se carga desde la invitación y respeta la visibilidad del catál
     $this->getJson($detailUrl($this->game))->assertNotFound();
 });
 
-test('las propuestas se guardan por turno y aparecen con su autor al preparar la votación', function () {
+test('las propuestas se guardan por turno y aparecen con su autor en cada partida a la que va', function () {
     ($this->confirmAna)();
     $this->from($this->guestUrl)->post(($this->suggestUrl)(1), ['game_ids' => [$this->game->id]])
         ->assertRedirect($this->guestUrl)->assertSessionHasNoErrors();
@@ -169,8 +169,12 @@ test('las propuestas se guardan por turno y aparecen con su autor al preparar la
         ->assertInertia(fn (Assert $page) => $page->where('suggestionSlots.1.game_ids', []));
 
     $prepare = fn (int $slot) => route('polls.create', ['meetup_id' => $this->meetup->id, 'meetup_slot' => $slot]);
+    // Lo propuesto para la segunda partida también cuenta en la primera, porque Ana va a las dos.
     $this->actingAs($this->owner)->get($prepare(1))
-        ->assertInertia(fn (Assert $page) => $page->where('meetupSource.game_suggestions', []));
+        ->assertInertia(fn (Assert $page) => $page->where('meetupSource.game_suggestions', [
+            $this->game->id => ['Ana'],
+            $this->otherGame->id => ['Ana'],
+        ]));
     $this->get($prepare(2))
         ->assertInertia(fn (Assert $page) => $page->where('meetupSource.game_suggestions', [
             $this->game->id => ['Ana'],
@@ -194,7 +198,10 @@ test('las propuestas se guardan por turno y aparecen con su autor al preparar la
 test('un borrador admite propuestas de otras colecciones públicas del mismo turno', function () {
     ($this->confirmAna)();
     $this->post(($this->suggestUrl)(1), ['game_ids' => [$this->game->id]])->assertSessionHasNoErrors();
-    $this->post(($this->suggestUrl)(2), ['game_ids' => [$this->otherGame->id]])->assertSessionHasNoErrors();
+    // Quien solo va a la segunda partida no propone para la primera.
+    $this->meetup->invitations()->create([
+        'display_name' => 'Solo segunda', 'first_game' => 'no', 'second_game' => 'yes', 'responded_at' => now(),
+    ])->suggestedGames()->attach($this->otherGame->id, ['meetup_slot' => 2]);
 
     $public = $this->game->collections()->sole();
     $private = $this->privateGame->collections()->sole();
@@ -247,6 +254,7 @@ test('el organizador actualiza las propuestas por turno y ve cada juego una vez 
             ['id' => $this->otherGame->id, 'name' => 'Eternal Decks', 'proposers' => ['Ana']],
         ])
         ->where('gameProposals.2', [
+            ['id' => $this->game->id, 'name' => 'Alta tensión', 'proposers' => ['Ana', 'Nombre privado']],
             ['id' => $this->otherGame->id, 'name' => 'Eternal Decks', 'proposers' => ['Ana']],
         ]));
 
@@ -259,11 +267,30 @@ test('el organizador actualiza las propuestas por turno y ve cada juego una vez 
         ->where('gameProposals.1', [
             ['id' => $this->game->id, 'name' => 'Alta tensión', 'proposers' => ['Ana']],
         ])
+        ->where('gameProposals.2', [
+            ['id' => $this->game->id, 'name' => 'Alta tensión', 'proposers' => ['Ana', 'Nombre privado']],
+        ]));
+
+    // Sin segunda partida, lo que quedara propuesto para ella deja de contar.
+    $this->otherGame->update(['is_active' => true]);
+    $this->meetup->update(['has_second_game' => false]);
+    $this->get($url, [
+        'X-Inertia-Partial-Component' => 'meetups/show',
+        'X-Inertia-Partial-Data' => 'gameProposals',
+    ])->assertInertia(fn (Assert $page) => $page
+        ->where('gameProposals.1', [
+            ['id' => $this->game->id, 'name' => 'Alta tensión', 'proposers' => ['Ana']],
+            ['id' => $this->otherGame->id, 'name' => 'Eternal Decks', 'proposers' => ['Ana']],
+        ])
         ->missing('gameProposals.2'));
+    $this->meetup->update(['has_second_game' => true]);
 
     $this->get(route('polls.create', ['meetup_id' => $this->meetup->id, 'meetup_slot' => 1]))
         ->assertInertia(fn (Assert $page) => $page
-            ->where('meetupSource.game_suggestions', [$this->game->id => ['Ana']]));
+            ->where('meetupSource.game_suggestions', [
+                $this->game->id => ['Ana'],
+                $this->otherGame->id => ['Ana'],
+            ]));
 });
 
 test('cerrar las confirmaciones o vencer el plazo conserva las propuestas y bloquea los cambios', function (bool $expired) {
