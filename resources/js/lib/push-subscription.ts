@@ -258,7 +258,9 @@ export type ResumeResult = {
  * La app instalada desde un enlace de avisos no guarda ninguna sesión: con
  * el permiso de notificaciones de este móvil se busca la más reciente.
  */
-export async function resumeFromPush(): Promise<ResumeResult | null> {
+export async function resumeFromPush(
+    signal?: AbortSignal,
+): Promise<ResumeResult | null> {
     if (!pushSupported() || Notification.permission !== 'granted') {
         return null;
     }
@@ -279,6 +281,7 @@ export async function resumeFromPush(): Promise<ResumeResult | null> {
             'X-XSRF-TOKEN': xsrfToken(),
         },
         body: JSON.stringify({ endpoint: subscription.endpoint }),
+        signal,
     });
 
     return response.ok ? ((await response.json()) as ResumeResult) : null;
