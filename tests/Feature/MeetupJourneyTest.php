@@ -13,6 +13,7 @@ use App\Support\FriendInvitations;
 use App\Support\MeetupJourney;
 use App\Support\MeetupPersonalLink;
 use App\Support\PollDecision;
+use App\Support\WelcomePush;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\DB;
@@ -488,6 +489,19 @@ test('«¿Ya lo jugasteis?»: solo quien jugó recibe sus juegos, y su lista sol
         ->assertOk();
     expect(DB::table('game_wishlist_items')->where('user_id', $account->id)->pluck('game_id')->all())
         ->toBe([$this->games[1]->id]);
+});
+
+test('al activar los avisos, quien tiene la votación pendiente recibe el recordatorio con su enlace', function () {
+    journeyPoll($this->meetup, $this->players->take(2)->all(), $this->games->all());
+    $this->meetup->update(['status' => 'closed']);
+
+    expect(WelcomePush::pendingPayload([$this->players[0]->id]))->toMatchArray([
+        'title' => 'Tienes pendiente: Sábado de juegos',
+        'body' => 'La votación está abierta: elige a qué jugar.',
+        'url' => MeetupJourney::phaseUrl($this->meetup->fresh(), $this->guests[0], 'voting'),
+    ])
+        // Dani no vino y no vota: nada pendiente.
+        ->and(WelcomePush::pendingPayload([$this->players[2]->id]))->toBeNull();
 });
 
 test('una sesión sin votación salta de la asistencia a la partida', function () {

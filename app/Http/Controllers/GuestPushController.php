@@ -29,6 +29,13 @@ class GuestPushController extends Controller
             resync: $request->boolean('resync'),
         );
 
+        // Al activarlos con un toque, el primer aviso: si tiene algo
+        // pendiente, el recordatorio; si no, la bienvenida.
+        if (! $request->boolean('resync')) {
+            $guest->loadMissing('player.creator');
+            PlayerAlertsController::sendWelcome($guest->player, $saved);
+        }
+
         return response()->json(['subscribed' => $saved !== null]);
     }
 

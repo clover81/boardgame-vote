@@ -393,3 +393,36 @@ test('regenerar el enlace descarta el aviso móvil pendiente y su correo de resp
     $job->handle($sender);
     Notification::assertNothingSent();
 });
+
+test('al activar los avisos llega lo pendiente; sin nada pendiente, la bienvenida; al re-sincronizar, nada', function () {
+    $payloads = fn () => Queue::pushed(SendDevicePush::class)->map(fn (SendDevicePush $job) => $job->payload)->values();
+
+    $this->meetup->update(['status' => 'open']);
+
+    // Sin responder: le recuerda que confirme, con su enlace.
+    $this->postJson(($this->pushUrl)($this->anaInvite), ($this->subscription)())->assertOk();
+    expect($payloads()->last())->toMatchArray([
+        'title' => 'Tienes pendiente: Sábado de juegos',
+        'body' => '¿Vienes? Confirma tu asistencia.',
+        'url' => MeetupJourney::phaseUrl($this->meetup->fresh(), $this->anaInvite, 'attendance'),
+    ]);
+
+    // Ya respondió y no hay votación: la bienvenida de siempre.
+    $this->anaInvite->update(['responded_at' => now(), 'first_game' => 'yes']);
+    $this->postJson(($this->pushUrl)($this->anaInvite), ($this->subscription)())->assertOk();
+    expect($payloads()->last())->toMatchArray(['title' => 'Avisos activados', 'url' => route('app.start')]);
+
+    // Abrir el enlace re-sincroniza el permiso sin que nadie toque nada.
+    $count = $payloads()->count();
+    $this->postJson(($this->pushUrl)($this->anaInvite), [...($this->subscription)(), 'resync' => true])->assertOk();
+    expect($payloads())->toHaveCount($count);
+});
+
+test('una cuenta que activa los avisos recibe lo pendiente de su jugador', function () {
+    $this->meetup->update(['status' => 'open']);
+    $account = User::factory()->create(['profile_player_id' => $this->ana->id]);
+
+    $this->actingAs($account)->postJson(route('account-push.store'), ($this->subscription)())->assertOk();
+
+    Queue::assertPushed(SendDevicePush::class, fn (SendDevicePush $job) => $job->payload['title'] === 'Tienes pendiente: Sábado de juegos');
+});
