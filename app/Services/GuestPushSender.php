@@ -214,8 +214,9 @@ class GuestPushSender
     {
         return json_encode([
             ...$payload,
-            'icon' => '/icons/icon-192.png',
-            'badge' => '/icons/icon-192.png',
+            // Solo la insignia (silueta blanca para la barra de estado): el
+            // icono de la app ya lo pone el sistema y no se repite al lado.
+            'badge' => '/icons/badge-96.png',
         ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
     }
 
