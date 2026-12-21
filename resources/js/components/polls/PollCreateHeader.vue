@@ -20,7 +20,9 @@ defineProps<{
             {{
                 parentPoll
                     ? 'Puedes cambiar jugadores, colecciones y juegos. Los votos y resultados serán independientes.'
-                    : 'Elige si vais a jugar uno o dos juegos y prepara los participantes y candidatos.'
+                    : meetupSource
+                      ? `Prepara la votación de la ${meetupSource.slot === 1 ? 'primera' : 'segunda'} partida: elige los juegos candidatos y revisa quién vota.`
+                      : 'Elige si vais a jugar uno o dos juegos y prepara los participantes y candidatos.'
             }}
         </p>
 
@@ -30,7 +32,7 @@ defineProps<{
         >
             <p class="premium-heading flex items-center gap-2 font-black">
                 <CalendarHeart class="size-5 shrink-0" aria-hidden="true" />
-                Desde tu partida
+                Desde tu sesión
             </p>
             <p
                 class="premium-metadata mt-2 text-sm font-semibold wrap-anywhere"
