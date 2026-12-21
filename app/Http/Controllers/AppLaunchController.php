@@ -7,12 +7,14 @@ use App\Models\MeetupInvitation;
 use App\Models\PushSubscription;
 use App\Support\MeetupPersonalLink;
 use App\Support\PlayerInvitations;
+use App\Support\RemovedInvitationPage;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 /**
@@ -32,13 +34,17 @@ class AppLaunchController extends Controller
         return Inertia::render('app/start');
     }
 
-    public function guest(Request $request, int $invitation, string $code): RedirectResponse|Response
+    public function guest(Request $request, int $invitation, string $code): Response|SymfonyResponse
     {
         $found = self::resolve($invitation, $code);
 
         if ($found === null) {
-            return $request->user() !== null
-                ? redirect()->route('dashboard')
+            if ($request->user() !== null) {
+                return redirect()->route('dashboard');
+            }
+
+            return RemovedInvitationPage::applies($invitation)
+                ? RemovedInvitationPage::render()
                 : Inertia::render('app/start', ['expired' => true]);
         }
 
