@@ -14,6 +14,11 @@ declare module 'vite/client' {
     }
 }
 
+declare global {
+    /** Fecha ISO de compilación (vite.config.ts). */
+    const __APP_BUILT_AT__: string;
+}
+
 declare module '@inertiajs/core' {
     export interface InertiaConfig {
         sharedPageProps: {
