@@ -280,6 +280,8 @@ final class PollShowPage
                     'game_suggestions' => $gameSuggestions,
                     'prepare_second_meetup_game_url' => MeetupPollSlots::prepareSecondGameUrl($poll, $meetupPosition, $linkedPoll),
                     'meetup_attendance' => $meetupAttendance,
+                    // Solo merece la pena recargar mientras los invitados aún pueden cambiar respuestas y propuestas.
+                    'meetup_accepts_responses' => $poll->status === 'draft' && $poll->meetup?->acceptsResponses() === true,
                     'addable_meetup_guests' => $addableGuests,
                     'meetup_guest_addition_error' => $additionCapacity['message'] ?? null,
                     'opening_candidate_error' => $openingCapacity['message'] ?? null,

@@ -439,3 +439,23 @@ test('los invitados ven cuántos proponen cada juego por turno, sin nombres', fu
     $page = $this->get($this->guestUrl)->viewData('page');
     expect(json_encode($page['props']['suggestionSlots'][0]['proposals']))->toBe('{}');
 });
+
+test('el borrador solo ofrece actualizar mientras la sesión admite respuestas', function () {
+    $poll = $this->meetup->polls()->create([
+        'created_by' => $this->owner->id, 'name' => 'Primer turno', 'token' => 'REFRESHDRAFT',
+        'status' => 'draft', 'meetup_slot' => 1,
+    ]);
+    $this->actingAs($this->owner);
+
+    $this->get(route('polls.show', $poll))
+        ->assertInertia(fn (Assert $page) => $page->where('poll.meetup_accepts_responses', true));
+
+    $this->meetup->update(['status' => 'closed']);
+    $this->get(route('polls.show', $poll))
+        ->assertInertia(fn (Assert $page) => $page->where('poll.meetup_accepts_responses', false));
+
+    $this->meetup->update(['status' => 'open']);
+    $poll->update(['status' => 'open']);
+    $this->get(route('polls.show', $poll))
+        ->assertInertia(fn (Assert $page) => $page->where('poll.meetup_accepts_responses', false));
+});
