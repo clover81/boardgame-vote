@@ -1,19 +1,22 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
-import { BellRing, LinkIcon, RotateCw } from '@lucide/vue';
+import { BellRing, CalendarX2, LinkIcon, RotateCw } from '@lucide/vue';
 import { onMounted, ref } from 'vue';
 import AppLogoIcon from '@/components/AppLogoIcon.vue';
 import { checkWithTimeout } from '@/lib/app-start';
 import { resumeFromPush } from '@/lib/push-subscription';
 import { login } from '@/routes';
 
-defineProps<{
+const props = defineProps<{
     expired?: boolean;
     alertsLinkUsed?: boolean;
+    // La invitación ya no existe: le quitaron de la sesión o se borró.
+    removed?: { organizer: string | null; meetup: string | null };
 }>();
 
 // Mientras se comprueba si este móvil tiene avisos activos, mostramos la marca.
-const checking = ref(true);
+// Si le han quitado de la sesión no se le lleva a otra: se le explica aquí.
+const checking = ref(!props.removed);
 const subscribedAs = ref<string | null>(null);
 // La comprobación no respondió (red cortada o a medias): no sabemos si hay sesión.
 const unreachable = ref(false);
@@ -44,7 +47,11 @@ const check = async () => {
     checking.value = false;
 };
 
-onMounted(check);
+onMounted(() => {
+    if (!props.removed) {
+        void check();
+    }
+});
 </script>
 
 <template>
@@ -60,7 +67,35 @@ onMounted(check);
             v-else
             class="vote-premium-panel mx-auto w-full max-w-xl rounded-2xl border bg-white p-6 text-center sm:p-8"
         >
-            <template v-if="subscribedAs !== null">
+            <template v-if="removed">
+                <CalendarX2
+                    class="mx-auto size-11 text-brand-ink"
+                    aria-hidden="true"
+                />
+                <h1 class="mt-4 text-2xl font-black">
+                    Ya no tienes invitación a esta sesión
+                </h1>
+                <p class="mt-3 text-sm leading-6 text-zinc-600">
+                    <template v-if="removed.meetup">
+                        La sesión «{{ removed.meetup }}» ha sido modificada.
+                    </template>
+                    <template v-else>La sesión ha sido modificada.</template>
+                    Habla con
+                    {{ removed.organizer ?? 'quien te invitó' }}
+                    si tienes alguna duda.
+                </p>
+                <p class="mt-3 text-sm leading-6 text-zinc-600">
+                    Cuando te inviten a otra sesión, te llegará un enlace nuevo.
+                </p>
+                <Link
+                    :href="login()"
+                    class="mt-6 inline-flex min-h-11 items-center justify-center rounded-xl px-4 text-sm font-bold text-brand-ink underline-offset-4 hover:underline"
+                >
+                    Tengo cuenta: iniciar sesión
+                </Link>
+            </template>
+
+            <template v-else-if="subscribedAs !== null">
                 <BellRing
                     class="mx-auto size-11 text-brand-ink"
                     aria-hidden="true"

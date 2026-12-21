@@ -13,6 +13,7 @@ use App\Support\MeetupJourney;
 use App\Support\MeetupPersonalLink;
 use App\Support\PublicCatalogCards;
 use App\Support\PublicPollPage;
+use App\Support\RemovedInvitationPage;
 use App\Support\UiPalette;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -21,6 +22,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 class PublicMeetupController extends Controller
@@ -49,15 +51,27 @@ class PublicMeetupController extends Controller
         abort(403, 'Utiliza tu enlace personal.');
     }
 
-    public function redirectGuest(int $invitation, string $code): RedirectResponse
+    public function redirectGuest(int $invitation, string $code): SymfonyResponse
     {
+        if (RemovedInvitationPage::applies($invitation)) {
+            return RemovedInvitationPage::render();
+        }
+
         [$meetup, $guest] = MeetupPersonalLink::findByShortCode($invitation, $code);
 
         return redirect()->to(MeetupPersonalLink::url($meetup, $guest));
     }
 
-    public function showForGuest(Request $request, string $token, int $invitation, string $credential): Response
+    public function showForGuest(Request $request, string $token, int $invitation, string $credential): Response|SymfonyResponse
     {
+        if (RemovedInvitationPage::applies($invitation)) {
+            return RemovedInvitationPage::render(Meetup::query()
+                ->where('public_token', $token)
+                ->where('status', '!=', 'draft')
+                ->with('creator:id,name')
+                ->first());
+        }
+
         [$meetup, $guest] = MeetupPersonalLink::find($token, $invitation, $credential);
         UiPalette::useOwnerPalette($meetup->created_by);
         $params = ['token' => $token, 'invitation' => $invitation, 'credential' => $credential];
