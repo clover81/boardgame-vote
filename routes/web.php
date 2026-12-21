@@ -37,6 +37,7 @@ use App\Http\Controllers\PublicCatalogController;
 use App\Http\Controllers\PublicMeetupController;
 use App\Http\Controllers\PublicPollController;
 use App\Http\Controllers\SimpleStatisticsController;
+use App\Http\Controllers\WishlistSharingController;
 use App\Http\Middleware\PrivateWhenAuthenticated;
 use App\Http\Middleware\ProtectPublicVote;
 use App\Support\PlayerAlertsLink;
@@ -264,6 +265,10 @@ Route::middleware([Authenticate::class, 'throttle:game-wishlist'])->group(functi
 
     Route::post('/friends/collections/{collection}/me-apetece', [GameWishlistController::class, 'friendImport'])
         ->name('friends.collections.wishlist.import');
+
+    // ¿Ve el organizador la lista del amigo en su ficha? Lo decide el amigo.
+    Route::put('/me-apetece/compartir', [WishlistSharingController::class, 'update'])
+        ->name('wishlist.sharing.update');
 });
 
 /*
