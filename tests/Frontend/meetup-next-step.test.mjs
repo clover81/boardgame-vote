@@ -173,12 +173,15 @@ void test('Antes de la sesión, preparar la votación del juego 2 va antes que r
         resultJourney,
     );
 
-    assert.equal(step.label, 'Preparar votación');
+    assert.equal(step.label, 'Preparar votación de la segunda partida');
     assert.equal(
         step.href,
         '/polls/create?meetup_id=7&meetup_slot=2&propuestas=1#poll-candidates',
     );
-    assert.match(step.text, /^Juego 1: Azul\. Siguiente paso: preparar/);
+    assert.match(
+        step.text,
+        /^Juego 1: Azul\. Siguiente paso: preparar la votación de la segunda partida\./,
+    );
 });
 
 void test('Pasado el día, el borrador que quedó sin abrir no bloquea registrar la partida', () => {

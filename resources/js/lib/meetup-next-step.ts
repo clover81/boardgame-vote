@@ -103,6 +103,11 @@ export function meetupNextStep(
         polls.find((poll) => poll.meetup_slot === slot);
     const gameLabel = (slot: number) =>
         meetup.has_second_game ? ` del juego ${slot}` : '';
+    // Preparar la votación se nombra igual que la tarjeta de cada partida.
+    const partidaLabel = (slot: number) =>
+        meetup.has_second_game
+            ? ` de la ${slot === 1 ? 'primera' : 'segunda'} partida`
+            : '';
 
     if (meetup.skip_voting) {
         return status('play') === 'done'
@@ -237,11 +242,11 @@ export function meetupNextStep(
             return {
                 text: [
                     decided(slot),
-                    `Siguiente paso: preparar la votación${gameLabel(slot)}. Verás las sugerencias de cada invitado y tú decides los juegos.`,
+                    `Siguiente paso: preparar la votación${partidaLabel(slot)}. Verás las sugerencias de cada invitado y tú decides los juegos.`,
                 ]
                     .filter(Boolean)
                     .join(' '),
-                label: 'Preparar votación',
+                label: `Preparar votación${partidaLabel(slot)}`,
                 href: `/polls/create?meetup_id=${meetup.id}&meetup_slot=${slot}&propuestas=1#poll-candidates`,
             };
         }
