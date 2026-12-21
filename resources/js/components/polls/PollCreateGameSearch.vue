@@ -52,7 +52,10 @@ defineExpose({ input });
             />
         </div>
 
-        <div v-if="hasMeetup" class="mt-2 flex flex-wrap items-center gap-x-4">
+        <div
+            v-if="hasMeetup"
+            class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2"
+        >
             <label
                 v-if="proposedCount"
                 class="inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm font-bold"
