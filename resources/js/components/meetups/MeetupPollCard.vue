@@ -250,13 +250,14 @@ const pollStatusLabel: Record<string, string> = {
             <Link
                 :href="`/polls/create?meetup_id=${meetup.id}&meetup_slot=${activity.slot}&propuestas=1${activity.available >= 2 ? '#poll-candidates' : '#poll-players'}`"
                 class="premium-primary flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 text-sm font-bold"
-            >
-                <Dices class="size-4 shrink-0" aria-hidden="true" />
-                {{
+                :aria-label="
                     meetup.has_second_game
                         ? `Preparar votación de la ${activity.slot === 1 ? 'primera' : 'segunda'} partida`
-                        : 'Preparar votación'
-                }}
+                        : undefined
+                "
+            >
+                <Dices class="size-4 shrink-0" aria-hidden="true" />
+                Preparar votación
             </Link>
         </template>
         <p v-else class="premium-metadata text-xs">
