@@ -98,6 +98,10 @@ class GameController extends Controller
                 'collections' => $collections,
 
                 'default_collection_ids' => $defaultCollectionIds,
+                'discovery_bgg_id' => $request->user()->canEditSharedCatalog() && $request->integer('discovery_bgg_id') > 0
+                    && DB::table('bgg_discovery_games')->where('bgg_id', $request->integer('discovery_bgg_id'))->exists()
+                        ? $request->integer('discovery_bgg_id')
+                        : null,
             ]
         );
     }

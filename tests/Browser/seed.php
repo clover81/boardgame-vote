@@ -60,6 +60,29 @@ foreach (['Azul', 'Cascadia', 'Dixit'] as $name) {
     $collection->games()->attach($game);
 }
 
+// Índice externo: estas fichas no forman parte de ninguna colección.
+foreach ([900001 => 'BGG Óptimo', 900002 => 'BGG Recomendado'] as $id => $name) {
+    DB::table('bgg_discovery_games')->insert([
+        'bgg_id' => $id,
+        'name' => $name,
+        'rank' => $id - 900000,
+        'rating' => 7.5,
+        'min_players' => 4,
+        'max_players' => 8,
+        'max_playtime' => 60,
+        'complexity' => 2.5,
+        'details_at' => now(),
+        'thumbnail_url' => getenv('APP_URL').'/apple-touch-icon.png',
+    ]);
+    DB::table('bgg_discovery_votes')->insert([
+        'bgg_id' => $id,
+        'players' => 7,
+        'best_votes' => $id === 900001 ? 60 : 20,
+        'recommended_votes' => $id === 900001 ? 20 : 60,
+        'not_recommended_votes' => 10,
+    ]);
+}
+
 // Sesión abierta a la que responden los invitados desde su enlace personal.
 $meetup = Meetup::create([
     'created_by' => $owner->id,

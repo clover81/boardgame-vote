@@ -43,6 +43,7 @@ const groups = computed(() => {
     const all = navGroups(
         page.props.can_access_group === true,
         guestOnly.value,
+        page.props.can_discover_games === true,
     );
 
     return isMobile.value ? withoutBottomNav(all, guestOnly.value) : all;

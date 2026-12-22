@@ -38,3 +38,9 @@ Schedule::command('polls:process-deadlines')
     ->name('plazos-votaciones')
     ->everyFiveMinutes()
     ->withoutOverlapping(10);
+
+// Una sola petición de hasta 20 juegos por minuto, respetando la pausa global de BGG.
+Schedule::command('bgg:refresh-discovery')
+    ->name('descubrir-juegos-bgg')
+    ->everyMinute()
+    ->withoutOverlapping(10);
