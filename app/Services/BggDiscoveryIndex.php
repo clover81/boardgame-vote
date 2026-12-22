@@ -141,7 +141,7 @@ class BggDiscoveryIndex
             $ids = DB::table('bgg_discovery_games')
                 ->where(fn ($query) => $query->whereNull('refresh_after')->orWhere('refresh_after', '<=', now()))
                 ->orderByRaw('CASE WHEN details_at IS NULL THEN 0 ELSE 1 END')
-                ->orderByRaw('CASE WHEN rank IS NULL THEN 1 ELSE 0 END')
+                ->orderByRaw('CASE WHEN bgg_discovery_games.rank IS NULL THEN 1 ELSE 0 END')
                 ->orderBy('rank')
                 ->orderBy('bgg_id')
                 ->limit(20)
