@@ -401,14 +401,14 @@ const add = (id: number) => {
             </div>
             <div
                 v-if="filters.players"
-                class="grid grid-cols-3 gap-1 rounded-xl bg-muted/50 p-1"
+                class="flex flex-wrap gap-1 rounded-xl bg-muted/50 p-1"
                 role="group"
                 aria-label="Afinidad de jugadores"
             >
                 <button
                     v-for="option in fitOptions"
                     :key="option.value"
-                    class="min-h-10 rounded-lg px-1 text-xs font-semibold sm:text-sm"
+                    class="min-h-10 min-w-max flex-1 rounded-lg px-2 text-xs font-semibold sm:text-sm"
                     type="button"
                     :class="
                         filters.fit === option.value
