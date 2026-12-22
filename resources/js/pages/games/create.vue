@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useUnsavedChanges } from '@/composables/useUnsavedChanges';
-import { computed, nextTick, ref } from 'vue';
+import { computed, nextTick, onMounted, ref } from 'vue';
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import GameCollectionsField from '@/components/GameCollectionsField.vue';
 import GameFormDetails from '@/components/games/GameFormDetails.vue';
@@ -78,6 +78,7 @@ const existingGameForm = useForm({
 const props = defineProps<{
     collections: Collection[];
     default_collection_ids: number[];
+    discovery_bgg_id?: number | null;
 }>();
 
 const availableCollectionsForExisting = computed(() => {
@@ -363,6 +364,13 @@ const importFromBgg = async () => {
         importingBgg.value = false;
     }
 };
+
+onMounted(() => {
+    if (props.discovery_bgg_id) {
+        bggUrl.value = String(props.discovery_bgg_id);
+        void importFromBgg();
+    }
+});
 
 const existingGamePanel = ref<InstanceType<typeof BggExistingGame> | null>(
     null,

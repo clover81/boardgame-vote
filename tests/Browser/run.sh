@@ -4,6 +4,7 @@
 #   meetup  un invitado responde a la sesión desde su enlace personal
 #   wishlist «Me apetece jugar»: catálogo, ficha, propuestas y cuenta
 #   auth    contraseña con «Recordarme», clave de acceso y dos pasos
+#   discovery explorador privado BGG, filtros y futuras compras
 #   pages   todas las pantallas en móvil, claro y oscuro, con letra grande
 #
 # En local: BROWSER_EXECUTABLE=/ruta/a/chrome bash tests/Browser/run.sh
@@ -27,6 +28,7 @@ export APP_ENV=testing APP_DEBUG=false APP_URL=http://localhost:8137
 export APP_CONFIG_CACHE="$tmp/config.php" APP_KEY="base64:$(openssl rand -base64 32)"
 export DB_CONNECTION=sqlite DB_URL='' DB_DATABASE="$tmp/browser.sqlite"
 export SESSION_DRIVER=database CACHE_STORE=array QUEUE_CONNECTION=sync
+export CATALOG_ADMIN_USER_ID=1
 export MAIL_MAILER=array NIGHTWATCH_ENABLED=false
 # Los avisos y errores de Laravel van al registro del servidor, que se
 # muestra si una prueba falla (p. ej. el motivo real de una clave rechazada).
@@ -45,7 +47,7 @@ curl --retry 8 --retry-connrefused --retry-delay 1 -fs "$APP_URL/login" >/dev/nu
     exit 1
 }
 kill -0 "$server"
-for test in ${BROWSER_TESTS:-poll meetup wishlist auth pages}; do
+for test in ${BROWSER_TESTS:-poll meetup wishlist auth discovery pages}; do
     echo "== $test"
     node "tests/Browser/$test.mjs" || {
         echo "== Avisos y errores del servidor durante $test" >&2

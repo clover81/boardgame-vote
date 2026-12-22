@@ -1,6 +1,7 @@
 import {
     BarChart3,
     CalendarHeart,
+    Compass,
     Gamepad2,
     HeartHandshake,
     House,
@@ -57,6 +58,7 @@ export function withoutBottomNav(
 export function navGroups(
     canAccessGroup: boolean,
     guestOnly = false,
+    canDiscover = false,
 ): NavGroup[] {
     // Amigo que no organiza: lo suyo es el grupo; sin las páginas del
     // organizador (partidas propias, jugadores, estadísticas de su colección),
@@ -99,6 +101,15 @@ export function navGroups(
                         href: '/collections',
                         icon: LibraryBig,
                     },
+                    ...(canDiscover
+                        ? [
+                              {
+                                  title: 'Descubrir juegos',
+                                  href: '/discover',
+                                  icon: Compass,
+                              },
+                          ]
+                        : []),
                 ],
             },
         ];
@@ -129,6 +140,15 @@ export function navGroups(
                     href: '/collections',
                     icon: LibraryBig,
                 },
+                ...(canDiscover
+                    ? [
+                          {
+                              title: 'Descubrir juegos',
+                              href: '/discover',
+                              icon: Compass,
+                          },
+                      ]
+                    : []),
             ],
         },
         {

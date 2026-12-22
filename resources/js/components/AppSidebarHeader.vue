@@ -57,7 +57,11 @@ const welcomeMeepleColor = computed(() => {
 const currentSection = computed(() => {
     const path = page.url.split('?')[0];
     const section = sectionForPath(
-        navGroups(page.props.can_access_group === true),
+        navGroups(
+            page.props.can_access_group === true,
+            false,
+            page.props.can_discover_games === true,
+        ),
         path,
     );
 

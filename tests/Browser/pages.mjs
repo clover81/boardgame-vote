@@ -39,6 +39,7 @@ const ownerPages = [
     `/games/${seed.game}`,
     `/games/${seed.game}/edit`,
     '/collections',
+    '/discover',
     '/players',
     '/players/create',
     `/players/${seed.player}`,

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AppLaunchController;
 use App\Http\Controllers\BggController;
+use App\Http\Controllers\BggDiscoveryController;
 use App\Http\Controllers\BggImportController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExpansionController;
@@ -38,6 +39,7 @@ use App\Http\Controllers\PublicMeetupController;
 use App\Http\Controllers\PublicPollController;
 use App\Http\Controllers\SimpleStatisticsController;
 use App\Http\Controllers\WishlistSharingController;
+use App\Http\Middleware\PrivateDiscovery;
 use App\Http\Middleware\PrivateWhenAuthenticated;
 use App\Http\Middleware\ProtectPublicVote;
 use App\Support\PlayerAlertsLink;
@@ -433,6 +435,18 @@ Route::middleware(Authenticate::class)->group(function () {
     | Juegos
     |--------------------------------------------------------------------------
     */
+
+    Route::middleware(PrivateDiscovery::class)
+        ->prefix('discover')
+        ->name('discovery.')
+        ->group(function () {
+            Route::get('/', [BggDiscoveryController::class, 'index'])->name('index');
+            Route::post('/index', [BggDiscoveryController::class, 'import'])->middleware('throttle:3,1,discovery-index')->name('import');
+            Route::get('/search', [BggDiscoveryController::class, 'search'])->middleware('throttle:10,1,discovery-bgg')->name('search');
+            Route::post('/games', [BggDiscoveryController::class, 'add'])->middleware('throttle:10,1,discovery-bgg')->name('add');
+            Route::put('/purchases/{bggId}', [BggDiscoveryController::class, 'save'])->whereNumber('bggId')->middleware('throttle:60,1,discovery-purchases')->name('save');
+            Route::delete('/purchases/{bggId}', [BggDiscoveryController::class, 'destroy'])->whereNumber('bggId')->middleware('throttle:60,1,discovery-purchases')->name('destroy');
+        });
 
     Route::get(
         '/games/bgg/search',

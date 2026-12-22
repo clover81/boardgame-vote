@@ -49,6 +49,7 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'name' => config('app.name'),
+            'can_discover_games' => $user?->canEditSharedCatalog() === true,
             'ui_palette' => UiPalette::for($user),
             'can_access_group' => fn () => $user !== null
                 && app(GroupAccessService::class)

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Support\BggDiscoveryData;
 use App\Support\BggResponse;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Cache;
@@ -266,6 +267,35 @@ class BggService
         }
 
         return $this->normalizePlaytime($game);
+    }
+
+    /**
+     * Datos completos para el explorador, sin modificar ninguna ficha de la ludoteca.
+     *
+     * @param  list<int>  $ids
+     * @return array<int, array{game: array<string, int|float|string|null>, votes: list<array{players: int, best_votes: int, recommended_votes: int, not_recommended_votes: int}>}>
+     */
+    public function discoveryDetails(array $ids): array
+    {
+        if ($ids === [] || count($ids) > 20) {
+            throw new RuntimeException('BGG admite un máximo de 20 juegos por consulta.');
+        }
+
+        $xml = $this->request('/thing', [
+            'id' => implode(',', $ids),
+            'type' => 'boardgame',
+            'stats' => 1,
+        ]);
+
+        $results = [];
+        foreach ($xml->item as $item) {
+            $id = (int) $item['id'];
+            if (in_array($id, $ids, true) && ($data = BggDiscoveryData::parse($item)) !== null) {
+                $results[$id] = $data;
+            }
+        }
+
+        return $results;
     }
 
     /** @return list<ExpansionDetails> */
