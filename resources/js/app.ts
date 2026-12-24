@@ -2,6 +2,7 @@ import { createInertiaApp, router } from '@inertiajs/vue3';
 import type { Component, DefineComponent } from 'vue';
 import { initializeTheme } from '@/composables/useAppearance';
 import { initializeInstallPrompt } from '@/composables/useInstallApp';
+import { finishCloverLaunch } from '@/lib/clover-launch';
 import { initializeFlashToast } from '@/lib/flashToast';
 import { initializeHistoryNavigation } from '@/lib/history-navigation';
 import { pageLayoutKeys } from '@/lib/page-layouts';
@@ -76,10 +77,7 @@ void createInertiaApp({
                 ? { viewTransition: true }
                 : {},
     },
-}).then(() => {
-    // Solo en el primer montaje: nunca espera a que termine la animación.
-    document.getElementById('clover-launch')?.setAttribute('data-ready', '');
-});
+}).then(finishCloverLaunch);
 
 // La paleta se recalcula al navegar sin recargar (incluido entrar y salir)
 // y tras guardar un formulario que se queda en la misma pantalla, como

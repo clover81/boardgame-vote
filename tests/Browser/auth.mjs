@@ -192,6 +192,18 @@ async function signatureLaunch(animated, failSafe = false) {
             document.getElementById('clover-launch').hasAttribute('data-ready'),
         );
         await splash.waitFor({ state: 'hidden' });
+        if (animated) {
+            // Aunque Vue cargue rápido, el giro no se corta antes del mínimo.
+            const elapsed = await mark.evaluate(
+                (el) =>
+                    el
+                        .getAnimations({ subtree: true })
+                        .find(
+                            (a) => a.animationName === 'clover-signature-orbit',
+                        )?.currentTime,
+            );
+            assert.ok(typeof elapsed === 'number' && elapsed >= 600);
+        }
         await page.locator('#email').fill('clover@example.test');
     } finally {
         release();

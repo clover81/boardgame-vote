@@ -72,7 +72,7 @@
             }
 
             /* Solo en la app instalada, no en enlaces web compartidos.
-               El primer montaje lo quita inmediatamente; si falla, desaparece solo. */
+               El primer montaje lo retira tras un breve giro; si falla, desaparece solo. */
             #clover-launch {
                 display: none;
                 position: fixed;
@@ -88,8 +88,18 @@
                 width: min(42vw, 9.5rem);
             }
 
+            #clover-launch .clover-signature-motion::after {
+                animation-duration: 1.15s;
+                animation-timing-function: linear;
+                animation-iteration-count: infinite;
+            }
+
             html[data-clover-standalone] #clover-launch {
                 display: grid;
+            }
+
+            #clover-launch[data-finishing]:not([data-ready]) {
+                pointer-events: auto;
             }
 
             #clover-launch[data-ready] {
