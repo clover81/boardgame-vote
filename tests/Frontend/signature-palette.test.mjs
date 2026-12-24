@@ -112,3 +112,72 @@ await test('Calm Blue conserva los colores de marca y acento de las otras cuenta
     assert.equal(alternative['--hero-deep'], '#08262a');
     assert.equal(alternative['--hero-mid'], '#0f464c');
 });
+
+await test('Las tres preferencias conservan contraste en ambas paletas', () => {
+    const refined = css('palette-refined.css');
+    const shared = tokens(refined, 'html[data-ui-palette]');
+    const signature = tokens(refined, "html[data-ui-palette='original']");
+    const petroleum = tokens(
+        css('calm-blue.css'),
+        "html[data-ui-palette='calm-blue']",
+    );
+    const alternative = tokens(
+        css('brand-tokens.css'),
+        "html[data-ui-palette='calm-blue']",
+    );
+
+    function tint(color, background) {
+        const channels = (hex) => hex.slice(1).match(/.{2}/g);
+        return (
+            '#' +
+            channels(color)
+                .map((channel, index) =>
+                    Math.round(
+                        parseInt(channel, 16) * 0.1 +
+                            parseInt(channels(background)[index], 16) * 0.9,
+                    )
+                        .toString(16)
+                        .padStart(2, '0'),
+                )
+                .join('')
+        );
+    }
+
+    for (const { surface, first, second, third, highlight } of [
+        {
+            surface: '#ffffff',
+            first: signature['--color-lime-600'],
+            second: shared['--color-orange-600'],
+            third: shared['--color-sky-600'],
+            highlight: brand['--highlight'],
+        },
+        {
+            surface: dark['--card'],
+            first: brand['--highlight'],
+            second: shared['--color-orange-400'],
+            third: shared['--color-sky-400'],
+            highlight: brand['--highlight'],
+        },
+        {
+            surface: '#ffffff',
+            first: petroleum['--color-lime-600'],
+            second: shared['--color-orange-600'],
+            third: shared['--color-sky-600'],
+            highlight: alternative['--highlight'],
+        },
+        {
+            surface: '#0a0a0a',
+            first: alternative['--highlight'],
+            second: shared['--color-orange-400'],
+            third: shared['--color-sky-400'],
+            highlight: alternative['--highlight'],
+        },
+    ]) {
+        for (const edge of [first, second, third]) {
+            contrast(edge, surface, 3);
+        }
+        contrast('#181424', highlight);
+        contrast(second, tint(second, surface));
+        contrast(third, tint(third, surface));
+    }
+});

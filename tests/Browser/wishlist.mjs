@@ -51,7 +51,7 @@ await run(browser, errors, async () => {
         );
     assert.deepEqual(
         loading.map(([mode]) => mode),
-        ['eager', 'eager', 'lazy'],
+        ['eager', 'eager', 'lazy', 'lazy'],
     );
     assert.ok(
         loading.some(([, complete]) => !complete),
@@ -189,7 +189,7 @@ await run(browser, errors, async () => {
         0,
     );
     // Cambiar el filtro no pierde la propuesta pendiente.
-    await page.getByRole('button', { name: 'Todos (3)' }).click();
+    await page.getByRole('button', { name: 'Todos (4)' }).click();
     await page.getByRole('checkbox', { name: 'Proponer Azul' }).waitFor();
     assert.ok(
         await page.getByRole('checkbox', { name: 'Proponer Azul' }).isChecked(),
@@ -358,7 +358,7 @@ await run(browser, errors, async () => {
     await friend
         .getByRole('button', { name: 'Proponer mis «Me apetece» (1)' })
         .click();
-    await friend.getByRole('button', { name: 'Todos (3)' }).click();
+    await friend.getByRole('button', { name: 'Todos (4)' }).click();
     assert.equal(
         await friend
             .locator('.catalog-premium-card')
@@ -377,7 +377,7 @@ await run(browser, errors, async () => {
     await friend
         .getByRole('button', { name: 'Ver catálogo y mis propuestas' })
         .click();
-    await friend.getByRole('button', { name: 'Todos (3)' }).click();
+    await friend.getByRole('button', { name: 'Todos (4)' }).click();
     assert.ok(
         await friend
             .getByRole('checkbox', { name: 'Proponer Azul' })

@@ -12,6 +12,8 @@
 
 @import './public-dark.css';
 
+@import './vote-selection.css';
+
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
