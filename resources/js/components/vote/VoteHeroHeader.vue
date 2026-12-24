@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { voteHero, heroSizes } from '@/lib/hero-images';
 import { AlarmClock, CalendarHeart, Trophy } from '@lucide/vue';
 import type { VotePoll } from '@/types/vote';
 
@@ -18,7 +19,10 @@ defineProps<{
     >
         <!-- Fotografía de la estantería de votaciones. -->
         <img
-            src="/images/vote-shelf-comic.webp"
+            :src="voteHero.src"
+            :srcset="voteHero.srcset"
+            :sizes="heroSizes"
+            fetchpriority="high"
             alt=""
             aria-hidden="true"
             width="2000"
