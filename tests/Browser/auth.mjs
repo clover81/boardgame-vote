@@ -77,6 +77,10 @@ async function swingPage(page, url, label, animated) {
         await splash.evaluate((el) => getComputedStyle(el).display),
         'none',
     );
+    assert.equal(
+        await page.locator('#clover-launch-theme').getAttribute('media'),
+        'not all',
+    );
     const card = page.getByRole('region', { name: label });
     await card.waitFor();
     await card.locator('.badge-slot').waitFor();
@@ -157,12 +161,51 @@ async function signatureLaunch(animated, failSafe = false) {
             await splash.evaluate((el) => getComputedStyle(el).pointerEvents),
             'none',
         );
+        const theme = page.locator('#clover-launch-theme');
+        assert.equal(await theme.getAttribute('media'), 'all');
+        assert.equal(await theme.getAttribute('content'), '#100c17');
+        assert.equal(
+            await splash.evaluate((el) => getComputedStyle(el).backgroundColor),
+            'rgb(16, 12, 23)',
+        );
         const mark = splash.locator('.clover-signature-motion');
+        // Comprobamos la identidad real del primer fotograma, no solo el nombre
+        // del fichero. El PNG está integrado: la pantalla no necesita pedirlo.
+        const embedded = await mark.evaluate(
+            (el) => getComputedStyle(el, '::before').backgroundImage,
+        );
+        const original = await page.request.get('/icons/signature-192.png');
+        assert.ok(original.ok());
+        assert.equal(
+            embedded,
+            `url("data:image/png;base64,${(await original.body()).toString('base64')}")`,
+        );
+        const geometry = await mark.evaluate((el) => {
+            const rect = el.getBoundingClientRect();
+            return {
+                width: rect.width,
+                centered:
+                    Math.abs(rect.left + rect.width / 2 - innerWidth / 2) < 1 &&
+                    Math.abs(rect.top + rect.height / 2 - innerHeight / 2) < 1,
+            };
+        });
+        assert.equal(geometry.width, 224);
+        assert.equal(geometry.centered, true);
+        await page.locator('html').evaluate((el) => {
+            el.style.fontSize = '150%';
+        });
+        assert.equal(
+            await mark.evaluate((el) => el.getBoundingClientRect().width),
+            geometry.width,
+        );
+        await page.locator('html').evaluate((el) => {
+            el.style.fontSize = '';
+        });
         assert.equal(
             await mark.evaluate(
                 (el) => getComputedStyle(el, '::after').animationName,
             ),
-            animated ? 'clover-signature-orbit' : 'none',
+            animated ? 'clover-launch-orbit' : 'none',
         );
         assert.equal(
             await mark.evaluate(
@@ -185,6 +228,12 @@ async function signatureLaunch(animated, failSafe = false) {
             // Si el módulo no responde, la cubierta se retira por CSS.
             await splash.waitFor({ state: 'hidden', timeout: 8000 });
             assert.equal(await splash.getAttribute('data-ready'), null);
+            // Tampoco queda bloqueado el color de las barras si Vue no monta.
+            await page.waitForFunction(
+                () =>
+                    document.getElementById('clover-launch-theme').media ===
+                    'not all',
+            );
         }
         release();
         await page.locator('#email').waitFor();
@@ -192,17 +241,26 @@ async function signatureLaunch(animated, failSafe = false) {
             document.getElementById('clover-launch').hasAttribute('data-ready'),
         );
         await splash.waitFor({ state: 'hidden' });
+        await page.waitForFunction(
+            () =>
+                document.getElementById('clover-launch-theme').media ===
+                'not all',
+        );
+        assert.equal(await theme.getAttribute('media'), 'not all');
+        assert.equal(
+            await page.locator('html').getAttribute('data-clover-launching'),
+            null,
+        );
         if (animated) {
             // Aunque Vue cargue rápido, el giro no se corta antes del mínimo.
             const elapsed = await mark.evaluate(
                 (el) =>
                     el
                         .getAnimations({ subtree: true })
-                        .find(
-                            (a) => a.animationName === 'clover-signature-orbit',
-                        )?.currentTime,
+                        .find((a) => a.animationName === 'clover-launch-orbit')
+                        ?.currentTime,
             );
-            assert.ok(typeof elapsed === 'number' && elapsed >= 600);
+            assert.ok(typeof elapsed === 'number' && elapsed >= 430);
         }
         await page.locator('#email').fill('clover@example.test');
     } finally {
@@ -217,7 +275,7 @@ await run(browser, errors, async () => {
     }
     await signatureLaunch(false, true);
     console.log(
-        'Arranque Signature: app instalada, movimiento reducido y retirada de emergencia',
+        'Arranque Signature: continuidad, app instalada, movimiento reducido y retirada de emergencia',
     );
 
     // También se comprueba la animación real del formulario, con la preferencia
