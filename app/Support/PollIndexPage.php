@@ -49,6 +49,10 @@ final class PollIndexPage
                 'parent_poll_id',
                 'planned_second_game',
                 'tie_break_for_poll_id',
+                'tie_break_draw_winner_game_id',
+                'single_choice',
+                'ranking_slots',
+                'scoring_version',
                 'created_at',
             ])
             ->where('created_by', $userId)
@@ -118,6 +122,30 @@ final class PollIndexPage
             ->mapWithKeys(fn ($id) => [(int) $id => true])
             ->all();
 
+        // Juego ganador de cada votación cerrada, para verlo sin entrar en
+        // ella. Un desempate cuenta en su original. Todo en unas pocas
+        // consultas para la lista entera.
+        $decided = $polls->filter(fn (Poll $poll) => $poll->status === 'closed'
+            && $poll->tie_break_for_poll_id === null)->values();
+        $decided->load([
+            'candidates:id,poll_id,game_id',
+            'candidates.game:id,name',
+            'tieBreakPoll:id,tie_break_for_poll_id,status,created_by,single_choice,ranking_slots,scoring_version',
+            'tieBreakPoll.candidates:id,poll_id,game_id',
+            'tieBreakPoll.candidates.game:id,name',
+        ]);
+        $decisionCounts = PollDecision::voteCountsWithTieBreaks($decided);
+        $outcomes = $decided->mapWithKeys(function (Poll $poll) use ($decisionCounts) {
+            $result = PollDecision::resolve($poll, $decisionCounts, $decisionCounts);
+
+            return [$poll->id => [
+                'winner' => $result['winner_id'] !== null
+                    ? $poll->candidates->firstWhere('id', $result['winner_id'])?->game?->name
+                    : null,
+                'is_tied' => $result['is_tied'],
+            ]];
+        });
+
         // La lista agrupa por sesión; un desempate va con la de su original.
         $pollMeetups = $polls->mapWithKeys(fn (Poll $poll) => [
             $poll->id => $poll->meetup !== null
@@ -129,7 +157,8 @@ final class PollIndexPage
             $playedPollIds,
             $allPlayedPollIds,
             $originalsWithPlayedSecondIds,
-            $pollMeetups
+            $pollMeetups,
+            $outcomes
         ) {
             $relatedIds = array_values(array_unique(array_filter([
                 (int) $poll->parent_poll_id,
@@ -193,6 +222,8 @@ final class PollIndexPage
                         ? ($pollMeetups[(int) $poll->tie_break_for_poll_id] ?? null)
                         : null),
                 'votes_count' => (int) $poll->votes_count,
+                'winner_game' => $outcomes[$poll->id]['winner'] ?? null,
+                'is_tied' => $outcomes[$poll->id]['is_tied'] ?? false,
                 'delete_block_reason' => $deleteBlockReason,
                 'collections' => $poll->gameCollections
                     ->map(fn ($collection) => [
