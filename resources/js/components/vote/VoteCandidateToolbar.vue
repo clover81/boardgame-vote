@@ -76,8 +76,10 @@ const clearCandidateSearch = (event: MouseEvent) => {
         </button>
     </div>
 
+    <!-- Como la búsqueda: con pocos juegos ordenar no aporta y los empuja
+         hacia abajo. Siempre empieza en A–Z. -->
     <div
-        v-if="candidateCount > 1"
+        v-if="candidateCount >= 8"
         class="mb-4 flex items-center justify-end gap-2"
     >
         <label
