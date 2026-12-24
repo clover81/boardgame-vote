@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
+import { Palette, Settings, ShieldCheck, UserRound } from '@lucide/vue';
+import PhotoHero from '@/components/PhotoHero.vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 import { Button } from '@/components/ui/button';
 import { useCurrentUrl } from '@/composables/useCurrentUrl';
@@ -13,14 +15,17 @@ const sidebarNavItems: NavItem[] = [
     {
         title: 'Perfil',
         href: editProfile(),
+        icon: UserRound,
     },
     {
         title: 'Seguridad',
         href: editSecurity(),
+        icon: ShieldCheck,
     },
     {
         title: 'Apariencia',
         href: editAppearance(),
+        icon: Palette,
     },
 ];
 
@@ -28,12 +33,16 @@ const { isCurrentOrParentUrl } = useCurrentUrl();
 </script>
 
 <template>
-    <div class="mx-auto w-full max-w-7xl px-4 pt-6 pb-24 sm:px-6">
-        <h1
-            class="mb-4 text-2xl font-black tracking-tight text-zinc-900 sm:mb-8 sm:text-3xl dark:text-zinc-100"
-        >
-            Ajustes
-        </h1>
+    <div
+        class="clover-premium mx-auto w-full max-w-7xl px-4 pt-4 pb-24 sm:px-6 sm:pt-6"
+    >
+        <PhotoHero
+            class="mb-4 sm:mb-8"
+            title="Ajustes"
+            subtitle="Perfil, seguridad y apariencia."
+            kicker="Cuenta"
+            :icon="Settings"
+        />
 
         <div class="flex flex-col lg:flex-row lg:space-x-12">
             <aside class="w-full max-w-xl lg:w-48">
@@ -64,7 +73,7 @@ const { isCurrentOrParentUrl } = useCurrentUrl();
                         >
                             <component
                                 :is="item.icon"
-                                class="h-4 w-4 shrink-0"
+                                class="h-4 w-4 shrink-0 max-sm:hidden"
                                 aria-hidden="true"
                             />
                             {{ item.title }}
