@@ -256,9 +256,11 @@ const quickLinks = [
                     :pending-plays="pendingPlays"
                 />
 
-                <!-- ÚLTIMAS PARTIDAS (las suyas o, si no tiene, las del grupo) -->
+                <!-- ÚLTIMAS PARTIDAS (las suyas o, si no tiene, las del grupo).
+                     Sin ninguna, no ocupa sitio: «Registrar partida» sigue
+                     en Atajos y en la barra inferior. -->
                 <DashboardRecentPlays
-                    v-if="!isGuestOnly || shownPlays.length"
+                    v-if="shownPlays.length"
                     :plays="shownPlays"
                     :group-plays="groupPlays"
                 />
