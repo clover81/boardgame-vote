@@ -22,9 +22,13 @@ await run(browser, errors, async () => {
         0,
     );
 
+    // Los filtros van plegados tras un resumen de lo aplicado.
+    await page.getByText(/^7 jugadores · Óptimos · /).waitFor();
+    await page.getByRole('button', { name: /^Filtros/ }).click();
     await page
         .getByRole('button', { name: 'Recomendados', exact: true })
         .click();
+    await page.getByText(/^7 jugadores · Recomendados · /).waitFor();
     await page
         .getByRole('heading', { name: 'BGG Recomendado', exact: true })
         .waitFor();

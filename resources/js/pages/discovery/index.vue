@@ -58,6 +58,45 @@ const props = defineProps<{
 const page = usePage();
 const filters = ref({ ...props.filters });
 const advanced = ref(false);
+const filtersOpen = ref(false);
+const difficultyLabels: Record<string, string> = {
+    light: 'Ligero',
+    medium: 'Medio',
+    heavy: 'Exigente',
+};
+const sortLabels: Record<string, string> = {
+    fit: 'Afinidad',
+    rank: 'Ranking BGG',
+    rating: 'Nota BGG',
+    newest: 'Novedades',
+    priority: 'Prioridad',
+};
+// Lo aplicado (no lo que se está editando), para que el resumen diga la verdad.
+const activeFilters = computed(() => {
+    const f = props.filters;
+    const fit = fitOptions.find((option) => option.value === f.fit)?.label;
+
+    return [
+        f.players ? `${f.players} jugadores${fit ? ` · ${fit}` : ''}` : null,
+        f.exclude_owned ? 'Sin los que tengo' : null,
+        f.exclude_shared ? 'Sin los de amigos' : null,
+        f.min_votes ? `${f.min_votes}+ votos` : null,
+        f.rating ? `Nota ${f.rating}+` : null,
+        f.duration ? `Hasta ${f.duration} min` : null,
+        f.difficulty ? (difficultyLabels[f.difficulty] ?? f.difficulty) : null,
+        f.category || null,
+        f.mechanism || null,
+        f.from_year ? `Desde ${f.from_year}` : null,
+    ].filter((part): part is string => part !== null);
+});
+const filterSummary = computed(() =>
+    [
+        ...(activeFilters.value.length
+            ? activeFilters.value
+            : ['Todos los jugadores']),
+        `Orden: ${sortLabels[props.filters.sort] ?? props.filters.sort}`,
+    ].join(' · '),
+);
 const fitOptions = [
     { value: 'ideal', label: 'Óptimos' },
     { value: 'recommended', label: 'Recomendados' },
@@ -194,6 +233,406 @@ const add = (id: number) => {
             >
         </nav>
 
+        <section
+            v-if="filters.tab === 'discover'"
+            class="rounded-2xl border border-border bg-card p-4 sm:p-5"
+        >
+            <details>
+                <summary class="cursor-pointer font-bold">
+                    Cobertura de mi colección
+                </summary>
+                <p class="mt-2 text-xs text-muted-foreground">
+                    Juegos activos e ideales según tus fichas, y partidas
+                    propias de los últimos 12 meses. Pulsa una mesa para buscar
+                    alternativas.
+                </p>
+                <div class="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-5">
+                    <button
+                        v-for="row in coverage"
+                        :key="row.players"
+                        type="button"
+                        class="rounded-xl border border-border p-3 text-left hover:bg-muted"
+                        :class="
+                            filters.players === row.players
+                                ? 'border-brand bg-brand/5'
+                                : ''
+                        "
+                        @click="choosePlayers(row.players)"
+                    >
+                        <p class="text-xs font-semibold">
+                            {{ row.players }} jug.
+                        </p>
+                        <p
+                            class="mt-1 text-lg font-bold"
+                            :class="
+                                row.ideal === 0
+                                    ? 'text-muted-foreground'
+                                    : 'text-brand dark:text-highlight'
+                            "
+                        >
+                            {{ row.ideal }}
+                            <span
+                                class="text-xs font-normal text-muted-foreground"
+                                >ideales</span
+                            >
+                        </p>
+                        <p class="text-xs text-muted-foreground">
+                            {{ row.allowed }} admitidos
+                        </p>
+                        <p
+                            v-if="row.plays"
+                            class="text-xs text-muted-foreground"
+                        >
+                            {{ row.plays }} partidas
+                        </p>
+                    </button>
+                </div>
+            </details>
+        </section>
+
+        <!-- Búsqueda siempre a mano; el resto de filtros, plegado con un resumen. -->
+        <form
+            class="rounded-2xl border border-border bg-card p-4 sm:p-5"
+            @submit.prevent="applyFilters"
+        >
+            <div class="flex items-center gap-2">
+                <div class="relative min-w-0 flex-1">
+                    <input
+                        v-model="filters.q"
+                        type="search"
+                        enterkeyhint="search"
+                        maxlength="100"
+                        placeholder="Buscar por nombre"
+                        aria-label="Buscar en índice"
+                        class="min-h-11 w-full rounded-xl border border-border bg-background pr-11 pl-3 text-sm"
+                    />
+                    <button
+                        type="submit"
+                        class="absolute top-1/2 right-1 flex size-9 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground hover:text-foreground"
+                        aria-label="Buscar"
+                    >
+                        <Search class="size-4" aria-hidden="true" />
+                    </button>
+                </div>
+                <button
+                    type="button"
+                    class="relative flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-border px-3 text-sm font-semibold"
+                    :class="
+                        filtersOpen
+                            ? 'border-brand text-brand dark:text-highlight'
+                            : ''
+                    "
+                    :aria-expanded="filtersOpen"
+                    aria-controls="discover-filters"
+                    :aria-label="filtersOpen ? 'Ocultar filtros' : 'Filtros'"
+                    @click="filtersOpen = !filtersOpen"
+                >
+                    <SlidersHorizontal class="size-4" aria-hidden="true" />
+                    Filtros
+                </button>
+            </div>
+            <p class="mt-2 text-xs text-muted-foreground">
+                {{ filterSummary }}
+            </p>
+
+            <div
+                v-show="filtersOpen"
+                id="discover-filters"
+                class="mt-4 space-y-4 border-t border-border pt-4"
+            >
+                <h2 class="font-bold">Número de jugadores</h2>
+                <div
+                    class="flex flex-wrap gap-1.5"
+                    role="group"
+                    aria-label="Número de jugadores"
+                >
+                    <button
+                        v-for="n in [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]"
+                        :key="n"
+                        type="button"
+                        class="min-h-11 min-w-11 rounded-lg border px-2.5 text-sm font-semibold"
+                        :class="
+                            filters.players === n
+                                ? 'border-brand bg-brand text-white'
+                                : 'border-border bg-background text-foreground'
+                        "
+                        :aria-pressed="filters.players === n"
+                        @click="choosePlayers(n)"
+                    >
+                        {{ n || 'Todos' }}
+                    </button>
+                    <select
+                        v-if="filters.players > 10"
+                        v-model.number="filters.players"
+                        class="min-h-11 rounded-lg border border-border bg-background px-2 text-sm"
+                        aria-label="Más jugadores"
+                        @change="applyFilters"
+                    >
+                        <option v-for="n in 10" :key="n" :value="n + 10">
+                            {{ n + 10 }}
+                        </option>
+                    </select>
+                    <button
+                        v-else
+                        type="button"
+                        class="min-h-11 min-w-11 rounded-lg border border-border px-2 text-sm font-semibold"
+                        @click="choosePlayers(11)"
+                    >
+                        11+
+                    </button>
+                </div>
+                <div
+                    v-if="filters.players"
+                    class="flex flex-wrap gap-1 rounded-xl bg-muted/50 p-1"
+                    role="group"
+                    aria-label="Afinidad de jugadores"
+                >
+                    <button
+                        v-for="option in fitOptions"
+                        :key="option.value"
+                        class="min-h-11 min-w-max flex-1 rounded-lg px-2 text-xs font-semibold sm:text-sm"
+                        type="button"
+                        :class="
+                            filters.fit === option.value
+                                ? 'bg-card text-brand shadow-sm dark:text-highlight'
+                                : 'text-muted-foreground'
+                        "
+                        :aria-pressed="filters.fit === option.value"
+                        @click="
+                            filters.fit = option.value;
+                            applyFilters();
+                        "
+                    >
+                        {{ option.label }}
+                    </button>
+                </div>
+                <label
+                    class="flex min-h-11 items-center gap-3 rounded-xl border border-border px-3 py-2 text-sm"
+                >
+                    <input
+                        v-model="filters.exclude_owned"
+                        type="checkbox"
+                        class="size-5 shrink-0 accent-brand"
+                    />
+                    Ocultar los que tengo
+                </label>
+                <label
+                    class="flex min-h-11 items-center gap-3 rounded-xl border border-border px-3 py-2 text-sm"
+                >
+                    <input
+                        v-model="filters.exclude_shared"
+                        type="checkbox"
+                        class="size-5 shrink-0 accent-brand"
+                    />
+                    Ocultar los juegos que ya están en colecciones públicas de
+                    amigos
+                </label>
+                <button
+                    type="button"
+                    class="flex min-h-11 items-center gap-1.5 rounded-xl border border-border px-3 text-sm font-semibold"
+                    :aria-expanded="advanced"
+                    @click="advanced = !advanced"
+                >
+                    <SlidersHorizontal class="size-4" aria-hidden="true" /> Más
+                    filtros
+                </button>
+                <div
+                    v-if="advanced"
+                    class="grid grid-cols-2 gap-3 sm:grid-cols-3"
+                >
+                    <label class="text-xs font-semibold"
+                        >Votos mínimos
+                        <select
+                            v-model.number="filters.min_votes"
+                            class="mt-1 w-full rounded-lg border border-border bg-background px-2 py-2 text-sm"
+                        >
+                            <option :value="0">Sin mínimo</option>
+                            <option
+                                v-for="n in [10, 20, 50, 100]"
+                                :key="n"
+                                :value="n"
+                            >
+                                {{ n }}
+                            </option>
+                        </select>
+                    </label>
+                    <label class="text-xs font-semibold"
+                        >Nota BGG mínima
+                        <select
+                            v-model.number="filters.rating"
+                            class="mt-1 w-full rounded-lg border border-border bg-background px-2 py-2 text-sm"
+                        >
+                            <option :value="0">Cualquiera</option>
+                            <option
+                                v-for="n in [6, 7, 7.5, 8, 8.5, 9]"
+                                :key="n"
+                                :value="n"
+                            >
+                                {{ n }}
+                            </option>
+                        </select>
+                    </label>
+                    <label class="text-xs font-semibold"
+                        >Duración máxima
+                        <select
+                            v-model.number="filters.duration"
+                            class="mt-1 w-full rounded-lg border border-border bg-background px-2 py-2 text-sm"
+                        >
+                            <option :value="0">Cualquiera</option>
+                            <option
+                                v-for="n in [30, 60, 90, 120, 180, 240]"
+                                :key="n"
+                                :value="n"
+                            >
+                                {{ n }} min
+                            </option>
+                        </select>
+                    </label>
+                    <label class="text-xs font-semibold"
+                        >Complejidad
+                        <select
+                            v-model="filters.difficulty"
+                            class="mt-1 w-full rounded-lg border border-border bg-background px-2 py-2 text-sm"
+                        >
+                            <option value="">Cualquiera</option>
+                            <option value="light">Ligero</option>
+                            <option value="medium">Medio</option>
+                            <option value="heavy">Exigente</option>
+                        </select>
+                    </label>
+                    <label class="text-xs font-semibold"
+                        >Categoría (BGG)
+                        <input
+                            v-model="filters.category"
+                            maxlength="100"
+                            placeholder="Economic"
+                            class="mt-1 w-full rounded-lg border border-border bg-background px-2 py-2 text-sm"
+                        />
+                    </label>
+                    <label class="text-xs font-semibold"
+                        >Mecánica (BGG)
+                        <input
+                            v-model="filters.mechanism"
+                            maxlength="100"
+                            placeholder="Drafting"
+                            class="mt-1 w-full rounded-lg border border-border bg-background px-2 py-2 text-sm"
+                        />
+                    </label>
+                    <label class="text-xs font-semibold"
+                        >Desde el año
+                        <input
+                            v-model.number="filters.from_year"
+                            type="number"
+                            min="0"
+                            max="3000"
+                            class="mt-1 w-full rounded-lg border border-border bg-background px-2 py-2 text-sm"
+                        />
+                    </label>
+                </div>
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <label class="flex items-center gap-2 text-xs font-semibold"
+                        >Orden
+                        <select
+                            v-model="filters.sort"
+                            class="rounded-lg border border-border bg-background px-2 py-2 text-sm"
+                        >
+                            <option value="fit">Afinidad</option>
+                            <option value="rank">Ranking BGG</option>
+                            <option value="rating">Nota BGG</option>
+                            <option value="newest">Novedades</option>
+                            <option
+                                v-if="filters.tab === 'saved'"
+                                value="priority"
+                            >
+                                Prioridad
+                            </option>
+                        </select>
+                    </label>
+                    <button
+                        class="min-h-11 rounded-xl bg-brand px-4 text-sm font-bold text-white"
+                        type="submit"
+                    >
+                        Aplicar filtros
+                    </button>
+                </div>
+            </div>
+        </form>
+
+        <section aria-label="Resultados">
+            <div class="mb-3 flex items-center justify-between gap-2">
+                <h2 class="font-bold">
+                    {{ games.total.toLocaleString('es-ES') }}
+                    {{ games.total === 1 ? 'juego' : 'juegos' }}
+                </h2>
+                <span
+                    v-if="filters.players && filters.fit !== 'allowed'"
+                    class="text-xs text-muted-foreground"
+                    >Votaciones de BGG · {{ filters.players }} jugadores</span
+                >
+            </div>
+            <div
+                v-if="games.data.length"
+                class="grid gap-3 md:grid-cols-2 xl:grid-cols-3"
+            >
+                <DiscoveryGameCard
+                    v-for="game in games.data"
+                    :key="game.bgg_id"
+                    :game="game"
+                    :players="props.filters.players"
+                />
+            </div>
+            <div
+                v-else
+                class="rounded-2xl border border-dashed border-border p-8 text-center"
+            >
+                <Compass class="mx-auto mb-2 size-8 text-muted-foreground" />
+                <h3 class="font-bold">
+                    {{
+                        filters.tab === 'saved'
+                            ? 'No hay compras que coincidan'
+                            : 'No hay juegos con estos filtros'
+                    }}
+                </h3>
+                <p class="mt-1 text-sm text-muted-foreground">
+                    {{
+                        progress.ready < progress.total
+                            ? 'El índice todavía se está completando. También puedes buscar cualquier título directamente en BGG.'
+                            : 'Prueba otros filtros o busca un título directamente en BGG.'
+                    }}
+                </p>
+                <Link
+                    :href="
+                        filters.tab === 'saved'
+                            ? '/discover?tab=saved'
+                            : '/discover?players=0'
+                    "
+                    class="mt-3 inline-block text-sm font-semibold text-brand dark:text-highlight"
+                    >Ver todos</Link
+                >
+            </div>
+            <nav
+                v-if="games.last_page > 1"
+                class="mt-5 flex items-center justify-between gap-3"
+                aria-label="Paginación"
+            >
+                <Link
+                    v-if="games.prev_page_url"
+                    :href="games.prev_page_url"
+                    class="rounded-lg border border-border px-4 py-2 text-sm font-semibold"
+                    >Anterior</Link
+                ><span v-else />
+                <span class="text-xs text-muted-foreground"
+                    >{{ games.current_page }} de {{ games.last_page }}</span
+                >
+                <Link
+                    v-if="games.next_page_url"
+                    :href="games.next_page_url"
+                    class="rounded-lg border border-border px-4 py-2 text-sm font-semibold"
+                    >Siguiente</Link
+                ><span v-else />
+            </nav>
+        </section>
+
         <section class="rounded-2xl border border-border bg-card p-4 sm:p-5">
             <div class="flex items-center justify-between gap-3">
                 <div>
@@ -284,367 +723,6 @@ const add = (id: number) => {
                     </button>
                 </form>
             </details>
-        </section>
-
-        <section
-            v-if="filters.tab === 'discover'"
-            class="rounded-2xl border border-border bg-card p-4 sm:p-5"
-        >
-            <details>
-                <summary class="cursor-pointer font-bold">
-                    Cobertura de mi colección
-                </summary>
-                <p class="mt-2 text-xs text-muted-foreground">
-                    Juegos activos e ideales según tus fichas, y partidas
-                    propias de los últimos 12 meses. Pulsa una mesa para buscar
-                    alternativas.
-                </p>
-                <div class="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-5">
-                    <button
-                        v-for="row in coverage"
-                        :key="row.players"
-                        type="button"
-                        class="rounded-xl border border-border p-3 text-left hover:bg-muted"
-                        :class="
-                            filters.players === row.players
-                                ? 'border-brand bg-brand/5'
-                                : ''
-                        "
-                        @click="choosePlayers(row.players)"
-                    >
-                        <p class="text-xs font-semibold">
-                            {{ row.players }} jug.
-                        </p>
-                        <p
-                            class="mt-1 text-lg font-bold"
-                            :class="
-                                row.ideal === 0
-                                    ? 'text-muted-foreground'
-                                    : 'text-brand dark:text-highlight'
-                            "
-                        >
-                            {{ row.ideal }}
-                            <span
-                                class="text-xs font-normal text-muted-foreground"
-                                >ideales</span
-                            >
-                        </p>
-                        <p class="text-xs text-muted-foreground">
-                            {{ row.allowed }} admitidos
-                        </p>
-                        <p
-                            v-if="row.plays"
-                            class="text-xs text-muted-foreground"
-                        >
-                            {{ row.plays }} partidas
-                        </p>
-                    </button>
-                </div>
-            </details>
-        </section>
-
-        <form
-            class="space-y-4 rounded-2xl border border-border bg-card p-4 sm:p-5"
-            @submit.prevent="applyFilters"
-        >
-            <div class="flex items-center justify-between gap-2">
-                <h2 class="font-bold">Número de jugadores</h2>
-                <label
-                    class="flex items-center gap-1.5 text-xs text-muted-foreground"
-                    ><input
-                        v-model="filters.exclude_owned"
-                        type="checkbox"
-                        class="accent-brand"
-                    />
-                    Ocultar los que tengo</label
-                >
-            </div>
-            <div
-                class="flex flex-wrap gap-1.5"
-                role="group"
-                aria-label="Número de jugadores"
-            >
-                <button
-                    v-for="n in [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]"
-                    :key="n"
-                    type="button"
-                    class="min-h-10 min-w-9 rounded-lg border px-2.5 text-sm font-semibold"
-                    :class="
-                        filters.players === n
-                            ? 'border-brand bg-brand text-white'
-                            : 'border-border bg-background text-foreground'
-                    "
-                    :aria-pressed="filters.players === n"
-                    @click="choosePlayers(n)"
-                >
-                    {{ n || 'Todos' }}
-                </button>
-                <select
-                    v-if="filters.players > 10"
-                    v-model.number="filters.players"
-                    class="rounded-lg border border-border bg-background px-2 text-sm"
-                    aria-label="Más jugadores"
-                    @change="applyFilters"
-                >
-                    <option v-for="n in 10" :key="n" :value="n + 10">
-                        {{ n + 10 }}
-                    </option>
-                </select>
-                <button
-                    v-else
-                    type="button"
-                    class="min-h-10 rounded-lg border border-border px-2 text-sm font-semibold"
-                    @click="choosePlayers(11)"
-                >
-                    11+
-                </button>
-            </div>
-            <div
-                v-if="filters.players"
-                class="flex flex-wrap gap-1 rounded-xl bg-muted/50 p-1"
-                role="group"
-                aria-label="Afinidad de jugadores"
-            >
-                <button
-                    v-for="option in fitOptions"
-                    :key="option.value"
-                    class="min-h-10 min-w-max flex-1 rounded-lg px-2 text-xs font-semibold sm:text-sm"
-                    type="button"
-                    :class="
-                        filters.fit === option.value
-                            ? 'bg-card text-brand shadow-sm dark:text-highlight'
-                            : 'text-muted-foreground'
-                    "
-                    :aria-pressed="filters.fit === option.value"
-                    @click="
-                        filters.fit = option.value;
-                        applyFilters();
-                    "
-                >
-                    {{ option.label }}
-                </button>
-            </div>
-            <label
-                class="flex items-center gap-2 text-xs text-muted-foreground"
-            >
-                <input
-                    v-model="filters.exclude_shared"
-                    type="checkbox"
-                    class="accent-brand"
-                />
-                Ocultar los juegos que ya están en colecciones públicas de
-                amigos
-            </label>
-            <div class="flex items-center gap-2">
-                <div class="relative min-w-0 flex-1">
-                    <Search
-                        class="absolute top-3 left-3 size-4 text-muted-foreground"
-                    />
-                    <input
-                        v-model="filters.q"
-                        maxlength="100"
-                        placeholder="Buscar por nombre"
-                        aria-label="Buscar en índice"
-                        class="min-h-10 w-full rounded-xl border border-border bg-background pr-3 pl-9 text-sm"
-                    />
-                </div>
-                <button
-                    type="button"
-                    class="flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl border border-border px-3 text-xs font-semibold"
-                    :aria-expanded="advanced"
-                    @click="advanced = !advanced"
-                >
-                    <SlidersHorizontal class="size-4" /> Filtros
-                </button>
-            </div>
-            <div v-if="advanced" class="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                <label class="text-xs font-semibold"
-                    >Votos mínimos
-                    <select
-                        v-model.number="filters.min_votes"
-                        class="mt-1 w-full rounded-lg border border-border bg-background px-2 py-2 text-sm"
-                    >
-                        <option :value="0">Sin mínimo</option>
-                        <option
-                            v-for="n in [10, 20, 50, 100]"
-                            :key="n"
-                            :value="n"
-                        >
-                            {{ n }}
-                        </option>
-                    </select>
-                </label>
-                <label class="text-xs font-semibold"
-                    >Nota BGG mínima
-                    <select
-                        v-model.number="filters.rating"
-                        class="mt-1 w-full rounded-lg border border-border bg-background px-2 py-2 text-sm"
-                    >
-                        <option :value="0">Cualquiera</option>
-                        <option
-                            v-for="n in [6, 7, 7.5, 8, 8.5, 9]"
-                            :key="n"
-                            :value="n"
-                        >
-                            {{ n }}
-                        </option>
-                    </select>
-                </label>
-                <label class="text-xs font-semibold"
-                    >Duración máxima
-                    <select
-                        v-model.number="filters.duration"
-                        class="mt-1 w-full rounded-lg border border-border bg-background px-2 py-2 text-sm"
-                    >
-                        <option :value="0">Cualquiera</option>
-                        <option
-                            v-for="n in [30, 60, 90, 120, 180, 240]"
-                            :key="n"
-                            :value="n"
-                        >
-                            {{ n }} min
-                        </option>
-                    </select>
-                </label>
-                <label class="text-xs font-semibold"
-                    >Complejidad
-                    <select
-                        v-model="filters.difficulty"
-                        class="mt-1 w-full rounded-lg border border-border bg-background px-2 py-2 text-sm"
-                    >
-                        <option value="">Cualquiera</option>
-                        <option value="light">Ligero</option>
-                        <option value="medium">Medio</option>
-                        <option value="heavy">Exigente</option>
-                    </select>
-                </label>
-                <label class="text-xs font-semibold"
-                    >Categoría (BGG)
-                    <input
-                        v-model="filters.category"
-                        maxlength="100"
-                        placeholder="Economic"
-                        class="mt-1 w-full rounded-lg border border-border bg-background px-2 py-2 text-sm"
-                    />
-                </label>
-                <label class="text-xs font-semibold"
-                    >Mecánica (BGG)
-                    <input
-                        v-model="filters.mechanism"
-                        maxlength="100"
-                        placeholder="Drafting"
-                        class="mt-1 w-full rounded-lg border border-border bg-background px-2 py-2 text-sm"
-                    />
-                </label>
-                <label class="text-xs font-semibold"
-                    >Desde el año
-                    <input
-                        v-model.number="filters.from_year"
-                        type="number"
-                        min="0"
-                        max="3000"
-                        class="mt-1 w-full rounded-lg border border-border bg-background px-2 py-2 text-sm"
-                    />
-                </label>
-            </div>
-            <div class="flex flex-wrap items-center justify-between gap-3">
-                <label class="flex items-center gap-2 text-xs font-semibold"
-                    >Orden
-                    <select
-                        v-model="filters.sort"
-                        class="rounded-lg border border-border bg-background px-2 py-2 text-sm"
-                    >
-                        <option value="fit">Afinidad</option>
-                        <option value="rank">Ranking BGG</option>
-                        <option value="rating">Nota BGG</option>
-                        <option value="newest">Novedades</option>
-                        <option v-if="filters.tab === 'saved'" value="priority">
-                            Prioridad
-                        </option>
-                    </select>
-                </label>
-                <button
-                    class="min-h-10 rounded-xl bg-brand px-4 text-sm font-bold text-white"
-                    type="submit"
-                >
-                    Aplicar filtros
-                </button>
-            </div>
-        </form>
-
-        <section aria-label="Resultados">
-            <div class="mb-3 flex items-center justify-between gap-2">
-                <h2 class="font-bold">
-                    {{ games.total.toLocaleString('es-ES') }}
-                    {{ games.total === 1 ? 'juego' : 'juegos' }}
-                </h2>
-                <span
-                    v-if="filters.players && filters.fit !== 'allowed'"
-                    class="text-xs text-muted-foreground"
-                    >Votaciones de BGG · {{ filters.players }} jugadores</span
-                >
-            </div>
-            <div
-                v-if="games.data.length"
-                class="grid gap-3 md:grid-cols-2 xl:grid-cols-3"
-            >
-                <DiscoveryGameCard
-                    v-for="game in games.data"
-                    :key="game.bgg_id"
-                    :game="game"
-                    :players="props.filters.players"
-                />
-            </div>
-            <div
-                v-else
-                class="rounded-2xl border border-dashed border-border p-8 text-center"
-            >
-                <Compass class="mx-auto mb-2 size-8 text-muted-foreground" />
-                <h3 class="font-bold">
-                    {{
-                        filters.tab === 'saved'
-                            ? 'No hay compras que coincidan'
-                            : 'No hay juegos con estos filtros'
-                    }}
-                </h3>
-                <p class="mt-1 text-sm text-muted-foreground">
-                    {{
-                        progress.ready < progress.total
-                            ? 'El índice todavía se está completando. También puedes buscar cualquier título directamente en BGG.'
-                            : 'Prueba otros filtros o busca un título directamente en BGG.'
-                    }}
-                </p>
-                <Link
-                    :href="
-                        filters.tab === 'saved'
-                            ? '/discover?tab=saved'
-                            : '/discover?players=0'
-                    "
-                    class="mt-3 inline-block text-sm font-semibold text-brand dark:text-highlight"
-                    >Ver todos</Link
-                >
-            </div>
-            <nav
-                v-if="games.last_page > 1"
-                class="mt-5 flex items-center justify-between gap-3"
-                aria-label="Paginación"
-            >
-                <Link
-                    v-if="games.prev_page_url"
-                    :href="games.prev_page_url"
-                    class="rounded-lg border border-border px-4 py-2 text-sm font-semibold"
-                    >Anterior</Link
-                ><span v-else />
-                <span class="text-xs text-muted-foreground"
-                    >{{ games.current_page }} de {{ games.last_page }}</span
-                >
-                <Link
-                    v-if="games.next_page_url"
-                    :href="games.next_page_url"
-                    class="rounded-lg border border-border px-4 py-2 text-sm font-semibold"
-                    >Siguiente</Link
-                ><span v-else />
-            </nav>
         </section>
 
         <section
