@@ -1,12 +1,19 @@
 <script setup lang="ts">
-defineProps<{
-    // Lo que falta para poder guardar.
+import { computed } from 'vue';
+
+const props = defineProps<{
+    // Lo que falta para poder guardar, en minúscula: «el juego», «quién jugó».
     hints: string[];
     disabled: boolean;
     processing: boolean;
     label: string;
     processingLabel: string;
 }>();
+
+// Una sola línea corta en la barra fija: «Falta elegir el juego y quién jugó».
+const missing = computed(() =>
+    props.hints.length ? `Falta elegir ${props.hints.join(' y ')}.` : '',
+);
 </script>
 
 <template>
@@ -24,11 +31,7 @@ defineProps<{
             class="px-2 text-sm text-zinc-600 empty:hidden sm:px-0 dark:text-zinc-400"
             :class="!processing && hints.length ? 'mb-2 sm:mb-3' : ''"
         >
-            <template v-if="!processing">
-                <span v-for="hint in hints" :key="hint" class="block">{{
-                    hint
-                }}</span>
-            </template>
+            <template v-if="!processing">{{ missing }}</template>
         </p>
 
         <button
