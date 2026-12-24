@@ -33,6 +33,11 @@
     --hero-deep: #241b3b;
     --hero-mid: #34264f;
     --hero-end: #463475;
+    /* Posiciones del voto: lima, terracota y azul mineral.
+       Se resuelven en la raíz, antes de invertir las escalas públicas. */
+    --vote-first-edge: var(--color-lime-600);
+    --vote-second-edge: var(--color-orange-600);
+    --vote-third-edge: var(--color-sky-600);
 }
 
 html.dark[data-ui-palette='original'] {
@@ -40,6 +45,12 @@ html.dark[data-ui-palette='original'] {
     --brand-hover: #5945b6;
     --brand-ink: #b9aaef;
     --brand-ink-strong: #c6baef;
+}
+
+html.dark {
+    --vote-first-edge: var(--highlight);
+    --vote-second-edge: var(--color-orange-400);
+    --vote-third-edge: var(--color-sky-400);
 }
 
 /* Las páginas públicas en oscuro: public-dark.css. */

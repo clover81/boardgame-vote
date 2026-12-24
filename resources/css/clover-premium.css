@@ -657,9 +657,9 @@ html[data-ui-palette='original'] .clover-auth-panel {
     border: 1px solid #9487a3;
 }
 
-.catalog-premium .catalog-premium-control:focus-visible {
-    border-color: #6940bf;
-    outline: 2px solid #6940bf;
+html .catalog-premium .catalog-premium-control:enabled:focus-visible {
+    border-color: var(--brand-ink);
+    outline: 2px solid var(--brand-ink);
     outline-offset: 2px;
 }
 
@@ -705,13 +705,6 @@ html[data-ui-palette='original'] .catalog-premium .catalog-premium-control {
     color: #211d2b;
     background: #fbfafd;
     border-color: #8b809a;
-}
-
-html[data-ui-palette='original']
-    .catalog-premium
-    .catalog-premium-control:focus-visible {
-    border-color: #6651c1;
-    outline-color: #6651c1;
 }
 
 html[data-ui-palette='original'] .catalog-premium .catalog-premium-cover {
@@ -806,13 +799,6 @@ html[data-ui-palette='calm-blue'] .catalog-premium .catalog-premium-control {
     color: #12373d;
     background: #f6faf9;
     border-color: #708d8a;
-}
-
-html[data-ui-palette='calm-blue']
-    .catalog-premium
-    .catalog-premium-control:focus-visible {
-    outline-color: #14656b;
-    border-color: #14656b;
 }
 
 html[data-ui-palette='calm-blue'] .catalog-premium .catalog-premium-action {
@@ -1028,8 +1014,8 @@ html.dark .meetup-premium .meetup-status[data-status='cancelled'] {
     color-scheme: light;
 }
 
-.meetup-public :is(button, a, input, select, textarea):focus-visible {
-    outline: 2px solid #6940bf;
+.meetup-public :is(button, a, input, select, textarea, summary):focus-visible {
+    outline: 2px solid var(--brand-ink);
     outline-offset: 2px;
 }
 

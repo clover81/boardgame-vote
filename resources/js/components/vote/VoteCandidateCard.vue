@@ -2,12 +2,14 @@
 import {
     BrainCog,
     BuildingComplexPlus,
+    Check,
     HourglassCog,
     LibraryBig,
     Link as ChainIcon,
     NotebookPen,
     UsersRound,
 } from '@lucide/vue';
+import { computed, ref, watch } from 'vue';
 import GameModeIcons from '@/components/GameModeIcons.vue';
 import MeepleIcon from '@/components/icons/MeepleIcon.vue';
 import PlayingCardsFanIcon from '@/components/icons/PlayingCardsFanIcon.vue';
@@ -24,7 +26,7 @@ import {
 } from '@/lib/vote-format';
 import type { VoteCandidate } from '@/types/vote';
 
-defineProps<{
+const props = defineProps<{
     candidate: VoteCandidate;
     isFirst: boolean;
     isSecond: boolean;
@@ -45,19 +47,39 @@ const emit = defineEmits<{
     selectThird: [];
     goToConfirmation: [];
 }>();
+
+// No animar votos ya guardados al entrar. Solo los cambios de selección.
+const choice = computed(() =>
+    props.isFirst
+        ? 'first'
+        : props.isSecond
+          ? 'second'
+          : props.isThird
+            ? 'third'
+            : undefined,
+);
+const pulse = ref(false);
+watch(choice, (value) => {
+    pulse.value =
+        value !== undefined &&
+        typeof window !== 'undefined' &&
+        window.matchMedia('(prefers-reduced-motion: no-preference)').matches &&
+        CSS.supports('mask-composite', 'exclude');
+});
 </script>
 
 <template>
     <article
-        class="group flex min-w-0 flex-col overflow-hidden rounded-2xl border-2 bg-white shadow-sm transition-[border-color,box-shadow,transform] duration-200 hover:shadow-[0_12px_30px_rgba(82,0,255,0.12)] motion-safe:hover:-translate-y-0.5"
-        :class="{
-            'border-[#7aa600] ring-2 ring-highlight/70': isFirst,
-            'border-[#FF6B00] ring-2 ring-[#FF6B00]/30': isSecond,
-            'border-sky-500 ring-2 ring-sky-200': isThird,
-            'border-zinc-200 hover:border-violet-400 hover:ring-2 hover:ring-violet-500/15':
-                !isFirst && !isSecond && !isThird,
-        }"
+        class="vote-candidate group relative flex min-w-0 flex-col overflow-hidden rounded-2xl border-2"
+        :data-vote-choice="choice"
     >
+        <span
+            v-if="pulse && choice"
+            :key="choice"
+            class="vote-selection-glint"
+            aria-hidden="true"
+            @animationend="pulse = false"
+        />
         <!-- Una portada pequeña y completa, también en móvil. -->
         <div
             class="flex min-w-0 flex-wrap gap-3 p-3 sm:flex-nowrap sm:gap-4 sm:p-4 lg:min-h-[14.25rem]"
@@ -85,22 +107,19 @@ const emit = defineEmits<{
             <div class="min-w-[9rem] flex-1">
                 <div class="mb-2 min-h-7">
                     <span
-                        v-if="isFirst"
-                        class="inline-block rounded-full bg-highlight px-2.5 py-1 text-xs font-black text-black"
+                        v-if="choice"
+                        class="vote-choice-badge inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold"
                     >
-                        {{ needsSecondChoice ? 'Primera opción' : 'Mi voto' }}
-                    </span>
-                    <span
-                        v-else-if="isSecond"
-                        class="inline-block rounded-full bg-orange-100 px-2.5 py-1 text-xs font-black text-orange-900"
-                    >
-                        Segunda opción
-                    </span>
-                    <span
-                        v-else-if="isThird"
-                        class="inline-block rounded-full bg-sky-100 px-2.5 py-1 text-xs font-black text-sky-900"
-                    >
-                        Tercera opción
+                        <Check class="size-3.5 shrink-0" aria-hidden="true" />
+                        {{
+                            isFirst
+                                ? needsSecondChoice
+                                    ? 'Primera opción'
+                                    : 'Mi voto'
+                                : isSecond
+                                  ? 'Segunda opción'
+                                  : 'Tercera opción'
+                        }}
                     </span>
                 </div>
 
@@ -219,12 +238,8 @@ const emit = defineEmits<{
                 type="button"
                 :disabled="processing"
                 :aria-pressed="isFirst"
-                class="min-h-14 rounded-xl border-2 px-2 py-3 text-center text-sm font-bold transition-[background-color,border-color,box-shadow,transform] duration-200 focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:outline-none enabled:hover:shadow-sm disabled:cursor-wait disabled:opacity-75 motion-safe:enabled:hover:-translate-y-0.5 motion-safe:enabled:active:scale-[0.98] sm:text-base"
-                :class="
-                    isFirst
-                        ? 'border-[#9bcb00] bg-highlight text-black'
-                        : 'border-zinc-200 bg-white text-zinc-900 enabled:hover:border-[#9bcb00] enabled:hover:bg-lime-50'
-                "
+                data-vote-choice="first"
+                class="vote-choice-button min-h-14 rounded-xl border-2 px-2 py-3 text-center text-sm font-bold disabled:cursor-wait disabled:opacity-75 sm:text-base"
                 @click="emit('selectFirst')"
             >
                 <span class="block text-xs leading-tight font-bold sm:text-sm">
@@ -232,7 +247,7 @@ const emit = defineEmits<{
                     <span class="sr-only">para {{ candidate.game.name }}</span>
                 </span>
                 <span
-                    class="mt-1 block text-[11px] leading-tight font-semibold opacity-80 sm:text-xs"
+                    class="mt-1 block text-[11px] leading-tight font-semibold sm:text-xs"
                 >
                     {{ pointsLabel(1) }}
                 </span>
@@ -242,12 +257,8 @@ const emit = defineEmits<{
                 type="button"
                 :disabled="processing"
                 :aria-pressed="isSecond"
-                class="min-h-14 rounded-xl border-2 px-2 py-3 text-center text-sm font-bold transition-[background-color,border-color,box-shadow,transform] duration-200 focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:outline-none enabled:hover:shadow-sm disabled:cursor-wait disabled:opacity-75 motion-safe:enabled:hover:-translate-y-0.5 motion-safe:enabled:active:scale-[0.98] sm:text-base"
-                :class="
-                    isSecond
-                        ? 'border-[#FF6B00] bg-orange-100 text-orange-950'
-                        : 'border-zinc-200 bg-white text-zinc-900 enabled:hover:border-orange-400 enabled:hover:bg-orange-50'
-                "
+                data-vote-choice="second"
+                class="vote-choice-button min-h-14 rounded-xl border-2 px-2 py-3 text-center text-sm font-bold disabled:cursor-wait disabled:opacity-75 sm:text-base"
                 @click="emit('selectSecond')"
             >
                 <span class="block text-xs leading-tight font-bold sm:text-sm">
@@ -255,7 +266,7 @@ const emit = defineEmits<{
                     <span class="sr-only">para {{ candidate.game.name }}</span>
                 </span>
                 <span
-                    class="mt-1 block text-[11px] leading-tight font-semibold opacity-80 sm:text-xs"
+                    class="mt-1 block text-[11px] leading-tight font-semibold sm:text-xs"
                 >
                     {{ pointsLabel(2) }}
                 </span>
@@ -265,12 +276,8 @@ const emit = defineEmits<{
                 type="button"
                 :disabled="processing"
                 :aria-pressed="isThird"
-                class="min-h-14 rounded-xl border-2 px-1 py-3 text-center text-xs font-bold transition hover:shadow-sm focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2 focus-visible:outline-none disabled:opacity-75 sm:text-sm"
-                :class="
-                    isThird
-                        ? 'border-sky-500 bg-sky-100 text-sky-950'
-                        : 'border-zinc-200 bg-white text-zinc-900 hover:border-sky-400 hover:bg-sky-50'
-                "
+                data-vote-choice="third"
+                class="vote-choice-button min-h-14 rounded-xl border-2 px-1 py-3 text-center text-xs font-bold disabled:cursor-wait disabled:opacity-75 sm:text-sm"
                 @click="emit('selectThird')"
             >
                 <span class="block text-xs leading-tight font-bold sm:text-sm">
@@ -278,7 +285,7 @@ const emit = defineEmits<{
                     <span class="sr-only">para {{ candidate.game.name }}</span>
                 </span>
                 <span
-                    class="mt-1 block text-[11px] leading-tight font-semibold opacity-80 sm:text-xs"
+                    class="mt-1 block text-[11px] leading-tight font-semibold sm:text-xs"
                 >
                     {{ pointsLabel(3) }}
                 </span>
@@ -289,7 +296,7 @@ const emit = defineEmits<{
             <button
                 type="button"
                 aria-controls="vote-confirmation"
-                class="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-violet-200 bg-violet-50 px-3 py-2.5 text-sm font-bold text-brand-ink transition hover:bg-violet-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                class="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-violet-200 bg-violet-50 px-3 py-2.5 text-sm font-bold text-brand-ink transition hover:bg-violet-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-ink"
                 @click="emit('goToConfirmation')"
             >
                 Ver resumen y confirmar

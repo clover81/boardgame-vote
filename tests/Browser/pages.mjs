@@ -211,6 +211,98 @@ async function check(page, path, { scale, scheme, palette, axe: withAxe }) {
             assert.equal(guest.background, 'rgb(20, 18, 27)');
         }
     }
+    if (scheme === 'dark') {
+        // Las escalas públicas salen de la paleta de html, sin duplicar
+        // sus colores. Comprueba los 198 tonos y el regreso a la escala
+        // original bajo una superficie con texto blanco.
+        const mismatches = await page.evaluate(() => {
+            const guest = document.querySelector(
+                '.catalog-public-light, .clover-vote-premium, .meetup-public',
+            );
+            if (!guest) return [];
+            const surface = document.createElement('span');
+            surface.className = 'text-white';
+            const child = document.createElement('span');
+            surface.append(child);
+            guest.append(surface);
+            try {
+                const root = getComputedStyle(document.documentElement);
+                const inverted = getComputedStyle(guest);
+                const restored = getComputedStyle(child);
+                const families = [
+                    'zinc',
+                    'violet',
+                    'purple',
+                    'orange',
+                    'sky',
+                    'red',
+                    'lime',
+                    'amber',
+                    'green',
+                    'emerald',
+                    'pink',
+                    'blue',
+                    'teal',
+                    'indigo',
+                    'rose',
+                    'yellow',
+                    'fuchsia',
+                    'cyan',
+                ];
+                const shades = [
+                    50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950,
+                ];
+                const reversed = [
+                    950, 900, 800, 700, 500, 400, 300, 200, 100, 50, 50,
+                ];
+                const errors = [];
+                for (const family of families) {
+                    for (const [index, shade] of shades.entries()) {
+                        const key = `--color-${family}-${shade}`;
+                        const source = `--color-${family}-${reversed[index]}`;
+                        const original = root.getPropertyValue(key).trim();
+                        const expected = root.getPropertyValue(source).trim();
+                        if (
+                            !original ||
+                            !expected ||
+                            inverted.getPropertyValue(key).trim() !==
+                                expected ||
+                            restored.getPropertyValue(key).trim() !== original
+                        ) {
+                            errors.push(key);
+                        }
+                    }
+                }
+                return errors;
+            } finally {
+                surface.remove();
+            }
+        });
+        assert.deepEqual(mismatches, [], `Escalas públicas: ${path}`);
+    }
+    const catalogControl = page
+        .locator('.catalog-public-light .catalog-premium-control:enabled')
+        .first();
+    if ((await catalogControl.count()) && (await catalogControl.isVisible())) {
+        await page.keyboard.press('Tab');
+        await catalogControl.focus();
+        const focus = await catalogControl.evaluate((el) => {
+            const style = getComputedStyle(el);
+            const probe = document.createElement('span');
+            probe.style.color = 'var(--brand-ink)';
+            el.parentElement.append(probe);
+            const expected = getComputedStyle(probe).color;
+            probe.remove();
+            return {
+                outline: style.outlineColor,
+                border: style.borderTopColor,
+                expected,
+            };
+        });
+        assert.equal(focus.outline, focus.expected);
+        assert.equal(focus.border, focus.expected);
+        await catalogControl.evaluate((el) => el.blur());
+    }
     const found = await page.evaluate(layoutProblems);
     if (withAxe) {
         found.push(...(await accessibilityProblems(page)));

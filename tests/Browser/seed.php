@@ -48,7 +48,8 @@ foreach (['Ana', 'Bea'] as $name) {
 
 // Portadas servidas por la propia app (las externas están bloqueadas en las
 // pruebas). Dixit es la tercera tarjeta del catálogo: su portada es diferida.
-foreach (['Azul', 'Cascadia', 'Dixit'] as $name) {
+// El cuarto juego permite votar con tres preferencias.
+foreach (['Azul', 'Cascadia', 'Dixit', 'Zendo'] as $name) {
     $game = Game::create([
         'name' => $name,
         'min_players' => 1,
