@@ -8,6 +8,10 @@ import { pageLayoutKeys } from '@/lib/page-layouts';
 import { initializeResumeRefresh } from '@/lib/resume-refresh';
 import type { LayoutKey } from '@/lib/page-layouts';
 import pageLayoutRules from '@/page-layouts.json';
+import {
+    prefersReducedMotion,
+    wantsViewTransition,
+} from '@/lib/view-transition';
 
 // Antes de montar la primera página: distingue las visitas con atrás/adelante
 // y hace que las flechas «←» vuelvan atrás de verdad.
@@ -64,6 +68,13 @@ void createInertiaApp({
     },
     progress: {
         color: '#4B5563',
+    },
+    // Fundido corto al cambiar de pantalla (ver lib/view-transition.ts).
+    defaults: {
+        visitOptions: (_href, options) =>
+            wantsViewTransition(options, prefersReducedMotion())
+                ? { viewTransition: true }
+                : {},
     },
 }).then(() => {
     // Solo en el primer montaje: nunca espera a que termine la animación.

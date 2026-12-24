@@ -334,3 +334,38 @@ html[data-ui-palette='original']
         0 0 10px var(--brand),
         0 0 5px var(--brand) !important;
 }
+
+/*
+ * Cambio de pantalla: fundido corto (ver lib/view-transition.ts). La barra
+ * superior y la inferior se quedan quietas y solo cambia el contenido.
+ */
+::view-transition-old(root),
+::view-transition-new(root) {
+    animation-duration: 160ms;
+    animation-timing-function: ease-out;
+}
+
+.app-bottom-nav {
+    view-transition-name: app-bottom-nav;
+}
+
+.clover-topbar {
+    view-transition-name: app-topbar;
+}
+
+::view-transition-group(app-bottom-nav),
+::view-transition-group(app-topbar),
+::view-transition-old(app-bottom-nav),
+::view-transition-new(app-bottom-nav),
+::view-transition-old(app-topbar),
+::view-transition-new(app-topbar) {
+    animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    ::view-transition-group(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*) {
+        animation: none !important;
+    }
+}
