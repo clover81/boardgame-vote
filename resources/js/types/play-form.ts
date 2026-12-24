@@ -11,6 +11,9 @@ export interface PlayFormGame {
     uses_team_result: boolean;
     image_url: string | null;
     expansions: PlayFormExpansion[];
+    /** Solo al registrar a mano: para mostrar primero los recientes. */
+    last_played_on?: string | null;
+    plays_count?: number;
 }
 
 export interface PlayFormPlayer {
