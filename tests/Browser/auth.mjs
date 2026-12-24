@@ -115,6 +115,9 @@ async function signatureLaunch(animated, failSafe = false) {
     const context = await browser.newContext({
         ...mobile,
         baseURL,
+        userAgent: failSafe
+            ? 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1'
+            : 'Mozilla/5.0 (Linux; Android 17; SM-S948B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/144.0.0.0 Mobile Safari/537.36',
         reducedMotion: animated ? 'no-preference' : 'reduce',
     });
     let release;
@@ -163,11 +166,34 @@ async function signatureLaunch(animated, failSafe = false) {
         );
         const theme = page.locator('#clover-launch-theme');
         assert.equal(await theme.getAttribute('media'), 'all');
-        assert.equal(await theme.getAttribute('content'), '#100c17');
+        assert.equal(
+            await theme.getAttribute('content'),
+            failSafe ? '#100c17' : '#17161e',
+        );
+        assert.equal(
+            await page
+                .locator('html')
+                .getAttribute('data-clover-launch-android'),
+            failSafe ? null : '',
+        );
         assert.equal(
             await splash.evaluate((el) => getComputedStyle(el).backgroundColor),
-            'rgb(16, 12, 23)',
+            failSafe ? 'rgb(16, 12, 23)' : 'rgb(23, 22, 30)',
         );
+        const icon = splash.locator('.clover-launch-icon');
+        const surround = await icon.evaluate((el) => {
+            const style = getComputedStyle(el, '::before');
+            return {
+                width: parseFloat(style.width),
+                radius: style.borderTopLeftRadius,
+                background: style.backgroundColor,
+            };
+        });
+        if (!failSafe) {
+            assert.ok(Math.abs(surround.width - 270 * 0.88) < 1);
+            assert.equal(surround.radius, '40%');
+            assert.equal(surround.background, 'rgb(16, 12, 23)');
+        }
         const mark = splash.locator('.clover-signature-motion');
         // Comprobamos la identidad real del primer fotograma, no solo el nombre
         // del fichero. El PNG está integrado: la pantalla no necesita pedirlo.
@@ -180,16 +206,21 @@ async function signatureLaunch(animated, failSafe = false) {
             embedded,
             `url("data:image/png;base64,${(await original.body()).toString('base64')}")`,
         );
-        const geometry = await mark.evaluate((el) => {
+        const geometry = await mark.evaluate((el, android) => {
             const rect = el.getBoundingClientRect();
             return {
                 width: rect.width,
                 centered:
                     Math.abs(rect.left + rect.width / 2 - innerWidth / 2) < 1 &&
-                    Math.abs(rect.top + rect.height / 2 - innerHeight / 2) < 1,
+                    Math.abs(
+                        rect.top +
+                            rect.height / 2 -
+                            innerHeight / 2 -
+                            (android ? 4 : 0),
+                    ) < 1,
             };
-        });
-        assert.equal(geometry.width, 224);
+        }, !failSafe);
+        assert.equal(geometry.width, failSafe ? 224 : 270);
         assert.equal(geometry.centered, true);
         await page.locator('html').evaluate((el) => {
             el.style.fontSize = '150%';
@@ -214,6 +245,24 @@ async function signatureLaunch(animated, failSafe = false) {
             'none',
         );
         if (animated) {
+            // El primer fotograma coincide con la pose del sistema; el
+            // giro comienza tras parte del fundido nativo y no mueve el fondo.
+            const orbit = await mark.evaluate((el) => {
+                const animation = el
+                    .getAnimations({ subtree: true })
+                    .find((a) => a.animationName === 'clover-launch-orbit');
+                const delay = animation.effect.getTiming().delay;
+                animation.pause();
+                animation.currentTime = 0;
+                const firstFrame = getComputedStyle(el, '::after').transform;
+                animation.currentTime = delay / 2;
+                const duringHandoff = getComputedStyle(el, '::after').transform;
+                animation.play();
+                return { delay, firstFrame, duringHandoff };
+            });
+            assert.equal(orbit.delay, 160);
+            assert.equal(orbit.firstFrame, 'matrix(1, 0, 0, 1, 0, 0)');
+            assert.equal(orbit.duringHandoff, orbit.firstFrame);
             await page.waitForFunction(() => {
                 const mark = document.querySelector(
                     '#clover-launch .clover-signature-motion',
@@ -252,7 +301,7 @@ async function signatureLaunch(animated, failSafe = false) {
             null,
         );
         if (animated) {
-            // Aunque Vue cargue rápido, el giro no se corta antes del mínimo.
+            // Aunque Vue cargue rápido, la cubierta conserva el mínimo total.
             const elapsed = await mark.evaluate(
                 (el) =>
                     el

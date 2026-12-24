@@ -15,6 +15,12 @@
                     document.documentElement.dataset.cloverStandalone = '';
                     document.documentElement.dataset.cloverLaunching = '';
                     const launchTheme = document.getElementById('clover-launch-theme');
+                    // El icono del arranque del WebAPK tiene una máscara y un
+                    // fondo propios de Android. No aplicar ese encuadre en iOS.
+                    if (/Android/i.test(navigator.userAgent)) {
+                        document.documentElement.dataset.cloverLaunchAndroid = '';
+                        launchTheme.content = '#17161e';
+                    }
                     launchTheme.media = 'all';
 
                     // Igual que la retirada de emergencia del CSS: no dejar
@@ -49,6 +55,10 @@
 
             html[data-clover-launching] {
                 background-color: #100c17;
+            }
+
+            html[data-clover-launching][data-clover-launch-android] {
+                background-color: #17161e;
             }
 
             /* La marca de arranque está disponible incluso antes del JS y del CSS de Vite.
@@ -101,15 +111,54 @@
                 animation: clover-launch-timeout .2s ease 6s forwards;
             }
 
-            #clover-launch .clover-signature-motion {
-                /* El sistema dibuja la marca en dp, no en rem. El área
-                   coloreada ocupa ~3/4 del PNG, como en el icono adaptativo.
-                   Acercamos el tamaño al nativo sin depender de la letra. */
+            #clover-launch .clover-launch-icon {
+                position: relative;
+                display: grid;
+                place-items: center;
                 width: min(224px, 70vw, 65vh);
+                aspect-ratio: 1;
+            }
+
+            #clover-launch .clover-signature-motion {
+                width: 100%;
+            }
+
+            /* Medidas aproximadas de la grabación del arranque real en
+               Android: anillo nativo ~20% mayor y máscara redondeada.
+               El tamaño no depende de la letra ni cambia al comenzar el giro. */
+            html[data-clover-launch-android] #clover-launch {
+                background: #17161e;
+            }
+
+            html[data-clover-launch-android] #clover-launch .clover-launch-icon {
+                width: min(270px, 76vw, 65vh);
+                transform: translateY(4px);
+            }
+
+            html[data-clover-launch-android] #clover-launch .clover-launch-icon::before {
+                position: absolute;
+                width: 88%;
+                aspect-ratio: 1;
+                border-radius: 40%;
+                background: #100c17;
+                content: '';
+            }
+
+            html[data-clover-launch-android] #clover-launch .clover-signature-motion {
+                background-color: transparent;
             }
 
             #clover-launch .clover-signature-motion::after {
                 animation: clover-launch-orbit 1.3s linear infinite;
+            }
+
+            /* Android funde su pantalla fija sobre la primera imagen web.
+               Conservar la pose inicial durante parte de ese fundido evita
+               ver dos anillos de distinto ángulo, sin alargar la carga mínima. */
+            html[data-clover-launch-android] #clover-launch .clover-signature-motion::after {
+                animation-delay: .16s;
+                animation-duration: 1.1s;
+                animation-fill-mode: both;
             }
 
             /* Empieza en la pose exacta del icono instalado. Acelera
@@ -315,7 +364,9 @@
         <div id="clover-launch" aria-hidden="true">
             {{-- Usamos el propio PNG de instalación (192 px, < 7 KB), integrado
                  para que el primer fotograma no dependa de otra petición. --}}
-            <span class="clover-signature-motion" style="--clover-signature-image: url('data:image/png;base64,{{ base64_encode(file_get_contents(public_path('icons/signature-192.png'))) }}')"></span>
+            <span class="clover-launch-icon">
+                <span class="clover-signature-motion" style="--clover-signature-image: url('data:image/png;base64,{{ base64_encode(file_get_contents(public_path('icons/signature-192.png'))) }}')"></span>
+            </span>
         </div>
         <x-inertia::app />
     </body>
