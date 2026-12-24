@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
-import { Search } from '@lucide/vue';
+import { RefreshCw, Search } from '@lucide/vue';
 import { computed, nextTick, ref, watch } from 'vue';
 import InputError from '@/components/InputError.vue';
 import PlayingCardsFanIcon from '@/components/icons/PlayingCardsFanIcon.vue';
@@ -67,8 +67,26 @@ const visibleGames = computed(() => {
         : firstGames;
 });
 
+const selectedGame = computed(
+    () => props.games.find((game) => game.id === Number(gameId.value)) ?? null,
+);
+
+// Con un juego elegido, la lista se pliega a esa ficha para llegar antes a
+// «¿Quién jugó?»; «Cambiar juego» la vuelve a abrir.
+const browsing = ref(selectedGame.value === null);
+const collapsed = computed(
+    () => selectedGame.value !== null && !browsing.value,
+);
+watch(selectedGame, (game) => {
+    if (game === null) browsing.value = true;
+});
+
 // Dos grupos con título solo si hay recientes que enseñar.
 const gameGroups = computed(() => {
+    if (collapsed.value && selectedGame.value) {
+        return [{ title: null, games: [selectedGame.value] }];
+    }
+
     const recent = visibleGames.value.filter((game) =>
         recentIds.value.has(game.id),
     );
@@ -112,8 +130,27 @@ const markCoverAsBroken = (id: number) => {
 
 // Pulsar de nuevo el mismo juego elimina la selección.
 // Al cambiar de juego, la página limpia la expansión anterior.
-const toggleGame = (id: number): void => {
-    gameId.value = Number(gameId.value) === id ? null : id;
+const toggleGame = async (id: number): Promise<void> => {
+    // gameId no cambia hasta que la página lo recibe: decide con el valor nuevo.
+    const next = Number(gameId.value) === id ? null : id;
+    gameId.value = next;
+
+    if (next === null) return;
+
+    browsing.value = false;
+    gameSearch.value = '';
+    // La ficha elegida se vuelve a pintar plegada: conserva el foco en ella.
+    await nextTick();
+    gameResults.value
+        ?.querySelector<HTMLInputElement>(`input[data-game-id="${id}"]`)
+        ?.focus();
+};
+
+const searchInput = ref<HTMLInputElement | null>(null);
+const changeGame = async (): Promise<void> => {
+    browsing.value = true;
+    await nextTick();
+    searchInput.value?.focus();
 };
 </script>
 
@@ -122,13 +159,13 @@ const toggleGame = (id: number): void => {
         <h2 class="text-xl font-bold">¿A qué jugasteis?</h2>
 
         <p
-            v-if="games.length"
+            v-if="games.length && !collapsed"
             class="mt-1 text-sm text-zinc-500 dark:text-zinc-400"
         >
             Busca y selecciona el juego base.
         </p>
 
-        <div v-if="games.length" class="mt-3 sm:mt-5">
+        <div v-if="games.length && !collapsed" class="mt-3 sm:mt-5">
             <label
                 for="manual-game-search"
                 class="block text-sm font-semibold text-zinc-700 max-sm:sr-only dark:text-zinc-200"
@@ -142,6 +179,7 @@ const toggleGame = (id: number): void => {
                 />
                 <input
                     id="manual-game-search"
+                    ref="searchInput"
                     v-model="gameSearch"
                     @keydown.enter="preventSearchSubmit"
                     type="search"
@@ -162,7 +200,7 @@ const toggleGame = (id: number): void => {
             </p>
         </div>
 
-        <div v-else class="mt-3">
+        <div v-else-if="!games.length" class="mt-3">
             <p class="text-sm text-zinc-600 dark:text-zinc-400">
                 Necesitas un juego activo en una de tus colecciones para
                 registrar la partida.
@@ -260,8 +298,18 @@ const toggleGame = (id: number): void => {
             </div>
         </div>
 
+        <button
+            v-if="collapsed"
+            type="button"
+            class="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-violet-300 px-4 py-2 text-sm font-bold text-brand-ink transition hover:border-brand hover:bg-violet-50 focus-visible:ring-4 focus-visible:ring-violet-400/30 focus-visible:outline-none dark:border-violet-600 dark:text-violet-300 dark:hover:bg-violet-950/30"
+            @click="changeGame"
+        >
+            <RefreshCw class="size-4 shrink-0" aria-hidden="true" />
+            Cambiar juego
+        </button>
+
         <p
-            v-if="gameSearch.trim() && matchingGamesCount === 0"
+            v-if="!collapsed && gameSearch.trim() && matchingGamesCount === 0"
             class="mt-4 text-sm text-zinc-500 dark:text-zinc-400"
         >
             {{
@@ -272,7 +320,7 @@ const toggleGame = (id: number): void => {
         </p>
 
         <button
-            v-if="searchableGames.length > visibleGameLimit"
+            v-if="!collapsed && searchableGames.length > visibleGameLimit"
             type="button"
             class="mt-4 w-full rounded-xl border border-violet-300 px-4 py-3 text-sm font-bold text-brand-ink transition hover:border-brand hover:bg-violet-50 focus-visible:ring-4 focus-visible:ring-violet-400/30 focus-visible:outline-none dark:border-violet-600 dark:text-violet-300 dark:hover:bg-violet-950/30"
             @click="showMoreGames"

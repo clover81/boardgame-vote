@@ -307,7 +307,8 @@ useUnsavedChanges(() => form.isDirty);
                 :inert="form.processing"
                 class="premium-panel grid gap-5 rounded-2xl p-4 sm:grid-cols-2 sm:p-6"
             >
-                <div class="min-w-0">
+                <!-- Solo si el juego elegido tiene expansiones. -->
+                <div v-if="availableExpansions.length" class="min-w-0">
                     <label
                         for="played-expansion"
                         class="block text-sm font-bold"
@@ -324,7 +325,6 @@ useUnsavedChanges(() => form.isDirty);
                     <select
                         id="played-expansion"
                         v-model="form.expansion_id"
-                        :disabled="!form.game_id || !availableExpansions.length"
                         class="premium-control mt-2 min-h-11 w-full min-w-0 rounded-xl px-3 py-3 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                         <option :value="null">Sin expansión</option>
@@ -337,13 +337,6 @@ useUnsavedChanges(() => form.isDirty);
                             {{ expansion.name }}
                         </option>
                     </select>
-
-                    <p
-                        v-if="form.game_id && !availableExpansions.length"
-                        class="mt-2 text-xs text-zinc-500 dark:text-zinc-400"
-                    >
-                        Este juego no tiene expansiones activas.
-                    </p>
 
                     <InputError :message="form.errors.expansion_id" />
                 </div>
