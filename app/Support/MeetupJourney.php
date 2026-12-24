@@ -38,8 +38,8 @@ use Illuminate\Support\Facades\Auth;
  */
 final class MeetupJourney
 {
-    /** @var array<int, bool> Empates de esta instantánea de la sesión. */
-    private array $ties = [];
+    /** @var array<int, array{winner: string|null, tied_games: list<string>}> Resultado de cada turno, con un solo recuento. */
+    private array $outcomes = [];
 
     /** @var list<Phase> */
     public const PHASES = ['attendance', 'voting', 'result', 'play'];
@@ -147,10 +147,12 @@ final class MeetupJourney
             $phase = $default;
         }
 
-        // Si hay dos votaciones abiertas, entrar en una en la que pueda votar.
-        // Un turno elegido expresamente en el enlace conserva la prioridad.
+        // Si hay dos votaciones abiertas, entrar en la que aún le falta votar
+        // (o, si ya votó en las dos, en la primera). Un turno elegido
+        // expresamente en el enlace conserva la prioridad.
         if ($phase === 'voting' && $requestedSlot === null && $pendingVote !== []) {
-            $requestedSlot = array_values($pendingVote)[0]['slot'];
+            $unvoted = array_filter($pendingVote, fn (array $slot) => self::missingVote($slot));
+            $requestedSlot = array_values($unvoted ?: $pendingVote)[0]['slot'];
         }
 
         $slot = self::selectSlot($slots, $phase, $requestedSlot);
@@ -255,6 +257,28 @@ final class MeetupJourney
             'original' => $poll,
             'participant' => self::participantFor($display, $guest),
         ];
+    }
+
+    /**
+     * El invitado participa en esta votación abierta y aún no ha completado su voto.
+     *
+     * @param  Slot  $slot
+     */
+    private static function missingVote(array $slot): bool
+    {
+        $poll = $slot['poll'];
+        $participant = $slot['participant'];
+
+        if ($slot['state'] !== 'voting' || $poll === null || $participant === null) {
+            return false;
+        }
+
+        $required = $poll->requiredVoteCount($poll->candidates()->count());
+
+        return ! $poll->participants()
+            ->whereKey($participant->id)
+            ->withCompletedVote($required)
+            ->exists();
     }
 
     private static function participantFor(Poll $poll, ?MeetupInvitation $guest): ?PollParticipant
@@ -389,7 +413,22 @@ final class MeetupJourney
             return false;
         }
 
-        return $this->ties[$slot['slot']] ??= PollDecision::hasUnresolvedTie($slot['original']);
+        return $this->slotOutcome($slot)['tied_games'] !== [];
+    }
+
+    /**
+     * Ganador o empate de un turno con resultado.
+     *
+     * @param  Slot  $slot
+     * @return array{winner: string|null, tied_games: list<string>}
+     */
+    private function slotOutcome(array $slot): array
+    {
+        if ($slot['state'] !== 'result' || $slot['original'] === null) {
+            return ['winner' => null, 'tied_games' => []];
+        }
+
+        return $this->outcomes[$slot['slot']] ??= PollDecision::outcome($slot['original']);
     }
 
     /** @return Slot */
@@ -573,6 +612,8 @@ final class MeetupJourney
                 : null,
             // Nombre del invitado para saludarle en todas las fases.
             'guest_name' => $guest?->display_name,
+            // El invitado ya ha respondido a la asistencia.
+            'responded' => $guest?->responded_at !== null,
             // Resultado aún sin ganador: empate pendiente de que lo resuelva el organizador.
             'tied' => $this->resultTied(),
             // La app instalada desde este enlace vuelve siempre a él.
@@ -590,6 +631,13 @@ final class MeetupJourney
                     'slot' => $slot['slot'],
                     'label' => 'Juego '.$slot['slot'],
                     'state' => $slot['state'],
+                    // Votación abierta que este invitado aún no ha votado.
+                    'needs_vote' => $guest !== null && self::missingVote($slot),
+                    // Votación abierta en la que ya ha votado.
+                    'voted' => $guest !== null && $slot['state'] === 'voting'
+                        && $slot['participant'] !== null && ! self::missingVote($slot),
+                    // Con resultado, el juego elegido (sin empate por resolver).
+                    'winner' => $this->slotOutcome($slot)['winner'],
                     // Resultado aún sin ganador: el botón dice "Empate".
                     'tied' => $this->slotTied($slot),
                     // El organizador cambia de juego en la vista previa de su sesión.

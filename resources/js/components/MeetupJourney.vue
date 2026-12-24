@@ -15,6 +15,7 @@ import { pushDescription } from '@/lib/push-copy';
 import PushOptIn from '@/components/PushOptIn.vue';
 import type {
     JourneyPhase,
+    JourneyGame,
     JourneySlotState,
     JourneyStep,
     MeetupJourney,
@@ -27,7 +28,7 @@ const props = withDefaults(
         pollInterval?: number;
         /**
          * Dentro del panel del organizador, que sigue el tema claro u oscuro.
-         * La página del invitado es siempre clara y no lo usa.
+         * La página del invitado no lo usa: su modo oscuro va en public-dark.css.
          */
         themed?: boolean;
         /** La página coloca el aviso de notificaciones en otro sitio. */
@@ -49,6 +50,15 @@ const slotStateLabels: Record<JourneySlotState, string> = {
     result: 'Con resultado',
     played: 'Jugado',
     skipped: 'Sin votación',
+};
+
+// Debajo de «Juego 1/2»: lo que le toca hacer al invitado o el juego elegido.
+const gameStatus = (game: JourneyGame) => {
+    if (game.tied) return 'Empate';
+    if (game.needs_vote) return 'Falta tu voto';
+    if (game.voted) return 'Ya has votado';
+    if (game.state === 'result' && game.winner) return game.winner;
+    return slotStateLabels[game.state];
 };
 
 const statusLabels: Record<JourneyStep['status'], string> = {
@@ -99,8 +109,16 @@ const headline = computed(() => {
     }
 
     if (selected?.state === 'result') {
-        return selected.tied
-            ? 'Hay empate. El organizador decidirá el juego.'
+        if (selected.tied)
+            return 'Hay empate. El organizador decidirá el juego.';
+        const winners = games.map((game) =>
+            game.state === 'result' ? game.winner : null,
+        );
+        if (winners.every(Boolean)) {
+            return `Juegos elegidos: ${winners.join(' y ')}.`;
+        }
+        return selected.winner
+            ? `Juego elegido: ${selected.winner}.`
             : 'Ya hay juego elegido.';
     }
 
@@ -122,6 +140,10 @@ const headline = computed(() => {
         return status('attendance') === 'current'
             ? 'Confirma tu asistencia. Esta vez el organizador elige los juegos.'
             : 'Asistencia cerrada. El organizador ha elegido los juegos.';
+    }
+
+    if (status('attendance') === 'current' && props.journey.responded) {
+        return 'Respuesta guardada. Ya puedes proponer juegos.';
     }
 
     return status('attendance') === 'current'
@@ -343,14 +365,16 @@ const openLatest = () => {
             >
                 <span class="text-sm font-black">{{ game.label }}</span>
                 <span
-                    class="text-[11px] font-semibold"
+                    class="max-w-full truncate text-[11px] font-semibold"
                     :class="
                         journey.slot === game.slot
                             ? 'text-violet-100'
-                            : 'text-zinc-500'
+                            : game.needs_vote
+                              ? 'font-bold text-highlight-ink'
+                              : 'text-zinc-500'
                     "
                 >
-                    {{ game.tied ? 'Empate' : slotStateLabels[game.state] }}
+                    {{ gameStatus(game) }}
                 </span>
             </component>
         </div>
