@@ -112,17 +112,16 @@ const togglePlayer = (player: Player) => {
                         <span
                             class="premium-metadata mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs font-semibold"
                         >
-                            <span
-                                aria-hidden="true"
-                                class="h-2 w-2 shrink-0 rounded-full"
-                                :class="
-                                    player.is_active
-                                        ? 'bg-emerald-500'
-                                        : 'bg-zinc-400'
-                                "
-                            ></span>
-                            {{ player.is_active ? 'Activo' : 'Inactivo' }}
-                            <span aria-hidden="true">·</span>
+                            <!-- Lo normal es estar activo: solo se marca
+                                 a quien no lo está. -->
+                            <template v-if="!player.is_active">
+                                <span
+                                    aria-hidden="true"
+                                    class="h-2 w-2 shrink-0 rounded-full bg-zinc-400"
+                                ></span>
+                                Inactivo
+                                <span aria-hidden="true">·</span>
+                            </template>
                             <span
                                 class="player-premium-link group-hover:underline"
                                 >Estadísticas</span
