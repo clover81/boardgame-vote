@@ -3,7 +3,8 @@ import { useUnsavedChanges } from '@/composables/useUnsavedChanges';
 import { backLabel } from '@/lib/back-link';
 import { today } from '@/lib/local-date';
 import { computed, nextTick, ref, watch } from 'vue';
-import { CalendarHeart } from '@lucide/vue';
+import { CalendarHeart, History } from '@lucide/vue';
+import PhotoHero from '@/components/PhotoHero.vue';
 
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 
@@ -266,23 +267,24 @@ useUnsavedChanges(() => form.isDirty);
 
         <!-- CABECERA -->
 
-        <div class="mt-4">
-            <h1
-                class="premium-heading text-2xl font-black tracking-tight sm:text-3xl"
-            >
-                Registrar partida
-            </h1>
+        <PhotoHero
+            class="mt-3"
+            title="Registrar partida"
+            subtitle="A qué jugasteis, quién jugó y quién ganó."
+            kicker="Organizar"
+            :icon="History"
+        >
             <p
                 v-if="meetup"
-                class="mt-2 inline-flex max-w-full items-center gap-1.5 rounded-full bg-brand/10 px-3 py-1 text-sm font-bold text-brand-ink dark:bg-highlight/10 dark:text-highlight-ink"
+                class="mt-3 inline-flex max-w-full items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-sm font-bold text-white"
             >
                 <CalendarHeart class="size-4 shrink-0" aria-hidden="true" />
                 <span class="truncate">Para la sesión {{ meetup.name }}</span>
             </p>
-        </div>
+        </PhotoHero>
 
         <form
-            class="mt-5 space-y-5 sm:mt-8 sm:space-y-8"
+            class="mt-3 space-y-5 sm:mt-6 sm:space-y-8"
             @submit.prevent="submit"
         >
             <!-- ================================================== -->

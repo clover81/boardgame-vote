@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\Play;
 use App\Models\Player;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -21,12 +22,34 @@ final class PlayCreatePage
     |--------------------------------------------------------------------------
     */
 
-        $games = PlayForm::registrationGames((int) $request->user()->id)
+        $userId = (int) $request->user()->id;
+        $gameModels = PlayForm::registrationGames($userId)->get();
+
+        // Cuándo se jugó por última vez cada juego y cuántas veces: la lista
+        // muestra primero los recientes para no tener que buscarlos.
+        $playStats = Play::query()
+            ->where('created_by', $userId)
+            ->whereIn('game_id', $gameModels->modelKeys())
+            ->groupBy('game_id')
+            ->selectRaw('game_id, max(played_at) as last_played_on, count(*) as plays_count')
             ->get()
+            ->keyBy('game_id');
+
+        $games = $gameModels
             ->map(
-                function ($game) {
+                function ($game) use ($playStats) {
+                    $stats = $playStats->get($game->id);
+
                     return [
                         'id' => $game->id,
+
+                        'last_played_on' => $stats === null
+                            ? null
+                            : substr((string) $stats->getAttribute('last_played_on'), 0, 10),
+
+                        'plays_count' => $stats === null
+                            ? 0
+                            : (int) $stats->getAttribute('plays_count'),
 
                         'name' => $game->name,
 

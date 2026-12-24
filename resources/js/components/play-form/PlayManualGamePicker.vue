@@ -1,9 +1,14 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
+import { Search } from '@lucide/vue';
 import { computed, nextTick, ref, watch } from 'vue';
 import InputError from '@/components/InputError.vue';
 import PlayingCardsFanIcon from '@/components/icons/PlayingCardsFanIcon.vue';
-import { preventSearchSubmit } from '@/lib/play-form';
+import {
+    lastPlayedLabel,
+    preventSearchSubmit,
+    recentFirst,
+} from '@/lib/play-form';
 import { gameSearchTerms, matchesGameName } from '@/lib/search-text';
 import type { PlayFormGame } from '@/types/play-form';
 
@@ -24,8 +29,20 @@ const matchingGamesCount = computed(
         ).length,
 );
 
+// Sin buscar, los últimos jugados van arriba; al buscar, orden alfabético.
+const ordered = computed(() => {
+    if (searchTerms.value.length) {
+        return { recent: [] as PlayFormGame[], rest: props.games };
+    }
+
+    return recentFirst(props.games);
+});
+const recentIds = computed(
+    () => new Set(ordered.value.recent.map((game) => game.id)),
+);
+
 const searchableGames = computed(() =>
-    props.games.filter(
+    [...ordered.value.recent, ...ordered.value.rest].filter(
         (game) =>
             game.id === Number(gameId.value) ||
             matchesGameName(game.name, searchTerms.value),
@@ -48,6 +65,23 @@ const visibleGames = computed(() => {
     return selected && !firstGames.some((game) => game.id === selected.id)
         ? [selected, ...firstGames]
         : firstGames;
+});
+
+// Dos grupos con título solo si hay recientes que enseñar.
+const gameGroups = computed(() => {
+    const recent = visibleGames.value.filter((game) =>
+        recentIds.value.has(game.id),
+    );
+    const rest = visibleGames.value.filter(
+        (game) => !recentIds.value.has(game.id),
+    );
+
+    if (!recent.length) return [{ title: null, games: rest }];
+
+    return [
+        { title: 'Jugados hace poco', games: recent },
+        { title: 'Todos los juegos', games: rest },
+    ].filter((group) => group.games.length);
 });
 
 const gameResults = ref<HTMLDivElement | null>(null);
@@ -94,22 +128,28 @@ const toggleGame = (id: number): void => {
             Busca y selecciona el juego base.
         </p>
 
-        <div v-if="games.length" class="mt-5">
+        <div v-if="games.length" class="mt-3 sm:mt-5">
             <label
                 for="manual-game-search"
-                class="block text-sm font-semibold text-zinc-700 dark:text-zinc-200"
+                class="block text-sm font-semibold text-zinc-700 max-sm:sr-only dark:text-zinc-200"
             >
                 Buscar juego
             </label>
-            <input
-                id="manual-game-search"
-                v-model="gameSearch"
-                @keydown.enter="preventSearchSubmit"
-                type="search"
-                autocomplete="off"
-                placeholder="Ej.: castillo blanco, agrícola..."
-                class="premium-control mt-2 min-h-11 w-full min-w-0 rounded-xl px-3 py-3"
-            />
+            <div class="relative sm:mt-2">
+                <Search
+                    class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-zinc-500 dark:text-zinc-400"
+                    aria-hidden="true"
+                />
+                <input
+                    id="manual-game-search"
+                    v-model="gameSearch"
+                    @keydown.enter="preventSearchSubmit"
+                    type="search"
+                    autocomplete="off"
+                    placeholder="Buscar juego…"
+                    class="premium-control min-h-11 w-full min-w-0 rounded-xl py-3 pr-3 pl-9"
+                />
+            </div>
             <p
                 class="mt-2 text-xs text-zinc-500 dark:text-zinc-400"
                 aria-live="polite"
@@ -135,71 +175,89 @@ const toggleGame = (id: number): void => {
             </Link>
         </div>
 
-        <div
-            v-if="games.length"
-            ref="gameResults"
-            class="mt-4 grid gap-2 sm:grid-cols-2 sm:gap-3 lg:grid-cols-3"
-        >
-            <label
-                v-for="game in visibleGames"
-                :key="game.id"
-                class="group min-w-0 cursor-pointer"
+        <div v-if="games.length" ref="gameResults" class="mt-4 space-y-4">
+            <div
+                v-for="group in gameGroups"
+                :key="group.title ?? 'todos'"
+                role="group"
+                :aria-label="group.title ?? undefined"
             >
-                <input
-                    :checked="Number(gameId) === game.id"
-                    type="checkbox"
-                    :value="game.id"
-                    :data-game-id="game.id"
-                    @change="toggleGame(game.id)"
-                    class="peer sr-only"
-                />
-
-                <div
-                    class="flex h-full min-w-0 items-center gap-3 rounded-2xl border-2 border-zinc-200 bg-white p-2 shadow-sm transition-[transform,border-color,box-shadow,background-color] duration-200 group-hover:-translate-y-0.5 group-hover:border-violet-500 group-hover:shadow-[0_12px_26px_rgba(82,0,255,0.14)] peer-checked:border-brand peer-checked:bg-violet-50 peer-checked:ring-2 peer-checked:ring-brand/30 peer-focus-visible:ring-4 peer-focus-visible:ring-violet-400/40 motion-reduce:transform-none motion-reduce:transition-none sm:p-3 dark:border-zinc-800 dark:bg-zinc-900 dark:peer-checked:bg-violet-950/30"
+                <h3
+                    v-if="group.title"
+                    aria-hidden="true"
+                    class="mb-2 text-xs font-bold tracking-wide text-zinc-500 uppercase dark:text-zinc-400"
                 >
-                    <span
-                        class="flex h-16 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-zinc-100 p-1 sm:h-28 sm:w-20 sm:rounded-xl sm:p-1.5 dark:bg-zinc-800"
+                    {{ group.title }}
+                </h3>
+                <div class="grid gap-2 sm:grid-cols-2 sm:gap-3 lg:grid-cols-3">
+                    <label
+                        v-for="game in group.games"
+                        :key="game.id"
+                        class="group min-w-0 cursor-pointer"
                     >
-                        <img
-                            v-if="
-                                game.image_url &&
-                                !brokenCoverIds.includes(game.id)
-                            "
-                            :src="game.image_url"
-                            :alt="`Portada de ${game.name}`"
-                            loading="lazy"
-                            class="h-full w-full object-contain transition-transform duration-200 group-hover:scale-105 motion-reduce:transition-none"
-                            @error="markCoverAsBroken(game.id)"
+                        <input
+                            :checked="Number(gameId) === game.id"
+                            type="checkbox"
+                            :value="game.id"
+                            :data-game-id="game.id"
+                            @change="toggleGame(game.id)"
+                            class="peer sr-only"
                         />
-                        <span
-                            v-else
-                            class="text-center text-xs text-zinc-500 dark:text-zinc-400"
-                        >
-                            <PlayingCardsFanIcon
-                                class="inline-block size-4 shrink-0 align-[-0.14em] text-violet-600 sm:mr-1 dark:text-violet-300"
-                                aria-hidden="true"
-                            />
-                            <span class="sr-only sm:not-sr-only"
-                                >Sin portada</span
-                            >
-                        </span>
-                    </span>
 
-                    <span class="min-w-0 flex-1">
-                        <span
-                            class="block leading-snug font-bold break-words text-zinc-900 dark:text-zinc-100"
+                        <div
+                            class="flex h-full min-w-0 items-center gap-3 rounded-2xl border-2 border-zinc-200 bg-white p-1.5 shadow-sm transition-[transform,border-color,box-shadow,background-color] duration-200 group-hover:-translate-y-0.5 group-hover:border-violet-500 group-hover:shadow-[0_12px_26px_rgba(82,0,255,0.14)] peer-checked:border-brand peer-checked:bg-violet-50 peer-checked:ring-2 peer-checked:ring-brand/30 peer-focus-visible:ring-4 peer-focus-visible:ring-violet-400/40 motion-reduce:transform-none motion-reduce:transition-none sm:p-3 dark:border-zinc-800 dark:bg-zinc-900 dark:peer-checked:bg-violet-950/30"
                         >
-                            {{ game.name }}
-                        </span>
-                        <span
-                            v-if="Number(gameId) === game.id"
-                            class="mt-1 inline-flex rounded-full bg-brand px-2.5 py-0.5 text-xs font-bold text-white sm:mt-2 sm:py-1"
-                        >
-                            ✓ Seleccionado
-                        </span>
-                    </span>
+                            <span
+                                class="flex h-12 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-zinc-100 p-0.5 sm:h-28 sm:w-20 sm:rounded-xl sm:p-1.5 dark:bg-zinc-800"
+                            >
+                                <img
+                                    v-if="
+                                        game.image_url &&
+                                        !brokenCoverIds.includes(game.id)
+                                    "
+                                    :src="game.image_url"
+                                    :alt="`Portada de ${game.name}`"
+                                    loading="lazy"
+                                    class="h-full w-full object-contain transition-transform duration-200 group-hover:scale-105 motion-reduce:transition-none"
+                                    @error="markCoverAsBroken(game.id)"
+                                />
+                                <span
+                                    v-else
+                                    class="text-center text-xs text-zinc-500 dark:text-zinc-400"
+                                >
+                                    <PlayingCardsFanIcon
+                                        class="inline-block size-4 shrink-0 align-[-0.14em] text-violet-600 sm:mr-1 dark:text-violet-300"
+                                        aria-hidden="true"
+                                    />
+                                    <span class="sr-only sm:not-sr-only"
+                                        >Sin portada</span
+                                    >
+                                </span>
+                            </span>
+
+                            <span class="min-w-0 flex-1">
+                                <span
+                                    class="block leading-snug font-bold break-words text-zinc-900 dark:text-zinc-100"
+                                >
+                                    {{ game.name }}
+                                </span>
+                                <span
+                                    v-if="lastPlayedLabel(game)"
+                                    class="block text-xs text-zinc-500 dark:text-zinc-400"
+                                >
+                                    {{ lastPlayedLabel(game) }}
+                                </span>
+                                <span
+                                    v-if="Number(gameId) === game.id"
+                                    class="mt-1 inline-flex rounded-full bg-brand px-2.5 py-0.5 text-xs font-bold text-white sm:mt-2 sm:py-1"
+                                >
+                                    ✓ Seleccionado
+                                </span>
+                            </span>
+                        </div>
+                    </label>
                 </div>
-            </label>
+            </div>
         </div>
 
         <p
