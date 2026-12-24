@@ -194,11 +194,13 @@ async function signatureLaunch(animated, failSafe = false) {
         await splash.waitFor({ state: 'hidden' });
         if (animated) {
             // Aunque Vue cargue rápido, el giro no se corta antes del mínimo.
-            const elapsed = await mark.evaluate((el) =>
-                el
-                    .getAnimations({ subtree: true })
-                    .find((a) => a.animationName === 'clover-signature-orbit')
-                    ?.currentTime,
+            const elapsed = await mark.evaluate(
+                (el) =>
+                    el
+                        .getAnimations({ subtree: true })
+                        .find(
+                            (a) => a.animationName === 'clover-signature-orbit',
+                        )?.currentTime,
             );
             assert.ok(typeof elapsed === 'number' && elapsed >= 600);
         }
