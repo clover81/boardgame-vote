@@ -77,6 +77,17 @@ const headline = computed(() => {
             ? games.find((game) => game.slot === props.journey.slot)
             : undefined;
 
+    // Quien no ha respondido puede apuntarse aunque la votación ya esté en
+    // marcha: en su vista de asistencia, lo primero es eso.
+    if (
+        props.journey.phase === 'attendance' &&
+        status('attendance') === 'current' &&
+        status('voting') !== 'locked' &&
+        status('voting') !== 'skipped'
+    ) {
+        return 'Todavía no has confirmado si vienes.';
+    }
+
     if (selected?.state === 'played') {
         return games.every((game) => game.state === 'played')
             ? '¡Partida registrada! Así fue la sesión.'
