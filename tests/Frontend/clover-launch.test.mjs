@@ -47,7 +47,7 @@ function simulate(t, options = {}) {
     return { attributes, timers, rootAttributes, themeAttributes };
 }
 
-await test('la carga rápida deja girar el anillo durante un mínimo de 470 ms', (t) => {
+await test('la carga rápida conserva el arranque durante un mínimo total de 470 ms', (t) => {
     const { attributes, timers, rootAttributes, themeAttributes } = simulate(
         t,
         {

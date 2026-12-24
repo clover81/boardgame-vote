@@ -1,4 +1,4 @@
-const minimumMotionMs = 470;
+const minimumLaunchMs = 470;
 const fadeMs = 160;
 
 /**
@@ -34,8 +34,8 @@ export function finishCloverLaunch(): void {
         return;
     }
 
-    // El reloj de la animación CSS tiene en cuenta lo que ya ha durado
-    // el arranque. No añadimos una espera fija si la carga ha sido lenta.
+    // El reloj CSS incluye la breve pose inicial de Android. No añadimos
+    // una espera fija si la carga ha sido lenta.
     const mark = launch.querySelector('.clover-signature-motion');
     const orbit = mark
         ?.getAnimations?.({ subtree: true })
@@ -52,7 +52,7 @@ export function finishCloverLaunch(): void {
 
     const elapsed =
         typeof orbit.currentTime === 'number' ? orbit.currentTime : 0;
-    const remaining = minimumMotionMs - elapsed;
+    const remaining = minimumLaunchMs - elapsed;
 
     if (remaining <= 0) {
         ready(true);
