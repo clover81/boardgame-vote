@@ -10,6 +10,8 @@
 
 @import './palette-refined.css';
 
+@import './public-dark.css';
+
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {

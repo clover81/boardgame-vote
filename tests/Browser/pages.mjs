@@ -193,17 +193,23 @@ async function check(page, path, { scale, scheme, palette, axe: withAxe }) {
     }
     await page.waitForLoadState('networkidle');
     if (palette === 'original' && scheme === 'dark') {
-        // El catálogo y las invitaciones son claros aunque el dispositivo
-        // sea oscuro. No deben heredar los textos de marca lavanda.
-        const ink = await page.evaluate(() => {
-            const light = document.querySelector(
+        // El catálogo y las invitaciones siguen el tema oscuro del móvil:
+        // fondo oscuro y textos de marca lavanda (public-dark.css).
+        const guest = await page.evaluate(() => {
+            const root = document.querySelector(
                 '.catalog-public-light, .clover-vote-premium, .meetup-public',
             );
-            return light
-                ? getComputedStyle(light).getPropertyValue('--brand-ink').trim()
-                : null;
+            if (!root) return null;
+            const style = getComputedStyle(root);
+            return {
+                ink: style.getPropertyValue('--brand-ink').trim(),
+                background: style.backgroundColor,
+            };
         });
-        if (ink !== null) assert.equal(ink, '#5945b6');
+        if (guest !== null) {
+            assert.equal(guest.ink, '#b9aaef');
+            assert.equal(guest.background, 'rgb(20, 18, 27)');
+        }
     }
     const found = await page.evaluate(layoutProblems);
     if (withAxe) {
