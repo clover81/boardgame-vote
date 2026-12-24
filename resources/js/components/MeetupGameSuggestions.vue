@@ -457,12 +457,21 @@ const save = () => {
         <div class="mt-2 flex flex-wrap items-center gap-x-2">
             <button
                 type="button"
-                class="min-h-11 rounded-lg px-2 text-sm font-bold text-brand-ink hover:underline"
+                :class="
+                    expanded
+                        ? 'min-h-11 rounded-lg px-2 text-sm font-bold text-brand-ink hover:underline'
+                        : 'vote-premium-primary mt-1 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand px-4 py-3 font-bold text-white'
+                "
                 :disabled="!expanded && games === null && attendanceBusy"
                 :aria-expanded="expanded"
                 aria-controls="meetup-suggestions-picker"
                 @click="toggleCatalog"
             >
+                <Dices
+                    v-if="!expanded"
+                    class="size-5 shrink-0"
+                    aria-hidden="true"
+                />
                 {{
                     expanded
                         ? 'Ocultar catálogo'

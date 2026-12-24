@@ -105,7 +105,7 @@ onMounted(async () => {
             v-if="acceptingResponses"
             ref="editResponseButton"
             type="button"
-            class="vote-premium-primary mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand px-4 py-3 font-bold text-white"
+            class="vote-premium-outline mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border px-4 py-3 font-bold text-brand-ink"
             @click="emit('edit')"
         >
             <Pencil class="size-4" aria-hidden="true" />
