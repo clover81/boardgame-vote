@@ -298,7 +298,7 @@ const meetupBackLink = computed(() =>
             class="premium-panel mt-5 rounded-2xl p-4 sm:p-6"
             aria-labelledby="asistencia"
         >
-            <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center justify-between gap-2">
                 <h2
                     id="asistencia"
                     ref="attendanceHeading"
@@ -308,28 +308,31 @@ const meetupBackLink = computed(() =>
                     Asistencia
                 </h2>
 
-                <div v-if="showAttendance" class="flex flex-wrap gap-2">
-                    <Link
-                        v-if="meetup.status === 'open' && meetup.can_edit"
-                        :href="`/meetups/${meetup.id}/edit#invitados`"
-                        class="premium-secondary inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-xs font-bold"
-                    >
-                        <UserPlus class="size-4 shrink-0" aria-hidden="true" />
-                        Añadir invitados
-                    </Link>
-                    <AutoRefreshStatus
-                        v-if="
-                            meetup.status === 'open' ||
-                            meetup.status === 'closed'
-                        "
-                        :refreshing="refreshing"
-                        :failed="failed"
-                        :last-updated="lastUpdated"
-                        :now="now"
-                        @refresh="autoRefresh.refreshNow"
-                    />
-                </div>
+                <Link
+                    v-if="
+                        showAttendance &&
+                        meetup.status === 'open' &&
+                        meetup.can_edit
+                    "
+                    :href="`/meetups/${meetup.id}/edit#invitados`"
+                    class="premium-secondary inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl px-3 text-xs font-bold"
+                >
+                    <UserPlus class="size-4 shrink-0" aria-hidden="true" />
+                    Añadir invitados
+                </Link>
             </div>
+            <AutoRefreshStatus
+                v-if="
+                    showAttendance &&
+                    (meetup.status === 'open' || meetup.status === 'closed')
+                "
+                class="-mt-1"
+                :refreshing="refreshing"
+                :failed="failed"
+                :last-updated="lastUpdated"
+                :now="now"
+                @refresh="autoRefresh.refreshNow"
+            />
 
             <!-- Todo lo de la asistencia junto (proximidad): los números,
                  las confirmaciones y la lista de invitados. -->

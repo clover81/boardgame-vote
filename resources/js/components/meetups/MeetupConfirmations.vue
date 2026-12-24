@@ -73,27 +73,38 @@ watch(
         </template>
 
         <template v-else-if="meetup.status !== 'cancelled'">
-            <p
-                class="mt-2 inline-flex rounded-full px-3 py-1 text-xs font-bold"
-                :class="
-                    meetup.accepting_responses
-                        ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200'
-                        : 'premium-pill'
-                "
-            >
-                {{
-                    meetup.accepting_responses
-                        ? 'Recibiendo confirmaciones'
-                        : 'No admite nuevas respuestas'
-                }}
-            </p>
+            <!-- Estado y botón de cerrar en la misma fila. -->
+            <div class="mt-2 flex flex-wrap items-center justify-between gap-2">
+                <p
+                    class="inline-flex rounded-full px-3 py-1 text-xs font-bold"
+                    :class="
+                        meetup.accepting_responses
+                            ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200'
+                            : 'premium-pill'
+                    "
+                >
+                    {{
+                        meetup.accepting_responses
+                            ? 'Recibiendo confirmaciones'
+                            : 'No admite nuevas respuestas'
+                    }}
+                </p>
+                <button
+                    v-if="meetup.status === 'open' && !closeConfirmation"
+                    ref="closeButton"
+                    type="button"
+                    class="min-h-11 rounded-xl border border-red-300 px-3 text-sm font-bold text-red-700 dark:border-red-900 dark:text-red-300"
+                    @click="closeConfirmation = true"
+                >
+                    Cerrar confirmaciones
+                </button>
+            </div>
 
             <p
                 v-if="meetup.accepting_responses"
-                class="premium-metadata mt-3 text-sm leading-6"
+                class="premium-metadata mt-2 text-xs leading-5"
             >
-                Envía a cada invitado su enlace desde la lista de asistencia.
-                Cada enlace permite responder únicamente por su destinatario.
+                Envía a cada invitado su enlace personal desde su fila.
             </p>
             <p
                 v-if="displayStatus === 'expired' && meetup.can_edit"
@@ -108,19 +119,9 @@ watch(
                 para volver a recibir confirmaciones con los mismos enlaces.
             </p>
 
-            <button
-                v-if="meetup.status === 'open' && !closeConfirmation"
-                ref="closeButton"
-                type="button"
-                class="mt-4 min-h-11 w-full rounded-xl border border-red-300 px-3 font-bold text-red-700 dark:border-red-900 dark:text-red-300"
-                @click="closeConfirmation = true"
-            >
-                Cerrar confirmaciones
-            </button>
-
             <div
                 v-if="meetup.status === 'open' && closeConfirmation"
-                class="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 dark:border-red-900 dark:bg-red-950/30"
+                class="mt-3 rounded-xl border border-red-200 bg-red-50 p-3 dark:border-red-900 dark:bg-red-950/30"
             >
                 <p class="text-sm font-semibold text-red-800 dark:text-red-200">
                     Los invitados ya no podrán modificar sus respuestas.
