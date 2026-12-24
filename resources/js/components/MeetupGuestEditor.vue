@@ -170,8 +170,8 @@ const copyRecovery = async () => {
                 :disabled="recoveryForm.processing"
                 :aria-expanded="moreOptions"
                 :aria-controls="`guest-options-${guest.id}`"
-                :aria-label="`Opciones del enlace de ${guest.display_name}`"
-                title="Opciones del enlace"
+                :aria-label="`Más opciones de ${guest.display_name}`"
+                title="Más opciones"
                 class="premium-outline flex size-11 shrink-0 items-center justify-center rounded-xl max-[359px]:size-10"
                 @click="moreOptions = !moreOptions"
             >
@@ -316,6 +316,8 @@ const copyRecovery = async () => {
             :id="`guest-options-${guest.id}`"
             class="premium-panel space-y-2 rounded-xl p-2.5"
         >
+            <!-- Lo que se usa poco va aquí para que cada fila sea corta. -->
+            <slot name="options" />
             <slot name="link" />
             <button
                 v-if="!confirmRecovery"
