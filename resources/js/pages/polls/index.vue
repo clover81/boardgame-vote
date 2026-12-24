@@ -306,11 +306,13 @@ const confirmPollDeletion = () => {
             :icon="Vote"
         />
 
+        <!-- Sin ninguna votación, el aviso vacío ya ofrece «Nueva votación»:
+             ni el botón repetido, ni pestañas a cero, ni buscador. -->
         <div
+            v-if="!guestOnly && !hasNoPolls"
             class="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
         >
             <Link
-                v-if="!guestOnly"
                 @start="cancelScheduledFilters"
                 :href="withPollListReturn('/polls/create')"
                 class="premium-primary poll-premium-new inline-flex min-h-11 w-full items-center justify-center gap-2.5 rounded-xl px-4 py-2 font-bold motion-safe:hover:-translate-y-0.5 sm:min-h-12 sm:w-auto"
@@ -355,6 +357,7 @@ const confirmPollDeletion = () => {
 
         <template v-else>
             <PollListStatusTabs
+                v-if="!hasNoPolls"
                 :status="statusFilter"
                 :total="polls.length"
                 :counts="statusCounts"
@@ -366,6 +369,7 @@ const confirmPollDeletion = () => {
             <!-- ================================================== -->
 
             <PollListFilters
+                v-if="!hasNoPolls"
                 v-model:search="search"
                 v-model:collection-id="collectionId"
                 :collections="collections"
@@ -416,7 +420,7 @@ const confirmPollDeletion = () => {
 
             <EmptyState
                 v-if="filterStatus === 'idle' && filteredCount === 0"
-                class="mt-8"
+                :class="hasNoPolls ? 'mt-4' : 'mt-8'"
                 :filtered="!hasNoPolls"
                 :icon="hasNoPolls ? Vote : SearchX"
                 :title="
