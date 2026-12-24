@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { catalogHero, heroSizes } from '@/lib/hero-images';
 import { Head } from '@inertiajs/vue3';
 import {
     BellOff,
@@ -121,7 +122,9 @@ async function activate() {
                 class="relative isolate overflow-hidden rounded-3xl bg-hero-deep text-white shadow-lg"
             >
                 <img
-                    src="/images/catalog-shelf-comic.webp"
+                    :src="catalogHero.src"
+                    :srcset="catalogHero.srcset"
+                    :sizes="heroSizes"
                     alt=""
                     aria-hidden="true"
                     class="pointer-events-none absolute inset-0 h-full w-full object-cover object-[center_40%]"

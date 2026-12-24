@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { catalogHero, heroSizes } from '@/lib/hero-images';
 import { ref } from 'vue';
 import type { Component } from 'vue';
 
@@ -28,7 +29,10 @@ defineExpose({ heading });
         class="relative isolate min-w-0 overflow-hidden rounded-3xl bg-hero-deep text-white shadow-lg"
     >
         <img
-            src="/images/catalog-shelf-comic.webp"
+            :src="catalogHero.src"
+            :srcset="catalogHero.srcset"
+            :sizes="heroSizes"
+            fetchpriority="high"
             alt=""
             aria-hidden="true"
             decoding="async"

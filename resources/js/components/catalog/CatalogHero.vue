@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { catalogHero, heroSizes } from '@/lib/hero-images';
 import { Link } from '@inertiajs/vue3';
 import { Dices, Layers3, Trophy } from '@lucide/vue';
 
@@ -17,7 +18,10 @@ defineProps<{
     >
         <!-- Ilustración independiente del contenido, optimizada y decorativa. -->
         <img
-            src="/images/catalog-shelf-comic.webp"
+            :src="catalogHero.src"
+            :srcset="catalogHero.srcset"
+            :sizes="heroSizes"
+            fetchpriority="high"
             alt=""
             aria-hidden="true"
             width="1672"
