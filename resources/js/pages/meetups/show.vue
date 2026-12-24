@@ -268,21 +268,34 @@ const meetupBackLink = computed(() =>
             kicker="Organizar"
             :icon="CalendarHeart"
         >
-            <span
-                class="meetup-status mt-3 inline-flex rounded-full px-3 py-1 text-xs font-bold"
-                :data-status="
-                    journey?.phase_label &&
-                    journey.phase_label !== 'Partida registrada'
-                        ? 'open'
-                        : displayStatus
-                "
-            >
-                {{
-                    journey?.phase_label ??
-                    meetupStatusLabels[displayStatus] ??
-                    displayStatus
-                }}
-            </span>
+            <div class="mt-3 flex flex-wrap items-center gap-2">
+                <span
+                    class="meetup-status inline-flex rounded-full px-3 py-1 text-xs font-bold"
+                    :data-status="
+                        journey?.phase_label &&
+                        journey.phase_label !== 'Partida registrada'
+                            ? 'open'
+                            : displayStatus
+                    "
+                >
+                    {{
+                        journey?.phase_label ??
+                        meetupStatusLabels[displayStatus] ??
+                        displayStatus
+                    }}
+                </span>
+
+                <!-- Lo que más se consulta, a un toque: lleva a «Asistencia». -->
+                <a
+                    v-if="invitations.length"
+                    href="#asistencia"
+                    class="inline-flex min-h-10 max-w-full items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-bold text-white hover:bg-white/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                    @click="showAttendance = true"
+                >
+                    <UsersRound class="size-4 shrink-0" aria-hidden="true" />
+                    <span class="truncate">{{ attendanceSummary }}</span>
+                </a>
+            </div>
         </PhotoHero>
 
         <MeetupJourneyOrganizer
