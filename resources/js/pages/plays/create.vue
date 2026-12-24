@@ -164,10 +164,8 @@ watch(
 );
 
 const saveHints = computed(() => [
-    ...(form.game_ids.length === 0 ? ['Selecciona al menos un juego.'] : []),
-    ...(form.player_ids.length === 0
-        ? ['Selecciona al menos un jugador.']
-        : []),
+    ...(form.game_ids.length === 0 ? ['el juego'] : []),
+    ...(form.player_ids.length === 0 ? ['quién jugó'] : []),
 ]);
 
 const saveError = ref<HTMLDivElement | null>(null);

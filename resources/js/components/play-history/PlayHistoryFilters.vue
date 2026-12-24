@@ -152,15 +152,13 @@ const emit = defineEmits<{
                 class="text-sm text-zinc-500 dark:text-zinc-400"
             >
                 <template v-if="visible.pages > 1">
-                    {{ visible.first }}–{{ visible.last }} de
-                </template>
-                <template v-else>Mostrando</template>
-
-                <strong class="text-zinc-900 dark:text-zinc-100">
-                    {{ filteredCount }}
-                </strong>
-
-                partidas
+                    {{ visible.first }}–{{ visible.last }} de&nbsp;</template
+                >
+                <template v-else>Mostrando&nbsp;</template>
+                <strong class="text-zinc-900 dark:text-zinc-100">{{
+                    filteredCount
+                }}</strong
+                >&nbsp;{{ filteredCount === 1 ? 'partida' : 'partidas' }}
                 <template v-if="filteredCount !== total">
                     ({{ total }} en total)
                 </template>
