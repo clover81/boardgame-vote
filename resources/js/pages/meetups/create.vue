@@ -2,7 +2,15 @@
 import { backLabel } from '@/lib/back-link';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import { computed, onMounted, ref, watch } from 'vue';
-import { CalendarHeart, Sun, Moon, Utensils, UsersRound } from '@lucide/vue';
+import {
+    CalendarHeart,
+    ChevronDown,
+    Moon,
+    SlidersHorizontal,
+    Sun,
+    Utensils,
+    UsersRound,
+} from '@lucide/vue';
 import PhotoHero from '@/components/PhotoHero.vue';
 import MeetupOptionalSchedule from '@/components/MeetupOptionalSchedule.vue';
 import AlertError from '@/components/AlertError.vue';
@@ -46,6 +54,7 @@ const props = defineProps<{
 const guestsHeading = ref<HTMLHeadingElement | null>(null);
 const returnToAttendance = ref(false);
 const confirmationsHeading = ref<HTMLHeadingElement | null>(null);
+const moreOpen = ref(false);
 
 onMounted(() => {
     if (!props.editingId) return;
@@ -55,6 +64,7 @@ onMounted(() => {
         returnToAttendance.value = true;
         guestsHeading.value?.focus({ preventScroll: true });
     } else if (fragment === '#confirmaciones') {
+        moreOpen.value = true;
         confirmationsHeading.value?.focus({ preventScroll: true });
     }
 });
@@ -75,6 +85,39 @@ const form = useForm({
     ...props.initial,
     confirm_schedule_change: false,
 });
+
+// Abierto de entrada si algo de dentro no está como de costumbre.
+if (
+    form.description.trim() ||
+    form.response_deadline_at ||
+    !form.notify_by_email
+) {
+    moreOpen.value = true;
+}
+
+// Un error en un campo plegado tiene que verse.
+watch(
+    () =>
+        !!(
+            form.errors.description ||
+            form.errors.response_deadline_at ||
+            form.errors.notify_by_email
+        ),
+    (hidden) => {
+        if (hidden) moreOpen.value = true;
+    },
+);
+
+/** Resumen de lo plegado, para saber qué hay sin abrirlo. */
+const moreSummary = computed(() =>
+    [
+        form.description.trim()
+            ? 'Con información para tus amigos'
+            : 'Información para tus amigos',
+        form.response_deadline_at ? 'Con fecha límite' : 'Sin fecha límite',
+        form.notify_by_email ? 'Te avisamos al responder' : 'Sin avisos',
+    ].join(' · '),
+);
 
 const scheduleChanged = computed(() => {
     const initial = props.initial;
@@ -340,17 +383,6 @@ const selectedDateLabel = computed(() =>
                         </span>
                     </div>
                 </div>
-
-                <label class="block text-sm font-semibold">
-                    Información para tus amigos
-                    <textarea
-                        v-model="form.description"
-                        rows="2"
-                        maxlength="2000"
-                        placeholder="Lugar, planes, lo que hay que llevar..."
-                        class="premium-control mt-1 w-full resize-y rounded-xl px-3 py-2"
-                    />
-                </label>
             </section>
 
             <section
@@ -360,17 +392,21 @@ const selectedDateLabel = computed(() =>
 
                 <MeetupOptionalSchedule
                     v-model="form.first_game_time"
+                    inline
                     type="time"
                     label="Hora aproximada de la primera partida"
                     empty-label="Por concretar"
                     clear-label="Quitar hora de la primera partida"
-                    class="premium-pill rounded-xl p-2.5 sm:p-3"
+                    class="premium-pill rounded-xl py-1.5 pr-2 pl-2.5 sm:p-3"
                 >
                     <template #heading>
                         <p
-                            class="flex min-h-6 items-center gap-2 text-sm font-bold"
+                            class="flex min-h-11 items-center gap-1.5 pl-[1.625rem] text-sm font-bold"
                         >
-                            <Sun class="size-5 shrink-0" aria-hidden="true" />
+                            <Sun
+                                class="size-5 shrink-0 max-sm:hidden"
+                                aria-hidden="true"
+                            />
                             Primera partida
                         </p>
                     </template>
@@ -378,16 +414,17 @@ const selectedDateLabel = computed(() =>
 
                 <MeetupOptionalSchedule
                     v-model="form.second_game_time"
+                    inline
                     :enabled="form.has_second_game"
                     type="time"
                     label="Hora aproximada de la segunda partida"
                     empty-label="Por concretar"
                     clear-label="Quitar hora de la segunda partida"
-                    class="premium-pill rounded-xl p-2.5 sm:p-3"
+                    class="premium-pill rounded-xl py-1.5 pr-2 pl-2.5 sm:p-3"
                 >
                     <template #heading>
                         <label
-                            class="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-bold"
+                            class="flex min-h-11 cursor-pointer items-center gap-1.5 text-sm font-bold"
                         >
                             <input
                                 v-model="form.has_second_game"
@@ -395,7 +432,10 @@ const selectedDateLabel = computed(() =>
                                 type="checkbox"
                                 class="meetup-accent size-5 shrink-0"
                             />
-                            <Moon class="size-5 shrink-0" aria-hidden="true" />
+                            <Moon
+                                class="size-5 shrink-0 max-sm:hidden"
+                                aria-hidden="true"
+                            />
                             Segunda partida
                         </label>
                     </template>
@@ -403,16 +443,17 @@ const selectedDateLabel = computed(() =>
 
                 <MeetupOptionalSchedule
                     v-model="form.dinner_time"
+                    inline
                     :enabled="form.has_dinner"
                     type="time"
                     label="Hora aproximada de la cena"
                     empty-label="Por concretar"
                     clear-label="Quitar hora de la cena"
-                    class="premium-pill rounded-xl p-2.5 sm:p-3"
+                    class="premium-pill rounded-xl py-1.5 pr-2 pl-2.5 sm:p-3"
                 >
                     <template #heading>
                         <label
-                            class="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-bold"
+                            class="flex min-h-11 cursor-pointer items-center gap-1.5 text-sm font-bold"
                         >
                             <input
                                 v-model="form.has_dinner"
@@ -421,7 +462,7 @@ const selectedDateLabel = computed(() =>
                                 class="meetup-accent size-5 shrink-0"
                             />
                             <Utensils
-                                class="size-5 shrink-0"
+                                class="size-5 shrink-0 max-sm:hidden"
                                 aria-hidden="true"
                             />
                             Cena incluida
@@ -551,47 +592,95 @@ const selectedDateLabel = computed(() =>
                 </Link>
             </section>
 
+            <!--
+                Lo que se usa de vez en cuando queda plegado. Se abre solo si
+                ya tiene algo distinto de lo normal, si hay un error dentro o
+                si se llega desde «Editar confirmaciones».
+            -->
             <section
-                class="premium-panel space-y-3 rounded-2xl p-3 sm:p-6"
+                class="premium-panel rounded-2xl p-3 sm:p-6"
                 aria-labelledby="confirmaciones"
             >
                 <h2
                     id="confirmaciones"
                     ref="confirmationsHeading"
                     tabindex="-1"
-                    class="premium-heading scroll-mt-20 text-lg font-black"
+                    class="scroll-mt-20"
                 >
-                    Confirmaciones
+                    <button
+                        type="button"
+                        class="flex min-h-11 w-full items-center gap-3 rounded-xl text-left"
+                        :aria-expanded="moreOpen"
+                        aria-controls="meetup-more-options"
+                        @click="moreOpen = !moreOpen"
+                    >
+                        <SlidersHorizontal
+                            class="size-5 shrink-0 text-brand-ink dark:text-highlight-ink"
+                            aria-hidden="true"
+                        />
+                        <span class="min-w-0 flex-1">
+                            <span
+                                class="premium-heading block text-lg font-black"
+                                >Más opciones</span
+                            >
+                            <span
+                                class="premium-metadata block text-xs font-medium"
+                                >{{ moreSummary }}</span
+                            >
+                        </span>
+                        <ChevronDown
+                            class="size-5 shrink-0 transition-transform motion-reduce:transition-none"
+                            :class="moreOpen ? 'rotate-180' : ''"
+                            aria-hidden="true"
+                        />
+                    </button>
                 </h2>
 
-                <MeetupOptionalSchedule
-                    v-model="form.response_deadline_at"
-                    type="datetime-local"
-                    label="Fecha límite de respuesta (opcional)"
-                    empty-label="Sin fecha límite"
-                    clear-label="Quitar fecha límite de respuesta"
+                <div
+                    v-show="moreOpen"
+                    id="meetup-more-options"
+                    class="mt-3 space-y-3"
                 >
-                    <template #heading>
-                        <p class="text-sm font-semibold">
-                            Fecha límite de respuesta (opcional)
-                        </p>
-                    </template>
-                </MeetupOptionalSchedule>
+                    <label class="block text-sm font-semibold">
+                        Información para tus amigos
+                        <textarea
+                            v-model="form.description"
+                            rows="2"
+                            maxlength="2000"
+                            placeholder="Lugar, planes, lo que hay que llevar..."
+                            class="premium-control mt-1 w-full resize-y rounded-xl px-3 py-2"
+                        />
+                    </label>
 
-                <label
-                    class="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-medium"
-                >
-                    <input
-                        v-model="form.notify_by_email"
-                        type="checkbox"
-                        class="meetup-accent mt-0.5 size-5 shrink-0"
-                    />
-                    Avisarme cuando respondan (en el móvil o por correo)
-                </label>
+                    <MeetupOptionalSchedule
+                        v-model="form.response_deadline_at"
+                        type="datetime-local"
+                        label="Fecha límite de respuesta (opcional)"
+                        empty-label="Sin fecha límite"
+                        clear-label="Quitar fecha límite de respuesta"
+                    >
+                        <template #heading>
+                            <p class="text-sm font-semibold">
+                                Fecha límite de respuesta (opcional)
+                            </p>
+                        </template>
+                    </MeetupOptionalSchedule>
 
-                <p class="premium-metadata text-xs">
-                    Horarios de España peninsular.
-                </p>
+                    <label
+                        class="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-medium"
+                    >
+                        <input
+                            v-model="form.notify_by_email"
+                            type="checkbox"
+                            class="meetup-accent mt-0.5 size-5 shrink-0"
+                        />
+                        Avisarme cuando respondan (en el móvil o por correo)
+                    </label>
+
+                    <p class="premium-metadata text-xs">
+                        Horarios de España peninsular.
+                    </p>
+                </div>
             </section>
 
             <div

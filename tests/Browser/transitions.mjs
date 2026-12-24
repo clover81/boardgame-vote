@@ -1,5 +1,6 @@
 // Fundido al cambiar de pantalla: solo al navegar, nunca al filtrar ni con
-// «reducir movimiento». También, el calendario del invitado en un botón.
+// «reducir movimiento». También, lo plegable: el calendario del invitado en
+// un botón y «Más opciones» al crear una sesión.
 import assert from 'node:assert/strict';
 import {
     baseURL,
@@ -79,4 +80,19 @@ await run(browser, errors, async () => {
     assert.equal(await others.isVisible(), true);
     await guest.getByRole('button', { name: 'Añadir al calendario' }).click();
     await google.waitFor({ state: 'hidden' });
+
+    // «Más opciones» de una sesión nueva: plegado y con los campos dentro.
+    await calm.goto('/meetups/create');
+    const info = calm.getByRole('textbox', {
+        name: 'Información para tus amigos',
+    });
+    assert.equal(await info.isVisible(), false);
+    await calm.getByRole('button', { name: /Más opciones/ }).click();
+    await info.waitFor();
+    assert.equal(
+        await calm
+            .getByLabel('Avisarme cuando respondan (en el móvil o por correo)')
+            .isChecked(),
+        true,
+    );
 });
