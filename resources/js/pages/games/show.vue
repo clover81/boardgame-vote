@@ -220,7 +220,13 @@ const registerPlayUrl = computed(() => {
             :can-delete="!sharedGame"
         />
 
-        <GameHistorySection :game-name="game.name" :history="history" />
+        <!-- Sin partidas del juego, la sección solo diría que no hay
+             ninguna: «Registrar partida» ya está arriba. -->
+        <GameHistorySection
+            v-if="history.total_plays > 0"
+            :game-name="game.name"
+            :history="history"
+        />
         <ScrollToTopProgress
             :position-context="gamePositionContext"
             compact-on-mobile
