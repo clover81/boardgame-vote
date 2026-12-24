@@ -38,7 +38,7 @@ function simulate(t, options = {}) {
     return { attributes, timers };
 }
 
-test('la carga rápida deja girar el anillo durante un mínimo de 650 ms', (t) => {
+await test('la carga rápida deja girar el anillo durante un mínimo de 650 ms', (t) => {
     const { attributes, timers } = simulate(t, { elapsed: 40 });
     assert.equal(attributes.has('data-ready'), false);
     assert.equal(attributes.has('data-finishing'), true);
@@ -48,7 +48,7 @@ test('la carga rápida deja girar el anillo durante un mínimo de 650 ms', (t) =
     assert.equal(attributes.has('data-ready'), true);
 });
 
-test('la carga lenta no añade ninguna espera artificial', (t) => {
+await test('la carga lenta no añade ninguna espera artificial', (t) => {
     const { attributes, timers } = simulate(t, { elapsed: 900 });
     assert.equal(attributes.has('data-ready'), true);
     assert.equal(timers.length, 0);
@@ -61,7 +61,7 @@ for (const options of [
     { timedOut: true },
     { noOrbit: true },
 ]) {
-    test(`retirada inmediata: ${Object.keys(options)[0]}`, (t) => {
+    await test(`retirada inmediata: ${Object.keys(options)[0]}`, (t) => {
         const { attributes, timers } = simulate(t, options);
         assert.equal(attributes.has('data-ready'), true);
         assert.equal(timers.length, 0);
