@@ -30,7 +30,7 @@ watch(
     >
         <p
             id="danger-zone-title"
-            class="text-xs font-black tracking-wide text-red-600 dark:text-red-400"
+            class="text-xs font-black tracking-wide text-red-700 dark:text-red-400"
         >
             ZONA DE PELIGRO
         </p>
