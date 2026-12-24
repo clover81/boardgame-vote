@@ -703,29 +703,38 @@ html.dark .clover-vote-premium .vote-premium-outline {
     }
 }
 
-/* Catálogo público. */
-html.dark .catalog-public-light.catalog-premium {
+/* El mismo catálogo se utiliza como página y dentro de una invitación.
+   Las superficies se resuelven aquí, después de las dos paletas claras. */
+html.dark[data-ui-palette] .catalog-premium {
     background: var(--background);
 }
 
-html.dark .catalog-public-light .catalog-premium-panel {
+html.dark[data-ui-palette] .catalog-premium .catalog-premium-panel {
     background: var(--card);
     border-color: var(--border);
     box-shadow: none;
 }
 
-html.dark .catalog-public-light .catalog-premium-card {
+html.dark[data-ui-palette] .catalog-premium .catalog-premium-card {
+    background: var(--card);
     border-color: var(--border);
     box-shadow: none;
 }
 
-html.dark .catalog-public-light .catalog-premium-control {
+html.dark[data-ui-palette] .catalog-premium .catalog-premium-control {
     color: var(--foreground);
     background: var(--muted);
     border-color: var(--input);
 }
 
-html.dark .catalog-public-light .catalog-premium-cover {
+html.dark[data-ui-palette]
+    .catalog-premium
+    .catalog-premium-control::placeholder {
+    color: var(--muted-foreground);
+    opacity: 1;
+}
+
+html.dark[data-ui-palette] .catalog-premium .catalog-premium-cover {
     background: linear-gradient(
         140deg,
         var(--accent),
@@ -754,11 +763,22 @@ html.dark
     color: #93b4ff;
 }
 
-/* El corazón sobre la portada sigue siendo un círculo claro con icono oscuro
-   (en la escala invertida, el -300 es el -700 original). */
-html.dark
-    :is(.meetup-public, .clover-vote-premium, .catalog-public-light)
-    .wishlist-heart
-    .text-zinc-700 {
-    color: var(--color-zinc-300);
+/* El corazón sobre la portada conserva el blanco en claro; en oscuro
+   usa una superficie opaca y un borde visible incluso sobre fotografías. */
+html.dark .catalog-premium .wishlist-heart[aria-pressed='false'] > span {
+    color: var(--brand-ink);
+    background-color: var(--card);
+    box-shadow: 0 2px 6px rgb(0 0 0 / 0.25);
+    border: 1px solid var(--input);
+}
+
+html.dark[data-ui-palette] .catalog-premium.catalog-embedded {
+    background: transparent;
+}
+
+@media (hover: hover) {
+    html.dark[data-ui-palette] .catalog-premium .catalog-premium-card:hover {
+        border-color: var(--brand-ink);
+        box-shadow: none;
+    }
 }
