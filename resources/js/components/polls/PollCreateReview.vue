@@ -50,7 +50,7 @@ const emit = defineEmits<{
             </div>
         </div>
 
-        <!-- RESUMEN -->
+        <!-- RESUMEN: una fila por dato; lo que falta, en rojo. -->
 
         <p
             class="mt-4 text-sm font-semibold text-brand-ink dark:text-highlight-ink"
@@ -64,119 +64,101 @@ const emit = defineEmits<{
             }}
         </p>
 
-        <p class="mt-2 text-sm font-semibold text-zinc-700 dark:text-zinc-300">
-            Puntuación:
-            {{ rankingDescription }}
-            <span v-if="automaticRanking"> (automática) </span>
-        </p>
-
-        <div class="mt-4 grid gap-3 md:grid-cols-3">
-            <!-- COLECCIONES -->
-
-            <div>
-                <p
-                    class="premium-metadata text-xs font-bold tracking-wide uppercase"
-                >
+        <dl class="premium-divider mt-3 divide-y text-sm">
+            <div class="flex gap-3 py-2">
+                <dt class="premium-metadata w-24 shrink-0 font-semibold">
+                    Puntuación
+                </dt>
+                <dd class="min-w-0 font-semibold">
+                    {{ rankingDescription }}
+                    <span v-if="automaticRanking"> (automática)</span>
+                </dd>
+            </div>
+            <div class="flex gap-3 py-2">
+                <dt class="premium-metadata w-24 shrink-0 font-semibold">
                     Colecciones
-                </p>
-
-                <div class="mt-2 flex flex-wrap gap-2">
-                    <span
-                        v-for="collection in collections"
-                        :key="collection.id"
-                        class="rounded-full bg-violet-100 px-3 py-1 text-sm font-bold text-brand-ink dark:bg-violet-950/40 dark:text-violet-300"
-                    >
-                        {{ collection.name }}
-                    </span>
-
-                    <span
-                        v-if="collections.length === 0"
-                        class="text-sm text-red-700 dark:text-red-400"
-                    >
+                </dt>
+                <dd class="min-w-0 font-bold wrap-anywhere">
+                    <template v-if="collections.length">
+                        {{ collections.map((c) => c.name).join(', ') }}
+                    </template>
+                    <span v-else class="text-red-700 dark:text-red-400">
                         Falta seleccionar
                     </span>
-                </div>
+                </dd>
             </div>
-
-            <!-- JUGADORES -->
-
-            <div>
-                <p
-                    class="premium-metadata text-xs font-bold tracking-wide uppercase"
-                >
+            <div class="flex gap-3 py-2">
+                <dt class="premium-metadata w-24 shrink-0 font-semibold">
                     Jugadores
-                </p>
-
-                <div class="mt-2 flex flex-wrap gap-2">
-                    <span
-                        v-for="player in players"
-                        :key="player.id"
-                        class="rounded-full bg-zinc-100 px-3 py-1 text-sm font-semibold text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"
+                </dt>
+                <dd class="min-w-0">
+                    <ul
+                        v-if="players.length"
+                        class="flex flex-wrap gap-x-3 gap-y-1"
                     >
-                        <span
+                        <li
+                            v-for="player in players"
+                            :key="player.id"
                             :class="[
-                                'inline-flex items-center gap-1.5',
+                                'inline-flex items-center gap-1 font-bold',
                                 playerNameColor(player.name),
                             ]"
-                            ><MeepleIcon class="h-3.5 w-3.5 shrink-0" />{{
-                                player.name
-                            }}</span
                         >
-                    </span>
-
+                            <MeepleIcon
+                                class="size-3.5 shrink-0"
+                                aria-hidden="true"
+                            />{{ player.name }}
+                        </li>
+                    </ul>
                     <span
                         v-if="players.length < 2"
-                        class="text-sm text-red-700 dark:text-red-400"
+                        class="block text-red-700 dark:text-red-400"
                     >
                         Mínimo 2
                     </span>
-                </div>
+                </dd>
             </div>
-
-            <!-- CANDIDATOS -->
-
-            <div>
-                <p
-                    class="premium-metadata text-xs font-bold tracking-wide uppercase"
-                >
-                    Juegos candidatos
-                </p>
-
-                <p
-                    class="mt-2 text-3xl font-black"
+            <div class="flex gap-3 py-2">
+                <dt class="premium-metadata w-24 shrink-0 font-semibold">
+                    Candidatos
+                </dt>
+                <dd
+                    class="min-w-0 font-bold"
                     :class="
                         candidateCount >= 1
-                            ? 'text-brand-ink dark:text-highlight-ink'
-                            : 'text-red-500'
+                            ? ''
+                            : 'text-red-700 dark:text-red-400'
                     "
                 >
-                    {{ candidateCount }}
-                </p>
-
-                <p class="text-sm text-zinc-500 dark:text-zinc-400">mínimo 1</p>
+                    {{
+                        candidateCount === 1
+                            ? '1 juego'
+                            : `${candidateCount} juegos`
+                    }}
+                    <span v-if="candidateCount < 1" class="font-normal">
+                        · mínimo 1</span
+                    >
+                </dd>
             </div>
-        </div>
+        </dl>
 
         <!-- JUEGOS -->
 
-        <div
-            v-if="games.length"
-            class="mt-6 border-t border-zinc-200 pt-5 dark:border-zinc-800"
-        >
+        <div v-if="games.length" class="premium-divider mt-2 border-t pt-3">
             <p
                 class="premium-metadata text-xs font-bold tracking-wide uppercase"
             >
                 Se votará entre
             </p>
 
-            <div class="mt-3 grid gap-2 sm:grid-cols-2">
+            <div class="mt-2 grid gap-1.5 sm:grid-cols-2">
                 <div
                     v-for="game in games"
                     :key="game.id"
-                    class="flex items-center gap-3 rounded-xl bg-zinc-50 p-3 dark:bg-zinc-900"
+                    class="flex items-center gap-3 rounded-xl bg-zinc-50 p-2 dark:bg-zinc-900"
                 >
                     <div
-                        class="flex h-12 w-10 shrink-0 items-center justify-center overflow-hidden rounded-md bg-zinc-200 dark:bg-zinc-800"
+                        class="flex h-10 w-8 shrink-0 items-center justify-center overflow-hidden rounded-md bg-zinc-200 dark:bg-zinc-800"
                     >
                         <img
                             v-if="
@@ -222,7 +204,7 @@ const emit = defineEmits<{
         <!-- MENSAJE -->
 
         <div
-            class="mt-6 rounded-xl p-4"
+            class="mt-4 rounded-xl p-3"
             :class="
                 canCreate
                     ? 'bg-green-50 text-green-700 dark:bg-green-950/20 dark:text-green-300'
@@ -239,7 +221,7 @@ const emit = defineEmits<{
                 </template>
             </p>
 
-            <ul v-if="!canCreate" class="mt-3 space-y-2 text-sm">
+            <ul v-if="!canCreate" class="mt-2 space-y-1 text-sm">
                 <li v-for="issue in issues" :key="issue.key">
                     <a
                         :href="issue.href"
