@@ -72,10 +72,18 @@ test('a poll registers the cooperative team result and a competitive winner inde
     $this->get(route('players.show', $this->player))->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->where('stats.total_plays', 2)
+            // La victoria individual y la de equipo se cuentan por separado.
+            ->where('stats.wins', 1)
+            ->where('stats.known_results', 1)
+            ->where('stats.win_rate', 100)
+            ->where('stats.team_wins', 1)
+            ->where('stats.known_team_results', 1)
             ->where('recent_plays.0.id', $individualPlay->id)
             ->where('recent_plays.0.team_result', null)
+            ->where('recent_plays.0.players.0.is_winner', true)
             ->where('recent_plays.1.id', $teamPlay->id)
-            ->where('recent_plays.1.team_result', 'won'));
+            ->where('recent_plays.1.team_result', 'won')
+            ->where('recent_plays.1.players.0.is_winner', false));
 });
 
 test('a cooperative defeat can be edited, left unspecified and seen in history', function () {

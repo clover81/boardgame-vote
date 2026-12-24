@@ -6,6 +6,7 @@ use App\Models\Play;
 use App\Models\Player;
 use App\Models\User;
 use App\Notifications\MeetupPhaseChanged;
+use App\Services\GroupPlayerStatisticsService;
 use App\Services\GuestPushSender;
 use App\Services\PlayerAccountLinkService;
 use App\Support\PhoneNumber;
@@ -130,6 +131,9 @@ class PlayerController extends Controller
                         ->map(fn (Player $playPlayer) => [
                             'id' => $playPlayer->id,
                             'name' => $playPlayer->name,
+                            // En las cooperativas cuenta el resultado del equipo.
+                            'is_winner' => $play->team_result === null
+                                && (bool) $playPlayer->getRelationValue('pivot')?->getAttribute('is_winner'),
                         ])
                         ->values(),
                 ];
@@ -186,6 +190,9 @@ class PlayerController extends Controller
             && (int) ($generatedAlerts['player_id'] ?? 0) === $player->id
                 ? ($generatedAlerts['token'] ?? null)
                 : null;
+
+        $record = collect(app(GroupPlayerStatisticsService::class)->summarizeForGroup((int) $userId)['ranking'])
+            ->firstWhere('id', $player->id);
 
         return Inertia::render('players/show', [
             // Lo que ha propuesto y, si la comparte, su lista «Me apetece».
@@ -246,6 +253,12 @@ class PlayerController extends Controller
                 'color' => $player->color,
             ],
             'stats' => [
+                // Victorias con el mismo criterio que las estadísticas del grupo.
+                'wins' => (int) ($record['wins'] ?? 0),
+                'known_results' => (int) ($record['known_results'] ?? 0),
+                'win_rate' => $record['win_rate'] ?? null,
+                'team_wins' => (int) ($record['team_wins'] ?? 0),
+                'known_team_results' => (int) ($record['known_team_results'] ?? 0),
                 'total_plays' => (int) $gamesPlayed->sum('plays_count'),
                 'unique_games' => $gamesPlayed->count(),
                 'last_played_at' => $recent->first()?->played_at?->format('Y-m-d'),
