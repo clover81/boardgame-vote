@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { nextTick, ref } from 'vue';
+import { Plus } from '@lucide/vue';
 
 import { useForm } from '@inertiajs/vue3';
 
@@ -50,13 +51,18 @@ const submit = () => {
     >
         <button
             type="button"
-            class="premium-primary inline-flex min-h-11 w-full items-center justify-center rounded-xl px-5 py-2.5 font-bold sm:py-3 @min-[38rem]/collections:w-auto"
+            class="premium-primary inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-5 py-2.5 font-bold sm:py-3 @min-[38rem]/collections:w-auto"
             ref="createCollectionButton"
             :aria-expanded="showCreateForm"
             :aria-disabled="form.processing"
             @click="toggleCreateForm"
         >
-            {{ showCreateForm ? 'Cancelar' : '+ Nueva colección' }}
+            <Plus
+                v-if="!showCreateForm"
+                class="size-5 shrink-0"
+                aria-hidden="true"
+            />
+            {{ showCreateForm ? 'Cancelar' : 'Nueva colección' }}
         </button>
     </div>
 

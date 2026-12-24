@@ -2,6 +2,7 @@
 import { useForm } from '@inertiajs/vue3';
 import InputError from '@/components/InputError.vue';
 import { ref } from 'vue';
+import { Minus, Plus } from '@lucide/vue';
 
 const props = defineProps<{
     gameId: number;
@@ -35,10 +36,15 @@ const submit = () => {
             type="button"
             :aria-expanded="open"
             aria-controls="manual-expansion-form"
-            class="rounded-xl border border-zinc-300 px-5 py-3 text-sm font-bold text-zinc-800 transition hover:border-brand hover:text-brand-ink dark:border-zinc-700 dark:text-zinc-200 dark:hover:text-highlight-ink"
+            class="inline-flex items-center gap-2 rounded-xl border border-zinc-300 px-5 py-3 text-sm font-bold text-zinc-800 transition hover:border-brand hover:text-brand-ink dark:border-zinc-700 dark:text-zinc-200 dark:hover:text-highlight-ink"
             @click="open = !open"
         >
-            {{ open ? '− Ocultar formulario manual' : '+ Añadir manualmente' }}
+            <component
+                :is="open ? Minus : Plus"
+                class="size-4 shrink-0"
+                aria-hidden="true"
+            />
+            {{ open ? 'Ocultar formulario manual' : 'Añadir manualmente' }}
         </button>
     </div>
 
@@ -48,7 +54,7 @@ const submit = () => {
         class="premium-panel mt-4 rounded-2xl p-4 sm:p-6"
         @submit.prevent="submit"
     >
-        <h3 class="text-lg font-bold">+ Añadir expansión</h3>
+        <h3 class="text-lg font-bold">Añadir expansión</h3>
 
         <div class="mt-5 grid gap-4 md:grid-cols-2">
             <div>
