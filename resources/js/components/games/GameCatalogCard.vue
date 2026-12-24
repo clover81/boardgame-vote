@@ -53,7 +53,7 @@ const formatDate = (date: string | null): string => {
             @click="emit('linkClick', $event)"
             @start="emit('linkStart')"
             :aria-label="`Ver ficha de ${game.name}`"
-            class="m-3 mr-0 block w-24 shrink-0 self-start overflow-hidden rounded-xl @min-[32rem]/games:m-0 @min-[32rem]/games:w-auto @min-[32rem]/games:self-auto @min-[32rem]/games:rounded-none"
+            class="m-3 mr-0 block w-16 shrink-0 self-start overflow-hidden rounded-xl @min-[32rem]/games:m-0 @min-[32rem]/games:w-auto @min-[32rem]/games:self-auto @min-[32rem]/games:rounded-none"
         >
             <!-- En móvil, miniatura junto a los datos; en pantallas anchas, portada arriba. -->
             <div
@@ -64,7 +64,7 @@ const formatDate = (date: string | null): string => {
                     :src="game.image_url"
                     @error="emit('coverError')"
                     :alt="game.name"
-                    class="h-full w-full object-contain p-1 @min-[32rem]/games:p-2"
+                    class="h-full w-full object-contain p-0.5 @min-[32rem]/games:p-2"
                     :loading="index === 0 ? 'eager' : 'lazy'"
                     :fetchpriority="index === 0 ? 'high' : 'auto'"
                     decoding="async"
@@ -79,15 +79,14 @@ const formatDate = (date: string | null): string => {
             </div>
         </Link>
 
-        <!-- En móvil: nombre y etiquetas junto a la portada; el resto, a lo ancho debajo. -->
+        <!-- En móvil: nombre y datos junto a la portada; etiquetas e
+             historial, a lo ancho debajo. -->
         <div
-            class="flex min-w-0 flex-1 flex-col p-3 pb-0 sm:p-5 sm:pb-0 @min-[32rem]/games:flex-none @min-[32rem]/games:p-3.5 @min-[32rem]/games:pb-0"
+            class="flex min-w-0 flex-1 flex-col justify-center p-3 pb-0 sm:p-5 sm:pb-0 @min-[32rem]/games:flex-none @min-[32rem]/games:p-3.5 @min-[32rem]/games:pb-0"
         >
             <!-- NOMBRE -->
 
-            <div
-                class="flex items-start justify-between gap-2 sm:min-h-[3.5rem]"
-            >
+            <div class="flex items-start justify-between gap-2">
                 <Link
                     :href="`/games/${game.id}?back=${encodeURIComponent(returnUrl)}`"
                     @click="emit('linkClick', $event)"
@@ -95,55 +94,27 @@ const formatDate = (date: string | null): string => {
                     class="min-w-0"
                 >
                     <h2
-                        class="premium-card-title line-clamp-2 text-base leading-snug font-black @min-[32rem]/games:text-lg"
+                        class="premium-card-title line-clamp-3 text-base leading-snug font-black @min-[32rem]/games:text-lg"
                         :title="game.name"
                     >
                         {{ game.name }}
                     </h2>
                 </Link>
 
-                <span
-                    v-if="game.bgg_id"
-                    class="premium-pill shrink-0 rounded-full px-2 py-1 text-xs font-semibold"
+                <!-- En móvil, editar va junto al título para no añadir una fila. -->
+                <Link
+                    :href="`/games/${game.id}/edit?back=${encodeURIComponent(returnUrl)}`"
+                    @click="emit('linkClick', $event)"
+                    @start="emit('linkStart')"
+                    class="premium-outline -mt-0.5 -mr-0.5 inline-flex size-10 shrink-0 items-center justify-center rounded-xl @min-[32rem]/games:hidden"
+                    :aria-label="`Editar ${game.name}`"
+                    title="Editar"
                 >
-                    BGG
-                </span>
-            </div>
-
-            <!-- MODALIDADES -->
-
-            <div class="mt-2.5 flex flex-wrap gap-1.5 sm:mt-3">
-                <span
-                    v-for="mode in visibleGameModes(game)"
-                    :key="mode"
-                    class="premium-mode rounded-full px-2.5 py-1 text-xs font-bold"
-                    :data-mode="mode"
-                >
-                    <GameModeIcons
-                        :modes="[mode]"
-                        tone="current"
-                        class="mr-1 inline-block size-4 shrink-0 align-[-0.14em]"
+                    <PencilSparklesIcon
+                        class="size-4 shrink-0 text-brand-ink dark:text-highlight-ink"
+                        aria-hidden="true"
                     />
-                    {{ gameModeLabels[mode] ?? mode }}
-                </span>
-
-                <span
-                    v-if="visibleGameModes(game).length === 0"
-                    class="premium-mode rounded-full px-2.5 py-1 text-xs font-bold"
-                >
-                    {{
-                        game.max_players === 1 ? 'Solitario' : 'Sin clasificar'
-                    }}
-                </span>
-
-                <!-- Colecciones, en la misma fila que las modalidades. -->
-                <span
-                    v-for="collection in game.collections"
-                    :key="collection.id"
-                    class="premium-pill max-w-full rounded-full px-2.5 py-1 text-xs font-semibold wrap-anywhere"
-                >
-                    {{ collection.name }}
-                </span>
+                </Link>
             </div>
         </div>
 
@@ -153,7 +124,7 @@ const formatDate = (date: string | null): string => {
             <!-- DATOS -->
 
             <div
-                class="premium-metadata mt-3 flex flex-wrap gap-x-3 gap-y-2 text-sm sm:mt-4 sm:gap-x-4"
+                class="premium-metadata mt-2 flex flex-wrap gap-x-3 gap-y-1 text-sm sm:gap-x-4"
             >
                 <span>
                     <UsersRound
@@ -200,27 +171,88 @@ const formatDate = (date: string | null): string => {
                         })
                     }}/5
                 </span>
+
+                <!-- En móvil, el historial va con los demás datos. -->
+                <span
+                    class="inline-flex items-center gap-1 @min-[32rem]/games:hidden"
+                    :class="
+                        game.total_plays
+                            ? 'font-bold text-brand-ink dark:text-highlight-ink'
+                            : ''
+                    "
+                >
+                    <PlayingCardsFanIcon
+                        class="size-4 shrink-0"
+                        aria-hidden="true"
+                    />
+                    <template v-if="game.total_plays === 0">
+                        Sin partidas
+                    </template>
+                    <template v-else>
+                        {{ game.total_plays }}
+                        {{ game.total_plays === 1 ? 'partida' : 'partidas' }}
+                        <span
+                            class="font-medium text-zinc-500 dark:text-zinc-400"
+                            >· {{ formatDate(game.last_played_at) }}</span
+                        >
+                    </template>
+                </span>
             </div>
+            <!-- ETIQUETAS: modalidad, jugadores ideales y colecciones juntas. -->
 
-            <!-- IDEALES -->
+            <div class="mt-2 flex flex-wrap gap-1.5 sm:mt-3">
+                <span
+                    v-for="mode in visibleGameModes(game)"
+                    :key="mode"
+                    class="premium-mode rounded-full px-2 py-0.5 text-xs font-bold"
+                    :data-mode="mode"
+                >
+                    <GameModeIcons
+                        :modes="[mode]"
+                        tone="current"
+                        class="mr-1 inline-block size-3.5 shrink-0 align-[-0.12em]"
+                    />
+                    {{ gameModeLabels[mode] ?? mode }}
+                </span>
 
-            <div
-                v-if="game.ideal_player_counts.length"
-                class="mt-3 flex flex-wrap gap-1.5 sm:mt-4"
-            >
+                <span
+                    v-if="visibleGameModes(game).length === 0"
+                    class="premium-mode rounded-full px-2 py-0.5 text-xs font-bold"
+                >
+                    {{
+                        game.max_players === 1 ? 'Solitario' : 'Sin clasificar'
+                    }}
+                </span>
+
                 <span
                     v-for="number in game.ideal_player_counts"
-                    :key="number"
-                    class="premium-ideal rounded-full px-2.5 py-1 text-xs font-black"
+                    :key="`ideal-${number}`"
+                    class="premium-ideal rounded-full px-2 py-0.5 text-xs font-black"
                 >
                     Ideal {{ number }}
+                </span>
+
+                <span
+                    v-if="game.bgg_id"
+                    class="premium-pill rounded-full px-2 py-0.5 text-xs font-bold"
+                    title="Datos de BoardGameGeek"
+                >
+                    BGG
+                </span>
+
+                <span
+                    v-for="collection in game.collections"
+                    :key="collection.id"
+                    class="premium-pill max-w-full rounded-full px-2 py-0.5 text-xs font-semibold wrap-anywhere"
+                >
+                    {{ collection.name }}
                 </span>
             </div>
 
             <!-- HISTORIAL -->
 
             <div
-                class="premium-divider mt-3 flex min-h-9 items-center gap-2 border-t pt-2.5 sm:mt-4 sm:min-h-10 sm:pt-3"
+                class="premium-divider mt-4 hidden min-h-10 items-center gap-2 border-t pt-3 @min-[32rem]/games:flex"
             >
                 <p
                     v-if="game.total_plays === 0"
@@ -249,21 +281,6 @@ const formatDate = (date: string | null): string => {
                         {{ formatDate(game.last_played_at) }}
                     </p>
                 </div>
-
-                <!-- En móvil, editar va en esta fila para no añadir otra. -->
-                <Link
-                    :href="`/games/${game.id}/edit?back=${encodeURIComponent(returnUrl)}`"
-                    @click="emit('linkClick', $event)"
-                    @start="emit('linkStart')"
-                    class="premium-outline -my-1 inline-flex size-10 shrink-0 items-center justify-center rounded-xl @min-[32rem]/games:hidden"
-                    :aria-label="`Editar ${game.name}`"
-                    title="Editar"
-                >
-                    <PencilSparklesIcon
-                        class="size-4 shrink-0 text-brand-ink dark:text-highlight-ink"
-                        aria-hidden="true"
-                    />
-                </Link>
             </div>
 
             <!-- ACCIONES -->
