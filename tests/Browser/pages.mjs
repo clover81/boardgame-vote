@@ -319,6 +319,93 @@ async function verifyPalette(page, scheme, palette) {
     }
 }
 
+// La tarjeta real, no una réplica, y el botón flotante conservan sus acciones
+// con ambos temas y con la letra grande del dispositivo.
+async function verifySignatureDetails(page, scheme, scale) {
+    await page.waitForLoadState('networkidle');
+    const hero = page.locator('.dashboard-hero');
+    const next = hero.locator('.dashboard-hero-step');
+    await next.waitFor();
+    assert.equal(
+        await next.evaluate((el) => getComputedStyle(el).boxShadow),
+        'none',
+    );
+    assert.equal(
+        await next.evaluate((el) => getComputedStyle(el).borderTopWidth),
+        '1px',
+    );
+    assert.match(
+        await hero
+            .getByRole('link', { name: 'Ver sesión' })
+            .getAttribute('href'),
+        /^\/meetups\/\d+\?from=dashboard$/,
+    );
+    const wishlist = page.locator('.dashboard-wishlist-actions');
+    const positions = await wishlist.evaluate((el) =>
+        [...el.querySelectorAll('a')].map((link) => {
+            const rect = link.getBoundingClientRect();
+            return { top: rect.top, height: rect.height, width: rect.width };
+        }),
+    );
+    assert.equal(positions.length, 2);
+    assert.ok(
+        positions.every(({ height, width }) => height >= 44 && width >= 44),
+    );
+    if (scale === 150) {
+        assert.ok(positions[1].top > positions[0].top);
+    } else {
+        assert.equal(positions[0].top, positions[1].top);
+    }
+
+    await page.evaluate(() => {
+        const main = document.querySelector('main[data-slot="sidebar-inset"]');
+        if (
+            main &&
+            main.scrollHeight > main.clientHeight + 1 &&
+            ['auto', 'scroll'].includes(getComputedStyle(main).overflowY)
+        ) {
+            main.scrollTo(0, main.scrollHeight);
+        } else {
+            window.scrollTo(0, document.documentElement.scrollHeight);
+        }
+    });
+    const button = page.getByRole('button', { name: 'Volver al inicio' });
+    await button.waitFor();
+    const actual = await button.evaluate((el) => {
+        const rect = el.getBoundingClientRect();
+        const ring = el.querySelector('.clover-scroll-top-progress');
+        return {
+            width: rect.width,
+            height: rect.height,
+            surface: getComputedStyle(el, '::before').backgroundColor,
+            stroke: getComputedStyle(ring).stroke,
+            thickness: getComputedStyle(ring).strokeWidth,
+            offset: Number(ring.getAttribute('stroke-dashoffset')),
+        };
+    });
+    assert.ok(actual.width >= 44 && actual.height >= 44);
+    assert.equal(actual.thickness, '1.75px');
+    assert.equal(
+        actual.surface,
+        scheme === 'dark' ? 'rgb(33, 29, 43)' : 'rgb(255, 255, 255)',
+    );
+    assert.equal(
+        actual.stroke,
+        scheme === 'dark' ? 'rgb(225, 236, 176)' : 'rgb(89, 69, 182)',
+    );
+    assert.ok(actual.offset < 2 * Math.PI * 20);
+    if (scale === 150) {
+        await button.press('Enter');
+    } else {
+        await button.click();
+    }
+    await button.waitFor({ state: 'hidden' });
+    await page.waitForFunction(() => {
+        const main = document.querySelector('main[data-slot="sidebar-inset"]');
+        return window.scrollY < 2 && (!main || main.scrollTop < 2);
+    });
+}
+
 async function sweep(scheme, scale, palette) {
     const context = await browser.newContext({
         ...mobile,
@@ -339,6 +426,9 @@ async function sweep(scheme, scale, palette) {
     await login(page, 'clover@example.test');
     await page.goto('/dashboard');
     await verifyPalette(page, scheme, palette);
+    if (palette === 'original') {
+        await verifySignatureDetails(page, scheme, scale);
+    }
     // Votaciones y partidas que dejaron las pruebas anteriores.
     await page.goto('/polls');
     const polls = await page
