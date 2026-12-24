@@ -55,6 +55,11 @@ test('a player with no recorded plays has empty statistics and lists', function 
         'color' => null,
     ]);
     expect($page['props']['stats'])->toBe([
+        'wins' => 0,
+        'known_results' => 0,
+        'win_rate' => null,
+        'team_wins' => 0,
+        'known_team_results' => 0,
         'total_plays' => 0,
         'unique_games' => 0,
         'last_played_at' => null,
@@ -84,6 +89,11 @@ test('player statistics include only that players plays recorded by the current 
     $props = ($this->showPlayer)()['props'];
 
     expect($props['stats'])->toBe([
+        'wins' => 0,
+        'known_results' => 0,
+        'win_rate' => null,
+        'team_wins' => 0,
+        'known_team_results' => 0,
         'total_plays' => 4,
         'unique_games' => 2,
         'last_played_at' => '2026-10-23',

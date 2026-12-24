@@ -5,7 +5,7 @@ import PlayingCardsFanIcon from '@/components/icons/PlayingCardsFanIcon.vue';
 import PencilSparklesIcon from '@/components/icons/PencilSparklesIcon.vue';
 import MeepleIcon from '@/components/icons/MeepleIcon.vue';
 import { playerNameColor } from '@/lib/player-colors';
-import { CalendarHeart, NotebookPen } from '@lucide/vue';
+import { CalendarHeart, NotebookPen, Trophy } from '@lucide/vue';
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import { rememberListCard, restoreListCard } from '@/lib/list-card-return';
@@ -32,6 +32,12 @@ interface Player {
 interface Stats {
     total_plays: number;
     unique_games: number;
+    wins: number;
+    /** Partidas individuales con ganador registrado. */
+    known_results: number;
+    win_rate: number | null;
+    team_wins: number;
+    known_team_results: number;
 
     last_played_at: string | null;
 }
@@ -59,6 +65,7 @@ interface FrequentPlayer {
 interface PlayPlayer {
     id: number;
     name: string;
+    is_winner: boolean;
 }
 
 interface RecentPlay {
@@ -279,6 +286,58 @@ const formatDate = (date: string | null): string => {
                     class="premium-heading flex flex-1 items-center justify-center text-sm leading-tight font-black sm:mt-2 sm:text-xl"
                 >
                     {{ formatDate(stats.last_played_at) }}
+                </p>
+            </div>
+        </section>
+
+        <!-- VICTORIAS: con el mismo criterio que las estadísticas del grupo -->
+
+        <section
+            v-if="
+                hasPlays &&
+                (stats.known_results > 0 || stats.known_team_results > 0)
+            "
+            class="premium-panel mt-3 flex items-start gap-3 rounded-2xl px-4 py-3.5"
+            aria-label="Victorias"
+        >
+            <Trophy
+                class="mt-0.5 size-5 shrink-0 text-amber-600 dark:text-amber-300"
+                :stroke-width="2.2"
+                aria-hidden="true"
+            />
+            <div
+                class="min-w-0 space-y-0.5 text-sm text-zinc-700 dark:text-zinc-200"
+            >
+                <p v-if="stats.known_results > 0">
+                    <strong
+                        class="text-base font-black text-zinc-950 dark:text-white"
+                        >{{ stats.wins }}
+                        {{
+                            stats.wins === 1 ? 'victoria' : 'victorias'
+                        }}</strong
+                    >
+                    <span class="text-zinc-600 dark:text-zinc-400">
+                        · {{ stats.win_rate }}&nbsp;% de
+                        {{ stats.known_results }}
+                        {{
+                            stats.known_results === 1
+                                ? 'partida con ganador'
+                                : 'partidas con ganador'
+                        }}</span
+                    >
+                </p>
+                <p v-if="stats.known_team_results > 0">
+                    <strong class="font-black text-zinc-950 dark:text-white"
+                        >En equipo:</strong
+                    >
+                    {{ stats.team_wins }}
+                    {{ stats.team_wins === 1 ? 'ganada' : 'ganadas' }} de
+                    {{ stats.known_team_results }}
+                    {{
+                        stats.known_team_results === 1
+                            ? 'cooperativa'
+                            : 'cooperativas'
+                    }}
                 </p>
             </div>
         </section>
@@ -560,6 +619,19 @@ const formatDate = (date: string | null): string => {
                                     <span class="break-words">{{
                                         playPlayer.name
                                     }}</span>
+                                    <span
+                                        v-if="playPlayer.is_winner"
+                                        class="inline-flex items-center text-amber-600 dark:text-amber-400"
+                                        title="Ganador de la partida"
+                                    >
+                                        <Trophy
+                                            class="h-3.5 w-3.5"
+                                            aria-hidden="true"
+                                        />
+                                        <span class="sr-only"
+                                            >Ganador de la partida</span
+                                        >
+                                    </span>
                                 </span>
                             </div>
                         </div>
