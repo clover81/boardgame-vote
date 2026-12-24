@@ -1,11 +1,15 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import AutoRefreshStatus from '@/components/AutoRefreshStatus.vue';
 
 const props = defineProps<{
     voted: number;
     total: number;
     /** Hay una recarga en curso (votos o asistencia). */
     refreshing: boolean;
+    failed: boolean;
+    lastUpdated: number;
+    now: number;
 }>();
 
 const emit = defineEmits<{ refresh: [] }>();
@@ -59,14 +63,15 @@ const votePercentage = computed(() => {
         {{ voted }}&nbsp;de {{ total }}&nbsp;han votado
     </p>
 
-    <button
-        type="button"
-        :disabled="refreshing"
-        class="mt-2 min-h-11 rounded-xl border border-violet-300 px-3 text-sm font-semibold text-brand-ink hover:bg-violet-50 disabled:opacity-50 dark:border-violet-700 dark:text-violet-200 dark:hover:bg-violet-950"
-        @click="emit('refresh')"
-    >
-        {{ refreshing ? 'Actualizando…' : 'Actualizar votos' }}
-    </button>
+    <!-- Los votos se actualizan solos mientras la votación está abierta. -->
+    <AutoRefreshStatus
+        class="mt-1"
+        :refreshing="refreshing"
+        :failed="failed"
+        :last-updated="lastUpdated"
+        :now="now"
+        @refresh="emit('refresh')"
+    />
 
     <div role="status">
         <p

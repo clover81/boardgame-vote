@@ -8,6 +8,9 @@ import type { PollShow } from '@/types/poll';
 defineProps<{
     poll: PollShow;
     refreshing: boolean;
+    refreshFailed: boolean;
+    lastUpdated: number;
+    now: number;
     canClose: boolean;
     closing: boolean;
 }>();
@@ -31,6 +34,9 @@ defineExpose({
             :voted="poll.voted_participants_count"
             :total="poll.participants_count"
             :refreshing="refreshing"
+            :failed="refreshFailed"
+            :last-updated="lastUpdated"
+            :now="now"
             @refresh="emit('refresh')"
         />
 

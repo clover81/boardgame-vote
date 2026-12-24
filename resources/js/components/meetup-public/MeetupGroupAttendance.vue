@@ -1,37 +1,10 @@
 <script setup lang="ts">
-import { RefreshCw } from '@lucide/vue';
-import { nextTick, ref, watch } from 'vue';
-
-import { focusWasLost } from '@/lib/focus';
-
 import { meetupTurnRange } from '@/lib/meetup-public';
 import type { MeetupAttendanceProgress } from '@/types/meetup-public';
 
-const props = defineProps<{
+defineProps<{
     progress: MeetupAttendanceProgress;
-    refreshing: boolean;
-    disabled: boolean;
-    /** Resultado de la última actualización pedida desde aquí. */
-    message: string;
 }>();
-
-const emit = defineEmits<{
-    refresh: [];
-}>();
-
-// El botón se desactiva mientras actualiza: al terminar, devolverle el foco.
-const refreshButton = ref<HTMLButtonElement | null>(null);
-
-watch(
-    () => props.refreshing,
-    async (refreshing, wasRefreshing) => {
-        if (refreshing || !wasRefreshing) return;
-
-        await nextTick();
-
-        if (focusWasLost()) refreshButton.value?.focus({ preventScroll: true });
-    },
-);
 </script>
 
 <template>
@@ -48,16 +21,8 @@ watch(
             >
                 Asistencia del grupo
             </h2>
-            <button
-                ref="refreshButton"
-                type="button"
-                class="vote-premium-outline inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border border-violet-200 px-2.5 text-sm font-bold text-brand-ink disabled:opacity-60"
-                :disabled="disabled"
-                @click="emit('refresh')"
-            >
-                <RefreshCw class="size-4 shrink-0" aria-hidden="true" />
-                {{ refreshing ? 'Actualizando…' : 'Actualizar' }}
-            </button>
+            <!-- Estado de la actualización automática. -->
+            <slot />
         </div>
         <p class="text-sm font-semibold text-zinc-700 tabular-nums">
             {{ progress.responded === 1 ? 'Ha respondido' : 'Han respondido' }}
@@ -97,8 +62,5 @@ watch(
                 </p>
             </div>
         </div>
-        <p v-if="message" class="mt-2 text-xs text-zinc-600" role="status">
-            {{ message }}
-        </p>
     </section>
 </template>

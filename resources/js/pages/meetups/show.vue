@@ -8,11 +8,12 @@ import {
     Utensils,
     Dices,
     UserPlus,
-    RefreshCw,
     UsersRound,
     CalendarHeart,
 } from '@lucide/vue';
+import AutoRefreshStatus from '@/components/AutoRefreshStatus.vue';
 import PhotoHero from '@/components/PhotoHero.vue';
+import { useAutoRefresh } from '@/composables/useAutoRefresh';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 import MeetupJourneyOrganizer from '@/components/MeetupJourneyOrganizer.vue';
 import MeetupAttendanceSummary from '@/components/meetups/MeetupAttendanceSummary.vue';
@@ -87,8 +88,6 @@ const dateLabel = computed(() => {
 const statusForm = useForm({ status: '' });
 const closeConfirmation = ref(false);
 const cancelConfirmation = ref(false);
-const refreshing = ref(false);
-const refreshError = ref('');
 const attendanceHeading = ref<HTMLHeadingElement | null>(null);
 
 // Con una votación ya en marcha, reabrir confirmaciones deja de ser lo
@@ -145,37 +144,25 @@ onMounted(() => {
     }
 });
 
-const refreshedAttendance = ref(false);
-
-const refreshAttendance = () => {
-    if (refreshing.value) return;
-
-    refreshing.value = true;
-    refreshError.value = '';
-    refreshedAttendance.value = false;
-
-    router.reload({
-        only: [
-            'meetup',
-            'invitations',
-            'meetupPolls',
-            'recoveryLink',
-            'gameProposals',
-            'journey',
-        ],
-        onSuccess: () => {
-            refreshedAttendance.value = true;
-        },
-        onNetworkError: () => {
-            refreshError.value =
-                'No se ha podido actualizar la asistencia. Revisa tu conexión y vuelve a intentarlo.';
-            return false;
-        },
-        onFinish: () => {
-            refreshing.value = false;
-        },
-    });
-};
+// La asistencia y las propuestas se actualizan solas mientras la sesión
+// sigue abierta; el botón pequeño queda para pedirlo a mano.
+const autoRefresh = useAutoRefresh({
+    only: () => [
+        'meetup',
+        'invitations',
+        'meetupPolls',
+        'recoveryLink',
+        'gameProposals',
+        'journey',
+    ],
+    enabled: () =>
+        props.meetup.status === 'open' || props.meetup.status === 'closed',
+    busy: () =>
+        statusForm.processing ||
+        closeConfirmation.value ||
+        cancelConfirmation.value,
+});
+const { refreshing, failed, lastUpdated, now } = autoRefresh;
 
 // Fase que toca avisar a cada invitado: la actual del recorrido.
 const guestPhase = computed(() => props.journey?.current ?? 'attendance');
@@ -330,18 +317,17 @@ const meetupBackLink = computed(() =>
                         <UserPlus class="size-4 shrink-0" aria-hidden="true" />
                         Añadir invitados
                     </Link>
-                    <button
-                        type="button"
-                        :disabled="refreshing"
-                        class="premium-outline min-h-11 rounded-xl px-3 text-xs font-bold disabled:opacity-50"
-                        @click="refreshAttendance"
-                    >
-                        {{
-                            refreshing
-                                ? 'Actualizando...'
-                                : 'Actualizar asistencia'
-                        }}
-                    </button>
+                    <AutoRefreshStatus
+                        v-if="
+                            meetup.status === 'open' ||
+                            meetup.status === 'closed'
+                        "
+                        :refreshing="refreshing"
+                        :failed="failed"
+                        :last-updated="lastUpdated"
+                        :now="now"
+                        @refresh="autoRefresh.refreshNow"
+                    />
                 </div>
             </div>
 
@@ -368,13 +354,6 @@ const meetupBackLink = computed(() =>
                 class="mt-3 rounded-lg bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200"
             >
                 Lista de invitados guardada.
-            </p>
-            <p
-                v-if="refreshError"
-                role="alert"
-                class="mt-2 text-xs leading-5 text-red-700 dark:text-red-300"
-            >
-                {{ refreshError }}
             </p>
 
             <div
@@ -429,32 +408,7 @@ const meetupBackLink = computed(() =>
                     <Dices class="size-5 shrink-0" aria-hidden="true" />
                     Preparar los juegos
                 </h2>
-                <button
-                    v-if="
-                        meetup.status === 'open' || meetup.status === 'closed'
-                    "
-                    type="button"
-                    class="premium-outline inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2.5 text-xs font-bold disabled:opacity-60"
-                    :disabled="refreshing"
-                    @click="refreshAttendance"
-                >
-                    <RefreshCw class="size-4 shrink-0" aria-hidden="true" />
-                    {{ refreshing ? 'Actualizando…' : 'Actualizar propuestas' }}
-                </button>
             </div>
-            <p
-                v-if="refreshedAttendance"
-                role="status"
-                class="premium-metadata mt-1 text-xs"
-            >
-                Asistencia y propuestas actualizadas.
-            </p>
-            <p
-                v-if="refreshError"
-                class="mt-1 text-xs text-red-700 dark:text-red-300"
-            >
-                {{ refreshError }}
-            </p>
             <p class="premium-metadata mt-1 text-xs leading-5 sm:text-sm">
                 Prepara cada votación con los asistentes confirmados.
             </p>
