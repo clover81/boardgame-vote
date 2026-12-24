@@ -133,7 +133,7 @@ const quickLinks = [
         href: '/polls/create?back=%2Fdashboard',
         icon: Vote,
     },
-    { label: 'Mi colección', href: '/games', icon: Gamepad2 },
+    // «Mi colección» ya está en la barra inferior y en el menú lateral.
     { label: 'Estadísticas', href: '/statistics', icon: BarChart3 },
 ];
 </script>
