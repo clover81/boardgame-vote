@@ -23,22 +23,24 @@ const previewMode = ref<'light' | 'dark'>('light');
 const palettes = [
     {
         id: 'original',
-        name: 'Clover Original',
-        description: 'Morado y verde lima',
-        primary: '#4c33d6',
-        accent: '#d3ef62',
-        brand: '#38216b',
-        light: '#f9f7fc',
-        dark: '#211b2c',
-        soft: '#f0eafa',
-        softDark: '#352447',
-        ink: '#38216b',
+        name: 'Clover Signature',
+        description: 'Violeta mineral y lima suave',
+        primary: '#5945b6',
+        primaryDark: '#6651c1',
+        accent: '#d8e69b',
+        brand: '#34264f',
+        light: '#fbfafd',
+        dark: '#14121b',
+        soft: '#eeeaf8',
+        softDark: '#342b45',
+        ink: '#211d2b',
     },
     {
         id: 'calm-blue',
         name: 'Calm Blue',
         description: 'Verde azulado y albaricoque',
         primary: '#14656b',
+        primaryDark: '#14656b',
         accent: '#ffdb9c',
         brand: '#10464d',
         light: '#f6faf9',
@@ -105,7 +107,11 @@ const palettes = [
                 :disabled="disabled"
                 :style="{
                     borderColor:
-                        model === palette.id ? palette.primary : undefined,
+                        model === palette.id
+                            ? previewMode === 'dark'
+                                ? palette.primaryDark
+                                : palette.primary
+                            : undefined,
                 }"
                 class="min-w-0 rounded-2xl border-2 border-border p-2 text-left transition-colors hover:border-current focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-60 sm:p-3"
                 @click="model = palette.id"
@@ -144,7 +150,12 @@ const palettes = [
 
                     <div
                         class="rounded-md px-1 py-2 text-center text-[10px] font-bold text-white sm:text-xs"
-                        :style="{ background: palette.primary }"
+                        :style="{
+                            background:
+                                previewMode === 'dark'
+                                    ? palette.primaryDark
+                                    : palette.primary,
+                        }"
                     >
                         Nueva votación
                     </div>
@@ -190,7 +201,9 @@ const palettes = [
                     <div class="flex gap-1 pt-1">
                         <span
                             v-for="color in [
-                                palette.primary,
+                                previewMode === 'dark'
+                                    ? palette.primaryDark
+                                    : palette.primary,
                                 palette.accent,
                                 palette.soft,
                             ]"

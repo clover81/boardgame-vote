@@ -1,6 +1,7 @@
 // Recorre todas las pantallas en el móvil, en claro y oscuro y con letra
 // grande, y comprueba que no hay errores, que nada se sale por los lados ni
 // se monta encima de otro texto y que axe no encuentra fallos.
+import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import {
@@ -184,19 +185,34 @@ async function accessibilityProblems(page) {
     });
 }
 
-async function check(page, path, { scale, scheme, axe: withAxe }) {
+async function check(page, path, { scale, scheme, palette, axe: withAxe }) {
     const response = await page.goto(path);
     if (!response.ok()) {
         problems.push(`${path}: responde ${response.status()}`);
         return;
     }
     await page.waitForLoadState('networkidle');
+    if (palette === 'original' && scheme === 'dark') {
+        // El catálogo y las invitaciones son claros aunque el dispositivo
+        // sea oscuro. No deben heredar los textos de marca lavanda.
+        const ink = await page.evaluate(() => {
+            const light = document.querySelector(
+                '.catalog-public-light, .clover-vote-premium, .meetup-public',
+            );
+            return light
+                ? getComputedStyle(light).getPropertyValue('--brand-ink').trim()
+                : null;
+        });
+        if (ink !== null) assert.equal(ink, '#5945b6');
+    }
     const found = await page.evaluate(layoutProblems);
     if (withAxe) {
         found.push(...(await accessibilityProblems(page)));
     }
     for (const problem of found) {
-        problems.push(`${path} (${scheme}, letra ${scale} %): ${problem}`);
+        problems.push(
+            `${path} (${palette}, ${scheme}, letra ${scale} %): ${problem}`,
+        );
     }
     if (found.length && process.env.BROWSER_SHOTS) {
         const name = `${path.replace(/\W+/g, '-').slice(0, 60)}-${scheme}-${scale}`;
@@ -207,7 +223,103 @@ async function check(page, path, { scale, scheme, axe: withAxe }) {
     }
 }
 
-async function sweep(scheme, scale) {
+async function selectPalette(palette) {
+    // Solo toca la cuenta de la base temporal de las pruebas (seed.php).
+    const context = await browser.newContext({
+        ...mobile,
+        baseURL,
+        colorScheme: 'light',
+    });
+    try {
+        const page = await newPage(context, errors);
+        await login(page, 'clover@example.test');
+        await page.goto('/settings/appearance');
+        const signature = page.getByRole('button', {
+            name: /Clover Signature/,
+        });
+        const alternative = page.getByRole('button', { name: /Calm Blue/ });
+        await signature.waitFor();
+        const preview = page.getByRole('group', {
+            name: 'Modo de la vista previa',
+        });
+        await preview.getByRole('button', { name: 'Oscuro' }).click();
+        assert.equal(
+            await signature
+                .getByText('Nueva votación', { exact: true })
+                .evaluate((el) => getComputedStyle(el).backgroundColor),
+            'rgb(102, 81, 193)',
+        );
+        assert.equal(
+            await alternative
+                .getByText('Nueva votación', { exact: true })
+                .evaluate((el) => getComputedStyle(el).backgroundColor),
+            'rgb(20, 101, 107)',
+        );
+        const choice = palette === 'original' ? signature : alternative;
+        if ((await choice.getAttribute('aria-pressed')) !== 'true') {
+            await choice.click();
+            await page
+                .getByRole('button', { name: 'Aplicar interfaz' })
+                .click();
+            await page.waitForFunction(
+                (expected) =>
+                    document.documentElement.dataset.uiPalette === expected,
+                palette,
+            );
+        }
+        await page.reload();
+        assert.equal(
+            await page.locator('html').getAttribute('data-ui-palette'),
+            palette,
+        );
+    } finally {
+        await context.close();
+    }
+}
+
+async function verifyPalette(page, scheme, palette) {
+    const actual = await page.evaluate(() => {
+        const root = document.documentElement;
+        const css = getComputedStyle(root);
+        const value = (name) => css.getPropertyValue(name).trim();
+        const meta = document.getElementById('clover-signature-theme');
+        return {
+            palette: root.dataset.uiPalette,
+            dark: root.classList.contains('dark'),
+            brand: value('--brand'),
+            highlight: value('--highlight'),
+            hero: value('--hero-end'),
+            page: getComputedStyle(document.body).backgroundColor,
+            theme: meta.content,
+            media: meta.media,
+        };
+    });
+    assert.equal(actual.palette, palette);
+    assert.equal(actual.dark, scheme === 'dark');
+    if (palette === 'original') {
+        const dark = scheme === 'dark';
+        assert.equal(actual.brand, dark ? '#6651c1' : '#5945b6');
+        assert.equal(actual.highlight, '#d8e69b');
+        assert.equal(actual.hero, '#463475');
+        assert.equal(
+            actual.page,
+            dark ? 'rgb(20, 18, 27)' : 'rgb(251, 250, 253)',
+        );
+        assert.equal(actual.theme, dark ? '#14121b' : '#fbfafd');
+        assert.equal(actual.media, 'all');
+    } else {
+        assert.equal(actual.brand, '#14656b');
+        assert.equal(actual.highlight, '#efc28f');
+        assert.equal(actual.hero, '#14656b');
+        assert.equal(
+            actual.page,
+            scheme === 'dark' ? 'rgb(10, 10, 10)' : 'rgb(255, 255, 255)',
+        );
+        assert.equal(actual.media, 'not all');
+    }
+}
+
+async function sweep(scheme, scale, palette) {
     const context = await browser.newContext({
         ...mobile,
         baseURL,
@@ -219,12 +331,14 @@ async function sweep(scheme, scale) {
         });
     }, scale);
     const page = await newPage(context, errors);
-    const options = { scale, scheme, axe: scale === 100 };
+    const options = { scale, scheme, palette, axe: scale === 100 };
 
     for (const path of guestPages) {
         await check(page, path, options);
     }
     await login(page, 'clover@example.test');
+    await page.goto('/dashboard');
+    await verifyPalette(page, scheme, palette);
     // Votaciones y partidas que dejaron las pruebas anteriores.
     await page.goto('/polls');
     const polls = await page
@@ -240,13 +354,19 @@ async function sweep(scheme, scale) {
         await check(page, path, options);
     }
     await context.close();
-    console.log(`Pantallas en ${scheme}, letra ${scale} %: revisadas`);
+    console.log(
+        `Pantallas en ${palette}, ${scheme}, letra ${scale} %: revisadas`,
+    );
 }
 
 await run(browser, errors, async () => {
-    for (const scheme of ['light', 'dark']) {
-        for (const scale of fontScales) {
-            await sweep(scheme, scale);
+    // Las dos paletas reales con tema del sistema claro y oscuro.
+    for (const palette of ['original', 'calm-blue']) {
+        await selectPalette(palette);
+        for (const scheme of ['light', 'dark']) {
+            for (const scale of fontScales) {
+                await sweep(scheme, scale, palette);
+            }
         }
     }
     if (problems.length) {

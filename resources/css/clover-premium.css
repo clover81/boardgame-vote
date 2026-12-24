@@ -1,38 +1,40 @@
 /* Clover Premium: sistema visual reutilizable. */
 .clover-premium {
-    --premium-heading: #1a1638;
+    --premium-heading: #211d2b;
     --premium-surface: #ffffff;
-    --premium-border: #e5e2ef;
-    --premium-muted: #635f7a;
-    --premium-accent: #4a35b8;
-    --premium-focus: #5a43c4;
-    --premium-start: #2a1960;
-    --premium-end: #4c33d6;
-    --premium-soft: #efecfb;
-    --premium-soft-ink: #3f29b4;
-    --premium-control: #f9f9fb;
-    --premium-cover-start: #e6e1f8;
+    --premium-border: #e6e1eb;
+    --premium-muted: #645c75;
+    --premium-accent: #5945b6;
+    --premium-focus: #6651c1;
+    --premium-start: #34264f;
+    --premium-end: #5945b6;
+    --premium-soft: #eeeaf8;
+    --premium-soft-ink: #47368d;
+    --premium-control: #fbfafd;
+    --premium-cover-start: #e5dff2;
     --premium-cover-mid: #fdfbff;
-    --premium-cover-end: #eceaf4;
-    --premium-ideal-start: #eef6d0;
-    --premium-ideal-end: #dcec9f;
-    --premium-ideal-ink: #3a4a12;
+    --premium-cover-end: #efebf5;
+    --premium-ideal-start: #eff4d8;
+    --premium-ideal-end: #d8e69b;
+    --premium-ideal-ink: #343e17;
     --premium-shadow: rgba(38, 27, 96, 0.09);
 }
 
 html.dark .clover-premium {
-    --premium-heading: #f5efff;
-    --premium-surface: #211b2c;
-    --premium-border: #473659;
-    --premium-muted: #c5b9d1;
-    --premium-accent: #d3baff;
-    --premium-focus: #bb9ae8;
-    --premium-soft: #352447;
-    --premium-soft-ink: #e2cfff;
-    --premium-control: #18141f;
-    --premium-cover-start: #38264d;
-    --premium-cover-mid: #241b33;
-    --premium-cover-end: #1b1525;
+    --premium-heading: #f3f0f7;
+    --premium-surface: #211d2b;
+    --premium-border: #393244;
+    --premium-muted: #b2abbe;
+    --premium-accent: #b9aaef;
+    --premium-focus: #b9aaef;
+    --premium-start: #34264f;
+    --premium-end: #6651c1;
+    --premium-soft: #342b45;
+    --premium-soft-ink: #e0d9f0;
+    --premium-control: #191621;
+    --premium-cover-start: #3b304e;
+    --premium-cover-mid: #2a2438;
+    --premium-cover-end: #211d2b;
     --premium-shadow: rgba(0, 0, 0, 0.2);
 }
 
@@ -565,6 +567,17 @@ html.dark[data-ui-palette='original']
     }
 }
 
+/* Acceso y recuperación, conservando el aspecto anterior de Calm Blue. */
+html[data-ui-palette='original'] .clover-auth-shell {
+    background-color: var(--background);
+    color: var(--foreground);
+}
+
+html[data-ui-palette='original'] .clover-auth-panel {
+    background-color: var(--card);
+    border-color: var(--border);
+}
+
 /* Clover Premium: inicio de sesion. */
 .login-premium {
     background:
@@ -662,23 +675,53 @@ html.dark[data-ui-palette='original']
 
 .catalog-premium .catalog-premium-action {
     color: #fff;
-    background: linear-gradient(120deg, #2a1960, #4c33d6);
+    background: linear-gradient(120deg, #34264f, #5945b6);
 }
 
 @media (hover: hover) {
     .catalog-premium .catalog-premium-card:hover {
-        border-color: #4c33d6;
+        border-color: #6651c1;
         box-shadow: 0 12px 28px rgba(38, 27, 96, 0.15);
     }
 
     .catalog-premium .catalog-premium-card:hover .catalog-premium-action {
-        background: #2a1960;
+        background: #34264f;
     }
+}
+
+/* El catálogo de Signature mantiene su fondo claro y usa los mismos
+   neutros que el resto de la interfaz. */
+html[data-ui-palette='original'] .catalog-premium {
+    background: #fbfafd;
+}
+
+html[data-ui-palette='original']
+    .catalog-premium
+    :is(.catalog-premium-panel, .catalog-premium-card) {
+    border-color: #e6e1eb;
+}
+
+html[data-ui-palette='original'] .catalog-premium .catalog-premium-control {
+    color: #211d2b;
+    background: #fbfafd;
+    border-color: #8b809a;
+}
+
+html[data-ui-palette='original']
+    .catalog-premium
+    .catalog-premium-control:focus-visible {
+    border-color: #6651c1;
+    outline-color: #6651c1;
+}
+
+html[data-ui-palette='original'] .catalog-premium .catalog-premium-cover {
+    background: linear-gradient(140deg, #e5dff2, #fdfbff 55%, #efebf5);
+    border-color: #e6e1eb;
 }
 
 /* Clover Premium: fichas publicas. */
 .catalog-detail-premium .catalog-premium-header {
-    background: linear-gradient(110deg, #190c30, #2a1960 65%, #4b287f);
+    background: linear-gradient(110deg, #241b3b, #34264f 65%, #463475);
     box-shadow: 0 3px 15px rgba(38, 27, 96, 0.14);
 }
 
@@ -688,7 +731,7 @@ html.dark[data-ui-palette='original']
 
 @media (hover: hover) {
     .catalog-detail-premium .catalog-premium-action:hover {
-        background: #2a1960;
+        background: #34264f;
     }
 }
 
@@ -738,6 +781,12 @@ html.dark[data-ui-palette='calm-blue'] .clover-premium {
 }
 
 /* Revision final: catalogo petroleo. */
+html[data-ui-palette='calm-blue']
+    .catalog-detail-premium
+    .catalog-premium-header {
+    background: linear-gradient(110deg, #190c30, #2a1960 65%, #4b287f);
+}
+
 html[data-ui-palette='calm-blue'] .catalog-premium {
     background: #f6faf9;
 }
@@ -866,6 +915,34 @@ html[data-ui-palette='calm-blue'] .catalog-premium .catalog-premium-action {
     }
 }
 
+/* Signature: acciones públicas con el mismo violeta mineral. */
+html[data-ui-palette='original']
+    .clover-vote-premium
+    .vote-premium-primary:not(:disabled) {
+    background-image: linear-gradient(120deg, #47368d, #5945b6);
+    box-shadow: 0 3px 8px rgba(52, 38, 79, 0.12);
+}
+
+html[data-ui-palette='original'] .clover-vote-premium .vote-premium-outline {
+    border-color: #e0d9f0;
+}
+
+@media (hover: hover) {
+    html[data-ui-palette='original']
+        .clover-vote-premium
+        .vote-premium-primary:not(:disabled):hover {
+        background-image: linear-gradient(120deg, #34264f, #47368d);
+        box-shadow: 0 5px 12px rgba(52, 38, 79, 0.15);
+    }
+
+    html[data-ui-palette='original']
+        .clover-vote-premium
+        .vote-premium-outline:not(:disabled):hover {
+        background-color: #f7f5fc;
+        border-color: #7763c8;
+    }
+}
+
 /* Organizar partidas: respetar las dos paletas y el tema de los controles nativos. */
 .meetup-premium {
     color-scheme: light;
@@ -961,12 +1038,19 @@ html.dark .meetup-premium .meetup-status[data-status='cancelled'] {
 }
 
 /*
- * Tarjeta de la próxima sesión en Inicio: el mismo degradado profundo que
- * las demás cabeceras. En la paleta Original, el lima se suaviza dentro de
- * la tarjeta para que no resulte chillón sobre el violeta.
+ * Tarjeta de la próxima sesión de Signature: reflejos discretos sobre el
+ * degradado oscuro, sin hacer competir el lima y el violeta.
  */
-html:not([data-ui-palette='calm-blue']) .dashboard-hero {
-    --highlight: #dcec9f;
+html[data-ui-palette='original'] .dashboard-wishlist {
+    border-color: var(--border);
+}
+
+html[data-ui-palette='original'] .dashboard-hero-glow {
+    background-color: color-mix(in srgb, var(--highlight) 10%, transparent);
+}
+
+html[data-ui-palette='original'] .dashboard-hero-glow-late {
+    background-color: color-mix(in srgb, var(--brand) 24%, transparent);
 }
 
 .dashboard-hero-glow {

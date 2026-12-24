@@ -34,7 +34,7 @@ const toggleSharing = () => {
 <template>
     <section
         aria-labelledby="dashboard-wishlist-heading"
-        class="space-y-3 rounded-2xl border border-brand/20 bg-card p-3.5 sm:p-5 dark:border-highlight/20"
+        class="dashboard-wishlist space-y-3 rounded-2xl border border-brand/20 bg-card p-3.5 sm:p-5 dark:border-highlight/20"
     >
         <!-- Compacta: título, una línea y los dos accesos de siempre. -->
         <div class="flex items-center gap-3">

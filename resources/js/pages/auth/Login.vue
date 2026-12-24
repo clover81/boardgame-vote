@@ -26,7 +26,7 @@ const heroImage = '/images/login-estanteria-estilo-catalogo.webp';
     <Head title="Iniciar sesión" />
 
     <div
-        class="min-h-svh bg-[#f7f7f5] text-hero-deep lg:grid lg:grid-cols-2 dark:bg-[#100d19] dark:text-white"
+        class="clover-auth-shell min-h-svh bg-[#f7f7f5] text-hero-deep lg:grid lg:grid-cols-2 dark:bg-[#100d19] dark:text-white"
     >
         <!-- Identidad de marca en escritorio; en móvil se muestra una cabecera compacta. -->
         <!-- CL0VER-LOGIN-COMIC-2026: mismo tratamiento gráfico del catálogo, solo panel visual -->
