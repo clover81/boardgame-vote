@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { useUnsavedChanges } from '@/composables/useUnsavedChanges';
-import { computed, nextTick, onMounted, ref } from 'vue';
+import { computed, nextTick, onMounted, ref, watch } from 'vue';
+import { ChevronDown, SlidersHorizontal } from '@lucide/vue';
+import { gameDetailsSummary } from '@/lib/game-form-summary';
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import GameCollectionsField from '@/components/GameCollectionsField.vue';
 import GameFormDetails from '@/components/games/GameFormDetails.vue';
@@ -122,6 +124,50 @@ const form = useForm({
 
     bgg_expansion_ids: [] as number[],
 });
+
+// Campos que viven en «Más detalles»: si alguno falla, la sección se abre.
+const detailFields = [
+    'min_players',
+    'max_players',
+    'ideal_player_counts',
+    'min_playtime',
+    'max_playtime',
+    'complexity',
+    'game_modes',
+    'short_description',
+    'additional_information',
+    'image_url',
+    'bgg_url',
+    'youtube_url',
+];
+const detailsOpen = ref(false);
+const detailsSection = ref<HTMLElement | null>(null);
+
+// Un campo plegado que el navegador da por no válido (p. ej. un enlace mal
+// escrito) bloquearía el envío sin avisar: se abre la sección y se señala.
+const revealInvalidDetail = (event: Event) => {
+    const field = event.target as HTMLInputElement;
+
+    if (detailsOpen.value || !detailsSection.value?.contains(field)) return;
+
+    detailsOpen.value = true;
+    void nextTick(() => field.reportValidity());
+};
+const detailsSummary = computed(() => gameDetailsSummary(form));
+watch(
+    () => Object.keys(form.errors),
+    (keys) => {
+        if (
+            keys.some((key) =>
+                detailFields.some(
+                    (field) => key === field || key.startsWith(`${field}.`),
+                ),
+            )
+        ) {
+            detailsOpen.value = true;
+        }
+    },
+);
 
 const fillBggPlayerRange = (
     game: Pick<BggGameDetail, 'min_players' | 'max_players'>,
@@ -675,6 +721,7 @@ useUnsavedChanges(
             ref="gameForm"
             tabindex="-1"
             class="premium-panel mt-6 scroll-mt-4 space-y-6 rounded-2xl p-4 sm:p-6"
+            @invalid.capture="revealInvalidDetail"
             @submit.prevent="submit"
         >
             <div
@@ -703,37 +750,79 @@ useUnsavedChanges(
                     <InputError :message="form.errors.name" />
                 </div>
 
-                <GameFormPlayers
-                    id-prefix="create-game"
-                    v-model:min-players="form.min_players"
-                    v-model:max-players="form.max_players"
-                    v-model:ideal-player-counts="form.ideal_player_counts"
-                    :from-bgg="Boolean(form.bgg_id)"
-                    :player-numbers="playerNumbers"
-                    :invalid-ideal-players="invalidIdealPlayers"
-                    :errors="form.errors"
-                    @remove-invalid-ideal-players="removeInvalidIdealPlayers"
-                />
+                <!-- Casi siempre se rellena desde BoardGameGeek: los detalles
+                     van plegados con su resumen y se abren solos si alguno
+                     tiene un error. -->
+                <div class="premium-divider border-t pt-4">
+                    <button
+                        type="button"
+                        class="flex min-h-11 w-full items-center gap-3 rounded-xl text-left"
+                        :aria-expanded="detailsOpen"
+                        aria-controls="create-game-details"
+                        @click="detailsOpen = !detailsOpen"
+                    >
+                        <SlidersHorizontal
+                            class="size-5 shrink-0 text-brand-ink dark:text-highlight-ink"
+                            aria-hidden="true"
+                        />
+                        <span class="min-w-0 flex-1">
+                            <span class="block font-bold">Más detalles</span>
+                            <span
+                                class="premium-metadata block text-sm wrap-anywhere"
+                            >
+                                {{ detailsSummary }}
+                            </span>
+                        </span>
+                        <ChevronDown
+                            class="size-5 shrink-0 transition-transform motion-reduce:transition-none"
+                            :class="detailsOpen ? 'rotate-180' : ''"
+                            aria-hidden="true"
+                        />
+                    </button>
+                </div>
 
-                <GameFormDetails
-                    id-prefix="create-game"
-                    v-model:min-playtime="form.min_playtime"
-                    v-model:max-playtime="form.max_playtime"
-                    v-model:complexity="form.complexity"
-                    v-model:game-modes="form.game_modes"
-                    v-model:short-description="form.short_description"
-                    v-model:additional-information="form.additional_information"
-                    :errors="form.errors"
-                />
+                <div
+                    v-show="detailsOpen"
+                    id="create-game-details"
+                    ref="detailsSection"
+                    class="space-y-6"
+                >
+                    <GameFormPlayers
+                        id-prefix="create-game"
+                        v-model:min-players="form.min_players"
+                        v-model:max-players="form.max_players"
+                        v-model:ideal-player-counts="form.ideal_player_counts"
+                        :from-bgg="Boolean(form.bgg_id)"
+                        :player-numbers="playerNumbers"
+                        :invalid-ideal-players="invalidIdealPlayers"
+                        :errors="form.errors"
+                        @remove-invalid-ideal-players="
+                            removeInvalidIdealPlayers
+                        "
+                    />
 
-                <GameFormLinks
-                    id-prefix="create-game"
-                    v-model:image-url="form.image_url"
-                    v-model:bgg-url="form.bgg_url"
-                    v-model:youtube-url="form.youtube_url"
-                    :name="form.name"
-                    :errors="form.errors"
-                />
+                    <GameFormDetails
+                        id-prefix="create-game"
+                        v-model:min-playtime="form.min_playtime"
+                        v-model:max-playtime="form.max_playtime"
+                        v-model:complexity="form.complexity"
+                        v-model:game-modes="form.game_modes"
+                        v-model:short-description="form.short_description"
+                        v-model:additional-information="
+                            form.additional_information
+                        "
+                        :errors="form.errors"
+                    />
+
+                    <GameFormLinks
+                        id-prefix="create-game"
+                        v-model:image-url="form.image_url"
+                        v-model:bgg-url="form.bgg_url"
+                        v-model:youtube-url="form.youtube_url"
+                        :name="form.name"
+                        :errors="form.errors"
+                    />
+                </div>
             </div>
 
             <div
