@@ -12,6 +12,7 @@ import {
     ChevronRight,
     CalendarDays,
     SlidersHorizontal,
+    Plus,
 } from '@lucide/vue';
 
 import MeepleIcon from '@/components/icons/MeepleIcon.vue';
@@ -75,6 +76,9 @@ const ownerOverview = computed(
     () =>
         props.groupView.is_owner && props.groupView.preview_player_id === null,
 );
+// Solo salen jugadores con alguna partida del grupo: sin ninguno, el
+// historial está vacío de verdad y los filtros no tienen nada que filtrar.
+const groupHasPlays = computed(() => props.filterOptions.players.length > 0);
 const search = ref(props.filters.q);
 const year = ref(props.filters.year);
 const month = ref(props.filters.month);
@@ -193,6 +197,7 @@ const markBroken = (id: number) => {
         </p>
 
         <section
+            v-if="groupHasPlays"
             class="premium-panel mt-4 space-y-3 rounded-2xl p-3 sm:p-5"
             aria-label="Filtros del historial"
         >
@@ -368,7 +373,11 @@ const markBroken = (id: number) => {
                 Historial de partidas
             </h2>
 
-            <p class="premium-metadata text-sm" aria-live="polite">
+            <p
+                v-if="groupHasPlays"
+                class="premium-metadata text-sm"
+                aria-live="polite"
+            >
                 {{ plays.total }}
                 {{ plays.total === 1 ? 'partida' : 'partidas' }}
             </p>
@@ -501,6 +510,34 @@ const markBroken = (id: number) => {
                     </span>
                 </div>
             </article>
+        </div>
+
+        <div
+            v-else-if="!groupHasPlays"
+            class="premium-panel mt-4 rounded-2xl p-8 text-center"
+        >
+            <Dices class="premium-heading mx-auto size-10" />
+
+            <p class="premium-heading mt-3 font-bold">
+                Todavía no hay partidas del grupo
+            </p>
+
+            <p class="premium-metadata mt-2 text-sm">
+                {{
+                    ownerOverview
+                        ? 'Cuando registres vuestra primera partida, aparecerá aquí con quién jugó y quién ganó.'
+                        : 'Cuando se registre la primera partida, aparecerá aquí con quién jugó y quién ganó.'
+                }}
+            </p>
+
+            <Link
+                v-if="ownerOverview"
+                href="/plays/create?back=%2Fplays"
+                class="premium-primary mt-5 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold"
+            >
+                <Plus class="size-4" aria-hidden="true" />
+                Registrar partida
+            </Link>
         </div>
 
         <div v-else class="premium-panel mt-4 rounded-2xl p-8 text-center">
