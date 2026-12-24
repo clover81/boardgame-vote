@@ -66,7 +66,7 @@ const darkPremium = tokens(
     'html.dark .clover-premium',
 );
 
-test('Signature: contraste del texto y los controles principales en ambos temas', () => {
+await test('Signature: contraste del texto y los controles principales en ambos temas', () => {
     contrast('#ffffff', brand['--brand']);
     contrast('#ffffff', brand['--brand-hover']);
     contrast('#ffffff', darkBrand['--brand']);
@@ -88,7 +88,7 @@ test('Signature: contraste del texto y los controles principales en ambos temas'
     contrast(dark['--ring'], dark['--card'], 3);
 });
 
-test('Signature: el contraste se mantiene en paneles y formularios premium', () => {
+await test('Signature: el contraste se mantiene en paneles y formularios premium', () => {
     for (const palette of [lightPremium, darkPremium]) {
         contrast(palette['--premium-heading'], palette['--premium-surface']);
         contrast(palette['--premium-muted'], palette['--premium-surface']);
@@ -102,7 +102,7 @@ test('Signature: el contraste se mantiene en paneles y formularios premium', () 
     );
 });
 
-test('Calm Blue conserva los colores de marca y acento de las otras cuentas', () => {
+await test('Calm Blue conserva los colores de marca y acento de las otras cuentas', () => {
     const alternative = tokens(
         css('brand-tokens.css'),
         "html[data-ui-palette='calm-blue']",
