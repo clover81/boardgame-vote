@@ -24,6 +24,15 @@ const props = defineProps<{
 
 const copied = ref<{ url: string; success: boolean } | null>(null);
 
+const canShare = computed(
+    () =>
+        !!props.guest.share_url &&
+        (props.meetup.accepting_responses || props.guestPhase !== 'attendance'),
+);
+const inviteReady = computed(
+    () => props.accountInvite?.invitation_id === props.guest.id,
+);
+
 const whatsappUrl = computed(() =>
     meetupWhatsappUrl(props.meetup, props.guest, props.guestPhase),
 );
@@ -151,17 +160,11 @@ const copyInvitation = async () => {
             :has-personal-link="!!guest.personal_url"
             :recovery-url="null"
         >
-            <template
-                v-if="
-                    guest.share_url &&
-                    (meetup.accepting_responses || guestPhase !== 'attendance')
-                "
-                #share
-            >
+            <template v-if="canShare" #share>
                 <!-- Tú participas como uno más: abres tu enlace en vez de enviarlo. -->
                 <a
                     v-if="guest.account_status === 'self'"
-                    :href="guest.share_url"
+                    :href="guest.share_url ?? undefined"
                     class="flex min-h-11 min-w-24 flex-1 items-center justify-center gap-1.5 rounded-xl px-2 text-center text-xs font-bold max-[359px]:min-w-0 max-[359px]:px-1.5"
                     :class="
                         guest.responded_at
@@ -188,16 +191,26 @@ const copyInvitation = async () => {
                         <Share2 class="size-4 shrink-0" aria-hidden="true" />
                         {{ shareLabel }}
                     </a>
-                    <button
-                        type="button"
-                        class="premium-outline flex size-11 shrink-0 items-center justify-center rounded-xl max-[359px]:size-10"
-                        :aria-label="`Copiar enlace de ${guest.display_name}`"
-                        title="Copiar enlace personal"
-                        @click="copyInvitation()"
-                    >
-                        <Copy class="size-4" aria-hidden="true" />
-                    </button>
                 </template>
+            </template>
+            <template #options>
+                <button
+                    v-if="canShare && guest.account_status !== 'self'"
+                    type="button"
+                    class="premium-outline flex min-h-11 w-full items-center justify-center gap-2 rounded-lg text-xs font-bold"
+                    :aria-label="`Copiar enlace de ${guest.display_name}`"
+                    @click="copyInvitation()"
+                >
+                    <Copy class="size-4 shrink-0" aria-hidden="true" />
+                    Copiar enlace personal
+                </button>
+                <GuestAccountInvite
+                    v-if="!inviteReady"
+                    bare
+                    :meetup-id="meetup.id"
+                    :guest="guest"
+                    :invite="null"
+                />
             </template>
             <template v-if="guest.personal_url" #link>
                 <label class="block text-xs font-semibold">
@@ -239,12 +252,13 @@ const copyInvitation = async () => {
             </template>
         </MeetupGuestEditor>
 
+        <!-- La invitación recién preparada se ve en la tarjeta; el resto de
+             la cuenta vive en «Más opciones» (en borrador no hay menú). -->
         <GuestAccountInvite
+            v-if="inviteReady || meetup.status === 'draft'"
             :meetup-id="meetup.id"
             :guest="guest"
-            :invite="
-                accountInvite?.invitation_id === guest.id ? accountInvite : null
-            "
+            :invite="inviteReady ? accountInvite : null"
         />
     </article>
 </template>

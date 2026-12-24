@@ -7,6 +7,8 @@ import { edit as editPlayer } from '@/routes/players';
 import { store } from '@/actions/App/Http/Controllers/MeetupGuestAccountController';
 
 const props = defineProps<{
+    /** Dentro del menú de más opciones: sin la separación de la tarjeta. */
+    bare?: boolean;
     meetupId: number;
     guest: {
         id: number;
@@ -86,7 +88,11 @@ const copy = async () => {
 <template>
     <div
         v-if="visible"
-        class="mt-2 border-t border-zinc-200/70 pt-2 dark:border-white/10"
+        :class="
+            bare
+                ? ''
+                : 'mt-2 border-t border-zinc-200/70 pt-2 dark:border-white/10'
+        "
     >
         <div v-if="invite" class="space-y-2" role="status">
             <p
