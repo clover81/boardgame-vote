@@ -43,35 +43,41 @@ defineExpose({ heading });
             class="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-r from-hero-deep/65 via-hero-mid/15 to-transparent sm:from-hero-deep/90 sm:via-hero-mid/35 sm:to-hero-deep/5"
         />
 
-        <div class="p-4 sm:p-7">
-            <div class="flex items-center gap-3">
+        <!-- Compacta: icono a la izquierda y, a su lado, el contexto, el
+             título y el subtítulo. Deja ver el contenido nada más entrar. -->
+        <div class="px-4 py-3.5 sm:p-7">
+            <div class="flex items-center gap-3 sm:gap-4">
                 <span
-                    class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-white/15 text-highlight ring-1 ring-white/25 sm:size-11"
+                    class="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-white/15 text-highlight ring-1 ring-white/25 backdrop-blur-sm sm:size-14"
                 >
-                    <component :is="icon" class="size-6" aria-hidden="true" />
+                    <component
+                        :is="icon"
+                        class="size-6 sm:size-7"
+                        aria-hidden="true"
+                    />
                 </span>
                 <div class="min-w-0">
-                    <p class="font-bold">{{ kicker }}</p>
-                    <p v-if="caption" class="text-xs text-violet-100">
-                        {{ caption }}
+                    <p
+                        class="text-[11px] font-bold tracking-[0.08em] text-violet-100 uppercase sm:text-xs"
+                    >
+                        {{ kicker
+                        }}<template v-if="caption"> · {{ caption }}</template>
+                    </p>
+                    <h1
+                        ref="heading"
+                        tabindex="-1"
+                        class="text-xl leading-tight font-black tracking-tight wrap-anywhere drop-shadow-[0_2px_10px_rgba(10,3,20,0.6)] focus:outline-none sm:text-4xl"
+                    >
+                        {{ title }}
+                    </h1>
+                    <p
+                        v-if="subtitle"
+                        class="mt-0.5 text-xs font-semibold wrap-anywhere text-violet-100 sm:mt-1.5 sm:text-base"
+                    >
+                        {{ subtitle }}
                     </p>
                 </div>
             </div>
-
-            <h1
-                ref="heading"
-                tabindex="-1"
-                class="mt-4 text-2xl font-black tracking-tight wrap-anywhere drop-shadow-[0_2px_10px_rgba(10,3,20,0.6)] focus:outline-none sm:text-4xl"
-            >
-                {{ title }}
-            </h1>
-
-            <p
-                v-if="subtitle"
-                class="mt-2 text-sm font-semibold wrap-anywhere text-violet-100 sm:text-base"
-            >
-                {{ subtitle }}
-            </p>
 
             <slot />
         </div>

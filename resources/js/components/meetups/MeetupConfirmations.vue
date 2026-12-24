@@ -85,7 +85,7 @@ watch(
                 >
                     {{
                         meetup.accepting_responses
-                            ? 'Recibiendo confirmaciones'
+                            ? 'Abiertas'
                             : 'No admite nuevas respuestas'
                     }}
                 </p>
