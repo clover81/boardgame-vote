@@ -167,7 +167,11 @@ class BggDiscoveryController extends Controller
 
     public function import(Request $request, BggDiscoveryIndex $index): RedirectResponse
     {
-        $request->validate(['catalogue' => ['required', 'file', 'max:65536']]);
+        $request->validate(['catalogue' => ['required', 'file', 'max:65536']], [
+            // PHP rechaza la subida antes de llegar aquí si supera su propio límite.
+            'catalogue.uploaded' => 'El archivo no se ha podido subir: puede que supere el límite del servidor ('
+                .ini_get('upload_max_filesize').'). Prueba con el ZIP oficial, que ocupa menos que el CSV.',
+        ]);
         $file = $request->file('catalogue');
         abort_unless($file instanceof UploadedFile, 422);
 

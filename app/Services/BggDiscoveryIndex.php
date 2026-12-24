@@ -62,6 +62,10 @@ class BggDiscoveryIndex
         return Cache::lock('bgg-discovery-index', 120)->block(10, function () use ($rows) {
             $now = now();
             DB::transaction(function () use ($rows, $now) {
+                // El CSV nuevo es el ranking completo: quien ya no aparece pierde su
+                // puesto (la ficha se conserva por si está en futuras compras).
+                DB::table('bgg_discovery_games')->whereNotNull('rank')->update(['rank' => null]);
+
                 foreach (array_chunk($rows, 200) as $chunk) {
                     DB::table('bgg_discovery_games')->upsert(
                         array_map(fn (array $row) => [...$row, 'created_at' => $now, 'updated_at' => $now], $chunk),

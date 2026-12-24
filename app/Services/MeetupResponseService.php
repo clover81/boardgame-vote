@@ -189,7 +189,7 @@ class MeetupResponseService
                     'body' => $lockedMeetup->name.' · '.$counts->completed.' de '.$counts->total.' han respondido',
                     'url' => route('meetups.show', $lockedMeetup->id),
                     'tag' => 'meetup-response-'.$lockedMeetup->id,
-                    'icon' => PushIcon::forPlayer($invitation->player_id, $invitation->display_name),
+                    'icon' => PushIcon::forPlayer($invitation->player_id, $invitation->display_name, $lockedMeetup->created_by),
                 ];
 
                 DB::afterCommit(fn () => rescue(

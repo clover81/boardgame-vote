@@ -166,7 +166,7 @@ class PublicPollVote
                 // Con todos los votos el aviso es de la votación, no de una persona.
                 'icon' => $completed === $total
                     ? PushIcon::LOGO
-                    : PushIcon::forPlayer($participant->player_id, $participant->display_name),
+                    : PushIcon::forPlayer($participant->player_id, $participant->display_name, $poll->created_by),
             ];
 
             DB::afterCommit(fn () => rescue(fn () => AccountNotifier::send(
