@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue';
+import { Search } from '@lucide/vue';
 import type { PollListCollection } from '@/types/poll-list';
 
 defineProps<{
@@ -32,7 +33,14 @@ const retry = () => {
 
 <template>
     <section class="premium-panel mt-3 rounded-2xl p-3 sm:mt-4 sm:p-5">
-        <div class="grid gap-2 sm:gap-3 md:grid-cols-2">
+        <div
+            class="grid gap-2 sm:gap-3"
+            :class="
+                collections.length > 1 || collectionId !== null
+                    ? 'md:grid-cols-2'
+                    : ''
+            "
+        >
             <!-- BUSCAR -->
 
             <div>
@@ -43,21 +51,27 @@ const retry = () => {
                     Buscar
                 </label>
 
-                <input
-                    id="poll-search"
-                    ref="searchInput"
-                    v-model="search"
-                    type="search"
-                    class="premium-control min-h-11 w-full rounded-xl px-3 py-2.5 sm:mt-1"
-                    placeholder="Buscar votación…"
-                    @input="emit('searchInput', $event)"
-                    @keydown.enter="!$event.isComposing && emit('flush')"
-                />
+                <div class="relative sm:mt-1">
+                    <Search
+                        class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-zinc-500 dark:text-zinc-400"
+                        aria-hidden="true"
+                    />
+                    <input
+                        id="poll-search"
+                        ref="searchInput"
+                        v-model="search"
+                        type="search"
+                        class="premium-control min-h-11 w-full rounded-xl py-2.5 pr-3 pl-9"
+                        placeholder="Buscar votación…"
+                        @input="emit('searchInput', $event)"
+                        @keydown.enter="!$event.isComposing && emit('flush')"
+                    />
+                </div>
             </div>
 
-            <!-- COLECCIÓN -->
+            <!-- COLECCIÓN: solo si hay más de una entre la que elegir. -->
 
-            <div>
+            <div v-if="collections.length > 1 || collectionId !== null">
                 <label
                     for="poll-collection"
                     class="text-sm font-bold text-zinc-800 max-sm:sr-only dark:text-zinc-200"

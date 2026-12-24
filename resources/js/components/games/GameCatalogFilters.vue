@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { nextTick, ref } from 'vue';
+import { Search, SlidersHorizontal } from '@lucide/vue';
 import { sortLabels } from '@/lib/game-catalog';
 import type { CatalogCollectionOption } from '@/types/games';
 
@@ -55,41 +56,55 @@ const retry = async () => {
 
 <template>
     <form
-        class="premium-panel mt-4 rounded-2xl p-3.5 sm:mt-5 sm:p-5"
+        class="premium-panel mt-4 rounded-2xl p-3 sm:mt-5 sm:p-5"
         :class="hasChips ? 'mb-3' : 'mb-6'"
         @submit.prevent="emit('apply')"
     >
         <div
             class="grid gap-x-4 gap-y-2.5 @min-[40rem]/games:grid-cols-2 @min-[50rem]/games:grid-cols-3"
         >
-            <div class="min-w-0">
-                <label for="game-search" class="text-sm font-bold"
-                    >Buscar juego</label
+            <!-- En móvil, el buscador y el botón de filtros comparten fila. -->
+            <div class="flex items-end gap-2 @min-[40rem]/games:contents">
+                <div class="min-w-0 flex-1">
+                    <label
+                        for="game-search"
+                        class="text-sm font-bold @max-[40rem]/games:sr-only"
+                        >Buscar juego</label
+                    >
+                    <div class="relative @min-[40rem]/games:mt-1.5">
+                        <Search
+                            class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-zinc-500 dark:text-zinc-400"
+                            aria-hidden="true"
+                        />
+                        <input
+                            id="game-search"
+                            v-model="search"
+                            type="search"
+                            @input="emit('scheduleSearch', $event)"
+                            placeholder="Nombre o temática"
+                            class="premium-control min-h-11 w-full rounded-xl py-2.5 pr-3 pl-9"
+                        />
+                    </div>
+                </div>
+                <button
+                    type="button"
+                    class="premium-secondary inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-bold @min-[40rem]/games:hidden"
+                    :aria-expanded="showMobileFilters"
+                    aria-controls="game-advanced-filters"
+                    @click="showMobileFilters = !showMobileFilters"
                 >
-                <input
-                    id="game-search"
-                    v-model="search"
-                    type="search"
-                    @input="emit('scheduleSearch', $event)"
-                    placeholder="Nombre o temática"
-                    class="premium-control mt-1.5 min-h-11 w-full rounded-xl px-3 py-2.5"
-                />
+                    <SlidersHorizontal
+                        class="size-4 shrink-0"
+                        aria-hidden="true"
+                    />
+                    Filtros
+                    <span
+                        v-if="advancedFilterCount"
+                        class="rounded-full bg-brand px-1.5 text-xs text-white"
+                        >{{ advancedFilterCount }}</span
+                    >
+                </button>
             </div>
-            <button
-                type="button"
-                class="premium-secondary min-h-11 rounded-xl px-4 py-2 text-sm font-bold @min-[40rem]/games:hidden"
-                :aria-expanded="showMobileFilters"
-                aria-controls="game-advanced-filters"
-                @click="showMobileFilters = !showMobileFilters"
-            >
-                Filtros
-                <span v-if="advancedFilterCount"
-                    >({{ advancedFilterCount }})</span
-                >
-                <span aria-hidden="true">{{
-                    showMobileFilters ? ' −' : ' +'
-                }}</span>
-            </button>
             <div
                 id="game-advanced-filters"
                 :class="
@@ -230,7 +245,7 @@ const retry = async () => {
         </button>
 
         <div
-            class="premium-divider mt-3 flex flex-wrap items-center justify-between gap-2 border-t pt-3"
+            class="premium-divider mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t pt-2.5"
         >
             <div class="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
                 <p
@@ -244,7 +259,6 @@ const retry = async () => {
                         Actualizando juegos…
                     </template>
                     <template v-else-if="filterStatus === 'idle'">
-                        Mostrando
                         <strong class="text-zinc-900 dark:text-zinc-100">{{
                             gamesCount
                         }}</strong>
@@ -272,6 +286,10 @@ const retry = async () => {
                         Reintentar
                     </button>
                 </div>
+            </div>
+            <div
+                class="flex flex-wrap items-center justify-end gap-x-3 gap-y-1"
+            >
                 <div class="flex min-w-0 items-center gap-2">
                     <label
                         for="game-sort"
@@ -281,7 +299,7 @@ const retry = async () => {
                     <select
                         id="game-sort"
                         v-model="sortOrder"
-                        class="premium-control min-h-11 max-w-[12rem] min-w-0 rounded-xl px-3 py-2 text-sm font-semibold"
+                        class="premium-control min-h-11 max-w-[11rem] min-w-0 rounded-xl px-3 py-2 text-sm font-semibold"
                         @change="emit('apply')"
                     >
                         <option
@@ -293,8 +311,7 @@ const retry = async () => {
                         </option>
                     </select>
                 </div>
-            </div>
-            <div class="flex flex-wrap items-center gap-3">
+
                 <button
                     v-if="hasActiveFilters"
                     type="button"

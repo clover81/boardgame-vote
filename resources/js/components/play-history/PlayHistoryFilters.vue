@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { SlidersHorizontal } from '@lucide/vue';
+import { Search, SlidersHorizontal } from '@lucide/vue';
 import type {
     PlayHistoryGame,
     PlayHistoryPlayer,
@@ -31,39 +31,56 @@ const emit = defineEmits<{
     <section class="premium-panel mb-4 rounded-2xl p-3 sm:mb-6 sm:p-5">
         <!-- BUSCAR -->
 
-        <div>
-            <label
-                for="history-search"
-                class="text-sm font-bold text-zinc-800 max-sm:sr-only dark:text-zinc-200"
+        <!-- En móvil, el buscador y el botón de filtros comparten fila. -->
+        <div class="flex items-end gap-2">
+            <div class="min-w-0 flex-1">
+                <label
+                    for="history-search"
+                    class="text-sm font-bold text-zinc-800 max-sm:sr-only dark:text-zinc-200"
+                >
+                    Buscar
+                </label>
+
+                <div class="relative sm:mt-2">
+                    <Search
+                        class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-zinc-500 dark:text-zinc-400"
+                        aria-hidden="true"
+                    />
+                    <input
+                        id="history-search"
+                        v-model="search"
+                        type="search"
+                        class="premium-control min-h-11 w-full rounded-xl py-2.5 pr-3 pl-9"
+                        placeholder="Juego, jugador…"
+                    />
+                </div>
+            </div>
+
+            <!-- Los filtros secundarios no ocupan espacio al entrar. -->
+            <button
+                type="button"
+                class="premium-secondary inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-bold @min-[38rem]/history:hidden"
+                :aria-expanded="expanded"
+                :aria-label="expanded ? 'Ocultar filtros' : 'Más filtros'"
+                aria-controls="history-advanced-filters"
+                @click="expanded = !expanded"
             >
-                Buscar
-            </label>
-
-            <input
-                id="history-search"
-                v-model="search"
-                type="search"
-                class="premium-control min-h-11 w-full rounded-xl px-3 py-2.5 sm:mt-2"
-                placeholder="Buscar juego, jugador, nota…"
-            />
+                <SlidersHorizontal class="size-4 shrink-0" aria-hidden="true" />
+                Filtros
+                <span
+                    v-if="hasSecondaryFilters"
+                    class="size-2 rounded-full bg-brand"
+                    aria-hidden="true"
+                />
+                <span v-if="hasSecondaryFilters" class="sr-only"
+                    >(activos)</span
+                >
+            </button>
         </div>
-
-        <!-- En móvil, los filtros secundarios no ocupan espacio al entrar. -->
-        <button
-            type="button"
-            class="premium-secondary mt-2 inline-flex min-h-11 items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold @min-[38rem]/history:hidden"
-            :aria-expanded="expanded"
-            aria-controls="history-advanced-filters"
-            @click="expanded = !expanded"
-        >
-            <SlidersHorizontal class="size-4 shrink-0" aria-hidden="true" />
-            {{ expanded ? 'Ocultar filtros' : 'Más filtros' }}
-            <span v-if="hasSecondaryFilters" class="text-xs">(activos)</span>
-        </button>
 
         <div
             id="history-advanced-filters"
-            class="mt-4 gap-3 @min-[38rem]/history:grid @min-[38rem]/history:grid-cols-3"
+            class="mt-3 gap-3 @min-[38rem]/history:grid @min-[38rem]/history:grid-cols-3"
             :class="expanded ? 'grid' : 'hidden'"
         >
             <!-- JUEGO -->
@@ -145,7 +162,7 @@ const emit = defineEmits<{
         <!-- RESULTADOS -->
 
         <div
-            class="premium-divider mt-3 flex flex-wrap items-center justify-between gap-2 border-t pt-2 sm:mt-5 sm:pt-4"
+            class="premium-divider mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t pt-2 sm:mt-5 sm:pt-4"
         >
             <p
                 aria-live="polite"
@@ -154,7 +171,6 @@ const emit = defineEmits<{
                 <template v-if="visible.pages > 1">
                     {{ visible.first }}–{{ visible.last }} de&nbsp;</template
                 >
-                <template v-else>Mostrando&nbsp;</template>
                 <strong class="text-zinc-900 dark:text-zinc-100">{{
                     filteredCount
                 }}</strong
