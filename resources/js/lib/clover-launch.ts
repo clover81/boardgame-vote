@@ -1,4 +1,5 @@
-const minimumMotionMs = 650;
+const minimumMotionMs = 470;
+const fadeMs = 160;
 
 /**
  * Completa el arranque sin cortar el giro en cargas rápidas. La pantalla nativa
@@ -9,7 +10,19 @@ export function finishCloverLaunch(): void {
 
     if (!launch) return;
 
-    const ready = () => launch.setAttribute('data-ready', '');
+    const restoreTheme = () => {
+        document.documentElement.removeAttribute('data-clover-launching');
+        document
+            .getElementById('clover-launch-theme')
+            ?.setAttribute('media', 'not all');
+    };
+    const ready = (fade = false) => {
+        launch.setAttribute('data-ready', '');
+
+        // Las barras conservan el color de lanzamiento hasta que acaba el fundido.
+        if (fade) window.setTimeout(restoreTheme, fadeMs);
+        else restoreTheme();
+    };
 
     if (
         !document.documentElement.hasAttribute('data-clover-standalone') ||
@@ -29,7 +42,7 @@ export function finishCloverLaunch(): void {
         .find(
             (animation) =>
                 'animationName' in animation &&
-                animation.animationName === 'clover-signature-orbit',
+                animation.animationName === 'clover-launch-orbit',
         );
 
     if (!orbit) {
@@ -42,11 +55,11 @@ export function finishCloverLaunch(): void {
     const remaining = minimumMotionMs - elapsed;
 
     if (remaining <= 0) {
-        ready();
+        ready(true);
         return;
     }
 
     // Durante el breve remate no se puede pulsar una pantalla todavía tapada.
     launch.setAttribute('data-finishing', '');
-    window.setTimeout(ready, remaining);
+    window.setTimeout(() => ready(true), remaining);
 }

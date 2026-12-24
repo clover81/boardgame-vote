@@ -4,12 +4,25 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 
+        {{-- Tiene prioridad sobre los colores de la página solo durante el arranque instalado. --}}
+        <meta id="clover-launch-theme" name="theme-color" content="#100c17" media="not all">
+
         {{-- Inline script to detect system dark mode preference and apply it immediately --}}
         <script>
             (function() {
                 // También funciona en iOS, donde la app instalada puede usar navigator.standalone.
                 if (window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true) {
                     document.documentElement.dataset.cloverStandalone = '';
+                    document.documentElement.dataset.cloverLaunching = '';
+                    const launchTheme = document.getElementById('clover-launch-theme');
+                    launchTheme.media = 'all';
+
+                    // Igual que la retirada de emergencia del CSS: no dejar
+                    // las barras del sistema oscuras si Vue no llega a montar.
+                    window.setTimeout(() => {
+                        launchTheme.media = 'not all';
+                        document.documentElement.removeAttribute('data-clover-launching');
+                    }, 6400);
                 }
 
                 const appearance = '{{ $appearance ?? "system" }}';
@@ -34,6 +47,10 @@
                 background-color: oklch(0.145 0 0);
             }
 
+            html[data-clover-launching] {
+                background-color: #100c17;
+            }
+
             /* La marca de arranque está disponible incluso antes del JS y del CSS de Vite.
                Las dos capas usan la misma imagen: únicamente gira el anillo exterior. */
             .clover-signature-motion {
@@ -50,7 +67,7 @@
                 position: absolute;
                 inset: 0;
                 content: '';
-                background: url('/icons/signature-512.png') center / 100% 100% no-repeat;
+                background: var(--clover-signature-image, url('/icons/signature-512.png')) center / 100% 100% no-repeat;
             }
 
             .clover-signature-motion::before {
@@ -85,13 +102,25 @@
             }
 
             #clover-launch .clover-signature-motion {
-                width: min(42vw, 9.5rem);
+                /* El sistema dibuja la marca en dp, no en rem. El área
+                   coloreada ocupa ~3/4 del PNG, como en el icono adaptativo.
+                   Acercamos el tamaño al nativo sin depender de la letra. */
+                width: min(224px, 70vw, 65vh);
             }
 
             #clover-launch .clover-signature-motion::after {
-                animation-duration: 1.15s;
-                animation-timing-function: linear;
-                animation-iteration-count: infinite;
+                animation: clover-launch-orbit 1.3s linear infinite;
+            }
+
+            /* Empieza en la pose exacta del icono instalado. Acelera
+               suavemente antes de entrar en el giro, sin mover el meeple. */
+            @keyframes clover-launch-orbit {
+                0% {
+                    transform: rotate(0turn);
+                    animation-timing-function: cubic-bezier(.42, 0, 1, 1);
+                }
+                15% { transform: rotate(.08turn); }
+                100% { transform: rotate(1turn); }
             }
 
             html[data-clover-standalone] #clover-launch {
@@ -118,7 +147,8 @@
             }
 
             @media (prefers-reduced-motion: reduce) {
-                .clover-signature-motion::after { animation: none; }
+                .clover-signature-motion::after,
+                #clover-launch .clover-signature-motion::after { animation: none; }
                 #clover-launch { animation-timing-function: step-end; }
                 #clover-launch[data-ready] { transition: none; }
             }
@@ -283,7 +313,9 @@
     </head>
     <body class="font-sans antialiased">
         <div id="clover-launch" aria-hidden="true">
-            <span class="clover-signature-motion"></span>
+            {{-- Usamos el propio PNG de instalación (192 px, < 7 KB), integrado
+                 para que el primer fotograma no dependa de otra petición. --}}
+            <span class="clover-signature-motion" style="--clover-signature-image: url('data:image/png;base64,{{ base64_encode(file_get_contents(public_path('icons/signature-192.png'))) }}')"></span>
         </div>
         <x-inertia::app />
     </body>
