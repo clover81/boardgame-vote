@@ -28,7 +28,7 @@ defineProps<{
 
         <div
             v-if="players.length"
-            class="mt-4 grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-3"
+            class="mt-4 grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-2 sm:grid-cols-2 sm:gap-3 lg:grid-cols-3"
         >
             <label
                 v-for="player in players"
