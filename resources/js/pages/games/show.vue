@@ -5,7 +5,7 @@ import PencilSparklesIcon from '@/components/icons/PencilSparklesIcon.vue';
 import RollingDicesIcon from '@/components/icons/RollingDicesIcon.vue';
 import PlayingCardsFanIcon from '@/components/icons/PlayingCardsFanIcon.vue';
 
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 
 import { Head, Link, usePage } from '@inertiajs/vue3';
 
@@ -35,6 +35,7 @@ const props = defineProps<{
 }>();
 
 const page = usePage();
+const thumbBroken = ref(false);
 const pollReturn = computed(() => getPollReturnUrl(page.url));
 
 // Cada pagina del historial tiene su propio contexto de desplazamiento.
@@ -130,25 +131,39 @@ const registerPlayUrl = computed(() => {
         <div
             class="mt-3 flex flex-col gap-3 sm:mt-6 sm:flex-row sm:items-start sm:justify-between"
         >
-            <div class="min-w-0">
-                <h1
-                    class="premium-heading text-2xl font-black tracking-tight wrap-anywhere sm:text-3xl"
+            <!-- En el móvil la portada va pequeña junto al nombre. -->
+            <div class="flex min-w-0 items-center gap-3">
+                <span
+                    v-if="game.image_url && !thumbBroken"
+                    class="premium-cover flex h-20 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl p-1 md:hidden"
                 >
-                    {{ game.name }}
-                </h1>
-
-                <div
-                    v-if="collections.length"
-                    class="mt-3 flex flex-wrap gap-2"
-                >
-                    <div
-                        v-for="collection in collections"
-                        :key="collection.id"
-                        class="premium-pill max-w-full rounded-xl px-3 py-1.5 text-xs font-bold wrap-anywhere"
+                    <img
+                        :src="game.image_url"
+                        :alt="`Portada de ${game.name}`"
+                        class="h-full w-full object-contain"
+                        @error="thumbBroken = true"
+                    />
+                </span>
+                <div class="min-w-0">
+                    <h1
+                        class="premium-heading text-2xl font-black tracking-tight wrap-anywhere sm:text-3xl"
                     >
-                        <!-- Quitarlo de una colección se hace en Editar: aquí
+                        {{ game.name }}
+                    </h1>
+
+                    <div
+                        v-if="collections.length"
+                        class="mt-2 flex flex-wrap gap-1.5 sm:mt-3 sm:gap-2"
+                    >
+                        <div
+                            v-for="collection in collections"
+                            :key="collection.id"
+                            class="premium-pill max-w-full rounded-xl px-2.5 py-1 text-xs font-bold wrap-anywhere sm:px-3 sm:py-1.5"
+                        >
+                            <!-- Quitarlo de una colección se hace en Editar: aquí
                              un toque sin querer lo sacaba de la colección. -->
-                        {{ collection.name }}
+                            {{ collection.name }}
+                        </div>
                     </div>
                 </div>
             </div>
