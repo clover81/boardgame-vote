@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import EmptyState from '@/components/EmptyState.vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
-import { History } from '@lucide/vue';
+import { History, Plus, SearchX } from '@lucide/vue';
 import { computed, nextTick, onBeforeMount, ref, watch } from 'vue';
 
 import PhotoHero from '@/components/PhotoHero.vue';
@@ -431,59 +432,46 @@ const confirmDeletePlay = () => {
         <!-- SIN RESULTADOS                                     -->
         <!-- ================================================== -->
 
-        <div
+        <EmptyState
             v-else-if="plays.length"
-            class="rounded-2xl border border-dashed border-zinc-300 p-10 text-center dark:border-zinc-700"
+            filtered
+            :icon="SearchX"
+            title="No hay partidas con estos filtros"
+            text="Prueba con otra búsqueda, juego o jugador."
         >
-            <p class="text-lg font-bold text-zinc-900 dark:text-zinc-100">
-                No hay partidas con estos filtros
-            </p>
-
-            <p class="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
-                Prueba con otra búsqueda, juego o jugador.
-            </p>
-
             <button
                 type="button"
-                class="mt-4 font-bold text-brand-ink hover:underline dark:text-highlight-ink"
+                class="premium-outline inline-flex min-h-11 items-center justify-center rounded-xl px-5 text-sm font-bold"
                 @click="clearFilters"
             >
                 Limpiar filtros
             </button>
-        </div>
+        </EmptyState>
 
         <!-- ================================================== -->
         <!-- HISTORIAL VACÍO                                    -->
         <!-- ================================================== -->
 
-        <div
+        <EmptyState
             v-else
-            class="rounded-2xl border border-dashed border-zinc-300 p-10 text-center dark:border-zinc-700"
+            :icon="History"
+            title="Todavía no hay partidas registradas"
+            text="Apunta a qué jugasteis y quién ganó. Puedes hacerlo a mano o desde una votación cerrada."
         >
-            <p class="text-lg font-bold text-zinc-900 dark:text-zinc-100">
-                Todavía no hay partidas registradas
-            </p>
-
-            <p class="mt-2 text-zinc-500 dark:text-zinc-400">
-                Registra tu primera partida o abre una votación cerrada para
-                registrar lo que jugasteis.
-            </p>
-
-            <div class="mt-5 flex flex-wrap justify-center gap-3">
-                <Link
-                    href="/plays/create?back=%2Fplays"
-                    class="premium-primary inline-flex min-h-11 items-center justify-center rounded-xl px-5 py-3 font-bold"
-                >
-                    Registrar partida
-                </Link>
-                <Link
-                    href="/polls?status=closed"
-                    class="premium-outline inline-flex min-h-11 items-center justify-center rounded-xl px-5 py-3 font-bold"
-                >
-                    Ver votaciones cerradas
-                </Link>
-            </div>
-        </div>
+            <Link
+                href="/plays/create?back=%2Fplays"
+                class="premium-primary inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-5 text-sm font-bold"
+            >
+                <Plus class="size-4" aria-hidden="true" />
+                Registrar partida
+            </Link>
+            <Link
+                href="/polls?status=closed"
+                class="premium-outline inline-flex min-h-11 items-center justify-center rounded-xl px-5 text-sm font-bold"
+            >
+                Ver votaciones cerradas
+            </Link>
+        </EmptyState>
         <ScrollToTopProgress
             :position-context="historyPositionContext"
             @position-restored="restorePlay"
