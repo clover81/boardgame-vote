@@ -225,7 +225,7 @@ const stepIcon = (step: JourneyStep) => {
             <!-- Siguiente paso -->
             <div
                 v-if="nextStep"
-                class="mt-4 rounded-2xl bg-black/15 p-3.5 ring-1 ring-white/10 sm:mt-6 sm:p-4"
+                class="dashboard-hero-step mt-4 rounded-2xl bg-black/15 p-3.5 ring-1 ring-white/10 sm:mt-6 sm:p-4"
             >
                 <p
                     class="text-xs font-bold tracking-wide text-white/90 uppercase"
@@ -267,7 +267,7 @@ const stepIcon = (step: JourneyStep) => {
                     </Link>
                     <Link
                         :href="`/meetups/${meetup.id}?from=dashboard`"
-                        class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-white/10 px-4 text-sm font-bold text-white ring-1 ring-white/20 transition hover:bg-white/20"
+                        class="dashboard-hero-secondary inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-white/10 px-4 text-sm font-bold text-white ring-1 ring-white/20 transition hover:bg-white/20"
                     >
                         Ver sesión
                     </Link>

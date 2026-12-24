@@ -100,7 +100,7 @@ const toggleSharing = () => {
             </button>
         </div>
 
-        <div class="grid grid-cols-2 gap-2">
+        <div class="dashboard-wishlist-actions grid grid-cols-2 gap-2">
             <Link
                 :href="catalog.browse_url"
                 class="clover-primary flex min-h-11 items-center gap-2 rounded-xl bg-brand px-3 py-2.5 text-sm font-bold text-white transition hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
@@ -114,9 +114,12 @@ const toggleSharing = () => {
             </Link>
             <Link
                 :href="catalog.wishlist_url"
-                class="flex min-h-11 items-center gap-2 rounded-xl border border-border px-3 py-2.5 text-sm font-bold text-foreground transition hover:border-brand/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:hover:border-highlight/40"
+                class="dashboard-wishlist-secondary flex min-h-11 items-center gap-2 rounded-xl border border-border px-3 py-2.5 text-sm font-bold text-foreground transition hover:border-brand/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:hover:border-highlight/40"
             >
-                <Heart class="size-5 shrink-0" aria-hidden="true" />
+                <Heart
+                    class="dashboard-wishlist-secondary-icon size-5 shrink-0"
+                    aria-hidden="true"
+                />
                 <span class="min-w-0 flex-1">Mi lista</span>
                 <ChevronRight class="size-4 shrink-0" aria-hidden="true" />
             </Link>
