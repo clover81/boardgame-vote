@@ -27,8 +27,36 @@ const unmark = () => {
 </script>
 
 <template>
+    <!-- Para un amigo, una sola fila discreta: casi nunca se usa. -->
     <section
-        v-if="selfPlayer.is_self || selfPlayer.can_mark"
+        v-if="!selfPlayer.is_self && selfPlayer.can_mark"
+        class="premium-panel mt-5 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl p-3 sm:p-4"
+        aria-labelledby="player-self-heading"
+    >
+        <UserRound
+            class="size-5 shrink-0 text-muted-foreground"
+            aria-hidden="true"
+        />
+        <div class="min-w-0 flex-[1_1_12rem]">
+            <h2 id="player-self-heading" class="text-sm font-bold">
+                ¿Eres tú?
+            </h2>
+            <p class="premium-metadata text-xs leading-4">
+                Márcalo para apuntarte y votar en tus sesiones como uno más.
+            </p>
+        </div>
+        <button
+            type="button"
+            class="premium-outline min-h-11 shrink-0 rounded-xl px-3 text-sm font-bold disabled:opacity-50"
+            :disabled="form.processing"
+            @click="mark"
+        >
+            Este jugador soy yo
+        </button>
+    </section>
+
+    <section
+        v-else-if="selfPlayer.is_self"
         class="premium-panel mt-5 min-w-0 rounded-2xl p-4 sm:p-6"
         aria-labelledby="player-self-heading"
     >
