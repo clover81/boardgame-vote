@@ -7,6 +7,7 @@ import MeepleIcon from '@/components/icons/MeepleIcon.vue';
 import { playerNameColor } from '@/lib/player-colors';
 import { CalendarHeart, NotebookPen } from '@lucide/vue';
 import { Head, Link, usePage } from '@inertiajs/vue3';
+import { computed } from 'vue';
 import { rememberListCard, restoreListCard } from '@/lib/list-card-return';
 
 import PlayerAccountPanel from '@/components/PlayerAccountPanel.vue';
@@ -100,6 +101,8 @@ const props = defineProps<{
 
     interests: PlayerInterestsData;
 }>();
+
+const hasPlays = computed(() => props.stats.total_plays > 0);
 
 const playerCardReturnKey = `player-game-card-return:${usePage().props.auth.user?.id}`;
 const rememberPlayerGame = (event: MouseEvent, cardId: string) =>
@@ -214,9 +217,31 @@ const formatDate = (date: string | null): string => {
             </div>
         </header>
 
+        <!-- SIN PARTIDAS: un solo aviso en vez de contadores a cero y tres
+             tarjetas vacías. «Registrar partida» ya está en la cabecera. -->
+        <section
+            v-if="!hasPlays"
+            class="premium-panel mt-5 flex items-start gap-3 rounded-2xl p-4 sm:p-6"
+        >
+            <PlayingCardsFanIcon
+                class="premium-heading mt-0.5 size-6 shrink-0"
+                aria-hidden="true"
+            />
+            <div class="min-w-0">
+                <h2 class="premium-heading font-bold">
+                    {{ player.name }} todavía no tiene partidas registradas
+                </h2>
+                <p class="premium-metadata mt-1 text-sm">
+                    Cuando juegue, aquí verás sus juegos más jugados, con quién
+                    suele jugar y sus últimas partidas.
+                </p>
+            </div>
+        </section>
+
         <!-- ESTADÍSTICAS -->
 
         <section
+            v-if="hasPlays"
             class="premium-panel mt-5 grid grid-cols-[repeat(auto-fit,minmax(max(5.5rem,calc(100%/3-1px)),1fr))] gap-y-3 divide-x divide-zinc-200 rounded-2xl py-4 text-center sm:grid-cols-3 sm:py-6 dark:divide-zinc-800"
             aria-label="Resumen del jugador"
         >
@@ -260,7 +285,7 @@ const formatDate = (date: string | null): string => {
 
         <!-- DOS COLUMNAS -->
 
-        <div class="mt-6 grid gap-5 lg:grid-cols-2">
+        <div v-if="hasPlays" class="mt-6 grid gap-5 lg:grid-cols-2">
             <!-- JUEGOS MÁS JUGADOS -->
 
             <section class="premium-panel rounded-2xl p-4 sm:p-6">
@@ -431,7 +456,10 @@ const formatDate = (date: string | null): string => {
         />
 
         <!-- HISTORIAL -->
-        <section class="premium-panel mt-6 rounded-2xl p-4 sm:p-6">
+        <section
+            v-if="hasPlays"
+            class="premium-panel mt-6 rounded-2xl p-4 sm:p-6"
+        >
             <p
                 class="text-xs font-extrabold tracking-wide text-brand-ink uppercase dark:text-violet-400"
             >
