@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\DisableJitForPasskeys;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\SecurityHeaders;
@@ -25,6 +26,7 @@ return Application::configure(basePath: dirname(__DIR__))
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
             SecurityHeaders::class,
+            DisableJitForPasskeys::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
