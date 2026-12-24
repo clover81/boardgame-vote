@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { CalendarHeart, RefreshCw } from '@lucide/vue';
+import { CalendarHeart, RefreshCw, Vote } from '@lucide/vue';
+import PhotoHero from '@/components/PhotoHero.vue';
 import { usePollShowReturn } from '@/composables/usePollShowReturn';
 import { pollStatusLabel as statusLabel } from '@/lib/poll-list';
 
@@ -228,6 +229,17 @@ const closePoll = () => {
 |--------------------------------------------------------------------------
 */
 
+// Con un ganador claro, la cabecera ya lo dice; si no, el estado.
+const heroCaption = computed(() => {
+    const winner =
+        props.poll.tie_break_outcome?.winner?.game_name ??
+        (props.poll.status === 'closed' && props.poll.has_clear_winner
+            ? props.results[0]?.game.name
+            : null);
+
+    return winner ? `Ganó ${winner}` : statusLabel(props.poll.status);
+});
+
 const pollDisplayName = computed(() =>
     props.poll.linked_poll && props.poll.session_position
         ? props.poll.name.replace(/\s*·\s*Juego\s*[12]$/u, '')
@@ -282,11 +294,12 @@ const pollDisplayName = computed(() =>
             class="mt-5 grid items-start gap-5 @min-[50rem]/poll:grid-cols-[minmax(0,1fr)_24rem]"
         >
             <div class="min-w-0">
-                <h1
-                    class="premium-heading text-2xl font-black tracking-tight wrap-anywhere sm:text-3xl"
-                >
-                    {{ pollDisplayName }}
-                </h1>
+                <PhotoHero
+                    :title="pollDisplayName"
+                    kicker="Votación"
+                    :caption="heroCaption"
+                    :icon="Vote"
+                />
 
                 <PollSessionGames
                     :status="poll.status"
