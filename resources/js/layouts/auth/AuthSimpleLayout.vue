@@ -11,7 +11,7 @@ defineProps<{
 
 <template>
     <div
-        class="relative flex min-h-svh items-center justify-center overflow-hidden bg-[#f7f7f5] px-5 py-10 text-hero-deep sm:px-8 dark:bg-[#100d19] dark:text-white"
+        class="clover-auth-shell relative flex min-h-svh items-center justify-center overflow-hidden bg-[#f7f7f5] px-5 py-10 text-hero-deep sm:px-8 dark:bg-[#100d19] dark:text-white"
     >
         <div
             aria-hidden="true"
@@ -45,7 +45,7 @@ defineProps<{
             </div>
 
             <main
-                class="mt-8 rounded-3xl border border-zinc-200/80 bg-white p-6 shadow-[0_16px_50px_rgba(24,20,36,0.07)] sm:p-8 dark:border-white/10 dark:bg-[#1b1628]"
+                class="clover-auth-panel mt-8 rounded-3xl border border-zinc-200/80 bg-white p-6 shadow-[0_16px_50px_rgba(24,20,36,0.07)] sm:p-8 dark:border-white/10 dark:bg-[#1b1628]"
             >
                 <div class="mb-7 space-y-2 text-center">
                     <h1 class="text-2xl font-extrabold tracking-tight">

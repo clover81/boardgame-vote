@@ -71,51 +71,92 @@ html[data-ui-palette] {
     --color-sky-700: #325774;
 }
 
-/* ---------- Original: violeta profundo y lima sin fluorescencia ---------- */
+/* ---------- Signature: violeta mineral y lima suave ---------- */
 html[data-ui-palette='original'] {
-    --color-violet-50: #f6f4fe;
-    --color-violet-100: #ece8fc;
-    --color-violet-200: #dad3f9;
-    --color-violet-300: #bdb0f3;
-    --color-violet-400: #9886ea;
-    --color-violet-500: #6f58df;
-    --color-violet-600: #4c33d6;
-    --color-violet-700: #3f29b4;
-    --color-violet-800: #33218f;
-    --color-violet-900: #271b6c;
-    --color-violet-950: #170f44;
+    --color-violet-50: #f7f5fc;
+    --color-violet-100: #eeeaf8;
+    --color-violet-200: #e0d9f0;
+    --color-violet-300: #c8bce8;
+    --color-violet-400: #a898d9;
+    --color-violet-500: #7763c8;
+    --color-violet-600: #6651c1;
+    --color-violet-700: #5945b6;
+    --color-violet-800: #47368d;
+    --color-violet-900: #372965;
+    --color-violet-950: #241b3b;
 
-    --color-lime-50: #f7fbe8;
-    --color-lime-100: #eef6d0;
-    --color-lime-200: #dcec9f;
-    --color-lime-300: #c4e04f;
-    --color-lime-400: #b3d23c;
-    --color-lime-500: #8fae2a;
-    --color-lime-600: #728c1f;
-    --color-lime-700: #5b7317;
-    --color-lime-800: #475a14;
-    --color-lime-900: #3a4a12;
-    --color-lime-950: #232d0a;
+    --color-lime-50: #f7f9ec;
+    --color-lime-100: #eff4d8;
+    --color-lime-200: #d8e69b;
+    --color-lime-300: #c5d784;
+    --color-lime-400: #aebf67;
+    --color-lime-500: #8ca34e;
+    --color-lime-600: #708437;
+    --color-lime-700: #586c28;
+    --color-lime-800: #46531f;
+    --color-lime-900: #343e17;
+    --color-lime-950: #232b12;
 
-    /* Grises con un toque de violeta */
-    --color-zinc-50: #f9f9fb;
-    --color-zinc-100: #f2f1f6;
-    --color-zinc-200: #e5e3ec;
-    --color-zinc-300: #d1cedb;
-    --color-zinc-400: #a19eb0;
-    --color-zinc-500: #6e6a84;
-    --color-zinc-600: #5a566e;
-    --color-zinc-700: #443f58;
-    --color-zinc-800: #2c2840;
-    --color-zinc-900: #1c1930;
-    --color-zinc-950: #110f20;
+    /* Neutros apenas violetas, en vez de negro puro o morado saturado. */
+    --color-zinc-50: #fbfafd;
+    --color-zinc-100: #f3f0f7;
+    --color-zinc-200: #e6e1eb;
+    --color-zinc-300: #d3ccdd;
+    --color-zinc-400: #a9a0b7;
+    --color-zinc-500: #716880;
+    --color-zinc-600: #5a526a;
+    --color-zinc-700: #453e53;
+    --color-zinc-800: #302939;
+    --color-zinc-900: #211d2b;
+    --color-zinc-950: #14121b;
 }
 
 html[data-ui-palette='original']:not(.dark) {
-    --foreground: #16132a;
-    --muted-foreground: #6a6680;
-    --border: #e7e4ef;
-    --input: #dcd8e6;
+    --background: #fbfafd;
+    --foreground: #211d2b;
+    --muted: #f3f0f7;
+    --muted-foreground: #645c75;
+    --card-foreground: var(--foreground);
+    --popover-foreground: var(--foreground);
+    --secondary: #f0edf5;
+    --secondary-foreground: var(--foreground);
+    --accent: #eeeaf8;
+    --accent-foreground: var(--foreground);
+    --border: #e6e1eb;
+    --input: #8b809a;
+    --ring: #6651c1;
+    --sidebar-background: #fbfafd;
+    --sidebar: #fbfafd;
+    --sidebar-foreground: var(--foreground);
+    --sidebar-accent: #eeeaf8;
+    --sidebar-accent-foreground: var(--foreground);
+    --sidebar-border: #e6e1eb;
+    --sidebar-ring: #6651c1;
+}
+
+html.dark[data-ui-palette='original'] {
+    --background: #14121b;
+    --foreground: #f3f0f7;
+    --card: #211d2b;
+    --card-foreground: var(--foreground);
+    --popover: #292432;
+    --popover-foreground: var(--foreground);
+    --muted: #292432;
+    --muted-foreground: #b2abbe;
+    --secondary: #302939;
+    --secondary-foreground: var(--foreground);
+    --accent: #342b45;
+    --accent-foreground: var(--foreground);
+    --border: #393244;
+    --input: #756d83;
+    --ring: #b9aaef;
+    --sidebar-background: #211d2b;
+    --sidebar: #211d2b;
+    --sidebar-foreground: var(--foreground);
+    --sidebar-accent: #342b45;
+    --sidebar-accent-foreground: var(--foreground);
+    --sidebar-border: #393244;
+    --sidebar-ring: #b9aaef;
 }
 
 /* ---------- Petróleo: grises con un toque de petróleo ---------- */

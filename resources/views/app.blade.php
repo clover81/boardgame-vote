@@ -6,6 +6,7 @@
 
         {{-- Tiene prioridad sobre los colores de la página solo durante el arranque instalado. --}}
         <meta id="clover-launch-theme" name="theme-color" content="#100c17" media="not all">
+        <meta id="clover-signature-theme" name="theme-color" content="#fbfafd" media="not all">
 
         {{-- Inline script to detect system dark mode preference and apply it immediately --}}
         <script>
@@ -40,6 +41,21 @@
                         document.documentElement.classList.add('dark');
                     }
                 }
+
+                // La barra del sistema sigue el tema real y la paleta elegida,
+                // incluso si la persona cambia de cuenta o de tema sin recargar.
+                // La meta de lanzamiento va antes: mantiene su prioridad.
+                const root = document.documentElement;
+                const signatureTheme = document.getElementById('clover-signature-theme');
+                const syncSignatureTheme = () => {
+                    signatureTheme.content = root.classList.contains('dark') ? '#14121b' : '#fbfafd';
+                    signatureTheme.media = root.dataset.uiPalette === 'original' ? 'all' : 'not all';
+                };
+                syncSignatureTheme();
+                new MutationObserver(syncSignatureTheme).observe(root, {
+                    attributes: true,
+                    attributeFilter: ['class', 'data-ui-palette'],
+                });
             })();
         </script>
 
@@ -51,6 +67,14 @@
 
             html.dark {
                 background-color: oklch(0.145 0 0);
+            }
+
+            html[data-ui-palette='original']:not([data-clover-launching]) {
+                background-color: #fbfafd;
+            }
+
+            html.dark[data-ui-palette='original']:not([data-clover-launching]) {
+                background-color: #14121b;
             }
 
             html[data-clover-launching] {

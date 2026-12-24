@@ -60,7 +60,7 @@ const stepIcon = (step: JourneyStep) => {
 
 <template>
     <article
-        class="dashboard-hero relative isolate overflow-hidden rounded-3xl bg-gradient-to-br from-hero-deep via-hero-mid to-brand p-5 text-white shadow-lg shadow-hero-deep/20 sm:p-7"
+        class="dashboard-hero relative isolate overflow-hidden rounded-3xl bg-gradient-to-br from-hero-deep via-hero-mid to-hero-end p-5 text-white shadow-lg shadow-hero-deep/20 sm:p-7"
     >
         <!-- Brillos que respiran despacio: dan vida sin distraer. -->
         <div

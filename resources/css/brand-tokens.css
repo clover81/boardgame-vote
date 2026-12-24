@@ -13,25 +13,42 @@
  * - brand-ink-soft:  texto de marca sobre superficies oscuras.
  * - highlight:       acento (fondos, bordes, anillos, contornos de foco).
  * - highlight-ink:   texto e iconos del acento.
- * - hero-deep / hero-mid: fondos oscuros de las cabeceras con fotografía
+ * - hero-deep / hero-mid / hero-end: fondos de las cabeceras con fotografía
  *   y de las superficies oscuras de marca.
  */
 
 /*
- * Paleta Original: violeta profundo con lima como acento. El lima se reserva
- * para detalles (iconos de cabecera, indicadores, la acción destacada) y no
- * para superficies grandes.
+ * Clover Signature (id original): violeta mineral y lima suave.
+ * El fondo, las superficies y el color de texto se ajustan por tema; el
+ * icono instalado conserva su identidad. El lima se reserva para acentos.
  */
 :root {
-    --brand: #4c33d6;
-    --brand-hover: #3d27b3;
-    --brand-ink: #4c33d6;
-    --brand-ink-strong: #5a43c4;
-    --brand-ink-soft: #c9c0f7;
-    --highlight: #d3ef62;
-    --highlight-ink: #d3ef62;
-    --hero-deep: #160d33;
-    --hero-mid: #2a1960;
+    --brand: #5945b6;
+    --brand-hover: #4b389c;
+    --brand-ink: #5945b6;
+    --brand-ink-strong: #51409d;
+    --brand-ink-soft: #d3c9f1;
+    --highlight: #d8e69b;
+    --highlight-ink: #e1ecb0;
+    --hero-deep: #241b3b;
+    --hero-mid: #34264f;
+    --hero-end: #463475;
+}
+
+html.dark[data-ui-palette='original'] {
+    --brand: #6651c1;
+    --brand-hover: #5945b6;
+    --brand-ink: #b9aaef;
+    --brand-ink-strong: #c6baef;
+}
+
+/* Las páginas públicas mantienen su tema claro incluso en un móvil oscuro. */
+html.dark[data-ui-palette='original']
+    :is(.catalog-public-light, .clover-vote-premium, .meetup-public) {
+    --brand: #5945b6;
+    --brand-hover: #4b389c;
+    --brand-ink: #5945b6;
+    --brand-ink-strong: #51409d;
 }
 
 /*
@@ -49,6 +66,7 @@ html[data-ui-palette='calm-blue'] {
     --highlight-ink: #8a4f1c;
     --hero-deep: #08262a;
     --hero-mid: #0f464c;
+    --hero-end: var(--brand);
 }
 
 /* En modo oscuro, los textos de marca usan los tonos claros. */
