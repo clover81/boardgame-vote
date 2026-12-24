@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { backLabel } from '@/lib/back-link';
 import { Head, Link, useForm } from '@inertiajs/vue3';
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import {
     CalendarHeart,
     ChevronDown,
@@ -255,6 +255,36 @@ const shortDate = (value: string): string =>
         timeZone: 'UTC',
     }).format(new Date(value + 'T00:00:00Z'));
 
+// «Otro día» abre el calendario; con un atajo elegido no hace falta.
+const isQuickDate = computed(() =>
+    quickDates.value.some((option) => option.value === form.starts_on),
+);
+const otherDayOpen = ref(!isQuickDate.value);
+const otherDateInput = ref<HTMLInputElement | null>(null);
+
+const chooseQuickDate = (value: string) => {
+    form.starts_on = value;
+    otherDayOpen.value = false;
+};
+
+const chooseOtherDay = async () => {
+    otherDayOpen.value = true;
+    await nextTick();
+    otherDateInput.value?.focus();
+    try {
+        otherDateInput.value?.showPicker?.();
+    } catch {
+        // Algunos navegadores solo lo abren con un toque directo.
+    }
+};
+
+watch(
+    () => form.errors.starts_on,
+    (error) => {
+        if (error) otherDayOpen.value = true;
+    },
+);
+
 const selectedDateLabel = computed(() =>
     form.starts_on
         ? new Intl.DateTimeFormat('es-ES', {
@@ -319,14 +349,16 @@ const selectedDateLabel = computed(() =>
                         ¿Qué día jugamos?
                     </p>
 
-                    <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                    <div class="grid grid-cols-2 gap-2 sm:grid-cols-5">
                         <button
                             v-for="option in quickDates"
                             :key="option.value"
                             type="button"
-                            :aria-pressed="form.starts_on === option.value"
+                            :aria-pressed="
+                                !otherDayOpen && form.starts_on === option.value
+                            "
                             class="meetup-choice flex min-h-14 min-w-0 flex-col items-start justify-center gap-0.5 rounded-xl px-3 py-2 text-left"
-                            @click="form.starts_on = option.value"
+                            @click="chooseQuickDate(option.value)"
                         >
                             <span
                                 class="premium-heading flex w-full items-center justify-between gap-1 text-sm font-black"
@@ -334,7 +366,10 @@ const selectedDateLabel = computed(() =>
                                 {{ option.label }}
 
                                 <span
-                                    v-if="form.starts_on === option.value"
+                                    v-if="
+                                        !otherDayOpen &&
+                                        form.starts_on === option.value
+                                    "
                                     class="meetup-choice-check flex size-5 shrink-0 items-center justify-center rounded-full text-xs font-black"
                                     aria-hidden="true"
                                 >
@@ -346,12 +381,60 @@ const selectedDateLabel = computed(() =>
                                 {{ shortDate(option.value) }}
                             </span>
                         </button>
+
+                        <button
+                            type="button"
+                            :aria-pressed="otherDayOpen"
+                            aria-controls="meetup-other-date"
+                            class="meetup-choice flex min-h-14 min-w-0 flex-col items-start justify-center gap-0.5 rounded-xl px-3 py-2 text-left"
+                            :class="
+                                quickDates.length % 2 === 0
+                                    ? 'max-sm:col-span-2'
+                                    : ''
+                            "
+                            @click="chooseOtherDay"
+                        >
+                            <span
+                                class="premium-heading flex w-full items-center justify-between gap-1 text-sm font-black"
+                            >
+                                <span class="inline-flex items-center gap-1.5">
+                                    <CalendarHeart
+                                        class="size-4 shrink-0"
+                                        aria-hidden="true"
+                                    />
+                                    Otro día
+                                </span>
+
+                                <span
+                                    v-if="otherDayOpen"
+                                    class="meetup-choice-check flex size-5 shrink-0 items-center justify-center rounded-full text-xs font-black"
+                                    aria-hidden="true"
+                                >
+                                    ✓
+                                </span>
+                            </span>
+
+                            <span class="premium-metadata text-xs">
+                                {{
+                                    otherDayOpen &&
+                                    !isQuickDate &&
+                                    form.starts_on
+                                        ? shortDate(form.starts_on)
+                                        : 'Elige en el calendario'
+                                }}
+                            </span>
+                        </button>
                     </div>
 
-                    <label class="block text-sm font-semibold">
+                    <label
+                        v-show="otherDayOpen"
+                        id="meetup-other-date"
+                        class="block text-sm font-semibold"
+                    >
                         Fecha de la sesión
 
                         <input
+                            ref="otherDateInput"
                             v-model="form.starts_on"
                             type="date"
                             :min="today"
@@ -361,12 +444,7 @@ const selectedDateLabel = computed(() =>
                     </label>
 
                     <div
-                        v-if="
-                            selectedDateLabel &&
-                            !quickDates.some(
-                                (option) => option.value === form.starts_on,
-                            )
-                        "
+                        v-if="otherDayOpen && selectedDateLabel"
                         class="premium-metadata flex items-center gap-1.5 text-xs"
                         aria-live="polite"
                     >
