@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
+import { Plus } from '@lucide/vue';
 
 defineProps<{
     collections: {
@@ -44,7 +45,8 @@ defineProps<{
                 :href="addGameHref"
                 class="-my-2 inline-flex min-h-11 items-center gap-1.5 font-bold text-brand-ink dark:text-highlight-ink"
             >
-                + Añadir juego
+                <Plus class="size-4 shrink-0" aria-hidden="true" />
+                Añadir juego
             </Link>
         </p>
     </section>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { router, usePage } from '@inertiajs/vue3';
 import { computed, nextTick, ref, watch } from 'vue';
+import { Plus } from '@lucide/vue';
 
 import PollCandidateCard from '@/components/polls/PollCandidateCard.vue';
 import PollCandidateSearch from '@/components/polls/PollCandidateSearch.vue';
@@ -180,11 +181,16 @@ defineExpose({ reviewCandidates, findAlternative });
                     v-if="canAdd"
                     ref="addCandidateButton"
                     type="button"
-                    class="rounded-xl border border-brand px-4 py-2 text-sm font-bold text-brand-ink transition hover:bg-violet-50 dark:border-highlight dark:text-highlight-ink dark:hover:bg-zinc-900"
+                    class="inline-flex items-center gap-1.5 rounded-xl border border-brand px-4 py-2 text-sm font-bold text-brand-ink transition hover:bg-violet-50 dark:border-highlight dark:text-highlight-ink dark:hover:bg-zinc-900"
                     :aria-expanded="searchOpen"
                     @click="toggleCandidateSearch"
                 >
-                    {{ searchOpen ? 'Cerrar' : '+ Añadir juego' }}
+                    <Plus
+                        v-if="!searchOpen"
+                        class="size-4 shrink-0"
+                        aria-hidden="true"
+                    />
+                    {{ searchOpen ? 'Cerrar' : 'Añadir juego' }}
                 </button>
             </div>
         </div>

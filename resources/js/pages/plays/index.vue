@@ -361,9 +361,10 @@ const confirmDeletePlay = () => {
         >
             <Link
                 href="/plays/create?back=%2Fplays"
-                class="premium-primary inline-flex min-h-11 w-full items-center justify-center rounded-xl px-5 py-2.5 font-bold sm:w-auto sm:py-3"
+                class="premium-primary inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-5 py-2.5 font-bold sm:w-auto sm:py-3"
             >
-                + Registrar partida
+                <Plus class="size-5 shrink-0" aria-hidden="true" />
+                Registrar partida
             </Link>
         </div>
 

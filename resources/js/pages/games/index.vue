@@ -360,9 +360,10 @@ const removeFilter = async (key: FilterKey, event: MouseEvent) => {
                 <Link
                     :href="`/games/create?back=${encodeURIComponent(gamesReturnUrl)}${selectedCollectionId === null ? '' : `&collection_id=${selectedCollectionId}`}`"
                     @start="cancelScheduledFilters"
-                    class="premium-primary inline-flex min-h-11 min-w-0 items-center justify-center rounded-xl px-2.5 py-2 text-center text-sm font-bold sm:min-h-12 sm:px-5 sm:text-base"
+                    class="premium-primary inline-flex min-h-11 min-w-0 items-center justify-center rounded-xl px-5 py-2.5 text-center font-bold sm:min-h-12"
                 >
-                    + Añadir juego
+                    <Plus class="mr-2 size-5 shrink-0" aria-hidden="true" />
+                    Añadir juego
                 </Link>
             </div>
         </div>

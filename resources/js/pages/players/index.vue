@@ -70,9 +70,10 @@ const togglePlayer = (player: Player) => {
         >
             <Link
                 href="/players/create"
-                class="premium-primary inline-flex min-h-11 w-full items-center justify-center rounded-xl px-5 py-2.5 font-bold sm:w-auto sm:py-3"
+                class="premium-primary inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-5 py-2.5 font-bold sm:w-auto sm:py-3"
             >
-                + Añadir jugador
+                <Plus class="size-5 shrink-0" aria-hidden="true" />
+                Añadir jugador
             </Link>
         </div>
 
