@@ -119,10 +119,11 @@ const share = async () => {
 
 <template>
     <div>
-        <div class="grid gap-2 sm:flex sm:flex-wrap">
+        <!-- Compartir a lo ancho y, al lado, copiar el enlace como icono. -->
+        <div class="flex gap-2">
             <button
                 type="button"
-                class="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold disabled:opacity-60 sm:w-auto"
+                class="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold disabled:opacity-60 sm:flex-none"
                 :class="secondary ? 'premium-outline' : 'premium-primary'"
                 :disabled="sharing || loadingCover"
                 @click="share"
@@ -143,12 +144,14 @@ const share = async () => {
             <button
                 v-if="link"
                 type="button"
-                class="premium-outline inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold disabled:opacity-60"
+                class="premium-outline inline-flex size-11 shrink-0 items-center justify-center rounded-xl disabled:opacity-60 sm:w-auto sm:gap-2 sm:px-4 sm:text-sm sm:font-bold"
                 :disabled="sharing"
+                aria-label="Copiar enlace de resultados"
+                title="Copiar enlace de resultados"
                 @click="copyLink"
             >
                 <Copy class="size-4 shrink-0" aria-hidden="true" />
-                Copiar enlace de resultados
+                <span class="max-sm:hidden">Copiar enlace de resultados</span>
             </button>
         </div>
         <p class="mt-2 text-xs text-zinc-500 dark:text-zinc-400">
