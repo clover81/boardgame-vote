@@ -8,6 +8,7 @@ import {
     pollPrimaryActionLabel,
     pollStatusLabel,
 } from '@/lib/poll-list';
+import PollListOutcome from '@/components/polls/PollListOutcome.vue';
 import type { PollListGroup, PollListPoll } from '@/types/poll-list';
 
 defineProps<{
@@ -102,6 +103,7 @@ const emit = defineEmits<{
                                 ✓ Partida registrada
                             </span>
                         </p>
+                        <PollListOutcome :poll="poll" class="mt-1.5" />
                         <p class="premium-metadata mt-1 text-xs sm:text-sm">
                             <span class="whitespace-nowrap"
                                 >{{ poll.participants_count }} jugadores</span
@@ -173,9 +175,9 @@ const emit = defineEmits<{
 
             <li
                 v-if="group.pendingSecondGameUrl"
-                class="flex items-center justify-between gap-3 rounded-xl border border-dashed border-amber-300 p-3 dark:border-amber-800"
+                class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-amber-300 p-3 dark:border-amber-800"
             >
-                <p class="min-w-0">
+                <p class="min-w-24 flex-1">
                     <span
                         class="block text-base font-black text-zinc-900 dark:text-zinc-100"
                         >Juego 2</span

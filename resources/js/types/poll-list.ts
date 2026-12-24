@@ -26,6 +26,10 @@ export interface PollListPoll {
     candidates_count: number;
     has_registered_play: boolean;
     votes_count: number;
+    /** Juego ganador de una votación cerrada (con su desempate, si lo hubo). */
+    winner_game: string | null;
+    /** Cerrada con empate todavía sin decidir. */
+    is_tied: boolean;
     delete_block_reason: string | null;
 
     collections?: PollListCollection[];

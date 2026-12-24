@@ -2,6 +2,7 @@
 import { Link } from '@inertiajs/vue3';
 import { CalendarHeart, Trash2, UsersRound } from '@lucide/vue';
 import PlayingCardsFanIcon from '@/components/icons/PlayingCardsFanIcon.vue';
+import PollListOutcome from '@/components/polls/PollListOutcome.vue';
 import {
     canRegisterPollPlay,
     formatPollDate,
@@ -122,6 +123,8 @@ const emit = defineEmits<{
                         ✓ Partida registrada
                     </span>
                 </div>
+
+                <PollListOutcome :poll="poll" class="mt-2.5" />
 
                 <div
                     class="premium-metadata mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs sm:text-sm"

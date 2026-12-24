@@ -201,3 +201,45 @@ test('las votaciones creadas en el mismo segundo salen siempre en el mismo orden
             ->where('polls.2.id', $polls[0]->id)
         );
 });
+
+test('cada votación cerrada muestra su ganador o el empate sin entrar en ella, con pocas consultas', function () {
+    $other = Game::create(['name' => 'Azul', 'min_players' => 1, 'max_players' => 4, 'game_mode' => 'competitive']);
+    $vote = function (Poll $poll, array $picks) {
+        foreach ($picks as $name => $gameId) {
+            $participant = $poll->participants()->create(['display_name' => $name]);
+            $participant->votes()->create([
+                'poll_id' => $poll->id,
+                'poll_candidate_id' => $poll->candidates()->where('game_id', $gameId)->value('id'),
+                'position' => 1,
+            ]);
+        }
+    };
+
+    // Gana Azul por dos votos a uno.
+    $this->otherPoll->update(['single_choice' => true, 'ranking_slots' => 1]);
+    $this->otherPoll->candidates()->createMany([['game_id' => $this->game->id], ['game_id' => $other->id]]);
+    $vote($this->otherPoll, ['Ana' => $other->id, 'Bea' => $other->id, 'Cris' => $this->game->id]);
+
+    // Empate a un voto: queda sin resolver.
+    $tied = Poll::create(['created_by' => $this->user->id, 'name' => 'Empatada', 'token' => 'INDEXTIED', 'status' => 'closed', 'single_choice' => true, 'ranking_slots' => 1]);
+    $tied->candidates()->createMany([['game_id' => $this->game->id], ['game_id' => $other->id]]);
+    $vote($tied, ['Ana' => $other->id, 'Bea' => $this->game->id]);
+
+    $queries = 0;
+    DB::listen(function () use (&$queries) {
+        $queries++;
+    });
+
+    $this->actingAs($this->user)->get(route('polls.index'))
+        ->assertInertia(function (Assert $page) use ($tied) {
+            $polls = collect($page->toArray()['props']['polls'])->keyBy('id');
+
+            expect($polls[$this->otherPoll->id])->toMatchArray(['winner_game' => 'Azul', 'is_tied' => false])
+                ->and($polls[$tied->id])->toMatchArray(['winner_game' => null, 'is_tied' => true])
+                // Sin votos no hay ganador ni empate; un borrador, tampoco.
+                ->and($polls[$this->recordedPoll->id])->toMatchArray(['winner_game' => null, 'is_tied' => false])
+                ->and($polls[$this->draftPoll->id])->toMatchArray(['winner_game' => null, 'is_tied' => false]);
+        });
+
+    expect($queries)->toBeLessThan(30);
+});
