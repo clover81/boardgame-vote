@@ -9,6 +9,7 @@ import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 import PollRedoPanel from '@/components/polls/PollRedoPanel.vue';
 import PollOpenPanel from '@/components/polls/PollOpenPanel.vue';
+import { useAutoRefresh } from '@/composables/useAutoRefresh';
 import PollResultsSection from '@/components/polls/PollResultsSection.vue';
 import PollCloseDialog from '@/components/polls/PollCloseDialog.vue';
 import PollSessionGames from '@/components/polls/PollSessionGames.vue';
@@ -195,6 +196,22 @@ watch(
         if (status !== 'open') closePollDialogOpen.value = false;
     },
 );
+
+// Mientras está abierta, los votos llegan solos (nunca con el cierre a medias).
+const votesRefresh = useAutoRefresh({
+    enabled: () => props.poll.status === 'open',
+    busy: () =>
+        refreshingVotes.value ||
+        closePollDialogOpen.value ||
+        closingPoll.value ||
+        addingCandidateId.value !== null,
+});
+const {
+    refreshing: autoRefreshingVotes,
+    failed: votesRefreshFailed,
+    lastUpdated: votesUpdated,
+    now: votesNow,
+} = votesRefresh;
 
 const closePoll = () => {
     if (closingPoll.value || !canClosePoll.value) {
@@ -407,7 +424,10 @@ const pollDisplayName = computed(() =>
                     v-if="poll.status === 'open'"
                     ref="openPanel"
                     :poll="poll"
-                    :refreshing="refreshingVotes"
+                    :refreshing="refreshingVotes || autoRefreshingVotes"
+                    :refresh-failed="votesRefreshFailed"
+                    :last-updated="votesUpdated"
+                    :now="votesNow"
                     :can-close="canClosePoll"
                     :closing="closingPoll"
                     @refresh="refreshVotes"

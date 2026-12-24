@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue';
 import { Head, router, useForm, usePage } from '@inertiajs/vue3';
-import { Sun, Moon, Utensils, RefreshCw, ChartNoAxesColumn } from '@lucide/vue';
+import { Sun, Moon, Utensils, ChartNoAxesColumn } from '@lucide/vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 import MeetupGameSuggestions from '@/components/MeetupGameSuggestions.vue';
 import { Toaster } from '@/components/ui/sonner';
@@ -9,7 +9,9 @@ import AccountHomeLink from '@/components/AccountHomeLink.vue';
 import { pushDescription } from '@/lib/push-copy';
 import GuestAccountCta from '@/components/GuestAccountCta.vue';
 import PushOptIn from '@/components/PushOptIn.vue';
+import AutoRefreshStatus from '@/components/AutoRefreshStatus.vue';
 import MeetupJourney from '@/components/MeetupJourney.vue';
+import { useAutoRefresh } from '@/composables/useAutoRefresh';
 import MeetupJourneyPlays from '@/components/MeetupJourneyPlays.vue';
 import MeetupCalendarLinks from '@/components/meetup-public/MeetupCalendarLinks.vue';
 import MeetupGroupAttendance from '@/components/meetup-public/MeetupGroupAttendance.vue';
@@ -20,7 +22,6 @@ import MeetupResponseForm from '@/components/meetup-public/MeetupResponseForm.vu
 import MeetupSavedResponse from '@/components/meetup-public/MeetupSavedResponse.vue';
 import MeetupSchedule from '@/components/meetup-public/MeetupSchedule.vue';
 import MeetupWaitingNotice from '@/components/meetup-public/MeetupWaitingNotice.vue';
-import { focusWasLost } from '@/lib/focus';
 import { meetupDateLabel } from '@/lib/meetup-public';
 import type {
     MeetupJourney as Journey,
@@ -74,55 +75,35 @@ const savedResponse = ref<InstanceType<typeof MeetupSavedResponse> | null>(
 );
 const responseForm = ref<InstanceType<typeof MeetupResponseForm> | null>(null);
 const networkError = ref('');
-const refreshingProgress = ref(false);
 const savingProposals = ref(false);
 const loadingProposalCatalog = ref(false);
 const proposalsBusy = computed(
     () => savingProposals.value || loadingProposalCatalog.value,
 );
-const progressMessage = ref('');
-const refreshSource = ref<'attendance' | 'suggestions'>('attendance');
-
-// El botón de actualizar de las propuestas se desactiva mientras trabaja:
-// al terminar, devolverle el foco (el de la asistencia lo hace su panel).
-const suggestionsRefreshButton = ref<HTMLButtonElement | null>(null);
-
-const refreshProgress = (source: 'attendance' | 'suggestions') => {
-    if (refreshingProgress.value || proposalsBusy.value || form.processing)
-        return;
-
-    refreshingProgress.value = true;
-    refreshSource.value = source;
-    progressMessage.value = '';
-    router.reload({
-        only: [
-            'meetup',
-            'ownResponse',
-            'responseVersion',
-            'hasResponded',
-            'attendanceProgress',
-            'suggestionSlots',
-            'calendarUrl',
-            'googleCalendarUrl',
-        ],
-        onSuccess: () => {
-            progressMessage.value = 'Asistencia actualizada.';
-        },
-        onNetworkError: () => {
-            progressMessage.value = 'No se ha podido actualizar la asistencia.';
-            return false;
-        },
-        onFinish: async () => {
-            refreshingProgress.value = false;
-
-            if (source !== 'suggestions') return;
-            await nextTick();
-            if (focusWasLost()) {
-                suggestionsRefreshButton.value?.focus({ preventScroll: true });
-            }
-        },
-    });
-};
+// La asistencia del grupo y las propuestas se actualizan solas. Nunca
+// mientras el invitado cambia su respuesta o guarda propuestas.
+const progressRefresh = useAutoRefresh({
+    only: () => [
+        'meetup',
+        'ownResponse',
+        'responseVersion',
+        'hasResponded',
+        'attendanceProgress',
+        'suggestionSlots',
+        'calendarUrl',
+        'googleCalendarUrl',
+    ],
+    enabled: () =>
+        props.attendanceProgress !== null &&
+        props.meetup.status !== 'cancelled',
+    busy: () => editing.value || proposalsBusy.value || form.processing,
+});
+const {
+    refreshing: refreshingProgress,
+    failed: progressFailed,
+    lastUpdated: progressUpdated,
+    now: progressNow,
+} = progressRefresh;
 
 const form = useForm({
     response_version: props.responseVersion,
@@ -406,15 +387,16 @@ const cancelEditing = async () => {
                 <MeetupGroupAttendance
                     v-if="attendanceProgress"
                     :progress="attendanceProgress"
-                    :refreshing="refreshingProgress"
-                    :disabled="
-                        refreshingProgress || proposalsBusy || form.processing
-                    "
-                    :message="
-                        refreshSource === 'attendance' ? progressMessage : ''
-                    "
-                    @refresh="refreshProgress('attendance')"
-                />
+                >
+                    <AutoRefreshStatus
+                        light
+                        :refreshing="refreshingProgress"
+                        :failed="progressFailed"
+                        :last-updated="progressUpdated"
+                        :now="progressNow"
+                        @refresh="progressRefresh.refreshNow"
+                    />
+                </MeetupGroupAttendance>
 
                 <MeetupGameSuggestions
                     v-if="attendanceProgress && suggestionSlots.length"
@@ -426,37 +408,14 @@ const cancelEditing = async () => {
                     :guest-count="attendanceProgress.total"
                 >
                     <template #refresh>
-                        <button
-                            ref="suggestionsRefreshButton"
-                            type="button"
-                            class="vote-premium-outline inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-violet-200 px-2.5 text-sm font-bold text-brand-ink disabled:opacity-60"
-                            :disabled="
-                                refreshingProgress ||
-                                proposalsBusy ||
-                                form.processing
-                            "
-                            @click="refreshProgress('suggestions')"
-                        >
-                            <RefreshCw
-                                class="size-4 shrink-0"
-                                aria-hidden="true"
-                            />
-                            {{
-                                refreshingProgress
-                                    ? 'Actualizando…'
-                                    : 'Actualizar'
-                            }}
-                        </button>
-                        <p
-                            v-if="
-                                progressMessage &&
-                                refreshSource === 'suggestions'
-                            "
-                            class="basis-full text-xs text-zinc-600"
-                            role="status"
-                        >
-                            {{ progressMessage }}
-                        </p>
+                        <AutoRefreshStatus
+                            light
+                            :refreshing="refreshingProgress"
+                            :failed="progressFailed"
+                            :last-updated="progressUpdated"
+                            :now="progressNow"
+                            @refresh="progressRefresh.refreshNow"
+                        />
                     </template>
                 </MeetupGameSuggestions>
 
