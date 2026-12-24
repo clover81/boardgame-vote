@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import EmptyState from '@/components/EmptyState.vue';
 import PhotoHero from '@/components/PhotoHero.vue';
-import { Vote } from '@lucide/vue';
+import { Plus, SearchX, Vote } from '@lucide/vue';
 import { useListFilters } from '@/composables/useListFilters';
 import { rememberListCard, restoreListCard } from '@/lib/list-card-return';
 import { CalendarPlus } from '@lucide/vue';
@@ -413,26 +414,31 @@ const confirmPollDeletion = () => {
 
             <!-- SIN RESULTADOS -->
 
-            <div
+            <EmptyState
                 v-if="filterStatus === 'idle' && filteredCount === 0"
-                class="mt-8 rounded-2xl border border-dashed border-zinc-300 p-10 text-center dark:border-zinc-700"
+                class="mt-8"
+                :filtered="!hasNoPolls"
+                :icon="hasNoPolls ? Vote : SearchX"
+                :title="
+                    hasNoPolls
+                        ? 'Todavía no hay votaciones'
+                        : 'No hay votaciones que coincidan'
+                "
+                :text="
+                    hasNoPolls
+                        ? 'Elige juegos de tu colección y que tus amigos voten a cuál jugar.'
+                        : 'Prueba con otras palabras o elimina alguno de los filtros aplicados.'
+                "
             >
-                <p class="text-lg font-black">
-                    {{
-                        hasNoPolls
-                            ? 'Todavía no hay votaciones'
-                            : 'No hay votaciones que coincidan'
-                    }}
-                </p>
-
-                <p class="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
-                    {{
-                        hasNoPolls
-                            ? 'Crea tu primera votación para elegir a qué jugar.'
-                            : 'Prueba con otras palabras o elimina alguno de los filtros aplicados.'
-                    }}
-                </p>
-            </div>
+                <Link
+                    v-if="hasNoPolls"
+                    :href="withPollListReturn('/polls/create')"
+                    class="premium-primary inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-5 text-sm font-bold"
+                >
+                    <Plus class="size-4" aria-hidden="true" />
+                    Nueva votación
+                </Link>
+            </EmptyState>
         </template>
         <PollDeleteDialog
             v-model:open="deleteDialogOpen"

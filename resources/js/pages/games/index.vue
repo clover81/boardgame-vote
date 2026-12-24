@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import EmptyState from '@/components/EmptyState.vue';
 import PhotoHero from '@/components/PhotoHero.vue';
-import { Gamepad2 } from '@lucide/vue';
+import { Gamepad2, LibraryBig, Plus, SearchX } from '@lucide/vue';
 import { computed, nextTick, ref } from 'vue';
 import { Head, Link, usePage } from '@inertiajs/vue3';
 
@@ -437,31 +438,27 @@ const removeFilter = async (key: FilterKey, event: MouseEvent) => {
         <!-- SIN RESULTADOS                                     -->
         <!-- ================================================== -->
 
-        <div
+        <EmptyState
             v-else-if="filterStatus === 'idle' && hasActiveFilters"
             id="games-results"
             tabindex="-1"
-            class="scroll-mt-4 rounded-2xl border border-dashed border-zinc-300 p-10 text-center dark:border-zinc-700"
+            class="scroll-mt-4"
+            filtered
+            :icon="selectedCollectionIsEmpty ? LibraryBig : SearchX"
+            :title="
+                selectedCollectionIsEmpty
+                    ? 'Esta colección está vacía'
+                    : 'No hay juegos que coincidan'
+            "
+            :text="
+                selectedCollectionIsEmpty
+                    ? 'Puedes volver al listado de todos tus juegos.'
+                    : 'Prueba otra búsqueda o cambia alguno de los filtros.'
+            "
         >
-            <p class="text-lg font-black text-zinc-900 dark:text-zinc-100">
-                {{
-                    selectedCollectionIsEmpty
-                        ? 'Esta colección está vacía'
-                        : 'No hay juegos que coincidan'
-                }}
-            </p>
-
-            <p class="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
-                {{
-                    selectedCollectionIsEmpty
-                        ? 'Puedes volver al listado de todos tus juegos.'
-                        : 'Prueba otra búsqueda o cambia alguno de los filtros.'
-                }}
-            </p>
-
             <button
                 type="button"
-                class="mt-4 min-h-11 rounded-xl px-4 font-bold text-brand-ink hover:bg-violet-50 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:text-highlight-ink dark:hover:bg-violet-950/40 dark:focus-visible:outline-highlight"
+                class="premium-outline inline-flex min-h-11 items-center justify-center rounded-xl px-5 text-sm font-bold"
                 @click="clearFilters"
             >
                 {{
@@ -470,34 +467,29 @@ const removeFilter = async (key: FilterKey, event: MouseEvent) => {
                         : 'Limpiar filtros'
                 }}
             </button>
-        </div>
+        </EmptyState>
 
         <!-- ================================================== -->
         <!-- COLECCIÓN VACÍA                                    -->
         <!-- ================================================== -->
 
-        <div
+        <EmptyState
             v-else-if="filterStatus === 'idle' && !groupMode"
             id="games-results"
             tabindex="-1"
-            class="scroll-mt-4 rounded-2xl border border-dashed border-zinc-300 px-5 py-8 text-center dark:border-zinc-700"
+            class="scroll-mt-4"
+            :icon="Gamepad2"
+            title="Tu colección está vacía"
+            text="Añade los juegos que tenéis. Puedes buscarlos en BoardGameGeek para traer la portada, los jugadores y la duración."
         >
-            <p class="text-lg font-black text-zinc-900 dark:text-zinc-100">
-                Tu colección está vacía
-            </p>
-            <p
-                class="mx-auto mt-2 max-w-sm text-sm leading-6 text-zinc-600 dark:text-zinc-400"
-            >
-                Añade los juegos que tenéis. Puedes buscarlos en BoardGameGeek
-                para traer la portada, los jugadores y la duración.
-            </p>
             <Link
                 :href="`/games/create?back=${encodeURIComponent(gamesReturnUrl)}${selectedCollectionId === null ? '' : `&collection_id=${selectedCollectionId}`}`"
-                class="premium-primary mt-5 inline-flex min-h-11 items-center justify-center rounded-xl px-5 text-sm font-bold"
+                class="premium-primary inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-5 text-sm font-bold"
             >
-                + Añadir el primer juego
+                <Plus class="size-4" aria-hidden="true" />
+                Añadir el primer juego
             </Link>
-        </div>
+        </EmptyState>
 
         <ScrollToTopProgress
             :position-context="gamesPositionContext"

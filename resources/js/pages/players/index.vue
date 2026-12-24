@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import EmptyState from '@/components/EmptyState.vue';
 import PhotoHero from '@/components/PhotoHero.vue';
-import { Users } from '@lucide/vue';
+import { Plus, Users } from '@lucide/vue';
 import { playerMeepleColor, playerNameColor } from '@/lib/player-colors';
 import MeepleIcon from '@/components/icons/MeepleIcon.vue';
 import PencilSparklesIcon from '@/components/icons/PencilSparklesIcon.vue';
@@ -173,26 +174,20 @@ const togglePlayer = (player: Player) => {
         </div>
 
         <!-- Sin jugadores -->
-        <div
+        <EmptyState
             v-else
-            class="rounded-2xl border border-dashed border-zinc-300 px-5 py-8 text-center dark:border-zinc-700"
+            :icon="Users"
+            title="Aún no hay jugadores"
+            text="Añade a las personas con las que soléis jugar. Así podrás invitarlas a las sesiones y apuntar quién juega cada partida."
         >
-            <p class="text-lg font-black text-zinc-900 dark:text-zinc-100">
-                Aún no hay jugadores
-            </p>
-            <p
-                class="mx-auto mt-2 max-w-sm text-sm leading-6 text-zinc-600 dark:text-zinc-400"
-            >
-                Añade a las personas con las que soléis jugar. Así podrás
-                invitarlas a las sesiones y apuntar quién juega cada partida.
-            </p>
             <Link
                 href="/players/create"
-                class="premium-primary mt-5 inline-flex min-h-11 items-center justify-center rounded-xl px-5 text-sm font-bold"
+                class="premium-primary inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-5 text-sm font-bold"
             >
-                + Añadir el primer jugador
+                <Plus class="size-4" aria-hidden="true" />
+                Añadir el primer jugador
             </Link>
-        </div>
+        </EmptyState>
     </div>
     <ScrollToTopProgress
         :position-context="`players:${page.props.auth.user?.id}`"

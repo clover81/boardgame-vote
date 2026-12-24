@@ -8,6 +8,7 @@ import {
     CalendarHeart,
     Vote,
 } from '@lucide/vue';
+import EmptyState from '@/components/EmptyState.vue';
 import PhotoHero from '@/components/PhotoHero.vue';
 import InvitedMeetups from '@/components/InvitedMeetups.vue';
 import type { InvitedMeetup } from '@/components/InvitedMeetups.vue';
@@ -395,22 +396,13 @@ const statusLabel = (meetup: Meetup & { displayStatus: string }) =>
             </button>
         </section>
 
-        <section
+        <EmptyState
             v-else-if="!guestOnly"
-            class="premium-panel mt-6 rounded-2xl p-6 text-center"
-        >
-            <CalendarHeart
-                class="premium-metadata mx-auto size-9"
-                aria-hidden="true"
-            />
-            <h2 class="premium-heading mt-3 text-lg font-bold">
-                Tu próxima sesión de juegos empieza aquí
-            </h2>
-            <p class="premium-metadata mt-2 text-sm">
-                Invita a tus amigos y reúne sus confirmaciones en un mismo
-                lugar.
-            </p>
-        </section>
+            class="mt-6"
+            :icon="CalendarHeart"
+            title="Tu próxima sesión de juegos empieza aquí"
+            text="Pulsa «Nueva sesión de juegos», invita a tus amigos y reúne sus confirmaciones en un mismo lugar."
+        />
     </div>
 
     <ScrollToTopProgress
