@@ -353,7 +353,10 @@ const confirmDeletePlay = () => {
             :icon="History"
         />
 
+        <!-- Sin partidas, el aviso vacío ya ofrece «Registrar partida»:
+             ni el botón repetido ni contadores a cero. -->
         <div
+            v-if="plays.length"
             class="mt-3 mb-4 flex flex-col gap-3 sm:mb-8 sm:flex-row sm:items-center sm:justify-between"
         >
             <Link
@@ -368,7 +371,7 @@ const confirmDeletePlay = () => {
         <!-- ESTADÍSTICAS                                       -->
         <!-- ================================================== -->
 
-        <PlayHistoryStats :stats="stats" />
+        <PlayHistoryStats v-if="plays.length" :stats="stats" />
 
         <!-- ================================================== -->
         <!-- FILTROS                                            -->
@@ -454,6 +457,7 @@ const confirmDeletePlay = () => {
 
         <EmptyState
             v-else
+            class="mt-4"
             :icon="History"
             title="Todavía no hay partidas registradas"
             text="Apunta a qué jugasteis y quién ganó. Puedes hacerlo a mano o desde una votación cerrada."
