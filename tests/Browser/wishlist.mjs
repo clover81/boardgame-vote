@@ -51,7 +51,7 @@ await run(browser, errors, async () => {
         );
     assert.deepEqual(
         loading.map(([mode]) => mode),
-        ['eager', 'eager', 'lazy'],
+        ['eager', 'eager', 'lazy', 'lazy'],
     );
     assert.ok(
         loading.some(([, complete]) => !complete),

@@ -286,21 +286,23 @@ async function check(page, path, { scale, scheme, palette, axe: withAxe }) {
     if ((await catalogControl.count()) && (await catalogControl.isVisible())) {
         await page.keyboard.press('Tab');
         await catalogControl.focus();
-        const focus = await catalogControl.evaluate((el) => {
+        await page.waitForFunction(() => {
+            const el = document.activeElement;
+            if (!el?.matches('.catalog-premium-control:focus-visible')) {
+                return false;
+            }
             const style = getComputedStyle(el);
             const probe = document.createElement('span');
             probe.style.color = 'var(--brand-ink)';
             el.parentElement.append(probe);
             const expected = getComputedStyle(probe).color;
             probe.remove();
-            return {
-                outline: style.outlineColor,
-                border: style.borderTopColor,
-                expected,
-            };
+            return (
+                style.outlineStyle === 'solid' &&
+                style.outlineColor === expected &&
+                style.borderTopColor === expected
+            );
         });
-        assert.equal(focus.outline, focus.expected);
-        assert.equal(focus.border, focus.expected);
         await catalogControl.evaluate((el) => el.blur());
     }
     const found = await page.evaluate(layoutProblems);
