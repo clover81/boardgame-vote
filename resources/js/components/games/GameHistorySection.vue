@@ -52,30 +52,28 @@ const formatDate = (date: string | null): string => {
 </script>
 
 <template>
-    <section class="mt-8 sm:mt-12">
-        <div class="mb-6">
-            <p class="font-semibold text-violet-700 dark:text-violet-300">
+    <section class="mt-6 sm:mt-12">
+        <div class="mb-3 sm:mb-6">
+            <p
+                class="text-xs font-semibold text-violet-700 sm:text-base dark:text-violet-300"
+            >
                 MI HISTORIAL
             </p>
 
-            <h2 class="mt-1 text-2xl font-bold">
+            <h2 class="mt-1 text-xl font-bold sm:text-2xl">
                 <PlayingCardsFanIcon
                     class="mr-1 inline-block size-6 shrink-0 align-[-0.14em] text-violet-600 dark:text-violet-300"
                     aria-hidden="true"
                 />
                 Partidas jugadas
             </h2>
-
-            <p class="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
-                Consulta las partidas registradas de este juego.
-            </p>
         </div>
 
         <!-- SIN PARTIDAS -->
 
         <div
             v-if="history.total_plays === 0"
-            class="premium-panel rounded-2xl border-dashed p-5 text-center sm:p-8"
+            class="premium-panel rounded-2xl border-dashed p-4 text-center sm:p-8"
         >
             <p class="text-lg font-semibold">
                 Todavía no has registrado ninguna partida.
@@ -85,44 +83,51 @@ const formatDate = (date: string | null): string => {
         <template v-else>
             <!-- RESUMEN -->
 
-            <div class="grid gap-4 sm:grid-cols-2">
-                <div class="premium-panel rounded-2xl p-4 sm:p-6">
-                    <p
-                        class="text-sm font-semibold text-zinc-500 dark:text-zinc-400"
+            <!-- Las dos cifras en una sola tarjeta. -->
+            <dl
+                class="premium-panel grid grid-cols-2 divide-x divide-border rounded-2xl"
+            >
+                <div class="min-w-0 p-3 sm:p-6">
+                    <dt
+                        class="text-xs font-semibold text-zinc-500 sm:text-sm dark:text-zinc-400"
                     >
                         Partidas registradas
-                    </p>
+                    </dt>
 
-                    <p class="premium-heading mt-3 text-4xl font-black">
+                    <dd
+                        class="premium-heading mt-1 text-3xl font-black sm:mt-3 sm:text-4xl"
+                    >
                         {{ history.total_plays }}
-                    </p>
+                    </dd>
                 </div>
 
-                <div class="premium-panel rounded-2xl p-4 sm:p-6">
-                    <p
-                        class="text-sm font-semibold text-zinc-500 dark:text-zinc-400"
+                <div class="min-w-0 p-3 sm:p-6">
+                    <dt
+                        class="text-xs font-semibold text-zinc-500 sm:text-sm dark:text-zinc-400"
                     >
                         Última partida
-                    </p>
+                    </dt>
 
-                    <p class="mt-3 text-xl font-bold">
+                    <dd
+                        class="mt-1 text-base leading-snug font-bold sm:mt-3 sm:text-xl"
+                    >
                         {{ formatDate(history.last_played_at) }}
-                    </p>
+                    </dd>
                 </div>
-            </div>
+            </dl>
 
             <!-- PARTIDAS -->
 
-            <div class="mt-8">
+            <div class="mt-5 sm:mt-8">
                 <h3
                     ref="historyHeading"
                     tabindex="-1"
-                    class="scroll-mt-4 text-xl font-bold"
+                    class="scroll-mt-4 text-lg font-bold sm:text-xl"
                 >
                     Historial de partidas
                 </h3>
 
-                <div class="mt-4 space-y-4">
+                <div class="mt-3 space-y-3 sm:mt-4 sm:space-y-4">
                     <article
                         v-for="play in history.plays"
                         :key="play.id"

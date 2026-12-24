@@ -32,16 +32,13 @@ const formatGameMode = (modes: string[], maxPlayers: number): string => {
 </script>
 
 <template>
-    <div class="mt-4 grid items-start gap-4 sm:mt-8 sm:gap-8 md:grid-cols-2">
+    <div class="mt-3 grid items-start gap-4 sm:mt-8 sm:gap-8 md:grid-cols-2">
         <!-- PORTADA -->
 
-        <!-- Sin portada, en el móvil no ocupa sitio: las características
-             son lo importante. -->
+        <!-- En el móvil la portada va pequeña en la cabecera de la ficha:
+             aquí lo importante son las características. -->
         <div
-            class="premium-card mx-auto w-full max-w-md overflow-hidden rounded-3xl"
-            :class="{
-                'max-md:hidden': !game.image_url || coverHasError,
-            }"
+            class="premium-card mx-auto w-full max-w-md overflow-hidden rounded-3xl max-md:hidden"
         >
             <img
                 v-if="game.image_url && !coverHasError"
@@ -64,13 +61,13 @@ const formatGameMode = (modes: string[], maxPlayers: number): string => {
 
         <!-- CARACTERÍSTICAS -->
 
-        <div class="premium-panel rounded-2xl p-4 sm:p-6">
-            <h2 class="text-xl font-bold">Características</h2>
+        <div class="premium-panel rounded-2xl p-3 sm:p-6">
+            <h2 class="text-lg font-bold sm:text-xl">Características</h2>
 
             <div
-                class="mt-4 grid grid-cols-[repeat(auto-fit,minmax(max(6.25rem,calc((100%-0.5rem)/2-1px)),1fr))] gap-2 sm:mt-5 sm:grid-cols-2 sm:gap-3"
+                class="mt-2.5 grid grid-cols-[repeat(auto-fit,minmax(max(6.25rem,calc((100%-0.5rem)/2-1px)),1fr))] gap-2 sm:mt-5 sm:grid-cols-2 sm:gap-3"
             >
-                <div class="premium-pill min-w-0 rounded-xl p-2.5 sm:p-4">
+                <div class="premium-pill min-w-0 rounded-xl px-2.5 py-2 sm:p-4">
                     <p class="premium-metadata text-xs font-bold uppercase">
                         Jugadores
                     </p>
@@ -92,7 +89,7 @@ const formatGameMode = (modes: string[], maxPlayers: number): string => {
                     </p>
                 </div>
 
-                <div class="premium-pill min-w-0 rounded-xl p-2.5 sm:p-4">
+                <div class="premium-pill min-w-0 rounded-xl px-2.5 py-2 sm:p-4">
                     <p class="premium-metadata text-xs font-bold uppercase">
                         Duración
                     </p>
@@ -127,7 +124,7 @@ const formatGameMode = (modes: string[], maxPlayers: number): string => {
                     </p>
                 </div>
 
-                <div class="premium-pill min-w-0 rounded-xl p-2.5 sm:p-4">
+                <div class="premium-pill min-w-0 rounded-xl px-2.5 py-2 sm:p-4">
                     <p class="premium-metadata text-xs font-bold uppercase">
                         Complejidad
                     </p>
@@ -154,7 +151,7 @@ const formatGameMode = (modes: string[], maxPlayers: number): string => {
                     </p>
                 </div>
 
-                <div class="premium-pill min-w-0 rounded-xl p-2.5 sm:p-4">
+                <div class="premium-pill min-w-0 rounded-xl px-2.5 py-2 sm:p-4">
                     <!-- En el móvil los iconos van junto a la etiqueta para que
                          «Competitivo» quepa entero en media casilla. -->
                     <p
@@ -183,12 +180,16 @@ const formatGameMode = (modes: string[], maxPlayers: number): string => {
 
             <!-- IDEAL -->
 
-            <div class="premium-divider mt-5 border-t pt-4 sm:mt-6 sm:pt-5">
-                <h3 class="font-bold">Número ideal de jugadores</h3>
+            <div
+                class="premium-divider mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 border-t pt-3 sm:mt-6 sm:block sm:pt-5"
+            >
+                <h3 class="text-sm font-bold sm:text-base">
+                    Número ideal de jugadores
+                </h3>
 
                 <div
                     v-if="game.ideal_player_counts.length"
-                    class="mt-3 flex flex-wrap gap-2"
+                    class="flex flex-wrap gap-2 sm:mt-3"
                 >
                     <span
                         v-for="number in game.ideal_player_counts"
@@ -199,21 +200,24 @@ const formatGameMode = (modes: string[], maxPlayers: number): string => {
                     </span>
                 </div>
 
-                <p v-else class="mt-3 text-sm text-zinc-500 dark:text-zinc-400">
-                    No se han indicado jugadores ideales.
+                <p
+                    v-else
+                    class="text-sm text-zinc-500 sm:mt-3 dark:text-zinc-400"
+                >
+                    Sin indicar
                 </p>
             </div>
 
             <div
                 v-if="game.bgg_url || game.youtube_url"
-                class="premium-divider mt-5 flex flex-wrap gap-4 border-t pt-4 sm:mt-6 sm:pt-5"
+                class="premium-divider mt-3 flex flex-wrap gap-x-4 gap-y-1 border-t pt-2 sm:mt-6 sm:pt-5"
             >
                 <a
                     v-if="game.bgg_url"
                     :href="game.bgg_url"
                     target="_blank"
                     rel="noopener noreferrer"
-                    class="text-sm font-bold text-brand-ink hover:underline dark:text-highlight-ink"
+                    class="inline-flex min-h-11 items-center text-sm font-bold text-brand-ink hover:underline dark:text-highlight-ink"
                 >
                     BoardGameGeek
                     <ChainIcon
@@ -227,7 +231,7 @@ const formatGameMode = (modes: string[], maxPlayers: number): string => {
                     :href="game.youtube_url"
                     target="_blank"
                     rel="noopener noreferrer"
-                    class="text-sm font-bold text-brand-ink hover:underline dark:text-highlight-ink"
+                    class="inline-flex min-h-11 items-center text-sm font-bold text-brand-ink hover:underline dark:text-highlight-ink"
                 >
                     Tutorial YouTube
                     <ChainIcon

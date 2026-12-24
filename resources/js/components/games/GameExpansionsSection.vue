@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { BuildingComplexPlus } from '@lucide/vue';
+import { BuildingComplexPlus, ChevronDown, Plus } from '@lucide/vue';
 import { router } from '@inertiajs/vue3';
 import { nextTick, ref } from 'vue';
 import BggExpansionsImporter from '@/components/BggExpansionsImporter.vue';
@@ -18,6 +18,9 @@ const props = defineProps<{
 }>();
 
 const editingId = ref<number | null>(null);
+
+// Las formas de añadir expansiones quedan plegadas: se usan de vez en cuando.
+const addOpen = ref(false);
 
 // Al cerrar la edición, el foco vuelve al botón «Editar» de esa expansión.
 const closeEdit = async () => {
@@ -70,13 +73,15 @@ const confirmDeleteExpansion = () => {
 </script>
 
 <template>
-    <section class="mt-8 sm:mt-12">
+    <section class="mt-6 sm:mt-12">
         <div>
-            <p class="font-semibold text-violet-700 dark:text-violet-300">
+            <p
+                class="text-xs font-semibold text-violet-700 sm:text-base dark:text-violet-300"
+            >
                 EXPANSIONES
             </p>
 
-            <h2 class="mt-1 text-2xl font-bold">
+            <h2 class="mt-1 text-xl font-bold sm:text-2xl">
                 <BuildingComplexPlus
                     class="mr-1 inline-block size-6 shrink-0 align-[-0.15em] text-brand-ink-strong dark:text-highlight-ink"
                     :stroke-width="2"
@@ -85,9 +90,8 @@ const confirmDeleteExpansion = () => {
                 Expansiones del juego
             </h2>
 
-            <p class="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
-                Las expansiones pertenecen al juego base. En las votaciones
-                seguirá apareciendo solamente el juego base.
+            <p class="mt-1 text-sm text-zinc-500 sm:mt-2 dark:text-zinc-400">
+                En las votaciones solo aparece el juego base.
             </p>
         </div>
 
@@ -101,7 +105,10 @@ const confirmDeleteExpansion = () => {
 
         <!-- LISTADO -->
 
-        <div v-if="expansions.length" class="mt-6 grid gap-4 md:grid-cols-2">
+        <div
+            v-if="expansions.length"
+            class="mt-3 grid gap-3 sm:mt-6 sm:gap-4 md:grid-cols-2"
+        >
             <article
                 v-for="expansion in expansions"
                 :key="expansion.id"
@@ -133,7 +140,7 @@ const confirmDeleteExpansion = () => {
 
         <div
             v-else
-            class="premium-panel premium-metadata mt-6 rounded-2xl border-dashed p-4 text-center text-sm sm:p-6"
+            class="premium-panel premium-metadata mt-3 rounded-2xl border-dashed p-3 text-center text-sm sm:mt-6 sm:p-6"
         >
             Este juego todavía no tiene expansiones registradas.
         </div>
@@ -143,14 +150,33 @@ const confirmDeleteExpansion = () => {
         <!-- ============================================== -->
 
         <!-- Primero lo que ya hay; después, las formas de añadir más. -->
-        <BggExpansionsImporter
-            v-if="!readOnly"
-            class="mt-6"
-            :game-id="gameId"
-            :bgg-id="bggId"
-        />
+        <template v-if="!readOnly">
+            <button
+                type="button"
+                class="premium-outline mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold sm:mt-6 sm:w-auto"
+                :aria-expanded="addOpen"
+                aria-controls="game-add-expansions"
+                @click="addOpen = !addOpen"
+            >
+                <Plus class="size-4 shrink-0" aria-hidden="true" />
+                Añadir expansiones
+                <ChevronDown
+                    class="size-4 shrink-0 transition-transform motion-reduce:transition-none"
+                    :class="addOpen ? 'rotate-180' : ''"
+                    aria-hidden="true"
+                />
+            </button>
 
-        <GameExpansionManualForm v-if="!readOnly" :game-id="gameId" />
+            <div v-show="addOpen" id="game-add-expansions">
+                <BggExpansionsImporter
+                    class="mt-3"
+                    :game-id="gameId"
+                    :bgg-id="bggId"
+                />
+
+                <GameExpansionManualForm :game-id="gameId" />
+            </div>
+        </template>
     </section>
 
     <DeleteExpansionDialog
