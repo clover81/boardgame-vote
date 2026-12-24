@@ -237,50 +237,55 @@ const markBroken = (id: number) => {
                 </button>
             </div>
 
-            <form
-                class="flex min-w-0 gap-2"
-                role="search"
-                @submit.prevent="applyFilters()"
-            >
-                <input
-                    v-model="search"
-                    type="search"
-                    maxlength="150"
-                    aria-label="Buscar juego o expansión"
-                    placeholder="Buscar juego o expansión..."
-                    class="premium-control min-h-11 min-w-0 flex-1 rounded-xl border px-3 text-sm"
-                />
+            <!-- Buscador y filtros en una sola fila, como en Partidas. -->
+            <div class="flex min-w-0 gap-2">
+                <form
+                    class="relative min-w-0 flex-1"
+                    role="search"
+                    @submit.prevent="applyFilters()"
+                >
+                    <input
+                        v-model="search"
+                        type="search"
+                        enterkeyhint="search"
+                        maxlength="150"
+                        aria-label="Buscar juego o expansión"
+                        placeholder="Juego o expansión…"
+                        class="premium-control min-h-11 w-full min-w-0 rounded-xl border pr-11 pl-3 text-sm"
+                    />
+                    <button
+                        type="submit"
+                        :disabled="busy"
+                        aria-label="Buscar"
+                        title="Buscar"
+                        class="premium-metadata absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-xl hover:text-brand-ink disabled:opacity-50 dark:hover:text-highlight-ink"
+                    >
+                        <Search class="size-4" aria-hidden="true" />
+                    </button>
+                </form>
 
                 <button
-                    type="submit"
-                    :disabled="busy"
-                    class="premium-outline flex min-h-11 shrink-0 items-center gap-2 rounded-xl px-3 text-sm font-bold"
+                    type="button"
+                    :aria-expanded="expandedFilters"
+                    aria-controls="group-history-extra-filters"
+                    :aria-label="
+                        expandedFilters
+                            ? 'Ocultar filtros de fecha y jugador'
+                            : 'Filtros de fecha y jugador'
+                    "
+                    class="premium-outline flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl px-3 text-sm font-bold"
+                    :class="expandedFilters ? 'ring-2 ring-brand/30' : ''"
+                    @click="expandedFilters = !expandedFilters"
                 >
-                    <Search class="size-4" aria-hidden="true" />
-                    Buscar
-                </button>
-            </form>
-
-            <button
-                type="button"
-                :aria-expanded="expandedFilters"
-                aria-controls="group-history-extra-filters"
-                class="premium-outline flex min-h-11 w-full items-center justify-between gap-2 rounded-xl px-3 text-sm font-bold"
-                @click="expandedFilters = !expandedFilters"
-            >
-                <span class="flex items-center gap-2">
                     <SlidersHorizontal class="size-4" aria-hidden="true" />
-                    Filtros de fecha y jugador
-                </span>
-                <span
-                    v-if="advancedCount"
-                    class="premium-pill rounded-full px-2 py-0.5 text-xs"
-                    >{{ advancedCount }}</span
-                >
-                <span v-else class="text-xs">{{
-                    expandedFilters ? 'Ocultar' : 'Mostrar'
-                }}</span>
-            </button>
+                    Filtros
+                    <span
+                        v-if="advancedCount"
+                        class="premium-pill rounded-full px-1.5 text-xs"
+                        >{{ advancedCount }}</span
+                    >
+                </button>
+            </div>
             <div
                 v-show="expandedFilters"
                 id="group-history-extra-filters"
