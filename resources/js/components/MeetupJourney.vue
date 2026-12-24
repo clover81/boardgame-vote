@@ -184,8 +184,11 @@ const openLatest = () => {
 <template>
     <nav
         aria-label="Fases de la sesión"
-        class="vote-premium-panel rounded-2xl border bg-white p-3 sm:p-4"
-        :class="{ 'dark:border-zinc-800 dark:bg-zinc-900/60': themed }"
+        :class="
+            themed
+                ? 'pt-1'
+                : 'vote-premium-panel rounded-2xl border bg-white p-3 sm:p-4'
+        "
     >
         <ol class="grid grid-cols-4 gap-1">
             <li
@@ -291,10 +294,15 @@ const openLatest = () => {
         </ol>
 
         <p
-            class="mt-2 border-t border-zinc-100 pt-2.5 text-center text-sm font-semibold text-zinc-700"
-            :class="{ 'dark:border-zinc-800 dark:text-zinc-200': themed }"
+            class="mt-2 text-center font-semibold"
+            :class="
+                themed
+                    ? 'premium-metadata text-xs'
+                    : 'border-t border-zinc-100 pt-2.5 text-sm text-zinc-700'
+            "
         >
-            {{ headline }}
+            <template v-if="themed">Ven: «{{ headline }}»</template>
+            <template v-else>{{ headline }}</template>
         </p>
 
         <!-- Turnos de juego cuando la sesión tiene dos partidas -->

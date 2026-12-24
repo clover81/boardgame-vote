@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Link, useForm } from '@inertiajs/vue3';
-import { ArrowRight, Copy, Route, Share2 } from '@lucide/vue';
+import { ArrowRight, Check, Copy, Route, Share2 } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import MeetupJourney from '@/components/MeetupJourney.vue';
 import { meetupNextStep } from '@/lib/meetup-next-step';
@@ -99,11 +99,10 @@ const toggleVoting = () => {
             class="premium-heading flex items-center gap-2 text-lg font-black"
         >
             <Route class="size-5 text-brand-ink" aria-hidden="true" />
-            Lo que ven tus invitados
+            Siguiente paso
         </h2>
-        <p class="premium-metadata mt-1 text-sm">
-            Cada invitado usa un único enlace para toda la sesión. Las fases se
-            desbloquean solas a medida que avanzas.
+        <p class="premium-metadata mt-0.5 text-xs leading-5">
+            Tus invitados ven esta misma fase en su enlace personal.
         </p>
 
         <MeetupJourney :journey="journey" themed class="mt-3" />
@@ -139,91 +138,122 @@ const toggleVoting = () => {
             </Link>
         </div>
 
-        <div
-            v-if="meetup.status !== 'cancelled'"
-            class="mt-3 grid gap-2 sm:grid-cols-2"
-        >
+        <!-- El aviso al grupo en una sola fila: WhatsApp y, al lado, copiar. -->
+        <div v-if="meetup.status !== 'cancelled'" class="mt-3 flex gap-2">
             <a
                 :href="whatsappUrl"
                 target="_blank"
                 rel="noopener noreferrer"
-                class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50 px-3 text-sm font-bold text-emerald-900 hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-100"
+                aria-label="Avisar al grupo por WhatsApp"
+                class="inline-flex min-h-11 min-w-0 grow items-center justify-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50 px-3 text-sm font-bold text-emerald-900 hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-100"
             >
-                <Share2 class="size-4" aria-hidden="true" />
-                Avisar al grupo por WhatsApp
+                <Share2 class="size-4 shrink-0" aria-hidden="true" />
+                Avisar por WhatsApp
             </a>
             <button
                 type="button"
-                class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border px-3 text-sm font-bold hover:bg-muted"
+                class="inline-flex size-11 shrink-0 items-center justify-center rounded-xl border hover:bg-muted"
+                :aria-label="
+                    copyState === 'copied'
+                        ? 'Aviso copiado'
+                        : 'Copiar aviso para el grupo'
+                "
+                title="Copiar aviso"
                 @click="copyMessage"
             >
-                <Copy class="size-4" aria-hidden="true" />
-                {{
-                    copyState === 'copied'
-                        ? 'Mensaje copiado'
-                        : copyState === 'error'
-                          ? 'No se pudo copiar'
-                          : 'Copiar aviso'
-                }}
+                <Check
+                    v-if="copyState === 'copied'"
+                    class="size-5 text-emerald-700 dark:text-emerald-300"
+                    aria-hidden="true"
+                />
+                <Copy v-else class="size-5" aria-hidden="true" />
             </button>
         </div>
+        <p
+            role="status"
+            class="premium-metadata text-xs empty:hidden"
+            :class="copyState === 'idle' ? '' : 'mt-1.5'"
+        >
+            {{
+                copyState === 'copied'
+                    ? 'Aviso copiado: pégalo en el grupo.'
+                    : copyState === 'error'
+                      ? 'No se pudo copiar el aviso.'
+                      : ''
+            }}
+        </p>
 
         <!-- Con una votación ya en marcha o cerrada no se puede quitar: ni se muestra. -->
-        <label
+        <!-- Ajuste poco habitual: plegado, salvo si ya está activo. -->
+        <details
             v-if="
                 meetup.status !== 'cancelled' &&
                 (meetup.skip_voting || !hasActivePoll)
             "
-            class="mt-4 flex items-start gap-3 rounded-xl border p-3"
+            :open="meetup.skip_voting"
+            class="premium-divider mt-3 border-t pt-1"
         >
-            <input
-                type="checkbox"
-                class="mt-0.5 size-5 shrink-0 accent-brand"
-                :checked="meetup.skip_voting"
-                :disabled="votingForm.processing || meetup.has_manual_plays"
-                :aria-describedby="
-                    meetup.has_manual_plays ? 'skip-voting-locked' : undefined
-                "
-                @change="toggleVoting"
-            />
-            <span class="min-w-0">
-                <span class="block text-sm font-bold">
-                    Esta sesión no tendrá votación
-                </span>
-                <span class="premium-metadata block text-xs leading-5">
-                    Tú eliges los juegos: los invitados pasan de la asistencia
-                    directamente a la partida.
-                </span>
-                <span
-                    v-if="meetup.has_manual_plays"
-                    id="skip-voting-locked"
-                    class="mt-1 block text-xs font-semibold text-orange-800 dark:text-orange-300"
-                >
-                    Esta sesión tiene partidas registradas. Para volver a
-                    activar la votación, edítalas y desvincúlalas de la sesión.
-                    Se conservarán en tu historial.
+            <summary
+                class="premium-metadata flex min-h-11 cursor-pointer items-center text-sm font-semibold"
+            >
+                {{
+                    meetup.skip_voting
+                        ? 'Sesión sin votación'
+                        : '¿Sin votación? Elige tú los juegos'
+                }}
+            </summary>
+            <label class="mt-1 flex items-start gap-3 rounded-xl border p-3">
+                <input
+                    type="checkbox"
+                    class="mt-0.5 size-5 shrink-0 accent-brand"
+                    :checked="meetup.skip_voting"
+                    :disabled="votingForm.processing || meetup.has_manual_plays"
+                    :aria-describedby="
+                        meetup.has_manual_plays
+                            ? 'skip-voting-locked'
+                            : undefined
+                    "
+                    @change="toggleVoting"
+                />
+                <span class="min-w-0">
+                    <span class="block text-sm font-bold">
+                        Esta sesión no tendrá votación
+                    </span>
+                    <span class="premium-metadata block text-xs leading-5">
+                        Tú eliges los juegos: los invitados pasan de la
+                        asistencia directamente a la partida.
+                    </span>
                     <span
-                        v-if="meetup.manual_plays?.length"
-                        class="mt-1 flex flex-wrap gap-x-3 gap-y-1"
+                        v-if="meetup.has_manual_plays"
+                        id="skip-voting-locked"
+                        class="mt-1 block text-xs font-semibold text-orange-800 dark:text-orange-300"
                     >
-                        <Link
-                            v-for="play in meetup.manual_plays"
-                            :key="play.id"
-                            :href="`/plays/${play.id}/edit`"
-                            class="underline underline-offset-2"
+                        Esta sesión tiene partidas registradas. Para volver a
+                        activar la votación, edítalas y desvincúlalas de la
+                        sesión. Se conservarán en tu historial.
+                        <span
+                            v-if="meetup.manual_plays?.length"
+                            class="mt-1 flex flex-wrap gap-x-3 gap-y-1"
                         >
-                            Editar {{ play.game }}
-                        </Link>
+                            <Link
+                                v-for="play in meetup.manual_plays"
+                                :key="play.id"
+                                :href="`/plays/${play.id}/edit`"
+                                class="underline underline-offset-2"
+                            >
+                                Editar {{ play.game }}
+                            </Link>
+                        </span>
+                    </span>
+                    <span
+                        v-else-if="votingForm.errors.skip_voting"
+                        role="alert"
+                        class="mt-1 block text-xs font-semibold text-red-700"
+                    >
+                        {{ votingForm.errors.skip_voting }}
                     </span>
                 </span>
-                <span
-                    v-else-if="votingForm.errors.skip_voting"
-                    role="alert"
-                    class="mt-1 block text-xs font-semibold text-red-700"
-                >
-                    {{ votingForm.errors.skip_voting }}
-                </span>
-            </span>
-        </label>
+            </label>
+        </details>
     </section>
 </template>

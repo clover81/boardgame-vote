@@ -48,21 +48,18 @@ watch(
         >
             Otras opciones
         </h2>
-        <p class="premium-metadata mt-1 text-sm">
-            Crea otra sesión con los mismos datos e invitados.
-        </p>
         <div class="mt-3 grid">
             <Link
                 :href="`/meetups/${meetup.id}/duplicate`"
                 class="premium-outline flex min-h-11 items-center justify-center gap-2 rounded-xl px-2 py-2.5 text-sm font-bold"
             >
                 <CopyPlus class="size-4 shrink-0" aria-hidden="true" />
-                Duplicar sesión
+                Duplicar con los mismos invitados
             </Link>
         </div>
 
         <!-- Acciones destructivas plegadas para no tocarlas sin querer. -->
-        <details class="premium-divider mt-4 border-t pt-2">
+        <details class="premium-divider mt-3 border-t pt-1">
             <summary
                 class="premium-metadata min-h-11 cursor-pointer py-3 text-sm font-semibold"
             >
