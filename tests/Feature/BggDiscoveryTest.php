@@ -222,3 +222,32 @@ test('la cola respeta el bloqueo global de BGG y reintenta sin borrar el índice
     Http::assertSentCount(1);
     $this->assertDatabaseHas('bgg_discovery_games', ['bgg_id' => 123, 'details_at' => null]);
 });
+
+test('reimportar el índice quita el puesto a quien sale del ranking y conserva su ficha', function () {
+    $index = app(BggDiscoveryIndex::class);
+    $import = function (string $rows) use ($index) {
+        $path = tempnam(sys_get_temp_dir(), 'bgg-csv-');
+        file_put_contents($path, "id,name,yearpublished,rank,average,usersrated\n".$rows);
+        try {
+            return $index->import($path, 'csv');
+        } finally {
+            unlink($path);
+        }
+    };
+
+    $import("1,Azul,2017,1,7.8,100\n2,Dixit,2008,2,7.3,100\n");
+    DB::table('bgg_purchase_candidates')->insert(['user_id' => $this->owner->id, 'bgg_id' => 2, 'priority' => 1, 'created_at' => now(), 'updated_at' => now()]);
+    $import("3,Cascadia,2021,1,7.9,100\n1,Azul,2017,2,7.8,100\n");
+
+    expect(DB::table('bgg_discovery_games')->orderBy('bgg_id')->pluck('rank', 'bgg_id')->all())
+        ->toBe([1 => 2, 2 => null, 3 => 1])
+        ->and(DB::table('bgg_purchase_candidates')->where('bgg_id', 2)->exists())->toBeTrue();
+});
+
+test('si la subida falla en el servidor se explica el límite', function () {
+    $file = new UploadedFile(UploadedFile::fake()->create('boardgames_ranks.zip', 10)->getPathname(), 'boardgames_ranks.zip', null, UPLOAD_ERR_INI_SIZE, true);
+
+    $this->actingAs($this->owner)->post('/discover/index', ['catalogue' => $file])
+        ->assertSessionHasErrors(['catalogue' => 'El archivo no se ha podido subir: puede que supere el límite del servidor ('
+            .ini_get('upload_max_filesize').'). Prueba con el ZIP oficial, que ocupa menos que el CSV.']);
+});

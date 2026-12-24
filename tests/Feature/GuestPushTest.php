@@ -471,3 +471,25 @@ test('each player gets their own meeple as the large icon, with the status bar b
         ->and(PushIcon::meeple(null, 'Desconocido'))->toBe('/icons/meeples/neutral.png')
         ->and(PushIcon::meeple('no-existe', 'Miki'))->toBe('/icons/meeples/yellow.png');
 });
+
+test('the meeple follows the same colour order as the app', function () {
+    // Sin color propio, manda el de un jugador del organizador con ese nombre.
+    Player::create(['created_by' => $this->owner->id, 'name' => ' Bea ', 'color' => 'lime', 'is_active' => true]);
+    $loose = Player::create(['created_by' => $this->owner->id, 'name' => 'Sin color', 'is_active' => true]);
+
+    expect(PushIcon::forPlayer(null, 'bea', $this->owner->id))->toBe('/icons/meeples/lime.png')
+        ->and(PushIcon::forPlayer(null, 'Bea', User::factory()->create()->id))->toBe('/icons/meeples/neutral.png')
+        ->and(PushIcon::forPlayer($loose->id, 'Bea'))->toBe('/icons/meeples/lime.png')
+        ->and(PushIcon::forPlayer($loose->id))->toBe('/icons/meeples/neutral.png');
+});
+
+test('every colour of the app has its notification meeple', function () {
+    $source = (string) file_get_contents(resource_path('js/lib/player-colors.ts'));
+    preg_match('/playerColorOptions = \[(.*?)\] as const/s', $source, $options);
+    preg_match_all("/id: '([a-z]+)'/", $options[1] ?? '', $ids);
+    preg_match('/const fallbackNames[^{]*\{(.*?)\};/s', $source, $fallback);
+    preg_match_all("/(\w+): '([a-z]+)'/", $fallback[1] ?? '', $names);
+
+    expect($ids[1])->toBe(PushIcon::COLORS)
+        ->and(array_combine($names[1], $names[2]))->toBe((new ReflectionClassConstant(PushIcon::class, 'FALLBACK_NAMES'))->getValue());
+});

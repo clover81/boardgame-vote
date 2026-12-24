@@ -31,16 +31,36 @@ final class PushIcon
     public static function meeple(?string $color, ?string $name = null): string
     {
         if (! in_array($color, self::COLORS, true)) {
-            $color = self::FALLBACK_NAMES[mb_strtolower(trim((string) $name), 'UTF-8')] ?? 'neutral';
+            $color = self::FALLBACK_NAMES[self::normalize($name)] ?? 'neutral';
         }
 
         return "/icons/meeples/{$color}.png";
     }
 
-    public static function forPlayer(?int $playerId, ?string $name = null): string
+    /**
+     * Mismo orden que la app: el color guardado del jugador; si no tiene, el de
+     * un jugador del organizador con ese nombre; y si no, los nombres de respaldo.
+     */
+    public static function forPlayer(?int $playerId, ?string $name = null, ?int $ownerId = null): string
     {
-        $player = $playerId === null ? null : Player::query()->find($playerId, ['id', 'name', 'color']);
+        $player = $playerId === null ? null : Player::query()->find($playerId, ['id', 'name', 'color', 'created_by']);
+        $name ??= $player?->name;
+        $ownerId ??= $player?->created_by;
 
-        return self::meeple($player?->color, $name ?? $player?->name);
+        $color = $player?->color;
+        if (! in_array($color, self::COLORS, true) && $ownerId !== null && $name !== null) {
+            $key = self::normalize($name);
+            $color = Player::query()->where('created_by', $ownerId)->whereNotNull('color')
+                ->get(['name', 'color'])
+                ->first(fn (Player $candidate) => self::normalize($candidate->name) === $key)
+                ?->color;
+        }
+
+        return self::meeple($color, $name);
+    }
+
+    private static function normalize(?string $name): string
+    {
+        return mb_strtolower(trim((string) $name), 'UTF-8');
     }
 }
