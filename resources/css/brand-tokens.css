@@ -42,14 +42,7 @@ html.dark[data-ui-palette='original'] {
     --brand-ink-strong: #c6baef;
 }
 
-/* Las páginas públicas mantienen su tema claro incluso en un móvil oscuro. */
-html.dark[data-ui-palette='original']
-    :is(.catalog-public-light, .clover-vote-premium, .meetup-public) {
-    --brand: #5945b6;
-    --brand-hover: #4b389c;
-    --brand-ink: #5945b6;
-    --brand-ink-strong: #51409d;
-}
+/* Las páginas públicas en oscuro: public-dark.css. */
 
 /*
  * Paleta Petróleo & Albaricoque: acciones en petróleo con texto blanco y
@@ -74,18 +67,6 @@ html.dark[data-ui-palette='calm-blue'] {
     --brand-ink: #a9e5d7;
     --brand-ink-strong: #a9e5d7;
     --highlight-ink: #efc28f;
-}
-
-/*
- * El catálogo público y las páginas de invitado (sesión y votación) usan
- * fondo claro aunque el móvil tenga tema oscuro: ahí se mantienen los tonos
- * de fondo claro para que los textos sigan siendo legibles.
- */
-html.dark[data-ui-palette='calm-blue']
-    :is(.catalog-public-light, .clover-vote-premium) {
-    --brand-ink: #14656b;
-    --brand-ink-strong: #14656b;
-    --highlight-ink: #8a4f1c;
 }
 
 /* Sobre fotografía o superficies oscuras de marca, el acento va en claro. */
