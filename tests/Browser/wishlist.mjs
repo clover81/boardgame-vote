@@ -215,7 +215,7 @@ await run(browser, errors, async () => {
     await login(page, 'clover@example.test');
     await page.goto('/dashboard');
     await page.getByRole('heading', { name: 'Me apetece jugar' }).waitFor();
-    await page.getByRole('link', { name: 'Ver todos los juegos' }).click();
+    await page.getByRole('link', { name: 'Todos los juegos' }).click();
     await page.getByRole('link', { name: /Volver a Inicio/i }).waitFor();
     assert.equal(new URL(page.url()).pathname, catalog);
     await page
@@ -248,7 +248,7 @@ await run(browser, errors, async () => {
 
     // El organizador tiene exactamente el mismo acceso que sus amigos.
     await page.getByRole('link', { name: /Volver a Inicio/i }).click();
-    await page.getByRole('link', { name: 'Ver mi lista personal' }).click();
+    await page.getByRole('link', { name: 'Mi lista' }).click();
     const ownerFilter = page.getByRole('button', { name: 'Me apetece (2)' });
     await ownerFilter.waitFor();
     await pressed(ownerFilter, true);
@@ -296,7 +296,7 @@ await run(browser, errors, async () => {
     const friend = await newPage(friendContext, errors);
     await login(friend, 'favoritos@example.test');
     await friend.getByRole('heading', { name: 'Me apetece jugar' }).waitFor();
-    await friend.getByRole('link', { name: 'Ver todos los juegos' }).click();
+    await friend.getByRole('link', { name: 'Todos los juegos' }).click();
     await heart(friend, 'Azul').waitFor();
     assert.equal(new URL(friend.url()).pathname, catalog);
     await pressed(heart(friend, 'Azul'), false);
@@ -310,7 +310,7 @@ await run(browser, errors, async () => {
     await heart(friend, 'Dixit').click();
     assert.equal((await friendSaved).status(), 200);
     await friend.getByRole('link', { name: /Volver a Inicio/ }).click();
-    await friend.getByRole('link', { name: 'Ver mi lista personal' }).click();
+    await friend.getByRole('link', { name: 'Mi lista' }).click();
     const personalFilter = friend.getByRole('button', {
         name: 'Me apetece (1)',
     });
@@ -320,7 +320,7 @@ await run(browser, errors, async () => {
     await pressed(heart(friend, 'Dixit'), true);
     assert.equal(await heart(friend, 'Azul').count(), 0);
     await friend.getByRole('link', { name: /Volver a Inicio/ }).click();
-    await friend.getByRole('link', { name: 'Ver todos los juegos' }).click();
+    await friend.getByRole('link', { name: 'Todos los juegos' }).click();
     await heart(friend, 'Azul').waitFor();
     await pressed(heart(friend, 'Dixit'), true);
     await friend.getByRole('link', { name: /Volver a Inicio/ }).click();

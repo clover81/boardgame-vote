@@ -66,6 +66,11 @@ const props = withDefaults(
 
 const isGuestOnly = computed(() => !!props.friend && !props.friend.organizes);
 
+// Quien organiza entra sobre todo a ver su próxima sesión o a crearla: va
+// antes que «Me apetece jugar». El amigo que solo es invitado ya tiene sus
+// sesiones arriba, y la invitación a organizar queda por debajo de su lista.
+const wishlistFirst = computed(() => isGuestOnly.value && !props.nextMeetup);
+
 // Mismo acceso para el organizador y para sus amigos, sin crear enlaces públicos.
 const wishlistCatalog = computed(
     () => props.friend?.catalog ?? props.ownCatalog,
@@ -169,7 +174,7 @@ const quickLinks = [
         />
 
         <DashboardWishlist
-            v-if="wishlistCatalog"
+            v-if="wishlistCatalog && wishlistFirst"
             :catalog="wishlistCatalog"
             :sharing="friend?.wishlist_sharing"
         />
@@ -229,6 +234,13 @@ const quickLinks = [
                 </Link>
             </article>
         </section>
+
+        <!-- Quien organiza ve antes su próxima sesión; la lista va después. -->
+        <DashboardWishlist
+            v-if="wishlistCatalog && !wishlistFirst"
+            :catalog="wishlistCatalog"
+            :sharing="friend?.wishlist_sharing"
+        />
 
         <div class="grid grid-cols-1 gap-8 lg:grid-cols-5">
             <!-- El amigo sin partidas que ver no deja un hueco vacío. -->
