@@ -120,10 +120,27 @@ final class MeetupJourney
         $statuses = self::statuses($meetup, $slots);
         $current = self::currentPhase($statuses);
 
+        // Quien aún no ha respondido puede apuntarse mientras las
+        // confirmaciones sigan abiertas, aunque la votación ya esté en marcha:
+        // para él la asistencia sigue pendiente y no se marca como hecha.
+        $mustRespond = $guest !== null
+            && $guest->responded_at === null
+            && ! $cancelled
+            && $meetup->acceptsResponses()
+            && ! in_array('played', array_column($slots, 'state'), true);
+        if ($mustRespond) {
+            $statuses['attendance'] = 'current';
+        }
+
         // Por defecto se abre lo que el invitado tiene pendiente: una votación
-        // abierta en la que participa va antes que el resultado de otro turno.
+        // abierta en la que participa va antes que el resultado de otro turno,
+        // y confirmar la asistencia va antes que esperar a una votación ajena.
         $pendingVote = array_filter($slots, fn (array $slot) => $slot['state'] === 'voting' && $slot['participant'] !== null);
-        $default = $pendingVote !== [] ? 'voting' : $current;
+        $default = match (true) {
+            $pendingVote !== [] => 'voting',
+            $mustRespond => 'attendance',
+            default => $current,
+        };
 
         $phase = self::phaseFromQuery($requestedPhase);
         if ($phase === null || in_array($statuses[$phase], ['locked', 'skipped'], true)) {

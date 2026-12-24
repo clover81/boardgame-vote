@@ -243,6 +243,47 @@ test('quien no participa no ve la votación abierta pero sí el resultado al cer
         );
 });
 
+test('quien aún no ha respondido puede apuntarse aunque la votación ya esté abierta', function () {
+    journeyPoll($this->meetup, $this->players->take(2)->all(), $this->games->all());
+    $dani = $this->guests[2];
+    $dani->update(['first_game' => null, 'responded_at' => null]);
+
+    // Con las confirmaciones abiertas, su enlace abre la asistencia, que no
+    // se da por hecha, y la votación sigue a un toque.
+    $this->get(($this->url)($dani))
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('meetups/public')
+            ->where('journey.phase', 'attendance')
+            ->where('journey.current', 'voting')
+            ->where('journey.steps.0.status', 'current')
+            ->where('journey.steps.1.status', 'current')
+            ->where('journeyView.mode', 'attendance')
+            ->where('meetup.accepting_responses', true)
+        );
+
+    $this->get(($this->url)($dani, ['fase' => 'votacion']))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('journey.phase', 'voting')
+            ->where('journeyView.mode', 'waiting')
+        );
+
+    // Quien ya respondió sigue viendo la asistencia como hecha.
+    $this->get(($this->url)($this->guests[0]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('journey.phase', 'voting')
+            ->where('journey.steps.0.status', 'done')
+        );
+
+    // Con las confirmaciones cerradas ya no hay nada que responder.
+    $this->meetup->update(['status' => 'closed']);
+    $this->get(($this->url)($dani))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('journey.phase', 'voting')
+            ->where('journey.steps.0.status', 'done')
+            ->where('journeyView.mode', 'waiting')
+        );
+});
+
 test('el enlace de voto clásico redirige al recorrido de la sesión', function () {
     $this->meetup->update(['status' => 'closed']);
     $poll = journeyPoll($this->meetup, $this->players->take(2)->all(), $this->games->all());
