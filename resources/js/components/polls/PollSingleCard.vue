@@ -191,9 +191,10 @@ const emit = defineEmits<{
                         poll.prepare_second_meetup_game_url ??
                         listReturn(`/polls/create?parent_poll_id=${poll.id}`)
                     "
+                    aria-label="Preparar votación de la segunda partida"
                     class="inline-flex min-h-11 items-center justify-center rounded-xl bg-highlight px-2 py-2.5 text-center text-sm font-black text-black transition hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:px-4"
                 >
-                    Preparar segunda votación
+                    Preparar segunda partida
                 </Link>
 
                 <Link

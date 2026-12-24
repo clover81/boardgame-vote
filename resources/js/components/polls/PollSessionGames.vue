@@ -130,15 +130,15 @@ const statusDotClass = (status: PollStatus): string =>
             :href="prepareSecondGameUrl"
             class="premium-primary mt-3 inline-flex min-h-11 items-center justify-center rounded-xl px-4 py-2.5 text-center text-sm font-bold"
         >
-            Preparar segunda votación
+            Preparar votación de la segunda partida
         </Link>
 
         <template v-else-if="canAddSecondGame">
             <p class="mt-2 text-sm leading-6 text-zinc-700 dark:text-zinc-300">
                 {{
                     plannedSecondGame
-                        ? 'El primer juego está preparado. Falta configurar la segunda votación.'
-                        : 'Puedes añadir una segunda votación independiente antes de abrir esta.'
+                        ? 'La primera partida está preparada. Falta la votación de la segunda.'
+                        : 'Puedes añadir la votación de una segunda partida antes de abrir esta.'
                 }}
             </p>
 
