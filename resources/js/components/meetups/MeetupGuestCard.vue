@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { BellRing, Copy, ExternalLink, Mail, Share2 } from '@lucide/vue';
+import { BellRing, Copy, ExternalLink, Mail, MessageCircle } from '@lucide/vue';
 import GuestAccountInvite from '@/components/GuestAccountInvite.vue';
 import MeetupGuestEditor from '@/components/MeetupGuestEditor.vue';
 import MeepleIcon from '@/components/icons/MeepleIcon.vue';
@@ -69,14 +69,15 @@ const copyInvitation = async () => {
 </script>
 
 <template>
-    <article class="premium-card min-w-0 rounded-xl p-2.5 sm:p-3">
-        <div
-            class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2"
-        >
-            <!-- flex-auto: si el nombre y las respuestas no caben, las respuestas bajan de línea en vez de partir el nombre. -->
+    <!-- Una fila por invitado: nombre y respuestas a la izquierda, acciones
+         a la derecha; lo que se despliega va debajo, a todo lo ancho. -->
+    <article
+        class="premium-card flex min-w-0 flex-wrap items-center gap-x-2 gap-y-2 rounded-xl p-2.5 sm:p-3"
+    >
+        <div class="min-w-0 flex-[1_1_6rem]">
             <p
                 :class="[
-                    'flex min-w-0 flex-auto items-center gap-1.5 text-sm font-bold sm:text-base',
+                    'flex min-w-0 items-center gap-1.5 text-sm font-bold sm:text-base',
                     playerNameColor(guest.display_name, guest.color),
                 ]"
             >
@@ -115,20 +116,20 @@ const copyInvitation = async () => {
 
             <span
                 v-if="!guest.responded_at"
-                class="premium-pill premium-metadata rounded-full px-2.5 py-1 text-xs font-semibold"
+                class="premium-pill premium-metadata mt-1 inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold"
             >
                 Sin responder
             </span>
             <ul
                 v-else
-                class="flex flex-wrap items-center gap-1.5"
+                class="mt-1 flex flex-wrap items-center gap-1"
                 :aria-label="`Respuestas de ${guest.display_name}`"
             >
                 <li
                     v-for="activity in activities"
                     :key="activity.key"
                     :title="`${activity.label}: ${meetupAnswerLabel(guest[activity.key])}`"
-                    class="inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-bold"
+                    class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold"
                     :class="{
                         'bg-emerald-50 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300':
                             guest[activity.key] === 'yes',
@@ -165,7 +166,7 @@ const copyInvitation = async () => {
                 <a
                     v-if="guest.account_status === 'self'"
                     :href="guest.share_url ?? undefined"
-                    class="flex min-h-11 min-w-24 flex-1 items-center justify-center gap-1.5 rounded-xl px-2 text-center text-xs font-bold max-[359px]:min-w-0 max-[359px]:px-1.5"
+                    class="flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-3 text-center text-xs font-bold"
                     :class="
                         guest.responded_at
                             ? 'premium-outline'
@@ -181,15 +182,19 @@ const copyInvitation = async () => {
                         target="_blank"
                         rel="noopener noreferrer"
                         :aria-label="shareAriaLabel"
-                        class="flex min-h-11 min-w-24 flex-1 items-center justify-center gap-1.5 rounded-xl px-2 text-center text-xs font-bold max-[359px]:min-w-0 max-[359px]:px-1.5"
+                        :title="shareLabel"
+                        class="flex size-11 shrink-0 items-center justify-center gap-1.5 rounded-xl text-center text-xs font-bold max-[359px]:size-10 sm:w-auto sm:px-3"
                         :class="
                             guest.responded_at
                                 ? 'border border-emerald-700/30 text-emerald-800 hover:bg-emerald-50 dark:border-emerald-400/30 dark:text-emerald-300 dark:hover:bg-emerald-500/10'
                                 : 'bg-emerald-700 text-white hover:bg-emerald-800'
                         "
                     >
-                        <Share2 class="size-4 shrink-0" aria-hidden="true" />
-                        {{ shareLabel }}
+                        <MessageCircle
+                            class="size-5 shrink-0 sm:size-4"
+                            aria-hidden="true"
+                        />
+                        <span class="max-sm:sr-only">{{ shareLabel }}</span>
                     </a>
                 </template>
             </template>
@@ -256,6 +261,7 @@ const copyInvitation = async () => {
              la cuenta vive en «Más opciones» (en borrador no hay menú). -->
         <GuestAccountInvite
             v-if="inviteReady || meetup.status === 'draft'"
+            class="w-full basis-full"
             :meetup-id="meetup.id"
             :guest="guest"
             :invite="inviteReady ? accountInvite : null"
