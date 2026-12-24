@@ -171,7 +171,7 @@ class PollController extends Controller
                 ->route('polls.create', ['parent_poll_id' => $poll->id, ...PollReturn::query(request()->query('back'))])
                 ->with(
                     'success',
-                    'Primer juego preparado. Configura ahora la segunda votación.'
+                    'Primera partida preparada. Prepara ahora la votación de la segunda.'
                 );
         }
 

@@ -141,6 +141,17 @@ class PublicMeetupController extends Controller
                     ->orderBy('games.id')
                     ->get(['games.id'])->groupBy('pivot.meetup_slot');
 
+                // Quien va a las dos partidas propone una sola vez: la misma lista vale
+                // para ambas. Solo mientras las dos admiten propuestas.
+                if (MeetupGameSuggestions::proposesForBoth($eligibleSlots, $openSlots)) {
+                    return [[
+                        'slot' => MeetupGameSuggestions::BOTH,
+                        'game_ids' => $saved->flatten()->pluck('id')->unique()->sort()->values()->all(),
+                        'proposals' => (object) MeetupGameSuggestions::proposalCounts($meetup, MeetupGameSuggestions::BOTH),
+                        'save_url' => route('meetups.public.guest.suggestions', [...$params, 'slot' => MeetupGameSuggestions::BOTH]),
+                    ]];
+                }
+
                 return array_map(fn (int $slot) => [
                     'slot' => $slot,
                     'game_ids' => $saved->get($slot, collect())->pluck('id')->all(),
@@ -324,11 +335,17 @@ class PublicMeetupController extends Controller
                 abort_unless(MeetupPersonalLink::matches($current, $guest, $credential), 404);
 
                 $eligible = MeetupGameSuggestions::eligibleSlots($current, $guest);
-                if (! in_array($slot, MeetupGameSuggestions::openSlots($current, $eligible, lockPolls: true), true)) {
+                $open = MeetupGameSuggestions::openSlots($current, $eligible, lockPolls: true);
+                if ($slot === MeetupGameSuggestions::BOTH
+                    ? ! MeetupGameSuggestions::proposesForBoth($eligible, $open)
+                    : ! in_array($slot, $open, true)) {
                     throw ValidationException::withMessages([
-                        'game_ids' => 'Este turno ya no admite propuestas desde tu invitación.',
+                        'game_ids' => $slot === MeetupGameSuggestions::BOTH
+                            ? 'Tus partidas han cambiado. Recarga la página y vuelve a elegir.'
+                            : 'Este turno ya no admite propuestas desde tu invitación.',
                     ]);
                 }
+                $targets = $slot === MeetupGameSuggestions::BOTH ? [1, 2] : [$slot];
 
                 if ($ids !== [] && MeetupGameSuggestions::games($current)->whereIntegerInRaw('id', $ids)->count() !== count($ids)) {
                     throw ValidationException::withMessages([
@@ -336,15 +353,20 @@ class PublicMeetupController extends Controller
                     ]);
                 }
 
-                $suggestions = $guest->suggestedGames()->withPivotValue('meetup_slot', $slot);
+                sort($ids);
                 if ($original !== null) {
-                    $saved = (clone $suggestions)
+                    // Con las dos partidas se compara la lista conjunta que vio el invitado.
+                    $saved = $guest->suggestedGames()
+                        ->wherePivotIn('meetup_slot', $targets)
                         ->whereIn('games.id', MeetupGameSuggestions::games($current)->select('games.id'))
-                        ->orderBy('games.id')->pluck('games.id')->map(fn ($id) => (int) $id)->all();
+                        ->pluck('games.id')->map(fn ($id) => (int) $id)->unique()->sort()->values()->all();
+                    $sameEverywhere = collect($targets)->every(fn (int $target) => $guest->suggestedGames()
+                        ->withPivotValue('meetup_slot', $target)
+                        ->whereIn('games.id', MeetupGameSuggestions::games($current)->select('games.id'))
+                        ->orderBy('games.id')->pluck('games.id')->map(fn ($id) => (int) $id)->all() === $ids);
                     sort($original);
-                    sort($ids);
 
-                    if ($saved === $ids) {
+                    if ($sameEverywhere) {
                         return;
                     }
 
@@ -355,7 +377,9 @@ class PublicMeetupController extends Controller
                     }
                 }
 
-                $suggestions->sync($ids);
+                foreach ($targets as $target) {
+                    $guest->suggestedGames()->withPivotValue('meetup_slot', $target)->sync($ids);
+                }
             }, 3);
         } catch (ValidationException $exception) {
             throw $exception->redirectTo($url);

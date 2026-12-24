@@ -71,8 +71,10 @@ test('el progreso muestra cantidades por turno tras responder y el catálogo sol
                     ['slot' => 2, 'confirmed' => 0, 'maybe' => 2],
                 ],
             ])
-            ->where('suggestionSlots.0.save_url', ($this->suggestUrl)(1))
-            ->where('suggestionSlots.1.save_url', ($this->suggestUrl)(2))
+            // Ana va a las dos partidas: una sola lista que vale para ambas.
+            ->has('suggestionSlots', 1)
+            ->where('suggestionSlots.0.slot', 0)
+            ->where('suggestionSlots.0.save_url', ($this->suggestUrl)(0))
             ->missing('suggestionGames'))
         ->assertDontSee('Nombre privado')
         ->assertDontSee('Comentario privado');
@@ -151,22 +153,30 @@ test('la ficha se carga desde la invitación y respeta la visibilidad del catál
     $this->getJson($detailUrl($this->game))->assertNotFound();
 });
 
-test('las propuestas se guardan por turno y aparecen con su autor en cada partida a la que va', function () {
+test('quien va a las dos partidas propone una vez y vale para ambas', function () {
     ($this->confirmAna)();
-    $this->from($this->guestUrl)->post(($this->suggestUrl)(1), ['game_ids' => [$this->game->id]])
+    $this->from($this->guestUrl)->post(($this->suggestUrl)(0), ['game_ids' => [$this->game->id]])
         ->assertRedirect($this->guestUrl)->assertSessionHasNoErrors();
-    $this->post(($this->suggestUrl)(2), ['game_ids' => [$this->game->id, $this->otherGame->id]])
-        ->assertRedirect($this->guestUrl)->assertSessionHasNoErrors();
-    $this->post(($this->suggestUrl)(1), ['game_ids' => []])
-        ->assertRedirect($this->guestUrl)->assertSessionHasNoErrors();
+    $this->post(($this->suggestUrl)(0), [
+        'game_ids' => [$this->otherGame->id, $this->game->id], 'original_ids' => [$this->game->id],
+    ])->assertRedirect($this->guestUrl)->assertSessionHasNoErrors();
 
+    $saved = fn () => $this->ana->suggestedGames()->orderBy('games.id')->get()
+        ->groupBy('pivot.meetup_slot')->map(fn ($games) => $games->pluck('id')->all())->all();
+    $both = [$this->game->id, $this->otherGame->id];
+    expect($saved())->toBe([1 => $both, 2 => $both]);
+
+    // Una lista guardada por partida antes de este cambio se ve unida y se iguala al guardar.
+    $this->ana->suggestedGames()->wherePivot('meetup_slot', 1)->detach($this->otherGame->id);
     $this->get($this->guestUrl)
-        ->assertInertia(fn (Assert $page) => $page
-            ->where('suggestionSlots.0.game_ids', [])
-            ->where('suggestionSlots.1.game_ids', [$this->game->id, $this->otherGame->id]));
+        ->assertInertia(fn (Assert $page) => $page->where('suggestionSlots.0.game_ids', $both));
+    $this->post(($this->suggestUrl)(0), ['game_ids' => [$this->game->id], 'original_ids' => [$this->otherGame->id]])
+        ->assertSessionHasErrors('original_ids');
+    $this->post(($this->suggestUrl)(0), ['game_ids' => $both, 'original_ids' => $both])->assertSessionHasNoErrors();
+    expect($saved())->toBe([1 => $both, 2 => $both]);
 
     $this->get(MeetupPersonalLink::url($this->meetup, $this->miki))
-        ->assertInertia(fn (Assert $page) => $page->where('suggestionSlots.1.game_ids', []));
+        ->assertInertia(fn (Assert $page) => $page->where('suggestionSlots.0.game_ids', []));
 
     $prepare = fn (int $slot) => route('polls.create', ['meetup_id' => $this->meetup->id, 'meetup_slot' => $slot]);
     // Lo propuesto para la segunda partida también cuenta en la primera, porque Ana va a las dos.
@@ -425,17 +435,17 @@ test('los invitados ven cuántos proponen cada juego por turno, sin nombres', fu
 
     $this->get($this->guestUrl)
         ->assertInertia(fn (Assert $page) => $page
-            ->where('suggestionSlots.0.proposals', [(string) $this->game->id => 2])
-            ->where('suggestionSlots.1.proposals', [
-                (string) $this->game->id => 1,
+            // En la lista única cada invitado cuenta una vez aunque proponga en las dos.
+            ->where('suggestionSlots.0.proposals', [
+                (string) $this->game->id => 2,
                 (string) $this->otherGame->id => 2,
             ]))
         ->assertDontSee('Nombre privado')
         ->assertDontSee('Nombre ausente');
 
     // Sin propuestas, un objeto vacío (no una lista).
-    $this->post(($this->suggestUrl)(1), ['game_ids' => []])->assertSessionHasNoErrors();
-    $this->miki->suggestedGames()->wherePivot('meetup_slot', 1)->detach();
+    $this->post(($this->suggestUrl)(0), ['game_ids' => []])->assertSessionHasNoErrors();
+    $this->miki->suggestedGames()->detach();
     $page = $this->get($this->guestUrl)->viewData('page');
     expect(json_encode($page['props']['suggestionSlots'][0]['proposals']))->toBe('{}');
 });
@@ -458,4 +468,25 @@ test('el borrador solo ofrece actualizar mientras la sesión admite respuestas',
     $poll->update(['status' => 'open']);
     $this->get(route('polls.show', $poll))
         ->assertInertia(fn (Assert $page) => $page->where('poll.meetup_accepts_responses', false));
+});
+
+test('la lista única solo aparece mientras las dos partidas admiten propuestas', function () {
+    // Quien va a una sola partida sigue viendo solo esa.
+    $this->post($this->guestUrl.'/respond', ['first_game' => 'yes', 'second_game' => 'no'])->assertSessionHasNoErrors();
+    $this->get($this->guestUrl)->assertInertia(fn (Assert $page) => $page
+        ->has('suggestionSlots', 1)->where('suggestionSlots.0.slot', 1));
+    $this->post(($this->suggestUrl)(0), ['game_ids' => [$this->game->id]])->assertSessionHasErrors('game_ids');
+    $this->post(($this->suggestUrl)(1), ['game_ids' => [$this->game->id]])->assertSessionHasNoErrors();
+
+    // Si una partida ya cerró sus propuestas, vuelven las dos pestañas.
+    ($this->confirmAna)();
+    $this->meetup->polls()->create([
+        'created_by' => $this->owner->id, 'name' => 'Primer turno', 'token' => 'BOTHCLOSED',
+        'status' => 'open', 'meetup_slot' => 1,
+    ]);
+    $this->get($this->guestUrl)->assertInertia(fn (Assert $page) => $page
+        ->has('suggestionSlots', 2)
+        ->where('suggestionSlots.0.save_url', null)
+        ->where('suggestionSlots.1.save_url', ($this->suggestUrl)(2)));
+    $this->post(($this->suggestUrl)(0), ['game_ids' => [$this->game->id]])->assertSessionHasErrors('game_ids');
 });

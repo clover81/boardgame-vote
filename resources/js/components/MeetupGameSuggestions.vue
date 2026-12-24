@@ -82,8 +82,14 @@ const playerFilter = computed({
         playerFilters.value[slot.value.slot] = value;
     },
 });
+// La lista única (turno 0) vale para las dos partidas: sugiere para la más concurrida.
+const bothGames = computed(() => slot.value.slot === 0);
 const attendance = computed(() =>
-    props.turns.find((turn) => turn.slot === slot.value.slot),
+    bothGames.value
+        ? [...props.turns].sort(
+              (a, b) => b.confirmed + b.maybe - (a.confirmed + a.maybe),
+          )[0]
+        : props.turns.find((turn) => turn.slot === slot.value.slot),
 );
 const expectedPlayers = computed(
     () => attendance.value?.confirmed || attendance.value?.maybe || 0,
@@ -497,7 +503,15 @@ const save = () => {
                 @accept="importOffer.accept"
                 @postpone="importOffer.postpone"
             />
-            <div class="flex flex-wrap gap-2" aria-label="Turnos" role="group">
+            <p v-if="bothGames" class="text-sm font-semibold text-violet-950">
+                Vas a las dos partidas: lo que propongas vale para ambas.
+            </p>
+            <div
+                v-else
+                class="flex flex-wrap gap-2"
+                aria-label="Turnos"
+                role="group"
+            >
                 <button
                     v-for="item in slots"
                     :key="item.slot"
@@ -527,7 +541,23 @@ const save = () => {
                 v-if="attendance"
                 class="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-violet-50 p-2.5"
             >
-                <p class="text-sm font-semibold text-violet-950 tabular-nums">
+                <p
+                    v-if="bothGames"
+                    class="text-sm font-semibold text-violet-950 tabular-nums"
+                >
+                    <span v-for="(turn, index) in turns" :key="turn.slot">
+                        {{ index ? ' · ' : ''
+                        }}{{ turn.slot === 1 ? 'Primera' : 'Segunda' }}:
+                        {{ turn.confirmed }}
+                        {{
+                            turn.confirmed === 1 ? 'confirmado' : 'confirmados'
+                        }}
+                    </span>
+                </p>
+                <p
+                    v-else
+                    class="text-sm font-semibold text-violet-950 tabular-nums"
+                >
                     {{ attendance.confirmed }}
                     {{
                         attendance.confirmed === 1

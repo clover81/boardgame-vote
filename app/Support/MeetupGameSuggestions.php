@@ -12,6 +12,18 @@ use Illuminate\Support\Facades\DB;
 
 final class MeetupGameSuggestions
 {
+    /** Turno ficticio de la lista única de quien va a las dos partidas. */
+    public const BOTH = 0;
+
+    /**
+     * @param  list<1|2>  $eligibleSlots
+     * @param  list<1|2>  $openSlots
+     */
+    public static function proposesForBoth(array $eligibleSlots, array $openSlots): bool
+    {
+        return count($eligibleSlots) === 2 && count($openSlots) === 2;
+    }
+
     /** @return Builder<Game> */
     public static function games(Meetup $meetup): Builder
     {
@@ -85,7 +97,8 @@ final class MeetupGameSuggestions
     public static function proposalCounts(Meetup $meetup, int $slot): array
     {
         return self::organizerProposals($meetup)
-            ->where('suggestion.meetup_slot', $slot)
+            // En la lista única cuenta cada invitado una vez, proponga en una partida o en las dos.
+            ->when($slot !== self::BOTH, fn ($query) => $query->where('suggestion.meetup_slot', $slot))
             ->groupBy('suggestion.game_id')
             ->selectRaw('suggestion.game_id as game_id, count(distinct guest.id) as total')
             ->pluck('total', 'game_id')

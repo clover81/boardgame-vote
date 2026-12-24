@@ -110,7 +110,7 @@ Route::prefix('invitation/{token}')
             ->name('meetups.public.guest.respond');
 
         Route::post('/guest/{invitation}/{credential}/suggestions/{slot}', [PublicMeetupController::class, 'saveSuggestions'])
-            ->whereNumber('invitation')->where('credential', '[a-f0-9]{64}')->where('slot', '[12]')
+            ->whereNumber('invitation')->where('credential', '[a-f0-9]{64}')->where('slot', '[012]')
             ->middleware('throttle:public-meetup-write')
             ->name('meetups.public.guest.suggestions');
 
