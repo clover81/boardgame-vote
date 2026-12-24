@@ -52,32 +52,15 @@ defineExpose({ focusManualLink: () => manualLinkInput.value?.focus() });
 
 <template>
     <section class="catalog-premium-panel rounded-3xl p-3.5 sm:p-6">
-        <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <h2 class="text-xl font-black">Encuentra tu juego</h2>
-
-            <button
-                type="button"
-                class="inline-flex min-h-11 items-center gap-2 rounded-xl border border-brand/20 bg-brand/10 px-3 py-2 text-sm font-bold text-brand-ink transition hover:bg-brand/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand md:hidden"
-                :aria-expanded="showAdvancedFilters"
-                aria-controls="catalog-filter-fields"
-                @click="showAdvancedFilters = !showAdvancedFilters"
-            >
-                {{ showAdvancedFilters ? 'Ocultar filtros' : 'Más filtros' }}
-                <span
-                    v-if="!showAdvancedFilters && advancedFilterCount"
-                    class="rounded-full bg-white px-2 py-0.5 text-xs"
-                >
-                    {{ advancedFilterCount }}
-                    <span class="sr-only">{{
-                        advancedFilterCount === 1 ? 'activo' : 'activos'
-                    }}</span>
-                </span>
-                <ChevronDown
-                    class="size-4 shrink-0 transition-transform motion-reduce:transition-none"
-                    :class="{ 'rotate-180': showAdvancedFilters }"
-                    aria-hidden="true"
-                />
-            </button>
+        <!-- En el móvil, el título queda para lectores de pantalla y «Filtros»
+             va junto a la búsqueda: los juegos aparecen antes. -->
+        <div
+            class="flex flex-wrap items-center justify-between gap-3"
+            :class="hasFilters ? 'mb-3 md:mb-4' : 'mb-4 max-md:mb-0'"
+        >
+            <h2 class="text-xl font-black max-md:sr-only">
+                Encuentra tu juego
+            </h2>
 
             <button
                 v-if="hasFilters"
@@ -121,17 +104,53 @@ defineExpose({ focusManualLink: () => manualLinkInput.value?.focus() });
 
         <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
             <div>
-                <label for="catalog-search" class="text-sm font-bold">
+                <label
+                    for="catalog-search"
+                    class="text-sm font-bold max-md:sr-only"
+                >
                     Buscar juego
                 </label>
 
-                <input
-                    id="catalog-search"
-                    v-model="search"
-                    type="search"
-                    placeholder="Nombre o temática"
-                    class="catalog-premium-control mt-2 min-h-11 w-full rounded-xl px-3 py-2.5"
-                />
+                <div class="flex items-center gap-2 md:mt-2">
+                    <input
+                        id="catalog-search"
+                        v-model="search"
+                        type="search"
+                        enterkeyhint="search"
+                        placeholder="Buscar juego…"
+                        class="catalog-premium-control min-h-11 w-full min-w-0 flex-1 rounded-xl px-3 py-2.5"
+                    />
+                    <button
+                        type="button"
+                        class="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-brand/20 bg-brand/10 px-3 py-2 text-sm font-bold text-brand-ink transition hover:bg-brand/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand md:hidden"
+                        :aria-label="
+                            showAdvancedFilters
+                                ? 'Ocultar filtros'
+                                : advancedFilterCount
+                                  ? `Más filtros (${advancedFilterCount} ${advancedFilterCount === 1 ? 'activo' : 'activos'})`
+                                  : 'Más filtros'
+                        "
+                        :aria-expanded="showAdvancedFilters"
+                        aria-controls="catalog-filter-fields"
+                        @click="showAdvancedFilters = !showAdvancedFilters"
+                    >
+                        {{ showAdvancedFilters ? 'Ocultar' : 'Filtros' }}
+                        <span
+                            v-if="!showAdvancedFilters && advancedFilterCount"
+                            class="rounded-full bg-white px-2 py-0.5 text-xs"
+                        >
+                            {{ advancedFilterCount }}
+                            <span class="sr-only">{{
+                                advancedFilterCount === 1 ? 'activo' : 'activos'
+                            }}</span>
+                        </span>
+                        <ChevronDown
+                            class="size-4 shrink-0 transition-transform motion-reduce:transition-none"
+                            :class="{ 'rotate-180': showAdvancedFilters }"
+                            aria-hidden="true"
+                        />
+                    </button>
+                </div>
             </div>
 
             <div

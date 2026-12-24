@@ -593,11 +593,11 @@ const restoreCatalogCard = () => {
             <!-- RESULTADOS -->
             <div
                 class="mb-6 flex flex-wrap items-end justify-between gap-3"
-                :class="activeFilterChips.length ? 'mt-5' : 'mt-7'"
+                :class="activeFilterChips.length ? 'mt-5' : 'mt-5 sm:mt-7'"
             >
                 <div>
                     <p
-                        class="text-sm font-bold tracking-wider text-brand-ink uppercase"
+                        class="text-sm font-bold tracking-wider text-brand-ink uppercase max-sm:hidden"
                     >
                         Explorar biblioteca
                     </p>
