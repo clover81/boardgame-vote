@@ -69,28 +69,29 @@ final class MeetupGuestNotifier
     }
 
     /**
-     * Recordatorio a quien aún no ha confirmado cuando el plazo está a punto
-     * de vencer.
+     * Recordatorio a quien aún no ha confirmado: cuando el plazo está a
+     * punto de vencer o, sin plazo, unos días antes de la sesión.
      */
     public function attendanceReminder(Meetup $meetup): void
     {
-        if ($meetup->response_deadline_at === null) {
-            return;
-        }
-
         $pending = $this->recipients($meetup, withOrganizerSelf: true)
             ->filter(fn (MeetupInvitation $guest) => $guest->responded_at === null);
-        $deadline = self::deadlineLabel($meetup);
+        $deadline = $meetup->response_deadline_at;
+        $day = DeadlineLabel::day($meetup->starts_on, $meetup->timezone ?: 'Europe/Madrid');
 
         $this->send($meetup, $pending, fn (MeetupInvitation $guest) => [
-            'subject' => "Clover · Último aviso para confirmar {$meetup->name}",
-            'eyebrow' => '⏰ QUEDA POCO',
+            'subject' => $deadline !== null
+                ? "Clover · Último aviso para confirmar {$meetup->name}"
+                : "Clover · ¿Vienes a {$meetup->name}?",
+            'eyebrow' => $deadline !== null ? '⏰ QUEDA POCO' : '📅 RECORDATORIO',
             'heading' => "¿Vienes a {$meetup->name}?",
-            'lines' => ["El plazo para confirmar acaba {$deadline} y aún no has respondido."],
+            'lines' => [$deadline !== null
+                ? 'El plazo para confirmar acaba '.self::deadlineLabel($meetup).' y aún no has respondido.'
+                : "La sesión es {$day} y aún no has respondido. Así el organizador sabe para cuántos preparar."],
             'action' => 'Confirmar ahora',
             'url' => MeetupJourney::phaseUrl($meetup, $guest, 'attendance'),
             'kind' => 'attendance_reminder',
-            'deadline' => $meetup->response_deadline_at->toIso8601String(),
+            'deadline' => $deadline?->toIso8601String(),
         ]);
     }
 
@@ -228,7 +229,7 @@ final class MeetupGuestNotifier
     public function votingReminder(Poll $poll): void
     {
         [$meetup, $slot] = $this->meetupFor($poll);
-        if ($meetup === null || $poll->voting_deadline_at === null || $poll->status !== 'open') {
+        if ($meetup === null || $poll->status !== 'open') {
             return;
         }
 
@@ -237,17 +238,22 @@ final class MeetupGuestNotifier
 
         $pending = $this->pollRecipients($meetup, $poll, withOrganizerSelf: true)
             ->reject(fn (MeetupInvitation $guest) => $voted->contains((int) $guest->player_id));
-        $deadline = DeadlineLabel::for($poll->voting_deadline_at, $meetup->timezone ?: 'Europe/Madrid');
+        $deadline = $poll->voting_deadline_at;
+        $turn = $this->turnLabel($meetup, $slot);
 
         $this->send($meetup, $pending, fn (MeetupInvitation $guest) => [
-            'subject' => "Clover · Último aviso para votar en {$meetup->name}",
-            'eyebrow' => '⏰ QUEDA POCO',
+            'subject' => $deadline !== null
+                ? "Clover · Último aviso para votar en {$meetup->name}"
+                : "Clover · Aún no has votado en {$meetup->name}",
+            'eyebrow' => $deadline !== null ? '⏰ QUEDA POCO' : '🗳️ RECORDATORIO',
             'heading' => 'Aún no has votado',
-            'lines' => ["La votación se cierra {$deadline}. Si no votas, se decidirá sin tu voto."],
+            'lines' => [$deadline !== null
+                ? 'La votación se cierra '.DeadlineLabel::for($deadline, $meetup->timezone ?: 'Europe/Madrid').'. Si no votas, se decidirá sin tu voto.'
+                : "Ordena los juegos que más te apetecen{$turn}: tu voto cuenta para decidir a qué jugamos."],
             'action' => 'Votar ahora',
             'url' => MeetupJourney::phaseUrl($meetup, $guest, 'voting', $slot),
             'kind' => 'voting_reminder',
-            'deadline' => $poll->voting_deadline_at->toIso8601String(),
+            'deadline' => $deadline?->toIso8601String(),
             'slot' => $slot,
             'poll' => (int) $poll->id,
         ]);

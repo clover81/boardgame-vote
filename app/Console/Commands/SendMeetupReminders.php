@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Models\Meetup;
 use App\Services\MeetupGuestNotifier;
+use App\Support\ReminderSchedule;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -59,10 +60,43 @@ class SendMeetupReminders extends Command
                 });
             });
 
+        $sent += $this->sendUndatedAttendanceReminders($notifier);
+
         $this->info("Sesiones recordadas: {$sent}");
         $this->info('Avisos del día: '.$this->sendDayReminders($notifier));
 
         return self::SUCCESS;
+    }
+
+    /** Sesiones sin plazo: se recuerda a quien no responde unos días antes. */
+    private function sendUndatedAttendanceReminders(MeetupGuestNotifier $notifier): int
+    {
+        $sent = 0;
+
+        Meetup::query()
+            ->where('status', 'open')
+            ->whereNull('attendance_reminder_sent_at')
+            ->whereNull('response_deadline_at')
+            ->where('starts_on', '>=', now()->subDay()->toDateString())
+            ->orderBy('id')
+            ->pluck('id')
+            ->each(function (int $meetupId) use ($notifier, &$sent): void {
+                DB::transaction(function () use ($meetupId, $notifier, &$sent): void {
+                    $meetup = Meetup::query()->whereKey($meetupId)->lockForUpdate()->first();
+                    $at = $meetup !== null ? ReminderSchedule::attendanceAt($meetup) : null;
+
+                    if ($meetup === null || $meetup->status !== 'open' || $meetup->attendance_reminder_sent_at !== null
+                        || $at === null || now()->lessThan($at) || ! $meetup->acceptsResponses()) {
+                        return;
+                    }
+
+                    $meetup->forceFill(['attendance_reminder_sent_at' => now()])->saveQuietly();
+                    rescue(fn () => $notifier->attendanceReminder($meetup));
+                    $sent++;
+                });
+            });
+
+        return $sent;
     }
 
     private function sendDayReminders(MeetupGuestNotifier $notifier): int
