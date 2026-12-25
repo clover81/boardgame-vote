@@ -133,6 +133,23 @@ const participantsSection = ref<InstanceType<typeof PollParticipants> | null>(
 );
 
 const addingGuest = ref(false);
+const removingParticipant = ref(false);
+
+const removeLeavingParticipant = (participantId: number) => {
+    if (removingParticipant.value) return;
+
+    removingParticipant.value = true;
+    router.delete(
+        withPollReturn(`/polls/${props.poll.id}/participants/${participantId}`),
+        {
+            preserveScroll: true,
+            onError: () => nextTick(() => pollErrorAlert.value?.focus()),
+            onFinish: () => {
+                removingParticipant.value = false;
+            },
+        },
+    );
+};
 
 const addConfirmedGuest = (invitationId: number) => {
     if (addingGuest.value) return;
@@ -397,12 +414,17 @@ const pollDisplayName = computed(() =>
                     :meetup-id="poll.meetup_id"
                     :attendance="poll.meetup_attendance"
                     :addable-guests="poll.addable_meetup_guests"
+                    :leaving-participants="poll.leaving_meetup_participants"
+                    :open="poll.status === 'open'"
                     :addition-error="poll.meetup_guest_addition_error"
+                    :addition-warning="poll.meetup_guest_addition_warning"
                     :adding-guest="addingGuest"
+                    :removing-participant="removingParticipant"
                     :can-add-candidates="canAddCandidates"
                     :can-remove-candidates="canRemoveCandidates"
                     :can-remove-participants="canRemoveParticipants"
                     @add-guest="addConfirmedGuest"
+                    @remove-participant="removeLeavingParticipant"
                     @find-alternative="findAlternative('expanded')"
                     @review-candidates="reviewCandidates('addition')"
                     @manage-participants="participantsSection?.openManagement()"

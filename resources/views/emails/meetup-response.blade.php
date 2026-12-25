@@ -78,6 +78,12 @@
             </div>
         @endif
 
+        @if ($joinedPoll ?? null)
+            <p style="margin-top:20px;padding:12px;background:#e6f99a;color:#25310e;border-radius:10px;font-size:14px;font-weight:bold;">
+                La votación ya estaba abierta: {{ $playerName }} se ha añadido a {{ $joinedPoll }} y ya puede votar.
+            </p>
+        @endif
+
         <p style="margin:22px 0 10px;font-size:15px;font-weight:bold;">
             {{ $completed }} de {{ $total }} invitados han respondido.
         </p>

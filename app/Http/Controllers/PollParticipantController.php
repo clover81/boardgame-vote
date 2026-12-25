@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\Meetup;
+use App\Models\MeetupInvitation;
 use App\Models\Poll;
+use App\Models\PollParticipant;
 use App\Support\MeetupPollAttendance;
 use App\Support\PollCandidateCapacity;
 use App\Support\PollReturn;
@@ -12,8 +14,9 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Jugadores de un borrador vinculado a una sesión: quitar a alguien o
- * añadir a un invitado que ha confirmado asistencia.
+ * Jugadores de una votación vinculada a una sesión: quitar a alguien o
+ * añadir a un invitado que ha confirmado asistencia. Con la votación ya
+ * abierta se añade a quien confirma tarde y se quita a quien ya no viene.
  */
 final class PollParticipantController extends Controller
 {
@@ -26,20 +29,32 @@ final class PollParticipantController extends Controller
             $current = Poll::query()->whereKey($poll->id)
                 ->where('created_by', $userId)->lockForUpdate()->firstOrFail();
 
-            if ($current->status !== 'draft' || $current->meetup_id === null
-                || $current->tie_break_for_poll_id !== null || $current->votes()->exists()) {
-                return back()->withErrors(['poll' => 'Solo puedes quitar jugadores de un borrador vinculado a una partida.']);
+            $linked = $current->meetup_id !== null && $current->tie_break_for_poll_id === null;
+            $draft = $linked && $current->status === 'draft' && ! $current->votes()->exists();
+            $open = $linked && $current->status === 'open';
+
+            if (! $draft && ! $open) {
+                return back()->withErrors(['poll' => 'Solo puedes quitar jugadores de una votación de sesión en borrador o abierta.']);
             }
 
             $chosen = $current->participants()->whereKey($participant)->firstOrFail();
             if ($current->participants()->count() < 2) {
-                return back()->withErrors(['poll' => 'El borrador debe conservar al menos un jugador.']);
+                return back()->withErrors(['poll' => 'La votación debe conservar al menos un jugador.']);
             }
 
+            // Abierta, solo sale quien ya no viene: a los confirmados no se
+            // les quita el voto.
+            if ($open && self::stillComing($current, $chosen)) {
+                return back()->withErrors(['poll' => "{$chosen->display_name} sigue confirmado para esta partida."]);
+            }
+
+            $hadVotes = $chosen->votes()->exists();
             $chosen->delete();
 
             return redirect()->route('polls.show', PollReturn::show($current))
-                ->with('success', "{$chosen->display_name} se ha retirado de la votación.");
+                ->with('success', $hadVotes
+                    ? "{$chosen->display_name} y su voto se han retirado de la votación."
+                    : "{$chosen->display_name} se ha retirado de la votación.");
         }, 3);
     }
 
@@ -55,9 +70,9 @@ final class PollParticipantController extends Controller
                 ->where('created_by', $userId)->where('meetup_id', $meetup->id)
                 ->lockForUpdate()->firstOrFail();
 
-            if ($current->status !== 'draft' || $current->tie_break_for_poll_id !== null
+            if (! in_array($current->status, ['draft', 'open'], true) || $current->tie_break_for_poll_id !== null
                 || $meetup->status === 'cancelled') {
-                return back()->withErrors(['poll' => 'Solo puedes añadir invitados a un borrador de una partida activa.']);
+                return back()->withErrors(['poll' => 'Solo puedes añadir invitados a una votación en borrador o abierta de una sesión activa.']);
             }
 
             $guest = $meetup->invitations()->whereKey($invitation)
@@ -74,8 +89,10 @@ final class PollParticipantController extends Controller
                 return $destination;
             }
 
+            // Con la votación abierta ya no se cambian los juegos: si alguno no
+            // admite a tantos, se avisa y el organizador decide añadirlo igual.
             $additionError = PollCandidateCapacity::issues($current, $current->participants()->count() + 1)['message'];
-            if ($additionError !== null) {
+            if ($additionError !== null && $current->status === 'draft') {
                 return back()->withErrors(['poll' => $additionError]);
             }
 
@@ -84,7 +101,25 @@ final class PollParticipantController extends Controller
                 'display_name' => $guest->display_name,
             ]);
 
-            return $destination->with('success', "{$guest->display_name} se ha añadido a la votación.");
+            return $destination->with('success', match (true) {
+                $current->status === 'draft' => "{$guest->display_name} se ha añadido a la votación.",
+                $additionError !== null => "{$guest->display_name} se ha añadido a la votación y ya puede votar. {$additionError}",
+                default => "{$guest->display_name} se ha añadido a la votación y ya puede votar.",
+            });
         }, 3);
+    }
+
+    private static function stillComing(Poll $poll, PollParticipant $participant): bool
+    {
+        if ($participant->player_id === null) {
+            return false;
+        }
+
+        $guest = MeetupInvitation::query()
+            ->where('meetup_id', $poll->meetup_id)
+            ->where('player_id', $participant->player_id)
+            ->first();
+
+        return $guest !== null && MeetupPollAttendance::isConfirmed($poll, $guest);
     }
 }

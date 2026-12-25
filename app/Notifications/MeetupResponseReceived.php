@@ -53,6 +53,8 @@ class MeetupResponseReceived extends Notification implements ShouldBeEncrypted, 
         public readonly ?string $comment,
         public readonly int $completed,
         public readonly int $total,
+        // «la votación de la primera partida» si se le ha añadido para votar.
+        public readonly ?string $joinedPoll = null,
     ) {}
 
     /** @return list<'mail'> */
@@ -76,6 +78,7 @@ class MeetupResponseReceived extends Notification implements ShouldBeEncrypted, 
                 'comment' => $this->comment,
                 'completed' => $this->completed,
                 'total' => $this->total,
+                'joinedPoll' => $this->joinedPoll,
                 'meetupUrl' => route('meetups.show', $this->meetupId),
             ]);
     }

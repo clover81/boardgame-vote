@@ -6,6 +6,7 @@ use App\Models\Game;
 use App\Models\MeetupInvitation;
 use App\Models\Play;
 use App\Models\Poll;
+use App\Models\PollParticipant;
 use App\Models\User;
 use Illuminate\Support\Facades\URL;
 use Inertia\Inertia;
@@ -52,6 +53,7 @@ final class PollShowPage
 
         $meetupAttendance = null;
         $addableGuests = [];
+        $leavingParticipants = [];
 
         if ($poll->meetup_id !== null && in_array($poll->status, ['draft', 'open'], true)) {
             $availableInvitations = MeetupInvitation::query()
@@ -65,13 +67,25 @@ final class PollShowPage
                 ->get(['id', 'meetup_id', 'player_id', 'display_name', 'first_game', 'second_game', 'responded_at']);
 
             $meetupAttendance = MeetupPollAttendance::differences($poll, $availableInvitations);
-            if ($poll->status === 'draft' && $poll->tie_break_for_poll_id === null
+            // Con la votación abierta también: quien confirma tarde puede votar.
+            if ($poll->tie_break_for_poll_id === null
                 && $availableInvitations->first()?->meetup?->status !== 'cancelled') {
                 $addableGuests = $meetupAttendance['missing_invitations']
                     ->map(fn (MeetupInvitation $guest) => $guest->only(['id', 'display_name']))
                     ->values()->all();
             }
-            unset($meetupAttendance['missing_invitations']);
+
+            // Quien ya no viene sigue contando en la votación abierta hasta
+            // que el organizador lo quite (con sus votos).
+            if ($poll->status === 'open' && $poll->tie_break_for_poll_id === null) {
+                $leavingParticipants = $meetupAttendance['unconfirmed_participants']
+                    ->map(fn (PollParticipant $participant) => [
+                        'id' => $participant->id,
+                        'display_name' => $participant->display_name,
+                        'voted' => $participant->votes()->exists(),
+                    ])->values()->all();
+            }
+            unset($meetupAttendance['missing_invitations'], $meetupAttendance['unconfirmed_participants']);
         }
 
         /*
@@ -283,7 +297,11 @@ final class PollShowPage
                     // Solo merece la pena recargar mientras los invitados aún pueden cambiar respuestas y propuestas.
                     'meetup_accepts_responses' => $poll->status === 'draft' && $poll->meetup?->acceptsResponses() === true,
                     'addable_meetup_guests' => $addableGuests,
-                    'meetup_guest_addition_error' => $additionCapacity['message'] ?? null,
+                    'leaving_meetup_participants' => $leavingParticipants,
+                    // En un borrador se cambian los juegos antes; abierta, se
+                    // avisa y decide el organizador para que pueda votar.
+                    'meetup_guest_addition_error' => $poll->status === 'draft' ? ($additionCapacity['message'] ?? null) : null,
+                    'meetup_guest_addition_warning' => $poll->status === 'open' ? ($additionCapacity['message'] ?? null) : null,
                     'opening_candidate_error' => $openingCapacity['message'] ?? null,
                     'opening_meetup_error' => $poll->status === 'draft'
                         ? MeetupPollSlots::openingError($poll, $poll->meetup)
