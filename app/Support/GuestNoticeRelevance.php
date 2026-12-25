@@ -56,7 +56,6 @@ final class GuestNoticeRelevance
                 && self::sameDeadline($context, $meetup->response_deadline_at),
             'poll_opened', 'voting_reminder' => $poll?->status === 'open'
                 && MeetupJourney::slotForPoll($meetup, $poll) !== null
-                && ($context['kind'] === 'poll_opened' || $poll->voting_deadline_at !== null)
                 && ($poll->voting_deadline_at === null || $poll->voting_deadline_at->isFuture())
                 && self::sameDeadline($context, $poll->voting_deadline_at)
                 && $poll->participants()->where('player_id', $playerId)->exists()

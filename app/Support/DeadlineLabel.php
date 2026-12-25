@@ -22,4 +22,17 @@ final class DeadlineLabel
             default => 'el '.$local->isoFormat('dddd D').' '.$time,
         };
     }
+
+    /** Un día en palabras: «hoy», «mañana» o «el lunes 4». */
+    public static function day(CarbonInterface $date, string $timezone = 'Europe/Madrid'): string
+    {
+        $day = $date->toDateString();
+        $today = now($timezone);
+
+        return match ($day) {
+            $today->toDateString() => 'hoy',
+            $today->copy()->addDay()->toDateString() => 'mañana',
+            default => 'el '.$date->copy()->settings(['locale' => 'es'])->isoFormat('dddd D'),
+        };
+    }
 }

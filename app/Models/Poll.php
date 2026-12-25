@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property-read Play|null $play
  * @property CarbonInterface|null $voting_deadline_at
  * @property CarbonInterface|null $voting_reminder_sent_at
+ * @property CarbonInterface|null $opened_at
  * @property CarbonInterface|null $voting_deadline_notified_at
  */
 class Poll extends Model
@@ -57,6 +58,7 @@ class Poll extends Model
         'meetup_slot' => 'integer',
         'voting_deadline_at' => 'datetime',
         'voting_reminder_sent_at' => 'datetime',
+        'opened_at' => 'datetime',
         'voting_deadline_notified_at' => 'datetime',
     ];
 
@@ -67,6 +69,12 @@ class Poll extends Model
             if ($poll->exists && $poll->isDirty('voting_deadline_at')) {
                 $poll->voting_reminder_sent_at = null;
                 $poll->voting_deadline_notified_at = null;
+            }
+
+            // Cada vez que se abre cuenta desde cero el recordatorio sin plazo.
+            if ($poll->isDirty('status') && $poll->status === 'open') {
+                $poll->opened_at = now();
+                $poll->voting_reminder_sent_at = null;
             }
         });
     }
