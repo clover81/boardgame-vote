@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, onBeforeMount, ref, watch } from 'vue';
-import { Head, Link, usePage } from '@inertiajs/vue3';
+import { computed, onBeforeMount, onMounted, ref, watch } from 'vue';
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import {
     CalendarPlus,
     ChevronRight,
@@ -14,7 +14,12 @@ import PhotoHero from '@/components/PhotoHero.vue';
 import InvitedMeetups from '@/components/InvitedMeetups.vue';
 import type { InvitedMeetup } from '@/components/InvitedMeetups.vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
-import { meetupProgressRows, meetupTime, otherYear } from '@/lib/dashboard';
+import {
+    meetupProgressRows,
+    meetupTime,
+    otherYear,
+    type MeetupProgressPhase,
+} from '@/lib/dashboard';
 import { forgetMeetupOrigin } from '@/lib/back-link';
 import { rememberListCard, restoreListCard } from '@/lib/list-card-return';
 import { meetupDisplayStatus, meetupStatusLabels } from '@/lib/meetup-status';
@@ -31,6 +36,7 @@ interface Meetup {
     invitations_count: number;
     responded_count: number;
     phase_label?: string | null;
+    progress_phase: MeetupProgressPhase;
     vote_progress?: { slot: number; voted: number; total: number }[];
 }
 
@@ -53,16 +59,30 @@ const filterKey = `meetups-filter:${page.props.auth.user?.id}`;
 const cardReturnKey = `meetups-card-return:${page.props.auth.user?.id}`;
 const positionContext = computed(() => `${filterKey}:${filter.value}`);
 const rememberMeetup = (event: MouseEvent, id: number) => {
-    forgetMeetupOrigin(id);
+    forgetMeetupOrigin(page.props.auth.user?.id, id);
     rememberListCard(cardReturnKey, positionContext.value, event, id);
 };
 const restoreMeetup = () =>
     restoreListCard(cardReturnKey, positionContext.value, 'meetup-card-');
 
-// «Ver todas» (desde Inicio) pide todas, sea cual sea el último filtro;
-// al volver a la lista de cualquier otro modo, se recupera el que había.
-const asksForAll = () =>
-    new URLSearchParams(page.url.split('?')[1] ?? '').get('ver') === 'todas';
+// «Ver todas» (desde Inicio) pide todas, sea cual sea el último filtro.
+// Es una instrucción de entrada: se aplica una vez y se quita de la
+// dirección, así que recargar o ir atrás y adelante respetan lo que se
+// elija después. Al volver a la lista de cualquier otro modo, se recupera
+// el filtro que había.
+const entryQuery = new URLSearchParams(page.url.split(/[?#]/)[1] ?? '');
+const asksForAll = () => entryQuery.get('ver') === 'todas';
+
+onMounted(() => {
+    if (!asksForAll()) return;
+
+    entryQuery.delete('ver');
+    router.replace({
+        url: `/meetups${entryQuery.size ? `?${entryQuery}` : ''}`,
+        preserveScroll: true,
+        preserveState: true,
+    });
+});
 
 onBeforeMount(() => {
     try {
@@ -169,12 +189,9 @@ const datePart = (date: string, part: keyof typeof dateFormatters) => {
     return formatted.charAt(0).toUpperCase() + formatted.slice(1);
 };
 
-// Respuestas o votos, igual que en Inicio. Un borrador aún no se ha
-// enviado: nadie ha podido responder.
+// Respuestas o votos según la fase, igual que en Inicio.
 const progressRows = (meetup: Meetup) =>
-    meetup.status === 'draft' || !isUpcoming(meetup)
-        ? []
-        : meetupProgressRows(meetup, meetup.name);
+    meetupProgressRows(meetup, meetup.name);
 
 // La fase dice más que "Abierta" o "Cerrada"; cancelada y borrador se quedan.
 const statusLabel = (meetup: Meetup & { displayStatus: string }) =>

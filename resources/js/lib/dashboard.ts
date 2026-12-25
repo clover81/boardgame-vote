@@ -90,14 +90,20 @@ export interface MeetupProgressRow {
     aria: string;
 }
 
+/** Qué progreso importa en cada fase (lo decide el servidor). */
+export type MeetupProgressPhase = 'voting' | 'attendance' | null;
+
 /**
- * Progreso de una sesión, igual en Inicio y en Sesiones: en plena votación
- * importa quién ha votado en cada partida (por separado, sin sumar: quien
- * vota en las dos contaría doble), y antes, quién ha respondido. Con el
- * nombre, la etiqueta accesible dice de qué sesión es (listas).
+ * Progreso de una sesión, igual en Inicio y en Sesiones, según su fase:
+ * con la votación abierta, quién ha votado en cada partida (por separado,
+ * sin sumar: quien vota en las dos contaría doble); mientras aún no hay
+ * juego, quién ha respondido; en un borrador, con el juego elegido, un
+ * empate o la partida registrada, nada. Con el nombre, la etiqueta
+ * accesible dice de qué sesión es (listas).
  */
 export const meetupProgressRows = (
     meetup: {
+        progress_phase: MeetupProgressPhase;
         invitations_count: number;
         responded_count: number;
         has_second_game?: boolean;
@@ -110,7 +116,7 @@ export const meetupProgressRows = (
     // Con dos partidas se dice de cuál es, aunque solo una esté votándose.
     const named = votes.length > 1 || Boolean(meetup.has_second_game);
 
-    if (votes.length) {
+    if (meetup.progress_phase === 'voting') {
         return votes.map((game) => ({
             key: `vote-${game.slot}`,
             voting: true,
@@ -120,7 +126,12 @@ export const meetupProgressRows = (
         }));
     }
 
-    if (meetup.invitations_count === 0) return [];
+    if (
+        meetup.progress_phase !== 'attendance' ||
+        meetup.invitations_count === 0
+    ) {
+        return [];
+    }
 
     return [
         {

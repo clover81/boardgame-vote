@@ -44,57 +44,167 @@ export const fromDashboard = (pageUrl: string): boolean =>
 const MEETUP_ORIGINS =
     /^\/(?:dashboard|group\/activity|polls(?:\?[^#\r\n]*)?)$/u;
 
+/** Destino interno conocido al que puede volver la ficha de una sesión. */
+export const isMeetupOrigin = (path: string): boolean =>
+    MEETUP_ORIGINS.test(path);
+
 /**
  * Origen que trae la dirección de la ficha de una sesión: Inicio
- * (from=dashboard), Votaciones con sus filtros o la actividad del grupo
- * (back=…). Solo destinos internos conocidos: nunca otro sitio.
+ * (from=dashboard) o, con back=…, Votaciones con sus filtros, Inicio o la
+ * actividad del grupo. Un back que no sea uno de esos destinos se trata
+ * como «sin origen» (vuelve a Sesiones), nunca como otro sitio.
  */
-export const meetupLinkOrigin = (pageUrl: string): string | null => {
-    const query = new URLSearchParams(pageUrl.split('?')[1] ?? '');
-    const back = query.get('back') ?? '';
+export type MeetupLinkOrigin =
+    | { kind: 'origin'; path: string }
+    | { kind: 'invalid' }
+    | { kind: 'none' };
 
-    if (MEETUP_ORIGINS.test(back)) return back;
-    if (query.get('from') === 'dashboard') return '/dashboard';
+export const meetupLinkOrigin = (pageUrl: string): MeetupLinkOrigin => {
+    const query = new URLSearchParams(pageUrl.split(/[?#]/)[1] ?? '');
+    const back = query.get('back');
 
-    return null;
+    if (back !== null) {
+        return isMeetupOrigin(back)
+            ? { kind: 'origin', path: back }
+            : { kind: 'invalid' };
+    }
+
+    return query.get('from') === 'dashboard'
+        ? { kind: 'origin', path: '/dashboard' }
+        : { kind: 'none' };
 };
 
 /** Adónde vuelve la ficha de una sesión según su dirección. */
-export const meetupBackPath = (pageUrl: string): string =>
-    meetupLinkOrigin(pageUrl) ?? '/meetups';
+export const meetupBackPath = (pageUrl: string): string => {
+    const origin = meetupLinkOrigin(pageUrl);
 
-const meetupOriginKey = (meetupId: number) => `meetup-origin:${meetupId}`;
+    return origin.kind === 'origin' ? origin.path : '/meetups';
+};
+
+/** Cuánto vale un origen recordado: lo que dura ir y volver dentro de la sesión. */
+export const MEETUP_ORIGIN_TTL = 3 * 60 * 60 * 1000;
+
+const meetupOriginKey = (userId: number | null | undefined, meetupId: number) =>
+    `meetup-origin:${userId ?? 'guest'}:${meetupId}`;
+
+type OriginStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
+
+const browserStorage = (): OriginStorage | null => {
+    try {
+        return globalThis.sessionStorage ?? null;
+    } catch {
+        return null;
+    }
+};
 
 /**
- * Como meetupBackPath, pero recordando el origen mientras se va y se
- * vuelve dentro de la sesión (editarla, abrir una votación, registrar la
- * partida…): esas vueltas llegan sin el origen en la dirección.
+ * Adónde vuelve la ficha de una sesión, distinguiendo cómo se ha llegado:
+ *
+ * - Con el origen en la dirección (from=dashboard o back=…), ese manda y
+ *   se recuerda para los regresos internos.
+ * - Con un back no válido, o al entrar de nuevo (escribiendo la dirección,
+ *   un aviso, un marcador o recargando una dirección sin origen), vuelve a
+ *   Sesiones y se olvida lo recordado.
+ * - De vuelta dentro de la app sin origen en la dirección (tras editar la
+ *   sesión, abrir una de sus votaciones o registrar la partida), se usa el
+ *   origen recordado por esta cuenta para esta sesión, si es reciente, y
+ *   carryInUrl pide ponerlo en la dirección para que una recarga o
+ *   atrás/adelante lo conserven sin depender de lo guardado.
  */
-export const rememberedMeetupBackPath = (
-    meetupId: number,
-    pageUrl: string,
-): string => {
-    const explicit = meetupLinkOrigin(pageUrl);
+export const resolveMeetupBack = ({
+    meetupId,
+    userId,
+    pageUrl,
+    documentEntry,
+    storage = browserStorage(),
+    now = Date.now(),
+}: {
+    meetupId: number;
+    userId: number | null | undefined;
+    pageUrl: string;
+    documentEntry: boolean;
+    storage?: OriginStorage | null;
+    now?: number;
+}): { path: string; carryInUrl: boolean } => {
+    const key = meetupOriginKey(userId, meetupId);
+    const origin = meetupLinkOrigin(pageUrl);
 
     try {
-        if (explicit) {
-            sessionStorage.setItem(meetupOriginKey(meetupId), explicit);
+        if (origin.kind === 'origin') {
+            storage?.setItem(
+                key,
+                JSON.stringify({ path: origin.path, at: now }),
+            );
 
-            return explicit;
+            return { path: origin.path, carryInUrl: false };
         }
 
-        const saved = sessionStorage.getItem(meetupOriginKey(meetupId)) ?? '';
+        if (origin.kind === 'invalid' || documentEntry) {
+            storage?.removeItem(key);
 
-        return MEETUP_ORIGINS.test(saved) ? saved : '/meetups';
+            return { path: '/meetups', carryInUrl: false };
+        }
+
+        const saved = JSON.parse(storage?.getItem(key) ?? 'null') as {
+            path?: unknown;
+            at?: unknown;
+        } | null;
+
+        if (
+            typeof saved?.path === 'string' &&
+            isMeetupOrigin(saved.path) &&
+            typeof saved.at === 'number' &&
+            now - saved.at >= 0 &&
+            now - saved.at < MEETUP_ORIGIN_TTL
+        ) {
+            return { path: saved.path, carryInUrl: true };
+        }
+
+        storage?.removeItem(key);
     } catch {
-        return explicit ?? '/meetups';
+        // Sin almacenamiento (o con algo ilegible), se vuelve a Sesiones.
+    }
+
+    return { path: '/meetups', carryInUrl: false };
+};
+
+/** La misma dirección con el origen explícito (back=…). */
+export const withMeetupOrigin = (pageUrl: string, path: string): string => {
+    const [beforeHash, hash] = pageUrl.split('#', 2);
+    const [base, search = ''] = beforeHash.split('?', 2);
+    const query = new URLSearchParams(search);
+    query.delete('from');
+    query.set('back', path);
+
+    return `${base}?${query}${hash !== undefined ? `#${hash}` : ''}`;
+};
+
+/**
+ * ¿Esta dirección es la que se cargó al abrir o recargar la pestaña (y no
+ * una visita dentro de la app)?
+ */
+export const isDocumentEntry = (href: string): boolean => {
+    try {
+        const entry = performance.getEntriesByType('navigation')[0] as
+            | PerformanceNavigationTiming
+            | undefined;
+
+        return (
+            entry !== undefined &&
+            entry.name.split('#')[0] === href.split('#')[0]
+        );
+    } catch {
+        return false;
     }
 };
 
 /** Al abrirla desde Sesiones, la ficha vuelve a Sesiones. */
-export const forgetMeetupOrigin = (meetupId: number): void => {
+export const forgetMeetupOrigin = (
+    userId: number | null | undefined,
+    meetupId: number,
+): void => {
     try {
-        sessionStorage.removeItem(meetupOriginKey(meetupId));
+        browserStorage()?.removeItem(meetupOriginKey(userId, meetupId));
     } catch {
         // Sin almacenamiento, la ficha vuelve a Sesiones igualmente.
     }

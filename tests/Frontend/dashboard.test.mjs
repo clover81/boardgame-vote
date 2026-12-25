@@ -51,9 +51,10 @@ await test('fase actual y la siguiente sin contar las saltadas', () => {
     assert.equal(currentJourneyPhase(null), null);
 });
 
-await test('progreso: votos por juego o respuestas', () => {
+await test('progreso: votos por juego o respuestas, según la fase', () => {
     assert.deepEqual(
         meetupProgressRows({
+            progress_phase: 'voting',
             invitations_count: 4,
             responded_count: 3,
             vote_progress: [
@@ -75,7 +76,11 @@ await test('progreso: votos por juego o respuestas', () => {
         ],
     );
     assert.deepEqual(
-        meetupProgressRows({ invitations_count: 4, responded_count: 1 }),
+        meetupProgressRows({
+            progress_phase: 'attendance',
+            invitations_count: 4,
+            responded_count: 1,
+        }),
         [
             {
                 key: 'attendance',
@@ -87,12 +92,17 @@ await test('progreso: votos por juego o respuestas', () => {
         ],
     );
     assert.deepEqual(
-        meetupProgressRows({ invitations_count: 0, responded_count: 0 }),
+        meetupProgressRows({
+            progress_phase: 'attendance',
+            invitations_count: 0,
+            responded_count: 0,
+        }),
         [],
     );
     // Con dos partidas y solo una votándose, se dice cuál.
     assert.deepEqual(
         meetupProgressRows({
+            progress_phase: 'voting',
             invitations_count: 3,
             responded_count: 3,
             has_second_game: true,
@@ -106,27 +116,43 @@ await test('progreso: votos por juego o respuestas', () => {
         ],
     );
     // En las listas, la etiqueta accesible nombra la sesión.
+    const voting = {
+        progress_phase: 'voting',
+        invitations_count: 4,
+        responded_count: 4,
+        vote_progress: [{ slot: 1, voted: 5, total: 4 }],
+    };
     assert.equal(
-        meetupProgressRows(
-            {
-                invitations_count: 4,
-                responded_count: 4,
-                vote_progress: [{ slot: 1, voted: 5, total: 4 }],
-            },
-            'Sesión de Reyes',
-        )[0].aria,
+        meetupProgressRows(voting, 'Sesión de Reyes')[0].aria,
         'Votos recibidos de Sesión de Reyes',
     );
-    assert.equal(
-        meetupProgressRows(
-            {
-                invitations_count: 4,
-                responded_count: 4,
-                vote_progress: [{ slot: 1, voted: 5, total: 4 }],
-            },
-            'Sesión de Reyes',
-        )[0].rate,
-        100,
+    assert.equal(meetupProgressRows(voting, 'Sesión de Reyes')[0].rate, 100);
+});
+
+await test('sin progreso en borradores ni con el juego elegido, empate o partida', () => {
+    // El servidor da la fase: borrador, juego elegido, empate, partida
+    // registrada o sesión pasada no tienen progreso que mostrar, aunque
+    // haya respuestas o votos guardados.
+    for (const progress_phase of [null, undefined]) {
+        assert.deepEqual(
+            meetupProgressRows({
+                progress_phase,
+                invitations_count: 5,
+                responded_count: 2,
+                vote_progress: [],
+            }),
+            [],
+        );
+    }
+    // Con la votación cerrada ya no se muestran respuestas.
+    assert.deepEqual(
+        meetupProgressRows({
+            progress_phase: null,
+            invitations_count: 5,
+            responded_count: 5,
+            has_second_game: true,
+        }),
+        [],
     );
 });
 

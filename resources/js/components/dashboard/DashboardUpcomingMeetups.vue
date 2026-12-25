@@ -77,13 +77,9 @@ defineProps<{ meetups: DashboardMeetupSummary[] }>();
                                 meetup.status
                             }}
                         </span>
-                        <!-- Lo que se espera ahora: votos de cada partida
-                             o, antes, respuestas (un borrador aún no se ha
-                             enviado: nadie ha podido responder). -->
+                        <!-- Lo que se espera ahora, según la fase. -->
                         <span
-                            v-for="row in meetup.status === 'draft'
-                                ? []
-                                : meetupProgressRows(meetup)"
+                            v-for="row in meetupProgressRows(meetup)"
                             :key="row.key"
                             class="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground"
                         >

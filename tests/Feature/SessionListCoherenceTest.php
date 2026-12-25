@@ -2,6 +2,7 @@
 
 use App\Models\Game;
 use App\Models\Meetup;
+use App\Models\Play;
 use App\Models\Player;
 use App\Models\Poll;
 use App\Models\User;
@@ -103,4 +104,65 @@ test('las sesiones secundarias de Inicio muestran los votos de cada partida', fu
             ->where('upcomingMeetups.0.has_second_game', true)
             ->where('upcomingMeetups.0.phase_label', 'Votación abierta')
             ->where('upcomingMeetups.0.vote_progress', [['slot' => 1, 'voted' => 1, 'total' => 3]]));
+});
+
+test('el progreso que se muestra sigue la fase real de la sesión', function () {
+    $players = collect(['Ana', 'Bea'])->map(fn ($name) => Player::create([
+        'created_by' => $this->owner->id, 'name' => $name, 'is_active' => true,
+    ]));
+    $game = Game::create(['name' => 'Azul', 'min_players' => 1, 'max_players' => 6, 'game_mode' => 'competitive', 'is_active' => true]);
+    $other = Game::create(['name' => 'Catan', 'min_players' => 1, 'max_players' => 6, 'game_mode' => 'competitive', 'is_active' => true]);
+
+    $make = function (string $name, int $days, string $status) use ($players) {
+        $meetup = ($this->meetup)($name, $days, '17:00', $status);
+        foreach ($players as $player) {
+            $meetup->invitations()->create(['player_id' => $player->id, 'display_name' => $player->name, 'first_game' => 'yes', 'responded_at' => now()]);
+        }
+
+        return $meetup;
+    };
+    $poll = function (Meetup $meetup, string $status, array $picks) use ($players, $game, $other) {
+        $poll = Poll::create([
+            'created_by' => $this->owner->id, 'name' => $meetup->name.' · Primera partida',
+            'token' => Str::upper(Str::random(10)), 'status' => $status,
+            'single_choice' => true, 'ranking_slots' => 1,
+            'meetup_id' => $meetup->id, 'meetup_slot' => 1,
+        ]);
+        $candidates = [$poll->candidates()->create(['game_id' => $game->id]), $poll->candidates()->create(['game_id' => $other->id])];
+        foreach ($players as $i => $player) {
+            $participant = $poll->participants()->create(['player_id' => $player->id, 'display_name' => $player->name]);
+            $participant->votes()->create(['poll_id' => $poll->id, 'poll_candidate_id' => $candidates[$picks[$i]]->id, 'position' => 1]);
+        }
+
+        return $poll;
+    };
+
+    $make('Confirmando', 1, 'open');
+    $poll($make('Votando', 2, 'closed'), 'open', [0, 0]);
+    $poll($make('Elegido', 3, 'closed'), 'closed', [0, 0]);
+    $poll($make('Empate', 4, 'closed'), 'closed', [0, 1]);
+    $played = $poll($make('Jugada', 5, 'closed'), 'closed', [0, 0]);
+    Play::create(['created_by' => $this->owner->id, 'game_id' => $game->id, 'poll_id' => $played->id, 'played_at' => now()]);
+    $make('Borrador', 6, 'draft');
+
+    $phases = fn (array $meetups) => collect($meetups)->pluck('progress_phase', 'name')->all();
+
+    $expected = [
+        'Confirmando' => 'attendance',
+        'Votando' => 'voting',
+        'Elegido' => null,
+        'Empate' => null,
+        'Jugada' => null,
+        'Borrador' => null,
+    ];
+
+    $dashboard = $this->actingAs($this->owner)->get(route('dashboard'));
+    expect([
+        $dashboard->inertiaProps('nextMeetup.name') => $dashboard->inertiaProps('nextMeetup.progress_phase'),
+        ...$phases($dashboard->inertiaProps('upcomingMeetups')),
+    ])->toBe(array_slice($expected, 0, 4, true));
+
+    $index = $this->actingAs($this->owner)->get(route('meetups.index'));
+    // Sesiones las lista de la más lejana a la más cercana.
+    expect($phases($index->inertiaProps('meetups')))->toBe(array_reverse($expected, true));
 });

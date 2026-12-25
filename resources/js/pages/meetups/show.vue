@@ -1,5 +1,10 @@
 <script setup lang="ts">
-import { backLink, rememberedMeetupBackPath } from '@/lib/back-link';
+import {
+    backLink,
+    isDocumentEntry,
+    resolveMeetupBack,
+    withMeetupOrigin,
+} from '@/lib/back-link';
 import { computed, nextTick, onMounted, ref } from 'vue';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import {
@@ -241,10 +246,30 @@ const confirmedGuests = (activity: MeetupActivity) =>
         (guest) => guest.responded_at && guest[activity] === 'yes',
     );
 
+// «Volver» lleva a donde se abrió la sesión. Al regresar a ella desde
+// dentro (tras editarla, votar o registrar la partida) la dirección no
+// trae el origen: se recupera y se vuelve a poner en la dirección, para
+// que recargar o ir atrás y adelante lo conserven.
 const currentPage = usePage();
-const meetupBackLink = computed(() =>
-    backLink(rememberedMeetupBackPath(props.meetup.id, currentPage.url)),
-);
+const meetupBack = resolveMeetupBack({
+    meetupId: props.meetup.id,
+    userId: currentPage.props.auth.user?.id,
+    pageUrl: currentPage.url,
+    documentEntry: isDocumentEntry(
+        new URL(currentPage.url, window.location.origin).href,
+    ),
+});
+const meetupBackLink = backLink(meetupBack.path);
+
+onMounted(() => {
+    if (!meetupBack.carryInUrl) return;
+
+    router.replace({
+        url: withMeetupOrigin(currentPage.url, meetupBack.path),
+        preserveScroll: true,
+        preserveState: true,
+    });
+});
 </script>
 
 <template>

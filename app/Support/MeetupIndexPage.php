@@ -55,6 +55,7 @@ final class MeetupIndexPage
                     'invitations_count' => $meetup->invitations_count,
                     'responded_count' => (int) $meetup->getAttribute('responded_count'),
                     'phase_label' => $phaseLabel,
+                    'progress_phase' => $upcoming ? $journey?->progressPhase() : null,
                     'vote_progress' => $upcoming ? $journey?->voteProgress() ?? [] : [],
                 ];
             });

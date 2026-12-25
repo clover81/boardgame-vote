@@ -554,6 +554,31 @@ final class MeetupJourney
         };
     }
 
+    /**
+     * Qué progreso importa ahora en las listas: los votos mientras hay una
+     * votación abierta; las respuestas mientras aún no hay juego (se está
+     * confirmando o preparando la votación); ninguno en un borrador o una
+     * sesión cancelada, con el juego elegido, un empate o la partida
+     * registrada, ni pasada la sesión.
+     *
+     * @return 'voting'|'attendance'|null
+     */
+    public function progressPhase(): ?string
+    {
+        if (! in_array($this->meetup->status, ['open', 'closed'], true)) {
+            return null;
+        }
+
+        $states = array_column($this->slots, 'state');
+
+        return match (true) {
+            in_array('voting', $states, true) => 'voting',
+            $this->meetup->hasPassed(),
+            array_intersect($states, ['result', 'played']) !== [] => null,
+            default => 'attendance',
+        };
+    }
+
     /** ¿Hay un juego elegido (o una sesión sin votación) sin partida registrada? */
     public function playPending(): bool
     {

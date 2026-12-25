@@ -75,6 +75,8 @@ export interface DashboardMeetupSummary {
     attending_count: number;
     phase_label?: string | null;
     has_second_game: boolean;
+    /** Qué progreso importa ahora: votos, respuestas o ninguno. */
+    progress_phase: 'voting' | 'attendance' | null;
     /** Votos de cada partida mientras la votación está abierta. */
     vote_progress?: { slot: number; voted: number; total: number }[];
 }

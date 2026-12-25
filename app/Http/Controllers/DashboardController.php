@@ -305,7 +305,10 @@ class DashboardController extends Controller
                 ? $this->journey($meetup)->phaseLabel()
                 : null,
             'has_second_game' => $meetup->has_second_game,
-            // En plena votación, el progreso es de votos (uno por partida).
+            // Qué progreso mostrar según la fase, y los votos de cada partida.
+            'progress_phase' => in_array($meetup->status, ['open', 'closed'], true)
+                ? $this->journey($meetup)->progressPhase()
+                : null,
             'vote_progress' => in_array($meetup->status, ['open', 'closed'], true)
                 ? $this->journey($meetup)->voteProgress()
                 : [],
