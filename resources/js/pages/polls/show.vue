@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { slotSuffixPattern } from '@/lib/session-slots';
 import { CalendarHeart, RefreshCw, Vote } from '@lucide/vue';
 import PhotoHero from '@/components/PhotoHero.vue';
 import { usePollShowReturn } from '@/composables/usePollShowReturn';
@@ -242,7 +243,7 @@ const heroCaption = computed(() => {
 
 const pollDisplayName = computed(() =>
     props.poll.linked_poll && props.poll.session_position
-        ? props.poll.name.replace(/\s*·\s*Juego\s*[12]$/u, '')
+        ? props.poll.name.replace(slotSuffixPattern, '')
         : props.poll.name,
 );
 </script>

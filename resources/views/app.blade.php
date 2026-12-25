@@ -261,21 +261,16 @@
                 $status = $publicPoll['status'] ?? null;
 
                 if (in_array($position, [1, 2], true)) {
-                    // Evitar "Juego 2 · Juego 2 de 2".
-                    $baseName = preg_replace(
-                        '/\\s*[·–—-]\\s*Juego\\s*[12]\\s*$/iu',
-                        '',
-                        $pollName
-                    );
+                    // Evitar "Sábado · Segunda partida · Segunda partida".
+                    $baseName = \App\Support\MeetupPollSlots::withoutSuffix($pollName);
+                    $slotName = \App\Support\MeetupPollSlots::name($position);
 
-                    $baseName = trim($baseName) ?: $pollName;
-
-                    $previewTitle = "🎲 {$baseName} · Juego {$position} de 2";
+                    $previewTitle = "🎲 {$baseName} · {$slotName}";
 
                     $previewDescription = match ($status) {
-                        'draft' => "Juego {$position} de 2: la votación aún no está abierta.",
-                        'closed' => "Juego {$position} de 2: consulta los resultados y los tutoriales.",
-                        default => "Juego {$position} de 2: vota y consulta los juegos y sus tutoriales.",
+                        'draft' => "{$slotName}: la votación aún no está abierta.",
+                        'closed' => "{$slotName}: consulta los resultados y los tutoriales.",
+                        default => "{$slotName}: vota y consulta los juegos y sus tutoriales.",
                     };
                 } else {
                     $previewTitle = "🎲 {$pollName}";

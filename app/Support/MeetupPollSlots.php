@@ -8,10 +8,25 @@ use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Votaciones ligadas a una sesión: cada sesión tiene hasta dos huecos
- * (juego 1 y juego 2) y cada hueco, como mucho, una votación.
+ * (primera y segunda partida) y cada hueco, como mucho, una votación.
  */
 final class MeetupPollSlots
 {
+    /** Sufijo con el que se nombraban y se nombran las votaciones de cada turno. */
+    public const SUFFIX_PATTERN = '/\s*[·–—-]\s*(?:Juego\s*[12]|(?:Primera|Segunda)\s+partida)\s*$/iu';
+
+    /** Nombre de cada turno, el mismo en la asistencia y en las votaciones. */
+    public static function name(?int $slot): string
+    {
+        return $slot === 2 ? 'Segunda partida' : 'Primera partida';
+    }
+
+    /** El nombre de la votación sin el turno del final: «Sábado · Primera partida» → «Sábado». */
+    public static function withoutSuffix(string $name): string
+    {
+        return trim((string) preg_replace(self::SUFFIX_PATTERN, '', $name)) ?: $name;
+    }
+
     /**
      * Una votación en borrador solo se abre si su sesión sigue esperándola:
      * con votación, sin cancelar, sin pasar la fecha y con ese juego

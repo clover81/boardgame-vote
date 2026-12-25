@@ -93,7 +93,7 @@ await test('etiquetas de juego, estado y acción', () => {
 
     assert.equal(
         pollGameLabel(poll(5, { tie_break_for_poll_id: 1 }), group),
-        'Desempate del juego 2',
+        'Desempate de la segunda partida',
     );
     assert.equal(
         pollGameLabel(poll(5, { tie_break_for_poll_id: 8 }), group),
@@ -101,7 +101,7 @@ await test('etiquetas de juego, estado y acción', () => {
     );
     assert.equal(
         pollGameLabel(poll(5, { session_position: 1 }), group),
-        'Juego 1',
+        'Primera partida',
     );
     assert.equal(pollGameLabel(poll(5), group), 'Votación');
     assert.equal(pollStatusLabel('open'), 'Abierta');

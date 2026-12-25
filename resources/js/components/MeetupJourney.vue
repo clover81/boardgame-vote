@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { slotNameLower } from '@/lib/session-slots';
 import { Link, router } from '@inertiajs/vue3';
 import {
     CalendarCheck,
@@ -52,7 +53,7 @@ const slotStateLabels: Record<JourneySlotState, string> = {
     skipped: 'Sin votación',
 };
 
-// Debajo de «Juego 1/2»: lo que le toca hacer al invitado o el juego elegido.
+// Debajo de «Primera/Segunda partida»: lo que le toca hacer al invitado o el juego elegido.
 const gameStatus = (game: JourneyGame) => {
     if (game.tied) return 'Empate';
     if (game.needs_vote) return 'Falta tu voto';
@@ -101,7 +102,7 @@ const headline = computed(() => {
     if (selected?.state === 'played') {
         return games.every((game) => game.state === 'played')
             ? '¡Partida registrada! Así fue la sesión.'
-            : `¡Partida registrada! Así fue el juego ${selected.slot}.`;
+            : `¡Partida registrada! Así fue la ${slotNameLower(selected.slot)}.`;
     }
 
     if (selected?.state === 'voting') {

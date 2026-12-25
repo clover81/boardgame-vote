@@ -1,6 +1,6 @@
 <script setup lang="ts">
+import { slotName } from '@/lib/session-slots';
 import { Link } from '@inertiajs/vue3';
-import { ChevronRight } from '@lucide/vue';
 
 type PollStatus = 'draft' | 'open' | 'closed';
 
@@ -50,7 +50,7 @@ const statusDotClass = (status: PollStatus): string =>
                     <p
                         class="text-base font-black text-brand-ink dark:text-highlight-ink"
                     >
-                        Juego&nbsp;{{ slot }}
+                        {{ slotName(slot) }}
                     </p>
                     <p
                         class="mt-0.5 flex items-center gap-1.5 text-sm font-semibold text-zinc-700 dark:text-zinc-200"
@@ -69,13 +69,9 @@ const statusDotClass = (status: PollStatus): string =>
                     class="min-w-0 rounded-xl px-3 py-2.5 transition hover:bg-white/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:hover:bg-zinc-800/60"
                 >
                     <p
-                        class="flex items-center justify-between gap-1 text-base font-bold text-zinc-700 dark:text-zinc-200"
+                        class="text-base font-bold text-zinc-700 dark:text-zinc-200"
                     >
-                        <span>Juego&nbsp;{{ slot }}</span>
-                        <ChevronRight
-                            class="size-4 shrink-0 text-zinc-400"
-                            aria-hidden="true"
-                        />
+                        {{ slotName(slot) }}
                     </p>
                     <p
                         class="mt-0.5 flex items-center gap-1.5 text-sm text-zinc-600 dark:text-zinc-400"
@@ -91,7 +87,7 @@ const statusDotClass = (status: PollStatus): string =>
             </template>
         </div>
         <p class="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
-            Cada juego tiene su propia votación.
+            Cada partida tiene su propia votación.
         </p>
     </nav>
 
@@ -109,7 +105,7 @@ const statusDotClass = (status: PollStatus): string =>
             >
                 {{
                     sessionPosition || plannedSecondGame
-                        ? `Juego ${sessionPosition ?? 1} de 2`
+                        ? slotName(sessionPosition ?? 1)
                         : 'Votación individual'
                 }}
             </p>
@@ -121,7 +117,7 @@ const statusDotClass = (status: PollStatus): string =>
                 "
                 class="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-900 dark:bg-amber-950 dark:text-amber-200"
             >
-                Juego 2 pendiente
+                Segunda partida pendiente
             </span>
         </div>
 
@@ -146,8 +142,8 @@ const statusDotClass = (status: PollStatus): string =>
                 v-if="plannedSecondGame"
                 class="mt-2 text-sm font-semibold text-amber-800 dark:text-amber-200"
             >
-                Prepara el segundo juego antes de abrir el primero. Después de
-                abrirlo, ya no podrás añadirlo.
+                Prepara la segunda partida antes de abrir la primera. Después de
+                abrirla, ya no podrás añadirla.
             </p>
 
             <Link
@@ -161,8 +157,8 @@ const statusDotClass = (status: PollStatus): string =>
             >
                 {{
                     plannedSecondGame
-                        ? 'Preparar juego 2'
-                        : 'Añadir un segundo juego'
+                        ? 'Preparar la segunda partida'
+                        : 'Añadir una segunda partida'
                 }}
             </Link>
         </template>
@@ -171,7 +167,7 @@ const statusDotClass = (status: PollStatus): string =>
             v-else-if="plannedSecondGame"
             class="mt-2 text-sm leading-6 text-zinc-600 dark:text-zinc-300"
         >
-            El segundo juego quedó sin configurar. Esta votación ya no está en
+            La segunda partida quedó sin configurar. Esta votación ya no está en
             borrador, por lo que no se puede añadir una segunda votación a la
             sesión.
         </p>

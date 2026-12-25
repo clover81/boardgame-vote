@@ -13,7 +13,7 @@ defineProps<{
         <h1
             class="premium-heading text-2xl font-black tracking-tight sm:text-3xl"
         >
-            {{ parentPoll ? 'Segundo juego de la sesión' : 'Nueva votación' }}
+            {{ parentPoll ? 'Segunda partida de la sesión' : 'Nueva votación' }}
         </h1>
 
         <p class="mt-2 text-zinc-500 dark:text-zinc-400">

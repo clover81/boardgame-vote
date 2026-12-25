@@ -346,7 +346,7 @@ final class CreatePoll
                             )
                         ) {
                             throw ValidationException::withMessages([
-                                'parent_poll_id' => 'Prepara el segundo juego desde la partida.',
+                                'parent_poll_id' => 'Prepara la segunda partida desde la sesión.',
                             ]);
                         }
 

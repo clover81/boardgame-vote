@@ -966,7 +966,7 @@ test('con un juego elegido y otro empatado, el organizador ve el ganador y el em
         ->where('nextMeetup.polls.0.winner', 'Azul')
         ->where('nextMeetup.polls.1.tied_games', ['Azul', 'Cascadia'])
         ->where('pendingPlays', fn ($rows) => collect($rows)->sortBy('slot_label')->map(fn ($row) => [$row['slot_label'], $row['is_tied']])->values()->all()
-            === [['Juego 1', false], ['Juego 2', true]]));
+            === [['Primera partida', false], ['Segunda partida', true]]));
 });
 
 test('el día después, la sesión con la partida pendiente sigue en Inicio y en la lista lo dice', function () {

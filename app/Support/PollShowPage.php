@@ -162,7 +162,7 @@ final class PollShowPage
         $canRedo = $poll->meetup_id !== null && $poll->tie_break_for_poll_id === null;
         $redoBlockReason = ! $canRedo ? null : match (true) {
             $poll->plays()->exists() => 'Ya tiene una partida registrada, así que se conserva.',
-            $poll->secondGamePoll()->exists() => 'Rehaz primero la votación del juego 2.',
+            $poll->secondGamePoll()->exists() => 'Rehaz primero la votación de la segunda partida.',
             $poll->tieBreakPoll()->exists() => 'Elimina primero su ronda de desempate.',
             $poll->parent_poll_id !== null && Play::query()->where('poll_id', $poll->parent_poll_id)->exists() => 'Pertenece a una sesión con partidas registradas.',
             default => null,
