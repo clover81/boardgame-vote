@@ -118,6 +118,21 @@ $meetup->invitations()->create([
     'display_name' => $wishlistPlayer->name,
 ]);
 
+// Borrador con una cuenta ya vinculada: permite revisar las filas de
+// asistencia antes de abrir confirmaciones, sin acciones de invitación.
+$draftMeetup = Meetup::create([
+    'created_by' => $owner->id,
+    'name' => 'Borrador de interfaz',
+    'starts_on' => now('Europe/Madrid')->addDays(10)->toDateString(),
+    'first_game_time' => '18:00',
+    'status' => 'draft',
+    'notify_by_email' => false,
+]);
+$draftMeetup->invitations()->create([
+    'player_id' => $wishlistPlayer->id,
+    'display_name' => $wishlistPlayer->name,
+]);
+
 // Una cuenta con verificación en dos pasos.
 $owner->forceFill(['catalog_share_token' => 'catalogo-de-prueba'])->save();
 $twoFactorSecret = 'JBSWY3DPEHPK3PXP';
@@ -145,6 +160,7 @@ $registrationToken = app(PlayerAccountLinkService::class)->invite(
 
 file_put_contents(getenv('BROWSER_SEED'), json_encode([
     'meetup' => $meetup->id,
+    'draftMeetup' => $draftMeetup->id,
     'game' => Game::query()->where('name', 'Azul')->value('id'),
     'player' => $players['Ana']->id,
     'collection' => $collection->id,
