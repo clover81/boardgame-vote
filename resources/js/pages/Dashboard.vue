@@ -182,6 +182,7 @@ const quickLinks = [
         <!-- PRÓXIMA SESIÓN -->
         <section
             v-if="nextMeetup || !isGuestOnly"
+            class="space-y-5"
             aria-labelledby="next-meetup-heading"
         >
             <DashboardNextMeetup
@@ -233,9 +234,16 @@ const quickLinks = [
                     Organizar sesión
                 </Link>
             </article>
+
+            <!-- Las siguientes sesiones forman parte del mismo bloque, también
+                 en móvil: nunca quedan detrás del historial de partidas. -->
+            <DashboardUpcomingMeetups
+                v-if="upcomingMeetups.length"
+                :meetups="upcomingMeetups"
+            />
         </section>
 
-        <!-- Quien organiza ve antes su próxima sesión; la lista va después. -->
+        <!-- Quien organiza ve antes sus próximas sesiones; la lista va después. -->
         <DashboardWishlist
             v-if="wishlistCatalog && !wishlistFirst"
             :catalog="wishlistCatalog"
@@ -267,12 +275,6 @@ const quickLinks = [
             </div>
 
             <aside class="space-y-8 lg:col-span-2">
-                <!-- MÁS SESIONES -->
-                <DashboardUpcomingMeetups
-                    v-if="upcomingMeetups.length"
-                    :meetups="upcomingMeetups"
-                />
-
                 <!-- ATAJOS -->
                 <DashboardShortcuts
                     v-if="shownQuickLinks.length"
