@@ -22,6 +22,12 @@ export interface JourneyGame {
     state: JourneySlotState;
     /** Resultado aún sin ganador (empate por resolver). */
     tied?: boolean;
+    /** Votación abierta que este invitado aún no ha votado. */
+    needs_vote?: boolean;
+    /** Votación abierta en la que este invitado ya ha votado. */
+    voted?: boolean;
+    /** Juego elegido, cuando ya hay resultado sin empate. */
+    winner?: string | null;
     url: string | null;
 }
 
@@ -42,6 +48,8 @@ export interface MeetupJourney {
     statistics_url?: string | null;
     tied?: boolean;
     guest_name?: string | null;
+    /** El invitado ya ha respondido a la asistencia. */
+    responded?: boolean;
     steps: JourneyStep[];
     games: JourneyGame[];
     /** Notificaciones en el móvil, solo en el enlace personal. */

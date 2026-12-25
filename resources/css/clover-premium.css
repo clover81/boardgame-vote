@@ -929,6 +929,34 @@ html[data-ui-palette='original'] .clover-vote-premium .vote-premium-outline {
     }
 }
 
+/* Petróleo: las mismas acciones públicas en petróleo, sin el violeta base. */
+html[data-ui-palette='calm-blue']
+    .clover-vote-premium
+    .vote-premium-primary:not(:disabled) {
+    background-image: linear-gradient(120deg, #10464d, #14656b);
+    box-shadow: 0 3px 8px rgba(16, 70, 77, 0.14);
+}
+
+html[data-ui-palette='calm-blue'] .clover-vote-premium .vote-premium-outline {
+    border-color: #cfe3df;
+}
+
+@media (hover: hover) {
+    html[data-ui-palette='calm-blue']
+        .clover-vote-premium
+        .vote-premium-primary:not(:disabled):hover {
+        background-image: linear-gradient(120deg, #0b363c, #10464d);
+        box-shadow: 0 5px 12px rgba(16, 70, 77, 0.2);
+    }
+
+    html[data-ui-palette='calm-blue']
+        .clover-vote-premium
+        .vote-premium-outline:not(:disabled):hover {
+        background-color: #f0f7f6;
+        border-color: #14656b;
+    }
+}
+
 /* Organizar partidas: respetar las dos paletas y el tema de los controles nativos. */
 .meetup-premium {
     color-scheme: light;

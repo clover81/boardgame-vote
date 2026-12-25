@@ -406,6 +406,9 @@ const cancelEditing = async () => {
                     :slots="suggestionSlots"
                     :turns="attendanceProgress.turns"
                     :guest-count="attendanceProgress.total"
+                    :pending-count="
+                        attendanceProgress.total - attendanceProgress.responded
+                    "
                 >
                     <template #refresh>
                         <AutoRefreshStatus
