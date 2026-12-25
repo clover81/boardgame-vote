@@ -74,7 +74,7 @@ const copyInvitation = async () => {
     <article
         class="premium-card flex min-w-0 flex-wrap items-center gap-x-2 gap-y-2 rounded-xl p-2.5 sm:p-3"
     >
-        <div class="min-w-0 flex-[1_1_6rem]">
+        <div class="min-w-0 flex-[1_1_7rem]">
             <p
                 :class="[
                     'flex min-w-0 items-center gap-1.5 text-sm font-bold sm:text-base',
@@ -236,7 +236,7 @@ const copyInvitation = async () => {
                         guest.share_url &&
                         copied?.url === guest.share_url
                     "
-                    class="min-w-0"
+                    class="w-full min-w-0 basis-full"
                 >
                     <p role="status" class="premium-metadata text-xs">
                         {{

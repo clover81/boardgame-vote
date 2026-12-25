@@ -155,17 +155,16 @@ const copyRecovery = async () => {
                 :class="
                     hasPersonalLink
                         ? 'size-11 shrink-0 max-[359px]:size-10'
-                        : 'min-h-11 px-3'
+                        : 'min-h-11 px-2.5 sm:px-3'
                 "
                 class="premium-outline flex items-center justify-center gap-2 rounded-xl text-sm font-bold disabled:opacity-50"
                 @click="beginEditing"
             >
                 <Pencil class="size-4 shrink-0" aria-hidden="true" />
-                <span :class="{ 'sr-only': hasPersonalLink }">{{
-                    guest.responded_at
-                        ? 'Editar asistencia'
-                        : 'Registrar asistencia'
-                }}</span>
+                <span :class="{ 'sr-only': hasPersonalLink }">
+                    {{ guest.responded_at ? 'Editar' : 'Registrar' }}
+                    <span class="hidden sm:inline"> asistencia</span>
+                </span>
             </button>
             <button
                 v-if="status !== 'draft'"
@@ -181,19 +180,19 @@ const copyRecovery = async () => {
                 <MoreHorizontal class="size-5" aria-hidden="true" />
             </button>
         </div>
-        <div class="w-full basis-full space-y-2 empty:hidden">
+        <div class="contents">
             <slot name="feedback" />
             <p
                 v-if="recoveryMessage"
                 role="status"
-                class="text-xs font-semibold text-emerald-700 dark:text-emerald-300"
+                class="w-full basis-full text-xs font-semibold text-emerald-700 dark:text-emerald-300"
             >
                 {{ recoveryMessage }}
             </p>
             <p
                 v-if="recoveryError"
                 role="alert"
-                class="text-xs leading-5 text-red-700 dark:text-red-300"
+                class="w-full basis-full text-xs leading-5 text-red-700 dark:text-red-300"
             >
                 {{ recoveryError }}
             </p>
@@ -201,7 +200,7 @@ const copyRecovery = async () => {
             <form
                 v-show="editing"
                 :id="`guest-editor-${guest.id}`"
-                class="premium-panel space-y-3 rounded-xl p-3"
+                class="premium-panel w-full basis-full space-y-3 rounded-xl p-3"
                 @submit.prevent="save"
             >
                 <h3 class="premium-heading text-sm font-bold">
@@ -318,7 +317,7 @@ const copyRecovery = async () => {
                 v-if="status !== 'draft'"
                 v-show="moreOptions"
                 :id="`guest-options-${guest.id}`"
-                class="premium-panel space-y-2 rounded-xl p-2.5"
+                class="premium-panel w-full basis-full space-y-2 rounded-xl p-2.5"
             >
                 <!-- Lo que se usa poco va aquí para que cada fila sea corta. -->
                 <slot name="options" />
@@ -379,7 +378,10 @@ const copyRecovery = async () => {
                 </p>
             </div>
 
-            <div v-if="recoveryUrl" class="premium-pill rounded-xl p-3">
+            <div
+                v-if="recoveryUrl"
+                class="premium-pill w-full basis-full rounded-xl p-3"
+            >
                 <p class="text-sm font-bold">Nuevo enlace personal</p>
 
                 <input

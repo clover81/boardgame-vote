@@ -657,7 +657,9 @@ html[data-ui-palette='original'] .clover-auth-panel {
     border: 1px solid #9487a3;
 }
 
-html .catalog-premium .catalog-premium-control:enabled:focus-visible {
+html[data-ui-palette]
+    .catalog-premium
+    .catalog-premium-control:enabled:focus-visible {
     border-color: var(--brand-ink);
     outline: 2px solid var(--brand-ink);
     outline-offset: 2px;
@@ -822,6 +824,11 @@ html[data-ui-palette='calm-blue'] .catalog-premium .catalog-premium-action {
         .catalog-premium-action:hover {
         background: #10464d;
     }
+}
+
+/* El catálogo incrustado ya tiene su propio panel exterior. */
+html[data-ui-palette] .catalog-premium.catalog-embedded {
+    background: transparent;
 }
 
 /* Clover Premium: listado de votaciones compacto. */

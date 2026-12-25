@@ -523,7 +523,7 @@ const save = () => {
         <div
             v-if="expanded"
             id="meetup-suggestions-picker"
-            class="catalog-premium mt-2 rounded-2xl"
+            class="catalog-premium catalog-embedded mt-2"
         >
             <WishlistImportOffer
                 v-if="wishlistContext && importOffer.show.value"
@@ -761,7 +761,10 @@ const save = () => {
                             </CatalogFilters>
                         </div>
                         <div
-                            class="sticky top-2 z-30 mt-3 space-y-2 rounded-2xl border border-zinc-200 bg-white p-2 shadow-sm"
+                            class="proposal-save-bar mt-3 rounded-xl border border-border bg-card p-1.5"
+                            :class="{
+                                'sticky top-2 z-30 shadow-sm': hasChanges,
+                            }"
                         >
                             <button
                                 type="button"
@@ -771,7 +774,7 @@ const save = () => {
                                     attendanceBusy ||
                                     !hasChanges
                                 "
-                                class="vote-premium-primary min-h-11 w-full rounded-xl bg-brand px-4 py-2 text-sm font-bold text-white disabled:opacity-60"
+                                class="vote-premium-primary min-h-11 w-full rounded-lg bg-brand px-3 py-2 text-sm font-bold text-white disabled:bg-muted disabled:text-muted-foreground"
                                 @click="save"
                             >
                                 {{

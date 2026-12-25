@@ -111,14 +111,14 @@ defineExpose({ focusManualLink: () => manualLinkInput.value?.focus() });
                     Buscar juego
                 </label>
 
-                <div class="flex items-center gap-2 md:mt-2">
+                <div class="flex flex-wrap items-center gap-2 md:mt-2">
                     <input
                         id="catalog-search"
                         v-model="search"
                         type="search"
                         enterkeyhint="search"
                         placeholder="Buscar juego…"
-                        class="catalog-premium-control min-h-11 w-full min-w-0 flex-1 rounded-xl px-3 py-2.5"
+                        class="catalog-premium-control min-h-11 min-w-0 flex-[1_1_8rem] rounded-xl px-3 py-2.5"
                     />
                     <button
                         type="button"

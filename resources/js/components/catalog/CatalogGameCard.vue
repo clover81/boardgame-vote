@@ -2,6 +2,7 @@
 import { Link } from '@inertiajs/vue3';
 import {
     BrainCog,
+    Check,
     Link as ChainIcon,
     HourglassCog,
     UsersRound,
@@ -60,7 +61,8 @@ const complexityFormatter = new Intl.NumberFormat('es-ES', {
         class="catalog-premium-card group relative flex h-full flex-col overflow-hidden rounded-3xl border border-zinc-200 bg-white shadow-sm transition duration-300 hover:border-brand hover:shadow-xl motion-reduce:transition-none"
         :class="{
             'border-brand': opening,
-            'ring-2 ring-brand/40': proposal?.selected,
+            'catalog-proposal-selected': proposal?.selected,
+            'catalog-proposal-card': !!proposal,
         }"
         :aria-busy="opening"
     >
@@ -322,26 +324,32 @@ const complexityFormatter = new Intl.NumberFormat('es-ES', {
                 </span>
                 <label
                     v-if="proposal"
-                    class="relative z-20 flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-center text-sm font-bold focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand"
-                    :class="
-                        proposal.selected
-                            ? 'border-brand bg-brand text-white'
-                            : 'border-brand/30 bg-brand/5 text-brand-ink'
-                    "
+                    class="catalog-proposal-action relative z-20 flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-center text-sm font-bold"
+                    :class="{ 'cursor-not-allowed': proposal.disabled }"
                 >
-                    <input
-                        type="checkbox"
-                        :aria-label="`Proponer ${game.name}`"
-                        :aria-describedby="
-                            proposal.text
-                                ? `catalog-proposal-count-${game.id}`
-                                : undefined
-                        "
-                        :checked="proposal.selected"
-                        :disabled="proposal.disabled"
-                        class="size-5 shrink-0 accent-brand"
-                        @change="emit('toggleProposal')"
-                    />
+                    <span
+                        class="relative grid size-5 shrink-0 place-items-center"
+                    >
+                        <input
+                            type="checkbox"
+                            :aria-label="`Proponer ${game.name}`"
+                            :aria-describedby="
+                                proposal.text
+                                    ? `catalog-proposal-count-${game.id}`
+                                    : undefined
+                            "
+                            :checked="proposal.selected"
+                            :disabled="proposal.disabled"
+                            class="catalog-proposal-check cursor-inherit size-5 appearance-none rounded-md border"
+                            @change="emit('toggleProposal')"
+                        />
+                        <Check
+                            v-if="proposal.selected"
+                            class="catalog-proposal-tick pointer-events-none absolute size-3.5"
+                            :stroke-width="3"
+                            aria-hidden="true"
+                        />
+                    </span>
                     {{ proposal.selected ? 'Seleccionado' : 'Proponer' }}
                 </label>
                 <div
@@ -365,6 +373,53 @@ const complexityFormatter = new Intl.NumberFormat('es-ES', {
 </template>
 
 <style scoped>
+.catalog-proposal-card {
+    --proposal-edge: var(--brand-ink);
+    --proposal-tick: white;
+}
+
+:global(html.dark .catalog-proposal-card) {
+    --proposal-edge: var(--highlight);
+    --proposal-tick: var(--background);
+}
+
+/* Una señal persistente, sin competir con los colores de ranking del voto. */
+.catalog-proposal-card.catalog-proposal-selected {
+    outline: 2px solid var(--proposal-edge);
+    outline-offset: -2px;
+}
+
+.catalog-proposal-action {
+    color: var(--brand-ink);
+    background: color-mix(in srgb, var(--brand) 6%, var(--card));
+    border-color: var(--input);
+}
+
+.catalog-proposal-action:has(:focus-visible) {
+    outline: 2px solid var(--proposal-edge);
+    outline-offset: 2px;
+}
+
+.catalog-proposal-selected .catalog-proposal-action {
+    color: var(--foreground);
+    background: color-mix(in srgb, var(--proposal-edge) 10%, var(--card));
+    border-color: var(--proposal-edge);
+}
+
+.catalog-proposal-check {
+    border-color: var(--brand-ink);
+    background-color: var(--card);
+}
+
+.catalog-proposal-check:checked {
+    background-color: var(--proposal-edge);
+    border-color: var(--proposal-edge);
+}
+
+.catalog-proposal-tick {
+    color: var(--proposal-tick);
+}
+
 @media (prefers-reduced-motion: no-preference) {
     .cover-waiting {
         animation: show-wait 120ms ease-out 160ms backwards;
