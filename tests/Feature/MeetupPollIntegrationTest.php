@@ -604,15 +604,15 @@ test('la incorporación al borrador respeta la confirmación, el rango del juego
                 ->where('poll.meetup_guest_addition_error', '«Juego de prueba» no admite 3 jugadores.')
             );
     }
-    if ($block === 'open') {
-        $poll->update(['status' => 'open']);
+    if ($block === 'closed') {
+        $poll->update(['status' => 'closed']);
     }
 
     $this->post(route('polls.confirmed-guests.store', [$poll, $guest->id]))
         ->assertSessionHasErrors('poll');
 
     expect($poll->participants()->count())->toBe(2);
-})->with(['not_confirmed', 'capacity', 'open']);
+})->with(['not_confirmed', 'capacity', 'closed']);
 
 test('las diferencias respetan el turno y la disponibilidad de los jugadores', function () {
     $this->actingAs($this->owner)

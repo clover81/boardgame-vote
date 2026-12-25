@@ -11,6 +11,8 @@ use App\Support\MeetupCalendar;
 use App\Support\MeetupGameSuggestions;
 use App\Support\MeetupJourney;
 use App\Support\MeetupPersonalLink;
+use App\Support\MeetupPollAttendance;
+use App\Support\MeetupPollSlots;
 use App\Support\PublicCatalogCards;
 use App\Support\PublicPollPage;
 use App\Support\RemovedInvitationPage;
@@ -262,12 +264,23 @@ class PublicMeetupController extends Controller
     private function waitingReason(MeetupJourney $journey): array
     {
         $slot = $journey->selectedSlot();
-        $game = $journey->meetup->has_second_game ? ' del juego '.$slot['slot'] : '';
+        $game = $journey->meetup->has_second_game
+            ? ' de la '.mb_strtolower(MeetupPollSlots::name($slot['slot'])) : '';
 
         if ($slot['state'] === 'pending') {
             return [
                 'title' => 'Votación'.$game.' en preparación',
                 'text' => 'El organizador está eligiendo los juegos candidatos. Cuando abra la votación aparecerá aquí mismo, en este enlace.',
+            ];
+        }
+
+        // Confirmó con la votación ya abierta y no ha entrado (no caben más
+        // jugadores en algún juego): decide el organizador.
+        $poll = $slot['poll'];
+        if ($poll !== null && $journey->guest !== null && MeetupPollAttendance::isConfirmed($poll, $journey->guest)) {
+            return [
+                'title' => 'Votación'.$game.' en marcha',
+                'text' => 'Has confirmado cuando la votación ya estaba abierta. El organizador decidirá si te añade; si lo hace, podrás votar aquí mismo.',
             ];
         }
 
@@ -405,7 +418,7 @@ class PublicMeetupController extends Controller
         $url = MeetupPersonalLink::url($meetup, $guest);
 
         try {
-            $service->respond($meetup, $guest->id, $credential, $request->only([
+            $result = $service->respond($meetup, $guest->id, $credential, $request->only([
                 'first_game', 'second_game', 'dinner', 'comment',
             ]), $validated['response_version'] ?? null);
         } catch (HttpExceptionInterface $exception) {
@@ -415,7 +428,10 @@ class PublicMeetupController extends Controller
             throw $exception;
         }
 
-        return redirect()->to($url)->with('success', 'Tu respuesta está guardada.');
+        // Ha entrado en una votación abierta: su enlace lo lleva a votar.
+        return $result['joined'] !== []
+            ? redirect()->to($url)->with('success', 'Tu respuesta está guardada. La votación ya está abierta: ya puedes votar.')
+            : redirect()->to($url)->with('success', 'Tu respuesta está guardada.');
     }
 
     // Compatibility for personal links issued before this change (#respuesta=...).

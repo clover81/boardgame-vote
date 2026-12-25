@@ -213,7 +213,8 @@ const pollStatusLabel: Record<string, string> = {
                     </p>
                     <p>
                         Puede deberse a cambios de asistencia o a una selección
-                        manual. No se modifica la votación automáticamente.
+                        manual. Quien confirma con la votación ya abierta entra
+                        en ella solo; el resto se ajusta desde la votación.
                     </p>
                 </div>
             </details>
