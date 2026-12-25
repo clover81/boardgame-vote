@@ -128,23 +128,35 @@ export const resolveMeetupBack = ({
 }): { path: string; carryInUrl: boolean } => {
     const key = meetupOriginKey(userId, meetupId);
     const origin = meetupLinkOrigin(pageUrl);
+    // Lo guardado solo ayuda: si el almacenamiento falla, manda la dirección.
+    const forget = () => {
+        try {
+            storage?.removeItem(key);
+        } catch {
+            // Sin almacenamiento no hay nada que olvidar.
+        }
+    };
 
-    try {
-        if (origin.kind === 'origin') {
+    if (origin.kind === 'origin') {
+        try {
             storage?.setItem(
                 key,
                 JSON.stringify({ path: origin.path, at: now }),
             );
-
-            return { path: origin.path, carryInUrl: false };
+        } catch {
+            // El origen sigue en la dirección.
         }
 
-        if (origin.kind === 'invalid' || documentEntry) {
-            storage?.removeItem(key);
+        return { path: origin.path, carryInUrl: false };
+    }
 
-            return { path: '/meetups', carryInUrl: false };
-        }
+    if (origin.kind === 'invalid' || documentEntry) {
+        forget();
 
+        return { path: '/meetups', carryInUrl: false };
+    }
+
+    try {
         const saved = JSON.parse(storage?.getItem(key) ?? 'null') as {
             path?: unknown;
             at?: unknown;
@@ -159,11 +171,10 @@ export const resolveMeetupBack = ({
         ) {
             return { path: saved.path, carryInUrl: true };
         }
-
-        storage?.removeItem(key);
     } catch {
-        // Sin almacenamiento (o con algo ilegible), se vuelve a Sesiones.
+        // Algo ilegible o sin almacenamiento: se vuelve a Sesiones.
     }
+    forget();
 
     return { path: '/meetups', carryInUrl: false };
 };
@@ -179,24 +190,20 @@ export const withMeetupOrigin = (pageUrl: string, path: string): string => {
     return `${base}?${query}${hash !== undefined ? `#${hash}` : ''}`;
 };
 
-/**
- * ¿Esta dirección es la que se cargó al abrir o recargar la pestaña (y no
- * una visita dentro de la app)?
- */
-export const isDocumentEntry = (href: string): boolean => {
-    try {
-        const entry = performance.getEntriesByType('navigation')[0] as
-            | PerformanceNavigationTiming
-            | undefined;
+// ¿Ha habido alguna visita dentro de la app desde que se cargó la pestaña?
+let navigatedInApp = false;
 
-        return (
-            entry !== undefined &&
-            entry.name.split('#')[0] === href.split('#')[0]
-        );
-    } catch {
-        return false;
-    }
+/** La app avisa de cada visita o paso por el historial tras la carga. */
+export const noteAppNavigation = (): void => {
+    navigatedInApp = true;
 };
+
+/**
+ * ¿La página actual es la primera que se cargó al abrir o recargar la
+ * pestaña (y no una a la que se ha llegado navegando dentro de la app,
+ * aunque tenga la misma dirección)?
+ */
+export const isDocumentEntry = (): boolean => !navigatedInApp;
 
 /** Al abrirla desde Sesiones, la ficha vuelve a Sesiones. */
 export const forgetMeetupOrigin = (

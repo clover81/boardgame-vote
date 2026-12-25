@@ -143,6 +143,10 @@ $navigationMeetup = Meetup::create([
     'status' => 'draft',
     'notify_by_email' => false,
 ]);
+$navigationMeetup->invitations()->create([
+    'player_id' => $players['Bea']->id,
+    'display_name' => 'Bea',
+]);
 $navigationMeetup->polls()->create([
     'created_by' => $owner->id,
     'name' => 'Sesión de navegación · Primera partida',

@@ -7,6 +7,7 @@ use App\Models\Player;
 use App\Models\Poll;
 use App\Models\User;
 use App\Support\FriendInvitations;
+use App\Support\MeetupJourney;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -121,12 +122,12 @@ test('el progreso que se muestra sigue la fase real de la sesión', function () 
 
         return $meetup;
     };
-    $poll = function (Meetup $meetup, string $status, array $picks) use ($players, $game, $other) {
+    $poll = function (Meetup $meetup, string $status, array $picks, int $slot = 1) use ($players, $game, $other) {
         $poll = Poll::create([
-            'created_by' => $this->owner->id, 'name' => $meetup->name.' · Primera partida',
+            'created_by' => $this->owner->id, 'name' => $meetup->name.($slot === 1 ? ' · Primera partida' : ' · Segunda partida'),
             'token' => Str::upper(Str::random(10)), 'status' => $status,
             'single_choice' => true, 'ranking_slots' => 1,
-            'meetup_id' => $meetup->id, 'meetup_slot' => 1,
+            'meetup_id' => $meetup->id, 'meetup_slot' => $slot,
         ]);
         $candidates = [$poll->candidates()->create(['game_id' => $game->id]), $poll->candidates()->create(['game_id' => $other->id])];
         foreach ($players as $i => $player) {
@@ -145,6 +146,13 @@ test('el progreso que se muestra sigue la fase real de la sesión', function () 
     Play::create(['created_by' => $this->owner->id, 'game_id' => $game->id, 'poll_id' => $played->id, 'played_at' => now()]);
     $make('Borrador', 6, 'draft');
 
+    // Pasada, con la primera partida jugada sin registrar y la segunda aún
+    // en votación: ni en Inicio ni en Sesiones hay progreso que seguir.
+    $past = $make('Pasada', -1, 'closed');
+    $past->forceFill(['has_second_game' => true])->save();
+    $poll($past, 'closed', [0, 0]);
+    $poll($past, 'open', [0, 1], 2);
+
     $phases = fn (array $meetups) => collect($meetups)->pluck('progress_phase', 'name')->all();
 
     $expected = [
@@ -156,13 +164,18 @@ test('el progreso que se muestra sigue la fase real de la sesión', function () 
         'Borrador' => null,
     ];
 
+    // La pasada con partida pendiente va delante en Inicio.
     $dashboard = $this->actingAs($this->owner)->get(route('dashboard'));
     expect([
         $dashboard->inertiaProps('nextMeetup.name') => $dashboard->inertiaProps('nextMeetup.progress_phase'),
         ...$phases($dashboard->inertiaProps('upcomingMeetups')),
-    ])->toBe(array_slice($expected, 0, 4, true));
+    ])->toBe(['Pasada' => null, ...array_slice($expected, 0, 3, true)]);
 
-    $index = $this->actingAs($this->owner)->get(route('meetups.index'));
     // Sesiones las lista de la más lejana a la más cercana.
-    expect($phases($index->inertiaProps('meetups')))->toBe(array_reverse($expected, true));
+    $index = $this->actingAs($this->owner)->get(route('meetups.index'));
+    expect($phases($index->inertiaProps('meetups')))
+        ->toBe([...array_reverse($expected, true), 'Pasada' => null]);
+
+    // La segunda partida de la pasada sigue en votación: aun así, sin progreso.
+    expect(MeetupJourney::forOrganizer($past->fresh())->progressPhase())->toBeNull();
 });

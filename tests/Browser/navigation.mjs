@@ -115,6 +115,63 @@ await run(browser, errors, async () => {
         'Votaciones → sesión → editar → recargar → volver: con filtros',
     );
 
+    // La pestaña empieza en esta misma sesión (entrada directa) y, sin
+    // recargar, se llega a ella desde Votaciones: al volver tras editarla
+    // manda el origen de esta visita, no la primera carga de la pestaña.
+    await page.goto(meetupPath);
+    await expectBack('/meetups', /Volver a sesiones/);
+    await page.getByRole('button', { name: 'Más', exact: true }).click();
+    await page.getByRole('link', { name: 'Votaciones', exact: true }).click();
+    await page.waitForURL((url) => url.pathname === '/polls');
+    await page
+        .getByRole('button', { name: /Borradores/ })
+        .first()
+        .click();
+    await page.waitForURL(/\/polls\?status=draft$/);
+    await page
+        .locator('article')
+        .filter({ hasText: 'Sesión de navegación' })
+        .getByRole('link', { name: 'Ver sesión' })
+        .click();
+    await page.waitForURL((url) => url.pathname === meetupPath);
+    await expectBack('/polls?status=draft');
+    await page.getByRole('link', { name: 'Editar sesión' }).click();
+    await page.waitForURL(/\/edit/);
+    await settled();
+    await back.click();
+    await page.waitForURL(
+        (url) =>
+            url.pathname === meetupPath &&
+            url.searchParams.get('back') === '/polls?status=draft',
+    );
+    await expectBack('/polls?status=draft');
+
+    // Abrir y cerrar confirmaciones redirige a la propia ficha: el origen
+    // sigue en la dirección y una recarga lo conserva.
+    const keepsOrigin = async () => {
+        await page.waitForURL(
+            (url) =>
+                url.pathname === meetupPath &&
+                url.searchParams.get('back') === '/polls?status=draft',
+        );
+        await expectBack('/polls?status=draft');
+        await page.reload();
+        await expectBack('/polls?status=draft');
+    };
+    await page.getByRole('button', { name: 'Abrir confirmaciones' }).click();
+    await page.getByRole('button', { name: 'Cerrar confirmaciones' }).waitFor();
+    await keepsOrigin();
+    await page.getByRole('button', { name: 'Cerrar confirmaciones' }).click();
+    await page.getByRole('button', { name: 'Cerrar', exact: true }).click();
+    await page
+        .getByRole('button', { name: 'Reabrir confirmaciones' })
+        .waitFor();
+    await keepsOrigin();
+    console.log(
+        'Pestaña abierta en la sesión → Votaciones → sesión → editar: con origen',
+    );
+    console.log('Abrir y cerrar confirmaciones, y recargar: con origen');
+
     // 2. Una entrada nueva (dirección escrita, aviso…) no recupera el
     // origen antiguo, ni tampoco los regresos internos que vengan después.
     await page.goto(meetupPath);

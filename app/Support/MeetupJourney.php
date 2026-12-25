@@ -569,11 +569,16 @@ final class MeetupJourney
             return null;
         }
 
+        // Pasada la sesión no hay progreso que seguir, aunque quede una
+        // votación abierta (igual en Inicio que en Sesiones).
+        if ($this->meetup->hasPassed()) {
+            return null;
+        }
+
         $states = array_column($this->slots, 'state');
 
         return match (true) {
             in_array('voting', $states, true) => 'voting',
-            $this->meetup->hasPassed(),
             array_intersect($states, ['result', 'played']) !== [] => null,
             default => 'attendance',
         };

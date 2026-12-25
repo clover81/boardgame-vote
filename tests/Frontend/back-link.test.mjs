@@ -7,6 +7,8 @@ import {
     resolveMeetupBack,
     withMeetupOrigin,
     forgetMeetupOrigin,
+    isDocumentEntry,
+    noteAppNavigation,
     MEETUP_ORIGIN_TTL,
 } from '../../resources/js/lib/back-link.ts';
 
@@ -163,6 +165,47 @@ void test('La ficha recuerda su origen solo al volver desde dentro de la sesión
     assert.equal(resolve('/meetups/7').path, '/meetups');
     storage.setItem('meetup-origin:1:7', '{roto');
     assert.equal(resolve('/meetups/7').path, '/meetups');
+});
+
+void test('Si el almacenamiento falla, la dirección sigue mandando', () => {
+    const broken = {
+        getItem: () => {
+            throw new Error('lleno');
+        },
+        setItem: () => {
+            throw new Error('lleno');
+        },
+        removeItem: () => {
+            throw new Error('lleno');
+        },
+    };
+    const resolve = (pageUrl, documentEntry = false) =>
+        resolveMeetupBack({
+            meetupId: 7,
+            userId: 1,
+            pageUrl,
+            documentEntry,
+            storage: broken,
+            now: 1_000,
+        });
+
+    assert.deepEqual(
+        resolve(`/meetups/7?back=${encodeURIComponent('/polls?status=open')}`),
+        { path: '/polls?status=open', carryInUrl: false },
+    );
+    assert.deepEqual(resolve('/meetups/7?from=dashboard', true), {
+        path: '/dashboard',
+        carryInUrl: false,
+    });
+    assert.equal(resolve('/meetups/7?back=%2Fadmin').path, '/meetups');
+    assert.equal(resolve('/meetups/7', true).path, '/meetups');
+    assert.equal(resolve('/meetups/7').path, '/meetups');
+});
+
+void test('Solo la primera página de la pestaña es una entrada nueva', () => {
+    assert.equal(isDocumentEntry(), true);
+    noteAppNavigation();
+    assert.equal(isDocumentEntry(), false);
 });
 
 void test('Abrirla desde Sesiones olvida el origen de esa cuenta', () => {

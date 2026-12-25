@@ -2,10 +2,11 @@
 import {
     backLink,
     isDocumentEntry,
+    meetupLinkOrigin,
     resolveMeetupBack,
     withMeetupOrigin,
 } from '@/lib/back-link';
-import { computed, nextTick, onMounted, ref } from 'vue';
+import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import {
     Sun,
@@ -255,21 +256,38 @@ const meetupBack = resolveMeetupBack({
     meetupId: props.meetup.id,
     userId: currentPage.props.auth.user?.id,
     pageUrl: currentPage.url,
-    documentEntry: isDocumentEntry(
-        new URL(currentPage.url, window.location.origin).href,
-    ),
+    documentEntry: isDocumentEntry(),
 });
 const meetupBackLink = backLink(meetupBack.path);
 
-onMounted(() => {
-    if (!meetupBack.carryInUrl) return;
-
+const carryOrigin = (url: string) =>
     router.replace({
-        url: withMeetupOrigin(currentPage.url, meetupBack.path),
+        url: withMeetupOrigin(url, meetupBack.path),
         preserveScroll: true,
         preserveState: true,
+        preserveFlash: true,
     });
+
+onMounted(() => {
+    if (meetupBack.carryInUrl) carryOrigin(currentPage.url);
 });
+
+// Una acción de la propia ficha (abrir o cerrar confirmaciones…) puede
+// redirigir a esta misma página sin el origen: se vuelve a poner, para que
+// recargar no lo pierda. Solo en esta sesión, no en la pantalla a la que
+// se va (durante el fundido conviven las dos).
+watch(
+    () => currentPage.url,
+    (url) => {
+        if (
+            meetupBack.path !== '/meetups' &&
+            url.split(/[?#]/)[0] === `/meetups/${props.meetup.id}` &&
+            meetupLinkOrigin(url).kind === 'none'
+        ) {
+            carryOrigin(url);
+        }
+    },
+);
 </script>
 
 <template>
