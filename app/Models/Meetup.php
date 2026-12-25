@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property-read CarbonImmutable|null $response_deadline_at
  * @property-write DateTimeInterface|string|null $response_deadline_at
  * @property CarbonImmutable|null $attendance_reminder_sent_at
+ * @property CarbonImmutable|null $day_reminder_sent_at
  * @property-read CarbonImmutable $starts_on
  * @property-write DateTimeInterface|string $starts_on
  */
@@ -63,6 +64,7 @@ class Meetup extends Model
             'starts_on' => 'date',
             'response_deadline_at' => 'datetime',
             'attendance_reminder_sent_at' => 'datetime',
+            'day_reminder_sent_at' => 'datetime',
             'has_second_game' => 'boolean',
             'has_dinner' => 'boolean',
             'skip_voting' => 'boolean',
@@ -76,6 +78,11 @@ class Meetup extends Model
         static::saving(function (Meetup $meetup) {
             if ($meetup->exists && $meetup->isDirty('response_deadline_at')) {
                 $meetup->attendance_reminder_sent_at = null;
+            }
+
+            // Si cambia el día, el aviso de ese día vuelve a salir.
+            if ($meetup->exists && $meetup->isDirty('starts_on')) {
+                $meetup->day_reminder_sent_at = null;
             }
         });
 

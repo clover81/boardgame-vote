@@ -493,3 +493,21 @@ test('every colour of the app has its notification meeple', function () {
     expect($ids[1])->toBe(PushIcon::COLORS)
         ->and(array_combine($names[1], $names[2]))->toBe((new ReflectionClassConstant(PushIcon::class, 'FALLBACK_NAMES'))->getValue());
 });
+
+test('el aviso del día de la sesión llega al móvil con el correo solo de respaldo', function () {
+    $this->meetup->update(['status' => 'open', 'starts_on' => now('Europe/Madrid')->toDateString(), 'first_game_time' => '23:59']);
+    $this->anaInvite->update(['first_game' => 'yes', 'responded_at' => now()]);
+    $this->mikiInvite->update(['first_game' => 'yes', 'responded_at' => now()]);
+    ($this->subscribe)($this->ana);
+    ($this->subscribe)($this->miki, 'https://fcm.googleapis.com/fcm/send/miki');
+
+    app(MeetupGuestNotifier::class)->dayReminder($this->meetup->fresh());
+
+    Queue::assertPushed(SendGuestPush::class, 2);
+    Queue::assertPushed(SendGuestPush::class, fn (SendGuestPush $job) => $job->playerId === $this->ana->id
+        && $job->payload['title'] === '¡Hoy es la sesión!'
+        && $job->payload['body'] === 'Sábado de juegos · Partida a las 23:59.'
+        && $job->fallback !== null
+        && $job->context['kind'] === 'day_reminder');
+    Notification::assertNothingSent();
+});

@@ -431,6 +431,21 @@ final class MeetupJourney
         return $this->outcomes[$slot['slot']] ??= PollDecision::outcome($slot['original']);
     }
 
+    /**
+     * Cada turno con su juego elegido (si ya lo hay) y si a este invitado
+     * le falta votar en él.
+     *
+     * @return list<array{slot: int, winner: string|null, needs_vote: bool}>
+     */
+    public function slotSummaries(): array
+    {
+        return array_map(fn (array $slot) => [
+            'slot' => $slot['slot'],
+            'winner' => $this->slotOutcome($slot)['winner'],
+            'needs_vote' => $this->guest !== null && self::missingVote($slot),
+        ], $this->slots);
+    }
+
     /** @return Slot */
     public function selectedSlot(): array
     {
