@@ -446,6 +446,33 @@ final class MeetupJourney
         ], $this->slots);
     }
 
+    /**
+     * Las partidas que quedan por registrar: con su votación (y juego
+     * elegido, salvo empate) o sin ella si la sesión fue sin votación.
+     *
+     * @return list<array{slot: int, poll_id: int|null, winner: string|null, tied: bool}>
+     */
+    public function pendingPlaySlots(): array
+    {
+        $pending = [];
+
+        foreach ($this->slots as $slot) {
+            if (! in_array($slot['state'], ['result', 'skipped'], true)) {
+                continue;
+            }
+
+            $outcome = $this->slotOutcome($slot);
+            $pending[] = [
+                'slot' => $slot['slot'],
+                'poll_id' => $slot['state'] === 'result' ? $slot['original']?->id : null,
+                'winner' => $outcome['winner'],
+                'tied' => $outcome['tied_games'] !== [],
+            ];
+        }
+
+        return $pending;
+    }
+
     /** @return Slot */
     public function selectedSlot(): array
     {
