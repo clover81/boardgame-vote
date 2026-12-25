@@ -3,7 +3,10 @@
 namespace App\Console\Commands;
 
 use App\Models\Meetup;
+use App\Notifications\MeetupPlayPending;
+use App\Services\AccountNotifier;
 use App\Services\MeetupGuestNotifier;
+use App\Support\MeetupPlayReminder;
 use App\Support\ReminderSchedule;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
@@ -16,6 +19,9 @@ use Illuminate\Support\Facades\DB;
  *
  * El mismo día de la sesión, por la mañana, avisa a quien viene de la hora
  * y de a qué se juega. Una sola vez por día de sesión.
+ *
+ * El día siguiente, si falta registrar lo que se jugó, se lo recuerda al
+ * organizador.
  */
 class SendMeetupReminders extends Command
 {
@@ -61,6 +67,7 @@ class SendMeetupReminders extends Command
             });
 
         $sent += $this->sendUndatedAttendanceReminders($notifier);
+        $sent += $this->sendPlayReminders();
 
         $this->info("Sesiones recordadas: {$sent}");
         $this->info('Avisos del día: '.$this->sendDayReminders($notifier));
@@ -92,6 +99,49 @@ class SendMeetupReminders extends Command
 
                     $meetup->forceFill(['attendance_reminder_sent_at' => now()])->saveQuietly();
                     rescue(fn () => $notifier->attendanceReminder($meetup));
+                    $sent++;
+                });
+            });
+
+        return $sent;
+    }
+
+    private function sendPlayReminders(): int
+    {
+        $sent = 0;
+
+        Meetup::query()
+            ->whereIn('status', ['open', 'closed'])
+            ->whereNull('play_reminder_sent_at')
+            ->whereBetween('starts_on', [
+                now()->subDays(MeetupPlayReminder::MAX_DAYS_AFTER + 1)->toDateString(),
+                now()->toDateString(),
+            ])
+            ->orderBy('id')
+            ->pluck('id')
+            ->each(function (int $meetupId) use (&$sent): void {
+                DB::transaction(function () use ($meetupId, &$sent): void {
+                    $meetup = Meetup::query()->whereKey($meetupId)->with('creator')->lockForUpdate()->first();
+
+                    if ($meetup === null || ! in_array($meetup->status, ['open', 'closed'], true)
+                        || $meetup->play_reminder_sent_at !== null || ! MeetupPlayReminder::due($meetup)) {
+                        return;
+                    }
+
+                    // Se marca aunque no falte nada: así no se vuelve a mirar.
+                    $meetup->forceFill(['play_reminder_sent_at' => now()])->saveQuietly();
+                    $content = MeetupPlayReminder::content($meetup);
+
+                    if ($content === null) {
+                        return;
+                    }
+
+                    $push = [...$content, 'tag' => 'meetup-play-'.$meetup->id];
+                    DB::afterCommit(fn () => rescue(fn () => AccountNotifier::send(
+                        $meetup->creator,
+                        $push,
+                        new MeetupPlayPending((int) $meetup->id),
+                    )));
                     $sent++;
                 });
             });
