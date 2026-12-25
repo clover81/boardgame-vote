@@ -68,6 +68,11 @@ final class GuestNoticeRelevance
                 && MeetupJourney::slotForPoll($meetup, $poll) !== null
                 && $poll->participants()->where('player_id', $playerId)->exists()
                 && (self::pollResult($poll)['version'] ?? null) === $context['result']),
+            // Solo ese día y si sigue viniendo a alguna partida.
+            'day_reminder' => in_array($meetup->status, ['open', 'closed'], true)
+                && $meetup->starts_on->toDateString() === now($meetup->timezone ?: 'Europe/Madrid')->toDateString()
+                && $guest->responded_at !== null
+                && ($guest->first_game === 'yes' || ($meetup->has_second_game && $guest->second_game === 'yes')),
             'plays' => ! isset($context['plays']) || self::samePlays($meetup, $context['plays']),
             default => true,
         };

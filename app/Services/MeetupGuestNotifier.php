@@ -12,6 +12,7 @@ use App\Notifications\MeetupPhaseChanged;
 use App\Support\DeadlineLabel;
 use App\Support\GuestNoticeRelevance;
 use App\Support\MeetupJourney;
+use App\Support\MeetupPollSlots;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -91,6 +92,75 @@ final class MeetupGuestNotifier
             'kind' => 'attendance_reminder',
             'deadline' => $meetup->response_deadline_at->toIso8601String(),
         ]);
+    }
+
+    /**
+     * El mismo día, por la mañana: a qué hora y a qué se juega, a quien
+     * confirmó alguna partida. Si aún le falta votar, se lo recuerda.
+     */
+    public function dayReminder(Meetup $meetup): void
+    {
+        if (! in_array($meetup->status, ['open', 'closed'], true)) {
+            return;
+        }
+
+        $coming = $this->recipients($meetup, withOrganizerSelf: true)
+            ->filter(fn (MeetupInvitation $guest) => self::confirmedSlots($meetup, $guest) !== []);
+
+        $this->send($meetup, $coming, function (MeetupInvitation $guest) use ($meetup) {
+            $lines = self::dayLines($meetup, $guest);
+
+            return [
+                'subject' => "Clover · Hoy: {$meetup->name}",
+                'eyebrow' => '🎲 HOY SE JUEGA',
+                'heading' => '¡Hoy es la sesión!',
+                'lines' => $lines,
+                'action' => 'Ver juegos y tutoriales',
+                'url' => MeetupJourney::phaseUrl($meetup, $guest),
+                'kind' => 'day_reminder',
+            ];
+        });
+    }
+
+    /** @return list<int> */
+    private static function confirmedSlots(Meetup $meetup, MeetupInvitation $guest): array
+    {
+        if ($guest->responded_at === null) {
+            return [];
+        }
+
+        return array_values(array_filter(
+            $meetup->has_second_game ? [1, 2] : [1],
+            fn (int $slot) => $guest->{$slot === 2 ? 'second_game' : 'first_game'} === 'yes',
+        ));
+    }
+
+    /**
+     * «Primera partida a las 17:00: Azul.», una línea por partida a la que
+     * viene, y «Aún te falta votar…» si tiene alguna votación pendiente.
+     *
+     * @return list<string>
+     */
+    private static function dayLines(Meetup $meetup, MeetupInvitation $guest): array
+    {
+        $summaries = collect(MeetupJourney::forGuest($meetup, $guest)->slotSummaries())->keyBy('slot');
+        $lines = [];
+        $missingVote = false;
+
+        foreach (self::confirmedSlots($meetup, $guest) as $slot) {
+            $time = $slot === 2 ? $meetup->second_game_time : $meetup->first_game_time;
+            $label = $meetup->has_second_game ? MeetupPollSlots::name($slot) : 'Partida';
+            $line = $label.($time ? ' a las '.substr($time, 0, 5) : '');
+            $winner = $meetup->skip_voting ? null : ($summaries[$slot]['winner'] ?? null);
+            $lines[] = $line.($winner !== null ? ": {$winner}." : '.');
+            $missingVote = $missingVote || ($summaries[$slot]['needs_vote'] ?? false);
+        }
+
+        if ($missingVote) {
+            $lines[] = 'Aún te falta votar: hazlo antes de que se cierre la votación.';
+        }
+
+        return $lines;
     }
 
     /** «hoy a las 21:00», «mañana a las 9:30» o «el viernes 12 a las 21:00». */

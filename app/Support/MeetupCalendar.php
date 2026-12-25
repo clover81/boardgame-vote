@@ -64,6 +64,13 @@ final class MeetupCalendar
             $lines[] = 'URL:'.$link;
         }
 
+        // Aviso en el móvil 2 horas antes; sin hora, a las 9:00 de ese día.
+        $lines[] = 'BEGIN:VALARM';
+        $lines[] = 'ACTION:DISPLAY';
+        $lines[] = 'DESCRIPTION:'.self::escape($meetup->name);
+        $lines[] = $range !== null ? 'TRIGGER:-PT2H' : 'TRIGGER:PT9H';
+        $lines[] = 'END:VALARM';
+
         $lines[] = 'END:VEVENT';
         $lines[] = 'END:VCALENDAR';
 

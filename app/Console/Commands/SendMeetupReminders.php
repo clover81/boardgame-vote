@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Models\Meetup;
 use App\Services\MeetupGuestNotifier;
+use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
@@ -11,6 +12,9 @@ use Illuminate\Support\Facades\DB;
  * Recuerda a los invitados que aún no han confirmado que el plazo de la
  * sesión vence en unas horas. Cada sesión se recuerda una sola vez por
  * plazo: si el organizador lo cambia, se vuelve a avisar con el nuevo.
+ *
+ * El mismo día de la sesión, por la mañana, avisa a quien viene de la hora
+ * y de a qué se juega. Una sola vez por día de sesión.
  */
 class SendMeetupReminders extends Command
 {
@@ -19,7 +23,10 @@ class SendMeetupReminders extends Command
 
     protected $signature = 'meetups:send-reminders';
 
-    protected $description = 'Recuerda a los invitados pendientes que el plazo para confirmar está a punto de vencer';
+    /** Hora local a la que sale el aviso del día (antes si se juega pronto). */
+    public const DAY_REMINDER_TIME = '09:00';
+
+    protected $description = 'Recuerda el plazo para confirmar a los pendientes y avisa a los confirmados el día de la sesión';
 
     public function handle(MeetupGuestNotifier $notifier): int
     {
@@ -53,7 +60,66 @@ class SendMeetupReminders extends Command
             });
 
         $this->info("Sesiones recordadas: {$sent}");
+        $this->info('Avisos del día: '.$this->sendDayReminders($notifier));
 
         return self::SUCCESS;
+    }
+
+    private function sendDayReminders(MeetupGuestNotifier $notifier): int
+    {
+        $sent = 0;
+
+        // Cada sesión tiene su zona horaria: se afina al bloquearla.
+        Meetup::query()
+            ->whereIn('status', ['open', 'closed'])
+            ->whereNull('day_reminder_sent_at')
+            ->whereBetween('starts_on', [now()->subDay()->toDateString(), now()->addDay()->toDateString()])
+            ->orderBy('id')
+            ->pluck('id')
+            ->each(function (int $meetupId) use ($notifier, &$sent): void {
+                DB::transaction(function () use ($meetupId, $notifier, &$sent): void {
+                    $meetup = Meetup::query()->whereKey($meetupId)->lockForUpdate()->first();
+
+                    if ($meetup === null || ! in_array($meetup->status, ['open', 'closed'], true)
+                        || $meetup->day_reminder_sent_at !== null || ! self::dayReminderDue($meetup)) {
+                        return;
+                    }
+
+                    $meetup->forceFill(['day_reminder_sent_at' => now()])->saveQuietly();
+                    rescue(fn () => $notifier->dayReminder($meetup));
+                    $sent++;
+                });
+            });
+
+        return $sent;
+    }
+
+    /**
+     * Es el día de la sesión, ya son las 9:00 (o dos horas antes de la
+     * primera partida, si es antes) y aún no ha empezado la última.
+     */
+    public static function dayReminderDue(Meetup $meetup): bool
+    {
+        $zone = $meetup->timezone ?: 'Europe/Madrid';
+        $now = CarbonImmutable::now($zone);
+        $day = $meetup->starts_on->toDateString();
+
+        if ($now->toDateString() !== $day) {
+            return false;
+        }
+
+        $at = fn (string $time) => CarbonImmutable::createFromFormat('!Y-m-d H:i', $day.' '.substr($time, 0, 5), $zone);
+        $times = array_map($at, array_filter([
+            $meetup->first_game_time,
+            $meetup->has_second_game ? $meetup->second_game_time : null,
+        ]));
+
+        $from = $at(self::DAY_REMINDER_TIME);
+        if ($times !== []) {
+            $from = min($from, max(min($times)->subHours(2), $at('07:00')));
+        }
+        $until = $times !== [] ? max($times) : $at('13:00');
+
+        return $now->greaterThanOrEqualTo($from) && $now->lessThan($until);
     }
 }
