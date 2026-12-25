@@ -299,10 +299,10 @@ const confirmPollDeletion = () => {
             :title="guestOnly ? 'Votaciones' : 'Mis votaciones'"
             :subtitle="
                 guestOnly
-                    ? 'Tus votaciones abiertas.'
+                    ? 'Vota a qué jugar en cada sesión.'
                     : 'Elegid a qué jugar en cada sesión.'
             "
-            kicker="Organizar"
+            :kicker="guestOnly ? 'Grupo' : 'Organizar'"
             :icon="Vote"
         />
 
@@ -396,6 +396,8 @@ const confirmPollDeletion = () => {
                         :group="group"
                         :deleting="deletingPollId !== null"
                         :list-return="withPollListReturn"
+                        :list-url="pollListUrl"
+                        :status-filter="statusFilter"
                         @leave="cancelScheduledFilters"
                         @remember="rememberPoll"
                         @delete="requestPollDeletion"

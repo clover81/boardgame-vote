@@ -84,8 +84,7 @@ class GroupActivityService
                 'invitations',
                 'invitations as responded_count' => fn ($query) => $query->whereNotNull('responded_at'),
             ]))
-            ->orderBy('starts_on')
-            ->orderBy('id')
+            ->chronological()
             ->when($player !== null, fn ($query) => $query->limit(10))
             ->get();
 

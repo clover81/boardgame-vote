@@ -626,8 +626,34 @@ async function verifyUpcomingMeetups(page) {
         await upcoming
             .getByRole('link', { name: 'Ver todas' })
             .getAttribute('href'),
-        '/meetups',
+        '/meetups?ver=todas',
     );
+
+    // «Ver todas» muestra todas aunque el último filtro fuera Historial;
+    // al volver a Sesiones de otro modo se recupera el que se eligió.
+    const dashboardUrl = page.url();
+    await page.goto(new URL('/meetups', dashboardUrl).href);
+    const filters = page.getByRole('group', { name: 'Filtrar sesiones' });
+    await filters.getByRole('button', { name: /Historial/ }).click();
+    await page.goto(dashboardUrl);
+    await upcoming.getByRole('link', { name: 'Ver todas' }).click();
+    await page.waitForURL(/\/meetups\?ver=todas$/);
+    assert.equal(
+        await filters
+            .getByRole('button', { name: /Todas/ })
+            .getAttribute('aria-pressed'),
+        'true',
+    );
+    await filters.getByRole('button', { name: /Historial/ }).click();
+    await page.goto(new URL('/meetups', dashboardUrl).href);
+    assert.equal(
+        await filters
+            .getByRole('button', { name: /Historial/ })
+            .getAttribute('aria-pressed'),
+        'true',
+    );
+    await filters.getByRole('button', { name: /Todas/ }).click();
+    await page.goto(dashboardUrl);
 }
 
 // La tarjeta real, no una réplica, y el botón flotante conservan sus acciones

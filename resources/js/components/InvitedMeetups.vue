@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { ArrowRight } from '@lucide/vue';
+import { meetupTime, otherYear } from '@/lib/dashboard';
 
 export interface InvitedMeetup {
     id: number;
     name: string;
     starts_on: string;
+    first_game_time?: string | null;
     view: string;
     phase: string;
     action: string;
@@ -35,14 +37,18 @@ const longDate = new Intl.DateTimeFormat('es-ES', {
     month: 'long',
 });
 const shortMonth = new Intl.DateTimeFormat('es-ES', { month: 'short' });
+const today = new Date().toLocaleDateString('sv-SE');
 const datedMeetups = computed(() =>
     props.meetups.map((meetup) => {
         const date = new Date(`${meetup.starts_on}T12:00:00`);
+        const year = otherYear(meetup.starts_on, today);
+        const time = meetupTime(meetup.first_game_time);
         return {
             ...meetup,
             day: date.getDate(),
             month: shortMonth.format(date).replace('.', ''),
-            dateLabel: longDate.format(date),
+            // «sábado, 4 de enero (de 2027) a las 17:00»
+            dateLabel: `${longDate.format(date)}${year ? ` de ${year}` : ''}${time ? ` a las ${time}` : ''}`,
         };
     }),
 );

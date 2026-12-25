@@ -74,15 +74,16 @@ export interface DashboardMeetupSummary {
     responded_count: number;
     attending_count: number;
     phase_label?: string | null;
+    has_second_game: boolean;
+    /** Votos de cada partida mientras la votación está abierta. */
+    vote_progress?: { slot: number; voted: number; total: number }[];
 }
 
 export interface DashboardNextMeetup extends DashboardMeetupSummary {
-    has_second_game: boolean;
     skip_voting: boolean;
     has_passed: boolean;
     can_edit: boolean;
     can_change_voting_mode: boolean;
     polls: NextStepPoll[];
     journey: MeetupJourney | null;
-    vote_progress?: { slot: number; voted: number; total: number }[];
 }

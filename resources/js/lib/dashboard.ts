@@ -29,6 +29,17 @@ export const dashboardDayTile = (date: string) => ({
         .replace('.', ''),
 });
 
+/** Hora de una sesión («17:00»), venga con segundos o sin ellos. */
+export const meetupTime = (time: string | null | undefined): string | null =>
+    time ? time.slice(0, 5) : null;
+
+/**
+ * El año solo cuando no es el de hoy: en el historial, «4 ene» de otro año
+ * se confundiría con el de este.
+ */
+export const otherYear = (date: string, today: string): string | null =>
+    date.slice(0, 4) === today.slice(0, 4) ? null : date.slice(0, 4);
+
 export const daysUntil = (date: string, today: string): number =>
     Math.round((asDate(date).getTime() - asDate(today).getTime()) / 86_400_000);
 
@@ -69,7 +80,7 @@ export const currentJourneyPhase = (journey: MeetupJourney | null) => {
 };
 
 const percent = (done: number, total: number) =>
-    total ? Math.round((done / total) * 100) : 0;
+    total ? Math.min(100, Math.round((done / total) * 100)) : 0;
 
 export interface MeetupProgressRow {
     key: string;
@@ -80,24 +91,32 @@ export interface MeetupProgressRow {
 }
 
 /**
- * Barras de progreso de la próxima sesión: en plena votación importa
- * quién ha votado en cada juego (por separado, sin sumar), y antes, quién
- * ha respondido a la asistencia.
+ * Progreso de una sesión, igual en Inicio y en Sesiones: en plena votación
+ * importa quién ha votado en cada partida (por separado, sin sumar: quien
+ * vota en las dos contaría doble), y antes, quién ha respondido. Con el
+ * nombre, la etiqueta accesible dice de qué sesión es (listas).
  */
-export const meetupProgressRows = (meetup: {
-    invitations_count: number;
-    responded_count: number;
-    vote_progress?: { slot: number; voted: number; total: number }[];
-}): MeetupProgressRow[] => {
+export const meetupProgressRows = (
+    meetup: {
+        invitations_count: number;
+        responded_count: number;
+        has_second_game?: boolean;
+        vote_progress?: { slot: number; voted: number; total: number }[];
+    },
+    name?: string,
+): MeetupProgressRow[] => {
     const votes = meetup.vote_progress ?? [];
+    const of = name ? ` de ${name}` : '';
+    // Con dos partidas se dice de cuál es, aunque solo una esté votándose.
+    const named = votes.length > 1 || Boolean(meetup.has_second_game);
 
     if (votes.length) {
         return votes.map((game) => ({
             key: `vote-${game.slot}`,
             voting: true,
-            label: `${votes.length > 1 ? `${slotName(game.slot)}: ` : ''}${game.voted}/${game.total} han votado`,
+            label: `${named ? `${slotName(game.slot)}: ` : ''}${game.voted} de ${game.total} han votado`,
             rate: percent(game.voted, game.total),
-            aria: `Votos recibidos${votes.length > 1 ? ` de la ${slotNameLower(game.slot)}` : ''}`,
+            aria: `Votos recibidos${named ? ` de la ${slotNameLower(game.slot)}` : ''}${of}`,
         }));
     }
 
@@ -107,9 +126,9 @@ export const meetupProgressRows = (meetup: {
         {
             key: 'attendance',
             voting: false,
-            label: `${meetup.responded_count}/${meetup.invitations_count} han respondido`,
+            label: `${meetup.responded_count} de ${meetup.invitations_count} han respondido`,
             rate: percent(meetup.responded_count, meetup.invitations_count),
-            aria: 'Respuestas recibidas',
+            aria: `Respuestas recibidas${of}`,
         },
     ];
 };

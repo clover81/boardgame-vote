@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { backLink, fromDashboard } from '@/lib/back-link';
+import { backLink, rememberedMeetupBackPath } from '@/lib/back-link';
 import { computed, nextTick, onMounted, ref } from 'vue';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import {
@@ -243,7 +243,7 @@ const confirmedGuests = (activity: MeetupActivity) =>
 
 const currentPage = usePage();
 const meetupBackLink = computed(() =>
-    backLink(fromDashboard(currentPage.url) ? '/dashboard' : '/meetups'),
+    backLink(rememberedMeetupBackPath(props.meetup.id, currentPage.url)),
 );
 </script>
 

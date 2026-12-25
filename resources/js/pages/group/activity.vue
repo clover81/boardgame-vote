@@ -315,10 +315,11 @@ const answerDetails = (answer: Answer) => {
                                     class="premium-metadata text-xs font-semibold"
                                 >
                                     {{ meetup.responded_count }} de
-                                    {{ meetup.invitations_count }} respuestas
+                                    {{ meetup.invitations_count }} han
+                                    respondido
                                 </span>
                                 <Link
-                                    :href="`/meetups/${meetup.id}`"
+                                    :href="`/meetups/${meetup.id}?back=%2Fgroup%2Factivity`"
                                     class="premium-outline inline-flex min-h-10 items-center rounded-xl px-3 text-xs font-bold"
                                 >
                                     Ver organización
