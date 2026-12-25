@@ -188,7 +188,7 @@ final class MeetupShowPage
                         'voted_count' => $poll->status === 'open'
                             ? $poll->participants()->withCompletedVote($poll->requiredVoteCount($poll->candidates()->count()))->count()
                             : null,
-                        ...Arr::except(MeetupPollAttendance::differences($poll, $availableInvitations), 'missing_invitations'),
+                        ...Arr::except(MeetupPollAttendance::differences($poll, $availableInvitations), ['missing_invitations', 'unconfirmed_participants']),
                     ];
                 }),
 

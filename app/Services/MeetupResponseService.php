@@ -6,6 +6,7 @@ use App\Models\Meetup;
 use App\Models\MeetupInvitation;
 use App\Models\User;
 use App\Notifications\MeetupResponseReceived;
+use App\Support\MeetupLateJoin;
 use App\Support\MeetupPersonalLink;
 use App\Support\PushIcon;
 use Illuminate\Support\Facades\DB;
@@ -30,7 +31,7 @@ class MeetupResponseService
      * Se comprueba de nuevo bajo bloqueo antes de guardar.
      *
      * @param  array<string, mixed>  $answers
-     * @return array{invitation: MeetupInvitation, changed: bool}
+     * @return array{invitation: MeetupInvitation, changed: bool, joined: list<int>}
      */
     public function respond(
         Meetup $meetup,
@@ -109,6 +110,8 @@ class MeetupResponseService
 
             $comment = trim($validated['comment'] ?? '');
 
+            $confirmedBefore = MeetupLateJoin::confirmedSlots($invitation);
+
             $invitation->fill([
                 'first_game' => $validated['first_game'],
                 'second_game' => $validated['second_game'] ?? null,
@@ -136,6 +139,10 @@ class MeetupResponseService
                     'responded_at' => now(),
                 ])->save();
             }
+
+            // Si confirma con la votación ya abierta, entra en ella para votar.
+            $joined = $changed ? MeetupLateJoin::join($lockedMeetup, $invitation, $confirmedBefore) : [];
+            $joinedText = MeetupLateJoin::describe($lockedMeetup, $joined);
 
             if (
                 $changed
@@ -180,13 +187,16 @@ class MeetupResponseService
                     $invitation->comment,
                     (int) $counts->completed,
                     (int) $counts->total,
+                    $joinedText,
                 );
 
                 $push = [
                     'title' => $wasResponded
                         ? $invitation->display_name.' ha cambiado su respuesta'
                         : $invitation->display_name.' ha respondido',
-                    'body' => $lockedMeetup->name.' · '.$counts->completed.' de '.$counts->total.' han respondido',
+                    'body' => $joinedText !== null
+                        ? 'Se ha añadido a '.$joinedText.' de '.$lockedMeetup->name.' para que pueda votar'
+                        : $lockedMeetup->name.' · '.$counts->completed.' de '.$counts->total.' han respondido',
                     'url' => route('meetups.show', $lockedMeetup->id),
                     'tag' => 'meetup-response-'.$lockedMeetup->id,
                     'icon' => PushIcon::forPlayer($invitation->player_id, $invitation->display_name, $lockedMeetup->created_by),
@@ -200,6 +210,7 @@ class MeetupResponseService
             return [
                 'invitation' => $invitation,
                 'changed' => $changed,
+                'joined' => $joined,
             ];
         }, 3);
     }

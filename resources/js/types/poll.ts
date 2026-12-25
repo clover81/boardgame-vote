@@ -174,7 +174,13 @@ export interface PollShow {
     game_suggestions: Record<number, string[]>;
     prepare_second_meetup_game_url: string | null;
     addable_meetup_guests: { id: number; display_name: string }[];
+    leaving_meetup_participants: {
+        id: number;
+        display_name: string;
+        voted: boolean;
+    }[];
     meetup_guest_addition_error: string | null;
+    meetup_guest_addition_warning: string | null;
     opening_candidate_error: string | null;
     opening_meetup_error: string | null;
     opening_incompatible_candidate_ids: number[];

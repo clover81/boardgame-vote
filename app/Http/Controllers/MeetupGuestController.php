@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Meetup;
 use App\Models\MeetupInvitation;
 use App\Services\MeetupResponseService;
+use App\Support\MeetupLateJoin;
 use App\Support\MeetupPersonalLink;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -24,7 +25,7 @@ class MeetupGuestController extends Controller
             403
         );
 
-        DB::transaction(function () use (
+        $joined = DB::transaction(function () use (
             $request,
             $meetup,
             $invitation
@@ -81,6 +82,8 @@ class MeetupGuestController extends Controller
 
             $comment = trim($validated['comment'] ?? '');
 
+            $confirmedBefore = MeetupLateJoin::confirmedSlots($guest);
+
             $guest->fill([
                 'first_game' => $validated['first_game'],
                 'second_game' => $validated['second_game'] ?? null,
@@ -98,11 +101,16 @@ class MeetupGuestController extends Controller
 
             // Conservamos el acceso personal existente.
             // Las correcciones del organizador no envían correo.
+
+            // Igual que si respondiera él: con la votación abierta, entra.
+            return MeetupLateJoin::describe($locked, MeetupLateJoin::join($locked, $guest, $confirmedBefore));
         }, 3);
 
         return redirect()
             ->route('meetups.show', $meetup)
-            ->with('success', 'Asistencia actualizada.');
+            ->with('success', $joined !== null
+                ? "Asistencia actualizada. Se ha añadido a {$joined} para que pueda votar."
+                : 'Asistencia actualizada.');
     }
 
     public function regenerateLink(
