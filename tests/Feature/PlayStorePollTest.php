@@ -56,6 +56,22 @@ test('registering a play preserves the poll list filters', function () {
     expect(Play::sole()->poll_id)->toBe($this->poll->id);
 });
 
+test('registering a poll play opened from the dashboard returns to the dashboard', function () {
+    $this->actingAs($this->user)
+        ->post(route('plays.store', ['from' => 'dashboard']), $this->payload)
+        ->assertSessionHasNoErrors()
+        ->assertRedirect(route('dashboard'))
+        ->assertSessionHas('success', 'Partida registrada correctamente.');
+
+    expect(Play::sole()->poll_id)->toBe($this->poll->id);
+
+    // Si ya estaba registrada, el aviso sale en la votación.
+    $this->actingAs($this->user)
+        ->post(route('plays.store', ['from' => 'dashboard']), $this->payload)
+        ->assertRedirect(route('polls.show', $this->poll))
+        ->assertSessionHasErrors('play');
+});
+
 test('a closed poll can be linked to a play of a game outside its candidates', function () {
     $candidateGame = Game::create([
         'name' => 'Juego que se votó',
@@ -221,7 +237,7 @@ test('manual plays remain available without a poll', function ($input) {
 
     $this->actingAs($this->user)->post(route('plays.store'), $this->payload)
         ->assertSessionHasNoErrors()
-        ->assertRedirect(route('games.index'))
+        ->assertRedirect(route('plays.index'))
         ->assertSessionHas('success', 'Partida registrada correctamente.');
 
     expect(Play::sole()->poll_id)->toBeNull();
@@ -371,7 +387,7 @@ test('legacy expansions are checked against the game for manual and poll registr
     if ($kind === 'inactive') {
         $this->actingAs($this->user)->post(route('plays.store'), $this->payload)
             ->assertSessionHasNoErrors()
-            ->assertRedirect($fromPoll ? route('polls.show', $this->poll) : route('games.index'));
+            ->assertRedirect($fromPoll ? route('polls.show', $this->poll) : route('plays.index'));
 
         expect(Play::sole()->expansion_id)->toBe($this->payload['expansion_ids'][$this->game->id]);
 

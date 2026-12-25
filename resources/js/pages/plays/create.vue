@@ -215,9 +215,12 @@ const submit = () => {
                 .map((game) => [game.id, data.team_results[game.id] ?? null]),
         ),
     })).post(
-        props.meetup_return_url
-            ? '/plays?from=meetup'
-            : `/plays${pollReturnQuery.value}`,
+        // Guardar vuelve adonde lleva «Volver».
+        fromDashboard(page.url)
+            ? '/plays?from=dashboard'
+            : props.meetup_return_url
+              ? '/plays?from=meetup'
+              : `/plays${pollReturnQuery.value}`,
         {
             preserveScroll: 'errors',
             onError: async () => {

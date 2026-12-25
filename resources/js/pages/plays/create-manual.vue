@@ -20,6 +20,8 @@ import PlayManualGamePicker from '@/components/play-form/PlayManualGamePicker.vu
 import PlayNotesField from '@/components/play-form/PlayNotesField.vue';
 import PlayParticipantsField from '@/components/play-form/PlayParticipantsField.vue';
 import PlaySaveBar from '@/components/play-form/PlaySaveBar.vue';
+import PlayResultCarryNotice from '@/components/play-form/PlayResultCarryNotice.vue';
+import { usePlayResultCarry } from '@/composables/usePlayResultCarry';
 
 const props = defineProps<{
     games: PlayFormGame[];
@@ -59,12 +61,21 @@ const meetupUrl = computed(() =>
     props.meetup ? `/meetups/${props.meetup.id}` : null,
 );
 
+// Inicio, Grupo o Partidas: desde donde se abre el registro y adonde
+// vuelve también al guardar.
+const listReturnUrl = computed(() =>
+    ['/dashboard', '/group', '/plays'].includes(requestedBack.value ?? '')
+        ? requestedBack.value
+        : null,
+);
+
 const manualBackHref = computed(
     () =>
         meetupUrl.value ??
         gameReturnUrl.value ??
         playerReturnUrl.value ??
-        (requestedBack.value === '/dashboard' ? '/dashboard' : '/plays'),
+        listReturnUrl.value ??
+        '/plays',
 );
 
 /*
@@ -106,9 +117,11 @@ const meetupChoices = computed(() => {
 });
 
 const playStoreUrl = computed(() => {
-    let back =
-        gameReturnUrl.value ??
-        (requestedBack.value === '/plays' ? '/plays' : null);
+    // Abierto desde una sesión, guardar vuelve a ella (el servidor la toma
+    // de la partida); si no, al mismo sitio que «Volver».
+    if (meetupUrl.value) return '/plays';
+
+    let back = gameReturnUrl.value ?? listReturnUrl.value;
     const playerId = props.selected_player_id;
     if (playerReturnUrl.value && playerId !== null) {
         back = form.player_ids.includes(playerId)
@@ -149,11 +162,23 @@ watch(
     () => form.game_id,
     (newGameId, oldGameId) => {
         if (oldGameId !== null && newGameId !== oldGameId) {
-            form.team_result = null;
             form.expansion_id = null;
         }
     },
 );
+
+// El resultado del juego anterior no pasa al nuevo sin querer.
+const resultCarry = usePlayResultCarry({
+    gameId: () => form.game_id,
+    gameName: (id) => props.games.find((game) => game.id === id)?.name ?? null,
+    usesTeamResult: () => Boolean(selectedGame.value?.uses_team_result),
+    participantIds: () => form.player_ids,
+    read: () => ({ winners: form.winner_ids, teamResult: form.team_result }),
+    write: ({ winners, teamResult }) => {
+        form.winner_ids = winners;
+        form.team_result = teamResult;
+    },
+});
 
 /*
 |--------------------------------------------------------------------------
@@ -359,7 +384,7 @@ useUnsavedChanges(() => form.isDirty);
                 <PlayMeetupSelect
                     v-model="form.meetup_id"
                     :options="meetupChoices"
-                    :date="form.played_at"
+                    v-model:date="form.played_at"
                     :error="form.errors.meetup_id"
                 />
             </section>
@@ -377,6 +402,12 @@ useUnsavedChanges(() => form.isDirty);
                 :error="form.errors.player_ids"
             />
 
+            <PlayResultCarryNotice
+                v-if="resultCarry.offer.value"
+                :offer="resultCarry.offer.value"
+                :players="players"
+                @keep="resultCarry.keep"
+            />
             <PlayTeamResultPicker
                 :inert="form.processing"
                 v-if="selectedGame?.uses_team_result"

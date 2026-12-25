@@ -87,3 +87,57 @@ await test('otros orígenes', () => {
         '/games/7?from=statistics',
     );
 });
+
+await test('desde la ficha, cancelar y guardar vuelven a ella con su origen', () => {
+    // Inicio → Últimas partidas → juego → Editar.
+    assert.deepEqual(
+        gameEditNavigation(
+            '/games/7/edit?from=dashboard&desde=ficha',
+            7,
+            null,
+            null,
+        ),
+        {
+            backHref: '/games/7?from=dashboard',
+            updateUrl: '/games/7?from=dashboard&desde=ficha',
+            listReturnQuery: '?back=%2Fgames',
+        },
+    );
+    // Desde la ficha abierta en un listado filtrado.
+    const fromList = gameEditNavigation(
+        '/games/7/edit?back=%2Fgames%3Fq%3Daz&desde=ficha',
+        7,
+        null,
+        null,
+    );
+    assert.equal(fromList.backHref, '/games/7?back=%2Fgames%3Fq%3Daz');
+    assert.equal(
+        fromList.updateUrl,
+        '/games/7?back=%2Fgames%3Fq%3Daz&desde=ficha',
+    );
+    // Desde la ficha abierta en un jugador.
+    assert.equal(
+        gameEditNavigation(
+            '/games/7/edit?player_return=4&desde=ficha',
+            7,
+            null,
+            4,
+        ).updateUrl,
+        '/games/7?player_return=4&desde=ficha',
+    );
+    // Editar directamente desde un listado: sin cambios.
+    assert.deepEqual(
+        gameEditNavigation('/games/7/edit?back=%2Fgames', 7, null, null),
+        {
+            backHref: '/games',
+            updateUrl: '/games/7?back=%2Fgames',
+            listReturnQuery: '?back=%2Fgames',
+        },
+    );
+    // Un origen de Inicio sin venir de la ficha no se inventa.
+    assert.equal(
+        gameEditNavigation('/games/7/edit?from=dashboard', 7, null, null)
+            .backHref,
+        '/games',
+    );
+});

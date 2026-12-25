@@ -74,6 +74,48 @@ test('a game opened from a player keeps the return destination through edit and 
     }
 });
 
+test('saving a game edited from its page returns to that page with its origin', function () {
+    $player = Player::create(['created_by' => $this->user->id, 'name' => 'Ana', 'is_active' => true]);
+    $payload = [
+        'name' => $this->heat->name,
+        'min_players' => 1,
+        'max_players' => 6,
+        'game_modes' => ['competitive'],
+        'ideal_player_counts' => [],
+        'collection_ids' => [$this->secondCollection->id],
+    ];
+    $save = fn (array $query) => $this->put(
+        route('games.update', ['game' => $this->heat, ...$query, 'desde' => 'ficha']),
+        $payload,
+    )->assertSessionHasNoErrors();
+
+    $this->actingAs($this->user);
+
+    // Inicio → Últimas partidas → juego → Editar → Guardar.
+    $save(['from' => 'dashboard'])
+        ->assertRedirect(route('games.show', ['game' => $this->heat, 'from' => 'dashboard']));
+    $save(['from' => 'statistics'])
+        ->assertRedirect(route('games.show', ['game' => $this->heat, 'from' => 'statistics']));
+    $save(['back' => '/games?q=he&mode=competitive'])
+        ->assertRedirect(route('games.show', ['game' => $this->heat, 'back' => '/games?q=he&mode=competitive']));
+    $save(['player_return' => $player->id])
+        ->assertRedirect(route('games.show', ['game' => $this->heat, 'player_return' => $player->id]));
+    // Un origen que la ficha no acepta no viaja.
+    $save(['from' => 'evil', 'back' => 'https://example.test'])
+        ->assertRedirect(route('games.show', $this->heat));
+
+    // Sin la ficha de por medio, el destino de siempre (el listado).
+    $this->put(route('games.update', ['game' => $this->heat, 'back' => '/games?q=he']), $payload)
+        ->assertRedirect(route('games.index', ['q' => 'he']));
+
+    // Si el juego deja de estar en sus colecciones, la ficha ya no se abre:
+    // vuelve al listado.
+    $this->put(
+        route('games.update', ['game' => $this->heat, 'from' => 'dashboard', 'desde' => 'ficha']),
+        [...$payload, 'collection_ids' => []],
+    )->assertRedirect(route('games.index'));
+});
+
 test('game summaries count only the signed in users plays and agree with the game history', function () {
     foreach ([
         [$this->user, $this->castle, '2026-10-20'],

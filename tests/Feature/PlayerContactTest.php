@@ -143,3 +143,22 @@ test('contact details never leak when a player is serialized', function () {
 
     expect($player->toArray())->not->toHaveKeys(['contact_email', 'contact_phone', 'email_unsubscribed_at']);
 });
+
+test('saving a player edited from its page returns to it with its origin', function () {
+    $ana = Player::create(['created_by' => $this->owner->id, 'name' => 'Ana', 'is_active' => true]);
+    $bea = Player::create(['created_by' => $this->owner->id, 'name' => 'Bea', 'is_active' => true]);
+    $save = fn (?string $back) => $this->actingAs($this->owner)
+        ->patch(route('players.update', ['player' => $ana, ...($back === null ? [] : ['back' => $back])]), ['name' => 'Ana'])
+        ->assertSessionHasNoErrors();
+
+    // Desde su ficha, abierta a su vez desde la de Bea («Suele jugar con»).
+    $save("/players/{$ana->id}?back=%2Fplayers%2F{$bea->id}")
+        ->assertRedirect("/players/{$ana->id}?back=%2Fplayers%2F{$bea->id}");
+    // Desde su ficha abierta en el listado.
+    $save("/players/{$ana->id}")->assertRedirect(route('players.show', $ana));
+
+    // Sin ficha de por medio, o con destinos que no son su ficha: al listado.
+    foreach ([null, '/players', "/players/{$bea->id}", 'https://example.test', "/players/{$ana->id}?back=https://example.test"] as $back) {
+        $save($back)->assertRedirect(route('players.index'));
+    }
+});

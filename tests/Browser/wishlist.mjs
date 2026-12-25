@@ -126,11 +126,40 @@ await run(browser, errors, async () => {
         await page.getByRole('heading', { name: 'Cascadia', level: 3 }).count(),
         0,
     );
+    // La cabecera y el contador hablan de la lista, no de todo el catálogo.
+    await page
+        .getByRole('heading', { name: 'Me apetece jugar', exact: true })
+        .waitFor();
+    await page.getByText('1 juego en tu lista').waitFor();
     await page.getByRole('searchbox').first().fill('cascadia');
     await page
         .getByText('Ninguno de tus juegos coincide con estos filtros')
         .waitFor();
-    await page.getByRole('button', { name: 'Quitar filtros' }).click();
+    await page
+        .getByRole('heading', { name: 'Me apetece jugar, filtrados' })
+        .waitFor();
+    await page.getByText('0 de 1 en tu lista').waitFor();
+    // Dos salidas distintas: quitar filtros (sigue en la lista) o buscar en
+    // todo el catálogo (sale de la lista y conserva la búsqueda).
+    await page
+        .getByRole('button', { name: 'Buscar en todo el catálogo' })
+        .waitFor();
+    await page
+        .getByRole('button', { name: 'Quitar filtros de tu lista' })
+        .click();
+    await page.getByRole('heading', { name: 'Azul', level: 3 }).waitFor();
+    await pressed(page.getByRole('button', { name: 'Me apetece (1)' }), true);
+    await page
+        .getByRole('heading', { name: 'Me apetece jugar', exact: true })
+        .waitFor();
+    await page.getByRole('searchbox').first().fill('cascadia');
+    await page
+        .getByRole('button', { name: 'Buscar en todo el catálogo' })
+        .click();
+    await page.getByRole('heading', { name: 'Cascadia', level: 3 }).waitFor();
+    await page.getByRole('heading', { name: 'Resultados filtrados' }).waitFor();
+    await page.getByRole('searchbox').first().fill('');
+    await page.getByRole('button', { name: 'Me apetece (1)' }).click();
     await page.getByRole('heading', { name: 'Azul', level: 3 }).waitFor();
 
     // Ficha y vuelta: la ficha comparte el estado y el filtro se conserva.

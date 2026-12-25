@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import { computed, nextTick, ref } from 'vue';
-import { backLink } from '@/lib/back-link';
+import { backLink, playerEditBackPath } from '@/lib/back-link';
 import InputError from '@/components/InputError.vue';
 import PlayerColorPicker from '@/components/PlayerColorPicker.vue';
 import PlayerContactFields from '@/components/PlayerContactFields.vue';
@@ -39,25 +39,28 @@ const submit = () => {
 
     form.name = form.name.trim();
 
-    form.patch(`/players/${props.player.id}`, {
-        preserveScroll: true,
-        onError: async (errors) => {
-            await nextTick();
-            if (errors.name) nameInput.value?.focus();
+    const back = playerBackPath.value;
+    form.patch(
+        back === '/players'
+            ? `/players/${props.player.id}`
+            : `/players/${props.player.id}?back=${encodeURIComponent(back)}`,
+        {
+            preserveScroll: true,
+            onError: async (errors) => {
+                await nextTick();
+                if (errors.name) nameInput.value?.focus();
+            },
         },
-    });
+    );
 };
 
-// Abierta desde la ficha del jugador: vuelve a la ficha.
+// Abierta desde la ficha del jugador: cancelar o guardar vuelve a la
+// ficha, con el origen que tenía.
 const currentPage = usePage();
-const playerBackLink = computed(() => {
-    const ownPage = `/players/${props.player.id}`;
-    const back = new URLSearchParams(currentPage.url.split('?')[1] ?? '').get(
-        'back',
-    );
-
-    return backLink(back === ownPage ? ownPage : '/players');
-});
+const playerBackPath = computed(() =>
+    playerEditBackPath(currentPage.url, props.player.id),
+);
+const playerBackLink = computed(() => backLink(playerBackPath.value));
 </script>
 
 <template>

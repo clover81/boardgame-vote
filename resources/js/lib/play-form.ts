@@ -65,3 +65,14 @@ export const lastPlayedLabel = (game: {
 
     return `Última: ${date.replace('.', '')} · ${count}`;
 };
+
+/**
+ * Fecha corta de una sesión en el selector de la partida («20 dic»), con
+ * el año si no es el actual («20 dic 2025»).
+ */
+export const playMeetupDate = (date: string, today: string): string =>
+    new Intl.DateTimeFormat('es-ES', {
+        day: 'numeric',
+        month: 'short',
+        ...(date.slice(0, 4) === today.slice(0, 4) ? {} : { year: 'numeric' }),
+    }).format(new Date(`${date}T12:00:00`));

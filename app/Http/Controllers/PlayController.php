@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Actions\Plays\RecordPlays;
 use App\Actions\Plays\UpdatePlay;
 use App\Http\Requests\Plays\StorePlayRequest;
+use App\Models\Meetup;
 use App\Models\Play;
 use App\Models\Poll;
 use App\Support\PlayCreatePage;
@@ -14,6 +15,7 @@ use App\Support\PlayIndexPage;
 use App\Support\PlayReturn;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Inertia\Response;
 
@@ -42,10 +44,21 @@ class PlayController extends Controller
         $pollId = $result['poll_id'];
         $meetup = $result['meetup'];
 
+        // Un reintento de algo ya guardado vuelve adonde habría vuelto el
+        // primer envío (la votación, la sesión o el origen), sin duplicar.
         if ($result['outcome'] === RecordPlays::DUPLICATE) {
-            return redirect()
-                ->route('plays.index')
-                ->with('success', 'Esta partida ya estaba registrada. No se ha duplicado.');
+            $validated = $request->validated();
+            $pollId = isset($validated['poll_id']) ? (int) $validated['poll_id'] : null;
+            $redirect = $pollId
+                ? $this->pollRegistrationRedirect($request, $pollId)
+                : $this->manualRegistrationRedirect(
+                    $request,
+                    collect((array) ($validated['game_ids'] ?? []))->map(fn ($id) => (int) $id)->unique()->values(),
+                    collect((array) ($validated['player_ids'] ?? []))->map(fn ($id) => (int) $id),
+                    $meetup,
+                );
+
+            return $redirect->with('success', 'Esta partida ya estaba registrada. No se ha duplicado.');
         }
 
         if ($result['outcome'] === RecordPlays::ALREADY_REGISTERED) {
@@ -57,12 +70,7 @@ class PlayController extends Controller
         }
 
         if ($pollId) {
-            $meetupReturnUrl = PlayReturn::meetupRegistrationUrl($request, $pollId);
-            $redirect = $meetupReturnUrl !== null
-                ? redirect()->to($meetupReturnUrl)
-                : redirect()->route('polls.show', [$pollId, ...PlayReturn::pollQuery($request)]);
-
-            return $redirect->with(
+            return $this->pollRegistrationRedirect($request, $pollId)->with(
                 'success',
                 $gameIds->count() > 1
                     ? 'Partidas registradas correctamente.'
@@ -70,44 +78,52 @@ class PlayController extends Controller
             );
         }
 
-        // Si la partida se registra desde la ficha del juego,
-        // regresar a ella conservando los filtros originales.
-        // Nunca aceptar destinos externos ni fichas de otros juegos.
-        $back = $request->query('back');
+        return $this->manualRegistrationRedirect($request, $gameIds, $playerIds, $meetup)->with(
+            'success',
+            $meetup !== null && ! PlayReturn::hasManualOrigin($request, $gameIds, $playerIds)
+                ? 'Partida registrada en la sesión.'
+                : 'Partida registrada correctamente.'
+        );
+    }
 
-        $gamePath = $gameIds->count() === 1
-            ? route('games.show', $gameIds->first(), false)
-            : null;
-
-        $returnsToPlayer = is_string($back) && str_starts_with($back, '/players/')
-            && $playerIds->contains(fn (int $id): bool => $back === route('players.show', $id, false));
-
-        if ($back === '/plays' || $returnsToPlayer || (
-            is_string($back) &&
-            $gamePath !== null &&
-            ($back === $gamePath || str_starts_with($back, $gamePath.'?'))
-        )) {
-            return redirect()->to($back)->with(
-                'success',
-                'Partida registrada correctamente.'
-            );
+    /**
+     * Guardar vuelve adonde lleva «Volver»: Inicio, la sesión o la
+     * votación con su origen.
+     */
+    private function pollRegistrationRedirect(Request $request, int $pollId): RedirectResponse
+    {
+        if ($request->query('from') === 'dashboard') {
+            return redirect()->route('dashboard');
         }
 
-        // Sin otro destino pedido, de vuelta a la sesión de la partida.
-        if ($meetup !== null) {
-            return redirect()
-                ->route('meetups.show', $meetup)
-                ->with('success', 'Partida registrada en la sesión.');
+        $meetupReturnUrl = PlayReturn::meetupRegistrationUrl($request, $pollId);
+
+        return $meetupReturnUrl !== null
+            ? redirect()->to($meetupReturnUrl)
+            : redirect()->route('polls.show', [$pollId, ...PlayReturn::pollQuery($request)]);
+    }
+
+    /**
+     * Partida a mano: al origen pedido si es válido (Inicio, Grupo,
+     * Partidas, uno de sus jugadores o la ficha de su juego); si no, a su
+     * sesión; y si no tiene, a Partidas, donde se ve la nueva.
+     *
+     * @param  Collection<int, int>  $gameIds
+     * @param  Collection<int, int>  $playerIds
+     */
+    private function manualRegistrationRedirect(
+        Request $request,
+        Collection $gameIds,
+        Collection $playerIds,
+        ?Meetup $meetup,
+    ): RedirectResponse {
+        if (PlayReturn::hasManualOrigin($request, $gameIds, $playerIds)) {
+            return redirect()->to((string) $request->query('back'));
         }
 
-        return redirect()
-            ->route(
-                'games.index'
-            )
-            ->with(
-                'success',
-                'Partida registrada correctamente.'
-            );
+        return $meetup !== null
+            ? redirect()->route('meetups.show', $meetup)
+            : redirect()->route('plays.index');
     }
 
     public function edit(Request $request, Play $play): Response

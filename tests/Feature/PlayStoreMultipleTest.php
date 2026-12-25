@@ -224,7 +224,7 @@ test('a manual play can return to a participant but not an unselected player', f
     $this->actingAs($this->user)
         ->post(route('plays.store', ['back' => route('players.show', $player, false)]), $this->payload)
         ->assertSessionHasNoErrors()
-        ->assertRedirect($isParticipant ? route('players.show', $player) : route('games.index'));
+        ->assertRedirect($isParticipant ? route('players.show', $player) : route('plays.index'));
 
     expect(Play::count())->toBe(1);
 })->with(['participant' => [true], 'unselected player' => [false]]);
@@ -243,7 +243,7 @@ test('manual play return rejects unrelated or external destinations', function (
     $this->actingAs($this->user)
         ->post(route('plays.store', ['back' => $back]), $this->payload)
         ->assertSessionHasNoErrors()
-        ->assertRedirect(route('games.index'));
+        ->assertRedirect(route('plays.index'));
 
     expect(Play::count())->toBe(1);
 })->with(['external', 'different-game', 'other-section']);
@@ -349,7 +349,7 @@ test('multiple manual plays can be stored without a poll', function () {
     unset($this->payload['poll_id']);
 
     $this->actingAs($this->user)->post(route('plays.store'), $this->payload)
-        ->assertSessionHasNoErrors()->assertRedirect(route('games.index'));
+        ->assertSessionHasNoErrors()->assertRedirect(route('plays.index'));
 
     expect(Play::count())->toBe(2)
         ->and(Play::whereNotNull('poll_id')->count())->toBe(0);

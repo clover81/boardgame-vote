@@ -62,27 +62,33 @@ export const gameEditNavigation = (
     const listReturnQuery = `?back=${encodeURIComponent(backToGames)}`;
 
     const path = `/games/${gameId}`;
-    const updateUrl = pollReturn
+    // La ficha con el origen que tenía (también la dirección a la que se
+    // guarda: el servidor lo usa para decidir adónde volver).
+    const showUrl = pollReturn
         ? `${path}?poll_return=${encodeURIComponent(pollReturn)}`
         : returnPlayerId
           ? `${path}?player_return=${returnPlayerId}`
-          : source === 'history' || source === 'statistics'
+          : source === 'history' ||
+              source === 'statistics' ||
+              source === 'dashboard'
             ? `${path}?from=${source}`
             : `${path}${listReturnQuery}`;
 
-    // Abierta desde la ficha: vuelve a la ficha, con su mismo origen.
-    const backHref =
-        params.get('desde') === 'ficha'
-            ? updateUrl
-            : pollReturn
-              ? pollReturn
-              : returnPlayerId
-                ? `/players/${returnPlayerId}`
-                : source === 'history'
-                  ? '/plays'
-                  : source === 'statistics'
-                    ? '/statistics'
-                    : backToGames;
+    // Abierta desde la ficha: cancelar o guardar vuelve a la ficha, con su
+    // mismo origen.
+    const fromShow = params.get('desde') === 'ficha';
+    const updateUrl = fromShow ? `${showUrl}&desde=ficha` : showUrl;
+    const backHref = fromShow
+        ? showUrl
+        : pollReturn
+          ? pollReturn
+          : returnPlayerId
+            ? `/players/${returnPlayerId}`
+            : source === 'history'
+              ? '/plays'
+              : source === 'statistics'
+                ? '/statistics'
+                : backToGames;
 
     return { backHref, updateUrl, listReturnQuery };
 };

@@ -360,7 +360,16 @@ class PlayerController extends Controller
             ...$contact,
         ]);
 
-        return redirect()->route('players.index')
+        // Editado desde su ficha: se vuelve a ella, con el origen que tenía
+        // (otra ficha de jugador); si no, al listado.
+        $back = $request->query('back');
+        $ownPage = route('players.show', $player, false);
+        $returnsToPage = is_string($back) && preg_match(
+            '~^'.preg_quote($ownPage, '~').'(?:\?back=%2Fplayers%2F[1-9][0-9]*)?$~D',
+            $back,
+        ) === 1;
+
+        return ($returnsToPage ? redirect()->to($back) : redirect()->route('players.index'))
             ->with('success', 'Jugador actualizado correctamente.');
     }
 

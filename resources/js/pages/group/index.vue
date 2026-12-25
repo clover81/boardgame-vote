@@ -532,7 +532,7 @@ const markBroken = (id: number) => {
 
             <Link
                 v-if="ownerOverview"
-                href="/plays/create?back=%2Fplays"
+                href="/plays/create?back=%2Fgroup"
                 class="premium-primary mt-5 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold"
             >
                 <Plus class="size-4" aria-hidden="true" />

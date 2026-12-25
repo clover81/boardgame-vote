@@ -2,6 +2,7 @@
 
 use App\Models\Game;
 use App\Models\GameCollection;
+use App\Models\Meetup;
 use App\Models\Play;
 use App\Models\Player;
 use App\Models\User;
@@ -72,6 +73,57 @@ test('repeating the same manual submission does not duplicate a play', function 
         ->toBe($this->payload['submission_key']);
 
     expect($play->players()->count())->toBe(1);
+});
+
+test('saving a manual play returns where its back link points, also when retried', function (?string $back, string $destination) {
+    $url = route('plays.store', $back === null ? [] : ['back' => $back]);
+
+    // El primer envío y su reintento (doble toque, conexión caída) vuelven
+    // al mismo sitio: Inicio, Grupo, Partidas o, sin origen, Partidas.
+    $this->post($url, $this->payload)
+        ->assertSessionHasNoErrors()
+        ->assertRedirect($destination)
+        ->assertSessionHas('success', 'Partida registrada correctamente.');
+    $this->post($url, $this->payload)
+        ->assertSessionHasNoErrors()
+        ->assertRedirect($destination)
+        ->assertSessionHas('success', 'Esta partida ya estaba registrada. No se ha duplicado.');
+
+    expect(Play::count())->toBe(1);
+})->with([
+    'Inicio' => ['/dashboard', '/dashboard'],
+    'Grupo' => ['/group', '/group'],
+    'Partidas' => ['/plays', '/plays'],
+    'sin origen' => [null, '/plays'],
+    'origen externo' => ['https://example.test', '/plays'],
+]);
+
+test('a manual play of a session returns to it, also when retried', function () {
+    $meetup = Meetup::create([
+        'created_by' => $this->user->id,
+        'name' => 'Sesión sin votación',
+        'starts_on' => '2026-12-01',
+        'status' => 'closed',
+        'skip_voting' => true,
+        'notify_by_email' => false,
+    ]);
+    $payload = [...$this->payload, 'meetup_id' => $meetup->id];
+
+    $this->post(route('plays.store'), $payload)
+        ->assertSessionHasNoErrors()
+        ->assertRedirect(route('meetups.show', $meetup))
+        ->assertSessionHas('success', 'Partida registrada en la sesión.');
+    $this->post(route('plays.store'), $payload)
+        ->assertSessionHasNoErrors()
+        ->assertRedirect(route('meetups.show', $meetup))
+        ->assertSessionHas('success', 'Esta partida ya estaba registrada. No se ha duplicado.');
+
+    // Con un origen explícito (registrada desde Inicio) manda el origen,
+    // igual que el botón «Volver» del formulario.
+    $this->post(route('plays.store', ['back' => '/dashboard']), [
+        ...$payload,
+        'submission_key' => (string) Str::uuid(),
+    ])->assertRedirect('/dashboard');
 });
 
 test('different submission keys allow identical legitimate plays', function () {

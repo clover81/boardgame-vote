@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
     pollOtherGames,
+    playMeetupDate,
     preventSearchSubmit,
 } from '../../resources/js/lib/play-form.ts';
 
@@ -81,4 +82,10 @@ await test('cada juego dice cuándo se jugó por última vez', async () => {
         'Sin partidas',
     );
     assert.equal(lastPlayedLabel({}), null);
+});
+
+void test('la fecha de una sesión lleva el año solo si no es el actual', () => {
+    assert.equal(playMeetupDate('2026-12-20', '2026-12-25'), '20 dic');
+    assert.equal(playMeetupDate('2025-12-20', '2026-01-02'), '20 dic 2025');
+    assert.equal(playMeetupDate('2027-01-04', '2026-12-25'), '4 ene 2027');
 });

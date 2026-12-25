@@ -27,6 +27,8 @@ import type { WishlistContext } from '@/lib/game-wishlist';
 import {
     catalogFilterChips,
     catalogGameModeLabels,
+    catalogResultsCount,
+    catalogResultsHeading,
     catalogGameModes,
     catalogSearchIndex,
     catalogSearchTerms,
@@ -606,11 +608,7 @@ const restoreCatalogCard = () => {
                         tabindex="-1"
                         class="mt-1 text-2xl font-black"
                     >
-                        {{
-                            hasFilters
-                                ? 'Resultados filtrados'
-                                : 'Todos los juegos'
-                        }}
+                        {{ catalogResultsHeading(wishlistOnly, hasFilters) }}
                     </h2>
                 </div>
 
@@ -628,8 +626,14 @@ const restoreCatalogCard = () => {
                         aria-live="polite"
                         aria-atomic="true"
                     >
-                        {{ visibleGames.length }} de {{ games.length }}
-                        {{ games.length === 1 ? 'juego' : 'juegos' }}
+                        {{
+                            catalogResultsCount({
+                                visible: visibleGames.length,
+                                total: games.length,
+                                saved: savedCatalogCount,
+                                wishlistOnly,
+                            })
+                        }}
                     </p>
 
                     <label for="catalog-sort" class="sr-only">

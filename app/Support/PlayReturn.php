@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Models\Meetup;
 use App\Models\Play;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 
 /**
  * Destinos de vuelta al registrar o editar una partida.
@@ -15,6 +16,34 @@ final class PlayReturn
     public static function pollQuery(Request $request): array
     {
         return PollReturn::query($request->query('back'));
+    }
+
+    /**
+     * ¿La partida a mano pide volver a un origen válido? Inicio, Grupo,
+     * Partidas, uno de los jugadores de la partida o la ficha de su juego
+     * (con sus filtros). Nunca destinos externos ni fichas de otros juegos.
+     *
+     * @param  Collection<int, int>  $gameIds
+     * @param  Collection<int, int>  $playerIds
+     */
+    public static function hasManualOrigin(Request $request, Collection $gameIds, Collection $playerIds): bool
+    {
+        $back = $request->query('back');
+        if (! is_string($back)) {
+            return false;
+        }
+
+        if (in_array($back, ['/plays', '/dashboard', '/group'], true)) {
+            return true;
+        }
+
+        if (str_starts_with($back, '/players/')) {
+            return $playerIds->contains(fn (int $id): bool => $back === route('players.show', $id, false));
+        }
+
+        $gamePath = $gameIds->count() === 1 ? route('games.show', $gameIds->first(), false) : null;
+
+        return $gamePath !== null && ($back === $gamePath || str_starts_with($back, $gamePath.'?'));
     }
 
     public static function meetupRegistrationUrl(Request $request, int $pollId): ?string

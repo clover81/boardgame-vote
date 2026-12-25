@@ -4,6 +4,8 @@ import {
     catalogExternalUrl,
     catalogFilterChips,
     catalogGameModes,
+    catalogResultsCount,
+    catalogResultsHeading,
     catalogSearchIndex,
     catalogSearchTerms,
     catalogTutorialUrl,
@@ -220,4 +222,22 @@ await test('Solo enlaza direcciones http y https', () => {
         catalogTutorialUrl({ name: 'Azul', youtube_url: 'ftp://x' }),
         'https://www.youtube.com/results?search_query=tutorial%20juego%20de%20mesa%20Azul%20espa%C3%B1ol',
     );
+});
+
+await test('cabecera y contador según la vista del catálogo', () => {
+    assert.equal(catalogResultsHeading(false, false), 'Todos los juegos');
+    assert.equal(catalogResultsHeading(false, true), 'Resultados filtrados');
+    assert.equal(catalogResultsHeading(true, false), 'Me apetece jugar');
+    assert.equal(
+        catalogResultsHeading(true, true),
+        'Me apetece jugar, filtrados',
+    );
+
+    const count = (visible, wishlistOnly, saved = 3) =>
+        catalogResultsCount({ visible, total: 12, saved, wishlistOnly });
+    assert.equal(count(12, false), '12 de 12 juegos');
+    assert.equal(count(3, true), '3 juegos en tu lista');
+    assert.equal(count(1, true, 1), '1 juego en tu lista');
+    assert.equal(count(1, true), '1 de 3 en tu lista');
+    assert.equal(count(0, true), '0 de 3 en tu lista');
 });
