@@ -595,6 +595,41 @@ async function verifyPalette(page, scheme, palette) {
     }
 }
 
+// Una segunda sesión nunca queda detrás del historial en móvil.
+async function verifyUpcomingMeetups(page) {
+    const upcoming = page.getByRole('region', { name: 'Más sesiones' });
+    const later = upcoming.locator(
+        `a[href="/meetups/${seed.draftMeetup}?from=dashboard"]`,
+    );
+    await later.waitFor();
+    assert.match(await later.innerText(), /18:00/);
+    const meetupOrder = await upcoming.evaluate((el) => {
+        const hero = document.querySelector('.dashboard-hero');
+        const wishlist = document.querySelector('.dashboard-wishlist-actions');
+        return {
+            afterHero: !!(
+                hero?.compareDocumentPosition(el) &
+                Node.DOCUMENT_POSITION_FOLLOWING
+            ),
+            beforeWishlist: !!(
+                el.compareDocumentPosition(wishlist) &
+                Node.DOCUMENT_POSITION_FOLLOWING
+            ),
+            top: el.getBoundingClientRect().top,
+            heroBottom: hero.getBoundingClientRect().bottom,
+        };
+    });
+    assert.ok(meetupOrder.afterHero && meetupOrder.beforeWishlist);
+    assert.ok(meetupOrder.top >= meetupOrder.heroBottom);
+    assert.ok(meetupOrder.top - meetupOrder.heroBottom < 64);
+    assert.equal(
+        await upcoming
+            .getByRole('link', { name: 'Ver todas' })
+            .getAttribute('href'),
+        '/meetups',
+    );
+}
+
 // La tarjeta real, no una réplica, y el botón flotante conservan sus acciones
 // con ambos temas y con la letra grande del dispositivo.
 async function verifySignatureDetails(page, scheme, scale) {
@@ -702,6 +737,7 @@ async function sweep(scheme, scale, palette) {
     await login(page, 'clover@example.test');
     await page.goto('/dashboard');
     await verifyPalette(page, scheme, palette);
+    await verifyUpcomingMeetups(page);
     if (palette === 'original') {
         await verifySignatureDetails(page, scheme, scale);
     }
