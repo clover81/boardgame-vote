@@ -33,7 +33,7 @@ defineProps<{
             <label
                 v-for="player in players"
                 :key="player.id"
-                class="cursor-pointer"
+                class="relative cursor-pointer"
             >
                 <input
                     v-model="playerIds"
@@ -43,7 +43,7 @@ defineProps<{
                 />
 
                 <div
-                    class="flex h-full min-h-12 items-center justify-between gap-2 rounded-xl border-2 border-zinc-200 bg-white px-3 py-2.5 font-semibold text-zinc-900 shadow-sm transition-[transform,border-color,background-color,box-shadow] duration-200 peer-checked:border-brand peer-checked:bg-violet-50 peer-checked:ring-2 peer-checked:ring-brand/20 peer-focus-visible:ring-4 peer-focus-visible:ring-violet-400/40 hover:-translate-y-0.5 hover:border-violet-400 hover:shadow-[0_8px_20px_rgba(82,0,255,0.10)] motion-reduce:transform-none motion-reduce:transition-none sm:min-h-14 sm:gap-3 sm:p-4 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100 dark:peer-checked:bg-violet-950/30"
+                    class="flex h-full min-h-12 items-center gap-2 rounded-xl border-2 border-zinc-200 bg-white px-3 py-2.5 font-semibold text-zinc-900 shadow-sm transition-[transform,border-color,background-color,box-shadow] duration-200 peer-checked:border-brand peer-checked:bg-violet-50 peer-checked:ring-2 peer-checked:ring-brand/20 peer-focus-visible:ring-4 peer-focus-visible:ring-violet-400/40 hover:-translate-y-0.5 hover:border-violet-400 hover:shadow-[0_8px_20px_rgba(82,0,255,0.10)] motion-reduce:transform-none motion-reduce:transition-none sm:min-h-14 sm:gap-3 sm:p-4 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100 dark:peer-checked:bg-violet-950/30"
                 >
                     <span
                         :class="[
@@ -55,17 +55,25 @@ defineProps<{
                             class="h-3.5 w-3.5 shrink-0"
                             aria-hidden="true"
                         />
-                        <span class="min-w-0 break-words">{{
+                        <span class="min-w-0 break-words hyphens-auto">{{
                             player.name
                         }}</span>
                     </span>
-                    <span
-                        v-if="playerIds.includes(player.id)"
-                        aria-hidden="true"
-                        class="shrink-0 rounded-full bg-brand px-2 py-0.5 text-xs font-bold text-white"
-                        >✓</span
-                    >
                 </div>
+
+                <!-- El check va en la esquina para no quitar ancho al nombre
+                     (como al elegir jugadores de una votación). -->
+                <span
+                    aria-hidden="true"
+                    class="pointer-events-none absolute -top-1.5 -right-1.5 flex size-5 items-center justify-center rounded-full bg-highlight text-xs font-black text-black transition-opacity duration-150 sm:size-6"
+                    :class="
+                        playerIds.includes(player.id)
+                            ? 'opacity-100'
+                            : 'opacity-0'
+                    "
+                >
+                    ✓
+                </span>
             </label>
         </div>
 

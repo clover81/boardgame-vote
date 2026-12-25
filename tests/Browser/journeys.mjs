@@ -67,7 +67,7 @@ await run(browser, errors, async () => {
         await page
             .locator('label')
             .filter({ has: page.locator('input[type="checkbox"]') })
-            .filter({ hasText: new RegExp(`^\\s*${name}\\s*$`) })
+            .filter({ hasText: new RegExp(`^\\s*${name}\\s*✓?\\s*$`) })
             .first()
             .click();
     }
