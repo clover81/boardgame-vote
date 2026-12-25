@@ -629,7 +629,7 @@ final class MeetupJourney
             'games' => count($this->slots) > 1
                 ? array_map(fn (array $slot) => [
                     'slot' => $slot['slot'],
-                    'label' => 'Juego '.$slot['slot'],
+                    'label' => MeetupPollSlots::name($slot['slot']),
                     'state' => $slot['state'],
                     // Votación abierta que este invitado aún no ha votado.
                     'needs_vote' => $guest !== null && self::missingVote($slot),

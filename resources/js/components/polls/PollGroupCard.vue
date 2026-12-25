@@ -180,7 +180,7 @@ const emit = defineEmits<{
                 <p class="min-w-24 flex-1">
                     <span
                         class="block text-base font-black text-zinc-900 dark:text-zinc-100"
-                        >Juego 2</span
+                        >Segunda partida</span
                     >
                     <span
                         class="text-xs text-amber-900 sm:text-sm dark:text-amber-200"

@@ -1,3 +1,4 @@
+import { slotName, slotNameLower, slotSuffixPattern } from './session-slots';
 import type {
     PollListGroup,
     PollListPoll,
@@ -34,7 +35,7 @@ const pollOrder = (poll: GroupablePoll, all: GroupablePoll[]): number => {
 };
 
 const withoutGameSuffix = (name: string): string =>
-    name.replace(/\s*·\s*Juego\s*[12]$/u, '');
+    name.replace(slotSuffixPattern, '');
 
 /*
 | Una tarjeta por sesión con sus juegos dentro; las votaciones sueltas
@@ -133,13 +134,11 @@ export const pollGameLabel = (
         );
 
         return original?.session_position
-            ? `Desempate del juego ${original.session_position}`
+            ? `Desempate de la ${slotNameLower(original.session_position)}`
             : 'Desempate';
     }
 
-    return poll.session_position
-        ? `Juego ${poll.session_position}`
-        : 'Votación';
+    return poll.session_position ? slotName(poll.session_position) : 'Votación';
 };
 
 export const pollStatusLabel = (status: PollListStatus): string => {

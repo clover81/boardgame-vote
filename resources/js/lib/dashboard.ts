@@ -1,3 +1,4 @@
+import { slotName, slotNameLower } from './session-slots';
 import type { MeetupJourney } from '../types/meetup-journey';
 
 /*
@@ -94,9 +95,9 @@ export const meetupProgressRows = (meetup: {
         return votes.map((game) => ({
             key: `vote-${game.slot}`,
             voting: true,
-            label: `${votes.length > 1 ? `Juego ${game.slot}: ` : ''}${game.voted}/${game.total} han votado`,
+            label: `${votes.length > 1 ? `${slotName(game.slot)}: ` : ''}${game.voted}/${game.total} han votado`,
             rate: percent(game.voted, game.total),
-            aria: `Votos recibidos${votes.length > 1 ? ` del juego ${game.slot}` : ''}`,
+            aria: `Votos recibidos${votes.length > 1 ? ` de la ${slotNameLower(game.slot)}` : ''}`,
         }));
     }
 

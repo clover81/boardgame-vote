@@ -34,10 +34,16 @@ void test('Con las dos votaciones abiertas, un botón para cada juego en orden',
         'dashboard',
     );
 
-    assert.match(step.text, /juego 1 y del juego 2/);
+    assert.match(step.text, /de las dos partidas/);
     assert.deepEqual(step.links, [
-        { label: 'Votación juego 1', href: '/polls/11?back=%2Fdashboard' },
-        { label: 'Votación juego 2', href: '/polls/12?back=%2Fdashboard' },
+        {
+            label: 'Votación primera partida',
+            href: '/polls/11?back=%2Fdashboard',
+        },
+        {
+            label: 'Votación segunda partida',
+            href: '/polls/12?back=%2Fdashboard',
+        },
     ]);
 });
 
@@ -69,7 +75,7 @@ const closed = (id, slot, extra) => ({
     ...extra,
 });
 
-void test('Un empate en el juego 2 va antes que registrar la partida del juego 1', () => {
+void test('Un empate en el juego 2 va antes que registrar la partida de la primera partida', () => {
     const step = meetupNextStep(
         meetup,
         [
@@ -84,7 +90,7 @@ void test('Un empate en el juego 2 va antes que registrar la partida del juego 1
 
     assert.equal(step.label, 'Resolver empate');
     assert.equal(step.href, '/polls/12?from=meetup');
-    assert.match(step.text, /^Juego 1: Azul\. /);
+    assert.match(step.text, /^Primera partida: Azul\. /);
     assert.match(step.text, /empate entre Azul, Cascadia y Catan/);
 });
 
@@ -96,7 +102,10 @@ void test('Con los dos juegos elegidos, el siguiente paso dice cuáles son', () 
     );
 
     assert.equal(step.label, 'Registrar partida');
-    assert.match(step.text, /^Juego 1: Azul\. Juego 2: Catan\. /);
+    assert.match(
+        step.text,
+        /^Primera partida: Azul\. Segunda partida: Catan\. /,
+    );
 });
 
 void test('Con un solo juego, se nombra el elegido', () => {
@@ -125,7 +134,7 @@ void test('Con un juego jugado y otro pendiente, se dice quién ganó y qué fal
 
     assert.equal(
         step.text,
-        'Juego 1: Azul, ganó Miki. Juego 2: Cascadia. Después de jugar, registra la partida del juego 2 para cerrar el recorrido.',
+        'Primera partida: Azul, ganó Miki. Segunda partida: Cascadia. Después de jugar, registra la segunda partida para cerrar el recorrido.',
     );
 });
 
@@ -147,11 +156,11 @@ void test('Sesión completada: los ganadores de cada juego', () => {
 
     assert.equal(
         step.text,
-        '¡Sesión completada! Juego 1: Azul, ganó Miki. Juego 2: Cascadia, ganaron Ana y Dani. Los invitados ya ven cómo fue.',
+        '¡Sesión completada! Primera partida: Azul, ganó Miki. Segunda partida: Cascadia, ganaron Ana y Dani. Los invitados ya ven cómo fue.',
     );
 });
 
-void test('Antes de la sesión, abrir el borrador del juego 2 va antes que registrar el juego 1', () => {
+void test('Antes de la sesión, abrir el borrador de la segunda partida va antes que registrar el juego 1', () => {
     const step = meetupNextStep(
         meetup,
         [closed(11, 1, { winner: 'Azul' }), poll(12, 2, 'draft')],
@@ -162,11 +171,11 @@ void test('Antes de la sesión, abrir el borrador del juego 2 va antes que regis
     assert.equal(step.href, '/polls/12?from=meetup&propuestas=1#candidatos');
     assert.match(
         step.text,
-        /^Juego 1: Azul\. La votación del juego 2 está en borrador/,
+        /^Primera partida: Azul\. La votación de la segunda partida está en borrador/,
     );
 });
 
-void test('Antes de la sesión, preparar la votación del juego 2 va antes que registrar el juego 1', () => {
+void test('Antes de la sesión, preparar la votación de la segunda partida va antes que registrar el juego 1', () => {
     const step = meetupNextStep(
         meetup,
         [closed(11, 1, { winner: 'Azul' })],
@@ -181,7 +190,7 @@ void test('Antes de la sesión, preparar la votación del juego 2 va antes que r
     );
     assert.match(
         step.text,
-        /^Juego 1: Azul\. Siguiente paso: preparar la votación de la segunda partida\./,
+        /^Primera partida: Azul\. Siguiente paso: preparar la votación de la segunda partida\./,
     );
 });
 

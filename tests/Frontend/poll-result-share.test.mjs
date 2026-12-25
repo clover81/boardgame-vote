@@ -45,7 +45,7 @@ await test('Ganador con expansión, resto de juegos y enlace', () => {
         text,
         [
             '🎲 *Viernes*',
-            'Juego 2/2',
+            'Segunda partida',
             '',
             '🏆 *Catan + Mar* · 7\u00A0puntos',
             '2.º\u00A0·\u00A01\u00A0punto — Azul',

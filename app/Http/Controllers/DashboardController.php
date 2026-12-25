@@ -11,6 +11,7 @@ use App\Services\GroupCatalogLinks;
 use App\Services\GroupStatisticsService;
 use App\Support\FriendInvitations;
 use App\Support\MeetupJourney;
+use App\Support\MeetupPollSlots;
 use App\Support\PollDecision;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -369,28 +370,24 @@ class DashboardController extends Controller
         return $this->journeys[$meetup->id] ??= MeetupJourney::forOrganizer($meetup);
     }
 
-    /** "Juego 2" cuando la sesión tiene dos: el nombre largo se corta en el móvil. */
+    /** "Segunda partida" cuando la sesión tiene dos: el nombre largo se corta en el móvil. */
     private static function slotLabel(Poll $poll): ?string
     {
         if (! $poll->meetup?->has_second_game || $poll->meetup_slot === null) {
             return null;
         }
 
-        return 'Juego '.$poll->meetup_slot;
+        return MeetupPollSlots::name((int) $poll->meetup_slot);
     }
 
     /**
-     * "Mari partida · Juego 1" → "Mari partida": el juego ya va en la línea
+     * "Sábado · Primera partida" → "Sábado": el turno ya va en la línea
      * de debajo, y así no se pierde al cortarse un nombre largo.
      */
     private static function pollName(Poll $poll): string
     {
-        $label = self::slotLabel($poll);
-
-        if ($label === null) {
-            return $poll->name;
-        }
-
-        return preg_replace('/\s*·\s*'.preg_quote($label, '/').'$/u', '', $poll->name) ?: $poll->name;
+        return self::slotLabel($poll) === null
+            ? $poll->name
+            : MeetupPollSlots::withoutSuffix($poll->name);
     }
 }

@@ -395,7 +395,7 @@ useUnsavedChanges(() => form.isDirty);
 </script>
 
 <template>
-    <Head :title="parentPoll ? 'Segundo juego' : 'Nueva votación'" />
+    <Head :title="parentPoll ? 'Segunda partida' : 'Nueva votación'" />
 
     <div
         id="poll-start"
@@ -413,7 +413,7 @@ useUnsavedChanges(() => form.isDirty);
         >
             {{
                 parentPoll && !meetupSource
-                    ? '← Volver al primer juego'
+                    ? '← Volver a la primera partida'
                     : `← ${backLabel(
                           meetupSource
                               ? `/meetups/${meetupSource.id}`

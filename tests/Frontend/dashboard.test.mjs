@@ -60,8 +60,16 @@ await test('progreso: votos por juego o respuestas', () => {
             ],
         }).map((row) => [row.label, row.rate, row.aria]),
         [
-            ['Juego 1: 2/3 han votado', 67, 'Votos recibidos del juego 1'],
-            ['Juego 2: 0/0 han votado', 0, 'Votos recibidos del juego 2'],
+            [
+                'Primera partida: 2/3 han votado',
+                67,
+                'Votos recibidos de la primera partida',
+            ],
+            [
+                'Segunda partida: 0/0 han votado',
+                0,
+                'Votos recibidos de la segunda partida',
+            ],
         ],
     );
     assert.deepEqual(

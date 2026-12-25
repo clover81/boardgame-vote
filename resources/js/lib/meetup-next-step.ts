@@ -1,3 +1,4 @@
+import { slotName, slotNameLower } from './session-slots';
 import type { MeetupJourney } from '@/types/meetup-journey';
 
 export interface NextStepMeetup {
@@ -101,13 +102,9 @@ export function meetupNextStep(
         : [1];
     const pollFor = (slot: number) =>
         polls.find((poll) => poll.meetup_slot === slot);
-    const gameLabel = (slot: number) =>
-        meetup.has_second_game ? ` del juego ${slot}` : '';
-    // Preparar la votación se nombra igual que la tarjeta de cada partida.
+    // Cada turno se nombra igual que en la asistencia: «primera partida».
     const partidaLabel = (slot: number) =>
-        meetup.has_second_game
-            ? ` de la ${slot === 1 ? 'primera' : 'segunda'} partida`
-            : '';
+        meetup.has_second_game ? ` de la ${slotNameLower(slot)}` : '';
 
     if (meetup.skip_voting) {
         return status('play') === 'done'
@@ -126,9 +123,9 @@ export function meetupNextStep(
 
     if (openPolls.length > 1) {
         return {
-            text: 'Votaciones abiertas del juego 1 y del juego 2. Ciérralas cuando hayan votado y todos verán el resultado.',
+            text: 'Votaciones abiertas de las dos partidas. Ciérralas cuando hayan votado y todos verán el resultado.',
             links: openPolls.map((poll) => ({
-                label: `Votación juego ${poll.meetup_slot}`,
+                label: `Votación ${slotNameLower(poll.meetup_slot)}`,
                 href: pollUrl(poll.id),
             })),
         };
@@ -139,15 +136,15 @@ export function meetupNextStep(
 
         if (poll?.status === 'open') {
             return {
-                text: `Votación${gameLabel(slot)} abierta. Ciérrala cuando hayan votado y todos verán el resultado.`,
+                text: `Votación${partidaLabel(slot)} abierta. Ciérrala cuando hayan votado y todos verán el resultado.`,
                 label: 'Ver votación',
                 href: pollUrl(poll.id),
             };
         }
     }
 
-    // Lo ya decidido, para decirlo con nombre: "Juego 1: Azul".
-    // Y lo ya jugado, con quién ganó: "Juego 1: Azul, ganó Miki".
+    // Lo ya decidido, para decirlo con nombre: "Primera partida: Azul".
+    // Y lo ya jugado, con quién ganó: "Primera partida: Azul, ganó Miki".
     const describe = (poll: NextStepPoll) => {
         if (poll.plays?.length) {
             const played = poll.plays
@@ -158,11 +155,11 @@ export function meetupNextStep(
                 })
                 .join('; ');
 
-            return `${meetup.has_second_game ? `Juego ${poll.meetup_slot}: ` : 'Se jugó '}${played}.`;
+            return `${meetup.has_second_game ? `${slotName(poll.meetup_slot)}: ` : 'Se jugó '}${played}.`;
         }
 
         return meetup.has_second_game
-            ? `Juego ${poll.meetup_slot}: ${poll.winner}.`
+            ? `${slotName(poll.meetup_slot)}: ${poll.winner}.`
             : `Juego elegido: ${poll.winner}.`;
     };
     const decided = (except?: number) =>
@@ -195,7 +192,7 @@ export function meetupNextStep(
             return {
                 text: [
                     decided(slot),
-                    `La votación${gameLabel(slot)} ha acabado en empate${between}. Resuélvelo con un desempate o un sorteo para que los invitados vean el juego elegido.`,
+                    `La votación${partidaLabel(slot)} ha acabado en empate${between}. Resuélvelo con un desempate o un sorteo para que los invitados vean el juego elegido.`,
                 ]
                     .filter(Boolean)
                     .join(' '),
@@ -255,7 +252,7 @@ export function meetupNextStep(
             return {
                 text: [
                     decided(slot),
-                    `La votación${gameLabel(slot)} está en borrador. Ábrela y aparecerá en el enlace de cada invitado.`,
+                    `La votación${partidaLabel(slot)} está en borrador. Ábrela y aparecerá en el enlace de cada invitado.`,
                 ]
                     .filter(Boolean)
                     .join(' '),
@@ -270,10 +267,11 @@ export function meetupNextStep(
 
         if (poll?.status === 'closed' && !poll.has_registered_play) {
             const chosen =
-                decided() || `Ya hay juego elegido${gameLabel(slot)}.`;
+                decided() ||
+                `Ya hay juego elegido${meetup.has_second_game ? ` para la ${slotNameLower(slot)}` : ''}.`;
 
             return {
-                text: `${chosen} Después de jugar, registra la partida${gameLabel(slot)} para cerrar el recorrido.`,
+                text: `${chosen} Después de jugar, registra la ${meetup.has_second_game ? slotNameLower(slot) : 'partida'} para cerrar el recorrido.`,
                 label: 'Registrar partida',
                 href: `/polls/${poll.id}/register-play?from=${origin}`,
             };

@@ -251,7 +251,7 @@ final class PollCreatePage
             'name' => $meetup->name,
             'game_suggestions' => MeetupGameSuggestions::forOrganizer($meetup, $slot),
             'poll_name' => Str::limit($meetup->name, 220, '')
-                .' · Juego '.$slot,
+                .' · '.MeetupPollSlots::name($slot),
             'player_ids' => Player::query()
                 ->where('created_by', $userId)
                 ->where('is_active', true)

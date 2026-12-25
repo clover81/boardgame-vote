@@ -63,7 +63,7 @@ const emit = defineEmits<{
                 </p>
 
                 <p v-if="poll?.session_position === 2" class="font-semibold">
-                    La votación del primer juego de la sesión no se eliminará.
+                    La votación de la primera partida no se eliminará.
                 </p>
             </div>
 
