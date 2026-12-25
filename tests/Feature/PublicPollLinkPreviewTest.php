@@ -40,10 +40,10 @@ test('WhatsApp distingue los dos enlaces personales de una sesion', function () 
     ]))
         ->assertOk()
         ->assertSee(
-            'property="og:title" content="🎲 Mari partida · Juego 1 de 2"',
+            'property="og:title" content="🎲 Mari partida · Primera partida"',
             false
         )
-        ->assertSee('Juego 1 de 2: vota y consulta', false)
+        ->assertSee('Primera partida: vota y consulta', false)
         ->assertSee($coverTag, false)
         ->assertSee('name="robots" content="noindex, nofollow"', false);
 
@@ -57,11 +57,11 @@ test('WhatsApp distingue los dos enlaces personales de una sesion', function () 
     $this->get($secondUrl)
         ->assertOk()
         ->assertSee(
-            'property="og:title" content="🎲 Mari partida · Juego 2 de 2"',
+            'property="og:title" content="🎲 Mari partida · Segunda partida"',
             false
         )
         ->assertSee(
-            'property="og:description" content="Juego 2 de 2: vota y consulta los juegos y sus tutoriales."',
+            'property="og:description" content="Segunda partida: vota y consulta los juegos y sus tutoriales."',
             false
         )
         ->assertSee($coverTag, false);
@@ -71,7 +71,7 @@ test('WhatsApp distingue los dos enlaces personales de una sesion', function () 
     $this->get($secondUrl)
         ->assertOk()
         ->assertSee(
-            'Juego 2 de 2: consulta los resultados y los tutoriales.',
+            'Segunda partida: consulta los resultados y los tutoriales.',
             false
         )
         ->assertSee($coverTag, false);

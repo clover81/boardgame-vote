@@ -95,3 +95,20 @@ await test('los favoritos compatibles aparecen primero sin cambiar la selección
         games,
     );
 });
+
+await test('con respuestas pendientes basta con que el juego admita algún número del rango', () => {
+    const duel = { min_players: 2, max_players: 2, ideal_player_counts: [2] };
+    const party = { min_players: 4, max_players: 8, ideal_player_counts: [6] };
+    const range = { min: 2, max: 5 };
+
+    assert.equal(fitsPlayerCount(duel, range, false), true);
+    assert.equal(fitsPlayerCount(party, range, false), true);
+    assert.equal(
+        fitsPlayerCount({ ...party, min_players: 6 }, range, false),
+        false,
+    );
+    // Ideales: alguno dentro de lo que admite el juego y el rango.
+    assert.equal(fitsPlayerCount(duel, range, true), true);
+    assert.equal(fitsPlayerCount(party, range, true), false);
+    assert.equal(fitsPlayerCount(party, { min: 2, max: 6 }, true), true);
+});

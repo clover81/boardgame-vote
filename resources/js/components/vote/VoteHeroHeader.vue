@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { slotName } from '@/lib/session-slots';
 import { voteHero, heroSizes } from '@/lib/hero-images';
 import { AlarmClock, CalendarHeart, Trophy } from '@lucide/vue';
 import type { VotePoll } from '@/types/vote';
@@ -85,14 +86,14 @@ defineProps<{
                     <span
                         class="inline-flex rounded-full border border-white/40 bg-hero-mid/80 px-3 py-1 text-xs font-bold text-white"
                     >
-                        Juego {{ poll.session_position }} de 2
+                        {{ slotName(poll.session_position) }}
                     </span>
 
                     <span
                         v-if="poll.status !== 'closed'"
                         class="text-xs font-medium text-zinc-100 sm:text-sm"
                     >
-                        Cada juego se vota por separado
+                        Cada partida se vota por separado
                     </span>
                 </div>
 

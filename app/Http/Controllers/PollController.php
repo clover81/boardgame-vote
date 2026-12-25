@@ -106,7 +106,7 @@ class PollController extends Controller
                 $parentPoll->meetup_id !== null
                     && $meetupSource === null,
                 403,
-                'Prepara el segundo juego desde la partida.'
+                'Prepara la segunda partida desde la sesión.'
             );
 
             abort_unless(

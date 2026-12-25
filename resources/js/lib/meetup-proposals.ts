@@ -52,9 +52,12 @@ export function prioritizeWishlist<T extends { id: number }>(
     return [...favorites, ...others];
 }
 
+/** Jugadores posibles: de los ya confirmados a todos los que aún pueden venir. */
+export type PlayerRange = { min: number; max: number };
+
 /**
  * El juego admite a ese número de jugadores (0 = cualquiera) y, si se pide,
- * es uno de sus números ideales.
+ * es uno de sus números ideales. Con un rango basta con que admita alguno.
  */
 export function fitsPlayerCount(
     game: {
@@ -62,15 +65,18 @@ export function fitsPlayerCount(
         max_players: number | null;
         ideal_player_counts: number[];
     },
-    count: number,
+    count: number | PlayerRange,
     idealOnly: boolean,
 ) {
+    const range =
+        typeof count === 'number' ? { min: count, max: count } : count;
+    if (!range.max) return true;
+    if (game.min_players === null || game.max_players === null) return false;
+    const low = Math.max(range.min, game.min_players);
+    const high = Math.min(range.max, game.max_players);
     return (
-        !count ||
-        (game.min_players !== null &&
-            game.max_players !== null &&
-            game.min_players <= count &&
-            count <= game.max_players &&
-            (!idealOnly || game.ideal_player_counts.includes(count)))
+        low <= high &&
+        (!idealOnly ||
+            game.ideal_player_counts.some((n) => n >= low && n <= high))
     );
 }

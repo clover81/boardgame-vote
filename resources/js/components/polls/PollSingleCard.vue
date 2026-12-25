@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { slotName } from '@/lib/session-slots';
 import { Link } from '@inertiajs/vue3';
 import { CalendarHeart, Trash2, UsersRound } from '@lucide/vue';
 import PlayingCardsFanIcon from '@/components/icons/PlayingCardsFanIcon.vue';
@@ -88,7 +89,7 @@ const emit = defineEmits<{
                         v-if="poll.session_position"
                         class="rounded-full border border-violet-200 bg-violet-50 px-3 py-1 text-xs font-black text-brand-ink dark:border-violet-800 dark:bg-violet-950/40 dark:text-violet-200"
                     >
-                        Juego {{ poll.session_position }} de 2
+                        {{ slotName(poll.session_position) }}
                     </span>
 
                     <span
@@ -98,7 +99,7 @@ const emit = defineEmits<{
                         "
                         class="rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-xs font-bold text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200"
                     >
-                        Juego 2 pendiente
+                        Segunda partida pendiente
                     </span>
 
                     <span
@@ -219,8 +220,8 @@ const emit = defineEmits<{
                 >
                     <span>{{
                         poll.session_position === 1
-                            ? 'Ver juego 2'
-                            : 'Ver juego 1'
+                            ? 'Ver segunda partida'
+                            : 'Ver primera partida'
                     }}</span>
                     <span
                         v-if="linkedPollStatusLabel(poll)"

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { slotName } from '@/lib/session-slots';
 import {
     HourglassCog,
     Link as ChainIcon,
@@ -29,7 +30,7 @@ const emit = defineEmits<{
     <div class="mt-9 border-t border-zinc-200 pt-7">
         <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
             <p class="text-xs font-bold tracking-wide text-brand-ink uppercase">
-                Juego {{ session.session_position }} de 2
+                {{ slotName(session.session_position) }}
             </p>
             <span class="text-xs font-semibold text-zinc-600">
                 {{

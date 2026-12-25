@@ -1,3 +1,4 @@
+import { slotName, slotSuffixPattern } from './session-slots';
 import {
     drawFinalists,
     getSecondPreferenceTieBreak,
@@ -77,11 +78,11 @@ export function pollResultShareText(
     if (!results.length) return 'La votación terminó sin votos.';
 
     const sessionLabel = poll.session_position
-        ? `Juego ${poll.session_position}/2`
+        ? slotName(poll.session_position)
         : null;
 
     const cleanName = sessionLabel
-        ? poll.name.replace(/\s*[·–—-]\s*Juego\s*[12]\s*$/i, '').trim()
+        ? poll.name.replace(slotSuffixPattern, '').trim()
         : poll.name.trim();
 
     const lines = [`🎲 *${cleanName}*`];

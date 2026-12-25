@@ -29,7 +29,7 @@ final class DeletePoll
             }
 
             if ($current->secondGamePoll()->exists()) {
-                return 'Primero debes eliminar el segundo juego de esta sesión.';
+                return 'Primero debes eliminar la segunda partida de esta sesión.';
             }
 
             if ($current->tieBreakPoll()->exists()) {

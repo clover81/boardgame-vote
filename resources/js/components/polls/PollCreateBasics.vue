@@ -32,7 +32,7 @@ const rankingSlots = defineModel<number | null>('rankingSlots', {
             class="mb-5 rounded-xl border border-violet-200 bg-violet-50 p-4 dark:border-violet-900 dark:bg-violet-950/20"
         >
             <p class="font-bold text-brand-ink dark:text-highlight-ink">
-                Juego 2 de 2
+                Segunda partida
             </p>
             <p class="mt-1 text-sm text-zinc-600 dark:text-zinc-300">
                 La primera votación, «{{ parentPoll.name }}», ya está creada
@@ -40,7 +40,7 @@ const rankingSlots = defineModel<number | null>('rankingSlots', {
                 {{
                     fromMeetup
                         ? 'Los jugadores se han seleccionado según la asistencia a la segunda partida. Puedes modificarlos.'
-                        : 'Hemos preseleccionado sus jugadores y colecciones; puedes modificarlos para este segundo juego.'
+                        : 'Hemos preseleccionado sus jugadores y colecciones; puedes modificarlos para esta segunda partida.'
                 }}
             </p>
             <p class="mt-2 text-sm text-zinc-600 dark:text-zinc-300">
@@ -89,7 +89,7 @@ const rankingSlots = defineModel<number | null>('rankingSlots', {
             <p class="mt-3 text-sm text-zinc-600 dark:text-zinc-400">
                 {{
                     createSecondGame
-                        ? 'Primero prepararás el juego 1. Después elegirás participantes y candidatos para el juego 2.'
+                        ? 'Primero prepararás la primera partida. Después elegirás participantes y candidatos para la segunda.'
                         : 'Crearás una única votación.'
                 }}
             </p>

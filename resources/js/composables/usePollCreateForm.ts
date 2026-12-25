@@ -1,3 +1,4 @@
+import { slotSuffixPattern } from '@/lib/session-slots';
 import { useForm } from '@inertiajs/vue3';
 import { computed, watch, type ComputedRef } from 'vue';
 import { collectionIdsIncludingGames } from '@/lib/poll-create-rules';
@@ -61,7 +62,7 @@ export function usePollCreateForm(
         () =>
             props.meetupSource?.poll_name ??
             (props.parentPoll
-                ? `${props.parentPoll.name.slice(0, 230)} · Juego 2`
+                ? `${props.parentPoll.name.replace(slotSuffixPattern, '').slice(0, 230)} · Segunda partida`
                 : 'Partida'),
     );
 

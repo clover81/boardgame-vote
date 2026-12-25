@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { slotName, slotNameLower } from '@/lib/session-slots';
 import { computed, onBeforeMount, ref, watch } from 'vue';
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import {
@@ -157,9 +158,9 @@ const progressRows = (meetup: Meetup) => {
         return votes.map((game) => ({
             key: `vote-${game.slot}`,
             voting: true,
-            label: `${votes.length > 1 ? `Juego ${game.slot}: ` : ''}${game.voted} de ${game.total} han votado`,
+            label: `${votes.length > 1 ? `${slotName(game.slot)}: ` : ''}${game.voted} de ${game.total} han votado`,
             rate: percent(game.voted, game.total),
-            aria: `Votos${votes.length > 1 ? ` del juego ${game.slot}` : ''} de ${meetup.name}`,
+            aria: `Votos${votes.length > 1 ? ` de la ${slotNameLower(game.slot)}` : ''} de ${meetup.name}`,
         }));
     }
 

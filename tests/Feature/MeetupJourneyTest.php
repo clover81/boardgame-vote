@@ -966,7 +966,7 @@ test('con un juego elegido y otro empatado, el organizador ve el ganador y el em
         ->where('nextMeetup.polls.0.winner', 'Azul')
         ->where('nextMeetup.polls.1.tied_games', ['Azul', 'Cascadia'])
         ->where('pendingPlays', fn ($rows) => collect($rows)->sortBy('slot_label')->map(fn ($row) => [$row['slot_label'], $row['is_tied']])->values()->all()
-            === [['Juego 1', false], ['Juego 2', true]]));
+            === [['Primera partida', false], ['Segunda partida', true]]));
 });
 
 test('el día después, la sesión con la partida pendiente sigue en Inicio y en la lista lo dice', function () {
@@ -1321,4 +1321,60 @@ test('dos pestañas de la invitación no sustituyen el voto sin revisar la prefe
         ->assertSessionHasErrors('original_vote');
     $participant = $poll->participants()->where('player_id', $this->players[0]->id)->sole();
     expect($participant->votes()->pluck('poll_candidate_id')->all())->toBe([$ids[0]]);
+});
+
+test('con las dos votaciones abiertas entra en la que aún le falta votar y lo marca', function () {
+    $this->meetup->update(['status' => 'closed', 'has_second_game' => true]);
+    $ana = $this->guests[0];
+    $ana->update(['second_game' => 'yes']);
+    $first = journeyPoll($this->meetup, $this->players->take(2)->all(), $this->games->all());
+    $second = journeyPoll($this->meetup, $this->players->take(2)->all(), $this->games->all(), 'open', [
+        'meetup_slot' => 2,
+        'name' => 'Juego 2',
+    ]);
+    $needsVote = fn ($games) => collect($games)->pluck('needs_vote', 'slot')->all();
+
+    $this->get(($this->url)($ana))->assertInertia(fn (Assert $page) => $page
+        ->where('journey.slot', 1)
+        ->where('journey.games', fn ($games) => $needsVote($games) === [1 => true, 2 => true]));
+
+    // Ana vota el juego 1: su enlace pasa al juego 2, que es lo que le falta.
+    $participant = $first->participants()->where('player_id', $ana->player_id)->firstOrFail();
+    $participant->votes()->create([
+        'poll_id' => $first->id,
+        'poll_candidate_id' => $first->candidates()->value('id'),
+        'position' => 1,
+    ]);
+
+    $this->get(($this->url)($ana))->assertInertia(fn (Assert $page) => $page
+        ->where('journey.slot', 2)
+        ->where('poll.id', $second->id)
+        ->where('journey.games', fn ($games) => $needsVote($games) === [1 => false, 2 => true]
+            && collect($games)->pluck('voted', 'slot')->all() === [1 => true, 2 => false]));
+
+    // El organizador no tiene voto pendiente en la vista previa.
+    $this->actingAs($this->owner)
+        ->get(route('meetups.show', $this->meetup))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('journey.games', fn ($games) => $needsVote($games) === [1 => false, 2 => false]));
+});
+
+test('con los dos resultados cada juego dice cuál ganó y quien respondió lo sabe el enlace', function () {
+    $this->meetup->update(['status' => 'closed', 'has_second_game' => true]);
+    $ana = $this->guests[0];
+    $ana->update(['second_game' => 'yes']);
+    $first = journeyPoll($this->meetup, $this->players->take(2)->all(), $this->games->all(), 'closed');
+    $second = journeyPoll($this->meetup, $this->players->take(2)->all(), $this->games->all(), 'closed', [
+        'meetup_slot' => 2,
+        'name' => 'Juego 2',
+    ]);
+    journeyFirstChoices($first, [0, 0]);
+    journeyFirstChoices($second, [1, 1]);
+
+    $this->get(($this->url)($ana))->assertInertia(fn (Assert $page) => $page
+        ->where('journey.responded', true)
+        ->where('journey.games', fn ($games) => collect($games)->pluck('winner', 'slot')->all() === [
+            1 => 'Azul',
+            2 => 'Cascadia',
+        ]));
 });

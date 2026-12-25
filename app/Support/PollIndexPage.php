@@ -172,7 +172,7 @@ final class PollIndexPage
 
             $deleteBlockReason = match (true) {
                 isset($allPlayedPollIds[(int) $poll->id]) => 'Tiene partidas registradas. No puede eliminarse.',
-                $poll->secondGamePoll !== null => 'Elimina primero la votación del juego 2.',
+                $poll->secondGamePoll !== null => 'Elimina primero la votación de la segunda partida.',
                 (int) $poll->getAttribute('tie_break_round_count') > 0 => 'Elimina primero su ronda de desempate.',
                 $relatedHasPlay => 'Pertenece a una sesión con partidas registradas.',
                 default => null,

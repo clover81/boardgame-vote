@@ -57,9 +57,9 @@ const emit = defineEmits<{
         >
             {{
                 isSecondGame
-                    ? 'Juego 2 de 2 · Votación independiente'
+                    ? 'Segunda partida · Votación independiente'
                     : createSecondGame
-                      ? 'Juego 1 de 2 · Después configurarás el segundo'
+                      ? 'Primera partida · Después configurarás la segunda'
                       : 'Sesión de un juego'
             }}
         </p>

@@ -45,9 +45,9 @@ defineExpose({ focusError });
             processing
                 ? 'Creando votación...'
                 : isSecondGame
-                  ? 'Crear segundo juego'
+                  ? 'Crear segunda partida'
                   : createSecondGame
-                    ? 'Continuar al segundo juego'
+                    ? 'Continuar a la segunda partida'
                     : 'Crear votación'
         }}
     </button>
@@ -57,7 +57,7 @@ defineExpose({ focusError });
             isSecondGame
                 ? 'La segunda votación se guardará como borrador, con un enlace de voto propio.'
                 : createSecondGame
-                  ? 'Se guardará el primer juego como borrador y podrás configurar el segundo.'
+                  ? 'Se guardará la primera partida como borrador y podrás configurar la segunda.'
                   : 'Se creará como borrador antes de compartirla con el grupo.'
         }}
     </p>

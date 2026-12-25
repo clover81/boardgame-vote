@@ -24,6 +24,7 @@ import {
     proposalLabel,
     wishlistToPropose,
 } from '@/lib/meetup-proposals';
+import type { PlayerRange } from '@/lib/meetup-proposals';
 import {
     catalogGameModeLabels,
     catalogGameModes,
@@ -53,6 +54,8 @@ const props = defineProps<{
     slots: Slot[];
     turns: Turn[];
     guestCount: number;
+    /** Invitados que aún no han respondido: todavía pueden apuntarse. */
+    pendingCount: number;
     attendanceBusy: boolean;
 }>();
 const saving = defineModel<boolean>('saving', { required: true });
@@ -94,10 +97,30 @@ const attendance = computed(() =>
 const expectedPlayers = computed(
     () => attendance.value?.confirmed || attendance.value?.maybe || 0,
 );
-const playerCount = computed(() => {
-    if (playerFilter.value === 'auto') return expectedPlayers.value;
-    return playerFilter.value === 'all' ? 0 : playerFilter.value;
+// Mientras falten respuestas, el filtro automático va de los confirmados
+// (al menos 2) a todos los que aún pueden venir: los primeros en proponer no
+// deben quedarse solo con los juegos para 1 jugador.
+const possiblePlayers = computed(
+    () =>
+        (attendance.value?.confirmed ?? 0) +
+        (attendance.value?.maybe ?? 0) +
+        props.pendingCount,
+);
+const autoRange = computed<PlayerRange>(() => {
+    const expected = expectedPlayers.value;
+    const max = Math.max(expected, possiblePlayers.value);
+    if (!props.pendingCount || !max) return { min: expected, max: expected };
+    return { min: Math.min(Math.max(expected, 2), max), max };
 });
+const playerRange = computed<PlayerRange>(() => {
+    if (playerFilter.value === 'auto') return autoRange.value;
+    const count = playerFilter.value === 'all' ? 0 : playerFilter.value;
+    return { min: count, max: count };
+});
+const playerCount = computed(() => playerRange.value.max);
+const rangeLabel = ({ min, max }: PlayerRange) =>
+    min === max ? `${max}` : `${min} a ${max}`;
+const playerRangeLabel = computed(() => rangeLabel(playerRange.value));
 const playerOptions = computed(() =>
     Math.max(props.guestCount, playerCount.value),
 );
@@ -229,7 +252,7 @@ const matchingGames = computed(() =>
     searchCatalogGames(
         filterCatalogGames(
             (games.value ?? []).filter((game) =>
-                fitsPlayerCount(game, playerCount.value, idealOnly.value),
+                fitsPlayerCount(game, playerRange.value, idealOnly.value),
             ),
             {
                 playerCount: '',
@@ -295,7 +318,7 @@ watch(
     [
         activeSlot,
         query,
-        playerCount,
+        playerRange,
         idealOnly,
         difficulty,
         duration,
@@ -700,8 +723,8 @@ const save = () => {
                                         >
                                             <option value="auto">
                                                 {{
-                                                    expectedPlayers
-                                                        ? `Previstos (${expectedPlayers})`
+                                                    autoRange.max
+                                                        ? `Previstos (${rangeLabel(autoRange)})`
                                                         : 'Según asistencia'
                                                 }}
                                             </option>
@@ -730,7 +753,8 @@ const save = () => {
                                                 type="checkbox"
                                                 class="size-4 shrink-0 accent-brand"
                                             />
-                                            Solo ideales a {{ playerCount }}
+                                            Solo ideales para
+                                            {{ playerRangeLabel }}
                                         </label>
                                     </div>
                                 </template>
@@ -796,7 +820,7 @@ const save = () => {
                                     : 'juegos disponibles'
                             }}
                             <span v-if="playerCount">
-                                · para {{ playerCount }}
+                                · para {{ playerRangeLabel }}
                                 {{
                                     playerCount === 1 ? 'jugador' : 'jugadores'
                                 }}</span
