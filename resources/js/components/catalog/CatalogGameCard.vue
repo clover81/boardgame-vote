@@ -332,7 +332,7 @@ const complexityFormatter = new Intl.NumberFormat('es-ES', {
                     >
                         <input
                             type="checkbox"
-                            :aria-label="`Proponer ${game.name}`"
+                            :aria-label="`Proponer para esta sesión: ${game.name}`"
                             :aria-describedby="
                                 proposal.text
                                     ? `catalog-proposal-count-${game.id}`
@@ -350,7 +350,9 @@ const complexityFormatter = new Intl.NumberFormat('es-ES', {
                             aria-hidden="true"
                         />
                     </span>
-                    {{ proposal.selected ? 'Seleccionado' : 'Proponer' }}
+                    <span class="min-w-0 wrap-anywhere"
+                        >Proponer para esta sesión</span
+                    >
                 </label>
                 <div
                     v-else

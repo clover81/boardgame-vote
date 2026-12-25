@@ -163,7 +163,9 @@ await run(browser, errors, async () => {
     await onlySaved.waitFor();
     await pressed(onlySaved, true);
     assert.equal(
-        await page.getByRole('checkbox', { name: 'Proponer Azul' }).isChecked(),
+        await page
+            .getByRole('checkbox', { name: 'Proponer para esta sesión: Azul' })
+            .isChecked(),
         false,
     );
     await page.getByRole('button', { name: 'Ver ficha de Azul' }).click();
@@ -174,7 +176,9 @@ await run(browser, errors, async () => {
         .getByRole('button', { name: 'Proponer mis «Me apetece» (1)' })
         .click();
     assert.ok(
-        await page.getByRole('checkbox', { name: 'Proponer Azul' }).isChecked(),
+        await page
+            .getByRole('checkbox', { name: 'Proponer para esta sesión: Azul' })
+            .isChecked(),
     );
     await page.getByText('Lo propones tú').waitFor();
     assert.equal(
@@ -185,14 +189,22 @@ await run(browser, errors, async () => {
         'ya no queda nada por añadir',
     );
     assert.equal(
-        await page.getByRole('checkbox', { name: 'Proponer Cascadia' }).count(),
+        await page
+            .getByRole('checkbox', {
+                name: 'Proponer para esta sesión: Cascadia',
+            })
+            .count(),
         0,
     );
     // Cambiar el filtro no pierde la propuesta pendiente.
     await page.getByRole('button', { name: 'Todos (4)' }).click();
-    await page.getByRole('checkbox', { name: 'Proponer Azul' }).waitFor();
+    await page
+        .getByRole('checkbox', { name: 'Proponer para esta sesión: Azul' })
+        .waitFor();
     assert.ok(
-        await page.getByRole('checkbox', { name: 'Proponer Azul' }).isChecked(),
+        await page
+            .getByRole('checkbox', { name: 'Proponer para esta sesión: Azul' })
+            .isChecked(),
     );
     await page.getByRole('button', { name: 'Guardar propuestas (1)' }).click();
     await page.getByText('Propuestas guardadas.').waitFor();
@@ -204,7 +216,9 @@ await run(browser, errors, async () => {
     await heart(page, 'Azul').click();
     await pressed(heart(page, 'Azul'), false);
     assert.ok(
-        await page.getByRole('checkbox', { name: 'Proponer Azul' }).isChecked(),
+        await page
+            .getByRole('checkbox', { name: 'Proponer para esta sesión: Azul' })
+            .isChecked(),
     );
     await page.getByRole('button', { name: 'Deshacer' }).click();
     await pressed(heart(page, 'Azul'), true);
@@ -348,7 +362,7 @@ await run(browser, errors, async () => {
     await heart(friend, 'Dixit').waitFor();
     assert.equal(
         await friend
-            .getByRole('checkbox', { name: 'Proponer Dixit' })
+            .getByRole('checkbox', { name: 'Proponer para esta sesión: Dixit' })
             .isChecked(),
         false,
     );
@@ -367,7 +381,9 @@ await run(browser, errors, async () => {
             .innerText(),
         'Dixit',
     );
-    await friend.getByRole('checkbox', { name: 'Proponer Azul' }).check();
+    await friend
+        .getByRole('checkbox', { name: 'Proponer para esta sesión: Azul' })
+        .check();
     await pressed(heart(friend, 'Azul'), false);
     await friend
         .getByRole('button', { name: 'Guardar propuestas (2)' })
@@ -380,12 +396,12 @@ await run(browser, errors, async () => {
     await friend.getByRole('button', { name: 'Todos (4)' }).click();
     assert.ok(
         await friend
-            .getByRole('checkbox', { name: 'Proponer Azul' })
+            .getByRole('checkbox', { name: 'Proponer para esta sesión: Azul' })
             .isChecked(),
     );
     assert.ok(
         await friend
-            .getByRole('checkbox', { name: 'Proponer Dixit' })
+            .getByRole('checkbox', { name: 'Proponer para esta sesión: Dixit' })
             .isChecked(),
     );
     await pressed(heart(friend, 'Azul'), false);

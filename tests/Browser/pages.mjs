@@ -288,7 +288,10 @@ async function verifyProposalCatalog(page, scheme) {
         name: await candidate.getAttribute('aria-label'),
         exact: true,
     });
+    const label = checkbox.locator('xpath=ancestor::label');
+    assert.equal((await label.innerText()).trim(), 'Proponer para esta sesión');
     await checkbox.check();
+    assert.equal((await label.innerText()).trim(), 'Proponer para esta sesión');
     const selectedCard = checkbox.locator('xpath=ancestor::article');
     assert.ok(
         await selectedCard.evaluate((el) =>
