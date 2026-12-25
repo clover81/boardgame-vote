@@ -340,7 +340,7 @@ const complexityFormatter = new Intl.NumberFormat('es-ES', {
                             "
                             :checked="proposal.selected"
                             :disabled="proposal.disabled"
-                            class="catalog-proposal-check size-5 cursor-inherit appearance-none rounded-md border"
+                            class="catalog-proposal-check cursor-inherit size-5 appearance-none rounded-md border"
                             @change="emit('toggleProposal')"
                         />
                         <Check
