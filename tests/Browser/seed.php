@@ -133,6 +133,28 @@ $draftMeetup->invitations()->create([
     'display_name' => $wishlistPlayer->name,
 ]);
 
+// Sesión con una votación en borrador: desde Votaciones se abre la sesión
+// y «Volver» debe regresar a la lista con sus filtros.
+$navigationMeetup = Meetup::create([
+    'created_by' => $owner->id,
+    'name' => 'Sesión de navegación',
+    'starts_on' => now('Europe/Madrid')->addDays(40)->toDateString(),
+    'first_game_time' => '17:00',
+    'status' => 'draft',
+    'notify_by_email' => false,
+]);
+$navigationMeetup->invitations()->create([
+    'player_id' => $players['Bea']->id,
+    'display_name' => 'Bea',
+]);
+$navigationMeetup->polls()->create([
+    'created_by' => $owner->id,
+    'name' => 'Sesión de navegación · Primera partida',
+    'token' => 'NAVEGACION1',
+    'status' => 'draft',
+    'meetup_slot' => 1,
+]);
+
 // Una cuenta con verificación en dos pasos.
 $owner->forceFill(['catalog_share_token' => 'catalogo-de-prueba'])->save();
 $twoFactorSecret = 'JBSWY3DPEHPK3PXP';
@@ -161,6 +183,7 @@ $registrationToken = app(PlayerAccountLinkService::class)->invite(
 file_put_contents(getenv('BROWSER_SEED'), json_encode([
     'meetup' => $meetup->id,
     'draftMeetup' => $draftMeetup->id,
+    'navigationMeetup' => $navigationMeetup->id,
     'game' => Game::query()->where('name', 'Azul')->value('id'),
     'player' => $players['Ana']->id,
     'collection' => $collection->id,

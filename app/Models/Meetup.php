@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Carbon\CarbonImmutable;
 use DateTimeInterface;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -101,6 +102,24 @@ class Meetup extends Model
                 $meetup->public_token = bin2hex(random_bytes(32));
             }
         });
+    }
+
+    /**
+     * Orden de las sesiones en toda la app: por día y, el mismo día, por la
+     * hora de la primera partida (las que no tienen hora, al final); el id
+     * deja el orden estable. Con latestFirst, de la más reciente a la más
+     * antigua (historial).
+     *
+     * @param  Builder<Meetup>  $query
+     */
+    public function scopeChronological(Builder $query, bool $latestFirst = false): void
+    {
+        $direction = $latestFirst ? 'desc' : 'asc';
+
+        $query->orderBy('starts_on', $direction)
+            ->orderByRaw('first_game_time is null')
+            ->orderBy('first_game_time', $direction)
+            ->orderBy('id', $direction);
     }
 
     /** @return BelongsTo<User, $this> */

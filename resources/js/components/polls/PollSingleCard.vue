@@ -9,6 +9,7 @@ import {
     formatPollDate,
     linkedPollStatusLabel,
     pollPrimaryActionLabel,
+    pollRegisterIsSecondary,
     pollSecondaryActionCount,
     pollStatusLabel,
 } from '@/lib/poll-list';
@@ -236,7 +237,12 @@ const emit = defineEmits<{
                     @click="emit('remember', $event, poll.id)"
                     v-if="canRegisterPollPlay(poll)"
                     :href="listReturn(`/polls/${poll.id}/register-play`)"
-                    class="inline-flex min-h-11 items-center justify-center rounded-xl bg-highlight px-2 py-2.5 text-center text-sm font-black text-black transition-all duration-200 hover:shadow-md hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:px-4"
+                    class="inline-flex min-h-11 items-center justify-center rounded-xl px-2 py-2.5 text-center text-sm transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:px-4"
+                    :class="
+                        pollRegisterIsSecondary(poll)
+                            ? 'premium-outline font-bold'
+                            : 'bg-highlight font-black text-black hover:shadow-md hover:brightness-95'
+                    "
                 >
                     <span>Registrar partida</span>
                 </Link>

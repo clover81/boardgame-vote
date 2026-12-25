@@ -24,8 +24,7 @@ final class MeetupIndexPage
                 'invitations',
                 'invitations as responded_count' => fn ($query) => $query->whereNotNull('responded_at'),
             ])
-            ->orderByDesc('starts_on')
-            ->orderByDesc('id')
+            ->chronological(latestFirst: true)
             ->get()
             ->map(function (Meetup $meetup) {
                 // Fase y votos de las que aún están en marcha; de las de la
@@ -48,6 +47,7 @@ final class MeetupIndexPage
                     'id' => $meetup->id,
                     'name' => $meetup->name,
                     'starts_on' => $meetup->starts_on->toDateString(),
+                    'first_game_time' => $meetup->first_game_time,
                     'status' => $meetup->status,
                     'accepting_responses' => $meetup->acceptsResponses(),
                     'has_second_game' => $meetup->has_second_game,
@@ -55,6 +55,7 @@ final class MeetupIndexPage
                     'invitations_count' => $meetup->invitations_count,
                     'responded_count' => (int) $meetup->getAttribute('responded_count'),
                     'phase_label' => $phaseLabel,
+                    'progress_phase' => $upcoming ? $journey?->progressPhase() : null,
                     'vote_progress' => $upcoming ? $journey?->voteProgress() ?? [] : [],
                 ];
             });

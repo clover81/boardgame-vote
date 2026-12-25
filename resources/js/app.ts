@@ -1,4 +1,5 @@
 import { createInertiaApp, router } from '@inertiajs/vue3';
+import { noteAppNavigation } from '@/lib/back-link';
 import type { Component, DefineComponent } from 'vue';
 import { initializeTheme } from '@/composables/useAppearance';
 import { initializeInstallPrompt } from '@/composables/useInstallApp';
@@ -87,9 +88,11 @@ const applyPalette = (palette: unknown) => {
         palette === 'calm-blue' ? 'calm-blue' : 'original';
 };
 
-router.on('navigate', (event) =>
-    applyPalette(event.detail.page.props.ui_palette),
-);
+router.on('navigate', (event) => {
+    applyPalette(event.detail.page.props.ui_palette);
+    // Solo la primera página es una entrada nueva en la pestaña.
+    if (event.detail.type !== 'initial') noteAppNavigation();
+});
 router.on('success', (event) =>
     applyPalette(event.detail.page.props.ui_palette),
 );

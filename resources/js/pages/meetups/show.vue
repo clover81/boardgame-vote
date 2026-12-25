@@ -1,6 +1,12 @@
 <script setup lang="ts">
-import { backLink, fromDashboard } from '@/lib/back-link';
-import { computed, nextTick, onMounted, ref } from 'vue';
+import {
+    backLink,
+    isDocumentEntry,
+    meetupLinkOrigin,
+    resolveMeetupBack,
+    withMeetupOrigin,
+} from '@/lib/back-link';
+import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import {
     Sun,
@@ -241,9 +247,46 @@ const confirmedGuests = (activity: MeetupActivity) =>
         (guest) => guest.responded_at && guest[activity] === 'yes',
     );
 
+// «Volver» lleva a donde se abrió la sesión. Al regresar a ella desde
+// dentro (tras editarla, votar o registrar la partida) la dirección no
+// trae el origen: se recupera y se vuelve a poner en la dirección, para
+// que recargar o ir atrás y adelante lo conserven.
 const currentPage = usePage();
-const meetupBackLink = computed(() =>
-    backLink(fromDashboard(currentPage.url) ? '/dashboard' : '/meetups'),
+const meetupBack = resolveMeetupBack({
+    meetupId: props.meetup.id,
+    userId: currentPage.props.auth.user?.id,
+    pageUrl: currentPage.url,
+    documentEntry: isDocumentEntry(),
+});
+const meetupBackLink = backLink(meetupBack.path);
+
+const carryOrigin = (url: string) =>
+    router.replace({
+        url: withMeetupOrigin(url, meetupBack.path),
+        preserveScroll: true,
+        preserveState: true,
+        preserveFlash: true,
+    });
+
+onMounted(() => {
+    if (meetupBack.carryInUrl) carryOrigin(currentPage.url);
+});
+
+// Una acción de la propia ficha (abrir o cerrar confirmaciones…) puede
+// redirigir a esta misma página sin el origen: se vuelve a poner, para que
+// recargar no lo pierda. Solo en esta sesión, no en la pantalla a la que
+// se va (durante el fundido conviven las dos).
+watch(
+    () => currentPage.url,
+    (url) => {
+        if (
+            meetupBack.path !== '/meetups' &&
+            url.split(/[?#]/)[0] === `/meetups/${props.meetup.id}` &&
+            meetupLinkOrigin(url).kind === 'none'
+        ) {
+            carryOrigin(url);
+        }
+    },
 );
 </script>
 

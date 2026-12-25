@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { slotName, slotNameLower } from '@/lib/session-slots';
-import { computed, onBeforeMount, ref, watch } from 'vue';
-import { Head, Link, usePage } from '@inertiajs/vue3';
+import { computed, onBeforeMount, onMounted, ref, watch } from 'vue';
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import {
     CalendarPlus,
     ChevronRight,
     UsersRound,
     CalendarHeart,
+    Clock,
     Vote,
 } from '@lucide/vue';
 import EmptyState from '@/components/EmptyState.vue';
@@ -14,6 +14,13 @@ import PhotoHero from '@/components/PhotoHero.vue';
 import InvitedMeetups from '@/components/InvitedMeetups.vue';
 import type { InvitedMeetup } from '@/components/InvitedMeetups.vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
+import {
+    meetupProgressRows,
+    meetupTime,
+    otherYear,
+    type MeetupProgressPhase,
+} from '@/lib/dashboard';
+import { forgetMeetupOrigin } from '@/lib/back-link';
 import { rememberListCard, restoreListCard } from '@/lib/list-card-return';
 import { meetupDisplayStatus, meetupStatusLabels } from '@/lib/meetup-status';
 
@@ -21,6 +28,7 @@ interface Meetup {
     id: number;
     name: string;
     starts_on: string;
+    first_game_time: string | null;
     status: string;
     accepting_responses: boolean;
     has_second_game: boolean;
@@ -28,6 +36,7 @@ interface Meetup {
     invitations_count: number;
     responded_count: number;
     phase_label?: string | null;
+    progress_phase: MeetupProgressPhase;
     vote_progress?: { slot: number; voted: number; total: number }[];
 }
 
@@ -49,13 +58,39 @@ const filterKey = `meetups-filter:${page.props.auth.user?.id}`;
 
 const cardReturnKey = `meetups-card-return:${page.props.auth.user?.id}`;
 const positionContext = computed(() => `${filterKey}:${filter.value}`);
-const rememberMeetup = (event: MouseEvent, id: number) =>
+const rememberMeetup = (event: MouseEvent, id: number) => {
+    forgetMeetupOrigin(page.props.auth.user?.id, id);
     rememberListCard(cardReturnKey, positionContext.value, event, id);
+};
 const restoreMeetup = () =>
     restoreListCard(cardReturnKey, positionContext.value, 'meetup-card-');
 
+// «Ver todas» (desde Inicio) pide todas, sea cual sea el último filtro.
+// Es una instrucción de entrada: se aplica una vez y se quita de la
+// dirección, así que recargar o ir atrás y adelante respetan lo que se
+// elija después. Al volver a la lista de cualquier otro modo, se recupera
+// el filtro que había.
+const entryQuery = new URLSearchParams(page.url.split(/[?#]/)[1] ?? '');
+const asksForAll = () => entryQuery.get('ver') === 'todas';
+
+onMounted(() => {
+    if (!asksForAll()) return;
+
+    entryQuery.delete('ver');
+    router.replace({
+        url: `/meetups${entryQuery.size ? `?${entryQuery}` : ''}`,
+        preserveScroll: true,
+        preserveState: true,
+    });
+});
+
 onBeforeMount(() => {
     try {
+        if (asksForAll()) {
+            sessionStorage.setItem(filterKey, 'all');
+            return;
+        }
+
         const saved = sessionStorage.getItem(filterKey);
         if (saved === 'upcoming' || saved === 'history') filter.value = saved;
     } catch {
@@ -103,14 +138,21 @@ const visibleMeetups = computed(() =>
                     ? isUpcoming(meetup)
                     : !isUpcoming(meetup)),
         )
+        // Próximas de la más cercana a la más lejana; historial, de la más
+        // reciente a la más antigua. El mismo día, por hora (sin hora, al
+        // final), como en Inicio y en las invitaciones.
         .sort((a, b) => {
             const aUpcoming = isUpcoming(a);
             const bUpcoming = isUpcoming(b);
             if (aUpcoming !== bUpcoming) return aUpcoming ? -1 : 1;
+            const order = aUpcoming ? 1 : -1;
+            const aTime = meetupTime(a.first_game_time);
+            const bTime = meetupTime(b.first_game_time);
             return (
-                (aUpcoming
-                    ? a.starts_on.localeCompare(b.starts_on)
-                    : b.starts_on.localeCompare(a.starts_on)) || b.id - a.id
+                order * a.starts_on.localeCompare(b.starts_on) ||
+                Number(aTime === null) - Number(bTime === null) ||
+                order * (aTime ?? '').localeCompare(bTime ?? '') ||
+                order * (a.id - b.id)
             );
         })
         .map((meetup) => ({
@@ -147,33 +189,9 @@ const datePart = (date: string, part: keyof typeof dateFormatters) => {
     return formatted.charAt(0).toUpperCase() + formatted.slice(1);
 };
 
-// En plena votación el progreso es de votos, un juego por fila y sin
-// sumar (quien vota en los dos contaría doble); antes, de respuestas.
-const progressRows = (meetup: Meetup) => {
-    const votes = meetup.vote_progress ?? [];
-    const percent = (done: number, total: number) =>
-        total ? Math.min(100, Math.round((done / total) * 100)) : 0;
-
-    if (votes.length) {
-        return votes.map((game) => ({
-            key: `vote-${game.slot}`,
-            voting: true,
-            label: `${votes.length > 1 ? `${slotName(game.slot)}: ` : ''}${game.voted} de ${game.total} han votado`,
-            rate: percent(game.voted, game.total),
-            aria: `Votos${votes.length > 1 ? ` de la ${slotNameLower(game.slot)}` : ''} de ${meetup.name}`,
-        }));
-    }
-
-    return [
-        {
-            key: 'attendance',
-            voting: false,
-            label: `${meetup.responded_count} de ${meetup.invitations_count} respuestas`,
-            rate: percent(meetup.responded_count, meetup.invitations_count),
-            aria: `Respuestas de ${meetup.name}`,
-        },
-    ];
-};
+// Respuestas o votos según la fase, igual que en Inicio.
+const progressRows = (meetup: Meetup) =>
+    meetupProgressRows(meetup, meetup.name);
 
 // La fase dice más que "Abierta" o "Cerrada"; cancelada y borrador se quedan.
 const statusLabel = (meetup: Meetup & { displayStatus: string }) =>
@@ -195,7 +213,7 @@ const statusLabel = (meetup: Meetup & { displayStatus: string }) =>
                     ? 'Las sesiones a las que te invitan.'
                     : 'Organiza tu próxima sesión de juegos.'
             "
-            kicker="Organizar"
+            :kicker="guestOnly ? 'Grupo' : 'Organizar'"
             :icon="CalendarHeart"
         />
 
@@ -295,9 +313,27 @@ const statusLabel = (meetup: Meetup & { displayStatus: string }) =>
                             <span class="sr-only"
                                 >{{ datePart(meetup.starts_on, 'full') }} ·
                             </span>
-                            <span aria-hidden="true">{{
-                                datePart(meetup.starts_on, 'weekday')
-                            }}</span>
+                            <span aria-hidden="true"
+                                >{{ datePart(meetup.starts_on, 'weekday')
+                                }}<template
+                                    v-if="otherYear(meetup.starts_on, today)"
+                                    >,
+                                    {{
+                                        otherYear(meetup.starts_on, today)
+                                    }}</template
+                                ></span
+                            >
+                            <template v-if="meetupTime(meetup.first_game_time)">
+                                ·
+                                <span
+                                    class="inline-flex items-center gap-1 whitespace-nowrap"
+                                >
+                                    <Clock
+                                        class="size-3.5 shrink-0"
+                                        aria-hidden="true"
+                                    />{{ meetupTime(meetup.first_game_time) }}
+                                </span>
+                            </template>
                             ·
                             {{
                                 meetup.has_second_game
@@ -338,12 +374,7 @@ const statusLabel = (meetup: Meetup & { displayStatus: string }) =>
                 </div>
 
                 <!-- Respuestas o votos: solo importan antes de la sesión. -->
-                <template
-                    v-for="row in isUpcoming(meetup)
-                        ? progressRows(meetup)
-                        : []"
-                    :key="row.key"
-                >
+                <template v-for="row in progressRows(meetup)" :key="row.key">
                     <div
                         class="premium-metadata flex items-center justify-between gap-2 text-xs"
                     >

@@ -55,8 +55,7 @@ final class PlayForm
                         now('Europe/Madrid')->addDay()->toDateString(),
                     ]))
                 ->when($currentMeetupId !== null, fn ($current) => $current->orWhere('id', $currentMeetupId)))
-            ->orderByDesc('starts_on')
-            ->orderByDesc('id')
+            ->chronological(latestFirst: true)
             ->get(['id', 'name', 'starts_on'])
             ->map(fn (Meetup $option) => [
                 'id' => $option->id,

@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { Scale, Trophy } from '@lucide/vue';
+import { pollTieIsPending } from '@/lib/poll-list';
 import type { PollListPoll } from '@/types/poll-list';
 
 // Lo que decidió una votación cerrada, para verlo sin entrar en ella.
+// Un empate con la partida ya registrada no está «sin resolver»: se
+// decidió al jugar.
 defineProps<{
-    poll: Pick<PollListPoll, 'winner_game' | 'is_tied'>;
+    poll: Pick<PollListPoll, 'winner_game' | 'is_tied' | 'has_registered_play'>;
 }>();
 </script>
 
@@ -26,10 +29,17 @@ defineProps<{
         </span>
     </p>
     <p
-        v-else-if="poll.is_tied"
+        v-else-if="pollTieIsPending(poll)"
         class="flex items-center gap-1.5 text-sm font-semibold text-amber-800 dark:text-amber-200"
     >
         <Scale class="size-4 shrink-0" :stroke-width="2.2" aria-hidden="true" />
         Empate sin resolver
+    </p>
+    <p
+        v-else-if="poll.is_tied"
+        class="premium-metadata flex items-center gap-1.5 text-sm"
+    >
+        <Scale class="size-4 shrink-0" :stroke-width="2.2" aria-hidden="true" />
+        Hubo empate en la votación
     </p>
 </template>

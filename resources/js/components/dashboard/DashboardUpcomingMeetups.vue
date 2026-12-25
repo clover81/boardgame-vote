@@ -1,7 +1,11 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
-import { ChevronRight, Clock } from '@lucide/vue';
-import { dashboardDayTile } from '@/lib/dashboard';
+import { ChevronRight, Clock, UsersRound, Vote } from '@lucide/vue';
+import {
+    dashboardDayTile,
+    meetupProgressRows,
+    meetupTime,
+} from '@/lib/dashboard';
 import { meetupStatusLabels } from '@/lib/meetup-status';
 import type { DashboardMeetupSummary } from '@/types/dashboard';
 
@@ -17,8 +21,9 @@ defineProps<{ meetups: DashboardMeetupSummary[] }>();
             >
                 Más sesiones
             </h2>
+            <!-- «Ver todas» es todas, aunque la última vez filtrara. -->
             <Link
-                href="/meetups"
+                href="/meetups?ver=todas"
                 class="-my-3 inline-block py-3 text-sm font-bold text-brand-ink dark:text-highlight-ink"
             >
                 Ver todas
@@ -53,30 +58,37 @@ defineProps<{ meetups: DashboardMeetupSummary[] }>();
                             {{ meetup.name }}
                         </span>
                         <span
-                            v-if="meetup.first_game_time"
-                            class="mt-1 flex items-center gap-1 text-xs text-muted-foreground"
+                            class="mt-1 flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground"
                         >
-                            <Clock
-                                class="size-3.5 shrink-0"
-                                aria-hidden="true"
-                            />
-                            {{ meetup.first_game_time.slice(0, 5) }}
-                        </span>
-                        <span class="mt-1 block text-xs text-muted-foreground">
+                            <span
+                                v-if="meetupTime(meetup.first_game_time)"
+                                class="inline-flex items-center gap-1"
+                            >
+                                <Clock
+                                    class="size-3.5 shrink-0"
+                                    aria-hidden="true"
+                                />
+                                {{ meetupTime(meetup.first_game_time) }}
+                                <span aria-hidden="true">·</span>
+                            </span>
                             {{
                                 meetup.phase_label ??
                                 meetupStatusLabels[meetup.status] ??
                                 meetup.status
                             }}
                         </span>
+                        <!-- Lo que se espera ahora, según la fase. -->
                         <span
-                            v-if="meetup.invitations_count"
-                            class="block text-xs text-muted-foreground"
+                            v-for="row in meetupProgressRows(meetup)"
+                            :key="row.key"
+                            class="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground"
                         >
-                            {{ meetup.responded_count }}/{{
-                                meetup.invitations_count
-                            }}
-                            respuestas
+                            <component
+                                :is="row.voting ? Vote : UsersRound"
+                                class="size-3.5 shrink-0"
+                                aria-hidden="true"
+                            />
+                            {{ row.label }}
                         </span>
                     </span>
                     <ChevronRight

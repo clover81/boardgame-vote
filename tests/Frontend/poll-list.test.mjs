@@ -7,7 +7,9 @@ import {
     groupPollList,
     pollGameLabel,
     pollPrimaryActionLabel,
+    pollRegisterIsSecondary,
     pollSecondaryActionCount,
+    splitGroupByStatus,
     pollStatusLabel,
 } from '../../resources/js/lib/poll-list.ts';
 
@@ -131,6 +133,49 @@ await test('acciones secundarias y registro de partida', () => {
         ),
         2,
     );
+});
+
+await test('con empate, lo primero es resolverlo; registrar queda en segundo plano', () => {
+    const tied = poll(1, { status: 'closed', is_tied: true });
+
+    assert.equal(pollPrimaryActionLabel(tied), 'Resolver empate');
+    assert.equal(pollRegisterIsSecondary(tied), true);
+    // Se puede seguir registrando lo que de verdad se jugó.
+    assert.equal(canRegisterPollPlay(tied), true);
+
+    // Con la partida ya registrada, el empate se decidió al jugar.
+    assert.equal(
+        pollPrimaryActionLabel({ ...tied, has_registered_play: true }),
+        'Ver resultados',
+    );
+
+    const decided = poll(2, { status: 'closed', is_tied: false });
+    assert.equal(pollPrimaryActionLabel(decided), 'Ver resultados');
+    assert.equal(pollRegisterIsSecondary(decided), false);
+    assert.equal(
+        pollPrimaryActionLabel(poll(3, { status: 'open', is_tied: true })),
+        'Gestionar votos',
+    );
+});
+
+await test('filtro de estado en una sesión con votaciones abierta y cerrada', () => {
+    const polls = [
+        poll(1, { status: 'closed', session_position: 1 }),
+        poll(2, { status: 'open', session_position: 2 }),
+    ];
+
+    assert.deepEqual(splitGroupByStatus(polls, 'all'), {
+        shown: polls,
+        others: [],
+    });
+    assert.deepEqual(splitGroupByStatus(polls, 'open'), {
+        shown: [polls[1]],
+        others: [polls[0]],
+    });
+    assert.deepEqual(splitGroupByStatus(polls, 'closed'), {
+        shown: [polls[0]],
+        others: [polls[1]],
+    });
 });
 
 await test('fecha de la tarjeta', () => {

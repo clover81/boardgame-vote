@@ -214,8 +214,7 @@ class DashboardController extends Controller
             ->whereIn('status', ['open', 'closed'])
             ->where('starts_on', '<', now(self::TIMEZONE)->toDateString())
             ->whereHas('invitations', fn (Builder $query) => $query->where('player_id', $player->id))
-            ->orderByDesc('starts_on')
-            ->orderByDesc('id')
+            ->chronological(latestFirst: true)
             ->first();
 
         if ($meetup === null) {
@@ -275,8 +274,7 @@ class DashboardController extends Controller
         $meetups = $query()
             ->whereIn('status', ['draft', 'open', 'closed'])
             ->whereDate('starts_on', '>=', $today)
-            ->orderBy('starts_on')
-            ->orderBy('id')
+            ->chronological()
             ->take(4)
             ->get();
 
@@ -286,8 +284,7 @@ class DashboardController extends Controller
             ->whereIn('status', ['open', 'closed'])
             ->whereDate('starts_on', '<', $today)
             ->whereDate('starts_on', '>=', now(self::TIMEZONE)->subDays(7)->toDateString())
-            ->orderByDesc('starts_on')
-            ->orderByDesc('id')
+            ->chronological(latestFirst: true)
             ->get()
             ->first(fn (Meetup $meetup) => $this->journey($meetup)->playPending());
 
@@ -307,6 +304,14 @@ class DashboardController extends Controller
             'phase_label' => in_array($meetup->status, ['open', 'closed'], true)
                 ? $this->journey($meetup)->phaseLabel()
                 : null,
+            'has_second_game' => $meetup->has_second_game,
+            // Qué progreso mostrar según la fase, y los votos de cada partida.
+            'progress_phase' => in_array($meetup->status, ['open', 'closed'], true)
+                ? $this->journey($meetup)->progressPhase()
+                : null,
+            'vote_progress' => in_array($meetup->status, ['open', 'closed'], true)
+                ? $this->journey($meetup)->voteProgress()
+                : [],
         ];
 
         $next = $meetups->first();
@@ -347,7 +352,6 @@ class DashboardController extends Controller
         return [
             [
                 ...$summary($next),
-                'has_second_game' => $next->has_second_game,
                 'skip_voting' => $next->skip_voting,
                 // Puede ser la sesión de ayer con la partida pendiente.
                 'has_passed' => $next->hasPassed(),
@@ -355,7 +359,6 @@ class DashboardController extends Controller
                 'can_change_voting_mode' => true,
                 'polls' => $polls,
                 'journey' => $journey?->toArray(),
-                'vote_progress' => $journey?->voteProgress() ?? [],
             ],
             array_values($meetups->slice(1)->map($summary)->all()),
         ];

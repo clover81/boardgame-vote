@@ -3,6 +3,7 @@ import type {
     PollListGroup,
     PollListPoll,
     PollListStatus,
+    PollListStatusFilter,
 } from '../types/poll-list';
 
 type GroupablePoll = Pick<
@@ -153,14 +154,55 @@ export const linkedPollStatusLabel = (
 ): string | null =>
     poll.linked_poll_status ? pollStatusLabel(poll.linked_poll_status) : null;
 
+/**
+ * Lo primero que toca en cada votación. Con un empate sin decidir, lo
+ * que toca es resolverlo (en la votación se desempata o se sortea); el
+ * registro de la partida sigue a mano, pero en segundo plano.
+ */
 export const pollPrimaryActionLabel = (
-    poll: Pick<PollListPoll, 'status'>,
+    poll: Pick<PollListPoll, 'status'> &
+        Partial<Pick<PollListPoll, 'is_tied' | 'has_registered_play'>>,
 ): string =>
     poll.status === 'closed'
-        ? 'Ver resultados'
+        ? // Registrada la partida, el empate ya no se resuelve: se jugó.
+          pollTieIsPending(poll)
+            ? 'Resolver empate'
+            : 'Ver resultados'
         : poll.status === 'open'
           ? 'Gestionar votos'
           : 'Ver votación';
+
+/**
+ * «Registrar partida» va destacado cuando ya hay juego elegido; con un
+ * empate pendiente queda como opción secundaria (se puede registrar lo
+ * que de verdad se jugó, pero lo normal es resolver antes el empate).
+ */
+export const pollRegisterIsSecondary = (
+    poll: Pick<PollListPoll, 'is_tied'>,
+): boolean => poll.is_tied;
+
+/** Empate que aún hay que decidir: sin partida registrada. */
+export function pollTieIsPending(
+    poll: Partial<Pick<PollListPoll, 'is_tied' | 'has_registered_play'>>,
+): boolean {
+    return Boolean(poll.is_tied) && !poll.has_registered_play;
+}
+
+/**
+ * Votaciones de un grupo según el filtro de estado: las que coinciden se
+ * ven enteras; las demás de la misma sesión, solo como acceso breve, para
+ * que el contador y lo que se ve digan lo mismo sin romper la sesión.
+ */
+export const splitGroupByStatus = <T extends Pick<PollListPoll, 'status'>>(
+    polls: T[],
+    status: PollListStatusFilter,
+): { shown: T[]; others: T[] } =>
+    status === 'all'
+        ? { shown: polls, others: [] }
+        : {
+              shown: polls.filter((poll) => poll.status === status),
+              others: polls.filter((poll) => poll.status !== status),
+          };
 
 export const canRegisterPollPlay = (
     poll: Pick<

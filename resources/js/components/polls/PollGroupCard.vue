@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import { Link } from '@inertiajs/vue3';
 import { CalendarHeart, ChevronRight, Trash2 } from '@lucide/vue';
 import {
@@ -6,16 +7,41 @@ import {
     formatPollDate,
     pollGameLabel,
     pollPrimaryActionLabel,
+    pollRegisterIsSecondary,
     pollStatusLabel,
+    splitGroupByStatus,
 } from '@/lib/poll-list';
 import PollListOutcome from '@/components/polls/PollListOutcome.vue';
-import type { PollListGroup, PollListPoll } from '@/types/poll-list';
+import type {
+    PollListGroup,
+    PollListPoll,
+    PollListStatusFilter,
+} from '@/types/poll-list';
 
-defineProps<{
-    group: PollListGroup;
-    deleting: boolean;
-    listReturn: (path: string) => string;
-}>();
+const props = withDefaults(
+    defineProps<{
+        group: PollListGroup;
+        deleting: boolean;
+        listReturn: (path: string) => string;
+        /** Dirección del listado con sus filtros, para volver desde la sesión. */
+        listUrl?: string;
+        statusFilter?: PollListStatusFilter;
+    }>(),
+    { listUrl: '/polls', statusFilter: 'all' },
+);
+
+// Con un filtro de estado se ve entera la votación que coincide; las demás
+// de la sesión quedan como acceso breve (el contador cuenta solo las
+// primeras, así que lo que se ve y lo que se cuenta coinciden).
+const split = computed(() =>
+    splitGroupByStatus(props.group.polls, props.statusFilter),
+);
+
+// La ficha de la sesión vuelve aquí, con los mismos filtros.
+const meetupHref = computed(
+    () =>
+        `/meetups/${props.group.meetupId}?back=${encodeURIComponent(props.listUrl)}`,
+);
 
 const emit = defineEmits<{
     leave: [];
@@ -57,7 +83,8 @@ const emit = defineEmits<{
             <Link
                 v-if="group.meetupId !== null"
                 @start="emit('leave')"
-                :href="`/meetups/${group.meetupId}`"
+                @click="emit('remember', $event, group.polls[0].id)"
+                :href="meetupHref"
                 class="-mt-1 -mr-1 inline-flex min-h-11 shrink-0 items-center gap-0.5 rounded-xl px-2 text-sm font-bold text-brand-ink hover:bg-violet-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:text-highlight-ink dark:hover:bg-violet-950/40"
             >
                 Ver sesión
@@ -67,7 +94,7 @@ const emit = defineEmits<{
 
         <ul class="mt-3 space-y-2">
             <li
-                v-for="poll in group.polls"
+                v-for="poll in split.shown"
                 :key="poll.id"
                 class="rounded-xl border border-zinc-200 bg-zinc-50/70 p-3 dark:border-zinc-800 dark:bg-zinc-900/50"
             >
@@ -166,15 +193,40 @@ const emit = defineEmits<{
                         @start="emit('leave')"
                         @click="emit('remember', $event, poll.id)"
                         :href="listReturn(`/polls/${poll.id}/register-play`)"
-                        class="inline-flex min-h-11 items-center justify-center rounded-xl bg-highlight px-2 py-2 text-center text-sm font-black text-black transition hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                        class="inline-flex min-h-11 items-center justify-center rounded-xl px-2 py-2 text-center text-sm transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                        :class="
+                            pollRegisterIsSecondary(poll)
+                                ? 'premium-outline font-bold'
+                                : 'bg-highlight font-black text-black hover:brightness-95'
+                        "
                     >
                         Registrar partida
                     </Link>
                 </div>
             </li>
 
+            <!-- Las demás votaciones de la sesión, con otro estado. -->
             <li
-                v-if="group.pendingSecondGameUrl"
+                v-if="split.others.length"
+                class="flex flex-wrap items-center gap-x-2 gap-y-1 px-1 text-xs sm:text-sm"
+            >
+                <span class="premium-metadata">También en esta sesión:</span>
+                <Link
+                    v-for="poll in split.others"
+                    :key="poll.id"
+                    :id="`poll-card-link-${poll.id}`"
+                    @start="emit('leave')"
+                    @click="emit('remember', $event, poll.id)"
+                    :href="listReturn(`/polls/${poll.id}`)"
+                    class="-my-2 inline-flex min-h-11 items-center rounded font-bold text-brand-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:text-highlight-ink"
+                >
+                    {{ pollGameLabel(poll, group) }} ·
+                    {{ pollStatusLabel(poll.status).toLowerCase() }}
+                </Link>
+            </li>
+
+            <li
+                v-if="group.pendingSecondGameUrl && statusFilter === 'all'"
                 class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-amber-300 p-3 dark:border-amber-800"
             >
                 <p class="min-w-24 flex-1">

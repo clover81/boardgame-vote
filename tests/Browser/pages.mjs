@@ -626,7 +626,7 @@ async function verifyUpcomingMeetups(page) {
         await upcoming
             .getByRole('link', { name: 'Ver todas' })
             .getAttribute('href'),
-        '/meetups',
+        '/meetups?ver=todas',
     );
 }
 

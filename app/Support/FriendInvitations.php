@@ -18,7 +18,7 @@ class FriendInvitations
     private const TIMEZONE = 'Europe/Madrid';
 
     /**
-     * @return list<array{id: int, name: string, starts_on: string, view: string, phase: string, action: string, pending: bool, url: string}>
+     * @return list<array{id: int, name: string, starts_on: string, first_game_time: string|null, view: string, phase: string, action: string, pending: bool, url: string}>
      */
     public static function forUser(User $user): array
     {
@@ -34,8 +34,7 @@ class FriendInvitations
             ->where('starts_on', '>=', now(self::TIMEZONE)->toDateString())
             ->whereHas('invitations', fn (Builder $query) => $query->where('player_id', $player->id))
             ->with(['invitations' => fn ($query) => $query->where('player_id', $player->id)])
-            ->orderBy('starts_on')
-            ->orderBy('id')
+            ->chronological()
             ->take(5)
             ->get()
             ->map(function (Meetup $meetup) {
@@ -68,6 +67,7 @@ class FriendInvitations
                     'id' => $meetup->id,
                     'name' => $meetup->name,
                     'starts_on' => $meetup->starts_on->format('Y-m-d'),
+                    'first_game_time' => $meetup->first_game_time,
                     'view' => $view,
                     'phase' => $phase,
                     'action' => $action,
