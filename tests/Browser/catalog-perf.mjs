@@ -226,6 +226,7 @@ for (const size of sizes) {
     };
 
     for (const [name, path] of Object.entries(screens)) {
+        const file = name.normalize('NFD').replace(/[^\w]+/g, '-');
         await measure(`${name} · abrir`, () => open(page, path));
     }
 
@@ -275,7 +276,7 @@ for (const size of sizes) {
             await page.goto(path, { waitUntil: 'load' });
             await page.waitForTimeout(1500);
             await page.screenshot({
-                path: `${process.env.CATALOG_SHOTS}/${size}-${path.split('/')[1]}.png`,
+                path: `${process.env.CATALOG_SHOTS}/${size}-${file}.png`,
             });
         }
     }
