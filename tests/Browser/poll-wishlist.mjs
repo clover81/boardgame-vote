@@ -62,7 +62,7 @@ await run(browser, errors, async () => {
     await hint.waitFor();
     assert.match(
         await hint.innerText(),
-        /2 juegos están en las listas «Me apetece jugar» que comparten 2 participantes/,
+        /2 juegos están en las listas «Me apetece jugar» de este grupo: las que comparten 2 participantes/,
     );
     // Con 3 jugadores, Dixit es ideal y las coincidencias están en
     // «Otros compatibles», plegado.
@@ -92,8 +92,29 @@ await run(browser, errors, async () => {
     console.log('Coincidencias compatibles, orden y otros desplegados');
 
     // El organizador marcado con «¿Eres tú?» suma su lista al participar.
+    // Mientras llega la consulta nueva, las cifras anteriores no se ven.
+    await page.route('**/polls/wishlist-matches*', async (route) => {
+        await new Promise((resolve) => setTimeout(resolve, 600));
+        await route.continue();
+    });
     await player('Organizador').click();
+    await hint.getByText('Actualizando coincidencias…').waitFor();
+    assert.equal(await page.locator('[data-wishlist-interest]').count(), 0);
+    assert.equal(
+        await page.locator('#poll-filter-sort').inputValue(),
+        'wishlist',
+    );
     await waitChip('Cascadia', '2 de 3 listas');
+    await page.unroute('**/polls/wishlist-matches*');
+    // Su lista cuenta aunque no la comparta, y los textos lo dicen.
+    assert.match(
+        await hint.innerText(),
+        /la tuya y las que comparten 2 participantes/,
+    );
+    assert.match(
+        await chip('Cascadia').getAttribute('title'),
+        /2 de 3 listas «Me apetece jugar» \(la tuya y las que comparten 2 participantes\)/,
+    );
     assert.match(await chip('Azul').innerText(), /2 de 3 listas/);
     assert.equal(
         await page.locator('#poll-filter-sort').inputValue(),

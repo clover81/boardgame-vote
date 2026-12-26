@@ -41,12 +41,16 @@ export type PollCreateGameSort =
 // solo números, calculados en el servidor con las listas compartidas.
 export interface PollCreateWishlistMatches {
     shared_lists: number;
+    // Si la lista propia del organizador (que cuenta aunque no la comparta)
+    // está entre ellas.
+    own_list: boolean;
     matches: { game_id: number; interested: number }[];
 }
 
 export interface PollCreateWishlistInterest {
     interested: number;
     shared: number;
+    own: boolean;
 }
 
 export interface PollCreateGroupRecommendation {

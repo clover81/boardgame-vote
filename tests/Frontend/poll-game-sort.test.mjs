@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
     pollGroupRecommendationText,
     pollWishlistInterestText,
+    pollWishlistSourcesText,
     sortPollCreateGames,
 } from '../../resources/js/lib/poll-game-sort.ts';
 
@@ -151,13 +152,23 @@ void test('Ordenar por interesados en «Me apetece jugar», luego por nombre', (
     );
 });
 
-void test('La marca de «Me apetece jugar» habla de listas compartidas', () => {
+void test('La marca de «Me apetece jugar» habla de listas, incluida la propia', () => {
     assert.equal(
-        pollWishlistInterestText({ interested: 2, shared: 3 }),
-        'Está en la lista «Me apetece jugar» de 2 de los 3 participantes que la comparten.',
+        pollWishlistInterestText({ interested: 2, shared: 3, own: false }),
+        'Está en 2 de 3 listas «Me apetece jugar» (las que comparten 3 participantes).',
     );
-    assert.match(
-        pollWishlistInterestText({ interested: 1, shared: 1 }),
-        /único participante que la comparte/,
+    assert.equal(
+        pollWishlistInterestText({ interested: 1, shared: 1, own: false }),
+        'Está en 1 de 1 lista «Me apetece jugar» (la que comparte 1 participante).',
     );
+    // La lista propia cuenta aunque no esté compartida.
+    assert.equal(
+        pollWishlistInterestText({ interested: 2, shared: 3, own: true }),
+        'Está en 2 de 3 listas «Me apetece jugar» (la tuya y las que comparten 2 participantes).',
+    );
+    assert.equal(
+        pollWishlistSourcesText(2, true),
+        'la tuya y la que comparte 1 participante',
+    );
+    assert.equal(pollWishlistSourcesText(1, true), 'tu propia lista');
 });

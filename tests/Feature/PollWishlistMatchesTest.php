@@ -55,6 +55,7 @@ test('counts the selected players who share a list with each game', function () 
         ->assertOk()
         ->assertExactJson([
             'shared_lists' => 2,
+            'own_list' => false,
             'matches' => [
                 ['game_id' => $this->azul->id, 'interested' => 2],
                 ['game_id' => $this->cascadia->id, 'interested' => 1],
@@ -70,13 +71,14 @@ test('private lists are neither counted nor revealed', function () {
         ->assertOk()
         ->assertExactJson([
             'shared_lists' => 1,
+            'own_list' => false,
             'matches' => [['game_id' => $this->azul->id, 'interested' => 1]],
         ]);
 
     // Sin listas compartidas: nada que mostrar, como hasta ahora.
     $carla = ($this->player)('Carla', false, [$this->azul]);
     ($this->matches)([$bea, $carla], [$this->collection])
-        ->assertExactJson(['shared_lists' => 0, 'matches' => []]);
+        ->assertExactJson(['shared_lists' => 0, 'own_list' => false, 'matches' => []]);
 });
 
 test('the organizer list counts through «¿Eres tú?» only when that player is selected', function () {
@@ -89,6 +91,7 @@ test('the organizer list counts through «¿Eres tú?» only when that player is
     ($this->matches)([$me, $ana], [$this->collection])
         ->assertExactJson([
             'shared_lists' => 1,
+            'own_list' => false,
             'matches' => [
                 ['game_id' => $this->azul->id, 'interested' => 1],
                 ['game_id' => $this->cascadia->id, 'interested' => 1],
@@ -103,6 +106,7 @@ test('the organizer list counts through «¿Eres tú?» only when that player is
     ($this->matches)([$me, $ana], [$this->collection])
         ->assertExactJson([
             'shared_lists' => 2,
+            'own_list' => true,
             'matches' => [
                 ['game_id' => $this->azul->id, 'interested' => 1],
                 ['game_id' => $this->cascadia->id, 'interested' => 2],
@@ -112,6 +116,7 @@ test('the organizer list counts through «¿Eres tú?» only when that player is
     // Su lista solo cuenta si su jugador participa.
     ($this->matches)([$ana, $bea], [$this->collection])
         ->assertJsonPath('shared_lists', 1)
+        ->assertJsonPath('own_list', false)
         ->assertJsonPath('matches.1', ['game_id' => $this->cascadia->id, 'interested' => 1]);
 
     // Una cuenta enlazada a su propio jugador no duplica su lista.
@@ -119,6 +124,7 @@ test('the organizer list counts through «¿Eres tú?» only when that player is
     ($this->wish)($twin, [$this->cascadia]);
     ($this->matches)([$me, $ana], [$this->collection])
         ->assertJsonPath('shared_lists', 2)
+        ->assertJsonPath('own_list', true)
         ->assertJsonPath('matches.1', ['game_id' => $this->cascadia->id, 'interested' => 2]);
 });
 
@@ -130,6 +136,7 @@ test('a player with several linked accounts does not count', function () {
     ($this->matches)([$ana, $shared], [$this->collection])
         ->assertExactJson([
             'shared_lists' => 1,
+            'own_list' => false,
             'matches' => [['game_id' => $this->azul->id, 'interested' => 1]],
         ]);
 });
@@ -142,6 +149,7 @@ test('accounts without a verified email do not count', function () {
     ($this->matches)([$ana, $bea], [$this->collection])
         ->assertExactJson([
             'shared_lists' => 1,
+            'own_list' => false,
             'matches' => [['game_id' => $this->azul->id, 'interested' => 1]],
         ]);
 });
@@ -158,6 +166,7 @@ test('the friend can stop sharing and the list stops counting', function () {
     ($this->matches)([$ana, $bea], [$this->collection])
         ->assertExactJson([
             'shared_lists' => 1,
+            'own_list' => false,
             'matches' => [['game_id' => $this->azul->id, 'interested' => 1]],
         ]);
 });
@@ -187,7 +196,7 @@ test('unlinking withdraws sharing and a new organizer needs a new permission', f
     $dani = Player::create(['created_by' => $second->id, 'name' => 'Dani', 'is_active' => true]);
     $links->accept($friend->fresh(), $links->invite($second, $dani, 'amiga@example.test', false));
     expect($friend->fresh()->share_wishlist)->toBeFalse();
-    ($this->matches)([$cris, $dani], [$collection], $second)->assertExactJson(['shared_lists' => 0, 'matches' => []]);
+    ($this->matches)([$cris, $dani], [$collection], $second)->assertExactJson(['shared_lists' => 0, 'own_list' => false, 'matches' => []]);
 
     // Aunque el permiso quedara activado (p. ej. por el borrado del jugador
     // anterior), una vinculación nueva empieza sin compartir.
@@ -207,6 +216,7 @@ test('only games compatible with the number of participants are counted', functi
     ($this->matches)([$ana, $bea], [$this->collection])
         ->assertExactJson([
             'shared_lists' => 2,
+            'own_list' => false,
             'matches' => [['game_id' => $this->azul->id, 'interested' => 1]],
         ]);
 

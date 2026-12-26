@@ -126,12 +126,32 @@ export const pollGroupRecommendationText = (
     return `Este grupo lo ha jugado ${recommendation.group_plays} ${recommendation.group_plays === 1 ? 'vez' : 'veces'}.`;
 };
 
-// Lo que dice la marca de «Me apetece jugar» de cada juego. Habla de listas
-// compartidas, no de participantes: sin lista no significa sin interés.
+// De dónde salen las listas «Me apetece jugar» que cuentan: la propia del
+// organizador (cuenta aunque no la comparta) y las que comparten sus amigos.
+export const pollWishlistSourcesText = (
+    shared: number,
+    own: boolean,
+): string => {
+    if (own) {
+        const friends = shared - 1;
+
+        if (friends === 0) return 'tu propia lista';
+
+        return friends === 1
+            ? 'la tuya y la que comparte 1 participante'
+            : `la tuya y las que comparten ${friends} participantes`;
+    }
+
+    return shared === 1
+        ? 'la que comparte 1 participante'
+        : `las que comparten ${shared} participantes`;
+};
+
+// Lo que dice la marca de «Me apetece jugar» de cada juego. Habla de listas,
+// no de participantes: sin lista no significa sin interés.
 export const pollWishlistInterestText = (interest: {
     interested: number;
     shared: number;
+    own: boolean;
 }): string =>
-    interest.shared === 1
-        ? 'Está en la lista «Me apetece jugar» del único participante que la comparte.'
-        : `Está en la lista «Me apetece jugar» de ${interest.interested} de los ${interest.shared} participantes que la comparten.`;
+    `Está en ${interest.interested} de ${interest.shared} ${interest.shared === 1 ? 'lista' : 'listas'} «Me apetece jugar» (${pollWishlistSourcesText(interest.shared, interest.own)}).`;

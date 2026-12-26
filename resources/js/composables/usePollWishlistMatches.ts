@@ -14,6 +14,7 @@ export function usePollWishlistMatches(options: {
     collectionIds: () => number[];
 }) {
     const sharedLists = ref(0);
+    const ownList = ref(false);
     const interestByGame = ref(new Map<number, number>());
     // Hay al menos una respuesta para los participantes y colecciones
     // actuales (mientras llega la nueva, se mantiene la anterior).
@@ -21,16 +22,22 @@ export function usePollWishlistMatches(options: {
 
     const available = computed(() => interestByGame.value.size > 0);
 
+    // Mientras se calcula la consulta nueva, las cifras anteriores no
+    // corresponden a los participantes actuales: no se muestran (el orden
+    // elegido se mantiene con ellas hasta la respuesta).
     const wishlistFor = (gameId: number): PollCreateWishlistInterest | null => {
+        if (!settled.value) return null;
+
         const interested = interestByGame.value.get(gameId) ?? 0;
 
         return interested > 0
-            ? { interested, shared: sharedLists.value }
+            ? { interested, shared: sharedLists.value, own: ownList.value }
             : null;
     };
 
     const clear = () => {
         sharedLists.value = 0;
+        ownList.value = false;
         interestByGame.value = new Map();
     };
 
@@ -79,6 +86,7 @@ export function usePollWishlistMatches(options: {
             if (stale()) return;
 
             sharedLists.value = data.shared_lists ?? 0;
+            ownList.value = data.own_list === true;
             interestByGame.value = new Map(
                 (data.matches ?? [])
                     .filter((match) => match.interested > 0)
@@ -119,5 +127,12 @@ export function usePollWishlistMatches(options: {
         request?.abort();
     });
 
-    return { available, settled, sharedLists, interestByGame, wishlistFor };
+    return {
+        available,
+        settled,
+        sharedLists,
+        ownList,
+        interestByGame,
+        wishlistFor,
+    };
 }

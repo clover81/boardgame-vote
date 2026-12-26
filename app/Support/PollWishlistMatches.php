@@ -17,7 +17,7 @@ final class PollWishlistMatches
     /**
      * @param  Collection<int, int>  $collectionIds  Colecciones propias ya validadas.
      * @param  Collection<int, int>  $playerIds  Jugadores propios ya validados.
-     * @return array{shared_lists: int, matches: list<array{game_id: int, interested: int}>}
+     * @return array{shared_lists: int, own_list: bool, matches: list<array{game_id: int, interested: int}>}
      */
     public static function for(User $organizer, Collection $collectionIds, Collection $playerIds): array
     {
@@ -25,9 +25,12 @@ final class PollWishlistMatches
         $playerIds = $playerIds->map(fn ($id): int => (int) $id)->unique()->values();
         $userIds = self::sharedListOwners($organizer, $playerIds);
         $players = $playerIds->count();
+        // La lista propia del organizador cuenta aunque no la comparta: los
+        // textos la distinguen de las que comparten sus amigos.
+        $ownList = in_array($userId, $userIds, true);
 
         if ($userIds === [] || $collectionIds->isEmpty()) {
-            return ['shared_lists' => count($userIds), 'matches' => []];
+            return ['shared_lists' => count($userIds), 'own_list' => $ownList, 'matches' => []];
         }
 
         $matches = array_values(DB::table('game_wishlist_items')
@@ -56,7 +59,7 @@ final class PollWishlistMatches
             ])
             ->all());
 
-        return ['shared_lists' => count($userIds), 'matches' => $matches];
+        return ['shared_lists' => count($userIds), 'own_list' => $ownList, 'matches' => $matches];
     }
 
     /**

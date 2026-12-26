@@ -193,6 +193,7 @@ const {
 const {
     settled: wishlistSettled,
     sharedLists: wishlistSharedLists,
+    ownList: wishlistOwnList,
     interestByGame: wishlistByGame,
     wishlistFor,
 } = usePollWishlistMatches({
@@ -635,10 +636,15 @@ useUnsavedChanges(() => form.isDirty);
                 />
 
                 <PollCreateWishlistHint
-                    v-if="wishlistGameCount > 0"
+                    v-if="
+                        wishlistGameCount > 0 ||
+                        (!wishlistSettled && gameSort === 'wishlist')
+                    "
                     v-model:sort="gameSort"
                     :games="wishlistGameCount"
                     :shared-lists="wishlistSharedLists"
+                    :own-list="wishlistOwnList"
+                    :updating="!wishlistSettled"
                 />
 
                 <PollCreateSelectedGames

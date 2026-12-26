@@ -70,19 +70,31 @@ await test('Cuenta los interesados de cada juego y se actualiza con los particip
     const { playerIds, collectionIds, matches, scope } = setup([1, 2], [5]);
     await wait(300);
 
-    assert.deepEqual(matches.wishlistFor(10), { interested: 1, shared: 1 });
+    assert.deepEqual(matches.wishlistFor(10), {
+        interested: 1,
+        shared: 1,
+        own: false,
+    });
     assert.equal(matches.wishlistFor(11), null);
     assert.equal(matches.available.value, true);
 
     playerIds.value = [1, 2, 3];
     await nextTick();
     await wait(300);
-    assert.deepEqual(matches.wishlistFor(10), { interested: 2, shared: 2 });
+    assert.deepEqual(matches.wishlistFor(10), {
+        interested: 2,
+        shared: 2,
+        own: false,
+    });
 
     collectionIds.value = [5, 6];
     await nextTick();
     await wait(300);
-    assert.deepEqual(matches.wishlistFor(11), { interested: 1, shared: 2 });
+    assert.deepEqual(matches.wishlistFor(11), {
+        interested: 1,
+        shared: 2,
+        own: false,
+    });
     assert.deepEqual(requests.at(-1), {
         players: [1, 2, 3],
         collections: [5, 6],
@@ -149,7 +161,11 @@ await test('Una respuesta antigua no se muestra al cambiar los participantes dur
     });
     await wait(20);
     assert.equal(matches.wishlistFor(10), null);
-    assert.deepEqual(matches.wishlistFor(11), { interested: 1, shared: 1 });
+    assert.deepEqual(matches.wishlistFor(11), {
+        interested: 1,
+        shared: 1,
+        own: false,
+    });
     assert.equal(matches.settled.value, true);
 
     scope.stop();
@@ -176,8 +192,58 @@ await test('Una respuesta antigua tampoco se aplica si llega con la nueva ya ped
     });
     await wait(20);
     assert.equal(matches.wishlistFor(10), null);
-    assert.deepEqual(matches.wishlistFor(11), { interested: 1, shared: 1 });
+    assert.deepEqual(matches.wishlistFor(11), {
+        interested: 1,
+        shared: 1,
+        own: false,
+    });
     assert.equal(matches.settled.value, true);
+
+    scope.stop();
+    deferred = null;
+});
+
+await test('Al cambiar participantes tras una consulta completa, las cifras anteriores no se muestran mientras llega la nueva', async () => {
+    deferred = [];
+    const { playerIds, matches, scope } = setup([1, 2, 3], [5]);
+    await wait(300);
+    deferred[0].resolve({
+        shared_lists: 3,
+        own_list: true,
+        matches: [{ game_id: 10, interested: 3 }],
+    });
+    await wait(20);
+    assert.equal(matches.settled.value, true);
+    assert.deepEqual(matches.wishlistFor(10), {
+        interested: 3,
+        shared: 3,
+        own: true,
+    });
+
+    // Pasa de tres jugadores a dos: «3 de 3 listas» deja de mostrarse ya,
+    // durante la pausa y mientras la respuesta se retrasa.
+    playerIds.value = [1, 2];
+    await nextTick();
+    assert.equal(matches.settled.value, false);
+    assert.equal(matches.wishlistFor(10), null);
+    await wait(300);
+    assert.equal(deferred.length, 2);
+    assert.equal(matches.wishlistFor(10), null);
+    // El orden elegido puede seguir apoyándose en las cifras anteriores.
+    assert.equal(matches.interestByGame.value.get(10), 3);
+
+    deferred[1].resolve({
+        shared_lists: 2,
+        own_list: false,
+        matches: [{ game_id: 10, interested: 2 }],
+    });
+    await wait(20);
+    assert.equal(matches.settled.value, true);
+    assert.deepEqual(matches.wishlistFor(10), {
+        interested: 2,
+        shared: 2,
+        own: false,
+    });
 
     scope.stop();
     deferred = null;
