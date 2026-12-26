@@ -11,6 +11,7 @@
 #   poll-wishlist  coincidencias de «Me apetece jugar» al preparar votaciones
 #   scores  puntuaciones opcionales al registrar y editar partidas
 #   accounts  cambio de cuenta en otra pestaña, también con atrás/adelante
+#   network sin conexión: aviso prudente, sin duplicados ni reenvíos
 #   pages   todas las pantallas en móvil, claro y oscuro, con letra grande
 #
 # En local: BROWSER_EXECUTABLE=/ruta/a/chrome bash tests/Browser/run.sh
@@ -53,7 +54,7 @@ curl --retry 8 --retry-connrefused --retry-delay 1 -fs "$APP_URL/login" >/dev/nu
     exit 1
 }
 kill -0 "$server"
-for test in ${BROWSER_TESTS:-poll meetup wishlist auth discovery transitions navigation pages journeys poll-wishlist scores accounts}; do
+for test in ${BROWSER_TESTS:-poll meetup wishlist auth discovery transitions navigation pages journeys poll-wishlist scores accounts network}; do
     echo "== $test"
     node "tests/Browser/$test.mjs" || {
         echo "== Avisos y errores del servidor durante $test" >&2

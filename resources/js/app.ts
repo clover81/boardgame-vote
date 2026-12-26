@@ -7,6 +7,7 @@ import { initializeInstallPrompt } from '@/composables/useInstallApp';
 import { finishCloverLaunch } from '@/lib/clover-launch';
 import { initializeFlashToast } from '@/lib/flashToast';
 import { initializeHistoryNavigation } from '@/lib/history-navigation';
+import { initializeNetworkNotice } from '@/lib/network-notice';
 import { pageLayoutKeys } from '@/lib/page-layouts';
 import { initializeResumeRefresh } from '@/lib/resume-refresh';
 import type { LayoutKey } from '@/lib/page-layouts';
@@ -107,6 +108,7 @@ initializeTheme();
 
 // This will listen for flash toast data from the server...
 initializeFlashToast();
+initializeNetworkNotice();
 
 // Guarda el aviso de instalación para ofrecerlo desde el menú.
 initializeInstallPrompt();

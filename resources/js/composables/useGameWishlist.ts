@@ -73,6 +73,19 @@ const wishlistStore = (): WishlistStore =>
         },
         events: {
             failed: (game, saved, status) => {
+                // Sin respuesta, el servidor pudo guardarlo igualmente.
+                if (status === 0) {
+                    toast.error(
+                        game.name
+                            ? `No hemos podido confirmar el cambio en ${game.name}.`
+                            : 'No hemos podido confirmar el cambio.',
+                        {
+                            description:
+                                'Comprueba tu conexión antes de volver a intentarlo.',
+                        },
+                    );
+                    return;
+                }
                 toast.error(
                     game.name
                         ? `${saved ? 'No se ha guardado' : 'No se ha quitado'} ${game.name}.`

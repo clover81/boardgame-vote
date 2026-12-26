@@ -2,11 +2,17 @@
 import type { ToasterProps } from "vue-sonner"
 import { CircleCheckIcon, InfoIcon, Loader2Icon, OctagonXIcon, TriangleAlertIcon, XIcon } from "@lucide/vue"
 import { Toaster as Sonner } from "vue-sonner"
+import { onMounted, onUnmounted } from "vue"
+import { noteToaster } from "@/lib/network-notice"
 import { cn } from "@/lib/utils"
 
 import 'vue-sonner/style.css';
 
 const props = defineProps<ToasterProps>()
+
+// El aviso de falta de conexión usa este Toaster si la página tiene uno.
+onMounted(() => noteToaster(true))
+onUnmounted(() => noteToaster(false))
 </script>
 
 <template>
