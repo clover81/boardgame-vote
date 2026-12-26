@@ -71,4 +71,26 @@ foreach ([['2026-02-01', 'won', 12], ['2026-03-01', 'lost', 4], ['2026-04-01', '
     $record($cooperative, $date, [$ana->id => null, $bea->id => null], ['team_result' => $result, 'team_score' => $team]);
 }
 
-echo json_encode(['poll' => $poll->id, 'dixit' => $dixit->id, 'cooperative' => $cooperative->id]);
+// Una sola jugadora con historial largo: 5 partidas antiguas de más de un
+// millón y 60 recientes de pocos puntos (la media histórica queda por
+// encima de la gráfica), y una expansión con números enormes.
+$ledger = Game::create([
+    'name' => 'Contabilidad',
+    'min_players' => 1,
+    'max_players' => 4,
+    'game_mode' => 'competitive',
+    'is_active' => true,
+]);
+GameCollection::query()->where('created_by', $owner->id)->firstOrFail()->games()->attach($ledger);
+$audit = Expansion::create(['game_id' => $ledger->id, 'name' => 'Auditoría', 'is_active' => true]);
+foreach (range(1, 5) as $n) {
+    $record($ledger, '2024-0'.$n.'-01', [$ana->id => 1234567.5]);
+}
+foreach (range(0, 59) as $n) {
+    $record($ledger, now()->parse('2025-01-01')->addDays($n * 5)->toDateString(), [$ana->id => 10 + $n % 7]);
+}
+foreach ([['2026-01-01', 98765432.1], ['2026-02-01', -98765432.1], ['2026-03-01', 5]] as [$date, $score]) {
+    $record($ledger, $date, [$ana->id => $score], ['expansion_id' => $audit->id]);
+}
+
+echo json_encode(['poll' => $poll->id, 'dixit' => $dixit->id, 'cooperative' => $cooperative->id, 'ledger' => $ledger->id]);

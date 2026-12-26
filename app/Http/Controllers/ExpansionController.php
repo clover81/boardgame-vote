@@ -124,6 +124,9 @@ class ExpansionController extends Controller
         );
     }
 
+    public const HAS_PLAYS = 'No se ha eliminado la expansión: tiene partidas registradas. '
+        .'Desactívala en «Editar» para que no se ofrezca en partidas nuevas; su historial y sus puntuaciones se conservan.';
+
     public function destroy(
         Request $request,
         Game $game,
@@ -185,14 +188,16 @@ class ExpansionController extends Controller
                 return 'No se ha eliminado la expansión: otra cuenta utiliza la ficha de este juego.';
             }
 
-            // Si no hay referencias ajenas, se conserva el historial de esta cuenta.
             if (GameCollectionMembershipService::blocksDeletion($game, $current->id)) {
                 return GameCollectionMembershipService::BUSY;
             }
 
-            DB::table('plays')
-                ->where('expansion_id', $current->id)
-                ->update(['expansion_id' => null]);
+            // Con partidas registradas no se borra: pasarlas al juego base
+            // mezclaría su historial y sus puntuaciones con las del juego
+            // base. Desactivarla la retira de las partidas nuevas.
+            if (DB::table('plays')->where('expansion_id', $current->id)->exists()) {
+                return self::HAS_PLAYS;
+            }
 
             DB::table('poll_candidates')
                 ->where('expansion_id', $current->id)

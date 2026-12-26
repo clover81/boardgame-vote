@@ -54,10 +54,10 @@ const emit = defineEmits<{
                 <p class="font-bold">⚠️ Esta acción no se puede deshacer.</p>
 
                 <p class="mt-2">
-                    Se eliminará de las fichas del juego en tus colecciones. Las
-                    partidas y votaciones se conservarán. La expansión dejará de
-                    figurar en ambas. Si otra cuenta la utiliza, el borrado se
-                    bloqueará.
+                    Solo se puede eliminar si no tiene partidas registradas. Si
+                    las tiene, desactívala: dejará de ofrecerse en partidas
+                    nuevas y conservará su historial y sus puntuaciones. Si otra
+                    cuenta la utiliza, el borrado se bloqueará.
                 </p>
             </div>
 

@@ -3,8 +3,8 @@
 namespace App\Support;
 
 use App\Models\Game;
-use App\Models\Player;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Database\Query\Expression;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -22,8 +22,8 @@ use Illuminate\Support\Facades\DB;
  * - Máxima y mínima se muestran sin llamarlas «mejor»: en algunos juegos
  *   gana quien menos puntos tiene.
  *
- * Son cinco consultas fijas con agregados y funciones de ventana: el coste no
- * crece con el número de jugadores, y la evolución se limita a las últimas
+ * Son dos consultas fijas con funciones de ventana: el coste no crece con el
+ * número de jugadores, y la evolución se limita a las últimas
  * SERIES_LIMIT partidas con puntos de cada jugador y versión.
  */
 final class GameScoreStatistics
@@ -45,79 +45,60 @@ final class GameScoreStatistics
             ->where('p.created_by', $userId)
             ->where('p.game_id', $game->id);
 
-        // 1. Por versión y jugador: partidas, con puntos, máxima, mínima y media.
-        $individualTotals = $plays()
-            ->join('play_player as pp', 'pp.play_id', '=', 'p.id')
-            ->whereRaw($individual)
-            ->groupBy('p.expansion_id', 'pp.player_id')
-            ->get([
-                'p.expansion_id',
-                'pp.player_id',
-                DB::raw('count(*) as plays'),
-                DB::raw('count(pp.score) as scored'),
-                DB::raw('avg(pp.score) as average'),
-            ])
-            ->filter(fn (\stdClass $row): bool => (int) $row->scored > 0);
+        // Cada bloque sale de una sola sentencia: totales (funciones de
+        // ventana sobre todas sus filas, con y sin puntos), récords y
+        // evolución reciente. Una sentencia lee una instantánea coherente
+        // en MySQL y en SQLite, sin bloquear escrituras: un registro, una
+        // edición o un borrado simultáneos no pueden dejar unos totales sin
+        // sus récords. El nombre del jugador y de la expansión van en la
+        // misma lectura.
+        $wanted = fn (Builder $query): Builder => $query
+            ->whereNotNull('r.score')
+            ->where(fn (Builder $rows) => $rows
+                ->where('r.rn_max', 1)
+                ->orWhere('r.rn_min', 1)
+                ->orWhere('r.rn_recent', '<=', self::SERIES_LIMIT));
 
-        // 2 y 3. Fecha de la máxima y la mínima de cada jugador (la primera
-        // vez que la logró y cuántas veces) y su evolución reciente.
-        $scored = $plays()
-            ->join('play_player as pp', 'pp.play_id', '=', 'p.id')
-            ->whereNotNull('pp.score')
-            ->select([
-                'p.id as play_id', 'p.played_at', 'p.expansion_id', 'pp.player_id', 'pp.score',
-                DB::raw('row_number() over (partition by p.expansion_id, pp.player_id order by pp.score desc, p.played_at asc, p.id asc) as rn_max'),
-                DB::raw('row_number() over (partition by p.expansion_id, pp.player_id order by pp.score asc, p.played_at asc, p.id asc) as rn_min'),
-                DB::raw('row_number() over (partition by p.expansion_id, pp.player_id order by p.played_at desc, p.id desc) as rn_recent'),
-                DB::raw('count(*) over (partition by p.expansion_id, pp.player_id, pp.score) as times'),
-            ]);
-        $individualRows = DB::query()->fromSub($scored, 'r')
-            ->where(fn (Builder $query) => $query
-                ->where('rn_max', 1)
-                ->orWhere('rn_min', 1)
-                ->orWhere('rn_recent', '<=', self::SERIES_LIMIT))
+        // Individuales, por versión y jugador.
+        $individualRows = DB::query()
+            ->fromSub($plays()
+                ->join('play_player as pp', 'pp.play_id', '=', 'p.id')
+                ->join('players as pl', 'pl.id', '=', 'pp.player_id')
+                ->leftJoin('expansions as e', 'e.id', '=', 'p.expansion_id')
+                ->whereRaw($individual)
+                ->select([
+                    'p.id as play_id', 'p.played_at', 'p.expansion_id', 'e.name as expansion_name',
+                    'pp.player_id', 'pl.name as player_name', 'pp.score',
+                    ...self::windows('p.expansion_id, pp.player_id', 'pp.score'),
+                ]), 'r')
+            ->tap($wanted)
             ->get();
 
-        // 4. Del equipo, por versión.
-        $teamTotals = $plays()
-            ->whereRaw('not '.$individual)
-            ->groupBy('p.expansion_id')
-            ->get([
-                'p.expansion_id',
-                DB::raw('count(*) as plays'),
-                DB::raw('count(p.team_score) as scored'),
-                DB::raw('avg(p.team_score) as average'),
-            ])
-            ->filter(fn (\stdClass $row): bool => (int) $row->scored > 0);
-
-        // 5. Récords y evolución del equipo.
-        $teamScored = $plays()
-            ->whereRaw('not '.$individual)
-            ->whereNotNull('p.team_score')
-            ->select([
-                'p.id as play_id', 'p.played_at', 'p.expansion_id', 'p.team_score as score',
-                DB::raw('row_number() over (partition by p.expansion_id order by p.team_score desc, p.played_at asc, p.id asc) as rn_max'),
-                DB::raw('row_number() over (partition by p.expansion_id order by p.team_score asc, p.played_at asc, p.id asc) as rn_min'),
-                DB::raw('row_number() over (partition by p.expansion_id order by p.played_at desc, p.id desc) as rn_recent'),
-                DB::raw('count(*) over (partition by p.expansion_id, p.team_score) as times'),
-            ]);
-        $teamRows = $teamTotals->isEmpty() ? collect() : DB::query()->fromSub($teamScored, 'r')
-            ->where(fn (Builder $query) => $query
-                ->where('rn_max', 1)
-                ->orWhere('rn_min', 1)
-                ->orWhere('rn_recent', '<=', self::SERIES_LIMIT))
+        // Del equipo, por versión.
+        $teamRows = DB::query()
+            ->fromSub($plays()
+                ->leftJoin('expansions as e', 'e.id', '=', 'p.expansion_id')
+                ->whereRaw('not '.$individual)
+                ->select([
+                    'p.id as play_id', 'p.played_at', 'p.expansion_id', 'e.name as expansion_name',
+                    'p.team_score as score',
+                    ...self::windows('p.expansion_id', 'p.team_score'),
+                ]), 'r')
+            ->tap($wanted)
             ->get();
+
+        // Los totales de cada grupo viajan en su fila de la máxima.
+        $individualTotals = $individualRows->filter(fn (\stdClass $row): bool => (int) $row->rn_max === 1)->values();
+        $teamTotals = $teamRows->filter(fn (\stdClass $row): bool => (int) $row->rn_max === 1)->values();
 
         if ($individualTotals->isEmpty() && $teamTotals->isEmpty()) {
             return null;
         }
 
-        $names = Player::query()
-            ->where('created_by', $userId)
-            ->whereIn('id', $individualTotals->pluck('player_id')->unique()->all())
-            ->pluck('name', 'id');
-
-        $expansions = $game->expansions()->pluck('name', 'id');
+        $names = $individualTotals->pluck('player_name', 'player_id');
+        $expansions = $individualRows->merge($teamRows)
+            ->whereNotNull('expansion_id')
+            ->pluck('expansion_name', 'expansion_id');
         $variantKeys = $individualTotals->pluck('expansion_id')
             ->merge($teamTotals->pluck('expansion_id'))
             ->map(fn ($id): ?int => $id === null ? null : (int) $id)
@@ -165,6 +146,30 @@ final class GameScoreStatistics
             'variants' => $variants,
             'self_player_id' => $selfPlayerId,
             'series_limit' => self::SERIES_LIMIT,
+        ];
+    }
+
+    /**
+     * Totales del grupo, orden de máxima y mínima (sin puntos al final, la
+     * primera fecha en un empate), orden reciente de las filas con puntos y
+     * veces que se repite cada valor.
+     *
+     * @param  literal-string  $partition
+     * @param  literal-string  $score
+     * @return list<Expression<literal-string&non-falsy-string>>
+     */
+    private static function windows(string $partition, string $score): array
+    {
+        $nullsLast = 'case when '.$score.' is null then 1 else 0 end';
+
+        return [
+            new Expression('count(*) over (partition by '.$partition.') as plays'),
+            new Expression('count('.$score.') over (partition by '.$partition.') as scored'),
+            new Expression('avg('.$score.') over (partition by '.$partition.') as average'),
+            new Expression('row_number() over (partition by '.$partition.' order by '.$nullsLast.', '.$score.' desc, p.played_at asc, p.id asc) as rn_max'),
+            new Expression('row_number() over (partition by '.$partition.' order by '.$nullsLast.', '.$score.' asc, p.played_at asc, p.id asc) as rn_min'),
+            new Expression('row_number() over (partition by '.$partition.', '.$nullsLast.' order by p.played_at desc, p.id desc) as rn_recent'),
+            new Expression('count(*) over (partition by '.$partition.', '.$score.') as times'),
         ];
     }
 

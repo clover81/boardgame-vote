@@ -185,11 +185,12 @@ test('only the plays of the account are counted', function () {
     expect(collect($players)->pluck('name')->all())->toBe(['Ana']);
 });
 
-test('the number of queries does not grow with players or plays', function () {
+test('the number of queries does not grow with players, plays or versions', function () {
     $count = function () {
+        $game = $this->azul->fresh();
         DB::flushQueryLog();
         DB::enableQueryLog();
-        GameScoreStatistics::for($this->azul->fresh(), $this->owner->id, $this->ana->id);
+        GameScoreStatistics::for($game, $this->owner->id, $this->ana->id);
         $queries = count(DB::getQueryLog());
         DB::disableQueryLog();
 
@@ -204,5 +205,31 @@ test('the number of queries does not grow with players or plays', function () {
         ($this->play)($this->azul, '2026-02-0'.$n, [$player->id => $n, $this->bea->id => -$n], ['expansion_id' => $n % 2 ? $this->expansion->id : null]);
     }
 
-    expect($count())->toBe($few);
+    expect($few)->toBe(2)
+        ->and($count())->toBe($few);
+});
+
+test('a change landing between the statistics queries cannot leave totals without their records', function () {
+    ($this->play)($this->azul, '2026-01-01', [$this->ana->id => 5, $this->bea->id => 2]);
+    ($this->play)($this->pandemic, '2026-01-02', [$this->ana->id => null], ['team_score' => 9]);
+
+    // Justo después de la primera lectura de puntos, otra petición los
+    // borra todos (como una edición o un borrado simultáneos).
+    $done = false;
+    DB::listen(function ($query) use (&$done) {
+        if (! $done && str_contains($query->sql, 'play_player')) {
+            $done = true;
+            DB::table('play_player')->update(['score' => null]);
+            DB::table('plays')->update(['team_score' => null]);
+        }
+    });
+
+    $stats = GameScoreStatistics::for($this->azul->fresh(), $this->owner->id, $this->ana->id);
+
+    // Lo leído es una sola foto coherente: totales, récords y evolución
+    // de la misma lectura.
+    $ana = collect($stats['variants'][0]['individual']['players'])->firstWhere('id', $this->ana->id);
+    expect($done)->toBeTrue()
+        ->and([$ana['scored'], $ana['max']['value'], $ana['min']['value'], $ana['average']])->toBe([1, 5, 5, 5])
+        ->and(collect($ana['series'])->pluck('value')->all())->toBe([5]);
 });

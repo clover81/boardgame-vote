@@ -1,7 +1,16 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, useId } from 'vue';
+import {
+    computed,
+    nextTick,
+    onBeforeUnmount,
+    onMounted,
+    ref,
+    useId,
+    watch,
+} from 'vue';
 import { formatScore } from '@/lib/play-scores';
 import {
+    averageMark,
     chartGeometry,
     formatScoreDate,
     nearestIndex,
@@ -16,6 +25,8 @@ const props = defineProps<{
     series: ScoreSeriesPoint[];
     average: number;
     label: string;
+    // La serie muestra solo las últimas partidas; la media es de todas.
+    truncated?: boolean;
 }>();
 
 const id = useId();
@@ -43,6 +54,30 @@ const geometry = computed(() =>
         { width: width.value, height: HEIGHT, padX: PAD_X, padY: PAD_Y },
     ),
 );
+
+// La media es de todo el historial; si la serie es solo la parte reciente
+// puede quedar fuera de su escala: entonces no se dibuja y la leyenda dice
+// su valor y hacia dónde queda.
+const mean = computed(() => averageMark(props.average, geometry.value));
+const showMeanLine = computed(
+    () => mean.value?.side === 'inside' && props.series.length > 2,
+);
+const showMeanLegend = computed(
+    () =>
+        mean.value !== null &&
+        (props.series.length > 2 ||
+            props.truncated ||
+            mean.value.side !== 'inside'),
+);
+const meanLabel = computed(() => {
+    const name = props.truncated ? 'Media histórica' : 'Media';
+    const where = {
+        inside: '',
+        above: ', por encima de la gráfica',
+        below: ', por debajo de la gráfica',
+    }[mean.value?.side ?? 'inside'];
+    return `${name} ${formatScore(props.average)}${where}`;
+});
 
 const values = computed(() => props.series.map((point) => point.value));
 const high = computed(() => Math.max(...values.value));
@@ -81,9 +116,21 @@ const onKey = (event: KeyboardEvent) => {
     active.value = next;
 };
 
+// La lectura se mide para que no se salga por los lados, aunque el número
+// sea largo y la letra grande.
+const tooltip = ref<HTMLElement | null>(null);
+const tooltipWidth = ref(128);
+watch(
+    () => active.value,
+    async () => {
+        await nextTick();
+        if (tooltip.value) tooltipWidth.value = tooltip.value.offsetWidth;
+    },
+);
 const tooltipLeft = computed(() => {
     if (!activeXY.value) return 0;
-    return Math.min(Math.max(activeXY.value.x, 64), width.value - 64);
+    const half = Math.min(tooltipWidth.value, width.value) / 2;
+    return Math.min(Math.max(activeXY.value.x, half), width.value - half);
 });
 
 // Dentro de la gráfica, al otro lado del punto: no tapa lo de alrededor.
@@ -151,15 +198,15 @@ const points = (value: number) => (value === 1 ? 'punto' : 'puntos');
 
                 <!-- Media: referencia discontinua, con su nombre y valor. -->
                 <line
-                    v-if="series.length > 2"
+                    v-if="showMeanLine && mean?.side === 'inside'"
                     class="text-zinc-500 dark:text-zinc-400"
                     stroke="currentColor"
                     stroke-width="1.5"
                     stroke-dasharray="6 4"
                     :x1="0"
                     :x2="width"
-                    :y1="geometry.yFor(average)"
-                    :y2="geometry.yFor(average)"
+                    :y1="mean.y"
+                    :y2="mean.y"
                 />
 
                 <path
@@ -227,7 +274,8 @@ const points = (value: number) => (value === 1 ? 'punto' : 'puntos');
             <div
                 v-if="activePoint"
                 :id="`${id}-readout`"
-                class="pointer-events-none absolute z-10 -translate-x-1/2 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-center whitespace-nowrap shadow-md dark:border-zinc-700 dark:bg-zinc-900"
+                ref="tooltip"
+                class="pointer-events-none absolute z-10 w-max max-w-full -translate-x-1/2 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-center [overflow-wrap:anywhere] shadow-md dark:border-zinc-700 dark:bg-zinc-900"
                 :class="{ '-translate-y-full': !tooltipBelow }"
                 :style="{ left: `${tooltipLeft}px`, top: `${tooltipTop}px` }"
                 aria-live="polite"
@@ -244,15 +292,24 @@ const points = (value: number) => (value === 1 ? 'punto' : 'puntos');
             <span v-else :id="`${id}-readout`" class="sr-only"></span>
         </div>
 
-        <figcaption
-            class="mt-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-zinc-500 dark:text-zinc-400"
-        >
-            <span>{{ formatScoreDate(series[0].date) }}</span>
+        <figcaption class="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+            <span class="flex flex-wrap justify-between gap-x-3">
+                <span>{{ formatScoreDate(series[0].date) }}</span>
+                <span class="text-right">{{
+                    formatScoreDate(series[series.length - 1].date)
+                }}</span>
+            </span>
             <span
-                v-if="series.length > 2"
-                class="inline-flex items-center gap-1.5 text-zinc-600 tabular-nums dark:text-zinc-300"
+                v-if="showMeanLegend"
+                class="mt-1 flex items-center gap-1.5 text-zinc-600 tabular-nums dark:text-zinc-300"
+                data-score-mean
             >
-                <svg width="18" height="2" aria-hidden="true">
+                <svg
+                    v-if="showMeanLine"
+                    width="18"
+                    height="2"
+                    aria-hidden="true"
+                >
                     <line
                         x1="0"
                         x2="18"
@@ -263,11 +320,11 @@ const points = (value: number) => (value === 1 ? 'punto' : 'puntos');
                         stroke-dasharray="4 3"
                     />
                 </svg>
-                Media {{ formatScore(average) }}
+                <span v-else-if="mean?.side !== 'inside'" aria-hidden="true">{{
+                    mean?.side === 'above' ? '↑' : '↓'
+                }}</span>
+                {{ meanLabel }}
             </span>
-            <span class="text-right">{{
-                formatScoreDate(series[series.length - 1].date)
-            }}</span>
         </figcaption>
 
         <details class="mt-2 text-sm">

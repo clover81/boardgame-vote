@@ -330,4 +330,49 @@ await run(browser, errors, async () => {
         /-4/,
     );
     console.log('Ficha: puntos del equipo aparte');
+
+    // Historial largo: la gráfica muestra las 60 últimas y la media de
+    // todas queda por encima de su escala: no se dibuja fuera, se dice.
+    // Con letra al 150 % y números enormes nada se sale de su caja.
+    await page.goto(`/games/${extra.ledger}`);
+    await page.evaluate(() => {
+        document.documentElement.style.fontSize = '150%';
+    });
+    const ledger = page.locator('[data-score-individual]');
+    await ledger.waitFor();
+    assert.equal(await page.locator('[data-score-team]').count(), 0);
+    assert.match(
+        await ledger.locator('[data-score-mean]').innerText(),
+        /^↑?\s*Media histórica [\d.]+,\d+, por encima de la gráfica$/,
+    );
+    assert.equal(
+        await ledger.locator('svg[role="img"] line[stroke-dasharray]').count(),
+        0,
+    );
+    assert.match(await ledger.innerText(), /La gráfica muestra las últimas 60/);
+
+    const inside = async (inner, outer) => {
+        const [a, b] = [await inner.boundingBox(), await outer.boundingBox()];
+        assert.ok(
+            a.x >= b.x - 1 && a.x + a.width <= b.x + b.width + 1,
+            `${JSON.stringify(a)} fuera de ${JSON.stringify(b)}`,
+        );
+    };
+    await stats.getByRole('radio', { name: 'Con Auditoría' }).click();
+    assert.match(await tile('Máxima').innerText(), /98\.765\.432,1/);
+    for (const box of await ledger.locator('dl > div').all()) {
+        assert.ok(
+            await box.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+            await box.innerText(),
+        );
+    }
+    const frame = ledger.locator('figure > div').first();
+    await ledger.locator('svg[role="img"]').focus();
+    for (const key of ['Home', 'ArrowRight', 'End']) {
+        await page.keyboard.press(key);
+        const readout = ledger.locator('[aria-live="polite"]');
+        assert.match(await readout.innerText(), /98\.765\.432,1|5 puntos/);
+        await inside(readout, frame);
+    }
+    console.log('Ficha: media histórica fuera de escala y números enormes');
 });

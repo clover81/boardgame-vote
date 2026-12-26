@@ -80,6 +80,21 @@ const tiles = (summary: ScoreSummary) => [
     },
 ];
 
+// Con un solo bloque (solo individuales o solo del equipo), en escritorio
+// ocupa todo el ancho: cifras en una fila y récords junto al resumen.
+const both = computed(() =>
+    Boolean(variant.value.individual && variant.value.team),
+);
+
+// Cifras largas (millones, decimales): la letra se ajusta al ancho de su
+// casilla y solo encoge si no cabe; con más de 9 caracteres, en el móvil
+// las casillas van en una columna.
+const fitValue = (value: string) => ({
+    fontSize: `min(1.25rem, calc(100cqi / ${(value.length * 0.62).toFixed(2)}))`,
+});
+const longTiles = (summary: ScoreSummary) =>
+    tiles(summary).some((tile) => tile.value.length > 9);
+
 const truncatedNote = (summary: ScoreSummary) =>
     summary.series_truncated
         ? `La gráfica muestra las últimas ${props.stats.series_limit}; las cifras, todas.`
@@ -89,12 +104,7 @@ const truncatedNote = (summary: ScoreSummary) =>
 <template>
     <section class="mt-6 sm:mt-12" data-game-score-stats>
         <div class="mb-3 sm:mb-6">
-            <p
-                class="text-xs font-semibold text-violet-700 sm:text-base dark:text-violet-300"
-            >
-                MIS PUNTUACIONES
-            </p>
-            <h2 class="mt-1 text-xl font-bold sm:text-2xl">
+            <h2 class="text-xl font-bold sm:text-2xl">
                 <Hash
                     class="mr-1 inline-block size-5 shrink-0 align-[-0.12em] text-violet-600 dark:text-violet-300"
                     aria-hidden="true"
@@ -138,7 +148,7 @@ const truncatedNote = (summary: ScoreSummary) =>
             {{ variantLabel(variant) }}
         </p>
 
-        <div class="grid gap-4 lg:grid-cols-2">
+        <div class="grid gap-4" :class="{ 'lg:grid-cols-2': both }">
             <!-- Individuales -->
             <article
                 v-if="variant.individual && player"
@@ -178,11 +188,17 @@ const truncatedNote = (summary: ScoreSummary) =>
                     </p>
                 </div>
 
-                <dl class="mt-4 grid grid-cols-2 gap-2 sm:gap-3">
+                <dl
+                    class="mt-4 grid gap-2 sm:grid-cols-2 sm:gap-3"
+                    :class="[
+                        longTiles(player) ? 'grid-cols-1' : 'grid-cols-2',
+                        { 'lg:grid-cols-4': !both },
+                    ]"
+                >
                     <div
                         v-for="tile in tiles(player)"
                         :key="tile.label"
-                        class="min-w-0 rounded-xl bg-zinc-50 px-3 py-2.5 dark:bg-zinc-900"
+                        class="@container min-w-0 rounded-xl bg-zinc-50 px-3 py-2.5 dark:bg-zinc-900"
                     >
                         <dt
                             class="text-xs font-semibold text-zinc-600 dark:text-zinc-400"
@@ -190,7 +206,8 @@ const truncatedNote = (summary: ScoreSummary) =>
                             {{ tile.label }}
                         </dt>
                         <dd
-                            class="mt-0.5 text-xl font-black break-words text-zinc-900 tabular-nums dark:text-zinc-50"
+                            class="mt-0.5 text-xl font-black [overflow-wrap:anywhere] text-zinc-900 tabular-nums dark:text-zinc-50"
+                            :style="fitValue(tile.value)"
                         >
                             {{ tile.value }}
                         </dd>
@@ -208,6 +225,7 @@ const truncatedNote = (summary: ScoreSummary) =>
                     :key="`${variant.key}-${player.id}`"
                     :series="player.series"
                     :average="player.average"
+                    :truncated="player.series_truncated"
                     :label="`Evolución de ${player.name}`"
                 />
                 <p
@@ -217,103 +235,119 @@ const truncatedNote = (summary: ScoreSummary) =>
                     {{ truncatedNote(player) }}
                 </p>
 
-                <!-- Récords del grupo: el valor más alto y el más bajo, con
+                <div
+                    class="lg:gap-x-8"
+                    :class="{
+                        'lg:grid lg:grid-cols-2':
+                            !both && variant.individual.records,
+                    }"
+                >
+                    <!-- Récords del grupo: el valor más alto y el más bajo, con
                      quién y cuándo (en un empate, todos). -->
-                <div
-                    v-if="variant.individual.records"
-                    class="mt-5 border-t border-zinc-100 pt-4 dark:border-zinc-800"
-                    data-score-records
-                >
-                    <h4
-                        class="text-sm font-bold text-zinc-900 dark:text-zinc-100"
+                    <div
+                        v-if="variant.individual.records"
+                        class="mt-5 border-t border-zinc-100 pt-4 dark:border-zinc-800"
+                        data-score-records
                     >
-                        Récords del grupo
-                    </h4>
-                    <dl class="mt-2 space-y-2 text-sm">
-                        <div
-                            v-for="[label, record] in [
-                                [
-                                    'Más alta',
-                                    variant.individual.records.highest,
-                                ],
-                                ['Más baja', variant.individual.records.lowest],
-                            ] as const"
-                            :key="label"
-                            class="flex flex-wrap items-baseline gap-x-2"
+                        <h4
+                            class="text-sm font-bold text-zinc-900 dark:text-zinc-100"
                         >
-                            <dt class="text-zinc-600 dark:text-zinc-400">
-                                {{ label }}
-                            </dt>
-                            <dd
-                                class="font-bold text-zinc-900 tabular-nums dark:text-zinc-50"
+                            Récords del grupo
+                        </h4>
+                        <dl class="mt-2 space-y-2 text-sm">
+                            <div
+                                v-for="[label, record] in [
+                                    [
+                                        'Más alta',
+                                        variant.individual.records.highest,
+                                    ],
+                                    [
+                                        'Más baja',
+                                        variant.individual.records.lowest,
+                                    ],
+                                ] as const"
+                                :key="label"
+                                class="flex flex-wrap items-baseline gap-x-2"
                             >
-                                {{ formatScore(record.value) }}
-                            </dd>
-                            <dd
-                                class="min-w-0 text-zinc-700 dark:text-zinc-300"
-                            >
-                                <template
-                                    v-for="(holder, index) in record.holders"
-                                    :key="holder.id"
-                                    >{{ index ? ', ' : '— ' }}{{ holder.name }}
-                                    <span
-                                        class="text-zinc-500 dark:text-zinc-400"
-                                        >({{
-                                            formatScoreDate(holder.date)
-                                        }})</span
-                                    ></template
+                                <dt class="text-zinc-600 dark:text-zinc-400">
+                                    {{ label }}
+                                </dt>
+                                <dd
+                                    class="font-bold text-zinc-900 tabular-nums dark:text-zinc-50"
                                 >
-                            </dd>
-                        </div>
-                    </dl>
-                </div>
-
-                <!-- Resumen de cada jugador, por nombre (no es una
-                     clasificación). Tocar uno muestra su evolución. -->
-                <div
-                    v-if="players.length > 1"
-                    class="mt-5 border-t border-zinc-100 pt-4 dark:border-zinc-800"
-                >
-                    <h4
-                        class="text-sm font-bold text-zinc-900 dark:text-zinc-100"
-                    >
-                        Cada jugador
-                    </h4>
-                    <ul
-                        class="mt-2 divide-y divide-zinc-100 dark:divide-zinc-800"
-                    >
-                        <li v-for="item in players" :key="item.id">
-                            <button
-                                type="button"
-                                class="flex min-h-11 w-full flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 rounded-lg px-1 py-2 text-left text-sm focus-visible:outline-2 focus-visible:outline-brand"
-                                :aria-pressed="item.id === playerId"
-                                :class="
-                                    item.id === playerId
-                                        ? 'bg-violet-50 dark:bg-violet-950/30'
-                                        : 'hover:bg-zinc-50 dark:hover:bg-zinc-900'
-                                "
-                                data-score-player-row
-                                @click="playerId = item.id"
-                            >
-                                <span
-                                    class="font-semibold break-words text-zinc-900 dark:text-zinc-100"
-                                    >{{ nameOf(item.id, item.name) }}</span
+                                    {{ formatScore(record.value) }}
+                                </dd>
+                                <dd
+                                    class="min-w-0 text-zinc-700 dark:text-zinc-300"
                                 >
-                                <span
-                                    class="text-zinc-600 tabular-nums dark:text-zinc-400"
-                                    >máx.
-                                    <strong
-                                        class="text-zinc-900 dark:text-zinc-100"
-                                        >{{
-                                            formatScore(item.max.value)
-                                        }}</strong
+                                    <template
+                                        v-for="(
+                                            holder, index
+                                        ) in record.holders"
+                                        :key="holder.id"
+                                        >{{ index ? ', ' : '— '
+                                        }}{{ holder.name }}
+                                        <span
+                                            class="text-zinc-500 dark:text-zinc-400"
+                                            >({{
+                                                formatScoreDate(holder.date)
+                                            }})</span
+                                        ></template
                                     >
-                                    · media {{ formatScore(item.average) }} ·
-                                    {{ item.scored }} de {{ item.plays }}</span
+                                </dd>
+                            </div>
+                        </dl>
+                    </div>
+
+                    <!-- Resumen de cada jugador, por nombre (no es una
+                     clasificación). Tocar uno muestra su evolución. -->
+                    <div
+                        v-if="players.length > 1"
+                        class="mt-5 border-t border-zinc-100 pt-4 dark:border-zinc-800"
+                    >
+                        <h4
+                            class="text-sm font-bold text-zinc-900 dark:text-zinc-100"
+                        >
+                            Cada jugador
+                        </h4>
+                        <ul
+                            class="mt-2 divide-y divide-zinc-100 dark:divide-zinc-800"
+                        >
+                            <li v-for="item in players" :key="item.id">
+                                <button
+                                    type="button"
+                                    class="flex min-h-11 w-full flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 rounded-lg px-1 py-2 text-left text-sm focus-visible:outline-2 focus-visible:outline-brand"
+                                    :aria-pressed="item.id === playerId"
+                                    :class="
+                                        item.id === playerId
+                                            ? 'bg-violet-50 dark:bg-violet-950/30'
+                                            : 'hover:bg-zinc-50 dark:hover:bg-zinc-900'
+                                    "
+                                    data-score-player-row
+                                    @click="playerId = item.id"
                                 >
-                            </button>
-                        </li>
-                    </ul>
+                                    <span
+                                        class="font-semibold break-words text-zinc-900 dark:text-zinc-100"
+                                        >{{ nameOf(item.id, item.name) }}</span
+                                    >
+                                    <span
+                                        class="text-zinc-600 tabular-nums dark:text-zinc-400"
+                                        >máx.
+                                        <strong
+                                            class="text-zinc-900 dark:text-zinc-100"
+                                            >{{
+                                                formatScore(item.max.value)
+                                            }}</strong
+                                        >
+                                        · media
+                                        {{ formatScore(item.average) }} ·
+                                        {{ item.scored }} de
+                                        {{ item.plays }}</span
+                                    >
+                                </button>
+                            </li>
+                        </ul>
+                    </div>
                 </div>
             </article>
 
@@ -330,11 +364,17 @@ const truncatedNote = (summary: ScoreSummary) =>
                     Partidas cooperativas, ganadas o perdidas.
                 </p>
 
-                <dl class="mt-4 grid grid-cols-2 gap-2 sm:gap-3">
+                <dl
+                    class="mt-4 grid gap-2 sm:grid-cols-2 sm:gap-3"
+                    :class="[
+                        longTiles(variant.team) ? 'grid-cols-1' : 'grid-cols-2',
+                        { 'lg:grid-cols-4': !both },
+                    ]"
+                >
                     <div
                         v-for="tile in tiles(variant.team)"
                         :key="tile.label"
-                        class="min-w-0 rounded-xl bg-zinc-50 px-3 py-2.5 dark:bg-zinc-900"
+                        class="@container min-w-0 rounded-xl bg-zinc-50 px-3 py-2.5 dark:bg-zinc-900"
                     >
                         <dt
                             class="text-xs font-semibold text-zinc-600 dark:text-zinc-400"
@@ -342,7 +382,8 @@ const truncatedNote = (summary: ScoreSummary) =>
                             {{ tile.label }}
                         </dt>
                         <dd
-                            class="mt-0.5 text-xl font-black break-words text-zinc-900 tabular-nums dark:text-zinc-50"
+                            class="mt-0.5 text-xl font-black [overflow-wrap:anywhere] text-zinc-900 tabular-nums dark:text-zinc-50"
+                            :style="fitValue(tile.value)"
                         >
                             {{ tile.value }}
                         </dd>
@@ -360,6 +401,7 @@ const truncatedNote = (summary: ScoreSummary) =>
                     :key="`${variant.key}-team`"
                     :series="variant.team.series"
                     :average="variant.team.average"
+                    :truncated="variant.team.series_truncated"
                     label="Evolución de los puntos del equipo"
                 />
                 <p

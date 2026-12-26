@@ -136,6 +136,24 @@ export const chartGeometry = (
     };
 };
 
+// Dónde cae la media respecto a la escala visible. La media es de todo el
+// historial y la gráfica puede mostrar solo las últimas partidas: si queda
+// fuera, no se dibuja (se indica hacia dónde queda) en lugar de pintar una
+// línea a miles de píxeles.
+export type AverageMark =
+    | { side: 'inside'; y: number }
+    | { side: 'above' | 'below'; y: null };
+
+export const averageMark = (
+    average: number,
+    geometry: Pick<ChartGeometry, 'top' | 'bottom' | 'yFor'>,
+): AverageMark | null => {
+    if (!Number.isFinite(average)) return null;
+    if (average > geometry.top) return { side: 'above', y: null };
+    if (average < geometry.bottom) return { side: 'below', y: null };
+    return { side: 'inside', y: geometry.yFor(average) };
+};
+
 // Índice del punto más cercano a una posición horizontal.
 export const nearestIndex = (points: { x: number }[], x: number): number =>
     points.reduce(
