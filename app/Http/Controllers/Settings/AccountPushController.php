@@ -7,6 +7,7 @@ use App\Models\PushSubscription;
 use App\Models\User;
 use App\Services\GroupStatisticsService;
 use App\Services\GuestPushSender;
+use App\Support\AccountPushDevice;
 use App\Support\PushSubscriptionRegistrar;
 use App\Support\WelcomePush;
 use Illuminate\Http\JsonResponse;
@@ -50,6 +51,10 @@ class AccountPushController extends Controller
             $subscription->forceFill(['user_id' => $user->id])->save();
         }
 
+        if ($subscription->user_id === $user->id) {
+            AccountPushDevice::remember($request, $validated['endpoint']);
+        }
+
         return response()->json(['subscribed' => $subscription->user_id === $user->id]);
     }
 
@@ -72,7 +77,9 @@ class AccountPushController extends Controller
         abort_unless(GuestPushSender::enabled(), 404);
 
         $user = $request->user();
-        $device = PushSubscriptionRegistrar::storeForUser($request, (int) $user?->id, PushSubscriptionRegistrar::validate($request));
+        $validated = PushSubscriptionRegistrar::validate($request);
+        $device = PushSubscriptionRegistrar::storeForUser($request, (int) $user?->id, $validated);
+        AccountPushDevice::remember($request, $validated['endpoint']);
 
         WelcomePush::send(
             $device,

@@ -61,6 +61,20 @@ async function currentSubscription(): Promise<PushSubscription | null> {
     return (await registration?.pushManager.getSubscription()) ?? null;
 }
 
+/**
+ * Dirección de avisos de este navegador, si tiene. Se envía al cerrar sesión
+ * para que el servidor desligue de la cuenta solo este móvil.
+ */
+export async function currentPushEndpoint(): Promise<string | null> {
+    if (!pushSupported()) return null;
+
+    try {
+        return (await currentSubscription())?.endpoint ?? null;
+    } catch {
+        return null;
+    }
+}
+
 export async function initialPushState(): Promise<PushState> {
     if (!pushSupported()) {
         return isIos() && !isStandalone() ? 'ios-install' : 'unsupported';

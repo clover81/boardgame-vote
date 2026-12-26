@@ -19,6 +19,7 @@ import InterfacePalettePicker from '@/components/InterfacePalettePicker.vue';
 import PasswordInput from '@/components/PasswordInput.vue';
 import InputError from '@/components/InputError.vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
+import { useLogoutData } from '@/composables/useLogoutData';
 
 import { playerNameColor, playerMeepleColor } from '@/lib/player-colors';
 import {
@@ -89,6 +90,8 @@ async function enableAlerts() {
         pushState.value = 'failed';
     }
 }
+
+const logoutData = useLogoutData();
 
 const page = usePage<{
     flash?: {
@@ -586,6 +589,7 @@ const accept = () => {
                         <Link
                             href="/logout"
                             method="post"
+                            :data="logoutData"
                             as="button"
                             class="premium-metadata min-h-11 text-sm font-semibold hover:underline"
                         >

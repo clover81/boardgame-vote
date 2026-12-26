@@ -8,6 +8,7 @@ import {
     DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
 import UserInfo from '@/components/UserInfo.vue';
+import { useLogoutData } from '@/composables/useLogoutData';
 import { logout } from '@/routes';
 import { edit } from '@/routes/profile';
 import type { User } from '@/types';
@@ -15,6 +16,8 @@ import type { User } from '@/types';
 type Props = {
     user: User;
 };
+
+const logoutData = useLogoutData();
 
 const handleLogout = () => {
     router.flushAll();
@@ -44,6 +47,7 @@ defineProps<Props>();
         <Link
             class="block w-full cursor-pointer"
             :href="logout()"
+            :data="logoutData"
             @click="handleLogout"
             as="button"
             data-test="logout-button"
