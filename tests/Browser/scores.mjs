@@ -2,7 +2,14 @@
 // defecto, admiten coma, cero y negativos, no pasan de un juego a otro, se
 // quitan con el participante y vuelven al juego original al editar.
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { baseURL, launch, login, mobile, newPage, run } from './browser.mjs';
+
+const extra = JSON.parse(
+    execFileSync('php', ['tests/Browser/scores-seed.php'], {
+        encoding: 'utf8',
+    }),
+);
 
 const browser = await launch();
 const errors = [];
@@ -30,6 +37,18 @@ await run(browser, errors, async () => {
     const scores = page.locator('[data-play-scores]');
     const toggle = scores.getByRole('button', { name: /Puntuación/ });
     const scoreOf = (name) => scores.getByLabel(name, { exact: true });
+    // El campo no válido tiene el foco y se ve en pantalla.
+    const expectFocusedInvalid = async (field) => {
+        await page.waitForFunction(
+            (element) =>
+                document.activeElement === element &&
+                element.getAttribute('aria-invalid') === 'true',
+            await field.elementHandle(),
+        );
+        const box = await field.boundingBox();
+        const height = page.viewportSize().height;
+        assert.ok(box && box.y >= 0 && box.y + box.height <= height);
+    };
 
     await gameCard('Azul').click();
     for (const name of ['Ana', 'Bea']) await participant(name).click();
@@ -46,17 +65,22 @@ await run(browser, errors, async () => {
     assert.equal(await scoreOf('Bea').inputValue(), '-3');
     await toggle.getByText('2 de 2 con puntos').waitFor();
 
-    // Un valor no válido se señala y no se envía.
+    // Un valor no válido se explica; con el bloque plegado, guardar lo abre
+    // y lleva el foco al campo, ya visible. No se envía.
     await scoreOf('Ana').fill('1,234');
+    await scores.getByText('Usa como mucho 2 decimales.').waitFor();
+    await scoreOf('Bea').fill('123456789');
     await scores
-        .getByText('Escribe un número con hasta 2 decimales.')
+        .getByText('Como máximo 99.999.999,99, en positivo o en negativo.')
         .waitFor();
+    await toggle.click();
+    assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
+    await toggle.getByText('Revisa los puntos').waitFor();
     await page.getByRole('button', { name: 'Registrar partida' }).click();
-    await page.waitForFunction(() =>
-        document.activeElement?.matches('[aria-invalid="true"]'),
-    );
+    await expectFocusedInvalid(scoreOf('Ana'));
+    assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
     assert.match(page.url(), /\/plays\/create/);
-    console.log('Puntos con coma, signo y aviso de valor no válido');
+    console.log('Valor no válido con el bloque plegado: se abre y se enfoca');
 
     // Cambiar de juego limpia los puntos.
     await page.getByRole('button', { name: 'Cambiar juego' }).click();
@@ -112,6 +136,13 @@ await run(browser, errors, async () => {
         .click();
     await toggle.getByText('1 de 2 con puntos').waitFor();
     assert.equal(await scoreOf('Ana').inputValue(), '0');
+    await scoreOf('Ana').fill('doce');
+    await scores
+        .getByText('Escribe solo un número, por ejemplo 12 o 7,5.')
+        .waitFor();
+    await toggle.click();
+    await page.getByRole('button', { name: 'Guardar cambios' }).click();
+    await expectFocusedInvalid(scoreOf('Ana'));
     await scoreOf('Ana').fill('-12,25');
     await page.getByRole('button', { name: 'Guardar cambios' }).click();
     await page.waitForURL((url) => url.pathname === '/plays');
@@ -123,4 +154,111 @@ await run(browser, errors, async () => {
         .getByText('-12,25')
         .waitFor();
     console.log('Edición: vuelve al juego original con sus puntos y guarda');
+
+    // Desde una votación con un juego competitivo y otro cooperativo: cada
+    // uno tiene su bloque; quitar un juego y volver a elegirlo lo deja sin
+    // puntos; un error abre el bloque de su juego.
+    await page.goto(`/polls/${extra.poll}/register-play`);
+    const candidate = (name) =>
+        page.locator('button[aria-pressed]').filter({ hasText: name }).first();
+    for (const name of ['Cascadia', 'Rescate en equipo']) {
+        if ((await candidate(name).getAttribute('aria-pressed')) !== 'true') {
+            await candidate(name).click();
+        }
+    }
+    for (const name of ['Ana', 'Bea']) {
+        const box = participant(name).locator('input[type="checkbox"]');
+        if (!(await box.isChecked())) await participant(name).click();
+    }
+    const block = (name) =>
+        page
+            .locator('[data-play-scores]')
+            .filter({ hasText: `Puntuación de ${name}` });
+    const blockToggle = (name) =>
+        block(name).getByRole('button', { name: /Puntuación de/ });
+    const cascadia = block('Cascadia');
+    const rescue = block('Rescate en equipo');
+    await blockToggle('Cascadia').click();
+    await cascadia.getByLabel('Ana', { exact: true }).fill('31');
+    await cascadia.getByLabel('Bea', { exact: true }).fill('0');
+    await blockToggle('Rescate en equipo').click();
+    assert.equal(await rescue.getByLabel('Ana', { exact: true }).count(), 0);
+    await rescue.getByLabel('Puntos del equipo', { exact: true }).fill('18,5');
+
+    // Quitar y volver a elegir el cooperativo: vuelve vacío; el otro, intacto.
+    await candidate('Rescate en equipo').click();
+    await rescue.waitFor({ state: 'detached' });
+    await candidate('Rescate en equipo').click();
+    await blockToggle('Rescate en equipo')
+        .getByText('Sin puntuación')
+        .waitFor();
+    await blockToggle('Cascadia').getByText('2 de 2 con puntos').waitFor();
+    assert.equal(
+        await cascadia.getByLabel('Ana', { exact: true }).inputValue(),
+        '31',
+    );
+
+    // Error en el segundo bloque, plegado: se abre ese y no el otro.
+    await blockToggle('Rescate en equipo').click();
+    await rescue.getByLabel('Puntos del equipo', { exact: true }).fill('7,777');
+    await blockToggle('Rescate en equipo').click();
+    await blockToggle('Cascadia').click();
+    await page
+        .getByRole('button', { name: /^Registrar/ })
+        .last()
+        .click();
+    await expectFocusedInvalid(
+        rescue.getByLabel('Puntos del equipo', { exact: true }),
+    );
+    assert.equal(
+        await blockToggle('Rescate en equipo').getAttribute('aria-expanded'),
+        'true',
+    );
+    assert.equal(
+        await blockToggle('Cascadia').getAttribute('aria-expanded'),
+        'false',
+    );
+    await rescue.getByLabel('Puntos del equipo', { exact: true }).fill('-4');
+    console.log(
+        'Votación: bloques independientes y error en el bloque correcto',
+    );
+
+    await page
+        .getByRole('button', { name: /^Registrar/ })
+        .last()
+        .click();
+    await page.waitForURL((url) => !url.pathname.endsWith('/register-play'));
+    await page.goto('/plays');
+    const playCard = (name) =>
+        page.locator('article').filter({ hasText: name }).first();
+    await playCard('Rescate en equipo').waitFor();
+    assert.deepEqual(
+        (
+            await playCard('Cascadia')
+                .locator('[data-play-score]')
+                .allInnerTexts()
+        ).map((text) => text.replace(/\s+/g, ' ').trim()),
+        ['31 puntos', '0 puntos'],
+    );
+    assert.equal(
+        await playCard('Cascadia').locator('[data-team-score]').count(),
+        0,
+    );
+    assert.equal(
+        await playCard('Rescate en equipo')
+            .locator('[data-play-score]')
+            .count(),
+        0,
+    );
+    assert.equal(
+        (
+            await playCard('Rescate en equipo')
+                .locator('[data-team-score]')
+                .innerText()
+        )
+            .replace(/\s+/g, ' ')
+            .trim(),
+        'Equipo: -4 puntos',
+    );
+    console.log('Historial: cada juego con sus puntos');
 });

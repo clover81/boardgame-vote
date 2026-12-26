@@ -7,6 +7,7 @@ use App\Models\Player;
 use App\Models\Poll;
 use App\Models\User;
 use App\Support\PlayForm;
+use App\Support\PlayScores;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -182,6 +183,96 @@ describe('editing', function () {
 
         ($this->update)(['play_version' => $stale, 'scores' => [$this->ana->id => 1]])->assertSessionHasErrors('play_version');
         expect(($this->scoresOf)($this->play))->toBe([$this->ana->id => 7.5, $this->bea->id => 9.0]);
+    });
+});
+
+describe('reclassified games', function () {
+    beforeEach(function () {
+        $this->edit = fn (Play $play, array $extra = []) => $this->actingAs($this->owner)->put(route('plays.update', $play), [
+            'play_version' => PlayForm::editVersion(Play::with('players')->findOrFail($play->id)),
+            'game_id' => $play->game_id,
+            'played_at' => '2026-12-20',
+            'player_ids' => [$this->ana->id, $this->bea->id],
+            ...$extra,
+        ]);
+        $this->modeOf = fn (Play $play) => $this->actingAs($this->owner)->get(route('plays.edit', $play))
+            ->viewData('page')['props']['play']['saved_team_mode'];
+    });
+
+    test('individual scores survive when the game becomes cooperative', function (mixed $anaScore) {
+        ($this->store)(['scores' => [$this->azul->id => [$this->ana->id => $anaScore, $this->bea->id => 4]]])->assertSessionHasNoErrors();
+        $play = Play::sole();
+        $this->azul->update(['game_mode' => 'cooperative']);
+
+        // Cambiar solo notas o fecha (sin enviar puntos) no los borra.
+        ($this->edit)($play, ['notes' => 'Revancha', 'played_at' => '2026-12-21'])->assertSessionHasNoErrors();
+        expect(($this->scoresOf)($play))->toBe([$this->ana->id => (float) $anaScore, $this->bea->id => 4.0]);
+
+        // Ni enviándolos como hace el formulario, ni quitando a otra persona.
+        ($this->edit)($play, ['team_mode' => false, 'scores' => [$this->ana->id => $anaScore, $this->bea->id => 4]])->assertSessionHasNoErrors();
+        ($this->edit)($play, ['player_ids' => [$this->ana->id], 'team_mode' => false])->assertSessionHasNoErrors();
+        expect(($this->scoresOf)($play))->toBe([$this->ana->id => (float) $anaScore])
+            ->and($play->fresh()->team_score)->toBeNull();
+
+        // El formulario se abre en modo individual, por lo ya registrado.
+        expect(($this->modeOf)($play))->toBeFalse();
+    })->with(['con puntos' => 9, 'con un cero' => 0]);
+
+    test('a team score keeps the team mode when the game becomes competitive', function (mixed $teamScore) {
+        ($this->store)([
+            'game_ids' => [$this->pandemic->id],
+            'team_scores' => [$this->pandemic->id => $teamScore],
+        ])->assertSessionHasNoErrors();
+        $play = Play::sole();
+        expect($play->team_result)->toBeNull();
+        $this->pandemic->update(['game_mode' => 'competitive']);
+
+        ($this->edit)($play, ['notes' => 'Casi', 'player_ids' => [$this->ana->id]])->assertSessionHasNoErrors();
+        expect(PlayScores::canonical($play->fresh()->team_score))->toBe((string) $teamScore);
+
+        ($this->edit)($play, ['team_mode' => true, 'team_result' => 'lost', 'team_score' => $teamScore])->assertSessionHasNoErrors();
+        expect(PlayScores::canonical($play->fresh()->team_score))->toBe((string) $teamScore)
+            ->and($play->fresh()->team_result)->toBe('lost');
+        expect(($this->modeOf)($play))->toBeTrue();
+    })->with(['con puntos' => 15, 'con un cero' => 0]);
+
+    test('a form opened before the game was reclassified is asked to reload', function () {
+        ($this->store)(['game_ids' => [$this->cascadia->id]])->assertSessionHasNoErrors();
+        $play = Play::sole();
+        // Sin resultados guardados, la modalidad es la del juego: si cambia
+        // con el formulario abierto, no se guarda a ciegas.
+        $this->cascadia->update(['game_mode' => 'cooperative']);
+        ($this->edit)($play, ['team_mode' => false, 'scores' => [$this->ana->id => 3]])
+            ->assertSessionHasErrors(['play_version' => 'La modalidad de Cascadia ha cambiado mientras editabas. Recarga la ficha antes de guardar.']);
+        expect(($this->scoresOf)($play))->toBe([$this->ana->id => null, $this->bea->id => null]);
+
+        ($this->edit)($play, ['team_mode' => true, 'team_score' => 3])->assertSessionHasNoErrors();
+        expect((float) $play->fresh()->team_score)->toBe(3.0)
+            ->and(($this->modeOf)($play))->toBeTrue();
+    });
+
+    test('scores kept without being sent never overwrite a concurrent change', function () {
+        ($this->store)(['scores' => [$this->azul->id => [$this->ana->id => 1]]])->assertSessionHasNoErrors();
+        $play = Play::sole();
+        $staleVersion = PlayForm::editVersion(Play::with('players')->findOrFail($play->id));
+
+        // Otra pestaña cambia los puntos.
+        ($this->edit)($play, ['scores' => [$this->ana->id => 50]])->assertSessionHasNoErrors();
+
+        $this->actingAs($this->owner)->put(route('plays.update', $play), [
+            'play_version' => $staleVersion,
+            'game_id' => $this->azul->id, 'played_at' => '2026-12-20',
+            'player_ids' => [$this->ana->id, $this->bea->id], 'notes' => 'Desde la ficha vieja',
+        ])->assertSessionHasErrors('play_version');
+        expect(($this->scoresOf)($play))->toBe([$this->ana->id => 50.0, $this->bea->id => null])
+            ->and($play->fresh()->notes)->toBeNull();
+    });
+
+    test('out of range and badly written scores get a clear message', function () {
+        ($this->store)(['scores' => [$this->azul->id => [$this->ana->id => '100000000']]])
+            ->assertSessionHasErrors(['scores.'.$this->azul->id.'.'.$this->ana->id => 'La puntuación debe estar entre -99.999.999,99 y 99.999.999,99.']);
+        ($this->store)(['scores' => [$this->azul->id => [$this->ana->id => '1.234']]])
+            ->assertSessionHasErrors(['scores.'.$this->azul->id.'.'.$this->ana->id => 'La puntuación admite como mucho 2 decimales.']);
     });
 });
 

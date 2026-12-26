@@ -21,7 +21,7 @@ import PlayParticipantsField from '@/components/play-form/PlayParticipantsField.
 import PlaySaveBar from '@/components/play-form/PlaySaveBar.vue';
 import PlayScoresField from '@/components/play-form/PlayScoresField.vue';
 import {
-    hasInvalidScores,
+    scoreServerError,
     keepParticipantScores,
     parseScore,
     scoresPayload,
@@ -200,12 +200,22 @@ watch(
     },
 );
 
-const scoresInvalid = computed(() =>
-    selectedGames.value.some((game) =>
-        game.uses_team_result
-            ? hasInvalidScores({}, [], form.team_scores[game.id])
-            : hasInvalidScores(form.scores[game.id] ?? {}, form.player_ids),
-    ),
+// Un bloque de puntuaciones por juego, para abrir el que tenga el error.
+const scoresFields: Record<number, InstanceType<typeof PlayScoresField>> = {};
+const setScoresField = (gameId: number, field: unknown) => {
+    if (field) {
+        scoresFields[gameId] = field as InstanceType<typeof PlayScoresField>;
+    } else {
+        delete scoresFields[gameId];
+    }
+};
+const scoresErrorFor = (gameId: number) =>
+    scoreServerError(form.errors, [
+        `scores.${gameId}`,
+        `team_scores.${gameId}`,
+    ]);
+const generalScoresError = computed(
+    () => form.errors.scores || form.errors.team_scores,
 );
 
 const saveHints = computed(() => [
@@ -236,12 +246,12 @@ const submit = () => {
     )
         return;
 
-    if (scoresInvalid.value) {
-        document
-            .querySelector<HTMLInputElement>(
-                '[data-play-scores] [aria-invalid="true"]',
-            )
-            ?.focus();
+    // Se abre el bloque del primer juego (en orden) con un valor no válido.
+    const invalid = selectedGames.value
+        .map((game) => scoresFields[game.id])
+        .find((field) => field?.hasInvalid);
+    if (invalid) {
+        void invalid.revealInvalid();
         return;
     }
 
@@ -455,6 +465,8 @@ useUnsavedChanges(() => form.isDirty);
                         "
                     />
                     <PlayScoresField
+                        :ref="(field) => setScoresField(game.id, field)"
+                        :error="scoresErrorFor(game.id)"
                         :players="players"
                         :participant-ids="form.player_ids"
                         :team="game.uses_team_result"
@@ -469,7 +481,9 @@ useUnsavedChanges(() => form.isDirty);
 
             <InputError
                 :message="
-                    form.errors.winner_player_ids || form.errors.team_results
+                    form.errors.winner_player_ids ||
+                    form.errors.team_results ||
+                    generalScoresError
                 "
             />
 

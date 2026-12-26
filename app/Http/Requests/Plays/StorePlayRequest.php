@@ -91,4 +91,10 @@ class StorePlayRequest extends FormRequest
             ],
         ];
     }
+
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        return PlayScores::messages(['scores.*.*', 'team_scores.*']);
+    }
 }

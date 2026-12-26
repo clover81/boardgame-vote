@@ -20,7 +20,7 @@ import PlaySaveBar from '@/components/play-form/PlaySaveBar.vue';
 import PlayResultCarryNotice from '@/components/play-form/PlayResultCarryNotice.vue';
 import PlayScoresField from '@/components/play-form/PlayScoresField.vue';
 import {
-    hasInvalidScores,
+    scoreServerError,
     keepParticipantScores,
     parseScore,
     scoreInput,
@@ -46,6 +46,8 @@ interface Play {
     team_result: TeamResult | null;
     scores: Record<number, number>;
     team_score: number | null;
+    // Modalidad ya registrada: equipo (true), individual (false) o ninguna.
+    saved_team_mode: boolean | null;
     is_manual: boolean;
     meetup_id: number | null;
 }
@@ -100,12 +102,13 @@ const selectedGame = computed(
     () => props.games.find((game) => game.id === form.game_id) ?? null,
 );
 
+// Con el mismo juego manda lo ya registrado (puntos individuales, o
+// resultado o puntos del equipo), aunque el juego se haya reclasificado;
+// si aún no hay nada, o con otro juego, su clasificación actual.
 const usesTeamResult = computed(() =>
-    Boolean(
-        selectedGame.value?.uses_team_result ||
-        (form.game_id === props.play.game_id &&
-            props.play.team_result !== null),
-    ),
+    form.game_id === props.play.game_id && props.play.saved_team_mode !== null
+        ? props.play.saved_team_mode
+        : Boolean(selectedGame.value?.uses_team_result),
 );
 
 const availableExpansions = computed(() => {
@@ -208,10 +211,9 @@ const handleSaveConnectionError = () => {
 
 const reloadPlay = () => window.location.reload();
 
-const scoresInvalid = computed(() =>
-    usesTeamResult.value
-        ? hasInvalidScores({}, [], form.team_score)
-        : hasInvalidScores(form.scores, form.player_ids),
+const scoresField = ref<InstanceType<typeof PlayScoresField> | null>(null);
+const scoresError = computed(() =>
+    scoreServerError(form.errors, ['scores', 'team_score']),
 );
 
 const submit = () => {
@@ -219,12 +221,8 @@ const submit = () => {
     if (form.processing || !selectedGame.value || form.player_ids.length === 0)
         return;
 
-    if (scoresInvalid.value) {
-        document
-            .querySelector<HTMLInputElement>(
-                '[data-play-scores] [aria-invalid="true"]',
-            )
-            ?.focus();
+    if (scoresField.value?.hasInvalid) {
+        void scoresField.value.revealInvalid();
         return;
     }
 
@@ -244,11 +242,13 @@ const submit = () => {
             usesTeamResult.value
                 ? {
                       ...data,
+                      team_mode: true,
                       team_result,
                       team_score: parseScore(team_score) ?? null,
                   }
                 : {
                       ...data,
+                      team_mode: false,
                       winner_player_ids,
                       scores: scoresPayload(scores, data.player_ids),
                   },
@@ -418,7 +418,9 @@ useUnsavedChanges(() => form.isDirty);
             />
 
             <PlayScoresField
+                ref="scoresField"
                 :key="`${form.game_id}-${usesTeamResult}`"
+                :error="scoresError"
                 v-model:scores="form.scores"
                 v-model:team-score="form.team_score"
                 :inert="form.processing"

@@ -23,7 +23,7 @@ import PlaySaveBar from '@/components/play-form/PlaySaveBar.vue';
 import PlayResultCarryNotice from '@/components/play-form/PlayResultCarryNotice.vue';
 import PlayScoresField from '@/components/play-form/PlayScoresField.vue';
 import {
-    hasInvalidScores,
+    scoreServerError,
     keepParticipantScores,
     parseScore,
     scoresPayload,
@@ -237,18 +237,10 @@ const handleSaveConnectionError = () => {
     return false;
 };
 
-const scoresInvalid = computed(() =>
-    selectedGame.value?.uses_team_result
-        ? hasInvalidScores({}, [], form.team_score)
-        : hasInvalidScores(form.scores, form.player_ids),
+const scoresField = ref<InstanceType<typeof PlayScoresField> | null>(null);
+const scoresError = computed(() =>
+    scoreServerError(form.errors, ['scores', 'team_scores']),
 );
-
-const focusInvalidScore = () =>
-    document
-        .querySelector<HTMLInputElement>(
-            '[data-play-scores] [aria-invalid="true"]',
-        )
-        ?.focus();
 
 const submit = () => {
     if (
@@ -258,8 +250,8 @@ const submit = () => {
     )
         return;
 
-    if (scoresInvalid.value) {
-        focusInvalidScore();
+    if (scoresField.value?.hasInvalid) {
+        void scoresField.value.revealInvalid();
         return;
     }
 
@@ -485,7 +477,9 @@ useUnsavedChanges(() => form.isDirty);
 
             <PlayScoresField
                 v-if="selectedGame"
+                ref="scoresField"
                 :key="selectedGame.id"
+                :error="scoresError"
                 v-model:scores="form.scores"
                 v-model:team-score="form.team_score"
                 :inert="form.processing"

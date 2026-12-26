@@ -21,6 +21,44 @@ final class PlayScores
         return ['nullable', 'numeric', 'decimal:0,2', 'between:-'.self::MAX.','.self::MAX];
     }
 
+    /**
+     * Mensajes claros para las puntuaciones de cada campo (p. ej. «scores.*»).
+     *
+     * @param  list<string>  $fields
+     * @return array<string, string>
+     */
+    public static function messages(array $fields): array
+    {
+        $messages = [];
+        foreach ($fields as $field) {
+            $messages[$field.'.numeric'] = 'La puntuación debe ser un número, por ejemplo 12 o 7.5.';
+            $messages[$field.'.decimal'] = 'La puntuación admite como mucho 2 decimales.';
+            $messages[$field.'.between'] = 'La puntuación debe estar entre -99.999.999,99 y 99.999.999,99.';
+        }
+
+        return $messages;
+    }
+
+    /**
+     * Modalidad que ya tiene una partida por sus resultados guardados:
+     * true si es de equipo (resultado o puntuación del equipo), false si
+     * tiene puntuaciones individuales y null si aún no tiene ninguna. Así
+     * reclasificar el juego no cambia ni borra lo ya registrado. Un cero
+     * cuenta como puntuación.
+     */
+    public static function savedTeamMode(Play $play): ?bool
+    {
+        if ($play->players->contains(fn (Player $player): bool => data_get($player, 'pivot.score') !== null)) {
+            return false;
+        }
+
+        if ($play->team_result !== null || $play->team_score !== null) {
+            return true;
+        }
+
+        return null;
+    }
+
     /** Valor para guardar en la columna decimal(10,2). */
     public static function store(mixed $value): ?string
     {

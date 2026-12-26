@@ -105,6 +105,9 @@ final class PlayEditPage
                     // Puntuaciones guardadas: por jugador o del equipo.
                     'scores' => (object) PlayScores::ofPlay($play),
                     'team_score' => PlayScores::present($play->team_score),
+                    // Modalidad ya registrada (equipo, individual o ninguna):
+                    // manda sobre la clasificación actual del juego.
+                    'saved_team_mode' => PlayScores::savedTeamMode($play),
 
                     // Solo las partidas manuales eligen sesión; las de una
                     // votación siguen la suya.

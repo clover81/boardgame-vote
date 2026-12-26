@@ -4,7 +4,7 @@
 
 export type ScoreInputs = Record<number, string>;
 
-const SCORE_PATTERN = /^-?\d{1,8}(?:[.,]\d{1,2})?$/;
+const SCORE_PATTERN = /^-?0*\d{1,8}(?:[.,]\d{1,2})?$/;
 
 const tidy = (text: string): string =>
     text.trim().replace(/\s+/g, '').replace(/^[−–]/, '-').replace(/^\+/, '');
@@ -22,6 +22,37 @@ export const parseScore = (
 
 export const isValidScore = (text: string | null | undefined): boolean =>
     parseScore(text) !== undefined;
+
+export const SCORE_RANGE_MESSAGE =
+    'Como máximo 99.999.999,99, en positivo o en negativo.';
+
+// Qué le pasa a un valor no válido, dicho para quien lo escribe; null si
+// está vacío o es válido.
+export const scoreProblem = (
+    text: string | null | undefined,
+): string | null => {
+    if (isValidScore(text)) return null;
+
+    const match = /^-?(\d+)(?:[.,](\d+))?$/.exec(tidy(text ?? ''));
+    if (!match) return 'Escribe solo un número, por ejemplo 12 o 7,5.';
+    if (match[1].replace(/^0+(?=\d)/, '').length > 8)
+        return SCORE_RANGE_MESSAGE;
+
+    return 'Usa como mucho 2 decimales.';
+};
+
+// Primer error del servidor para unas puntuaciones (el campo o sus hijos).
+export const scoreServerError = (
+    errors: Record<string, string | undefined>,
+    fields: string[],
+): string | undefined =>
+    Object.entries(errors).find(
+        ([key, message]) =>
+            message &&
+            fields.some(
+                (field) => key === field || key.startsWith(`${field}.`),
+            ),
+    )?.[1];
 
 // El teclado numérico de algunos móviles no tiene signo menos.
 export const toggleScoreSign = (text: string): string => {

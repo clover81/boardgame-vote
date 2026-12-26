@@ -1,7 +1,12 @@
 <script setup lang="ts">
 import { ChevronDown, Hash } from '@lucide/vue';
-import { computed, nextTick, ref, useId } from 'vue';
-import { hasAnyScore, isValidScore, toggleScoreSign } from '@/lib/play-scores';
+import { computed, nextTick, ref, useId, watch } from 'vue';
+import {
+    hasAnyScore,
+    isValidScore,
+    scoreProblem,
+    toggleScoreSign,
+} from '@/lib/play-scores';
 import type { ScoreInputs } from '@/lib/play-scores';
 
 interface Player {
@@ -17,16 +22,27 @@ const props = withDefaults(
         participantIds: number[];
         team: boolean;
         gameName?: string;
+        // Error del servidor para estas puntuaciones.
+        error?: string;
     }>(),
-    { gameName: '' },
+    { gameName: '', error: '' },
 );
 
 const scores = defineModel<ScoreInputs>('scores', { required: true });
 const teamScore = defineModel<string>('teamScore', { required: true });
 
 const id = useId();
-const open = ref(hasAnyScore(scores.value, teamScore.value));
+const open = ref(hasAnyScore(scores.value, teamScore.value) || !!props.error);
+const root = ref<HTMLElement | null>(null);
 const firstInput = ref<HTMLInputElement[] | HTMLInputElement | null>(null);
+
+// Un error del servidor abre el bloque para que se vea.
+watch(
+    () => props.error,
+    (error) => {
+        if (error) open.value = true;
+    },
+);
 
 const participants = computed(() =>
     props.players.filter((player) => props.participantIds.includes(player.id)),
@@ -67,11 +83,36 @@ const toggle = async () => {
     (Array.isArray(inputs) ? inputs[0] : inputs)?.focus();
 };
 
-const invalidMessage = 'Escribe un número con hasta 2 decimales.';
+const hasInvalid = computed(() =>
+    props.team
+        ? !isValidScore(teamScore.value)
+        : participants.value.some(
+              (player) => !isValidScore(scores.value[player.id]),
+          ),
+);
+
+// Al intentar guardar con un valor no válido: abrir el bloque y llevar el
+// foco al campo, ya visible. Devuelve si había algo que corregir.
+const revealInvalid = async (): Promise<boolean> => {
+    if (!hasInvalid.value) return false;
+
+    open.value = true;
+    await nextTick();
+    const field = root.value?.querySelector<HTMLInputElement>(
+        'input[aria-invalid="true"]',
+    );
+    field?.scrollIntoView({ block: 'center' });
+    field?.focus({ preventScroll: true });
+
+    return true;
+};
+
+defineExpose({ revealInvalid, hasInvalid });
 </script>
 
 <template>
     <section
+        ref="root"
         class="rounded-2xl border border-zinc-200 bg-white p-4 sm:p-6 dark:border-zinc-800 dark:bg-zinc-950"
         data-play-scores
     >
@@ -100,7 +141,13 @@ const invalidMessage = 'Escribe un número con hasta 2 decimales.';
                 </span>
                 <span
                     class="mt-0.5 block pl-6 text-sm text-zinc-600 dark:text-zinc-400"
-                    >{{ summary }}</span
+                    >{{ summary
+                    }}<span
+                        v-if="hasInvalid || error"
+                        class="font-semibold text-red-700 dark:text-red-300"
+                    >
+                        · Revisa los puntos</span
+                    ></span
                 >
             </span>
             <ChevronDown
@@ -165,7 +212,7 @@ const invalidMessage = 'Escribe un número con hasta 2 decimales.';
                     :id="`${id}-team-error`"
                     class="mt-2 text-sm text-red-700 dark:text-red-300"
                 >
-                    {{ invalidMessage }}
+                    {{ scoreProblem(teamScore) }}
                 </p>
             </div>
 
@@ -232,10 +279,18 @@ const invalidMessage = 'Escribe un número con hasta 2 decimales.';
                         :id="`${id}-player-${player.id}-error`"
                         class="mt-1 text-right text-sm text-red-700 dark:text-red-300"
                     >
-                        {{ invalidMessage }}
+                        {{ scoreProblem(scores[player.id]) }}
                     </p>
                 </li>
             </ul>
+
+            <p
+                v-if="error"
+                class="mt-3 text-sm font-medium text-red-700 dark:text-red-300"
+                role="alert"
+            >
+                {{ error }}
+            </p>
         </div>
     </section>
 </template>

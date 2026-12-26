@@ -163,6 +163,9 @@ class PlayController extends Controller
                 'scores' => ['sometimes', 'array'],
                 'scores.*' => PlayScores::rules(),
                 'team_score' => ['sometimes', ...PlayScores::rules()],
+                // Modalidad con la que se abrió el formulario (equipo o
+                // individual), para detectar si ha cambiado mientras tanto.
+                'team_mode' => ['sometimes', 'boolean'],
 
                 'notes' => [
                     'nullable',
@@ -174,6 +177,7 @@ class PlayController extends Controller
                 'meetup_id' => ['sometimes', 'nullable', 'integer'],
             ], [
                 'play_version.required' => 'Actualiza la partida antes de guardar.',
+                ...PlayScores::messages(['scores.*', 'team_score']),
             ]);
 
         // La vuelta a la ficha del juego se decide con el juego de antes.
