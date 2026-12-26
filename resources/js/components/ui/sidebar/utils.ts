@@ -16,4 +16,6 @@ export const [useSidebar, provideSidebarContext] = createContext<{
   openMobile: Ref<boolean>
   setOpenMobile: (value: boolean) => void
   toggleSidebar: () => void
+  // Menús «inset» de escritorio montados: el contenedor toma su fondo.
+  insetSidebars: Ref<number>
 }>("Sidebar")

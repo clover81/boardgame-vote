@@ -72,13 +72,12 @@ test('una cuenta activa, consulta y desactiva las notificaciones de su móvil', 
     expect(PushSubscription::count())->toBe(0);
 });
 
-test('otra cuenta no ve ni quita el móvil ajeno, y sin configurar no se puede activar', function () {
+test('otra cuenta no puede quitar el móvil ajeno, y sin configurar no se puede activar', function () {
     ($this->device)(['user_id' => $this->owner->id]);
     $other = User::factory()->create();
 
-    $this->actingAs($other)->postJson(route('account-push.status'), ['endpoint' => $this->endpoint])->assertJson(['subscribed' => false]);
-    // Sigue avisando a la otra cuenta: el navegador no debe retirar el permiso.
-    $this->deleteJson(route('account-push.destroy'), ['endpoint' => $this->endpoint])->assertJson(['still_used' => true]);
+    // Desactivarlos desde otra cuenta no toca los de la cuenta del móvil.
+    $this->actingAs($other)->deleteJson(route('account-push.destroy'), ['endpoint' => $this->endpoint])->assertJson(['still_used' => true]);
     expect(PushSubscription::sole()->user_id)->toBe($this->owner->id);
 
     config(['services.webpush.private_key' => null]);

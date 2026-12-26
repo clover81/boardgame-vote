@@ -1,5 +1,3 @@
-import { isHistoryVisit } from '@/lib/history-navigation';
-
 export const rememberListCard = (
     key: string,
     view: string,
@@ -29,10 +27,12 @@ export const rememberListCard = (
     }
 };
 
-export const restoreListCard = (
+export const restoreListCard = async (
     key: string,
     view: string,
     linkPrefix: string,
+    // Listas que pintan por tramos: la ficha aún puede no estar en la página.
+    ensure?: (cardId: number | string) => Promise<void>,
 ) => {
     try {
         const saved = JSON.parse(sessionStorage.getItem(key) ?? 'null');
@@ -44,13 +44,16 @@ export const restoreListCard = (
         )
             return;
 
+        if (ensure) await ensure(saved.cardId);
         const link = document.getElementById(`${linkPrefix}${saved.cardId}`);
         if (!link) return;
 
-        // Si la cuadrícula cambió, la posición guardada puede caer en otra fila.
-        // Con atrás/adelante Inertia ya ha recolocado la página.
+        // Si la cuadrícula cambió, la posición guardada puede caer en otra
+        // fila. Con atrás/adelante Inertia ya ha recolocado la página, pero
+        // si entre tanto cambió el ancho (al girar el móvil) la ficha puede
+        // haber quedado fuera de la pantalla.
         const { top, bottom } = link.getBoundingClientRect();
-        if (!isHistoryVisit() && (bottom <= 0 || top >= window.innerHeight)) {
+        if (bottom <= 0 || top >= window.innerHeight) {
             link.scrollIntoView({ block: 'center', behavior: 'instant' });
         }
 

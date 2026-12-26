@@ -47,13 +47,18 @@ class PushSubscriptionRegistrar
     public static function store(Request $request, int $playerId, array $validated, bool $resync = false): ?PushSubscription
     {
         if ($resync) {
-            $current = PushSubscription::query()
+            // Solo una actualización condicionada al dueño vigente: si entre
+            // tanto el invitado los desactivó (o el móvil pasó a otro
+            // jugador o se borró), no se cambia nada. Nunca se crea ni se
+            // reasigna la fila.
+            $owned = fn () => PushSubscription::query()
                 ->where('endpoint_hash', PushSubscription::hashEndpoint($validated['endpoint']))
-                ->value('player_id');
+                ->where('player_id', $playerId);
+            // No se mira cuántas filas cambió: MySQL no cuenta las que ya
+            // tenían esas mismas claves, y el móvil seguiría siendo suyo.
+            $owned()->update(self::keys($request, $validated));
 
-            if ($current === null || (int) $current !== $playerId) {
-                return null;
-            }
+            return $owned()->first();
         }
 
         return self::save($request, ['player_id' => $playerId], $validated);
@@ -80,16 +85,35 @@ class PushSubscriptionRegistrar
      */
     private static function save(Request $request, array $owner, array $validated): PushSubscription
     {
-        return PushSubscription::query()->updateOrCreate(
-            ['endpoint_hash' => PushSubscription::hashEndpoint($validated['endpoint'])],
-            [
-                ...$owner,
-                'endpoint' => $validated['endpoint'],
-                'public_key' => $validated['keys']['p256dh'],
-                'auth_token' => $validated['keys']['auth'],
-                'content_encoding' => $validated['contentEncoding'] ?? 'aes128gcm',
-                'user_agent' => mb_substr((string) $request->userAgent(), 0, 255),
-            ],
+        $hash = PushSubscription::hashEndpoint($validated['endpoint']);
+        $values = [...$owner, ...self::keys($request, $validated)];
+
+        // En una sola sentencia sobre el índice único: si a la vez se borra
+        // la fila (al cerrar sesión o quitar el otro uso), se vuelve a crear
+        // en lugar de actualizar una fila que ya no existe.
+        PushSubscription::query()->upsert(
+            [['endpoint_hash' => $hash, ...$values]],
+            ['endpoint_hash'],
+            array_keys($values),
         );
+
+        return PushSubscription::query()->where('endpoint_hash', $hash)->firstOrFail();
+    }
+
+    /**
+     * Las claves del navegador, sin dueño.
+     *
+     * @param  array{endpoint: string, keys: array{p256dh: string, auth: string}, contentEncoding?: string|null}  $validated
+     * @return array{endpoint: string, public_key: string, auth_token: string, content_encoding: string, user_agent: string}
+     */
+    private static function keys(Request $request, array $validated): array
+    {
+        return [
+            'endpoint' => $validated['endpoint'],
+            'public_key' => $validated['keys']['p256dh'],
+            'auth_token' => $validated['keys']['auth'],
+            'content_encoding' => $validated['contentEncoding'] ?? 'aes128gcm',
+            'user_agent' => mb_substr((string) $request->userAgent(), 0, 255),
+        ];
     }
 }

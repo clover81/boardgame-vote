@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Game;
 use App\Models\Poll;
+use App\Support\GameLocks;
 use App\Support\MeetupGameSuggestions;
 use App\Support\PollReturn;
 use Illuminate\Http\RedirectResponse;
@@ -56,18 +57,24 @@ final class PollCandidateController extends Controller
                 ->where('game_collections.created_by', $userId)
                 ->pluck('game_collections.id');
 
-            $game = Game::query()
-                ->whereKey((int) $validated['game_id'])
-                ->where('is_active', true)
-                ->whereHas('collections', fn ($query) => $query
-                    ->where('game_collections.created_by', $userId)
-                    ->whereIn('game_collections.id', $ownedCollectionIds))
-                ->first();
+            // El juego y su presencia en las colecciones de la votación se
+            // comprueban bloqueados, en el mismo orden que al borrarlo: si se
+            // borra a la vez, se explica en lugar de fallar al guardar.
+            $gameId = (int) $validated['game_id'];
+            $exists = GameLocks::existing([$gameId]) !== [];
+            $inPoll = $exists && GameLocks::inCollections(
+                $userId,
+                [$gameId],
+                $ownedCollectionIds->map(fn ($id): int => (int) $id)->all(),
+            ) !== [];
+
+            $game = $inPoll
+                ? Game::query()->whereKey($gameId)->where('is_active', true)->first()
+                : null;
 
             $collectionToAttach = null;
-            if ($game === null && $current->status === 'draft' && $current->meetup_slot !== null) {
+            if ($game === null && $exists && $current->status === 'draft' && $current->meetup_slot !== null) {
                 $meetup = $current->meetup;
-                $gameId = (int) $validated['game_id'];
 
                 if ($meetup?->created_by === $userId
                     && isset(MeetupGameSuggestions::forOrganizer($meetup, $current->meetup_slot)[$gameId])) {

@@ -12,6 +12,7 @@
         "test:frontend": "node --experimental-strip-types --import ./tests/Frontend/resolve-ts.mjs --test tests/Frontend/*.test.mjs"
     },
     "dependencies": {
+        "@inertiajs/core": "^3.12.0",
         "@inertiajs/vite": "^3.0.0",
         "@inertiajs/vue3": "^3.0.0",
         "@laravel/passkeys": "^0.4.1",

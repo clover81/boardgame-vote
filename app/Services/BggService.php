@@ -383,7 +383,7 @@ class BggService
         $cooldown = app(BggRequestCooldown::class);
         $cooldown->ensureAvailable();
 
-        $response = Http::withToken(
+        $response = BggResponse::send(fn () => Http::withToken(
             $this->token
         )
             ->accept('application/xml')
@@ -391,7 +391,7 @@ class BggService
             ->get(
                 $this->baseUrl.$path,
                 $query
-            );
+            ));
         $cooldown->observe($response);
 
         BggResponse::ensureReady($response);
@@ -814,11 +814,10 @@ class BggService
         $cooldown = app(BggRequestCooldown::class);
         $cooldown->ensureAvailable();
 
-        $response =
-            $request->get(
-                "{$baseUrl}/{$endpoint}",
-                $query
-            );
+        $response = BggResponse::send(fn () => $request->get(
+            "{$baseUrl}/{$endpoint}",
+            $query
+        ));
         $cooldown->observe($response);
 
         BggResponse::ensureReady($response, 'Error BGG');

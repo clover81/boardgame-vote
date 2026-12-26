@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { BellOff, BellRing } from '@lucide/vue';
 import { computed } from 'vue';
-import { useAccountPush } from '@/composables/useAccountPush';
+import { ACCOUNT_CHANGED, useAccountPush } from '@/composables/useAccountPush';
 
 const {
     publicKey,
     state,
     busy,
     failed,
+    accountChanged,
     enable,
     disable,
     test,
@@ -132,7 +133,11 @@ function toggle() {
             class="text-sm text-red-700 dark:text-red-300"
             role="alert"
         >
-            No se ha podido cambiar. Vuelve a intentarlo en un momento.
+            {{
+                accountChanged
+                    ? ACCOUNT_CHANGED
+                    : 'No se ha podido cambiar. Vuelve a intentarlo en un momento.'
+            }}
         </p>
     </section>
 </template>

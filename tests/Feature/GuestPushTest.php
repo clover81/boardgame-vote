@@ -15,6 +15,7 @@ use App\Support\PushIcon;
 use GuzzleHttp\Psr7\Request as Psr7Request;
 use GuzzleHttp\Psr7\Response as Psr7Response;
 use Illuminate\Notifications\AnonymousNotifiable;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
@@ -511,3 +512,37 @@ test('el aviso del día de la sesión llega al móvil con el correo solo de resp
         && $job->context['kind'] === 'day_reminder');
     Notification::assertNothingSent();
 });
+
+/*
+ * Re-sincronizar lee el dueño del móvil y después guarda. Si entretanto el
+ * invitado desactiva sus avisos (en otra pestaña) o el móvil pasa a otro
+ * jugador, no debe volver a activarse ni reasignarse: solo se refrescan
+ * las claves si el dueño sigue siendo el mismo al guardar.
+ */
+test('la re-sincronización no reactiva ni reasigna lo cambiado entretanto', function (string $change) {
+    $this->meetup->update(['status' => 'open']);
+    ($this->subscribe)($this->ana);
+
+    // Justo después de la primera consulta sobre el móvil (antes, la lectura
+    // del dueño; ahora, la propia actualización condicionada), otra petición
+    // lo cambia.
+    $done = false;
+    DB::listen(function ($query) use (&$done, $change) {
+        if ($done || ! str_contains($query->sql, 'push_subscriptions')) {
+            return;
+        }
+        $done = true;
+        $change === 'desactivado'
+            ? DB::table('push_subscriptions')->delete()
+            : DB::table('push_subscriptions')->update(['player_id' => $this->miki->id]);
+    });
+
+    $this->postJson(($this->pushUrl)($this->anaInvite), [...($this->subscription)(), 'resync' => true])
+        ->assertJson(['subscribed' => false]);
+
+    if ($change === 'desactivado') {
+        expect(PushSubscription::count())->toBe(0);
+    } else {
+        expect(PushSubscription::sole()->player_id)->toBe($this->miki->id);
+    }
+})->with(['desactivado', 'de otro jugador']);

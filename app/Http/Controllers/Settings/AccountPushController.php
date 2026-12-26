@@ -7,6 +7,7 @@ use App\Models\PushSubscription;
 use App\Models\User;
 use App\Services\GroupStatisticsService;
 use App\Services\GuestPushSender;
+use App\Support\AccountPushDevice;
 use App\Support\PushSubscriptionRegistrar;
 use App\Support\WelcomePush;
 use Illuminate\Http\JsonResponse;
@@ -39,6 +40,16 @@ class AccountPushController extends Controller
             return response()->json(['subscribed' => false]);
         }
 
+        // Este navegador tiene el móvil ligado a otra cuenta, cuya sesión no
+        // se cerró aquí (por ejemplo, caducó). Solo él conoce la dirección de
+        // avisos, así que ahora lo usa esta cuenta: deja de avisar a la
+        // anterior. El permiso como invitado se conserva, y a esta cuenta no
+        // se liga sin que lo active (salvo lo de abajo).
+        if ($subscription->user_id !== null && $subscription->user_id !== $user->id
+            && ! $subscription->detach('user_id')) {
+            return response()->json(['subscribed' => false]);
+        }
+
         // Si este móvil ya recibe los avisos como invitado del jugador de esta
         // cuenta (el suyo o el del organizador), no se vuelve a pedir permiso:
         // se liga también a la cuenta. Salvo que esta cuenta los desactivara
@@ -47,7 +58,19 @@ class AccountPushController extends Controller
             && $subscription->account_declined_by !== $user->id
             && $subscription->player_id !== null
             && in_array($subscription->player_id, self::ownPlayerIds($user), true)) {
-            $subscription->forceFill(['user_id' => $user->id])->save();
+            // Las condiciones se vuelven a exigir al guardar: el invitado
+            // puede haber desactivado sus avisos o la cuenta los suyos.
+            PushSubscription::query()->whereKey($subscription->id)
+                ->whereNull('user_id')
+                ->where('player_id', $subscription->player_id)
+                ->where(fn ($query) => $query->whereNull('account_declined_by')
+                    ->orWhere('account_declined_by', '!=', $user->id))
+                ->update(['user_id' => $user->id]);
+            $subscription->refresh();
+        }
+
+        if ($subscription->user_id === $user->id) {
+            AccountPushDevice::remember($request, $validated['endpoint']);
         }
 
         return response()->json(['subscribed' => $subscription->user_id === $user->id]);
@@ -72,7 +95,9 @@ class AccountPushController extends Controller
         abort_unless(GuestPushSender::enabled(), 404);
 
         $user = $request->user();
-        $device = PushSubscriptionRegistrar::storeForUser($request, (int) $user?->id, PushSubscriptionRegistrar::validate($request));
+        $validated = PushSubscriptionRegistrar::validate($request);
+        $device = PushSubscriptionRegistrar::storeForUser($request, (int) $user?->id, $validated);
+        AccountPushDevice::remember($request, $validated['endpoint']);
 
         WelcomePush::send(
             $device,
@@ -121,8 +146,7 @@ class AccountPushController extends Controller
 
         // Si el móvil también recibe avisos como invitado, los conserva, y
         // recuerda que la cuenta no los quiere para no volver a ligarla sola.
-        $subscription?->forceFill(['account_declined_by' => $subscription->user_id]);
-        $subscription?->detach('user_id');
+        $subscription?->detach('user_id', ['account_declined_by' => $subscription->user_id]);
         $stillUsed = PushSubscriptionRegistrar::stillUsed($validated['endpoint']);
 
         return response()->json(['subscribed' => false, 'still_used' => $stillUsed]);

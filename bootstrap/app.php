@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\DisableJitForPasskeys;
+use App\Http\Middleware\EnsureSameAccount;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\SecurityHeaders;
@@ -24,6 +25,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             HandleAppearance::class,
             HandleInertiaRequests::class,
+            EnsureSameAccount::class,
             AddLinkHeadersForPreloadedAssets::class,
             SecurityHeaders::class,
             DisableJitForPasskeys::class,

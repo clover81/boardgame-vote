@@ -1,4 +1,8 @@
 import { createInertiaApp, router } from '@inertiajs/vue3';
+import { accountVisitHeaders, notePageAccount } from '@/lib/account-guard';
+import { createAccountPushCheck } from '@/lib/account-push-device';
+import { accountPushState } from '@/lib/push-subscription';
+import { status as accountPushStatus } from '@/routes/account-push';
 import { noteAppNavigation } from '@/lib/back-link';
 import type { Component, DefineComponent } from 'vue';
 import { initializeTheme } from '@/composables/useAppearance';
@@ -6,6 +10,7 @@ import { initializeInstallPrompt } from '@/composables/useInstallApp';
 import { finishCloverLaunch } from '@/lib/clover-launch';
 import { initializeFlashToast } from '@/lib/flashToast';
 import { initializeHistoryNavigation } from '@/lib/history-navigation';
+import { initializeNetworkNotice } from '@/lib/network-notice';
 import { pageLayoutKeys } from '@/lib/page-layouts';
 import { initializeResumeRefresh } from '@/lib/resume-refresh';
 import type { LayoutKey } from '@/lib/page-layouts';
@@ -71,12 +76,15 @@ void createInertiaApp({
     progress: {
         color: '#4B5563',
     },
-    // Fundido corto al cambiar de pantalla (ver lib/view-transition.ts).
+    // Cada visita: fundido corto al cambiar de pantalla (lib/view-transition.ts)
+    // y la cuenta de la página de origen (lib/account-guard.ts).
     defaults: {
-        visitOptions: (_href, options) =>
-            wantsViewTransition(options, prefersReducedMotion())
+        visitOptions: (_href, options) => ({
+            ...(wantsViewTransition(options, prefersReducedMotion())
                 ? { viewTransition: true }
-                : {},
+                : {}),
+            ...accountVisitHeaders(options),
+        }),
     },
 }).then(finishCloverLaunch);
 
@@ -88,7 +96,14 @@ const applyPalette = (palette: unknown) => {
         palette === 'calm-blue' ? 'calm-blue' : 'original';
 };
 
+// Otra cuenta en este móvil: deja de avisar a la anterior (account-push-device).
+const checkAccountPush = createAccountPushCheck((account) =>
+    accountPushState(accountPushStatus.url(), account),
+);
+
 router.on('navigate', (event) => {
+    notePageAccount(event.detail.page);
+    checkAccountPush(event.detail.page);
     applyPalette(event.detail.page.props.ui_palette);
     // Solo la primera página es una entrada nueva en la pestaña.
     if (event.detail.type !== 'initial') noteAppNavigation();
@@ -102,6 +117,7 @@ initializeTheme();
 
 // This will listen for flash toast data from the server...
 initializeFlashToast();
+initializeNetworkNotice();
 
 // Guarda el aviso de instalación para ofrecerlo desde el menú.
 initializeInstallPrompt();

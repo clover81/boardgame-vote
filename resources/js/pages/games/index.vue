@@ -2,8 +2,10 @@
 import EmptyState from '@/components/EmptyState.vue';
 import PhotoHero from '@/components/PhotoHero.vue';
 import { Gamepad2, LibraryBig, Plus, SearchX } from '@lucide/vue';
-import { computed, nextTick, ref } from 'vue';
-import { Head, Link, usePage } from '@inertiajs/vue3';
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
+import ProgressiveItem from '@/components/ProgressiveItem.vue';
+import { createProgressiveList } from '@/lib/progressive-list';
 
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 import { useListFilters } from '@/composables/useListFilters';
@@ -104,6 +106,7 @@ const restorePrivateGame = () =>
         gameCardReturnKey(),
         gamesReturnUrl.value,
         'private-game-card-link-',
+        (id) => progressive.reveal(Number(id)),
     );
 
 const gamesPositionContext = computed(() =>
@@ -119,6 +122,33 @@ const gamesPositionContext = computed(() =>
         props.filters.sort,
     ]),
 );
+
+// Con cientos de juegos, las fichas se pintan por tramos sin bloquear el
+// móvil; lo que se ve, al momento (lib/progressive-list).
+const progressive = createProgressiveList({
+    ids: () => props.games.map((game) => game.id),
+    storageKey: () => `games:${gamesPositionContext.value}`,
+    cardElement: (id) =>
+        document
+            .getElementById(`private-game-card-link-${id}`)
+            ?.closest('article') ?? null,
+});
+progressive.sync();
+watch(() => props.games, progressive.sync, { flush: 'pre' });
+
+// Antes de salir de esta vista (otra página u otros filtros), se guardan
+// las alturas y lo que estaba a la vista para volver al mismo sitio.
+const stopSaving = router.on('before', (event) => {
+    if (!event.detail.visit.prefetch) progressive.save();
+});
+const saveOnHide = () => progressive.save();
+window.addEventListener('pagehide', saveOnHide);
+onBeforeUnmount(() => {
+    progressive.save();
+    progressive.stop();
+    stopSaving();
+    window.removeEventListener('pagehide', saveOnHide);
+});
 
 const { filterStatus, applyFilters, scheduleFilters, cancelScheduledFilters } =
     useListFilters('/games', () => filterQuery.value);
@@ -419,20 +449,27 @@ const removeFilter = async (key: FilterKey, event: MouseEvent) => {
             tabindex="-1"
             class="grid scroll-mt-4 gap-4 sm:gap-5 @min-[32rem]/games:grid-cols-2 @min-[50rem]/games:grid-cols-3"
         >
-            <GameCatalogCard
+            <ProgressiveItem
                 v-for="(game, index) in games"
                 :key="game.id"
-                :game="game"
-                :index="index"
-                :return-url="gamesReturnUrl"
-                :cover-broken="
-                    !!game.image_url &&
-                    brokenCoverUrls.get(game.id) === game.image_url
-                "
-                @link-click="rememberPrivateGame($event, game.id)"
-                @link-start="cancelScheduledFilters"
-                @cover-error="markCoverAsBroken(game)"
-            />
+                :list="progressive"
+                :item-id="game.id"
+                placeholder-class="premium-card min-h-40 rounded-2xl"
+            >
+                <GameCatalogCard
+                    :style="progressive.itemStyle(game.id)"
+                    :game="game"
+                    :index="index"
+                    :return-url="gamesReturnUrl"
+                    :cover-broken="
+                        !!game.image_url &&
+                        brokenCoverUrls.get(game.id) === game.image_url
+                    "
+                    @link-click="rememberPrivateGame($event, game.id)"
+                    @link-start="cancelScheduledFilters"
+                    @cover-error="markCoverAsBroken(game)"
+                />
+            </ProgressiveItem>
         </div>
 
         <!-- ================================================== -->

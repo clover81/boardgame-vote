@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Exceptions\BggServiceUnavailable;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
 use RuntimeException;
 
@@ -16,6 +17,25 @@ use RuntimeException;
 final class BggResponse
 {
     public const PREPARING_MESSAGE = 'BGG todavía está preparando los datos (HTTP 202). Vuelve a intentarlo en unos minutos.';
+
+    public const CONNECTION_MESSAGE = 'No se ha podido conectar con BoardGameGeek o ha tardado demasiado en responder. Vuelve a intentarlo en unos minutos.';
+
+    /**
+     * Hace la petición a BGG. Sin conexión o con el tiempo de espera agotado,
+     * Laravel lanza ConnectionException, que no es RuntimeException: se
+     * traduce a BggServiceUnavailable para que cada pantalla muestre su
+     * aviso en lugar de un error 500 y los lotes se detengan como con un 5xx.
+     *
+     * @param  callable(): Response  $send
+     */
+    public static function send(callable $send): Response
+    {
+        try {
+            return $send();
+        } catch (ConnectionException $exception) {
+            throw new BggServiceUnavailable(self::CONNECTION_MESSAGE, 0, $exception);
+        }
+    }
 
     /**
      * Lanza una excepción si la respuesta no trae los datos.

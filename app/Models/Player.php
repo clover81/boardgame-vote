@@ -37,6 +37,7 @@ class Player extends Model
         'contact_phone',
         'email_unsubscribed_at',
         'is_active',
+        'submission_key',
     ];
 
     /**
@@ -49,6 +50,7 @@ class Player extends Model
         'contact_email',
         'contact_phone',
         'email_unsubscribed_at',
+        'submission_key',
     ];
 
     /** @return array<string, string> */

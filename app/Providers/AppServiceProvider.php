@@ -6,11 +6,14 @@ use App\Passkeys\LoggedPasskeyRegistrationRequest;
 use App\Passkeys\LoggedPasskeyVerificationRequest;
 use App\Passkeys\LoggedStorePasskey;
 use App\Passkeys\LoggedVerifyPasskey;
+use App\Support\AccountPushDevice;
 use Carbon\CarbonImmutable;
+use Illuminate\Auth\Events\Logout;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
@@ -40,6 +43,9 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+
+        // Al cerrar sesión, este móvil deja de recibir los avisos de la cuenta.
+        Event::listen(Logout::class, [AccountPushDevice::class, 'detachOnLogout']);
 
         // Limitar escrituras publicas sin afectar a las consultas.
         RateLimiter::for('public-meetup-write', function (Request $request) {

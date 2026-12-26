@@ -1,10 +1,15 @@
 <script setup lang="ts">
 import { BrainCog, HourglassCog, UsersRound } from '@lucide/vue';
-import { Link } from '@inertiajs/vue3';
+import { shouldIntercept } from '@inertiajs/core';
+import { router } from '@inertiajs/vue3';
 import GameModeIcons from '@/components/GameModeIcons.vue';
 import PencilSparklesIcon from '@/components/icons/PencilSparklesIcon.vue';
 import PlayingCardsFanIcon from '@/components/icons/PlayingCardsFanIcon.vue';
 import { formatCatalogPlaytime } from '@/lib/catalog-playtime';
+import {
+    formatComplexity,
+    formatPlayDate as formatDate,
+} from '@/lib/game-card-format';
 import { gameModeLabels } from '@/lib/game-catalog';
 import type { CatalogGame } from '@/types/games';
 
@@ -28,16 +33,18 @@ const visibleGameModes = (game: CatalogGame): string[] =>
           ? [game.game_mode]
           : [];
 
-const formatDate = (date: string | null): string => {
-    if (!date) {
-        return 'Nunca';
+// Enlaces de Inertia sin un componente <Link> por enlace (cinco por ficha):
+// el mismo <a href>, la misma visita y Ctrl/⌘/clic central abren otra
+// pestaña como siempre.
+const follow = (event: MouseEvent) => {
+    if (shouldIntercept(event)) {
+        event.preventDefault();
+        router.visit(
+            (event.currentTarget as HTMLAnchorElement).getAttribute('href')!,
+            { onStart: () => emit('linkStart') },
+        );
     }
-
-    return new Date(`${date}T12:00:00`).toLocaleDateString('es-ES', {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-    });
+    emit('linkClick', event);
 };
 </script>
 
@@ -47,11 +54,10 @@ const formatDate = (date: string | null): string => {
     >
         <!-- PORTADA -->
 
-        <Link
+        <a
             :id="`private-game-card-link-${game.id}`"
             :href="`/games/${game.id}?back=${encodeURIComponent(returnUrl)}`"
-            @click="emit('linkClick', $event)"
-            @start="emit('linkStart')"
+            @click="follow"
             :aria-label="`Ver ficha de ${game.name}`"
             class="m-3 mr-0 block w-16 shrink-0 self-start overflow-hidden rounded-xl @min-[32rem]/games:m-0 @min-[32rem]/games:w-auto @min-[32rem]/games:self-auto @min-[32rem]/games:rounded-none"
         >
@@ -77,7 +83,7 @@ const formatDate = (date: string | null): string => {
                     Sin portada
                 </div>
             </div>
-        </Link>
+        </a>
 
         <!-- En móvil: nombre y datos junto a la portada; etiquetas e
              historial, a lo ancho debajo. -->
@@ -87,10 +93,9 @@ const formatDate = (date: string | null): string => {
             <!-- NOMBRE -->
 
             <div class="flex items-start justify-between gap-2">
-                <Link
+                <a
                     :href="`/games/${game.id}?back=${encodeURIComponent(returnUrl)}`"
-                    @click="emit('linkClick', $event)"
-                    @start="emit('linkStart')"
+                    @click="follow"
                     class="min-w-0"
                 >
                     <h2
@@ -99,13 +104,12 @@ const formatDate = (date: string | null): string => {
                     >
                         {{ game.name }}
                     </h2>
-                </Link>
+                </a>
 
                 <!-- En móvil, editar va junto al título para no añadir una fila. -->
-                <Link
+                <a
                     :href="`/games/${game.id}/edit?back=${encodeURIComponent(returnUrl)}`"
-                    @click="emit('linkClick', $event)"
-                    @start="emit('linkStart')"
+                    @click="follow"
                     class="premium-outline -mt-0.5 -mr-0.5 inline-flex size-10 shrink-0 items-center justify-center rounded-xl @min-[32rem]/games:hidden"
                     :aria-label="`Editar ${game.name}`"
                     title="Editar"
@@ -114,7 +118,7 @@ const formatDate = (date: string | null): string => {
                         class="size-4 shrink-0 text-brand-ink dark:text-highlight-ink"
                         aria-hidden="true"
                     />
-                </Link>
+                </a>
             </div>
         </div>
 
@@ -164,12 +168,7 @@ const formatDate = (date: string | null): string => {
                         aria-hidden="true"
                     />
                     Dificultad
-                    {{
-                        Number(game.complexity).toLocaleString('es-ES', {
-                            minimumFractionDigits: 1,
-                            maximumFractionDigits: 1,
-                        })
-                    }}/5
+                    {{ formatComplexity(game.complexity) }}/5
                 </span>
 
                 <!-- En móvil, el historial va con los demás datos. -->
@@ -289,19 +288,17 @@ const formatDate = (date: string | null): string => {
                 class="mt-auto hidden justify-end gap-2 pt-3 sm:pt-5 @min-[32rem]/games:flex"
             >
                 <!-- En móvil la portada y el título ya abren la ficha. -->
-                <Link
+                <a
                     :href="`/games/${game.id}?back=${encodeURIComponent(returnUrl)}`"
-                    @click="emit('linkClick', $event)"
-                    @start="emit('linkStart')"
+                    @click="follow"
                     class="premium-primary hidden min-h-11 flex-1 items-center justify-center rounded-xl px-3 py-2.5 text-center text-sm font-bold @min-[32rem]/games:flex"
                 >
                     Ver ficha
-                </Link>
+                </a>
 
-                <Link
+                <a
                     :href="`/games/${game.id}/edit?back=${encodeURIComponent(returnUrl)}`"
-                    @click="emit('linkClick', $event)"
-                    @start="emit('linkStart')"
+                    @click="follow"
                     class="premium-outline flex min-h-10 items-center justify-center rounded-xl px-4 py-2 text-center text-sm font-bold @min-[32rem]/games:min-h-11 @min-[32rem]/games:flex-1 @min-[32rem]/games:px-3 @min-[32rem]/games:py-2.5"
                     :aria-label="`Editar ${game.name}`"
                 >
@@ -311,7 +308,7 @@ const formatDate = (date: string | null): string => {
                             class="h-4 w-4 shrink-0 text-brand-ink dark:text-highlight-ink"
                         />Editar</span
                     >
-                </Link>
+                </a>
             </div>
         </div>
     </article>

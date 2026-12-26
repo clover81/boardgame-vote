@@ -36,7 +36,9 @@ function crossAccountSnapshot(int $intruderId): array
 {
     $snapshot = [];
 
-    foreach (Schema::getTableListing() as $table) {
+    // Solo las tablas de la base de las pruebas: en MySQL, sin indicarla,
+    // salen también las de otras bases del mismo servidor.
+    foreach (Schema::getTableListing(Schema::getCurrentSchemaListing()) as $table) {
         $table = str_contains($table, '.') ? substr($table, strrpos($table, '.') + 1) : $table;
 
         if (in_array($table, CROSS_ACCOUNT_VOLATILE_TABLES, true)) {
