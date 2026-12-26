@@ -2,13 +2,13 @@
 
 namespace App\Actions\Plays;
 
-use App\Models\Expansion;
 use App\Models\Game;
 use App\Models\Meetup;
 use App\Models\Play;
 use App\Models\Player;
 use App\Models\Poll;
 use App\Services\MeetupGuestNotifier;
+use App\Support\GameLocks;
 use App\Support\PlayForm;
 use App\Support\PlayScores;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
@@ -30,6 +30,10 @@ final class RecordPlays
     public const ALREADY_REGISTERED = 'already_registered';
 
     public const RECORDED = 'recorded';
+
+    public const GAME_GONE = 'El juego seleccionado ya no está en tu colección: puede que se acabe de quitar o eliminar. Revisa la partida antes de guardarla.';
+
+    public const EXPANSION_GONE = 'La expansión seleccionada ya no está disponible para ese juego: puede que se acabe de eliminar. Revisa la partida antes de guardarla.';
 
     /**
      * @param  array<string, mixed>  $validated
@@ -281,6 +285,16 @@ final class RecordPlays
                     }
                 }
 
+                // Juegos y expansiones se vuelven a comprobar bloqueados: si
+                // se borran (o salen de la colección) a la vez, se explica en
+                // lugar de fallar al guardar (GameLocks).
+                $stillOwned = GameLocks::inCollections($userId, GameLocks::existing($gameIds->all()));
+                if (count($stillOwned) !== $gameIds->count()) {
+                    throw ValidationException::withMessages([
+                        'game_ids' => self::GAME_GONE,
+                    ]);
+                }
+
                 $expansionIds = $validated['expansion_ids'] ?? [];
 
                 foreach ($gameIds as $gameId) {
@@ -288,13 +302,10 @@ final class RecordPlays
 
                     if ($expansionId !== null) {
                         $expansionId = (int) $expansionId;
-                        $belongsToGame = Expansion::whereKey($expansionId)
-                            ->where('game_id', $gameId)
-                            ->exists();
 
-                        if (! $belongsToGame) {
+                        if (! GameLocks::expansion($expansionId, $gameId)) {
                             throw ValidationException::withMessages([
-                                'expansion_ids' => 'La expansión seleccionada no pertenece al juego correspondiente.',
+                                'expansion_ids' => self::EXPANSION_GONE,
                             ]);
                         }
                     }

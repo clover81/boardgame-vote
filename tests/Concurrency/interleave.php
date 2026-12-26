@@ -19,8 +19,8 @@ $pdo = new PDO("mysql:host={$db['host']};port={$db['port']};dbname={$db['databas
 $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 
 // $ok decide con el estado HTTP y la base ya confirmada; sin él, basta con
-// no dar error 500. $known marca un fallo pendiente (por defecto A4).
-$interleave = function (string $name, callable $lockAndDelete, $handle, callable $check, ?callable $ok = null, ?string $known = 'A4') use ($pdo) {
+// no dar error 500.
+$interleave = function (string $name, callable $lockAndDelete, $handle, callable $check, ?callable $ok = null) use ($pdo) {
     $pdo->beginTransaction();
     $lockAndDelete($pdo);
     $multi = curl_multi_init();
@@ -38,8 +38,9 @@ $interleave = function (string $name, callable $lockAndDelete, $handle, callable
     $raw = curl_multi_getcontent($handle);
     $status = curl_getinfo($handle, CURLINFO_RESPONSE_CODE);
     preg_match('/<title>([^<]*)/', (string) $raw, $t);
-    // Pendiente (A4): un borrado a mitad de la petición acaba en error 500.
-    report($name, $ok ? $ok($status) : $status !== 500, 'HTTP '.$status.($status === 500 ? ' ('.trim($t[1] ?? '').')' : '').' '.$check(), $known);
+    // Un borrado a mitad de la petición se explica (vuelta al formulario con
+    // el error), nunca un error 500 ni datos a medias.
+    report($name, $ok ? $ok($status) : $status !== 500, 'HTTP '.$status.($status === 500 ? ' ('.trim($t[1] ?? '').')' : '').' '.$check());
 };
 
 // 1. Partida nueva de un juego que se está borrando.
@@ -52,7 +53,9 @@ $interleave('Partida de un juego que se borra en ese momento',
         $pdo->exec("delete from games where id = $game");
     },
     $org->handle('POST', '/plays', ['submission_key' => (string) Str::uuid(), 'game_ids' => [$game], 'player_ids' => [$owner['players'][0]], 'played_at' => '2026-12-25'], $inertia),
-    fn () => 'partidas '.DB::table('plays')->where('game_id', $game)->count());
+    fn () => 'partidas '.DB::table('plays')->where('game_id', $game)->count(),
+    fn (int $status) => in_array($status, [302, 303], true) && ! DB::table('plays')->where('game_id', $game)->exists()
+        && ! DB::table('games')->where('id', $game)->exists());
 
 // 2. Partida con una expansión que se está borrando.
 $expansion = DB::table('expansions')->insertGetId(['game_id' => $owner['games'][0], 'name' => 'Exp borrar '.Str::random(4), 'is_active' => true, 'is_informational' => false, 'created_at' => now(), 'updated_at' => now()]);
@@ -62,7 +65,9 @@ $interleave('Partida con una expansión que se borra en ese momento',
         $pdo->exec("delete from expansions where id = $expansion");
     },
     $org->handle('POST', '/plays', ['submission_key' => (string) Str::uuid(), 'game_ids' => [$owner['games'][0]], 'expansion_ids' => [$owner['games'][0] => $expansion], 'player_ids' => [$owner['players'][0]], 'played_at' => '2026-12-25'], $inertia),
-    fn () => 'partidas '.DB::table('plays')->where('expansion_id', $expansion)->count());
+    fn () => 'partidas '.DB::table('plays')->where('expansion_id', $expansion)->count(),
+    fn (int $status) => in_array($status, [302, 303], true) && ! DB::table('plays')->where('expansion_id', $expansion)->exists()
+        && ! DB::table('expansions')->where('id', $expansion)->exists());
 
 // 3. Candidato de un juego que se está borrando.
 $game = DB::table('games')->insertGetId(['name' => 'Para borrar '.Str::random(4), 'min_players' => 1, 'max_players' => 8, 'game_mode' => 'competitive', 'is_active' => true, 'created_at' => now(), 'updated_at' => now()]);
@@ -77,7 +82,8 @@ $interleave('Candidato de un juego que se borra en ese momento',
         $pdo->exec("delete from games where id = $game");
     },
     $org->handle('POST', '/polls/'.$pollId.'/candidates', ['game_id' => $game], $inertia),
-    fn () => 'candidatos '.DB::table('poll_candidates')->where('poll_id', $pollId)->count());
+    fn () => 'candidatos '.DB::table('poll_candidates')->where('poll_id', $pollId)->count(),
+    fn (int $status) => in_array($status, [302, 303], true) && ! DB::table('poll_candidates')->where('poll_id', $pollId)->exists());
 
 // 4. Editar una partida cambiando a una expansión que se está borrando.
 $play = DB::table('plays')->where('created_by', $owner['user'])->whereNull('poll_id')->where('game_id', $owner['games'][0])->first()
@@ -91,7 +97,9 @@ $interleave('Editar partida hacia una expansión que se borra',
     },
     $org->handle('PUT', '/plays/'.$play->id, ['play_version' => PlayForm::editVersion($model), 'game_id' => $play->game_id, 'expansion_id' => $expansion,
         'played_at' => $play->played_at, 'player_ids' => $model->players()->pluck('players.id')->all()], $inertia),
-    fn () => 'expansión de la partida '.json_encode(DB::table('plays')->where('id', $play->id)->value('expansion_id')));
+    fn () => 'expansión de la partida '.json_encode(DB::table('plays')->where('id', $play->id)->value('expansion_id')),
+    fn (int $status) => in_array($status, [302, 303], true)
+        && DB::table('plays')->where('id', $play->id)->value('expansion_id') === $play->expansion_id);
 
 // 5. Eliminar una cuenta mientras otra petición añade un juego a su única
 // colección, todavía vacía. La otra conexión inserta sin confirmar: al
@@ -113,5 +121,4 @@ $interleave('Eliminar la cuenta mientras se añade un juego a su colección vac�
         .', juego en la colección '.DB::table('game_collection_game')->where('game_collection_id', $collection)->count(),
     fn (int $status) => $status !== 500
         && DB::table('users')->where('id', $user)->exists()
-        && DB::table('game_collection_game')->where('game_collection_id', $collection)->where('game_id', $game)->exists(),
-    null);
+        && DB::table('game_collection_game')->where('game_collection_id', $collection)->where('game_id', $game)->exists());

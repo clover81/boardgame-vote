@@ -6,6 +6,7 @@ use App\Models\Game;
 use App\Models\Meetup;
 use App\Models\Play;
 use App\Models\Player;
+use App\Support\GameLocks;
 use App\Support\PlayForm;
 use App\Support\PlayScores;
 use Illuminate\Support\Facades\DB;
@@ -207,6 +208,20 @@ final class UpdatePlay
                 $current = Play::query()->whereKey($play->id)->where('created_by', $userId)
                     ->lockForUpdate()->firstOrFail();
                 $current->setRelation('players', $current->players()->lockForUpdate()->get());
+
+                // El juego y la expansión, bloqueados como al registrar: si se
+                // borran a la vez, se explica en lugar de fallar al guardar.
+                // El juego que ya tenía la partida vale aunque no esté en
+                // ninguna colección.
+                $gameStays = (int) $game->id === (int) $current->game_id
+                    ? GameLocks::existing([(int) $game->id]) !== []
+                    : GameLocks::inCollections($userId, GameLocks::existing([(int) $game->id])) !== [];
+                if (! $gameStays) {
+                    throw ValidationException::withMessages(['game_id' => RecordPlays::GAME_GONE]);
+                }
+                if ($expansionId && ! GameLocks::expansion((int) $expansionId, (int) $game->id)) {
+                    throw ValidationException::withMessages(['expansion_id' => RecordPlays::EXPANSION_GONE]);
+                }
 
                 // Una sesión nueva se vuelve a leer bloqueada, como al registrar.
                 if ($meetupId !== null && $meetupId !== (int) $current->meetup_id && ! Meetup::query()
