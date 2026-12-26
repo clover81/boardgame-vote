@@ -141,8 +141,11 @@ export const filterCatalogGames = <T extends CatalogGame>(
     });
 };
 
-// Cada término coincide con parte del título o con el inicio de una palabra
-// del resumen, para no perder las coincidencias temáticas.
+// Como en Mis juegos (GameCatalogSearch): si algún título empieza por lo
+// buscado, solo esos; si no, los títulos que contienen todas las palabras.
+// Solo si ningún título coincide, cada palabra puede estar también al inicio
+// de una palabra del resumen, para no perder las coincidencias temáticas.
+// Así «La comu» no trae juegos cuyo resumen dice «la» y «comunicación».
 export const searchCatalogGames = <T extends CatalogGame>(
     games: T[],
     terms: string[],
@@ -150,16 +153,29 @@ export const searchCatalogGames = <T extends CatalogGame>(
 ): T[] => {
     if (!terms.length) return games;
 
-    return games.filter((game) => {
+    const entries = games.flatMap((game) => {
         const data = index.get(game.id);
-        if (!data) return false;
+        return data ? [{ game, data }] : [];
+    });
+    const only = (matches: (data: CatalogSearchEntry) => boolean): T[] =>
+        entries.filter(({ data }) => matches(data)).map(({ game }) => game);
 
-        return terms.every(
+    const prefix = terms.join(' ');
+    const byPrefix = only((data) => data.name.startsWith(prefix));
+    if (byPrefix.length) return byPrefix;
+
+    const byTitle = only((data) =>
+        terms.every((term) => data.name.includes(term)),
+    );
+    if (byTitle.length) return byTitle;
+
+    return only((data) =>
+        terms.every(
             (term) =>
                 data.name.includes(term) ||
                 data.descriptionWords.some((word) => word.startsWith(term)),
-        );
-    });
+        ),
+    );
 };
 
 const nameCollator = new Intl.Collator('es');
