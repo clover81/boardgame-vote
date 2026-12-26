@@ -4,7 +4,7 @@ import {
     PAGE_UNREACHABLE,
     SAVE_UNCONFIRMED,
     SERVER_UNREACHABLE,
-    createVisitLog,
+    guardNetworkError,
     networkErrorMessage,
 } from '../../resources/js/lib/network-error.ts';
 
@@ -49,30 +49,71 @@ await test('lo que va en segundo plano no avisa', () => {
     );
 });
 
-await test('reconoce la visita que falla por su dirección, sin #', () => {
-    const log = createVisitLog(2);
-    const save = {
-        url: new URL('http://localhost/plays#arriba'),
-        method: 'post',
-    };
-    log.note(save);
+const fail = (visit) => visit.onNetworkError(new Error('Network error'));
 
-    assert.equal(log.take('http://localhost/plays'), save);
-    assert.equal(log.take('http://localhost/plays'), undefined);
+await test('un guardado y una recarga a la misma dirección se avisan cada uno', () => {
+    const shown = [];
+    const show = (message) => shown.push(message);
+    const url = new URL('http://localhost/meetups/7');
+    const save = { url, method: 'put', onNetworkError: () => {} };
+    const refresh = {
+        url,
+        method: 'get',
+        async: true,
+        onNetworkError: () => {},
+    };
+    guardNetworkError(save, show);
+    guardNetworkError(refresh, show);
+
+    // Falla primero el guardado, con la recarga ya en marcha.
+    assert.equal(fail(save), false);
+    assert.deepEqual(shown, [SAVE_UNCONFIRMED]);
+
+    // La recarga en segundo plano no avisa y sigue su curso normal.
+    assert.equal(fail(refresh), undefined);
+    assert.deepEqual(shown, [SAVE_UNCONFIRMED]);
 });
 
-await test('olvida las visitas terminadas y no crece sin límite', () => {
-    const log = createVisitLog(2);
-    const a = { url: 'http://localhost/a' };
-    const b = { url: 'http://localhost/b' };
-    const c = { url: 'http://localhost/c' };
-    log.note(a);
-    log.note(b);
-    log.forget(b);
-    assert.equal(log.take('http://localhost/b'), undefined);
+await test('y en el orden contrario, igual', () => {
+    const shown = [];
+    const url = 'http://localhost/meetups/7';
+    const refresh = { url, method: 'get', async: true };
+    const save = { url, method: 'put' };
+    guardNetworkError(refresh, (m) => shown.push(m));
+    guardNetworkError(save, (m) => shown.push(m));
 
-    log.note(b);
-    log.note(c);
-    assert.equal(log.take('http://localhost/a'), undefined);
-    assert.equal(log.take('http://localhost/c'), c);
+    fail(refresh);
+    fail(save);
+    assert.deepEqual(shown, [SAVE_UNCONFIRMED]);
+});
+
+await test('un formulario con su propio aviso no recibe otro', () => {
+    const shown = [];
+    let own = 0;
+    const save = {
+        url: '/plays',
+        method: 'post',
+        onNetworkError: () => {
+            own++;
+            return false;
+        },
+    };
+    guardNetworkError(save, (m) => shown.push(m));
+
+    assert.equal(fail(save), false);
+    assert.equal(own, 1);
+    assert.deepEqual(shown, []);
+});
+
+await test('un enlace normal (onNetworkError vacío) sí recibe el aviso', () => {
+    const shown = [];
+    const link = {
+        url: '/plays',
+        method: 'get',
+        onNetworkError: () => undefined,
+    };
+    guardNetworkError(link, (m) => shown.push(m));
+
+    assert.equal(fail(link), false);
+    assert.deepEqual(shown, [PAGE_UNREACHABLE]);
 });

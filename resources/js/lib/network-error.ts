@@ -2,8 +2,8 @@
  * Aviso común cuando una visita de Inertia se queda sin conexión.
  *
  * Los formularios que ya lo explican a su manera (partidas, votaciones,
- * sesiones…) devuelven false en su onNetworkError, y así Inertia no lanza
- * el evento común: no reciben un segundo aviso. Para el resto:
+ * sesiones…) devuelven false en su onNetworkError: no reciben un segundo
+ * aviso. Para el resto:
  *
  * - Un envío no se repite nunca solo, y tampoco se afirma que no se haya
  *   guardado: el servidor pudo guardarlo y perderse solo la respuesta.
@@ -60,34 +60,30 @@ export function networkErrorMessage(
     return SAVE_UNCONFIRMED;
 }
 
-/** Visitas en curso, por dirección (sin #), para reconocer la que falla. */
-export function createVisitLog(limit = 20) {
-    const visits = new Map<string, VisitLike>();
-    const key = (url: URL | string | undefined) => {
-        if (url === undefined) return '';
-        const parsed = new URL(String(url), 'http://localhost');
-        parsed.hash = '';
-        return parsed.href;
-    };
+export interface GuardedVisit extends VisitLike {
+    onNetworkError?: (error: unknown) => unknown;
+}
 
-    return {
-        note(visit: VisitLike) {
-            const id = key(visit.url);
-            visits.delete(id);
-            visits.set(id, visit);
-            while (visits.size > limit) {
-                visits.delete(visits.keys().next().value as string);
-            }
-        },
-        take(url: string | undefined): VisitLike | undefined {
-            const id = key(url);
-            const visit = visits.get(id);
-            visits.delete(id);
-            return visit;
-        },
-        forget(visit: VisitLike) {
-            const id = key(visit.url);
-            if (visits.get(id) === visit) visits.delete(id);
-        },
+/**
+ * Envuelve el onNetworkError de esta visita concreta (no de su dirección:
+ * un guardado y una recarga a la misma URL pueden ir a la vez). Si el
+ * formulario ya lo gestiona (devuelve false), no se añade nada; si no, se
+ * muestra el aviso común y se da por gestionado.
+ */
+export function guardNetworkError(
+    visit: GuardedVisit,
+    show: (message: string) => void,
+): void {
+    const own = visit.onNetworkError;
+
+    visit.onNetworkError = (error: unknown) => {
+        const handled = own?.(error);
+        if (handled === false) return false;
+
+        const message = networkErrorMessage(visit);
+        if (message === null) return handled;
+
+        show(message);
+        return false;
     };
 }

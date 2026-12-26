@@ -1,7 +1,7 @@
-import { router } from '@inertiajs/vue3';
+import { interceptors } from '@inertiajs/core';
 import { toast } from 'vue-sonner';
-import { createVisitLog, networkErrorMessage } from '@/lib/network-error';
-import type { VisitLike } from '@/lib/network-error';
+import { guardNetworkError } from '@/lib/network-error';
+import type { GuardedVisit } from '@/lib/network-error';
 
 /** Toasters montados ahora mismo (Sonner.vue los apunta). */
 let toasters = 0;
@@ -49,24 +49,15 @@ function showNotice(message: string): void {
     }
 }
 
-/** Aviso común cuando una visita se queda sin conexión (lib/network-error). */
+/**
+ * Aviso común cuando una visita se queda sin conexión (lib/network-error).
+ * Cada petición de Inertia pasa por aquí antes de enviarse, y se envuelve su
+ * propio onNetworkError: el aviso corresponde a esa visita y no a otra que
+ * vaya a la misma dirección.
+ */
 export function initializeNetworkNotice(): void {
-    const visits = createVisitLog();
-
-    router.on('before', (event) => {
-        visits.note(event.detail.visit as VisitLike);
-    });
-    router.on('finish', (event) => {
-        visits.forget(event.detail.visit as VisitLike);
-    });
-    router.on('networkError', (event) => {
-        const error = event.detail.error as { url?: string } | undefined;
-        const message = networkErrorMessage(visits.take(error?.url));
-
-        if (message === null) return;
-
-        // Avisado aquí: sin el error sin capturar de Inertia en la consola.
-        event.preventDefault();
-        showNotice(message);
+    interceptors.onVisitRequest((visit, config) => {
+        guardNetworkError(visit as GuardedVisit, showNotice);
+        return config;
     });
 }
