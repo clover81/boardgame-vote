@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { Link, usePage } from '@inertiajs/vue3';
 import { Menu } from '@lucide/vue';
-import { computed } from 'vue';
+import { computed, onBeforeUnmount, onMounted } from 'vue';
 import { useSidebar } from '@/components/ui/sidebar';
+import { holdBottomNav } from '@/lib/bottom-nav-presence';
 import { bottomNavTabs, type BottomNavTab as Tab } from '@/lib/navigation';
 
 const page = usePage();
@@ -14,6 +15,13 @@ const path = computed(() => page.url.split(/[?#]/)[0]);
 
 const isActive = (tab: Tab): boolean =>
     path.value === tab.href || path.value.startsWith(`${tab.href}/`);
+
+// La página reserva el alto de la barra (app.css, html.has-app-bottom-nav).
+let release: (() => void) | null = null;
+onMounted(() => {
+    release = holdBottomNav();
+});
+onBeforeUnmount(() => release?.());
 
 const moreActive = computed(
     () => openMobile.value || !tabs.value.some((tab) => isActive(tab)),

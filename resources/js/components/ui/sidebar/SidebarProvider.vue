@@ -59,6 +59,12 @@ useEventListener("keydown", (event: KeyboardEvent) => {
 // This makes it easier to style the sidebar with Tailwind classes.
 const state = computed(() => open.value ? "expanded" : "collapsed")
 
+// Antes era has-data-[variant=inset]:bg-sidebar: un :has() en el contenedor
+// de toda la app obligaba al navegador a revisar la página entera con cada
+// cambio (con cientos de fichas, decenas de milisegundos por inserción).
+// Sidebar.vue avisa aquí cuando muestra la variante «inset» de escritorio.
+const insetSidebars = ref(0)
+
 provideSidebarContext({
   state,
   open,
@@ -67,6 +73,7 @@ provideSidebarContext({
   openMobile,
   setOpenMobile,
   toggleSidebar,
+  insetSidebars,
 })
 </script>
 
@@ -78,7 +85,7 @@ provideSidebarContext({
         '--sidebar-width': SIDEBAR_WIDTH,
         '--sidebar-width-icon': SIDEBAR_WIDTH_ICON,
       }"
-      :class="cn('group/sidebar-wrapper has-data-[variant=inset]:bg-sidebar flex min-h-svh w-full', props.class)"
+      :class="cn('group/sidebar-wrapper flex min-h-svh w-full', insetSidebars > 0 && 'bg-sidebar', props.class)"
       v-bind="$attrs"
     >
       <slot />

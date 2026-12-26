@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { SidebarProps } from "."
+import { computed, onBeforeUnmount, watch } from "vue"
 import { cn } from "@/lib/utils"
 import { Sheet, SheetContent } from '@/components/ui/sheet'
 import SheetDescription from '@/components/ui/sheet/SheetDescription.vue'
@@ -17,7 +18,18 @@ const props = withDefaults(defineProps<SidebarProps>(), {
   collapsible: "offcanvas",
 })
 
-const { isMobile, state, openMobile, setOpenMobile } = useSidebar()
+const { isMobile, state, openMobile, setOpenMobile, insetSidebars } = useSidebar()
+
+// El contenedor toma el fondo del menú cuando se ve la variante «inset» de
+// escritorio (la rama v-else de abajo, la única con data-variant).
+const marksInset = computed(() => props.collapsible !== "none" && !isMobile.value && props.variant === "inset")
+watch(marksInset, (now, before) => {
+  if (now === before) return
+  insetSidebars.value += now ? 1 : -1
+}, { immediate: true })
+onBeforeUnmount(() => {
+  if (marksInset.value) insetSidebars.value -= 1
+})
 </script>
 
 <template>
