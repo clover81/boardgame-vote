@@ -5,6 +5,9 @@
 // debe ser MySQL en este equipo (o en el contenedor de pruebas indicado),
 // con la base indicada, y esa base debe estar vacía o llevar la marca de
 // una ejecución anterior. Una base con tablas y sin marca no se toca.
+//
+// También la usa tests/Scripts/players-submission-key-migration.sh, con
+// PREFLIGHT_SUFFIX=_migcheck y PREFLIGHT_MARKER=migcheck_test_marker.
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\DB;
 
@@ -12,7 +15,8 @@ require __DIR__.'/../../vendor/autoload.php';
 $app = require __DIR__.'/../../bootstrap/app.php';
 $app->make(Kernel::class)->bootstrap();
 
-const MARKER = 'concurrency_test_marker';
+define('MARKER', getenv('PREFLIGHT_MARKER') ?: 'concurrency_test_marker');
+define('SUFFIX', getenv('PREFLIGHT_SUFFIX') ?: '_concurrency');
 
 function refuse(string $why): never
 {
@@ -37,8 +41,8 @@ if (($config['url'] ?? '') !== '' && ($config['url'] ?? null) !== null) {
 if (! in_array($config['host'] ?? null, $allowed, true)) {
     refuse('el servidor efectivo «'.($config['host'] ?? '').'» no es local ni el contenedor de pruebas.');
 }
-if (($config['database'] ?? null) !== $expected || ! str_ends_with($expected, '_concurrency')) {
-    refuse('la base efectiva «'.($config['database'] ?? '').'» no es la indicada o no acaba en _concurrency.');
+if (($config['database'] ?? null) !== $expected || ! str_ends_with($expected, SUFFIX)) {
+    refuse('la base efectiva «'.($config['database'] ?? '').'» no es la indicada o no acaba en '.SUFFIX.'.');
 }
 
 try {

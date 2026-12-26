@@ -11,11 +11,39 @@ require __DIR__.'/../../vendor/autoload.php';
 $app = require __DIR__.'/../../bootstrap/app.php';
 $kernel = $app->make(Kernel::class);
 $kernel->bootstrap();
-$db = DB::connection()->getDatabaseName();
-if (! str_contains($db, 'migcheck')) {
-    throw new RuntimeException("Base no permitida: $db");
-}
 $step = $argv[1];
+
+// Solo la base desechable que prepara el .sh: lo comprueba con la
+// configuración y la conexión que Laravel usa de verdad.
+$refuse = function (string $why): never {
+    fwrite(STDERR, "No se vacía la base: $why\n");
+    exit(1);
+};
+if (config('app.env') !== 'testing') {
+    $refuse('el entorno efectivo es «'.config('app.env').'».');
+}
+$driver = DB::connection()->getDriverName();
+$db = DB::connection()->getDatabaseName();
+if ($driver === 'sqlite') {
+    $expected = getenv('MIGCHECK_TMP').'/migcheck.sqlite';
+    if (getenv('MIGCHECK_TMP') === false || $db !== $expected || realpath($db) !== realpath($expected)) {
+        $refuse("la base SQLite efectiva «{$db}» no es la temporal de esta ejecución.");
+    }
+} elseif ($driver === 'mysql') {
+    if (DB::selectOne('select database() as db')->db !== getenv('DB_DATABASE') || ! str_ends_with($db, '_migcheck')) {
+        $refuse("la base MySQL efectiva «{$db}» no es la indicada.");
+    }
+} else {
+    $refuse("conexión {$driver} no prevista.");
+}
+if ($step === 'preflight') {
+    echo "Base comprobada: {$driver} {$db}\n";
+    exit(0);
+}
+if ($step === 'mark') {
+    DB::statement('create table migcheck_test_marker (id int)');
+    exit(0);
+}
 $snapshot = fn () => DB::table('players')->orderBy('id')->get()->map(fn ($r) => collect((array) $r)->except('submission_key')->all())->toJson();
 if ($step === 'seed') {
     $now = now();
