@@ -163,21 +163,22 @@ await run(browser, errors, async () => {
     // alturas guardadas ya no valen), con el teclado, atrás o «Volver» y
     // con letra al 150 %: la ficha queda a la vista y con el foco.
     const journeys = [
-        [
-            '/games',
-            'private-game-card-link-',
-            /^\/games\/\d+/,
-            (p) =>
+        {
+            path: '/games',
+            prefix: 'private-game-card-link-',
+            showPath: /^\/games\/\d+/,
+            backLink: (p) =>
                 p.getByRole('link', { name: /Volver a la colección/ }).first(),
-        ],
-        [
-            '/catalog/catalogo-300',
-            'catalog-card-link-',
-            /^\/catalog\/[^/]+\/games\/\d+/,
-            (p) => p.locator('main a[href^="/catalog/catalogo-300"]').last(),
-        ],
+        },
+        {
+            path: '/catalog/catalogo-300',
+            prefix: 'catalog-card-link-',
+            showPath: /^\/catalog\/[^/]+\/games\/\d+/,
+            backLink: (p) =>
+                p.locator('main a[href^="/catalog/catalogo-300"]').last(),
+        },
     ];
-    for (const [path, prefix, showPath, backLink] of journeys) {
+    for (const { path, prefix, showPath, backLink } of journeys) {
         for (const [how, scale] of [
             ['atrás', 100],
             ['Volver', 100],
