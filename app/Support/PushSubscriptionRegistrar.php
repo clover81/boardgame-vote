@@ -51,16 +51,14 @@ class PushSubscriptionRegistrar
             // tanto el invitado los desactivó (o el móvil pasó a otro
             // jugador o se borró), no se cambia nada. Nunca se crea ni se
             // reasigna la fila.
-            $hash = PushSubscription::hashEndpoint($validated['endpoint']);
-            $updated = PushSubscription::query()
-                ->where('endpoint_hash', $hash)
-                ->where('player_id', $playerId)
-                ->update(self::keys($request, $validated));
+            $owned = fn () => PushSubscription::query()
+                ->where('endpoint_hash', PushSubscription::hashEndpoint($validated['endpoint']))
+                ->where('player_id', $playerId);
+            // No se mira cuántas filas cambió: MySQL no cuenta las que ya
+            // tenían esas mismas claves, y el móvil seguiría siendo suyo.
+            $owned()->update(self::keys($request, $validated));
 
-            return $updated === 0 ? null : PushSubscription::query()
-                ->where('endpoint_hash', $hash)
-                ->where('player_id', $playerId)
-                ->first();
+            return $owned()->first();
         }
 
         return self::save($request, ['player_id' => $playerId], $validated);
