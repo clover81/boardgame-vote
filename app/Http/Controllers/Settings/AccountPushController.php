@@ -53,13 +53,18 @@ class AccountPushController extends Controller
         // Si este móvil ya recibe los avisos como invitado del jugador de esta
         // cuenta (el suyo o el del organizador), no se vuelve a pedir permiso:
         // se liga también a la cuenta. Salvo que esta cuenta los desactivara
-        // aquí: esa decisión se respeta hasta que los vuelva a activar. Solo
-        // si sigue sin cuenta en la base, no según lo leído antes.
+        // aquí: esa decisión se respeta hasta que los vuelva a activar.
         if ($subscription->user_id === null
             && $subscription->account_declined_by !== $user->id
             && $subscription->player_id !== null
             && in_array($subscription->player_id, self::ownPlayerIds($user), true)) {
-            PushSubscription::query()->whereKey($subscription->id)->whereNull('user_id')
+            // Las condiciones se vuelven a exigir al guardar: el invitado
+            // puede haber desactivado sus avisos o la cuenta los suyos.
+            PushSubscription::query()->whereKey($subscription->id)
+                ->whereNull('user_id')
+                ->where('player_id', $subscription->player_id)
+                ->where(fn ($query) => $query->whereNull('account_declined_by')
+                    ->orWhere('account_declined_by', '!=', $user->id))
                 ->update(['user_id' => $user->id]);
             $subscription->refresh();
         }

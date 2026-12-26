@@ -3,6 +3,7 @@
 use App\Models\Player;
 use App\Models\PushSubscription;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
 use Minishlink\WebPush\VAPID;
@@ -192,3 +193,36 @@ test('desactivarlos en la cuenta recuerda la decisión aunque el móvil siga com
         ->and($phone->player_id)->toBe($guest->id)
         ->and($phone->account_declined_by)->toBe($this->ana->id);
 });
+
+/*
+ * status liga solo el móvil del jugador de la cuenta, y solo si la cuenta no
+ * lo desactivó. Esas condiciones se vuelven a exigir al guardar: si cambian
+ * justo después de leer el móvil, no se liga.
+ */
+test('la vinculación automática comprueba sus condiciones al guardar', function (string $change) {
+    $own = Player::create(['created_by' => $this->ana->id, 'name' => 'Yo', 'is_active' => true]);
+    $other = Player::create(['created_by' => $this->bea->id, 'name' => 'Otra', 'is_active' => true]);
+    $this->ana->forceFill(['self_player_id' => $own->id])->save();
+    ($this->linkDevice)($this->phone, ['player_id' => $own->id]);
+
+    // Sin cambios, se liga sola.
+    $this->actingAs($this->ana)->postJson('/settings/push/status', ['endpoint' => $this->phone])
+        ->assertJson(['subscribed' => true]);
+    DB::table('push_subscriptions')->update(['user_id' => null]);
+
+    $done = false;
+    DB::listen(function ($query) use (&$done, $change, $other) {
+        if ($done || ! str_starts_with($query->sql, 'select') || ! str_contains($query->sql, 'push_subscriptions')) {
+            return;
+        }
+        $done = true;
+        DB::table('push_subscriptions')->update(match ($change) {
+            'la cuenta los desactiva' => ['account_declined_by' => $this->ana->id],
+            'pasa a otro jugador' => ['player_id' => $other->id],
+        });
+    });
+
+    $this->actingAs($this->ana)->postJson('/settings/push/status', ['endpoint' => $this->phone])
+        ->assertJson(['subscribed' => false]);
+    expect(($this->device)($this->phone)->user_id)->toBeNull();
+})->with(['la cuenta los desactiva', 'pasa a otro jugador']);

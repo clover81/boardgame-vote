@@ -1,5 +1,8 @@
 import { createInertiaApp, router } from '@inertiajs/vue3';
 import { accountVisitHeaders, notePageAccount } from '@/lib/account-guard';
+import { createAccountPushCheck } from '@/lib/account-push-device';
+import { accountPushState } from '@/lib/push-subscription';
+import { status as accountPushStatus } from '@/routes/account-push';
 import { noteAppNavigation } from '@/lib/back-link';
 import type { Component, DefineComponent } from 'vue';
 import { initializeTheme } from '@/composables/useAppearance';
@@ -93,8 +96,14 @@ const applyPalette = (palette: unknown) => {
         palette === 'calm-blue' ? 'calm-blue' : 'original';
 };
 
+// Otra cuenta en este móvil: deja de avisar a la anterior (account-push-device).
+const checkAccountPush = createAccountPushCheck((account) =>
+    accountPushState(accountPushStatus.url(), account),
+);
+
 router.on('navigate', (event) => {
     notePageAccount(event.detail.page);
+    checkAccountPush(event.detail.page);
     applyPalette(event.detail.page.props.ui_palette);
     // Solo la primera página es una entrada nueva en la pestaña.
     if (event.detail.type !== 'initial') noteAppNavigation();
