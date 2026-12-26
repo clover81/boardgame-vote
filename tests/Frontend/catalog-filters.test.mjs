@@ -94,6 +94,37 @@ await test('Busca en el título y al inicio de las palabras del resumen', () => 
     assert.deepEqual(find('an'), ['Pandemic', 'Ébano']);
 });
 
+await test('Si algún título coincide, no se mezclan juegos que solo lo nombran en el resumen', () => {
+    const list = [
+        game(1, 'El Señor de los Anillos: El destino de la Comunidad'),
+        game(2, 'La Comunidad del Anillo'),
+        game(3, 'Alquimistas', {
+            short_description: 'Deduce la fórmula y comunica tus hallazgos.',
+        }),
+        game(4, 'Rolling Ranch', {
+            short_description: 'Rellena la hoja con un dado común a todos.',
+        }),
+        game(5, 'Dixit', {
+            short_description: 'Cuenta historias con imágenes.',
+        }),
+    ];
+    const index = catalogSearchIndex(list);
+    const find = (text) =>
+        names(searchCatalogGames(list, catalogSearchTerms(text), index));
+
+    // Un título empieza por lo buscado: solo ese.
+    assert.deepEqual(find('La comu'), ['La Comunidad del Anillo']);
+    // Ninguno empieza, pero hay títulos con todas las palabras: solo títulos.
+    assert.deepEqual(find('comunidad anillo'), [
+        'El Señor de los Anillos: El destino de la Comunidad',
+        'La Comunidad del Anillo',
+    ]);
+    // Ningún título coincide: también el resumen.
+    assert.deepEqual(find('formula hallazgos'), ['Alquimistas']);
+    assert.deepEqual(find('dado comun'), ['Rolling Ranch']);
+    assert.deepEqual(find('historias'), ['Dixit']);
+});
+
 await test('Ordena por relevancia, nombre, duración y dificultad', () => {
     const index = catalogSearchIndex(games);
     const sort = (by, text = '') =>
