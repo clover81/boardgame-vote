@@ -325,11 +325,11 @@ const statusLabel = (meetup: Meetup & { displayStatus: string }) =>
                             >
                             <template v-if="meetupTime(meetup.first_game_time)">
                                 ·
-                                <span
-                                    class="inline-flex items-center gap-1 whitespace-nowrap"
-                                >
+                                <!-- En línea con el texto (no inline-flex): así la
+                                     hora comparte la línea base de «Sábado». -->
+                                <span class="whitespace-nowrap">
                                     <Clock
-                                        class="size-3.5 shrink-0"
+                                        class="mr-1 inline-block size-3.5 shrink-0 align-[-0.15em]"
                                         aria-hidden="true"
                                     />{{ meetupTime(meetup.first_game_time) }}
                                 </span>

@@ -196,6 +196,32 @@ await run(browser, errors, async () => {
     // 4. «Ver todas» desde Inicio: todas, aunque el último filtro fuera
     // Historial; después, recargar y atrás/adelante respetan la elección.
     await page.goto('/meetups');
+    // La hora con su reloj va en la misma línea base que el día y las
+    // partidas (con inline-flex quedaba unos píxeles más alta).
+    const baselines = await page
+        .locator('p.premium-metadata')
+        .filter({ has: page.locator('svg') })
+        .first()
+        .evaluate((line) => {
+            const bottoms = [];
+            const walker = document.createTreeWalker(
+                line,
+                NodeFilter.SHOW_TEXT,
+            );
+            while (walker.nextNode()) {
+                const text = walker.currentNode;
+                if (!text.textContent.trim()) continue;
+                if (text.parentElement.closest('.sr-only')) continue;
+                const range = document.createRange();
+                range.selectNodeContents(text);
+                bottoms.push(range.getClientRects()[0].bottom);
+            }
+            return bottoms.slice(0, 3);
+        });
+    assert.ok(
+        Math.max(...baselines) - Math.min(...baselines) < 0.5,
+        `día, hora y partidas desalineados: ${baselines}`,
+    );
     await choose(/Historial/);
     await page.goto('/dashboard');
     await page
