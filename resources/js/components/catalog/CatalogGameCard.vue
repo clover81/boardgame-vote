@@ -19,6 +19,7 @@ import {
     catalogTutorialUrl,
 } from '@/lib/catalog-filters';
 import { formatCatalogPlaytime } from '@/lib/catalog-playtime';
+import { formatComplexityPrecise } from '@/lib/game-card-format';
 import { vImageFade } from '@/lib/reveal-on-scroll';
 import type { PublicCatalogGame } from '@/types/catalog';
 
@@ -47,11 +48,6 @@ const emit = defineEmits<{
     toggleProposal: [];
     toggleDetail: [];
 }>();
-
-const complexityFormatter = new Intl.NumberFormat('es-ES', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-});
 </script>
 
 <template>
@@ -261,7 +257,7 @@ const complexityFormatter = new Intl.NumberFormat('es-ES', {
                         aria-hidden="true"
                     />
                     <span class="sr-only">Dificultad:</span>
-                    {{ complexityFormatter.format(Number(game.complexity)) }}/5
+                    {{ formatComplexityPrecise(game.complexity) }}/5
                 </span>
             </div>
 
