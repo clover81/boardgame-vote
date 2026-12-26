@@ -47,6 +47,13 @@ class EnsureSameAccount
         }
 
         if ($request->isMethod('GET')) {
+            // Una precarga (al pasar por un enlace) no escribe nada: recargar
+            // abriría una página que no se ha pulsado. Al pulsarla se muestra
+            // con la cuenta actual.
+            if ($request->header('Purpose') === 'prefetch') {
+                return $next($request);
+            }
+
             return Inertia::location($request->fullUrl());
         }
 

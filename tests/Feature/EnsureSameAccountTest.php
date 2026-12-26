@@ -54,6 +54,14 @@ test('al leer una página de otra cuenta se recarga entera con la cuenta actual'
         ->assertSessionMissing('error');
 });
 
+test('una precarga al pasar por un enlace no recarga la página', function () {
+    $this->actingAs($this->bea)
+        ->withHeaders([...($this->inertia)($this->ana), 'Purpose' => 'prefetch'])
+        ->get('/players')
+        ->assertOk()
+        ->assertJsonPath('props.auth.user.id', $this->bea->id);
+});
+
 test('sin la cabecera (app antigua o petición normal) no cambia nada', function () {
     $this->actingAs($this->bea)
         ->withHeaders(['X-Inertia' => 'true', 'X-Inertia-Version' => (string) ($this->version)()])
