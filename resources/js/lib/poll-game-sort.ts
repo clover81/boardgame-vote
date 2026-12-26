@@ -14,8 +14,18 @@ export const sortPollCreateGames = <T extends SortableGame>(
     games: T[],
     sort: PollCreateGameSort,
     recommendations: Map<number, Pick<PollCreateGroupRecommendation, 'rank'>>,
+    // Interesados por juego según las listas «Me apetece jugar» compartidas.
+    wishlist: Map<number, number> = new Map(),
 ): T[] => {
     const result = [...games];
+
+    if (sort === 'wishlist') {
+        return result.sort(
+            (a, b) =>
+                (wishlist.get(b.id) ?? 0) - (wishlist.get(a.id) ?? 0) ||
+                a.name.localeCompare(b.name, 'es'),
+        );
+    }
 
     if (sort === 'group_history') {
         return result.sort((a, b) => {
@@ -115,3 +125,33 @@ export const pollGroupRecommendationText = (
 
     return `Este grupo lo ha jugado ${recommendation.group_plays} ${recommendation.group_plays === 1 ? 'vez' : 'veces'}.`;
 };
+
+// De dónde salen las listas «Me apetece jugar» que cuentan: la propia del
+// organizador (cuenta aunque no la comparta) y las que comparten sus amigos.
+export const pollWishlistSourcesText = (
+    shared: number,
+    own: boolean,
+): string => {
+    if (own) {
+        const friends = shared - 1;
+
+        if (friends === 0) return 'tu propia lista';
+
+        return friends === 1
+            ? 'la tuya y la que comparte 1 participante'
+            : `la tuya y las que comparten ${friends} participantes`;
+    }
+
+    return shared === 1
+        ? 'la que comparte 1 participante'
+        : `las que comparten ${shared} participantes`;
+};
+
+// Lo que dice la marca de «Me apetece jugar» de cada juego. Habla de listas,
+// no de participantes: sin lista no significa sin interés.
+export const pollWishlistInterestText = (interest: {
+    interested: number;
+    shared: number;
+    own: boolean;
+}): string =>
+    `Está en ${interest.interested} de ${interest.shared} ${interest.shared === 1 ? 'lista' : 'listas'} «Me apetece jugar» (${pollWishlistSourcesText(interest.shared, interest.own)}).`;

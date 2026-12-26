@@ -2,6 +2,7 @@
 import { usePollCreateForm } from '@/composables/usePollCreateForm';
 import { usePollCreateGameList } from '@/composables/usePollCreateGameList';
 import { usePollGroupRecommendations } from '@/composables/usePollGroupRecommendations';
+import { usePollWishlistMatches } from '@/composables/usePollWishlistMatches';
 import { useUnsavedChanges } from '@/composables/useUnsavedChanges';
 import { backLabel } from '@/lib/back-link';
 import { getPollBackPath } from '@/lib/poll-return';
@@ -30,6 +31,7 @@ import PollCreateIdealGames from '@/components/polls/PollCreateIdealGames.vue';
 import PollCreateOtherGames from '@/components/polls/PollCreateOtherGames.vue';
 import PollCreateSelectedGames from '@/components/polls/PollCreateSelectedGames.vue';
 import PollCreateSubmit from '@/components/polls/PollCreateSubmit.vue';
+import PollCreateWishlistHint from '@/components/polls/PollCreateWishlistHint.vue';
 import type {
     PollCreateGame as Game,
     PollCreateGameSort,
@@ -186,6 +188,19 @@ const {
     sort: gameSort,
 });
 
+// Coincidencias de «Me apetece jugar» entre los participantes elegidos
+// (cada votación, y por tanto cada partida de la sesión, con los suyos).
+const {
+    settled: wishlistSettled,
+    sharedLists: wishlistSharedLists,
+    ownList: wishlistOwnList,
+    interestByGame: wishlistByGame,
+    wishlistFor,
+} = usePollWishlistMatches({
+    playerIds: () => form.player_ids,
+    collectionIds: () => form.collection_ids,
+});
+
 const playerCount = computed(() => {
     return form.player_ids.length;
 });
@@ -220,6 +235,7 @@ const {
     suggestedOnly,
     sort: gameSort,
     recommendationByGame,
+    wishlistByGame,
 });
 
 // Los candidatos elegidos se conservan al modificar jugadores
@@ -233,6 +249,49 @@ const unavailableCandidateGames = computed(() => {
         (game) => !availableIds.has(game.id),
     );
 });
+
+// Coincidencias entre los juegos compatibles con estos participantes: el
+// contador y el orden por interesados solo cuentan estos.
+const wishlistIdealCount = computed(
+    () =>
+        idealGames.value.filter((game) => wishlistByGame.value.has(game.id))
+            .length,
+);
+const wishlistOtherCount = computed(
+    () =>
+        otherGames.value.filter((game) => wishlistByGame.value.has(game.id))
+            .length,
+);
+const wishlistGameCount = computed(
+    () => wishlistIdealCount.value + wishlistOtherCount.value,
+);
+
+// Ya con la respuesta de los participantes actuales, sin coincidencias
+// compatibles el orden por interesados no tiene sentido: vuelve a nombre.
+// Mientras se calcula, se respeta el orden elegido.
+watch([wishlistSettled, wishlistGameCount], ([settled, count]) => {
+    if (settled && count === 0 && gameSort.value === 'wishlist') {
+        gameSort.value = 'name';
+    }
+});
+
+// Al ordenar por interesados, si hay coincidencias en «Otros juegos
+// compatibles», ese apartado se despliega para que se vean (sigue aparte
+// de los ideales): al elegir el orden y al llegar las coincidencias de
+// otros participantes o colecciones, que vuelven a plegarlo.
+watch(
+    [gameSort, wishlistOtherCount, wishlistSettled],
+    ([sort, others, settled], [previousSort, previousOthers, wasSettled]) => {
+        if (
+            sort === 'wishlist' &&
+            others > 0 &&
+            settled &&
+            (previousSort !== 'wishlist' || !previousOthers || !wasSettled)
+        ) {
+            showOtherGames.value = true;
+        }
+    },
+);
 
 // Sugerencias compatibles con los jugadores elegidos que aún no son candidatas.
 const pendingProposedGames = computed(() =>
@@ -571,8 +630,21 @@ useUnsavedChanges(() => form.isDirty);
                     :no-group-history="
                         groupRecommendations.length > 0 && !hasGroupHistory
                     "
+                    :wishlist-available="wishlistGameCount > 0"
                     @clear="clearGameFilters"
                     @retry="loadGroupRecommendations"
+                />
+
+                <PollCreateWishlistHint
+                    v-if="
+                        wishlistGameCount > 0 ||
+                        (!wishlistSettled && gameSort === 'wishlist')
+                    "
+                    v-model:sort="gameSort"
+                    :games="wishlistGameCount"
+                    :shared-lists="wishlistSharedLists"
+                    :own-list="wishlistOwnList"
+                    :updating="!wishlistSettled"
                 />
 
                 <PollCreateSelectedGames
@@ -605,6 +677,7 @@ useUnsavedChanges(() => form.isDirty);
                     :broken-cover-ids="brokenCoverIds"
                     :game-suggestions="gameSuggestions"
                     :recommendation-for="recommendationFor"
+                    :wishlist-for="wishlistFor"
                     :expansion-ids="form.candidate_expansion_ids"
                     :notes="form.candidate_notes"
                     @cover-error="markCoverAsBroken"
@@ -640,6 +713,7 @@ useUnsavedChanges(() => form.isDirty);
                     :broken-cover-ids="brokenCoverIds"
                     :game-suggestions="gameSuggestions"
                     :recommendation-for="recommendationFor"
+                    :wishlist-for="wishlistFor"
                     :expansion-ids="form.candidate_expansion_ids"
                     :notes="form.candidate_notes"
                     @cover-error="markCoverAsBroken"

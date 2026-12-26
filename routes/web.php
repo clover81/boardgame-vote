@@ -609,6 +609,11 @@ Route::middleware(Authenticate::class)->group(function () {
     );
 
     Route::get(
+        '/polls/wishlist-matches',
+        [PollController::class, 'wishlistMatches']
+    )->name('polls.wishlist-matches');
+
+    Route::get(
         '/polls/{poll}',
         [PollController::class, 'show']
     )->name('polls.show');

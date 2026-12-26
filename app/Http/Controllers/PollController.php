@@ -15,9 +15,11 @@ use App\Support\PollGameRecommendations;
 use App\Support\PollIndexPage;
 use App\Support\PollReturn;
 use App\Support\PollShowPage;
+use App\Support\PollWishlistMatches;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 use Inertia\Response;
 
@@ -232,6 +234,33 @@ class PollController extends Controller
 
     public function recommendations(PollRecommendationsRequest $request): JsonResponse
     {
+        [$collectionIds, $playerIds] = $this->recommendationScope($request);
+
+        return response()->json([
+            'recommendations' => PollGameRecommendations::for((int) $request->user()->id, $collectionIds, $playerIds),
+        ]);
+    }
+
+    /**
+     * Cuántos de los participantes elegidos tienen cada juego en su lista
+     * «Me apetece jugar» compartida. Solo números: nunca quién.
+     */
+    public function wishlistMatches(PollRecommendationsRequest $request): JsonResponse
+    {
+        [$collectionIds, $playerIds] = $this->recommendationScope($request);
+
+        return response()->json(
+            PollWishlistMatches::for($request->user(), $collectionIds, $playerIds),
+        );
+    }
+
+    /**
+     * Colecciones y jugadores de la petición, validados como propios.
+     *
+     * @return array{0: Collection<int, int>, 1: Collection<int, int>}
+     */
+    private function recommendationScope(PollRecommendationsRequest $request): array
+    {
         $validated = $request->validated();
         $userId = (int) $request->user()->id;
 
@@ -239,7 +268,8 @@ class PollController extends Controller
         $collectionIds = GameCollection::query()
             ->where('created_by', $userId)
             ->whereIn('id', $validated['collection_ids'])
-            ->pluck('id');
+            ->pluck('id')
+            ->map(fn ($id): int => (int) $id);
 
         if ($collectionIds->count() !== count($validated['collection_ids'])) {
             throw ValidationException::withMessages([
@@ -248,11 +278,9 @@ class PollController extends Controller
         }
 
         $playerIds = collect((array) $validated['player_ids'])
-            ->map(fn ($id) => (int) $id)
+            ->map(fn ($id): int => (int) $id)
             ->values();
 
-        return response()->json([
-            'recommendations' => PollGameRecommendations::for($userId, $collectionIds, $playerIds),
-        ]);
+        return [$collectionIds, $playerIds];
     }
 }

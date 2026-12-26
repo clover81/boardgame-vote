@@ -8,6 +8,7 @@
 #   transitions fundido al cambiar de pantalla y calendario del invitado
 #   navigation  «Volver» a donde se abrió la sesión y filtros de Sesiones
 #   journeys  registrar partidas, fichas de juego y jugador, y sus vueltas
+#   poll-wishlist  coincidencias de «Me apetece jugar» al preparar votaciones
 #   pages   todas las pantallas en móvil, claro y oscuro, con letra grande
 #
 # En local: BROWSER_EXECUTABLE=/ruta/a/chrome bash tests/Browser/run.sh
@@ -50,7 +51,7 @@ curl --retry 8 --retry-connrefused --retry-delay 1 -fs "$APP_URL/login" >/dev/nu
     exit 1
 }
 kill -0 "$server"
-for test in ${BROWSER_TESTS:-poll meetup wishlist auth discovery transitions navigation pages journeys}; do
+for test in ${BROWSER_TESTS:-poll meetup wishlist auth discovery transitions navigation pages journeys poll-wishlist}; do
     echo "== $test"
     node "tests/Browser/$test.mjs" || {
         echo "== Avisos y errores del servidor durante $test" >&2
