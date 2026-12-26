@@ -1,4 +1,5 @@
 import { createInertiaApp, router } from '@inertiajs/vue3';
+import { accountVisitHeaders, notePageAccount } from '@/lib/account-guard';
 import { noteAppNavigation } from '@/lib/back-link';
 import type { Component, DefineComponent } from 'vue';
 import { initializeTheme } from '@/composables/useAppearance';
@@ -71,12 +72,15 @@ void createInertiaApp({
     progress: {
         color: '#4B5563',
     },
-    // Fundido corto al cambiar de pantalla (ver lib/view-transition.ts).
+    // Cada visita: fundido corto al cambiar de pantalla (lib/view-transition.ts)
+    // y la cuenta de la página de origen (lib/account-guard.ts).
     defaults: {
-        visitOptions: (_href, options) =>
-            wantsViewTransition(options, prefersReducedMotion())
+        visitOptions: (_href, options) => ({
+            ...(wantsViewTransition(options, prefersReducedMotion())
                 ? { viewTransition: true }
-                : {},
+                : {}),
+            ...accountVisitHeaders(options),
+        }),
     },
 }).then(finishCloverLaunch);
 
@@ -89,6 +93,7 @@ const applyPalette = (palette: unknown) => {
 };
 
 router.on('navigate', (event) => {
+    notePageAccount(event.detail.page);
     applyPalette(event.detail.page.props.ui_palette);
     // Solo la primera página es una entrada nueva en la pestaña.
     if (event.detail.type !== 'initial') noteAppNavigation();
