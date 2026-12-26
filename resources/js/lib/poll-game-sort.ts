@@ -14,8 +14,18 @@ export const sortPollCreateGames = <T extends SortableGame>(
     games: T[],
     sort: PollCreateGameSort,
     recommendations: Map<number, Pick<PollCreateGroupRecommendation, 'rank'>>,
+    // Interesados por juego según las listas «Me apetece jugar» compartidas.
+    wishlist: Map<number, number> = new Map(),
 ): T[] => {
     const result = [...games];
+
+    if (sort === 'wishlist') {
+        return result.sort(
+            (a, b) =>
+                (wishlist.get(b.id) ?? 0) - (wishlist.get(a.id) ?? 0) ||
+                a.name.localeCompare(b.name, 'es'),
+        );
+    }
 
     if (sort === 'group_history') {
         return result.sort((a, b) => {
@@ -115,3 +125,13 @@ export const pollGroupRecommendationText = (
 
     return `Este grupo lo ha jugado ${recommendation.group_plays} ${recommendation.group_plays === 1 ? 'vez' : 'veces'}.`;
 };
+
+// Lo que dice la marca de «Me apetece jugar» de cada juego. Habla de listas
+// compartidas, no de participantes: sin lista no significa sin interés.
+export const pollWishlistInterestText = (interest: {
+    interested: number;
+    shared: number;
+}): string =>
+    interest.shared === 1
+        ? 'Está en la lista «Me apetece jugar» del único participante que la comparte.'
+        : `Está en la lista «Me apetece jugar» de ${interest.interested} de los ${interest.shared} participantes que la comparten.`;

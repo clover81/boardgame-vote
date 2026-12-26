@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
     pollGroupRecommendationText,
+    pollWishlistInterestText,
     sortPollCreateGames,
 } from '../../resources/js/lib/poll-game-sort.ts';
 
@@ -122,5 +123,41 @@ await test('Explica cuánto ha jugado el grupo cada juego', () => {
             group_plays: 5,
         }),
         'Este grupo lo ha jugado 5 veces.',
+    );
+});
+
+void test('Ordenar por interesados en «Me apetece jugar», luego por nombre', () => {
+    const interest = new Map([
+        [3, 1],
+        [2, 3],
+    ]);
+    const list = [
+        { id: 1, name: 'Azul', total_plays: 0, last_played_at: null },
+        { id: 2, name: 'Cascadia', total_plays: 0, last_played_at: null },
+        { id: 3, name: 'Dixit', total_plays: 0, last_played_at: null },
+        { id: 4, name: 'Brass', total_plays: 0, last_played_at: null },
+    ];
+
+    assert.deepEqual(
+        sortPollCreateGames(list, 'wishlist', new Map(), interest).map(
+            (game) => game.name,
+        ),
+        ['Cascadia', 'Dixit', 'Azul', 'Brass'],
+    );
+    // Sin coincidencias, el orden por interesados es el de nombre.
+    assert.deepEqual(
+        sortPollCreateGames(list, 'wishlist', new Map()).map((g) => g.name),
+        ['Azul', 'Brass', 'Cascadia', 'Dixit'],
+    );
+});
+
+void test('La marca de «Me apetece jugar» habla de listas compartidas', () => {
+    assert.equal(
+        pollWishlistInterestText({ interested: 2, shared: 3 }),
+        'Está en la lista «Me apetece jugar» de 2 de los 3 participantes que la comparten.',
+    );
+    assert.match(
+        pollWishlistInterestText({ interested: 1, shared: 1 }),
+        /único participante que la comparte/,
     );
 });

@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import PollCreateOtherGameCard from '@/components/polls/PollCreateOtherGameCard.vue';
-import type { PollCreateGame } from '@/types/poll-create';
+import type {
+    PollCreateGame,
+    PollCreateWishlistInterest,
+} from '@/types/poll-create';
 
 defineProps<{
     games: PollCreateGame[];
@@ -9,6 +12,7 @@ defineProps<{
     brokenCoverIds: number[];
     gameSuggestions: Record<number, string[]>;
     recommendationFor: (gameId: number) => string | null;
+    wishlistFor?: (gameId: number) => PollCreateWishlistInterest | null;
     expansionIds: Record<string, number | null>;
     notes: Record<string, string>;
     canCollapse: boolean;
@@ -69,6 +73,7 @@ const emit = defineEmits<{
                 :cover-broken="brokenCoverIds.includes(game.id)"
                 :suggested-by="gameSuggestions[game.id]"
                 :recommendation="recommendationFor(game.id)"
+                :wishlist="wishlistFor?.(game.id) ?? null"
                 @cover-error="emit('coverError', game.id)"
             />
         </div>

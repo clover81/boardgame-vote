@@ -28,6 +28,7 @@ export function usePollCreateGameList(options: {
     suggestedOnly: Ref<boolean>;
     sort: Ref<PollCreateGameSort>;
     recommendationByGame: Ref<Map<number, PollCreateGroupRecommendation>>;
+    wishlistByGame?: Ref<Map<number, number>>;
 }) {
     const { playerCount, gameSuggestions, suggestedOnly, sort } = options;
 
@@ -52,6 +53,7 @@ export function usePollCreateGameList(options: {
             games,
             sort.value,
             options.recommendationByGame.value,
+            options.wishlistByGame?.value,
         );
 
         if (!suggestedOnly.value) return sorted;

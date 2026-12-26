@@ -31,10 +31,23 @@ export interface PollCreateGame {
 export type PollCreateGameSort =
     | 'name'
     | 'group_history'
+    | 'wishlist'
     | 'never_first'
     | 'longest_unplayed'
     | 'most_played'
     | 'least_played';
+
+// Coincidencias de «Me apetece jugar» entre los participantes elegidos:
+// solo números, calculados en el servidor con las listas compartidas.
+export interface PollCreateWishlistMatches {
+    shared_lists: number;
+    matches: { game_id: number; interested: number }[];
+}
+
+export interface PollCreateWishlistInterest {
+    interested: number;
+    shared: number;
+}
 
 export interface PollCreateGroupRecommendation {
     game_id: number;

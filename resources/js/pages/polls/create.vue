@@ -2,6 +2,7 @@
 import { usePollCreateForm } from '@/composables/usePollCreateForm';
 import { usePollCreateGameList } from '@/composables/usePollCreateGameList';
 import { usePollGroupRecommendations } from '@/composables/usePollGroupRecommendations';
+import { usePollWishlistMatches } from '@/composables/usePollWishlistMatches';
 import { useUnsavedChanges } from '@/composables/useUnsavedChanges';
 import { backLabel } from '@/lib/back-link';
 import { getPollBackPath } from '@/lib/poll-return';
@@ -30,6 +31,7 @@ import PollCreateIdealGames from '@/components/polls/PollCreateIdealGames.vue';
 import PollCreateOtherGames from '@/components/polls/PollCreateOtherGames.vue';
 import PollCreateSelectedGames from '@/components/polls/PollCreateSelectedGames.vue';
 import PollCreateSubmit from '@/components/polls/PollCreateSubmit.vue';
+import PollCreateWishlistHint from '@/components/polls/PollCreateWishlistHint.vue';
 import type {
     PollCreateGame as Game,
     PollCreateGameSort,
@@ -186,6 +188,27 @@ const {
     sort: gameSort,
 });
 
+// Coincidencias de «Me apetece jugar» entre los participantes elegidos
+// (cada votación, y por tanto cada partida de la sesión, con los suyos).
+const {
+    available: wishlistAvailable,
+    settled: wishlistSettled,
+    sharedLists: wishlistSharedLists,
+    interestByGame: wishlistByGame,
+    wishlistFor,
+} = usePollWishlistMatches({
+    playerIds: () => form.player_ids,
+    collectionIds: () => form.collection_ids,
+});
+
+// Si los nuevos participantes no tienen coincidencias, el orden por
+// interesados no tiene sentido: vuelve al orden por nombre.
+watch([wishlistSettled, wishlistAvailable], ([settled, available]) => {
+    if (settled && !available && gameSort.value === 'wishlist') {
+        gameSort.value = 'name';
+    }
+});
+
 const playerCount = computed(() => {
     return form.player_ids.length;
 });
@@ -220,6 +243,7 @@ const {
     suggestedOnly,
     sort: gameSort,
     recommendationByGame,
+    wishlistByGame,
 });
 
 // Los candidatos elegidos se conservan al modificar jugadores
@@ -233,6 +257,14 @@ const unavailableCandidateGames = computed(() => {
         (game) => !availableIds.has(game.id),
     );
 });
+
+// Juegos compatibles con al menos un interesado.
+const wishlistGameCount = computed(
+    () =>
+        [...idealGames.value, ...otherGames.value].filter((game) =>
+            wishlistByGame.value.has(game.id),
+        ).length,
+);
 
 // Sugerencias compatibles con los jugadores elegidos que aún no son candidatas.
 const pendingProposedGames = computed(() =>
@@ -571,8 +603,16 @@ useUnsavedChanges(() => form.isDirty);
                     :no-group-history="
                         groupRecommendations.length > 0 && !hasGroupHistory
                     "
+                    :wishlist-available="wishlistGameCount > 0"
                     @clear="clearGameFilters"
                     @retry="loadGroupRecommendations"
+                />
+
+                <PollCreateWishlistHint
+                    v-if="wishlistGameCount > 0"
+                    v-model:sort="gameSort"
+                    :games="wishlistGameCount"
+                    :shared-lists="wishlistSharedLists"
                 />
 
                 <PollCreateSelectedGames
@@ -605,6 +645,7 @@ useUnsavedChanges(() => form.isDirty);
                     :broken-cover-ids="brokenCoverIds"
                     :game-suggestions="gameSuggestions"
                     :recommendation-for="recommendationFor"
+                    :wishlist-for="wishlistFor"
                     :expansion-ids="form.candidate_expansion_ids"
                     :notes="form.candidate_notes"
                     @cover-error="markCoverAsBroken"
@@ -640,6 +681,7 @@ useUnsavedChanges(() => form.isDirty);
                     :broken-cover-ids="brokenCoverIds"
                     :game-suggestions="gameSuggestions"
                     :recommendation-for="recommendationFor"
+                    :wishlist-for="wishlistFor"
                     :expansion-ids="form.candidate_expansion_ids"
                     :notes="form.candidate_notes"
                     @cover-error="markCoverAsBroken"

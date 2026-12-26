@@ -8,6 +8,7 @@ defineProps<{
     loadingRecommendations: boolean;
     recommendationsError: string;
     noGroupHistory: boolean;
+    wishlistAvailable?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -133,6 +134,13 @@ const retry = async () => {
                 <option value="name">Nombre</option>
 
                 <option value="group_history">✨ Sugerencia del grupo</option>
+
+                <option
+                    v-if="wishlistAvailable || sort === 'wishlist'"
+                    value="wishlist"
+                >
+                    ♥ Me apetece jugar (más interesados)
+                </option>
 
                 <option value="never_first">Nunca jugados primero</option>
 

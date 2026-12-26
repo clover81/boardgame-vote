@@ -4,17 +4,23 @@ import {
     CalendarHeart,
     HourglassCog,
     UsersRound,
+    Heart,
 } from '@lucide/vue';
 import { computed } from 'vue';
 import PlayingCardsFanIcon from '@/components/icons/PlayingCardsFanIcon.vue';
 import { formatPlayDate, revealCandidateOptions } from '@/lib/poll-create';
-import type { PollCreateGame } from '@/types/poll-create';
+import { pollWishlistInterestText } from '@/lib/poll-game-sort';
+import type {
+    PollCreateGame,
+    PollCreateWishlistInterest,
+} from '@/types/poll-create';
 
 const props = defineProps<{
     game: PollCreateGame;
     coverBroken: boolean;
     suggestedBy?: string[];
     recommendation: string | null;
+    wishlist?: PollCreateWishlistInterest | null;
 }>();
 
 const emit = defineEmits<{
@@ -169,6 +175,28 @@ const selected = computed(() => candidateIds.value.includes(props.game.id));
                 Propuesto por
                 {{ suggestedBy.join(', ') }}
             </span>
+        </p>
+
+        <!-- Corazón de «Me apetece jugar»: listas compartidas, distinto de
+             las propuestas para esta sesión. -->
+        <p
+            v-if="wishlist"
+            class="mt-2 inline-flex max-w-full items-center gap-1.5 rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-bold text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
+            :title="pollWishlistInterestText(wishlist)"
+            data-wishlist-interest
+        >
+            <Heart
+                class="size-3.5 shrink-0 fill-current text-brand-ink"
+                :stroke-width="2.2"
+                aria-hidden="true"
+            />
+            <span aria-hidden="true"
+                >{{ wishlist.interested }} de {{ wishlist.shared }}
+                {{ wishlist.shared === 1 ? 'lista' : 'listas' }}</span
+            >
+            <span class="sr-only">{{
+                pollWishlistInterestText(wishlist)
+            }}</span>
         </p>
 
         <p
