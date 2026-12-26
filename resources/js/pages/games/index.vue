@@ -106,6 +106,7 @@ const restorePrivateGame = () =>
         gameCardReturnKey(),
         gamesReturnUrl.value,
         'private-game-card-link-',
+        (id) => progressive.reveal(Number(id)),
     );
 
 const gamesPositionContext = computed(() =>

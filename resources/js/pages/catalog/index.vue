@@ -555,11 +555,12 @@ onBeforeUnmount(() => {
         );
 });
 
-const restoreCatalogCard = () => {
-    restoreListCard(
+const restoreCatalogCard = async () => {
+    await restoreListCard(
         catalogCardReturnKey(),
         catalogViewQuery.value,
         'catalog-card-link-',
+        (id) => progressive.reveal(Number(id)),
     );
 
     enterCover(false);

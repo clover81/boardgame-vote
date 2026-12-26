@@ -69,15 +69,19 @@ function readSaved(key: string): Saved | null {
         const saved = JSON.parse(
             sessionStorage.getItem(STORAGE_PREFIX + key) ?? 'null',
         );
+        if (
+            !saved ||
+            typeof saved.heights !== 'object' ||
+            !Array.isArray(saved.visible) ||
+            typeof saved.frame !== 'number'
+        )
+            return null;
 
-        // Con otro ancho de pantalla las alturas ya no sirven.
-        return saved &&
-            saved.width === window.innerWidth &&
-            typeof saved.heights === 'object' &&
-            Array.isArray(saved.visible) &&
-            typeof saved.frame === 'number'
+        // Con otro ancho (al girar el móvil) las alturas ya no sirven, pero
+        // las fichas que estaban a la vista sí: se pintan primero igual.
+        return saved.width === window.innerWidth
             ? saved
-            : null;
+            : { ...saved, width: window.innerWidth, heights: {} };
     } catch {
         return null;
     }
@@ -89,6 +93,8 @@ export interface ProgressiveListController extends ProgressiveList {
     /** Guarda alturas y fichas a la vista (al salir de esta vista). */
     save(): void;
     stop(): void;
+    /** Pinta ya una ficha (la que se recupera al volver) y espera al DOM. */
+    reveal(id: number): Promise<void>;
     /** Todas las fichas están pintadas. */
     readonly complete: Ref<boolean>;
 }
@@ -279,6 +285,12 @@ export function createProgressiveList(
             } catch {
                 // Sin almacenamiento, la lista se pinta igual desde arriba.
             }
+        },
+
+        async reveal(id) {
+            if (!options.ids().includes(id)) return;
+            show(id);
+            await nextTick();
         },
 
         stop() {

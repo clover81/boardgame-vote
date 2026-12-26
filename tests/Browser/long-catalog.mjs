@@ -158,6 +158,82 @@ await run(browser, errors, async () => {
                 .classList.contains('bg-sidebar'),
     );
     await desktop.close();
+
+    // Volver desde una ficha avanzada tras girar el móvil (otro ancho: las
+    // alturas guardadas ya no valen), con el teclado, atrás o «Volver» y
+    // con letra al 150 %: la ficha queda a la vista y con el foco.
+    const journeys = [
+        [
+            '/games',
+            'private-game-card-link-',
+            /^\/games\/\d+/,
+            (p) =>
+                p.getByRole('link', { name: /Volver a la colección/ }).first(),
+        ],
+        [
+            '/catalog/catalogo-300',
+            'catalog-card-link-',
+            /^\/catalog\/[^/]+\/games\/\d+/,
+            (p) => p.locator('main a[href^="/catalog/catalogo-300"]').last(),
+        ],
+    ];
+    for (const [path, prefix, showPath, backLink] of journeys) {
+        for (const [how, scale] of [
+            ['atrás', 100],
+            ['Volver', 100],
+            ['atrás', 150],
+        ]) {
+            const phone = await browser.newContext({ ...mobile, baseURL });
+            await phone.addInitScript((size) => {
+                document.addEventListener('DOMContentLoaded', () => {
+                    document.documentElement.style.fontSize = `${size}%`;
+                });
+            }, scale);
+            const tab = await newPage(phone, errors);
+            tab.setDefaultTimeout(30000);
+            await login(tab, 'catalogo300@example.test');
+            await tab.goto(path);
+            const link = tab.locator(`[id^=${prefix}]`).nth(200);
+            await link.scrollIntoViewIfNeeded();
+            const id = await link.getAttribute('id');
+            await link.focus();
+            await tab.keyboard.press('Enter');
+            await tab.waitForURL((url) => showPath.test(url.pathname));
+            await tab.setViewportSize({ width: 780, height: 360 });
+            if (how === 'atrás') await tab.goBack();
+            else {
+                await backLink(tab).focus();
+                await tab.keyboard.press('Enter');
+            }
+            await tab
+                .waitForFunction((id) => {
+                    const box = document
+                        .getElementById(id)
+                        ?.getBoundingClientRect();
+                    return (
+                        box &&
+                        box.bottom > 0 &&
+                        box.top < innerHeight &&
+                        document.activeElement?.id === id
+                    );
+                }, id)
+                .catch(async () => {
+                    const state = await tab.evaluate(
+                        (id) => ({
+                            top: document
+                                .getElementById(id)
+                                ?.getBoundingClientRect().top,
+                            focus: document.activeElement?.id,
+                        }),
+                        id,
+                    );
+                    throw new Error(
+                        `${path} ${how} ${scale}%: ${id} ${JSON.stringify(state)}`,
+                    );
+                });
+            await phone.close();
+        }
+    }
 });
 
 await browser.close();

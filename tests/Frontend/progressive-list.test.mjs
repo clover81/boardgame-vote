@@ -185,3 +185,42 @@ await test('las fichas que salen al filtrar vuelven por tramos al quitar el filt
     );
     items.stop();
 });
+
+await test('con otro ancho (al girar el móvil) se descartan las alturas, no las fichas a la vista', async () => {
+    storage.clear();
+    boxes.clear();
+    for (const id of ids(30)) {
+        const top = (id - 20) * 190;
+        boxes.set(id, { top, bottom: top + 180, height: 180 });
+    }
+    const first = list(30, 'giro');
+    first.sync();
+    await until(() => first.complete.value);
+    first.save();
+    first.stop();
+
+    globalThis.innerWidth = 780;
+    boxes.clear();
+    const rotated = list(30, 'giro');
+    rotated.sync();
+    assert.deepEqual(
+        ids(30).filter((id) => rotated.ready(id)),
+        [1, 2, 3, 20, 21, 22, 23, 24],
+    );
+    assert.equal(rotated.placeholderHeight(25), '');
+    rotated.stop();
+    globalThis.innerWidth = 360;
+});
+
+await test('reveal pinta ya la ficha que se recupera al volver', async () => {
+    storage.clear();
+    const items = list(500, 'recuperar');
+    items.sync();
+    items.stop();
+    assert.equal(items.ready(400), false);
+    await items.reveal(400);
+    assert.equal(items.ready(400), true);
+    // Una ficha que ya no está en la lista no se pinta.
+    await items.reveal(9999);
+    assert.equal(items.ready(9999), false);
+});
