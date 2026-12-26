@@ -1,0 +1,154 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { nextTick } from 'vue';
+
+// Navegador mínimo: almacenamiento, temporizadores y fichas con su caja.
+const storage = new Map();
+const boxes = new Map();
+globalThis.window = globalThis;
+globalThis.innerWidth = 360;
+globalThis.innerHeight = 800;
+globalThis.sessionStorage = {
+    getItem: (key) => storage.get(key) ?? null,
+    setItem: (key, value) => storage.set(key, String(value)),
+};
+globalThis.document = { visibilityState: 'hidden' };
+globalThis.getComputedStyle = () => ({
+    borderTopWidth: '1px',
+    borderBottomWidth: '1px',
+    paddingTop: '0px',
+    paddingBottom: '0px',
+});
+const card = (id) =>
+    boxes.has(id) ? { getBoundingClientRect: () => boxes.get(id) } : null;
+
+const { createProgressiveList } =
+    await import('../../resources/js/lib/progressive-list.ts');
+
+const ids = (count) => Array.from({ length: count }, (_, index) => index + 1);
+const settle = () => new Promise((resolve) => setTimeout(resolve, 30));
+const until = async (condition) => {
+    for (let i = 0; i < 200 && !condition(); i++) await settle();
+};
+
+const list = (count, key = 'vista') =>
+    createProgressiveList({
+        ids: () => ids(count),
+        storageKey: () => key,
+        cardElement: card,
+        initial: 3,
+    });
+
+await test('pinta las primeras al momento y el resto por tramos, hasta el final', async () => {
+    storage.clear();
+    const items = list(40);
+    items.sync();
+
+    assert.deepEqual(
+        ids(40).filter((id) => items.ready(id)),
+        [1, 2, 3],
+    );
+
+    await until(() => items.complete.value);
+    assert.equal(
+        ids(40).every((id) => items.ready(id)),
+        true,
+    );
+    items.stop();
+});
+
+await test('las primeras se pintan enteras hasta medirlas; después, las demás reservan esa altura', async () => {
+    storage.clear();
+    boxes.clear();
+    // Bajo la cabecera: fuera de la pantalla, pero ya maquetadas.
+    for (const id of [1, 2, 3])
+        boxes.set(id, { top: 900, bottom: 1100, height: 200 });
+    const items = list(10);
+    items.sync();
+
+    assert.deepEqual(items.itemStyle(1), {});
+    await until(() => items.complete.value);
+    assert.deepEqual(items.itemStyle(5), {
+        contentVisibility: 'auto',
+        // 200 de alto menos 2 de bordes: contain-intrinsic-size no los cuenta.
+        containIntrinsicSize: 'auto 198px',
+    });
+    // El mismo objeto: uno nuevo repintaría todas las fichas.
+    assert.equal(items.itemStyle(5), items.itemStyle(5));
+    assert.equal(items.placeholderHeight(9), '200px');
+    items.stop();
+});
+
+await test('al volver, las alturas exactas y las fichas que se veían salen primero', async () => {
+    storage.clear();
+    boxes.clear();
+    for (const id of ids(30)) {
+        const height = 180.578125 + (id % 3);
+        const top = (id - 20) * 190;
+        boxes.set(id, { top, bottom: top + height, height });
+    }
+    const first = list(30);
+    first.sync();
+    await until(() => first.complete.value);
+    first.save();
+    first.stop();
+
+    const again = list(30);
+    again.sync();
+    // Las que estaban a la vista (20–24) se pintan de golpe con las primeras.
+    assert.deepEqual(
+        ids(30).filter((id) => again.ready(id)),
+        [1, 2, 3, 20, 21, 22, 23, 24],
+    );
+    // Sin redondear: cientos de fracciones sumadas moverían la posición.
+    assert.equal(again.placeholderHeight(25), `${180.578125 + 1}px`);
+    assert.deepEqual(again.itemStyle(26), {
+        contentVisibility: 'auto',
+        containIntrinsicSize: `auto ${180.578125 + 2 - 2}px`,
+    });
+    again.stop();
+});
+
+await test('lo guardado solo vale para la misma vista y el mismo ancho', async () => {
+    storage.clear();
+    boxes.clear();
+    for (const id of ids(5))
+        boxes.set(id, { top: 0, bottom: 300, height: 300 });
+    const first = list(5, 'con-filtros');
+    first.sync();
+    await until(() => first.complete.value);
+    first.save();
+    first.stop();
+
+    const other = list(5, 'sin-filtros');
+    other.sync();
+    assert.equal(other.placeholderHeight(4), '');
+    other.stop();
+
+    globalThis.innerWidth = 412;
+    const rotated = list(5, 'con-filtros');
+    rotated.sync();
+    assert.equal(rotated.placeholderHeight(4), '');
+    rotated.stop();
+    globalThis.innerWidth = 360;
+});
+
+await test('al cambiar la lista (filtros), las nuevas primeras se pintan ya', async () => {
+    storage.clear();
+    let current = ids(50);
+    const items = createProgressiveList({
+        ids: () => current,
+        storageKey: () => current.length,
+        cardElement: card,
+        initial: 3,
+    });
+    items.sync();
+    items.stop();
+    current = [48, 49, 50, 7];
+    items.sync();
+    await nextTick();
+    assert.deepEqual(
+        current.filter((id) => items.ready(id)),
+        [48, 49, 50],
+    );
+});

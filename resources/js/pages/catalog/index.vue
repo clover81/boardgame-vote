@@ -10,7 +10,9 @@ import {
     watch,
 } from 'vue';
 import { Head, router, usePage } from '@inertiajs/vue3';
+import ProgressiveItem from '@/components/ProgressiveItem.vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
+import { createProgressiveList } from '@/lib/progressive-list';
 import CatalogEmptyState from '@/components/catalog/CatalogEmptyState.vue';
 import CatalogFilterChips from '@/components/catalog/CatalogFilterChips.vue';
 import CatalogFilters from '@/components/catalog/CatalogFilters.vue';
@@ -458,6 +460,46 @@ const hasFilters = computed(
         selectedGameMode.value !== '',
 );
 
+// Con cientos de juegos, las fichas se pintan por tramos sin bloquear el
+// móvil; lo que se ve, al momento (lib/progressive-list).
+const progressive = createProgressiveList({
+    ids: () => sortedGames.value.map((game) => game.id),
+    storageKey: () =>
+        `catalog:${window.location.pathname}${catalogViewQuery.value}`,
+    cardElement: (id) =>
+        document
+            .getElementById(`catalog-card-link-${id}`)
+            ?.closest('article') ?? null,
+});
+progressive.sync();
+watch(sortedGames, progressive.sync, { flush: 'pre' });
+// Antes de abrir una ficha o salir, se guardan las alturas y lo que estaba
+// a la vista para volver al mismo sitio.
+const stopSaving = router.on('before', (event) => {
+    if (!event.detail.visit.prefetch) progressive.save();
+});
+const saveOnHide = () => progressive.save();
+window.addEventListener('pagehide', saveOnHide);
+onBeforeUnmount(() => {
+    progressive.save();
+    progressive.stop();
+    stopSaving();
+    window.removeEventListener('pagehide', saveOnHide);
+});
+
+// Una función por juego, siempre la misma: una nueva en cada render haría
+// repintar todas las fichas (es una prop, no un evento).
+const beforeOpeningFns = new Map<number, () => boolean>();
+const beforeOpening = (gameId: number) => {
+    let fn = beforeOpeningFns.get(gameId);
+    if (!fn) {
+        fn = () => beforeOpeningCatalogCard(gameId);
+        beforeOpeningFns.set(gameId, fn);
+    }
+
+    return fn;
+};
+
 const gameDetailsUrl = (gameId: number) => {
     const path = `${props.catalogBasePath ?? `/catalog/${props.catalogToken}`}/games/${gameId}`;
     return `${path}${catalogViewQuery.value}`;
@@ -682,22 +724,31 @@ const restoreCatalogCard = () => {
                     v-reveal
                     class="min-w-0"
                 >
-                    <CatalogGameCard
-                        :game="game"
-                        :index="index"
-                        :opening="openingGameId === game.id"
-                        :cover-broken="
-                            !!game.image_url &&
-                            brokenCoverUrls.get(game.id) === game.image_url
-                        "
-                        :details-url="gameDetailsUrl(game.id)"
-                        :before-open="() => beforeOpeningCatalogCard(game.id)"
-                        :saved="wishlistEnabled ? isSaved(game.id) : undefined"
-                        :save-pending="isPending(game.id)"
-                        @toggle-saved="toggleSaved(game)"
-                        @link-click="rememberCatalogCard($event, game.id)"
-                        @cover-error="markCoverAsBroken(game)"
-                    />
+                    <ProgressiveItem
+                        :list="progressive"
+                        :item-id="game.id"
+                        placeholder-class="catalog-premium-card min-h-96 rounded-3xl border border-zinc-200 bg-white"
+                    >
+                        <CatalogGameCard
+                            :style="progressive.itemStyle(game.id)"
+                            :game="game"
+                            :index="index"
+                            :opening="openingGameId === game.id"
+                            :cover-broken="
+                                !!game.image_url &&
+                                brokenCoverUrls.get(game.id) === game.image_url
+                            "
+                            :details-url="gameDetailsUrl(game.id)"
+                            :before-open="beforeOpening(game.id)"
+                            :saved="
+                                wishlistEnabled ? isSaved(game.id) : undefined
+                            "
+                            :save-pending="isPending(game.id)"
+                            @toggle-saved="toggleSaved(game)"
+                            @link-click="rememberCatalogCard($event, game.id)"
+                            @cover-error="markCoverAsBroken(game)"
+                        />
+                    </ProgressiveItem>
                 </div>
             </div>
 

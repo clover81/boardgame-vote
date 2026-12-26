@@ -13,6 +13,7 @@
 #   accounts  cambio de cuenta en otra pestaña, también con atrás/adelante
 #   network sin conexión: aviso prudente, sin duplicados ni reenvíos
 #   pages   todas las pantallas en móvil, claro y oscuro, con letra grande
+#   long-catalog  300 juegos: fichas completas, búsqueda y vuelta al mismo punto
 #   catalog-perf  (aparte) mide los catálogos con 300 y 900 juegos; ver el
 #                 propio script para CATALOG_SIZES, CATALOG_RUNS y CATALOG_JSON
 #
@@ -56,7 +57,7 @@ curl --retry 8 --retry-connrefused --retry-delay 1 -fs "$APP_URL/login" >/dev/nu
     exit 1
 }
 kill -0 "$server"
-for test in ${BROWSER_TESTS:-poll meetup wishlist auth discovery transitions navigation pages journeys poll-wishlist scores accounts network}; do
+for test in ${BROWSER_TESTS:-poll meetup wishlist auth discovery transitions navigation pages journeys poll-wishlist scores accounts network long-catalog}; do
     echo "== $test"
     node "tests/Browser/$test.mjs" || {
         echo "== Avisos y errores del servidor durante $test" >&2
