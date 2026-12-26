@@ -15,6 +15,9 @@ import type { Ref } from 'vue';
  * al volver (atrás, o a la misma vista) esas se pintan primero y huecos y
  * fichas sin pintar miden lo mismo que antes, así que la posición recuperada
  * no se mueve.
+ *
+ * Si se salta lejos (barra de desplazamiento, tecla Fin), los huecos que
+ * entran en la pantalla pasan delante del resto en el siguiente tramo.
  */
 export interface ProgressiveList {
     /** ¿Está pintada la ficha? Reactivo solo para quien lo lee. */
@@ -27,6 +30,9 @@ export interface ProgressiveList {
      * lector de pantalla) y reserva su altura medida.
      */
     itemStyle(id: number): Record<string, string>;
+    /** Vigila el hueco de una ficha: si entra en la pantalla, va primero. */
+    observe(element: Element, id: number): void;
+    unobserve(element: Element): void;
 }
 
 export interface ProgressiveListOptions {
@@ -117,6 +123,29 @@ export function createProgressiveList(
     let batch = 4;
     let running = false;
     let stopped = false;
+    // Huecos a la vista (o a punto): se pintan antes que los demás.
+    const urgent = new Set<number>();
+    const observedIds = new WeakMap<Element, number>();
+    let observer: IntersectionObserver | null = null;
+    const watcher = (): IntersectionObserver | null => {
+        if (observer || typeof IntersectionObserver === 'undefined')
+            return observer;
+        observer = new IntersectionObserver(
+            (entries) => {
+                for (const entry of entries) {
+                    const id = observedIds.get(entry.target);
+                    if (id === undefined) continue;
+                    // Si ya pasó de largo, deja de tener prioridad.
+                    if (entry.isIntersecting) urgent.add(id);
+                    else urgent.delete(id);
+                }
+            },
+            // Media pantalla de margen: llegan pintadas al asomar.
+            { rootMargin: '50% 0px' },
+        );
+
+        return observer;
+    };
 
     const flag = (id: number): Ref<boolean> => {
         let current = flags.get(id);
@@ -176,7 +205,13 @@ export function createProgressiveList(
             return;
         }
 
-        const next = waiting.slice(0, batch);
+        // Primero lo que se ve (en el orden de la lista); después, el resto
+        // por orden.
+        const seen = urgent.size
+            ? waiting.filter((id) => urgent.has(id)).slice(0, MAX_VISIBLE)
+            : [];
+        const next = seen.length ? seen : waiting.slice(0, batch);
+        seen.forEach((id) => urgent.delete(id));
         const started = performance.now();
         next.forEach(show);
         await nextTick();
@@ -186,7 +221,7 @@ export function createProgressiveList(
         const elapsed = Math.max(1, performance.now() - started);
         batch = Math.max(
             1,
-            Math.min(120, Math.floor((batch * budget) / elapsed)),
+            Math.min(120, Math.floor((next.length * budget) / elapsed)),
         );
 
         // Se espera a que el navegador pinte antes del siguiente tramo: entre
@@ -287,6 +322,16 @@ export function createProgressiveList(
             }
         },
 
+        observe(element, id) {
+            observedIds.set(element, id);
+            watcher()?.observe(element);
+        },
+
+        unobserve(element) {
+            observedIds.delete(element);
+            observer?.unobserve(element);
+        },
+
         async reveal(id) {
             if (!options.ids().includes(id)) return;
             show(id);
@@ -295,6 +340,8 @@ export function createProgressiveList(
 
         stop() {
             stopped = true;
+            observer?.disconnect();
+            urgent.clear();
         },
     };
 }

@@ -108,6 +108,47 @@ await run(browser, errors, async () => {
         `fichas al primer pintado: ${mounts.slice(0, 5)}`,
     );
 
+    // Al saltar a mitad de la lista mientras se pinta (barra de
+    // desplazamiento, tecla Fin), las fichas a la vista salen antes que las
+    // anteriores: no se queda mirando huecos vacíos.
+    const cdp = await context.newCDPSession(page);
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+    for (const [path, prefix] of [
+        ['/games', 'private-game-card-link-'],
+        ['/catalog/catalogo-300', 'catalog-card-link-'],
+    ]) {
+        await page.goto(path, { waitUntil: 'commit' });
+        await page.locator(`[id^=${prefix}]`).first().waitFor();
+        const jump = await page.evaluate(async () => {
+            const holes = () =>
+                document.querySelectorAll(
+                    '[aria-hidden="true"].min-h-40, [aria-hidden="true"].min-h-96',
+                );
+            scrollTo(0, document.documentElement.scrollHeight / 2);
+            const start = performance.now();
+            while (
+                [...holes()].some((hole) => {
+                    const box = hole.getBoundingClientRect();
+                    return box.bottom > 0 && box.top < innerHeight;
+                })
+            ) {
+                await new Promise((resolve) => requestAnimationFrame(resolve));
+            }
+            // Huecos que quedan por encima de la pantalla.
+            return {
+                ms: performance.now() - start,
+                above: [...holes()].filter(
+                    (hole) => hole.getBoundingClientRect().bottom <= 0,
+                ).length,
+            };
+        });
+        assert.ok(
+            jump.above > 0,
+            `${path}: se pintó toda la lista anterior antes que lo visible (${Math.round(jump.ms)} ms)`,
+        );
+    }
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+
     // Catálogo compartido: sin barra inferior ni su hueco.
     await page.goto('/catalog/catalogo-300');
     await complete(page, 'main article', 300);

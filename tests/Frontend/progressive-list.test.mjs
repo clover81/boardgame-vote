@@ -224,3 +224,42 @@ await test('reveal pinta ya la ficha que se recupera al volver', async () => {
     await items.reveal(9999);
     assert.equal(items.ready(9999), false);
 });
+
+await test('los huecos que entran en la pantalla se pintan antes que los anteriores', async () => {
+    storage.clear();
+    let notify = null;
+    globalThis.IntersectionObserver = class {
+        constructor(callback) {
+            notify = callback;
+        }
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+    };
+    const items = list(200, 'salto');
+    items.sync();
+    const placeholder = (id) => ({ id });
+    const elements = new Map(ids(200).map((id) => [id, placeholder(id)]));
+    for (const [id, element] of elements) items.observe(element, id);
+
+    // Salto a mitad de la lista: se ven los huecos 150 y 151; el 190 asomó
+    // y ya pasó de largo.
+    notify(
+        [150, 151, 190].map((id) => ({
+            target: elements.get(id),
+            isIntersecting: true,
+        })),
+    );
+    notify([{ target: elements.get(190), isIntersecting: false }]);
+
+    // El primer tramo es el de lo que se ve; los de antes esperan.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    assert.equal(items.ready(150), true);
+    assert.equal(items.ready(151), true);
+    assert.equal(items.ready(13), false, 'los de antes esperan su tramo');
+    assert.equal(items.ready(190), false, 'el que pasó de largo, también');
+
+    await until(() => items.complete.value);
+    items.stop();
+    delete globalThis.IntersectionObserver;
+});
