@@ -13,6 +13,8 @@
 #   accounts  cambio de cuenta en otra pestaña, también con atrás/adelante
 #   network sin conexión: aviso prudente, sin duplicados ni reenvíos
 #   pages   todas las pantallas en móvil, claro y oscuro, con letra grande
+#   catalog-perf  (aparte) mide los catálogos con 300 y 900 juegos; ver el
+#                 propio script para CATALOG_SIZES, CATALOG_RUNS y CATALOG_JSON
 #
 # En local: BROWSER_EXECUTABLE=/ruta/a/chrome bash tests/Browser/run.sh
 # BROWSER_TESTS="meetup pages" elige pruebas (algunas usan datos de las
