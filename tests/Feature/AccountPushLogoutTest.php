@@ -120,3 +120,75 @@ test('comprobar no desliga ni a la propia cuenta ni a otros móviles', function 
     expect(($this->device)($this->phone)->user_id)->toBe($this->ana->id)
         ->and(($this->device)($this->tablet)->user_id)->toBe($this->bea->id);
 });
+
+/*
+ * Al cerrar sesión se leen los móviles y después se desligan. Si entretanto
+ * otra petición los liga a otra cuenta o a un invitado, no debe deshacerse:
+ * antes se guardaba (o se borraba) según lo leído.
+ */
+test('cerrar sesión no deshace lo que otra petición ligó entretanto', function (string $change) {
+    $this->actingAs($this->ana)->postJson('/settings/push', ($this->browser)($this->phone))->assertOk();
+    $guest = Player::create(['created_by' => $this->bea->id, 'name' => 'Invitada', 'is_active' => true]);
+
+    // Justo después de leer el móvil, otra petición lo cambia.
+    PushSubscription::retrieved(function (PushSubscription $read) use ($change, $guest) {
+        PushSubscription::flushEventListeners();
+        PushSubscription::query()->whereKey($read->id)->update(
+            $change === 'otra cuenta' ? ['user_id' => $this->bea->id] : ['player_id' => $guest->id],
+        );
+    });
+
+    $this->post('/logout')->assertRedirect();
+
+    $device = ($this->device)($this->phone);
+    expect($device)->not->toBeNull();
+    if ($change === 'otra cuenta') {
+        expect($device->user_id)->toBe($this->bea->id);
+    } else {
+        expect($device->user_id)->toBeNull()->and($device->player_id)->toBe($guest->id);
+    }
+})->with(['otra cuenta', 'un invitado']);
+
+/*
+ * La sesión anterior caducó sin cerrarla: el móvil sigue ligado a esa
+ * cuenta. Cuando otra cuenta se identifica en ese navegador (que es el único
+ * que conoce la dirección de avisos), la anterior deja de recibirlos aquí.
+ * No se desactivan solo por caducar, y el permiso como invitado se conserva.
+ */
+test('otra cuenta en el mismo móvil tras caducar la sesión desliga la anterior', function () {
+    $guest = Player::create(['created_by' => $this->bea->id, 'name' => 'Invitada', 'is_active' => true]);
+    ($this->linkDevice)($this->phone, ['user_id' => $this->ana->id, 'player_id' => $guest->id]);
+    ($this->linkDevice)($this->tablet, ['user_id' => $this->ana->id]);
+
+    // Caducar no cambia nada por sí solo.
+    expect(($this->device)($this->phone)->user_id)->toBe($this->ana->id);
+
+    $this->actingAs($this->bea)->postJson('/settings/push/status', ['endpoint' => $this->phone])
+        ->assertOk()->assertJson(['subscribed' => false]);
+
+    $phone = ($this->device)($this->phone);
+    expect($phone->user_id)->toBeNull()
+        ->and($phone->player_id)->toBe($guest->id)
+        ->and($phone->account_declined_by)->toBeNull()
+        // Los demás móviles de la cuenta anterior siguen igual.
+        ->and(($this->device)($this->tablet)->user_id)->toBe($this->ana->id);
+
+    // Sin permiso de invitado, el móvil se queda sin nadie y se borra.
+    ($this->linkDevice)('https://fcm.googleapis.com/fcm/send/solo-ana', ['user_id' => $this->ana->id]);
+    $this->postJson('/settings/push/status', ['endpoint' => 'https://fcm.googleapis.com/fcm/send/solo-ana'])
+        ->assertJson(['subscribed' => false]);
+    expect(($this->device)('https://fcm.googleapis.com/fcm/send/solo-ana'))->toBeNull();
+});
+
+test('desactivarlos en la cuenta recuerda la decisión aunque el móvil siga como invitado', function () {
+    $guest = Player::create(['created_by' => $this->ana->id, 'name' => 'Yo', 'is_active' => true]);
+    ($this->linkDevice)($this->phone, ['user_id' => $this->ana->id, 'player_id' => $guest->id]);
+
+    $this->actingAs($this->ana)->deleteJson('/settings/push', ['endpoint' => $this->phone])
+        ->assertJson(['still_used' => true]);
+
+    $phone = ($this->device)($this->phone);
+    expect($phone->user_id)->toBeNull()
+        ->and($phone->player_id)->toBe($guest->id)
+        ->and($phone->account_declined_by)->toBe($this->ana->id);
+});

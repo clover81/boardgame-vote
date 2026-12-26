@@ -40,15 +40,28 @@ class AccountPushController extends Controller
             return response()->json(['subscribed' => false]);
         }
 
+        // Este navegador tiene el móvil ligado a otra cuenta, cuya sesión no
+        // se cerró aquí (por ejemplo, caducó). Solo él conoce la dirección de
+        // avisos, así que ahora lo usa esta cuenta: deja de avisar a la
+        // anterior. El permiso como invitado se conserva, y a esta cuenta no
+        // se liga sin que lo active (salvo lo de abajo).
+        if ($subscription->user_id !== null && $subscription->user_id !== $user->id
+            && ! $subscription->detach('user_id')) {
+            return response()->json(['subscribed' => false]);
+        }
+
         // Si este móvil ya recibe los avisos como invitado del jugador de esta
         // cuenta (el suyo o el del organizador), no se vuelve a pedir permiso:
         // se liga también a la cuenta. Salvo que esta cuenta los desactivara
-        // aquí: esa decisión se respeta hasta que los vuelva a activar.
+        // aquí: esa decisión se respeta hasta que los vuelva a activar. Solo
+        // si sigue sin cuenta en la base, no según lo leído antes.
         if ($subscription->user_id === null
             && $subscription->account_declined_by !== $user->id
             && $subscription->player_id !== null
             && in_array($subscription->player_id, self::ownPlayerIds($user), true)) {
-            $subscription->forceFill(['user_id' => $user->id])->save();
+            PushSubscription::query()->whereKey($subscription->id)->whereNull('user_id')
+                ->update(['user_id' => $user->id]);
+            $subscription->refresh();
         }
 
         if ($subscription->user_id === $user->id) {
@@ -128,8 +141,7 @@ class AccountPushController extends Controller
 
         // Si el móvil también recibe avisos como invitado, los conserva, y
         // recuerda que la cuenta no los quiere para no volver a ligarla sola.
-        $subscription?->forceFill(['account_declined_by' => $subscription->user_id]);
-        $subscription?->detach('user_id');
+        $subscription?->detach('user_id', ['account_declined_by' => $subscription->user_id]);
         $stillUsed = PushSubscriptionRegistrar::stillUsed($validated['endpoint']);
 
         return response()->json(['subscribed' => false, 'still_used' => $stillUsed]);

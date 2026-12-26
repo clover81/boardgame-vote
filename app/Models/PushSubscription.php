@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Permiso de un móvil para recibir notificaciones. Hay una fila por móvil,
@@ -74,18 +75,39 @@ class PushSubscription extends Model
     /**
      * Quita uno de los dos usos del móvil. Si ya no le queda ninguno, se
      * borra la fila. Devuelve si el móvil sigue recibiendo otros avisos.
+     *
+     * Se aplica en la base, no sobre esta instancia: solo se quita el uso si
+     * sigue siendo el que se leyó (otra petición puede haber ligado el móvil
+     * a otra cuenta o a otro invitado entretanto) y solo se borra la fila si
+     * de verdad se ha quedado sin nadie. Después la instancia refleja la base.
+     *
+     * $also se guarda a la vez, con la misma condición (p. ej. recordar que
+     * la cuenta los desactivó).
+     *
+     * @param  'player_id'|'user_id'  $role
+     * @param  array<string, mixed>  $also
      */
-    public function detach(string $role): bool
+    public function detach(string $role, array $also = []): bool
     {
-        $this->forceFill([$role => null]);
+        $owner = $this->getOriginal($role);
+        $id = $this->getKey();
 
-        if ($this->player_id === null && $this->user_id === null) {
-            $this->delete();
+        $fresh = DB::transaction(function () use ($role, $owner, $id, $also): ?self {
+            if ($owner !== null) {
+                static::query()->whereKey($id)->where($role, $owner)->update([$role => null, ...$also]);
+            }
+            static::query()->whereKey($id)->whereNull('player_id')->whereNull('user_id')->delete();
+
+            return static::query()->whereKey($id)->first();
+        });
+
+        if ($fresh === null) {
+            $this->exists = false;
 
             return false;
         }
 
-        $this->save();
+        $this->setRawAttributes($fresh->getAttributes(), true);
 
         return true;
     }

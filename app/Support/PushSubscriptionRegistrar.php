@@ -80,16 +80,25 @@ class PushSubscriptionRegistrar
      */
     private static function save(Request $request, array $owner, array $validated): PushSubscription
     {
-        return PushSubscription::query()->updateOrCreate(
-            ['endpoint_hash' => PushSubscription::hashEndpoint($validated['endpoint'])],
-            [
-                ...$owner,
-                'endpoint' => $validated['endpoint'],
-                'public_key' => $validated['keys']['p256dh'],
-                'auth_token' => $validated['keys']['auth'],
-                'content_encoding' => $validated['contentEncoding'] ?? 'aes128gcm',
-                'user_agent' => mb_substr((string) $request->userAgent(), 0, 255),
-            ],
+        $hash = PushSubscription::hashEndpoint($validated['endpoint']);
+        $values = [
+            ...$owner,
+            'endpoint' => $validated['endpoint'],
+            'public_key' => $validated['keys']['p256dh'],
+            'auth_token' => $validated['keys']['auth'],
+            'content_encoding' => $validated['contentEncoding'] ?? 'aes128gcm',
+            'user_agent' => mb_substr((string) $request->userAgent(), 0, 255),
+        ];
+
+        // En una sola sentencia sobre el índice único: si a la vez se borra
+        // la fila (al cerrar sesión o quitar el otro uso), se vuelve a crear
+        // en lugar de actualizar una fila que ya no existe.
+        PushSubscription::query()->upsert(
+            [['endpoint_hash' => $hash, ...$values]],
+            ['endpoint_hash'],
+            array_keys($values),
         );
+
+        return PushSubscription::query()->where('endpoint_hash', $hash)->firstOrFail();
     }
 }

@@ -16,6 +16,12 @@ use Illuminate\Http\Request;
  * cerrar sesión no cuenta como rechazo: al volver a entrar con la misma
  * cuenta, AccountPushController::status puede ligarlo de nuevo si el móvil
  * avisa al jugador de esa cuenta.
+ *
+ * Si la sesión caduca sin cerrarla, el móvil sigue avisando a esa cuenta
+ * hasta que otra cuenta se identifica en ese navegador: entonces status lo
+ * desliga de la anterior. El deslinde se aplica en la base con condición
+ * (PushSubscription::detach), no según lo leído, para no deshacer lo que
+ * otra petición haya ligado entretanto.
  */
 final class AccountPushDevice
 {
