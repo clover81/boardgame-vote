@@ -13,6 +13,7 @@ use App\Support\PhoneNumber;
 use App\Support\PlayerAlertsLink;
 use App\Support\PlayerGameInterests;
 use App\Support\PlayScores;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -282,16 +283,33 @@ class PlayerController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'color' => ['nullable', Rule::in(Player::COLORS)],
+            'submission_key' => ['nullable', 'uuid'],
             ...$this->contactRules(),
         ]);
+        $userId = (int) $request->user()->id;
+        $key = $validated['submission_key'] ?? null;
 
-        Player::create([
-            'created_by' => $request->user()->id,
-            'name' => $validated['name'],
-            'color' => $validated['color'] ?? 'violet',
-            ...$this->contactAttributes($validated),
-            'is_active' => true,
-        ]);
+        // Un reenvío del mismo formulario (doble toque, reintento sin
+        // conexión) responde como el primero, sin crear otro jugador. Dos
+        // formularios distintos sí crean dos jugadores aunque se llamen igual.
+        $alreadyCreated = fn (): bool => $key !== null && Player::query()
+            ->where('created_by', $userId)->where('submission_key', $key)->exists();
+
+        if (! $alreadyCreated()) {
+            try {
+                Player::create([
+                    'created_by' => $userId,
+                    'name' => $validated['name'],
+                    'color' => $validated['color'] ?? 'violet',
+                    ...$this->contactAttributes($validated),
+                    'is_active' => true,
+                    'submission_key' => $key,
+                ]);
+            } catch (UniqueConstraintViolationException $exception) {
+                // Dos envíos a la vez: el índice único deja pasar uno.
+                throw_unless($alreadyCreated(), $exception);
+            }
+        }
 
         return redirect()
             ->route('players.index')

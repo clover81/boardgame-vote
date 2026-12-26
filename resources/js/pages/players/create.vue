@@ -5,12 +5,17 @@ import InputError from '@/components/InputError.vue';
 import PlayerColorPicker from '@/components/PlayerColorPicker.vue';
 import PlayerContactFields from '@/components/PlayerContactFields.vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
+import { newSubmissionKey } from '@/lib/submission-key';
 
+// Una clave por formulario abierto: reenviarlo (doble toque, reintento sin
+// conexión) no crea otro jugador. Volver a abrirlo, también con «atrás»,
+// genera otra.
 const form = useForm({
     name: '',
     color: 'violet',
     contact_email: '',
     contact_phone: '',
+    submission_key: newSubmissionKey(),
 });
 
 const nameInput = ref<HTMLInputElement | null>(null);
