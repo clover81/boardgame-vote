@@ -228,6 +228,48 @@ await run(browser, errors, async () => {
         .last()
         .click();
     await page.waitForURL((url) => !url.pathname.endsWith('/register-play'));
+    // Victoria y derrota del equipo se ven igual en todas partes: sin
+    // icono, verde y rojo.
+    const badgeLooks = {};
+    // En Inicio solo salen las cinco últimas partidas, que aquí no son
+    // cooperativas: se comprueban las que haya. Partidas y Grupo las tienen.
+    for (const [url, required] of [
+        ['/plays', true],
+        ['/group', true],
+        ['/dashboard', false],
+    ]) {
+        await page.goto(url);
+        await page.locator('main').waitFor();
+        const badges = page.locator('[data-team-result]');
+        if (required) await badges.first().waitFor();
+        for (const badge of await badges.all()) {
+            const look = await badge.evaluate((el) => {
+                const style = getComputedStyle(el);
+                return {
+                    result: el.dataset.teamResult,
+                    icons: el.querySelectorAll('svg').length,
+                    look: [
+                        style.backgroundColor,
+                        style.color,
+                        style.borderRadius,
+                        style.fontWeight,
+                        style.fontSize,
+                    ].join(' '),
+                };
+            });
+            assert.equal(look.icons, 0, `${url}: icono en ${look.result}`);
+            badgeLooks[look.result] ??= look.look;
+            assert.equal(
+                look.look,
+                badgeLooks[look.result],
+                `${url}: ${look.result}`,
+            );
+        }
+    }
+    assert.ok(badgeLooks.won && badgeLooks.lost, JSON.stringify(badgeLooks));
+    // Derrota en rojo (tono 17–27 en oklch), no en gris.
+    assert.match(badgeLooks.lost, /^oklch\(\S+ \S+ (1[7-9]|2\d)\.\d+\)/);
+    console.log('Victoria y derrota del equipo: mismo aspecto en todas partes');
     await page.goto('/plays');
     const playCard = (name) =>
         page.locator('article').filter({ hasText: name }).first();

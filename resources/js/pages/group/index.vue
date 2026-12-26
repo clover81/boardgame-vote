@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PlayTeamResultBadge from '@/components/PlayTeamResultBadge.vue';
 import PlayScoreValue from '@/components/PlayScoreValue.vue';
 import PlayTeamScoreBadge from '@/components/PlayTeamScoreBadge.vue';
 import { shortExpansionName } from '@/lib/expansion-name';
@@ -448,21 +449,11 @@ const markBroken = (id: number) => {
                             }}
                         </p>
 
-                        <span
+                        <PlayTeamResultBadge
                             v-if="play.team_result"
-                            class="mt-2 inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-bold"
-                            :class="
-                                play.team_result === 'won'
-                                    ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
-                                    : 'bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300'
-                            "
-                        >
-                            {{
-                                play.team_result === 'won'
-                                    ? 'Victoria del equipo'
-                                    : 'Derrota del equipo'
-                            }}
-                        </span>
+                            class="mt-2"
+                            :result="play.team_result"
+                        />
                         <PlayTeamScoreBadge
                             v-if="play.team_score != null"
                             class="mt-2 ml-1"
