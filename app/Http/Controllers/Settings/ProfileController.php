@@ -5,10 +5,14 @@ namespace App\Http\Controllers\Settings;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\ProfileDeleteRequest;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
+use App\Models\User;
+use App\Support\AccountDeletion;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -50,9 +54,28 @@ class ProfileController extends Controller
     {
         $user = $request->user();
 
-        Auth::logout();
+        // Se comprueba y se borra con la fila del usuario bloqueada: una
+        // partida o un jugador creados a la vez esperan o impiden el borrado.
+        $blockers = DB::transaction(function () use ($user): array {
+            User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
 
-        $user->delete();
+            $blockers = AccountDeletion::blockers((int) $user->id);
+            if ($blockers === []) {
+                $user->delete();
+            }
+
+            return $blockers;
+        });
+
+        if ($blockers !== []) {
+            throw ValidationException::withMessages([
+                'account' => AccountDeletion::message($blockers),
+            ]);
+        }
+
+        // Tras borrar, sin renovar el token «recordarme»: guardarlo
+        // volvería a crear la fila del usuario eliminado.
+        Auth::guard('web')->logoutCurrentDevice();
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();
