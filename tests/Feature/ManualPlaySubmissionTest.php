@@ -345,3 +345,34 @@ test('a retry of a play without session returns to Partidas when its game page n
         'game_ids' => [$this->game->id],
     ])->assertRedirect(route('plays.index'));
 });
+
+test('a retry returns to the session or Partidas when its game page is no longer accessible', function () {
+    $meetup = Meetup::create([
+        'created_by' => $this->user->id,
+        'name' => 'Sesión sin votación',
+        'starts_on' => now('Europe/Madrid')->subDays(2)->toDateString(),
+        'status' => 'closed',
+        'skip_voting' => true,
+        'notify_by_email' => false,
+    ]);
+    $gamePage = "/games/{$this->game->id}";
+
+    // Sin sesión: tras quitar el juego de las colecciones, a Partidas.
+    $this->post(route('plays.store', ['back' => $gamePage]), $this->payload)
+        ->assertRedirect($gamePage);
+    // Con sesión, desde la ficha del juego.
+    $withMeetup = [...$this->payload, 'submission_key' => (string) Str::uuid(), 'meetup_id' => $meetup->id];
+    $this->post(route('plays.store', ['back' => $gamePage]), $withMeetup)
+        ->assertRedirect($gamePage);
+
+    $this->collection->games()->detach($this->game->id);
+    $this->get($gamePage)->assertForbidden();
+
+    $this->post(route('plays.store', ['back' => $gamePage]), $this->payload)
+        ->assertSessionHas('success', 'Esta partida ya estaba registrada. No se ha duplicado.')
+        ->assertRedirect(route('plays.index'));
+    $this->post(route('plays.store', ['back' => $gamePage]), $withMeetup)
+        ->assertRedirect(route('meetups.show', $meetup));
+
+    expect(Play::count())->toBe(2);
+});

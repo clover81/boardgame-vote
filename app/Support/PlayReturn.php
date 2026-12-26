@@ -22,7 +22,8 @@ final class PlayReturn
     /**
      * ¿La partida a mano pide volver a un origen válido? Inicio, Grupo,
      * Partidas, uno de los jugadores de la partida o la ficha de su juego
-     * (con sus filtros). Nunca destinos externos ni fichas de otros juegos.
+     * (con sus filtros, si sigue accesible). Nunca destinos externos ni
+     * fichas de otros juegos.
      *
      * @param  Collection<int, int>  $gameIds
      * @param  Collection<int, int>  $playerIds
@@ -44,7 +45,11 @@ final class PlayReturn
 
         $gamePath = $gameIds->count() === 1 ? route('games.show', $gameIds->first(), false) : null;
 
-        return $gamePath !== null && ($back === $gamePath || str_starts_with($back, $gamePath.'?'));
+        // La ficha solo si el usuario la sigue teniendo en alguna colección
+        // (si se quitó tras guardar, devolvería un 403).
+        return $gamePath !== null
+            && ($back === $gamePath || str_starts_with($back, $gamePath.'?'))
+            && GameAccess::userHasGame((int) $request->user()->id, (int) $gameIds->first());
     }
 
     public static function meetupRegistrationUrl(Request $request, int $pollId): ?string
