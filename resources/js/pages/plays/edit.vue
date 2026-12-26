@@ -17,6 +17,8 @@ import PlayEditGamePicker from '@/components/play-form/PlayEditGamePicker.vue';
 import PlayNotesField from '@/components/play-form/PlayNotesField.vue';
 import PlayParticipantsField from '@/components/play-form/PlayParticipantsField.vue';
 import PlaySaveBar from '@/components/play-form/PlaySaveBar.vue';
+import PlayResultCarryNotice from '@/components/play-form/PlayResultCarryNotice.vue';
+import { usePlayResultCarry } from '@/composables/usePlayResultCarry';
 import type { PlayFormGame, PlayFormPlayer } from '@/types/play-form';
 
 interface Play {
@@ -112,15 +114,35 @@ watch(
     (newGameId) => {
         if (newGameId !== initialGameId) {
             form.expansion_id = null;
-            form.team_result =
-                newGameId === props.play.game_id
-                    ? props.play.team_result
-                    : null;
         }
 
         initialGameId = newGameId;
     },
 );
+
+// El resultado no pasa a otro juego sin querer: se ofrece conservarlo (si
+// solo se corrige el juego) y volver al original recupera el guardado.
+const resultCarry = usePlayResultCarry({
+    gameId: () => form.game_id,
+    gameName: (id) => props.games.find((game) => game.id === id)?.name ?? null,
+    usesTeamResult: () => usesTeamResult.value,
+    participantIds: () => form.player_ids,
+    read: () => ({
+        winners: form.winner_player_ids,
+        teamResult: form.team_result,
+    }),
+    write: ({ winners, teamResult }) => {
+        form.winner_player_ids = winners;
+        form.team_result = teamResult;
+    },
+    original: {
+        gameId: props.play.game_id,
+        result: {
+            winners: [...props.play.winner_player_ids],
+            teamResult: props.play.team_result,
+        },
+    },
+});
 
 /*
 |--------------------------------------------------------------------------
@@ -304,7 +326,7 @@ useUnsavedChanges(() => form.isDirty);
                     v-model="form.meetup_id"
                     input-id="edit-play-meetup"
                     :options="meetupOptions"
-                    :date="form.played_at"
+                    v-model:date="form.played_at"
                     :error="form.errors.meetup_id"
                 />
             </section>
@@ -319,6 +341,12 @@ useUnsavedChanges(() => form.isDirty);
                 :error="form.errors.player_ids"
             />
 
+            <PlayResultCarryNotice
+                v-if="resultCarry.offer.value"
+                :offer="resultCarry.offer.value"
+                :players="players"
+                @keep="resultCarry.keep"
+            />
             <PlayTeamResultPicker
                 :inert="form.processing"
                 v-if="usesTeamResult"

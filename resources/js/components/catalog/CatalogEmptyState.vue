@@ -50,14 +50,16 @@ const title = () => {
         <p v-else-if="hasGames" class="mt-2 text-sm text-zinc-500">
             Prueba con otras palabras o elimina alguno de los filtros aplicados.
         </p>
+        <!-- Quitar filtros no sale de «Me apetece»; ver todos sale de la
+             lista (y conserva los filtros, si los hay). -->
         <div class="flex flex-wrap justify-center gap-x-2">
             <button
-                v-if="hasGames && hasFilters"
+                v-if="hasGames && hasFilters && wishlist !== 'empty'"
                 type="button"
                 :class="action"
                 @click="emit('clear')"
             >
-                {{ wishlist ? 'Quitar filtros' : 'Mostrar todos' }}
+                {{ wishlist ? 'Quitar filtros de tu lista' : 'Quitar filtros' }}
             </button>
             <button
                 v-if="wishlist"
@@ -65,7 +67,11 @@ const title = () => {
                 :class="action"
                 @click="emit('showAll')"
             >
-                Ver todos los juegos
+                {{
+                    hasFilters
+                        ? 'Buscar en todo el catálogo'
+                        : 'Ver todos los juegos'
+                }}
             </button>
         </div>
     </div>

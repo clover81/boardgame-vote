@@ -43,11 +43,7 @@ final class PlayFromPollPage
         }
 
         if (Play::forPollRegistration($poll)->exists()) {
-            return redirect()
-                ->route('polls.show', [$poll, ...PlayReturn::pollQuery($request)])
-                ->withErrors([
-                    'play' => 'Las partidas de esta votación ya han sido registradas.',
-                ]);
+            return PlayReturn::pollAlreadyRegisteredRedirect($request, (int) $poll->id);
         }
 
         /*

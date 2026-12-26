@@ -67,6 +67,33 @@ final class GameReturn
             : null;
     }
 
+    /**
+     * Origen con el que se vuelve a abrir la ficha de un juego (tras
+     * editarla desde ella): solo destinos que la propia ficha acepta.
+     *
+     * @return array<string, string|int>
+     */
+    public static function showQuery(Request $request, Game $game): array
+    {
+        if (self::pollUrl($request, $game) !== null) {
+            return ['poll_return' => (string) $request->query('poll_return')];
+        }
+
+        $playerId = self::playerId($request);
+        if ($playerId !== null) {
+            return ['player_return' => $playerId];
+        }
+
+        $from = $request->query('from');
+        if (in_array($from, ['history', 'statistics', 'dashboard'], true)) {
+            return ['from' => $from];
+        }
+
+        $filters = self::listFilters($request);
+
+        return $filters === [] ? [] : ['back' => route('games.index', $filters, false)];
+    }
+
     /** @return array<string, string> */
     public static function listFilters(Request $request): array
     {

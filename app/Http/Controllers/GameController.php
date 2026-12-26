@@ -210,6 +210,16 @@ class GameController extends Controller
             $snapshot,
         );
 
+        // Editado desde su ficha: se vuelve a ella, con el origen que tenía,
+        // si el juego sigue en alguna colección (si no, al destino de siempre).
+        if ($request->query('desde') === 'ficha' && GameAccess::userHasGame($userId, (int) $game->id)) {
+            return redirect()
+                ->route('games.show', ['game' => $game, ...GameReturn::showQuery($request, $game)])
+                ->with('success', $globalFieldsReadOnly
+                    ? 'Se han actualizado tus colecciones. La ficha compartida no se ha modificado.'
+                    : 'Juego actualizado correctamente.');
+        }
+
         $returnUrl = GameReturn::pollUrl($request, $game);
 
         if ($returnUrl === null) {

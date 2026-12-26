@@ -84,7 +84,11 @@ const gameEditUrl = computed(() => {
         return url(`poll_return=${encodeURIComponent(pollReturn.value)}`);
     if (props.return_player_id)
         return url(`player_return=${props.return_player_id}`);
-    if (fromHistory.value || gameSource.value === 'statistics')
+    if (
+        fromHistory.value ||
+        gameSource.value === 'statistics' ||
+        gameSource.value === 'dashboard'
+    )
         return url(`from=${gameSource.value}`);
     return url(`back=${encodeURIComponent(backToGames.value)}`);
 });

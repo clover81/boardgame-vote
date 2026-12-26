@@ -79,16 +79,6 @@ final class PlayForm
             ->first();
     }
 
-    /** @phpstan-impure */
-    public static function manualSubmissionExists(int $userId, string $key): bool
-    {
-        return Play::query()
-            ->where('created_by', $userId)
-            ->where('submission_key', $key)
-            ->whereNull('poll_id')
-            ->exists();
-    }
-
     public static function editVersion(Play $play): string
     {
         // Las victorias pueden cambiar en la tabla intermedia sin tocar updated_at.

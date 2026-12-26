@@ -18,7 +18,7 @@ const LABELS: Array<[RegExp, string]> = [
     [/^\/players(?:[?#]|$)/, 'Volver a jugadores'],
     [/^\/statistics(?:[?#]|$)/, 'Volver a estadísticas'],
     [/^\/collections(?:[?#]|$)/, 'Volver a colecciones'],
-    [/^\/group\/activity(?:[?#]|$)/, 'Volver al grupo'],
+    [/^\/group(?:\/activity)?(?:[?#]|$)/, 'Volver al grupo'],
 ];
 
 export const backLabel = (href: string): string => {
@@ -215,4 +215,70 @@ export const forgetMeetupOrigin = (
     } catch {
         // Sin almacenamiento, la ficha vuelve a Sesiones igualmente.
     }
+};
+
+// Ficha de un jugador, con como mucho un nivel de su propio origen (otra
+// ficha): «/players/7» o «/players/7?back=%2Fplayers%2F3».
+const PLAYER_ORIGIN =
+    /^\/players\/([1-9]\d*)(?:\?back=%2Fplayers%2F([1-9]\d*))?$/u;
+
+const playerBackParam = (pageUrl: string): string | null =>
+    new URLSearchParams(pageUrl.split(/[?#]/)[1] ?? '').get('back');
+
+/**
+ * Adónde vuelve la ficha de un jugador: a la ficha desde la que se abrió
+ * («Suele jugar con»), con su origen, o al listado de jugadores.
+ */
+export const playerBackPath = (pageUrl: string, playerId: number): string => {
+    const back = playerBackParam(pageUrl);
+    const match = back?.match(PLAYER_ORIGIN);
+
+    return match && Number(match[1]) !== playerId ? back! : '/players';
+};
+
+/**
+ * Esta ficha con su origen, para que la ficha que se abre desde aquí (o
+ * su edición) pueda volver: solo se conserva un nivel, así la dirección no
+ * crece sin fin al saltar de jugador en jugador.
+ */
+export const playerPageWithOrigin = (
+    pageUrl: string,
+    playerId: number,
+): string => {
+    const path = `/players/${playerId}`;
+    const back = playerBackPath(pageUrl, playerId);
+    const origin = back.split('?')[0];
+
+    return origin !== '/players'
+        ? `${path}?back=${encodeURIComponent(origin)}`
+        : path;
+};
+
+/**
+ * Esta ficha con todo su origen (hasta dos niveles), para editarla: al
+ * guardar o cancelar se vuelve a ella sin perder adónde volvía.
+ */
+export const playerPageWithFullOrigin = (
+    pageUrl: string,
+    playerId: number,
+): string => {
+    const path = `/players/${playerId}`;
+    const back = playerBackPath(pageUrl, playerId);
+
+    return back !== '/players'
+        ? `${path}?back=${encodeURIComponent(back)}`
+        : path;
+};
+
+/** La edición de un jugador vuelve a su ficha (con su origen) o al listado. */
+export const playerEditBackPath = (
+    pageUrl: string,
+    playerId: number,
+): string => {
+    const back = playerBackParam(pageUrl);
+    const path = `/players/${playerId}`;
+    if (back === null || back.split('?')[0] !== path) return '/players';
+
+    // Se reconstruye: solo pasa el origen que la propia ficha acepta.
+    return playerPageWithFullOrigin(back, playerId);
 };

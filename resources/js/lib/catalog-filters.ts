@@ -378,3 +378,38 @@ export const catalogTutorialUrl = (
     `https://www.youtube.com/results?search_query=${encodeURIComponent(
         `tutorial juego de mesa ${game.name} español`,
     )}`;
+
+/** Encabezado de los resultados según la vista (todos o «Me apetece»). */
+export const catalogResultsHeading = (
+    wishlistOnly: boolean,
+    hasFilters: boolean,
+): string => {
+    if (wishlistOnly) {
+        return hasFilters ? 'Me apetece jugar, filtrados' : 'Me apetece jugar';
+    }
+
+    return hasFilters ? 'Resultados filtrados' : 'Todos los juegos';
+};
+
+/**
+ * Cuántos se ven: del catálogo, o de la lista personal en «Me apetece».
+ */
+export const catalogResultsCount = ({
+    visible,
+    total,
+    saved,
+    wishlistOnly,
+}: {
+    visible: number;
+    total: number;
+    saved: number;
+    wishlistOnly: boolean;
+}): string => {
+    if (wishlistOnly) {
+        return visible === saved
+            ? `${saved} ${saved === 1 ? 'juego' : 'juegos'} en tu lista`
+            : `${visible} de ${saved} en tu lista`;
+    }
+
+    return `${visible} de ${total} ${total === 1 ? 'juego' : 'juegos'}`;
+};

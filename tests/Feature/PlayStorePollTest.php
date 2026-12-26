@@ -2,6 +2,7 @@
 
 use App\Models\Game;
 use App\Models\GameCollection;
+use App\Models\Meetup;
 use App\Models\Play;
 use App\Models\Player;
 use App\Models\Poll;
@@ -54,6 +55,61 @@ test('registering a play preserves the poll list filters', function () {
         ->assertRedirect(route('polls.show', ['poll' => $this->poll, 'back' => $back]));
 
     expect(Play::sole()->poll_id)->toBe($this->poll->id);
+});
+
+test('registering a poll play opened from the dashboard returns to the dashboard', function () {
+    $this->actingAs($this->user)
+        ->post(route('plays.store', ['from' => 'dashboard']), $this->payload)
+        ->assertSessionHasNoErrors()
+        ->assertRedirect(route('dashboard'))
+        ->assertSessionHas('success', 'Partida registrada correctamente.');
+
+    expect(Play::sole()->poll_id)->toBe($this->poll->id);
+
+    // Si la respuesta se perdió y se reintenta, vuelve también a Inicio,
+    // con el aviso y sin duplicar.
+    $this->actingAs($this->user)
+        ->post(route('plays.store', ['from' => 'dashboard']), $this->payload)
+        ->assertRedirect(route('dashboard'))
+        ->assertSessionHas('error', 'Las partidas de esta votación ya han sido registradas.');
+    // Abrir otra vez el formulario desde Inicio, igual.
+    $this->actingAs($this->user)
+        ->get(route('plays.create-from-poll', ['poll' => $this->poll, 'from' => 'dashboard']))
+        ->assertRedirect(route('dashboard'))
+        ->assertSessionHas('error', 'Las partidas de esta votación ya han sido registradas.');
+
+    expect(Play::count())->toBe(1);
+});
+
+test('an already registered poll keeps its origin: the poll or its session', function () {
+    $this->actingAs($this->user)->post(route('plays.store'), $this->payload)
+        ->assertSessionHasNoErrors();
+
+    // Sin origen, a la votación, con el aviso junto a sus acciones.
+    $this->actingAs($this->user)->post(route('plays.store'), $this->payload)
+        ->assertRedirect(route('polls.show', $this->poll))
+        ->assertSessionHasErrors('play');
+    $this->actingAs($this->user)->get(route('plays.create-from-poll', $this->poll))
+        ->assertRedirect(route('polls.show', $this->poll))
+        ->assertSessionHasErrors('play');
+
+    // Desde la sesión de la votación, a la sesión.
+    $meetup = Meetup::create([
+        'created_by' => $this->user->id,
+        'name' => 'Sesión',
+        'starts_on' => now('Europe/Madrid')->toDateString(),
+        'status' => 'open',
+        'notify_by_email' => false,
+    ]);
+    $this->poll->update(['meetup_id' => $meetup->id]);
+    $sessionUrl = route('meetups.show', ['meetup' => $meetup, 'focus' => 'preparar-juegos'], false).'#preparar-juegos';
+    $this->actingAs($this->user)->post(route('plays.store', ['from' => 'meetup']), $this->payload)
+        ->assertRedirect($sessionUrl)
+        ->assertSessionHas('error', 'Las partidas de esta votación ya han sido registradas.');
+    $this->actingAs($this->user)->get(route('plays.create-from-poll', ['poll' => $this->poll, 'from' => 'meetup']))
+        ->assertRedirect($sessionUrl);
+
+    expect(Play::count())->toBe(1);
 });
 
 test('a closed poll can be linked to a play of a game outside its candidates', function () {
@@ -221,7 +277,7 @@ test('manual plays remain available without a poll', function ($input) {
 
     $this->actingAs($this->user)->post(route('plays.store'), $this->payload)
         ->assertSessionHasNoErrors()
-        ->assertRedirect(route('games.index'))
+        ->assertRedirect(route('plays.index'))
         ->assertSessionHas('success', 'Partida registrada correctamente.');
 
     expect(Play::sole()->poll_id)->toBeNull();
@@ -371,7 +427,7 @@ test('legacy expansions are checked against the game for manual and poll registr
     if ($kind === 'inactive') {
         $this->actingAs($this->user)->post(route('plays.store'), $this->payload)
             ->assertSessionHasNoErrors()
-            ->assertRedirect($fromPoll ? route('polls.show', $this->poll) : route('games.index'));
+            ->assertRedirect($fromPoll ? route('polls.show', $this->poll) : route('plays.index'));
 
         expect(Play::sole()->expansion_id)->toBe($this->payload['expansion_ids'][$this->game->id]);
 

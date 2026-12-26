@@ -9,6 +9,10 @@ import {
     forgetMeetupOrigin,
     isDocumentEntry,
     noteAppNavigation,
+    playerBackPath,
+    playerEditBackPath,
+    playerPageWithFullOrigin,
+    playerPageWithOrigin,
     MEETUP_ORIGIN_TTL,
 } from '../../resources/js/lib/back-link.ts';
 
@@ -62,6 +66,8 @@ void test('La ficha de una sesión vuelve a donde se abrió, solo a destinos int
         '/group/activity',
     );
     assert.equal(backLabel('/group/activity'), 'Volver al grupo');
+    assert.equal(backLabel('/group'), 'Volver al grupo');
+    assert.equal(backLabel('/groupies'), 'Volver');
     // Nada de otros sitios ni de rutas que no sean listados conocidos.
     for (const back of [
         'https://evil.example/polls',
@@ -240,5 +246,110 @@ void test('El origen recuperado se pone en la dirección sin perder el ancla', (
     assert.equal(
         meetupBackPath(withMeetupOrigin('/meetups/7', '/polls?status=open')),
         '/polls?status=open',
+    );
+});
+
+void test('Entre jugadores se vuelve a la ficha anterior, con un nivel de origen', () => {
+    // Entrada directa o desde el listado: al listado.
+    assert.equal(playerBackPath('/players/7', 7), '/players');
+    // «Suele jugar con» desde la ficha de 3: vuelve a 3…
+    const fromThree = `/players/7?back=${encodeURIComponent('/players/3')}`;
+    assert.equal(playerBackPath(fromThree, 7), '/players/3');
+    // …y la ficha que se abra desde 7 vuelve a 7 recordando que venía de 3.
+    assert.equal(
+        playerPageWithOrigin(fromThree, 7),
+        '/players/7?back=%2Fplayers%2F3',
+    );
+    const fromSeven = `/players/9?back=${encodeURIComponent(
+        playerPageWithOrigin(fromThree, 7),
+    )}`;
+    assert.equal(
+        playerBackPath(fromSeven, 9),
+        '/players/7?back=%2Fplayers%2F3',
+    );
+    // Solo un nivel: desde 9 ya no se arrastra el 3.
+    assert.equal(
+        playerPageWithOrigin(fromSeven, 9),
+        '/players/9?back=%2Fplayers%2F7',
+    );
+    assert.equal(playerPageWithOrigin('/players/7', 7), '/players/7');
+
+    // Destinos que no son otra ficha de jugador: al listado.
+    for (const back of [
+        'https://example.test/players/3',
+        '/players/7',
+        '/players/3/edit',
+        '/players/3?back=https%3A%2F%2Fexample.test',
+        '/games/3',
+    ]) {
+        assert.equal(
+            playerBackPath(`/players/7?back=${encodeURIComponent(back)}`, 7),
+            '/players',
+            back,
+        );
+    }
+});
+
+void test('La edición de un jugador vuelve a su ficha con su origen', () => {
+    const page = '/players/7?back=%2Fplayers%2F3';
+    assert.equal(
+        playerEditBackPath(
+            `/players/7/edit?back=${encodeURIComponent(page)}`,
+            7,
+        ),
+        page,
+    );
+    assert.equal(
+        playerEditBackPath('/players/7/edit?back=%2Fplayers%2F7', 7),
+        '/players/7',
+    );
+    // La ficha de otro jugador o nada: al listado.
+    assert.equal(
+        playerEditBackPath('/players/7/edit?back=%2Fplayers%2F3', 7),
+        '/players',
+    );
+    assert.equal(playerEditBackPath('/players/7/edit', 7), '/players');
+    assert.equal(
+        backLabel('/players/7?back=%2Fplayers%2F3'),
+        'Volver al jugador',
+    );
+});
+
+void test('Editar y guardar una ficha conserva los dos niveles de vuelta', () => {
+    // Jugadores → A(3) → B(7) → C(9), con los enlaces reales de cada ficha.
+    const pageA = '/players/3';
+    const pageB = `/players/7?back=${encodeURIComponent(playerPageWithOrigin(pageA, 3))}`;
+    const pageC = `/players/9?back=${encodeURIComponent(playerPageWithOrigin(pageB, 7))}`;
+    assert.equal(playerBackPath(pageC, 9), '/players/7?back=%2Fplayers%2F3');
+
+    // Editar C: cancelar o guardar vuelven a C con todo su origen.
+    const edit = `/players/9/edit?back=${encodeURIComponent(
+        playerPageWithFullOrigin(pageC, 9),
+    )}`;
+    const backToC = playerEditBackPath(edit, 9);
+    assert.equal(
+        backToC,
+        `/players/9?back=${encodeURIComponent('/players/7?back=%2Fplayers%2F3')}`,
+    );
+
+    // C (también al recargar) → B → A → Jugadores.
+    const toB = playerBackPath(backToC, 9);
+    assert.equal(toB, '/players/7?back=%2Fplayers%2F3');
+    assert.equal(playerBackPath(toB, 7), '/players/3');
+    assert.equal(playerBackPath('/players/3', 3), '/players');
+
+    // Saltar de C a otro jugador sigue recortando a un nivel.
+    assert.equal(
+        playerPageWithOrigin(backToC, 9),
+        '/players/9?back=%2Fplayers%2F7',
+    );
+
+    // Un origen manipulado en la edición vuelve solo a la propia ficha.
+    assert.equal(
+        playerEditBackPath(
+            `/players/9/edit?back=${encodeURIComponent('/players/9?back=https%3A%2F%2Fevil.test')}`,
+            9,
+        ),
+        '/players/9',
     );
 });

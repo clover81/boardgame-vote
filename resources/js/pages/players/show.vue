@@ -8,6 +8,12 @@ import { playerNameColor } from '@/lib/player-colors';
 import { CalendarHeart, NotebookPen, Trophy } from '@lucide/vue';
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
+import {
+    backLink,
+    playerBackPath,
+    playerPageWithFullOrigin,
+    playerPageWithOrigin,
+} from '@/lib/back-link';
 import { rememberListCard, restoreListCard } from '@/lib/list-card-return';
 
 import PlayerAccountPanel from '@/components/PlayerAccountPanel.vue';
@@ -111,7 +117,22 @@ const props = defineProps<{
 
 const hasPlays = computed(() => props.stats.total_plays > 0);
 
-const playerCardReturnKey = `player-game-card-return:${usePage().props.auth.user?.id}`;
+const page = usePage();
+const playerCardReturnKey = `player-game-card-return:${page.props.auth.user?.id}`;
+
+// «Volver» lleva a la ficha desde la que se abrió (otro jugador) o al
+// listado; esta ficha, con su origen, es a la que vuelven las que se abren
+// desde aquí y su edición.
+const playerBack = computed(() =>
+    backLink(playerBackPath(page.url, props.player.id)),
+);
+const thisPage = computed(() =>
+    playerPageWithOrigin(page.url, props.player.id),
+);
+// La edición conserva todo el origen; al saltar a otro jugador se recorta.
+const thisPageForEdit = computed(() =>
+    playerPageWithFullOrigin(page.url, props.player.id),
+);
 const rememberPlayerGame = (event: MouseEvent, cardId: string) =>
     rememberListCard(
         playerCardReturnKey,
@@ -149,10 +170,10 @@ const formatDate = (date: string | null): string => {
 
         <Link
             data-back-link
-            href="/players"
+            :href="playerBack.href"
             class="-my-3 inline-block py-3 text-sm font-semibold text-brand-ink hover:underline dark:text-highlight-ink"
         >
-            ← Volver a jugadores
+            ← {{ playerBack.label }}
         </Link>
 
         <!-- CABECERA PERSONALIZADA -->
@@ -197,7 +218,7 @@ const formatDate = (date: string | null): string => {
                 </div>
                 <div class="flex flex-wrap gap-2 sm:items-center">
                     <Link
-                        :href="`/players/${player.id}/edit?back=${encodeURIComponent(`/players/${player.id}`)}`"
+                        :href="`/players/${player.id}/edit?back=${encodeURIComponent(thisPageForEdit)}`"
                         class="premium-outline inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold"
                     >
                         <PencilSparklesIcon
@@ -462,7 +483,7 @@ const formatDate = (date: string | null): string => {
                         :key="otherPlayer.id"
                         :href="
                             otherPlayer.can_view
-                                ? `/players/${otherPlayer.id}`
+                                ? `/players/${otherPlayer.id}?back=${encodeURIComponent(thisPage)}`
                                 : undefined
                         "
                         class="group flex min-w-0 items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-zinc-50 p-3.5 dark:border-zinc-800 dark:bg-zinc-900"
