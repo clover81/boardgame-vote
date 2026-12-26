@@ -54,7 +54,7 @@ final class GameShowPage
             ->orderByDesc('played_at')
             ->orderByDesc('id')
             ->forPage($historyPage, $perPage)
-            ->get(['id', 'played_at', 'notes', 'expansion_id', 'team_result']);
+            ->get(['id', 'played_at', 'notes', 'expansion_id', 'team_result', 'team_score']);
 
         return Inertia::render(
             'games/show',
@@ -156,6 +156,15 @@ final class GameShowPage
             |--------------------------------------------------------------------------
             */
 
+                // Estadísticas de puntos sobre todo el historial (no solo la
+                // página visible). En un closure: al pasar de página del
+                // historial no se recalculan.
+                'score_stats' => fn (): ?array => GameScoreStatistics::for(
+                    $game,
+                    $userId,
+                    $request->user()->self_player_id === null ? null : (int) $request->user()->self_player_id,
+                ),
+
                 'history' => [
                     'total_plays' => $totalPlays,
                     'last_played_at' => $historySummary->last_played_at === null
@@ -181,6 +190,8 @@ final class GameShowPage
                                     'notes' => $play->notes,
 
                                     'team_result' => $play->team_result,
+
+                                    'team_score' => PlayScores::present($play->team_score),
 
                                     'expansion' => $play
                                         ->expansion
@@ -208,6 +219,8 @@ final class GameShowPage
                                                     ->name,
 
                                                 'is_winner' => $play->isIndividualWinner($player),
+
+                                                'score' => PlayScores::participantScore($player),
                                             ]
                                         )
                                         ->values(),

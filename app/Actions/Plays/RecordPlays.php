@@ -10,6 +10,7 @@ use App\Models\Player;
 use App\Models\Poll;
 use App\Services\MeetupGuestNotifier;
 use App\Support\PlayForm;
+use App\Support\PlayScores;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Collection;
@@ -177,6 +178,40 @@ final class RecordPlays
             $winnerGroups[(int) $gameId] = $winnerIds;
         }
 
+        // Puntuaciones opcionales de cada juego: solo de sus participantes,
+        // individuales en competitivos y del equipo en cooperativos.
+        $scoreGroups = [];
+
+        foreach ($validated['scores'] ?? [] as $gameId => $scores) {
+            if (! ctype_digit((string) $gameId) || ! $gameIds->containsStrict((int) $gameId)) {
+                throw ValidationException::withMessages([
+                    'scores' => 'Las puntuaciones deben corresponder a un juego seleccionado.',
+                ]);
+            }
+
+            $scoreGroups[(int) $gameId] = PlayScores::forParticipants(
+                $scores,
+                $playerIds->all(),
+                $ownedGames->get((int) $gameId)->usesTeamResult(),
+                'scores',
+            );
+        }
+
+        $teamScores = [];
+
+        foreach ($validated['team_scores'] ?? [] as $gameId => $teamScore) {
+            $value = PlayScores::store($teamScore);
+
+            if (! ctype_digit((string) $gameId) || ! $gameIds->containsStrict((int) $gameId)
+                || ($value !== null && ! $ownedGames->get((int) $gameId)->usesTeamResult())) {
+                throw ValidationException::withMessages([
+                    'team_scores' => 'La puntuación del equipo debe corresponder a un juego cooperativo seleccionado.',
+                ]);
+            }
+
+            $teamScores[(int) $gameId] = $value;
+        }
+
         /*
          * Si procede de una votación:
          *
@@ -200,6 +235,8 @@ final class RecordPlays
                 $playerIds,
                 $winnerGroups,
                 $teamResults,
+                $scoreGroups,
+                $teamScores,
                 $submissionKey,
                 $meetup,
                 &$createdPlays
@@ -272,12 +309,14 @@ final class RecordPlays
                         'played_at' => $validated['played_at'],
                         'notes' => $validated['notes'] ?? null,
                         'team_result' => $teamResults[$gameId] ?? null,
+                        'team_score' => $teamScores[$gameId] ?? null,
                     ]);
 
                     $play->players()->sync(
                         PlayForm::playerWinnerSync(
                             $playerIds->all(),
-                            $winnerGroups[$gameId] ?? []
+                            $winnerGroups[$gameId] ?? [],
+                            $scoreGroups[$gameId] ?? [],
                         )
                     );
 

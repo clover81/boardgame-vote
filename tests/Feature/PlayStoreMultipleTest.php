@@ -78,6 +78,7 @@ test('multiple games create separate plays with shared details and only their ow
                 'id' => $player->id,
                 'name' => $player->name,
                 'is_winner' => false,
+                'score' => null,
             ])->all())
             ->where('poll.plays.1.game.name', 'The White Castle')
             ->where('poll.plays.1.expansion.name', 'Matcha')
@@ -85,6 +86,7 @@ test('multiple games create separate plays with shared details and only their ow
                 'id' => $player->id,
                 'name' => $player->name,
                 'is_winner' => false,
+                'score' => null,
             ])->all())
         );
 
@@ -113,6 +115,7 @@ test('multiple games create separate plays with shared details and only their ow
                 'id' => $player->id,
                 'name' => $player->name,
                 'is_winner' => $player->id === $winnerId,
+                'score' => null,
             ])->all())
             ->where('plays.1.game.name', 'Sky Team')
             ->where('plays.1.expansion', null)

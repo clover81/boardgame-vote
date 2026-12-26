@@ -6,6 +6,7 @@ use App\Models\Play;
 use App\Models\Player;
 use App\Services\GroupAccessService;
 use App\Services\GroupCatalogLinks;
+use App\Support\PlayScores;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Inertia\Inertia;
@@ -121,6 +122,7 @@ class GroupHistoryController extends Controller
                 'expansion_id',
                 'played_at',
                 'team_result',
+                'team_score',
             ], page: $currentPage, total: $total)
             ->appends([
                 'scope' => $scope,
@@ -139,6 +141,7 @@ class GroupHistoryController extends Controller
             'id' => $play->id,
             'played_at' => $play->played_at->format('Y-m-d'),
             'team_result' => $play->team_result,
+            'team_score' => PlayScores::present($play->team_score),
             'game' => [
                 'id' => $play->game->id,
                 'name' => $play->game->name,
@@ -156,6 +159,7 @@ class GroupHistoryController extends Controller
                     'is_me' => $player !== null && $participant->id === $player->id,
                     'is_winner' => $play->team_result === null
                         && (bool) $participant->pivot->is_winner,
+                    'score' => PlayScores::participantScore($participant),
                 ])
                 ->values()
                 ->all(),

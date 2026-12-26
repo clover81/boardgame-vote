@@ -29,7 +29,7 @@ final class PlayIndexPage
             ])
             ->orderByDesc('played_at')
             ->orderByDesc('id')
-            ->get(['id', 'game_id', 'expansion_id', 'poll_id', 'played_at', 'notes', 'team_result']);
+            ->get(['id', 'game_id', 'expansion_id', 'poll_id', 'played_at', 'notes', 'team_result', 'team_score']);
 
         $uniqueGames = $plays
             ->pluck('game_id')
@@ -56,6 +56,8 @@ final class PlayIndexPage
                         'notes' => $play->notes,
 
                         'team_result' => $play->team_result,
+
+                        'team_score' => PlayScores::present($play->team_score),
 
                         'poll' => $play->poll?->only(['id', 'name']),
 
@@ -89,6 +91,8 @@ final class PlayIndexPage
                                     'name' => $player->name,
 
                                     'is_winner' => $play->isIndividualWinner($player),
+
+                                    'score' => PlayScores::participantScore($player),
                                 ]
                             )
                             ->values(),

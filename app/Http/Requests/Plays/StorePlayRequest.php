@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Plays;
 
+use App\Support\PlayScores;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -64,6 +65,14 @@ class StorePlayRequest extends FormRequest
                 'exists:players,id',
             ],
 
+            // Puntuaciones opcionales por juego: de cada participante o,
+            // en cooperativos, del equipo.
+            'scores' => ['sometimes', 'array'],
+            'scores.*' => ['array'],
+            'scores.*.*' => PlayScores::rules(),
+            'team_scores' => ['sometimes', 'array'],
+            'team_scores.*' => PlayScores::rules(),
+
             'notes' => [
                 'nullable',
                 'string',
@@ -81,5 +90,11 @@ class StorePlayRequest extends FormRequest
                 'integer',
             ],
         ];
+    }
+
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        return PlayScores::messages(['scores.*.*', 'team_scores.*']);
     }
 }

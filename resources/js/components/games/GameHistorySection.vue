@@ -7,7 +7,9 @@ import {
 } from '@lucide/vue';
 import { Link, usePage } from '@inertiajs/vue3';
 import { nextTick, ref } from 'vue';
+import PlayScoreValue from '@/components/PlayScoreValue.vue';
 import PlayTeamResultBadge from '@/components/PlayTeamResultBadge.vue';
+import PlayTeamScoreBadge from '@/components/PlayTeamScoreBadge.vue';
 import MeepleIcon from '@/components/icons/MeepleIcon.vue';
 import PencilSparklesIcon from '@/components/icons/PencilSparklesIcon.vue';
 import PlayingCardsFanIcon from '@/components/icons/PlayingCardsFanIcon.vue';
@@ -223,15 +225,27 @@ const formatDate = (date: string | null): string => {
                                         role="img"
                                         aria-label="Ganador de la partida"
                                     />
+                                    <PlayScoreValue
+                                        v-if="player.score != null"
+                                        :value="player.score"
+                                    />
                                 </span>
                             </div>
                         </div>
 
-                        <PlayTeamResultBadge
-                            v-if="play.team_result"
-                            :result="play.team_result"
-                            class="mt-3"
-                        />
+                        <div
+                            v-if="play.team_result || play.team_score != null"
+                            class="mt-3 flex flex-wrap gap-1.5"
+                        >
+                            <PlayTeamResultBadge
+                                v-if="play.team_result"
+                                :result="play.team_result"
+                            />
+                            <PlayTeamScoreBadge
+                                v-if="play.team_score != null"
+                                :value="play.team_score"
+                            />
+                        </div>
 
                         <!-- NOTAS -->
 

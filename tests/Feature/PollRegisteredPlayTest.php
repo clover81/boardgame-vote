@@ -63,9 +63,10 @@ test('registered play data reflects the actual game expansion players and vote o
                 'id' => $play->id,
                 'played_at' => '2026-10-25',
                 'team_result' => null,
+                'team_score' => null,
                 'game' => ['id' => $game->id, 'name' => $game->name],
                 'expansion' => ['id' => $expansion->id, 'name' => $expansion->name],
-                'players' => [['id' => $player->id, 'name' => 'Jugador real', 'is_winner' => true]],
+                'players' => [['id' => $player->id, 'name' => 'Jugador real', 'is_winner' => true, 'score' => null]],
             ]])
             ->where('poll.registered_play', [
                 'id' => $play->id,

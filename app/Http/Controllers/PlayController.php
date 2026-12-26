@@ -13,6 +13,7 @@ use App\Support\PlayEditPage;
 use App\Support\PlayFromPollPage;
 use App\Support\PlayIndexPage;
 use App\Support\PlayReturn;
+use App\Support\PlayScores;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -157,6 +158,15 @@ class PlayController extends Controller
                     'exists:players,id',
                 ],
 
+                // Puntuaciones opcionales: por jugador o del equipo. Sin el
+                // campo se conservan las guardadas si no cambia el juego.
+                'scores' => ['sometimes', 'array'],
+                'scores.*' => PlayScores::rules(),
+                'team_score' => ['sometimes', ...PlayScores::rules()],
+                // Modalidad con la que se abrió el formulario (equipo o
+                // individual), para detectar si ha cambiado mientras tanto.
+                'team_mode' => ['sometimes', 'boolean'],
+
                 'notes' => [
                     'nullable',
                     'string',
@@ -167,6 +177,7 @@ class PlayController extends Controller
                 'meetup_id' => ['sometimes', 'nullable', 'integer'],
             ], [
                 'play_version.required' => 'Actualiza la partida antes de guardar.',
+                ...PlayScores::messages(['scores.*', 'team_score']),
             ]);
 
         // La vuelta a la ficha del juego se decide con el juego de antes.

@@ -75,12 +75,14 @@ export interface PollRegisteredPlayPlayer {
     id: number;
     name: string;
     is_winner: boolean;
+    score?: number | null;
 }
 
 export interface PollRegisteredPlay {
     id: number;
     played_at: string;
     team_result: TeamResult | null;
+    team_score?: number | null;
     game: {
         id: number;
         name: string;

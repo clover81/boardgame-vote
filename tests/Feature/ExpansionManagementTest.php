@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\ExpansionController;
 use App\Models\Expansion;
 use App\Models\Game;
 use App\Models\GameCollection;
@@ -102,11 +103,56 @@ test('invalid expansion updates leave the saved data unchanged', function ($fiel
     'invalid active state' => ['is_active', 'invalid'],
 ]);
 
-test('deleting an expansion preserves plays players poll candidates and votes', function () {
+test('an expansion with plays cannot be deleted: it keeps its history and can be deactivated instead', function () {
     $poll = Poll::create([
         'created_by' => $this->user->id,
         'name' => 'Votación histórica',
         'token' => 'EXPANSIONHISTORY',
+        'status' => 'closed',
+    ]);
+    $candidate = $poll->candidates()->create([
+        'game_id' => $this->game->id,
+        'expansion_id' => $this->expansion->id,
+    ]);
+    // Una partida sin puntos basta para bloquear el borrado.
+    $play = Play::create([
+        'created_by' => $this->user->id,
+        'game_id' => $this->game->id,
+        'expansion_id' => $this->expansion->id,
+        'poll_id' => $poll->id,
+        'played_at' => '2026-10-28',
+        'notes' => 'Historial conservado',
+    ]);
+    $player = Player::create(['name' => 'Ana', 'is_active' => true]);
+    $play->players()->attach($player);
+    $playBefore = $play->fresh()->toArray();
+    $candidateBefore = $candidate->fresh()->toArray();
+    $expansionBefore = $this->expansion->fresh()->toArray();
+
+    $this->actingAs($this->user)->from($this->editUrl)->delete($this->deleteUrl)
+        ->assertRedirect($this->editUrl)
+        ->assertSessionHas('error', ExpansionController::HAS_PLAYS);
+
+    expect($this->expansion->fresh()->toArray())->toBe($expansionBefore)
+        ->and($play->fresh()->toArray())->toBe($playBefore)
+        ->and($candidate->fresh()->toArray())->toBe($candidateBefore)
+        ->and($play->fresh()->players->modelKeys())->toBe([$player->id]);
+
+    // Desactivarla sí se puede, y la partida la conserva.
+    $this->actingAs($this->user)->patch(route('games.expansions.update', [$this->game, $this->expansion]), [
+        'name' => $this->expansion->name,
+        'is_active' => false,
+    ])->assertSessionHasNoErrors();
+
+    expect($this->expansion->fresh()->is_active)->toBeFalse()
+        ->and($play->fresh()->expansion_id)->toBe($this->expansion->id);
+});
+
+test('an expansion without plays is deleted and its own poll candidates keep the base game', function () {
+    $poll = Poll::create([
+        'created_by' => $this->user->id,
+        'name' => 'Votación sin partidas',
+        'token' => 'EXPANSIONNOPLAYS',
         'status' => 'closed',
     ]);
     $candidate = $poll->candidates()->create([
@@ -119,16 +165,6 @@ test('deleting an expansion preserves plays players poll candidates and votes', 
         'poll_candidate_id' => $candidate->id,
         'position' => 1,
     ]);
-    $play = Play::create([
-        'created_by' => $this->user->id,
-        'game_id' => $this->game->id,
-        'expansion_id' => $this->expansion->id,
-        'poll_id' => $poll->id,
-        'played_at' => '2026-10-28',
-        'notes' => 'Historial conservado',
-    ]);
-    $player = Player::create(['name' => 'Ana', 'is_active' => true]);
-    $play->players()->attach($player);
     $otherExpansion = $this->game->expansions()->create(['name' => 'Otra expansión']);
     $otherPlay = Play::create([
         'created_by' => $this->user->id,
@@ -136,7 +172,6 @@ test('deleting an expansion preserves plays players poll candidates and votes', 
         'expansion_id' => $otherExpansion->id,
         'played_at' => '2026-10-28',
     ]);
-    $playBefore = $play->fresh()->toArray();
     $candidateBefore = $candidate->fresh()->toArray();
 
     $this->actingAs($this->user)->delete($this->deleteUrl)
@@ -145,13 +180,10 @@ test('deleting an expansion preserves plays players poll candidates and votes', 
         ->assertSessionHas('success', 'Expansión eliminada.');
 
     $this->assertDatabaseMissing('expansions', ['id' => $this->expansion->id]);
-    expect($play->fresh()->toArray())->toBe(array_replace($playBefore, ['expansion_id' => null]))
-        ->and($candidate->fresh()->toArray())->toBe(array_replace($candidateBefore, ['expansion_id' => null]))
-        ->and($play->fresh()->players->modelKeys())->toBe([$player->id])
+    expect($candidate->fresh()->toArray())->toBe(array_replace($candidateBefore, ['expansion_id' => null]))
         ->and($otherPlay->fresh()->expansion_id)->toBe($otherExpansion->id);
     $this->assertDatabaseHas('votes', ['id' => $vote->id, 'poll_candidate_id' => $candidate->id]);
     $this->assertDatabaseHas('polls', ['id' => $poll->id]);
-    $this->assertDatabaseHas('games', ['id' => $this->game->id]);
 });
 
 test('nested expansion actions reject an expansion belonging to a different game', function ($method) {

@@ -9,7 +9,9 @@ import { Link } from '@inertiajs/vue3';
 
 import PencilSparklesIcon from '@/components/icons/PencilSparklesIcon.vue';
 import PlayingCardsFanIcon from '@/components/icons/PlayingCardsFanIcon.vue';
+import PlayScoreValue from '@/components/PlayScoreValue.vue';
 import PlayTeamResultBadge from '@/components/PlayTeamResultBadge.vue';
+import PlayTeamScoreBadge from '@/components/PlayTeamScoreBadge.vue';
 import type { PollRegisteredPlay } from '@/types/poll';
 
 const props = defineProps<{
@@ -97,8 +99,18 @@ const formatPlayedDate = (date: string): string => {
                     {{ play.players.map((player) => player.name).join(', ') }}
                 </p>
 
-                <div v-if="play.team_result" class="mt-2">
-                    <PlayTeamResultBadge :result="play.team_result" />
+                <div
+                    v-if="play.team_result || play.team_score != null"
+                    class="mt-2 flex flex-wrap gap-1.5"
+                >
+                    <PlayTeamResultBadge
+                        v-if="play.team_result"
+                        :result="play.team_result"
+                    />
+                    <PlayTeamScoreBadge
+                        v-if="play.team_score != null"
+                        :value="play.team_score"
+                    />
                 </div>
                 <p
                     v-else-if="play.players.some((player) => player.is_winner)"
@@ -117,6 +129,22 @@ const formatPlayedDate = (date: string): string => {
                             .map((player) => player.name)
                             .join(', ')
                     }}
+                </p>
+
+                <p
+                    v-if="play.players.some((player) => player.score != null)"
+                    class="mt-1 text-sm text-zinc-600 dark:text-zinc-300"
+                    data-play-scores-summary
+                >
+                    <span class="font-semibold">Puntos:</span>
+                    <template
+                        v-for="(player, index) in play.players.filter(
+                            (item) => item.score != null,
+                        )"
+                        :key="player.id"
+                        >{{ index ? ' · ' : ' ' }}{{ player.name
+                        }}<PlayScoreValue :value="player.score!"
+                    /></template>
                 </p>
 
                 <Link

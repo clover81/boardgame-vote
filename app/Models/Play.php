@@ -21,6 +21,7 @@ use Illuminate\Database\Eloquent\Relations\Pivot;
  * @property CarbonInterface $played_at
  * @property string|null $notes
  * @property string|null $team_result
+ * @property string|null $team_score
  * @property CarbonInterface|null $created_at
  * @property CarbonInterface|null $updated_at
  * @property-read User|null $creator
@@ -28,7 +29,7 @@ use Illuminate\Database\Eloquent\Relations\Pivot;
  * @property-read Meetup|null $meetup
  * @property-read Game $game
  * @property-read Expansion|null $expansion
- * @property-read Collection<int, Player&object{pivot: Pivot&object{is_winner: bool|int|string}}> $players
+ * @property-read Collection<int, Player&object{pivot: Pivot&object{is_winner: bool|int|string, score: string|float|int|null}}> $players
  */
 class Play extends Model
 {
@@ -42,6 +43,7 @@ class Play extends Model
         'played_at',
         'notes',
         'team_result',
+        'team_score',
     ];
 
     /** @return array<string, string> */
@@ -49,6 +51,7 @@ class Play extends Model
     {
         return [
             'played_at' => 'date',
+            'team_score' => 'decimal:2',
         ];
     }
 
@@ -151,7 +154,7 @@ class Play extends Model
                 Player::class,
                 'play_player'
             )
-            ->withPivot('is_winner')
+            ->withPivot('is_winner', 'score')
             ->withTimestamps();
     }
 }
