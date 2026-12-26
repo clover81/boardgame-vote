@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Settings;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\ProfileDeleteRequest;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
-use App\Models\User;
 use App\Support\AccountDeletion;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
@@ -54,10 +53,11 @@ class ProfileController extends Controller
     {
         $user = $request->user();
 
-        // Se comprueba y se borra con la fila del usuario bloqueada: una
-        // partida o un jugador creados a la vez esperan o impiden el borrado.
+        // Se comprueba y se borra con la cuenta y sus colecciones bloqueadas:
+        // lo que se guarde a la vez (una partida, un juego en una colección)
+        // espera, y después impide el borrado en lugar de perderse.
         $blockers = DB::transaction(function () use ($user): array {
-            User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
+            AccountDeletion::lock((int) $user->id);
 
             $blockers = AccountDeletion::blockers((int) $user->id);
             if ($blockers === []) {

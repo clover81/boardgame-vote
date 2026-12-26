@@ -7,6 +7,7 @@ require __DIR__.'/lib.php';
 use App\Models\Play;
 use App\Support\PlayForm;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
 $seed = seedData();
@@ -17,7 +18,9 @@ $db = DB::connection()->getConfig();
 $pdo = new PDO("mysql:host={$db['host']};port={$db['port']};dbname={$db['database']}", $db['username'], $db['password']);
 $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 
-$interleave = function (string $name, callable $lockAndDelete, $handle, callable $check) use ($pdo) {
+// $ok decide con el estado HTTP y la base ya confirmada; sin él, basta con
+// no dar error 500. $known marca un fallo pendiente (por defecto A4).
+$interleave = function (string $name, callable $lockAndDelete, $handle, callable $check, ?callable $ok = null, ?string $known = 'A4') use ($pdo) {
     $pdo->beginTransaction();
     $lockAndDelete($pdo);
     $multi = curl_multi_init();
@@ -36,7 +39,7 @@ $interleave = function (string $name, callable $lockAndDelete, $handle, callable
     $status = curl_getinfo($handle, CURLINFO_RESPONSE_CODE);
     preg_match('/<title>([^<]*)/', (string) $raw, $t);
     // Pendiente (A4): un borrado a mitad de la petición acaba en error 500.
-    report($name, $status !== 500, 'HTTP '.$status.($status === 500 ? ' ('.trim($t[1] ?? '').')' : '').' '.$check(), 'A4');
+    report($name, $ok ? $ok($status) : $status !== 500, 'HTTP '.$status.($status === 500 ? ' ('.trim($t[1] ?? '').')' : '').' '.$check(), $known);
 };
 
 // 1. Partida nueva de un juego que se está borrando.
@@ -89,3 +92,26 @@ $interleave('Editar partida hacia una expansión que se borra',
     $org->handle('PUT', '/plays/'.$play->id, ['play_version' => PlayForm::editVersion($model), 'game_id' => $play->game_id, 'expansion_id' => $expansion,
         'played_at' => $play->played_at, 'player_ids' => $model->players()->pluck('players.id')->all()], $inertia),
     fn () => 'expansión de la partida '.json_encode(DB::table('plays')->where('id', $play->id)->value('expansion_id')));
+
+// 5. Eliminar una cuenta mientras otra petición añade un juego a su única
+// colección, todavía vacía. La otra conexión inserta sin confirmar: al
+// comprobar qué se perdería aún no se ve, y antes el borrado en cascada se
+// lo llevaba en cuanto se confirmaba. Nunca debe perderse ese juego.
+$email = 'borrar-'.Str::lower(Str::random(6)).'@concurrency.test';
+$user = DB::table('users')->insertGetId(['name' => 'Cuenta para borrar', 'email' => $email, 'password' => Hash::make('password'),
+    'email_verified_at' => now(), 'created_at' => now(), 'updated_at' => now()]);
+$collection = DB::table('game_collections')->insertGetId(['created_by' => $user, 'name' => 'Vacía', 'is_default' => true, 'is_public' => false,
+    'bgg_sync_status' => 'idle', 'created_at' => now(), 'updated_at' => now()]);
+$game = $owner['games'][0];
+$account = Client::login($email);
+$interleave('Eliminar la cuenta mientras se añade un juego a su colección vacía',
+    function ($pdo) use ($collection, $game) {
+        $pdo->exec("insert into game_collection_game (game_collection_id, game_id, created_at, updated_at) values ($collection, $game, now(), now())");
+    },
+    $account->handle('DELETE', '/settings/profile', ['password' => 'password'], $inertia),
+    fn () => 'cuenta '.(DB::table('users')->where('id', $user)->exists() ? 'conservada' : 'eliminada')
+        .', juego en la colección '.DB::table('game_collection_game')->where('game_collection_id', $collection)->count(),
+    fn (int $status) => $status !== 500
+        && DB::table('users')->where('id', $user)->exists()
+        && DB::table('game_collection_game')->where('game_collection_id', $collection)->where('game_id', $game)->exists(),
+    null);
