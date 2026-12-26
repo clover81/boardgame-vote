@@ -2,7 +2,6 @@
 import { backLink } from '@/lib/back-link';
 import PencilSparklesIcon from '@/components/icons/PencilSparklesIcon.vue';
 
-import RollingDicesIcon from '@/components/icons/RollingDicesIcon.vue';
 import PlayingCardsFanIcon from '@/components/icons/PlayingCardsFanIcon.vue';
 
 import { computed, ref } from 'vue';
@@ -97,15 +96,6 @@ const gameEditUrl = computed(() => {
     return url(`back=${encodeURIComponent(backToGames.value)}`);
 });
 
-const createPollUrl = computed(() => {
-    const query = new URLSearchParams({
-        game_id: String(props.game.id),
-        back: page.url,
-    });
-
-    return `/polls/create?${query}`;
-});
-
 const registerPlayUrl = computed(() => {
     const query = new URLSearchParams({
         game_id: String(props.game.id),
@@ -176,11 +166,12 @@ const registerPlayUrl = computed(() => {
                 </div>
             </div>
 
-            <!-- En móvil: la acción principal a lo ancho y las otras dos debajo. -->
-            <div class="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+            <!-- En móvil, una acción por fila. Las votaciones se crean desde la
+                 sesión: aquí ya no se ofrece «Nueva votación». -->
+            <div class="grid gap-2 sm:flex sm:flex-wrap">
                 <Link
                     :href="registerPlayUrl"
-                    class="premium-primary col-span-2 inline-flex min-h-11 items-center justify-center rounded-xl px-3 py-2.5 text-center text-sm font-bold sm:px-5 sm:py-3 sm:text-base"
+                    class="premium-primary inline-flex min-h-11 items-center justify-center rounded-xl px-3 py-2.5 text-center text-sm font-bold sm:px-5 sm:py-3 sm:text-base"
                 >
                     <PlayingCardsFanIcon
                         class="mr-1 inline-block size-4 shrink-0 align-[-0.14em] text-current"
@@ -190,20 +181,7 @@ const registerPlayUrl = computed(() => {
                 </Link>
 
                 <Link
-                    v-if="game.is_active"
-                    :href="createPollUrl"
-                    class="premium-outline inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-center text-sm font-bold sm:px-5 sm:py-3 sm:text-base"
-                >
-                    <RollingDicesIcon
-                        class="size-4 shrink-0"
-                        aria-hidden="true"
-                    />
-                    Nueva votación
-                </Link>
-
-                <Link
                     :href="gameEditUrl"
-                    :class="{ 'col-span-2': !game.is_active }"
                     class="premium-outline inline-flex min-h-11 items-center justify-center rounded-xl px-3 py-2.5 text-center text-sm font-bold sm:px-5 sm:py-3 sm:text-base"
                 >
                     <span

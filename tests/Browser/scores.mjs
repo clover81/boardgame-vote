@@ -265,6 +265,25 @@ await run(browser, errors, async () => {
     // Estadísticas en la ficha del juego: sobre todo el historial, por
     // versión, con el jugador que se elija y los puntos del equipo aparte.
     await page.goto(`/games/${extra.dixit}`);
+    // Las votaciones se crean desde la sesión: la ficha del juego solo
+    // ofrece registrar la partida y editar.
+    await page.getByRole('link', { name: 'Registrar partida' }).waitFor();
+    await page
+        .getByRole('link', { name: 'Editar', exact: true })
+        .first()
+        .waitFor();
+    assert.equal(
+        await page.locator('main a[href^="/polls/create"]').count(),
+        0,
+    );
+    await page.goto('/statistics');
+    const repescar = page.locator('section').filter({
+        has: page.getByRole('heading', { name: 'Para repescar' }),
+    });
+    await repescar.waitFor();
+    assert.equal(await repescar.locator('a[href^="/polls/create"]').count(), 0);
+    console.log('Ficha del juego y Estadísticas: sin «Nueva votación»');
+    await page.goto(`/games/${extra.dixit}`);
     const stats = page.locator('[data-game-score-stats]');
     const individual = stats.locator('[data-score-individual]');
     const tile = (label) =>

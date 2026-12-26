@@ -281,17 +281,6 @@ const counters = [
                     class="flex flex-wrap items-baseline justify-between gap-x-3"
                 >
                     <h2 class="text-xl font-black">Para repescar</h2>
-                    <Link
-                        id="statistics-link-new-poll"
-                        href="/polls/create?back=%2Fstatistics"
-                        @click="rememberLink($event, 'new-poll')"
-                        aria-label="Nueva votación"
-                        class="-my-2 inline-flex min-h-11 shrink-0 items-center text-sm font-bold text-brand-ink hover:underline dark:text-highlight-ink"
-                        ><span class="min-[25rem]:hidden">Votar</span
-                        ><span class="max-[25rem]:hidden"
-                            >Nueva votación</span
-                        ></Link
-                    >
                 </div>
                 <p class="text-sm text-zinc-500 dark:text-zinc-400">
                     Candidatos de votaciones resueltas que nunca han ganado y
@@ -347,17 +336,6 @@ const counters = [
                                     >Ver votación</Link
                                 >
                             </p>
-                            <Link
-                                :id="`statistics-link-propose-${game.id}`"
-                                :href="`/polls/create?game_id=${game.id}&back=%2Fstatistics`"
-                                @click="
-                                    rememberLink($event, `propose-${game.id}`)
-                                "
-                                :aria-label="`Volver a proponer ${game.name}`"
-                                class="inline-flex min-h-11 items-center text-sm font-bold text-brand-ink hover:underline dark:text-highlight-ink"
-                            >
-                                Volver a proponer
-                            </Link>
                         </div>
                     </li>
                 </ul>
