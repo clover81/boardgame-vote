@@ -623,13 +623,13 @@ class BggExpansionImporter
             }
 
             $cooldown->ensureAvailable();
-            $response = Http::withToken($token)
+            $response = BggResponse::send(fn () => Http::withToken($token)
                 ->accept('application/xml')
                 ->timeout(60)
                 ->get(
                     'https://boardgamegeek.com/xmlapi2/thing',
                     ['id' => implode(',', $chunk)]
-                );
+                ));
             $cooldown->observe($response);
 
             BggResponse::ensureReady($response, 'Error al consultar expansiones BGG.');

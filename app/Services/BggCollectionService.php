@@ -229,14 +229,14 @@ class BggCollectionService
 
         for ($attempt = 1; $attempt <= $maxAttempts; $attempt++) {
             $cooldown->ensureAvailable();
-            $response = Http::withToken($token)
+            $response = BggResponse::send(fn () => Http::withToken($token)
                 ->accept('application/xml')
                 ->timeout(60)
                 ->get('https://boardgamegeek.com/xmlapi2/collection', [
                     'username' => $username,
                     'own' => 1,
                     ...$filters,
-                ]);
+                ]));
             $cooldown->observe($response);
 
             // La colección ya está disponible o se ha producido

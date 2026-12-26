@@ -66,13 +66,13 @@ class BggGameModeClassifier
 
             // BGG puede devolver 202 o limitar las peticiones.
             for ($attempt = 1; $attempt <= 5; $attempt++) {
-                $response = Http::withToken($token)
+                $response = BggResponse::send(fn () => Http::withToken($token)
                     ->accept('application/xml')
                     ->timeout(60)
                     ->get(
                         'https://boardgamegeek.com/xmlapi2/thing',
                         ['id' => implode(',', $ids)]
-                    );
+                    ));
 
                 if (! in_array(
                     $response->status(),
