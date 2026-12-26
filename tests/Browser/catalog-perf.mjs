@@ -146,6 +146,13 @@ async function typeLetter(page, selector, letter) {
     return settle(page, since);
 }
 
+// Borra la búsqueda de una vez y espera a que vuelva la lista entera.
+async function clearSearch(page, selector) {
+    const since = await page.evaluate(() => performance.now());
+    await page.locator(selector).first().fill('');
+    return settle(page, since);
+}
+
 // Abre la ficha que hay a dos tercios de la lista y vuelve atrás: tiempo
 // hasta que esa ficha está otra vez a la vista.
 async function goBackToCard(page, linkSelector, showUrl) {
@@ -226,7 +233,6 @@ for (const size of sizes) {
     };
 
     for (const [name, path] of Object.entries(screens)) {
-        const file = name.normalize('NFD').replace(/[^\w]+/g, '-');
         await measure(`${name} · abrir`, () => open(page, path));
     }
 
@@ -252,6 +258,20 @@ for (const size of sizes) {
         return typeLetter(page, 'input[type=search]', 'z');
     });
 
+    // Quitar la búsqueda: vuelven todas las fichas, también las que se
+    // habían quitado al filtrar.
+    await measure('Mis juegos · limpiar la búsqueda', async () => {
+        await open(page, '/games');
+        await typeLetter(page, '#game-search', 'z');
+        return clearSearch(page, '#game-search');
+    });
+
+    await measure('Catálogo compartido · limpiar la búsqueda', async () => {
+        await open(page, `/catalog/catalogo-${size}`);
+        await typeLetter(page, 'input[type=search]', 'z');
+        return clearSearch(page, 'input[type=search]');
+    });
+
     await measure('Mis juegos · volver de una ficha', async () => {
         await open(page, '/games');
         return goBackToCard(
@@ -273,6 +293,7 @@ for (const size of sizes) {
     if (process.env.CATALOG_SHOTS) {
         await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
         for (const [name, path] of Object.entries(screens)) {
+            const file = name.normalize('NFD').replace(/[^\w]+/g, '-');
             await page.goto(path, { waitUntil: 'load' });
             await page.waitForTimeout(1500);
             await page.screenshot({

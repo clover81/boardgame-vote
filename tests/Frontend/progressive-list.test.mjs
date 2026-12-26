@@ -152,3 +152,36 @@ await test('al cambiar la lista (filtros), las nuevas primeras se pintan ya', as
         [48, 49, 50],
     );
 });
+
+await test('las fichas que salen al filtrar vuelven por tramos al quitar el filtro', async () => {
+    storage.clear();
+    let current = ids(60);
+    const items = createProgressiveList({
+        ids: () => current,
+        storageKey: () => 'filtros',
+        cardElement: card,
+        initial: 3,
+    });
+    items.sync();
+    await until(() => items.complete.value);
+
+    // Buscar deja 4; las demás se desmontan.
+    current = [10, 20, 30, 40];
+    items.sync();
+    await until(() => items.complete.value);
+
+    // Limpiar la búsqueda: siguen las 4 que estaban y las 3 primeras; el
+    // resto espera su tramo en vez de montarse todas a la vez.
+    current = ids(60);
+    items.sync();
+    assert.deepEqual(
+        current.filter((id) => items.ready(id)),
+        [1, 2, 3, 10, 20, 30, 40],
+    );
+    await until(() => items.complete.value);
+    assert.equal(
+        current.every((id) => items.ready(id)),
+        true,
+    );
+    items.stop();
+});

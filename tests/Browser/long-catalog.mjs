@@ -87,8 +87,26 @@ await run(browser, errors, async () => {
     for (const name of await found.locator('h2').allTextContents()) {
         assert.match(name, /Azul/);
     }
+    // Al borrarla, las fichas que se habían quitado vuelven por tramos, no
+    // todas en la misma tarea (con 900 juegos, segundos con el móvil
+    // bloqueado).
+    await page.evaluate(() => {
+        window.__mounts = [];
+        new MutationObserver(() =>
+            window.__mounts.push(
+                document.querySelectorAll('#games-results article').length,
+            ),
+        ).observe(document.getElementById('games-results'), {
+            childList: true,
+        });
+    });
     await page.locator('#game-search').fill('');
     await complete(page, '#games-results article', 300);
+    const mounts = await page.evaluate(() => window.__mounts);
+    assert.ok(
+        mounts.filter((count) => count > 0)[0] < 100,
+        `fichas al primer pintado: ${mounts.slice(0, 5)}`,
+    );
 
     // Catálogo compartido: sin barra inferior ni su hueco.
     await page.goto('/catalog/catalogo-300');

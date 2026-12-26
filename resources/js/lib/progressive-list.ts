@@ -237,13 +237,18 @@ export function createProgressiveList(
                 if (saved) frame.value = saved.frame;
             }
 
-            // Al abrir y al cambiar la lista, lo que se ve se pinta ya.
+            // Las fichas que salen de la lista (al filtrar) se desmontan: si
+            // vuelven al quitar el filtro, entran otra vez por tramos y no
+            // todas de golpe. Las que siguen en la lista no se tocan.
             const ids = options.ids();
-            ids.slice(0, initial).forEach(show);
-            if (saved) {
-                const present = new Set(ids);
-                saved.visible.filter((id) => present.has(id)).forEach(show);
+            const present = new Set(ids);
+            for (const [id, current] of flags) {
+                if (!present.has(id)) current.value = false;
             }
+
+            // Al abrir y al cambiar la lista, lo que se ve se pinta ya.
+            ids.slice(0, initial).forEach(show);
+            saved?.visible.filter((id) => present.has(id)).forEach(show);
             start();
         },
 
