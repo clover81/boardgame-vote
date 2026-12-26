@@ -36,9 +36,11 @@ export function usePollWishlistMatches(options: {
 
     let request: AbortController | null = null;
     let timer: ReturnType<typeof setTimeout> | null = null;
+    // Cada cambio de participantes o colecciones abre una generación nueva:
+    // una respuesta de una generación anterior nunca se aplica.
+    let generation = 0;
 
-    const load = async () => {
-        request?.abort();
+    const load = async (current: number) => {
         const playerIds = options.playerIds();
         const collectionIds = options.collectionIds();
 
@@ -48,23 +50,24 @@ export function usePollWishlistMatches(options: {
             return;
         }
 
-        const current = new AbortController();
-        request = current;
+        const controller = new AbortController();
+        request = controller;
         const params = new URLSearchParams();
         playerIds.forEach((id) => params.append('player_ids[]', String(id)));
         collectionIds.forEach((id) =>
             params.append('collection_ids[]', String(id)),
         );
+        const stale = () => controller.signal.aborted || current !== generation;
 
         try {
             const response = await fetch(
                 `/polls/wishlist-matches?${params.toString()}`,
                 {
-                    signal: current.signal,
+                    signal: controller.signal,
                     headers: { Accept: 'application/json' },
                 },
             );
-            if (current.signal.aborted) return;
+            if (stale()) return;
 
             // Es una ayuda opcional: si falla, simplemente no se muestra.
             if (!response.ok) {
@@ -73,7 +76,7 @@ export function usePollWishlistMatches(options: {
             }
 
             const data = (await response.json()) as PollCreateWishlistMatches;
-            if (current.signal.aborted) return;
+            if (stale()) return;
 
             sharedLists.value = data.shared_lists ?? 0;
             interestByGame.value = new Map(
@@ -82,10 +85,10 @@ export function usePollWishlistMatches(options: {
                     .map((match) => [match.game_id, match.interested]),
             );
         } catch {
-            if (current.signal.aborted) return;
+            if (stale()) return;
             clear();
         } finally {
-            if (request === current) {
+            if (current === generation) {
                 request = null;
                 settled.value = true;
             }
@@ -95,17 +98,23 @@ export function usePollWishlistMatches(options: {
     watch(
         [() => [...options.playerIds()], () => [...options.collectionIds()]],
         () => {
+            // La consulta anterior se cancela ya, sin esperar a la pausa.
+            generation += 1;
+            request?.abort();
+            request = null;
             if (timer !== null) clearTimeout(timer);
             settled.value = false;
+            const current = generation;
             timer = setTimeout(() => {
                 timer = null;
-                void load();
+                void load(current);
             }, 250);
         },
         { deep: true, immediate: true },
     );
 
     onUnmounted(() => {
+        generation += 1;
         if (timer !== null) clearTimeout(timer);
         request?.abort();
     });

@@ -9,13 +9,32 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const requests = [];
 let respond = () => ({ shared_lists: 0, matches: [] });
 let failing = false;
-globalThis.fetch = async (url) => {
+// Con «deferred», cada petición espera a que la prueba la resuelva.
+let deferred = null;
+globalThis.fetch = async (url, init = {}) => {
     const params = new URL(url, 'https://clover.test').searchParams;
     const request = {
         players: params.getAll('player_ids[]').map(Number),
         collections: params.getAll('collection_ids[]').map(Number),
     };
     requests.push(request);
+
+    if (deferred) {
+        return new Promise((resolve) => {
+            const pending = {
+                request,
+                aborted: false,
+                // La respuesta llega aunque se haya cancelado, como cuando
+                // ya estaba en camino.
+                resolve: (data) =>
+                    resolve({ ok: true, json: async () => data }),
+            };
+            init.signal?.addEventListener('abort', () => {
+                pending.aborted = true;
+            });
+            deferred.push(pending);
+        });
+    }
 
     return {
         ok: !failing,
@@ -96,4 +115,70 @@ await test('Si el servidor falla o no hay listas compartidas, todo sigue como an
     assert.equal(failed.matches.wishlistFor(10), null);
     failed.scope.stop();
     failing = false;
+});
+
+await test('Una respuesta antigua no se muestra al cambiar los participantes durante la pausa', async () => {
+    deferred = [];
+    requests.length = 0;
+    const { playerIds, matches, scope } = setup([1, 2], [5]);
+    await wait(300);
+    assert.equal(deferred.length, 1);
+    const old = deferred[0];
+    assert.deepEqual(old.request.players, [1, 2]);
+
+    // Se cambia la selección a A y C: la consulta de A y B se cancela ya.
+    playerIds.value = [1, 3];
+    await nextTick();
+    assert.equal(old.aborted, true);
+    assert.equal(matches.settled.value, false);
+
+    // La respuesta de A y B llega durante la pausa: se ignora.
+    old.resolve({ shared_lists: 2, matches: [{ game_id: 10, interested: 2 }] });
+    await wait(20);
+    assert.equal(matches.wishlistFor(10), null);
+    assert.equal(matches.settled.value, false);
+
+    // Llega la consulta de A y C y solo entonces queda resuelto.
+    await wait(300);
+    assert.equal(deferred.length, 2);
+    assert.deepEqual(deferred[1].request.players, [1, 3]);
+    assert.equal(matches.settled.value, false);
+    deferred[1].resolve({
+        shared_lists: 1,
+        matches: [{ game_id: 11, interested: 1 }],
+    });
+    await wait(20);
+    assert.equal(matches.wishlistFor(10), null);
+    assert.deepEqual(matches.wishlistFor(11), { interested: 1, shared: 1 });
+    assert.equal(matches.settled.value, true);
+
+    scope.stop();
+    deferred = null;
+});
+
+await test('Una respuesta antigua tampoco se aplica si llega con la nueva ya pedida', async () => {
+    deferred = [];
+    const { playerIds, matches, scope } = setup([1, 2], [5]);
+    await wait(300);
+    playerIds.value = [1, 3];
+    await nextTick();
+    await wait(300);
+    assert.equal(deferred.length, 2);
+
+    deferred[1].resolve({
+        shared_lists: 1,
+        matches: [{ game_id: 11, interested: 1 }],
+    });
+    await wait(20);
+    deferred[0].resolve({
+        shared_lists: 2,
+        matches: [{ game_id: 10, interested: 2 }],
+    });
+    await wait(20);
+    assert.equal(matches.wishlistFor(10), null);
+    assert.deepEqual(matches.wishlistFor(11), { interested: 1, shared: 1 });
+    assert.equal(matches.settled.value, true);
+
+    scope.stop();
+    deferred = null;
 });

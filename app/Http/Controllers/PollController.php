@@ -250,7 +250,7 @@ class PollController extends Controller
         [$collectionIds, $playerIds] = $this->recommendationScope($request);
 
         return response()->json(
-            PollWishlistMatches::for((int) $request->user()->id, $collectionIds, $playerIds),
+            PollWishlistMatches::for($request->user(), $collectionIds, $playerIds),
         );
     }
 

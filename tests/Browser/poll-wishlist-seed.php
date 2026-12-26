@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\DB;
 
 // Listas «Me apetece jugar» para preparar una votación: Ana y Bea las
 // comparten; la cuenta de «Amigo del catálogo» no (su lista no cuenta).
+// El organizador marca su jugador con «¿Eres tú?» y Dixit es ideal para 3.
 // Se crea al empezar esa prueba para no alterar las anteriores.
 require __DIR__.'/../../vendor/autoload.php';
 
@@ -40,5 +41,16 @@ foreach (['Ana' => ['Azul', 'Cascadia'], 'Bea' => ['Azul']] as $name => $games) 
 $private = User::query()->where('email', 'favoritos@example.test')->firstOrFail();
 $private->forceFill(['share_wishlist' => false])->save();
 $wish($private, ['Dixit', 'Zendo']);
+
+// El organizador se marca con «¿Eres tú?»: su lista cuenta solo cuando
+// su jugador participa.
+$self = Player::create(['created_by' => $owner->id, 'name' => 'Organizador', 'is_active' => true]);
+$owner->forceFill(['self_player_id' => $self->id])->save();
+// Las pruebas anteriores pueden haber dejado juegos en su lista.
+DB::table('game_wishlist_items')->where('user_id', $owner->id)->delete();
+$wish($owner, ['Cascadia']);
+
+// Dixit es ideal para 3: las coincidencias quedan en «Otros compatibles».
+$game('Dixit')->idealPlayerCounts()->firstOrCreate(['player_count' => 3]);
 
 echo json_encode(['ok' => true]);

@@ -194,11 +194,17 @@ class PlayerAccountLinkService
                 ]);
             }
 
+            // Compartir «Me apetece jugar» se autoriza para cada
+            // organizador: una vinculación nueva empieza sin compartir,
+            // aunque quedara activado de una vinculación anterior.
+            $isNewLink = (int) $user->profile_player_id !== $player->id;
+
             $user->forceFill([
                 'profile_player_id' => $player->id,
                 'group_statistics_player_id' => $invitation->share_statistics
                         ? $player->id
                         : null,
+                ...($isNewLink ? ['share_wishlist' => false] : []),
             ])->save();
 
             DB::table('player_account_invitations')
@@ -282,9 +288,12 @@ class PlayerAccountLinkService
                 ->get();
 
             foreach ($accounts as $account) {
+                // Sin vínculo no hay a quién compartir la lista: el permiso
+                // se retira y habrá que darlo de nuevo si se vuelve a vincular.
                 $account->forceFill([
                     'profile_player_id' => null,
                     'group_statistics_player_id' => null,
+                    'share_wishlist' => false,
                 ])->save();
             }
 

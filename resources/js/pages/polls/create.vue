@@ -191,7 +191,6 @@ const {
 // Coincidencias de «Me apetece jugar» entre los participantes elegidos
 // (cada votación, y por tanto cada partida de la sesión, con los suyos).
 const {
-    available: wishlistAvailable,
     settled: wishlistSettled,
     sharedLists: wishlistSharedLists,
     interestByGame: wishlistByGame,
@@ -199,14 +198,6 @@ const {
 } = usePollWishlistMatches({
     playerIds: () => form.player_ids,
     collectionIds: () => form.collection_ids,
-});
-
-// Si los nuevos participantes no tienen coincidencias, el orden por
-// interesados no tiene sentido: vuelve al orden por nombre.
-watch([wishlistSettled, wishlistAvailable], ([settled, available]) => {
-    if (settled && !available && gameSort.value === 'wishlist') {
-        gameSort.value = 'name';
-    }
 });
 
 const playerCount = computed(() => {
@@ -258,12 +249,47 @@ const unavailableCandidateGames = computed(() => {
     );
 });
 
-// Juegos compatibles con al menos un interesado.
-const wishlistGameCount = computed(
+// Coincidencias entre los juegos compatibles con estos participantes: el
+// contador y el orden por interesados solo cuentan estos.
+const wishlistIdealCount = computed(
     () =>
-        [...idealGames.value, ...otherGames.value].filter((game) =>
-            wishlistByGame.value.has(game.id),
-        ).length,
+        idealGames.value.filter((game) => wishlistByGame.value.has(game.id))
+            .length,
+);
+const wishlistOtherCount = computed(
+    () =>
+        otherGames.value.filter((game) => wishlistByGame.value.has(game.id))
+            .length,
+);
+const wishlistGameCount = computed(
+    () => wishlistIdealCount.value + wishlistOtherCount.value,
+);
+
+// Ya con la respuesta de los participantes actuales, sin coincidencias
+// compatibles el orden por interesados no tiene sentido: vuelve a nombre.
+// Mientras se calcula, se respeta el orden elegido.
+watch([wishlistSettled, wishlistGameCount], ([settled, count]) => {
+    if (settled && count === 0 && gameSort.value === 'wishlist') {
+        gameSort.value = 'name';
+    }
+});
+
+// Al ordenar por interesados, si hay coincidencias en «Otros juegos
+// compatibles», ese apartado se despliega para que se vean (sigue aparte
+// de los ideales): al elegir el orden y al llegar las coincidencias de
+// otros participantes o colecciones, que vuelven a plegarlo.
+watch(
+    [gameSort, wishlistOtherCount, wishlistSettled],
+    ([sort, others, settled], [previousSort, previousOthers, wasSettled]) => {
+        if (
+            sort === 'wishlist' &&
+            others > 0 &&
+            settled &&
+            (previousSort !== 'wishlist' || !previousOthers || !wasSettled)
+        ) {
+            showOtherGames.value = true;
+        }
+    },
 );
 
 // Sugerencias compatibles con los jugadores elegidos que aún no son candidatas.

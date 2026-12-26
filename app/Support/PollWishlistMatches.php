@@ -19,9 +19,12 @@ final class PollWishlistMatches
      * @param  Collection<int, int>  $playerIds  Jugadores propios ya validados.
      * @return array{shared_lists: int, matches: list<array{game_id: int, interested: int}>}
      */
-    public static function for(int $userId, Collection $collectionIds, Collection $playerIds): array
+    public static function for(User $organizer, Collection $collectionIds, Collection $playerIds): array
     {
-        $userIds = self::sharedListOwners($userId, $playerIds);
+        $userId = (int) $organizer->id;
+        $playerIds = $playerIds->map(fn ($id): int => (int) $id)->unique()->values();
+        $userIds = self::sharedListOwners($organizer, $playerIds);
+        $players = $playerIds->count();
 
         if ($userIds === [] || $collectionIds->isEmpty()) {
             return ['shared_lists' => count($userIds), 'matches' => []];
@@ -37,7 +40,11 @@ final class PollWishlistMatches
                 ->whereColumn('game_collection_game.game_id', 'game_wishlist_items.game_id')
                 ->where('game_collections.created_by', $userId)
                 ->whereIntegerInRaw('game_collections.id', $collectionIds->all())
-                ->where('games.is_active', true))
+                ->where('games.is_active', true)
+                // Igual que la preparación: solo juegos compatibles con
+                // el número de participantes.
+                ->where('games.min_players', '<=', $players)
+                ->where('games.max_players', '>=', $players))
             ->groupBy('game_wishlist_items.game_id')
             ->select('game_wishlist_items.game_id')
             ->selectRaw('COUNT(DISTINCT game_wishlist_items.user_id) AS interested')
@@ -61,22 +68,41 @@ final class PollWishlistMatches
      * @param  Collection<int, int>  $playerIds
      * @return list<int>
      */
-    private static function sharedListOwners(int $userId, Collection $playerIds): array
+    /**
+     * Cuentas cuya lista cuenta para estos participantes, sin repetir:
+     *  - la del organizador, solo si su jugador («¿Eres tú?») está elegido;
+     *  - la de cada amigo cuyo jugador tenga una única cuenta enlazada, con
+     *    el correo verificado y que haya decidido compartirla.
+     * Una consulta para todos los participantes, como la ficha del jugador.
+     *
+     * @param  Collection<int, int>  $playerIds
+     * @return list<int>
+     */
+    private static function sharedListOwners(User $organizer, Collection $playerIds): array
     {
-        if ($playerIds->isEmpty()) {
-            return [];
+        $selfPlayerId = $organizer->self_player_id !== null ? (int) $organizer->self_player_id : null;
+        $owners = $selfPlayerId !== null && $playerIds->contains($selfPlayerId) ? [(int) $organizer->id] : [];
+        $friendPlayerIds = $playerIds->reject(fn (int $id): bool => $id === $selfPlayerId);
+
+        if ($friendPlayerIds->isNotEmpty()) {
+            User::query()
+                ->whereIntegerInRaw('profile_player_id', $friendPlayerIds->all())
+                ->get(['id', 'profile_player_id', 'email_verified_at', 'share_wishlist'])
+                ->groupBy('profile_player_id')
+                // Con más de una cuenta enlazada no se sabe de quién es la lista.
+                ->filter(fn (Collection $accounts): bool => $accounts->count() === 1)
+                ->map(fn (Collection $accounts): User => $accounts->first())
+                ->filter(fn (User $account): bool => $account->share_wishlist
+                    && $account->hasVerifiedEmail()
+                    && (int) $account->id !== (int) $organizer->id)
+                ->each(function (User $account) use (&$owners): void {
+                    $owners[] = (int) $account->id;
+                });
         }
 
-        return array_values(User::query()
-            ->whereIntegerInRaw('profile_player_id', $playerIds->unique()->all())
-            ->get(['id', 'profile_player_id', 'share_wishlist'])
-            ->groupBy('profile_player_id')
-            // Con más de una cuenta enlazada no se sabe de quién es la lista.
-            ->filter(fn (Collection $accounts): bool => $accounts->count() === 1)
-            ->map(fn (Collection $accounts): User => $accounts->first())
-            ->filter(fn (User $account): bool => $account->share_wishlist || (int) $account->id === $userId)
-            ->map(fn (User $account): int => (int) $account->id)
-            ->sort()
-            ->all());
+        $owners = array_values(array_unique($owners));
+        sort($owners);
+
+        return $owners;
     }
 }

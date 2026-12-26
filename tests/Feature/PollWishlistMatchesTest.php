@@ -5,6 +5,7 @@ use App\Models\GameCollection;
 use App\Models\Meetup;
 use App\Models\Player;
 use App\Models\User;
+use App\Services\PlayerAccountLinkService;
 use App\Support\PollCreatePage;
 use Illuminate\Support\Facades\DB;
 
@@ -78,18 +79,143 @@ test('private lists are neither counted nor revealed', function () {
         ->assertExactJson(['shared_lists' => 0, 'matches' => []]);
 });
 
-test('the organizer own list counts and a player with several accounts does not', function () {
+test('the organizer list counts through «¿Eres tú?» only when that player is selected', function () {
     $me = Player::create(['created_by' => $this->owner->id, 'name' => 'Yo', 'is_active' => true]);
-    $this->owner->forceFill(['profile_player_id' => $me->id, 'share_wishlist' => false])->save();
     ($this->wish)($this->owner, [$this->cascadia]);
+    $ana = ($this->player)('Ana', true, [$this->azul, $this->cascadia]);
+    $bea = ($this->player)('Bea');
 
+    // Sin marcar «¿Eres tú?», el organizador no es ningún participante.
+    ($this->matches)([$me, $ana], [$this->collection])
+        ->assertExactJson([
+            'shared_lists' => 1,
+            'matches' => [
+                ['game_id' => $this->azul->id, 'interested' => 1],
+                ['game_id' => $this->cascadia->id, 'interested' => 1],
+            ],
+        ]);
+
+    // El mecanismo real: el organizador marca su jugador.
+    $this->actingAs($this->owner)->post(route('players.self.store', $me))->assertRedirect();
+    expect($this->owner->fresh()->self_player_id)->toBe($me->id)
+        ->and($this->owner->fresh()->profile_player_id)->toBeNull();
+
+    ($this->matches)([$me, $ana], [$this->collection])
+        ->assertExactJson([
+            'shared_lists' => 2,
+            'matches' => [
+                ['game_id' => $this->azul->id, 'interested' => 1],
+                ['game_id' => $this->cascadia->id, 'interested' => 2],
+            ],
+        ]);
+
+    // Su lista solo cuenta si su jugador participa.
+    ($this->matches)([$ana, $bea], [$this->collection])
+        ->assertJsonPath('shared_lists', 1)
+        ->assertJsonPath('matches.1', ['game_id' => $this->cascadia->id, 'interested' => 1]);
+
+    // Una cuenta enlazada a su propio jugador no duplica su lista.
+    $twin = User::factory()->create(['profile_player_id' => $me->id, 'share_wishlist' => true]);
+    ($this->wish)($twin, [$this->cascadia]);
+    ($this->matches)([$me, $ana], [$this->collection])
+        ->assertJsonPath('shared_lists', 2)
+        ->assertJsonPath('matches.1', ['game_id' => $this->cascadia->id, 'interested' => 2]);
+});
+
+test('a player with several linked accounts does not count', function () {
+    $ana = ($this->player)('Ana', true, [$this->azul]);
     $shared = ($this->player)('Compartida', true, [$this->azul]);
     User::factory()->create(['profile_player_id' => $shared->id, 'share_wishlist' => true]);
 
-    ($this->matches)([$me, $shared], [$this->collection])
+    ($this->matches)([$ana, $shared], [$this->collection])
         ->assertExactJson([
             'shared_lists' => 1,
-            'matches' => [['game_id' => $this->cascadia->id, 'interested' => 1]],
+            'matches' => [['game_id' => $this->azul->id, 'interested' => 1]],
+        ]);
+});
+
+test('accounts without a verified email do not count', function () {
+    $ana = ($this->player)('Ana', true, [$this->azul]);
+    $bea = ($this->player)('Bea', true, [$this->azul, $this->cascadia]);
+    User::query()->where('profile_player_id', $bea->id)->update(['email_verified_at' => null]);
+
+    ($this->matches)([$ana, $bea], [$this->collection])
+        ->assertExactJson([
+            'shared_lists' => 1,
+            'matches' => [['game_id' => $this->azul->id, 'interested' => 1]],
+        ]);
+});
+
+test('the friend can stop sharing and the list stops counting', function () {
+    $ana = ($this->player)('Ana', true, [$this->azul]);
+    $bea = ($this->player)('Bea', true, [$this->azul]);
+    $account = User::query()->where('profile_player_id', $bea->id)->firstOrFail();
+
+    ($this->matches)([$ana, $bea], [$this->collection])->assertJsonPath('matches.0.interested', 2);
+
+    $this->actingAs($account)->put(route('wishlist.sharing.update'), ['shared' => false])->assertRedirect();
+
+    ($this->matches)([$ana, $bea], [$this->collection])
+        ->assertExactJson([
+            'shared_lists' => 1,
+            'matches' => [['game_id' => $this->azul->id, 'interested' => 1]],
+        ]);
+});
+
+test('unlinking withdraws sharing and a new organizer needs a new permission', function () {
+    $links = app(PlayerAccountLinkService::class);
+    $friend = User::factory()->create(['email' => 'amiga@example.test']);
+    ($this->wish)($friend, [$this->azul]);
+    $ana = ($this->player)('Ana', true, [$this->azul]);
+    $bea = ($this->player)('Bea');
+
+    // Se vincula con el primer organizador y decide compartir.
+    $links->accept($friend, $links->invite($this->owner, $bea, 'amiga@example.test', false));
+    $this->actingAs($friend->fresh())->put(route('wishlist.sharing.update'), ['shared' => true])->assertRedirect();
+    ($this->matches)([$ana, $bea], [$this->collection])->assertJsonPath('matches.0.interested', 2);
+
+    // Al desvincularla, el permiso se retira.
+    $links->unlink($this->owner, $bea);
+    expect($friend->fresh()->share_wishlist)->toBeFalse();
+    ($this->matches)([$ana, $bea], [$this->collection])->assertJsonPath('matches.0.interested', 1);
+
+    // Otro organizador la vincula: su lista no se comparte hasta que lo decida.
+    $second = User::factory()->create();
+    $collection = GameCollection::create(['created_by' => $second->id, 'name' => 'Otra', 'is_default' => true]);
+    $collection->games()->attach($this->azul->id);
+    $cris = Player::create(['created_by' => $second->id, 'name' => 'Cris', 'is_active' => true]);
+    $dani = Player::create(['created_by' => $second->id, 'name' => 'Dani', 'is_active' => true]);
+    $links->accept($friend->fresh(), $links->invite($second, $dani, 'amiga@example.test', false));
+    expect($friend->fresh()->share_wishlist)->toBeFalse();
+    ($this->matches)([$cris, $dani], [$collection], $second)->assertExactJson(['shared_lists' => 0, 'matches' => []]);
+
+    // Aunque el permiso quedara activado (p. ej. por el borrado del jugador
+    // anterior), una vinculación nueva empieza sin compartir.
+    $links->unlink($second, $dani);
+    $friend->forceFill(['share_wishlist' => true])->save();
+    $links->accept($friend->fresh(), $links->invite($second, $dani, 'amiga@example.test', false));
+    expect($friend->fresh()->share_wishlist)->toBeFalse();
+});
+
+test('only games compatible with the number of participants are counted', function () {
+    $solo = Game::create(['name' => 'Solitario', 'min_players' => 1, 'max_players' => 1, 'game_mode' => 'solo', 'is_active' => true]);
+    $party = Game::create(['name' => 'Fiesta', 'min_players' => 4, 'max_players' => 8, 'game_mode' => 'party', 'is_active' => true]);
+    $this->collection->games()->attach([$solo->id, $party->id]);
+    $ana = ($this->player)('Ana', true, [$solo, $party, $this->azul]);
+    $bea = ($this->player)('Bea', true, [$party]);
+
+    ($this->matches)([$ana, $bea], [$this->collection])
+        ->assertExactJson([
+            'shared_lists' => 2,
+            'matches' => [['game_id' => $this->azul->id, 'interested' => 1]],
+        ]);
+
+    $carla = ($this->player)('Carla');
+    $dani = ($this->player)('Dani');
+    ($this->matches)([$ana, $bea, $carla, $dani], [$this->collection])
+        ->assertJsonPath('matches', [
+            ['game_id' => $this->azul->id, 'interested' => 1],
+            ['game_id' => $party->id, 'interested' => 2],
         ]);
 });
 

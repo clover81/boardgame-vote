@@ -28,17 +28,32 @@ await run(browser, errors, async () => {
         });
     const chip = (name) => card(name).locator('[data-wishlist-interest]');
     const hint = page.locator('[data-wishlist-hint]');
-    const firstCardNames = async () =>
+    const cardNames = () =>
         page
             .getByRole('article')
             .evaluateAll((cards) =>
                 cards.map((el) =>
-                    el
-                        .querySelector('input[type="checkbox"]')
-                        ?.closest('label')
-                        ?.textContent?.trim(),
+                    ['Azul', 'Cascadia', 'Dixit', 'Zendo'].find((name) =>
+                        el.textContent?.includes(name),
+                    ),
                 ),
             );
+    const otherToggle = page.getByRole('button', {
+        name: /otros juegos/i,
+    });
+    const waitChip = (name, text) =>
+        page.waitForFunction(
+            ([name, text]) =>
+                [...document.querySelectorAll('article')].some(
+                    (el) =>
+                        el.textContent?.includes(name) &&
+                        el
+                            .querySelector('[data-wishlist-interest]')
+                            ?.textContent?.replace(/\s+/g, ' ')
+                            .includes(text),
+                ),
+            [name, text],
+        );
 
     // Ana y Bea comparten su lista; Amigo del catálogo no.
     for (const name of ['Ana', 'Bea', 'Amigo del catálogo']) {
@@ -49,9 +64,22 @@ await run(browser, errors, async () => {
         await hint.innerText(),
         /2 juegos están en las listas «Me apetece jugar» que comparten 2 participantes/,
     );
+    // Con 3 jugadores, Dixit es ideal y las coincidencias están en
+    // «Otros compatibles», plegado.
+    assert.equal(await otherToggle.getAttribute('aria-expanded'), 'false');
+    assert.equal(await chip('Azul').count(), 0);
+
+    // Ordenar por interesados despliega «Otros compatibles», que sigue aparte.
+    await hint.getByRole('button', { name: 'Ordenar por interesados' }).click();
+    assert.equal(await otherToggle.getAttribute('aria-expanded'), 'true');
+    assert.equal(
+        await page.locator('#poll-filter-sort').inputValue(),
+        'wishlist',
+    );
     await chip('Azul').waitFor();
     assert.match(await chip('Azul').innerText(), /2 de 2 listas/);
     assert.match(await chip('Cascadia').innerText(), /1 de 2 listas/);
+    assert.deepEqual(await cardNames(), ['Dixit', 'Azul', 'Cascadia', 'Zendo']);
     // La lista privada no cuenta ni se revela.
     assert.equal(await chip('Dixit').count(), 0);
     assert.equal(await chip('Zendo').count(), 0);
@@ -61,29 +89,23 @@ await run(browser, errors, async () => {
         await page.locator('article input[type="checkbox"]:checked').count(),
         0,
     );
-    console.log('Coincidencias: solo listas compartidas, sin marcar nada');
+    console.log('Coincidencias compatibles, orden y otros desplegados');
 
-    // Ordenar por interesados.
-    await hint.getByRole('button', { name: 'Ordenar por interesados' }).click();
-    const ordered = await firstCardNames();
-    assert.ok(
-        ordered[0].includes('Azul') && ordered[1].includes('Cascadia'),
-        ordered.join(' | '),
-    );
+    // El organizador marcado con «¿Eres tú?» suma su lista al participar.
+    await player('Organizador').click();
+    await waitChip('Cascadia', '2 de 3 listas');
+    assert.match(await chip('Azul').innerText(), /2 de 3 listas/);
     assert.equal(
         await page.locator('#poll-filter-sort').inputValue(),
         'wishlist',
     );
-    console.log('Orden por interesados');
+    await player('Organizador').click();
+    await waitChip('Cascadia', '1 de 2 listas');
+    console.log('La lista del organizador cuenta solo si participa');
 
     // Cambiar participantes: sin Ana, Azul queda con 1 y Cascadia sin nadie.
     await player('Ana').click();
-    await page.waitForFunction(() =>
-        [...document.querySelectorAll('[data-wishlist-interest]')].some((el) =>
-            /1 de 1 lista/.test(el.textContent ?? ''),
-        ),
-    );
-    assert.match(await chip('Azul').innerText(), /1 de 1 lista/);
+    await waitChip('Azul', '1 de 1 lista');
     assert.equal(await chip('Cascadia').count(), 0);
 
     // Sin nadie que comparta: todo como antes y el orden vuelve a nombre.
