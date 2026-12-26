@@ -1,9 +1,18 @@
 // Cambio de cuenta entre pestañas: un formulario abierto con una cuenta no
 // guarda en la otra, la página se recarga con la cuenta actual y avisa. Lo
 // mismo desde una página restaurada con atrás/adelante, y una navegación
-// normal se recarga entera en lugar de mezclar cuentas.
+// normal se recarga entera en lugar de mezclar cuentas. Y eliminar una
+// cuenta con historial se bloquea con un aviso, sin cerrar la sesión.
 import assert from 'node:assert/strict';
-import { baseURL, launch, login, mobile, newPage, run } from './browser.mjs';
+import {
+    baseURL,
+    launch,
+    login,
+    mobile,
+    newPage,
+    password,
+    run,
+} from './browser.mjs';
 
 const browser = await launch();
 const errors = [];
@@ -108,6 +117,31 @@ await run(browser, errors, async () => {
         'POST /players',
         'GET /plays',
     ]);
+
+    // 8. Eliminar una cuenta con historial: no se borra, se explica qué se
+    // perdería y la sesión sigue abierta.
+    await logoutElsewhere(other);
+    await login(tab, owner);
+    await tab.goto('/settings/profile');
+    await tab.getByText('Otras opciones').click();
+    await tab.locator('[data-test="delete-user-button"]').click();
+    await tab.locator('#password').fill(password);
+    await tab.locator('[data-test="confirm-delete-user-button"]').click();
+    const blocked = tab.locator('[data-test="delete-user-blocked"]');
+    await blocked.waitFor();
+    assert.match(
+        await blocked.innerText(),
+        /^Por ahora no se puede eliminar una cuenta con historial.*Tu cuenta sigue intacta y con la sesión abierta\.$/s,
+    );
+    if (process.env.BROWSER_SHOTS) {
+        await tab.screenshot({
+            path: `${process.env.BROWSER_SHOTS}/eliminar-cuenta.png`,
+        });
+    }
+    await tab.keyboard.press('Escape');
+    await tab.goto('/players');
+    assert.equal(new URL(tab.url()).pathname, '/players');
+    assert.equal(await loadedAccount(tab), owner);
 
     // Chrome apunta cada 409 en la consola; son los conflictos esperados.
     const expected = errors.filter((error) => error.includes('409 (Conflict)'));
