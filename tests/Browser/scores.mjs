@@ -261,4 +261,73 @@ await run(browser, errors, async () => {
         'Equipo: -4 puntos',
     );
     console.log('Historial: cada juego con sus puntos');
+
+    // Estadísticas en la ficha del juego: sobre todo el historial, por
+    // versión, con el jugador que se elija y los puntos del equipo aparte.
+    await page.goto(`/games/${extra.dixit}`);
+    const stats = page.locator('[data-game-score-stats]');
+    const individual = stats.locator('[data-score-individual]');
+    const tile = (label) =>
+        individual.locator('dl > div').filter({ hasText: label }).first();
+    await stats.waitFor();
+    await page.locator('[data-score-player]').selectOption({ label: 'Ana' });
+    // Ana: 18, 24, 0, 27, —, 31, 29 → media 21,5; 6 de 7 con puntos.
+    assert.match(await tile('Máxima').innerText(), /31[\s\S]*13 jun 2026/);
+    assert.match(await tile('Mínima').innerText(), /\b0\b[\s\S]*14 mar 2026/);
+    assert.match(await tile('Media').innerText(), /21,5/);
+    assert.match(await tile('Con puntos').innerText(), /6\s+de 7 partidas/);
+    const records = individual.locator('[data-score-records]');
+    assert.match(
+        await records.innerText(),
+        /Más alta\s*31\s*— Ana \(13 jun 2026\), Bea \(11 jul 2026\)/,
+    );
+    assert.match(await records.innerText(), /Más baja\s*-3\s*— Bea/);
+
+    // La gráfica se recorre con el teclado y da cada partida.
+    const chart = individual.locator('svg[role="img"]');
+    await chart.focus();
+    await page.keyboard.press('Home');
+    await individual.getByText('10 ene 2026').first().waitFor();
+    assert.match(
+        await individual.locator('[aria-live="polite"]').innerText(),
+        /18 puntos\s*10 ene 2026/,
+    );
+    await page.keyboard.press('ArrowRight');
+    assert.match(
+        await individual.locator('[aria-live="polite"]').innerText(),
+        /24 puntos/,
+    );
+    console.log('Ficha: máxima, mínima, media, récords con empate y gráfica');
+
+    // Otra persona, desde la lista; y la expansión, aparte.
+    await individual
+        .locator('[data-score-player-row]')
+        .filter({ hasText: 'Bea' })
+        .click();
+    assert.match(await tile('Mínima').innerText(), /-3/);
+    await stats.getByRole('radio', { name: 'Con Odisea' }).click();
+    assert.match(await tile('Máxima').innerText(), /38/);
+    assert.match(await tile('Con puntos').innerText(), /2\s+de 2 partidas/);
+    console.log('Ficha: otro jugador y la expansión por separado');
+
+    await page.goto(`/games/${extra.cooperative}`);
+    const team = page.locator('[data-score-team]');
+    await team.waitFor();
+    assert.equal(await page.locator('[data-score-individual]').count(), 0);
+    // -4 (desde la votación), 12, 4, 15; la perdida sin puntos no cuenta.
+    assert.match(
+        await team
+            .locator('dl > div')
+            .filter({ hasText: 'Con puntos' })
+            .innerText(),
+        /4\s+de 5 partidas/,
+    );
+    assert.match(
+        await team
+            .locator('dl > div')
+            .filter({ hasText: 'Mínima' })
+            .innerText(),
+        /-4/,
+    );
+    console.log('Ficha: puntos del equipo aparte');
 });

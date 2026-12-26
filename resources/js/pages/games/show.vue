@@ -14,6 +14,8 @@ import { getPollReturnUrl } from '@/lib/poll-return';
 import GameInfoPanel from '@/components/games/GameInfoPanel.vue';
 import GameAbout from '@/components/games/GameAbout.vue';
 import GameHistorySection from '@/components/games/GameHistorySection.vue';
+import GameScoreStats from '@/components/games/GameScoreStats.vue';
+import type { GameScoreStats as GameScoreStatsData } from '@/lib/score-stats';
 import GameExpansionsSection from '@/components/games/GameExpansionsSection.vue';
 import type { GameDetails, GameHistory } from '@/types/games';
 
@@ -30,6 +32,8 @@ const props = defineProps<{
     return_player_id: number | null;
 
     history: GameHistory;
+    // Solo si hay partidas con puntos.
+    score_stats?: GameScoreStatsData | null;
 
     collections: Collection[];
 }>();
@@ -223,6 +227,9 @@ const registerPlayUrl = computed(() => {
             :read-only="globalFieldsReadOnly"
             :can-delete="!sharedGame"
         />
+
+        <!-- Puntuaciones: solo si alguna partida tiene puntos. -->
+        <GameScoreStats v-if="score_stats" :stats="score_stats" />
 
         <!-- Sin partidas del juego, la sección solo diría que no hay
              ninguna: «Registrar partida» ya está arriba. -->

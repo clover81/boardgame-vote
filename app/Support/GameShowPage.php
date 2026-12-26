@@ -156,6 +156,15 @@ final class GameShowPage
             |--------------------------------------------------------------------------
             */
 
+                // Estadísticas de puntos sobre todo el historial (no solo la
+                // página visible). En un closure: al pasar de página del
+                // historial no se recalculan.
+                'score_stats' => fn (): ?array => GameScoreStatistics::for(
+                    $game,
+                    $userId,
+                    $request->user()->self_player_id === null ? null : (int) $request->user()->self_player_id,
+                ),
+
                 'history' => [
                     'total_plays' => $totalPlays,
                     'last_played_at' => $historySummary->last_played_at === null

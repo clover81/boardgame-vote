@@ -1,7 +1,10 @@
 <?php
 
+use App\Models\Expansion;
 use App\Models\Game;
 use App\Models\GameCollection;
+use App\Models\Play;
+use App\Models\Player;
 use App\Models\Poll;
 use App\Models\User;
 use Illuminate\Contracts\Console\Kernel;
@@ -43,4 +46,29 @@ foreach ([Game::query()->where('name', 'Cascadia')->value('id'), $cooperative->i
     $poll->candidates()->create(['game_id' => $gameId]);
 }
 
-echo json_encode(['poll' => $poll->id]);
+// Historial con puntos para las estadísticas de la ficha: Dixit (con una
+// expansión aparte, ceros, negativos y una partida sin puntos) y el
+// cooperativo con puntos del equipo.
+$player = fn (string $name) => Player::query()->where('created_by', $owner->id)->where('name', $name)->firstOrFail();
+[$ana, $bea] = [$player('Ana'), $player('Bea')];
+$dixit = Game::query()->where('name', 'Dixit')->firstOrFail();
+$odyssey = Expansion::create(['game_id' => $dixit->id, 'name' => 'Odisea', 'is_active' => true]);
+$record = function (Game $game, string $date, array $scores, array $extra = []) use ($owner) {
+    $play = Play::create(['created_by' => $owner->id, 'game_id' => $game->id, 'played_at' => $date, ...$extra]);
+    foreach ($scores as $id => $score) {
+        $play->players()->attach($id, ['score' => $score]);
+    }
+};
+foreach ([
+    ['2026-01-10', 18, 22], ['2026-02-07', 24, 19], ['2026-03-14', 0, 25],
+    ['2026-04-11', 27, -3], ['2026-05-09', null, 21], ['2026-06-13', 31, 24.5], ['2026-07-11', 29, 31],
+] as [$date, $anaScore, $beaScore]) {
+    $record($dixit, $date, [$ana->id => $anaScore, $bea->id => $beaScore]);
+}
+$record($dixit, '2026-08-08', [$ana->id => 40, $bea->id => 36], ['expansion_id' => $odyssey->id]);
+$record($dixit, '2026-09-12', [$ana->id => 35, $bea->id => 38], ['expansion_id' => $odyssey->id]);
+foreach ([['2026-02-01', 'won', 12], ['2026-03-01', 'lost', 4], ['2026-04-01', 'won', 15], ['2026-05-01', 'lost', null]] as [$date, $result, $team]) {
+    $record($cooperative, $date, [$ana->id => null, $bea->id => null], ['team_result' => $result, 'team_score' => $team]);
+}
+
+echo json_encode(['poll' => $poll->id, 'dixit' => $dixit->id, 'cooperative' => $cooperative->id]);
