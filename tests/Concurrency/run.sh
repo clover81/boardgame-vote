@@ -8,20 +8,44 @@
 #   interleave  otra conexión bloquea y borra a mitad de la petición
 #   duplicates  doble envío al crear jugadores y votaciones
 #
-# Necesita una base MySQL vacía cuyo nombre acabe en _concurrency, que se
-# borra y se vuelve a crear en cada ejecución:
+# Necesita una base MySQL de pruebas, que se borra y se vuelve a crear en
+# cada ejecución, en un servidor de este equipo (por ejemplo, un contenedor
+# con el puerto publicado en 127.0.0.1):
 #   DB_HOST=127.0.0.1 DB_PORT=3306 DB_USERNAME=root DB_PASSWORD=... \
 #   DB_DATABASE=clover_concurrency bash tests/Concurrency/run.sh
+# Con MySQL en otro contenedor de la misma red (CI), su nombre en
+# CONCURRENCY_DB_CONTAINER, igual a DB_HOST.
 # CONCURRENCY_ONLY="votes plays" elige pruebas. Los fallos ya conocidos y
 # pendientes salen como «CONOCIDO» y no hacen fallar la ejecución.
+#
+# Antes de borrar nada se exige, y después se comprueba con la conexión
+# que Laravel usa de verdad (preflight.php):
+#   - todos los datos de conexión en el entorno, no en .env ni en una
+#     configuración en caché, y sin DB_URL;
+#   - un servidor local (o el contenedor indicado) y una base *_concurrency;
+#   - una base vacía o con la marca de una ejecución anterior.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
-: "${DB_DATABASE:?Indica la base MySQL (debe acabar en _concurrency)}"
-[[ $DB_DATABASE == *_concurrency ]] || {
-    echo "La base debe acabar en _concurrency: se vacía entera." >&2
+refuse() {
+    echo "No se vacía la base: $*" >&2
     exit 1
 }
+
+for var in DB_HOST DB_PORT DB_USERNAME DB_DATABASE; do
+    [[ -n ${!var:-} ]] || refuse "falta $var en el entorno (no se toma de .env)."
+done
+[[ -v DB_PASSWORD ]] || refuse "falta DB_PASSWORD en el entorno (puede estar vacía)."
+[[ $DB_DATABASE == *_concurrency ]] || refuse "la base debe acabar en _concurrency."
+case $DB_HOST in
+    127.0.0.1 | localhost | ::1) ;;
+    *)
+        [[ -n ${CONCURRENCY_DB_CONTAINER:-} && $DB_HOST == "$CONCURRENCY_DB_CONTAINER" ]] ||
+            refuse "DB_HOST=$DB_HOST no es local ni el contenedor de pruebas (CONCURRENCY_DB_CONTAINER)."
+        ;;
+esac
+[[ ${APP_ENV:-} != production ]] || refuse "APP_ENV=production en el entorno."
+[[ -z ${DB_URL:-} ]] || refuse "DB_URL está definida y podría apuntar a otro servidor."
 
 tmp=$(mktemp -d)
 cleanup() {
@@ -51,7 +75,12 @@ eval "$(php -r 'require "vendor/autoload.php"; $k = Minishlink\WebPush\VAPID::cr
 export VIEW_COMPILED_PATH="$tmp/views"
 mkdir -p "$VIEW_COMPILED_PATH"
 
+php tests/Concurrency/preflight.php
 php artisan migrate:fresh --force --quiet
+# La marca que permite a la próxima ejecución vaciar esta base.
+php -r 'require "vendor/autoload.php"; $app = require "bootstrap/app.php";
+    $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+    Illuminate\Support\Facades\DB::statement("create table concurrency_test_marker (id int)");'
 php tests/Concurrency/seed.php
 
 (

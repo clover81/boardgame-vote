@@ -13,6 +13,7 @@ if (
     getenv('CONCURRENCY_TESTS') !== '1'
     || DB::connection()->getDriverName() !== 'mysql'
     || ! str_ends_with((string) DB::connection()->getDatabaseName(), '_concurrency')
+    || ! DB::connection()->getSchemaBuilder()->hasTable('concurrency_test_marker')
 ) {
     throw new RuntimeException('Solo con run.sh, contra una base MySQL *_concurrency.');
 }
