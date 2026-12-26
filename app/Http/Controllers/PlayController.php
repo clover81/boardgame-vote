@@ -44,33 +44,20 @@ class PlayController extends Controller
         $pollId = $result['poll_id'];
         $meetup = $result['meetup'];
 
-        // Un reintento de algo ya guardado vuelve adonde habría vuelto el
-        // primer envío (la votación, la sesión o el origen), sin duplicar.
+        // Un reintento de una partida manual ya guardada vuelve adonde habría
+        // vuelto el primer envío (la sesión o el origen), sin duplicar y con
+        // los datos de la partida guardada, no los del reintento.
         if ($result['outcome'] === RecordPlays::DUPLICATE) {
-            $validated = $request->validated();
-            $pollId = isset($validated['poll_id']) ? (int) $validated['poll_id'] : null;
-            $redirect = $pollId
-                ? $this->pollRegistrationRedirect($request, $pollId)
-                : $this->manualRegistrationRedirect(
-                    $request,
-                    collect((array) ($validated['game_ids'] ?? []))->map(fn ($id) => (int) $id)->unique()->values(),
-                    collect((array) ($validated['player_ids'] ?? []))->map(fn ($id) => (int) $id),
-                    $meetup,
-                );
-
-            return $redirect->with('success', 'Esta partida ya estaba registrada. No se ha duplicado.');
+            return $this->manualRegistrationRedirect($request, $gameIds, $playerIds, $meetup)
+                ->with('success', 'Esta partida ya estaba registrada. No se ha duplicado.');
         }
 
         if ($result['outcome'] === RecordPlays::ALREADY_REGISTERED) {
-            return redirect()
-                ->route('polls.show', [$pollId, ...PlayReturn::pollQuery($request)])
-                ->withErrors([
-                    'play' => 'Las partidas de esta votación ya han sido registradas.',
-                ]);
+            return PlayReturn::pollAlreadyRegisteredRedirect($request, (int) $pollId);
         }
 
         if ($pollId) {
-            return $this->pollRegistrationRedirect($request, $pollId)->with(
+            return PlayReturn::pollRegistrationRedirect($request, $pollId)->with(
                 'success',
                 $gameIds->count() > 1
                     ? 'Partidas registradas correctamente.'
@@ -84,23 +71,6 @@ class PlayController extends Controller
                 ? 'Partida registrada en la sesión.'
                 : 'Partida registrada correctamente.'
         );
-    }
-
-    /**
-     * Guardar vuelve adonde lleva «Volver»: Inicio, la sesión o la
-     * votación con su origen.
-     */
-    private function pollRegistrationRedirect(Request $request, int $pollId): RedirectResponse
-    {
-        if ($request->query('from') === 'dashboard') {
-            return redirect()->route('dashboard');
-        }
-
-        $meetupReturnUrl = PlayReturn::meetupRegistrationUrl($request, $pollId);
-
-        return $meetupReturnUrl !== null
-            ? redirect()->to($meetupReturnUrl)
-            : redirect()->route('polls.show', [$pollId, ...PlayReturn::pollQuery($request)]);
     }
 
     /**

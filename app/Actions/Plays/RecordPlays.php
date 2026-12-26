@@ -38,6 +38,17 @@ final class RecordPlays
      */
     public function handle(int $userId, array $validated): array
     {
+        // Las partidas de votaciones mantienen su proteccion original.
+        $submissionKey = empty($validated['poll_id'])
+            ? ($validated['submission_key'] ?? null)
+            : null;
+
+        // Un reintento de algo ya guardado responde con la partida guardada
+        // (su juego, jugadores y sesión), no con lo que traiga el reintento.
+        if ($submissionKey !== null && ($duplicate = $this->duplicateOf($userId, $submissionKey)) !== null) {
+            return $duplicate;
+        }
+
         $meetup = null;
         if (! empty($validated['meetup_id'])) {
             $meetup = empty($validated['poll_id'])
@@ -51,21 +62,10 @@ final class RecordPlays
             }
         }
 
-        // Las partidas de votaciones mantienen su proteccion original.
-        $submissionKey = empty($validated['poll_id'])
-            ? ($validated['submission_key'] ?? null)
-            : null;
-
-        if ($submissionKey !== null) {
-            if (count($validated['game_ids']) !== 1) {
-                throw ValidationException::withMessages([
-                    'game_ids' => 'Registra una sola partida por formulario manual.',
-                ]);
-            }
-
-            if (PlayForm::manualSubmissionExists($userId, $submissionKey)) {
-                return ['outcome' => self::DUPLICATE, 'game_ids' => collect(), 'player_ids' => collect(), 'poll_id' => null, 'meetup' => $meetup];
-            }
+        if ($submissionKey !== null && count($validated['game_ids']) !== 1) {
+            throw ValidationException::withMessages([
+                'game_ids' => 'Registra una sola partida por formulario manual.',
+            ]);
         }
 
         $gameIds = collect((array) $validated['game_ids'])
@@ -290,8 +290,8 @@ final class RecordPlays
             // Si dos solicitudes llegan simultaneamente, el indice unico
             // garantiza que solamente una pueda registrar la partida.
             if ($submissionKey !== null &&
-                PlayForm::manualSubmissionExists($userId, $submissionKey)) {
-                return ['outcome' => self::DUPLICATE, 'game_ids' => collect(), 'player_ids' => collect(), 'poll_id' => null, 'meetup' => $meetup];
+                ($duplicate = $this->duplicateOf($userId, $submissionKey)) !== null) {
+                return $duplicate;
             }
 
             throw $exception;
@@ -307,6 +307,34 @@ final class RecordPlays
             'player_ids' => $playerIds,
             'poll_id' => $pollId,
             'meetup' => $meetup,
+        ];
+    }
+
+    /**
+     * La partida manual ya guardada con esta clave, con los datos con los
+     * que se guardó.
+     *
+     * @return array{outcome: self::DUPLICATE, game_ids: Collection<int, int>, player_ids: Collection<int, int>, poll_id: null, meetup: Meetup|null}|null
+     */
+    private function duplicateOf(int $userId, string $submissionKey): ?array
+    {
+        $play = Play::query()
+            ->where('created_by', $userId)
+            ->where('submission_key', $submissionKey)
+            ->whereNull('poll_id')
+            ->with(['players:id', 'meetup'])
+            ->first();
+
+        if ($play === null) {
+            return null;
+        }
+
+        return [
+            'outcome' => self::DUPLICATE,
+            'game_ids' => collect([(int) $play->game_id]),
+            'player_ids' => $play->players->map(fn ($player): int => (int) $player->id)->values(),
+            'poll_id' => null,
+            'meetup' => $play->meetup,
         ];
     }
 }

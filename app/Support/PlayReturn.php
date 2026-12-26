@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\Meetup;
 use App\Models\Play;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 
@@ -60,6 +61,41 @@ final class PlayReturn
         return $meetupId !== null
             ? route('meetups.show', ['meetup' => $meetupId, 'focus' => 'preparar-juegos'], false).'#preparar-juegos'
             : null;
+    }
+
+    /**
+     * Al registrar las partidas de una votación se vuelve adonde lleva
+     * «Volver»: Inicio, la sesión o la votación con su origen.
+     */
+    public static function pollRegistrationRedirect(Request $request, int $pollId): RedirectResponse
+    {
+        if ($request->query('from') === 'dashboard') {
+            return redirect()->route('dashboard');
+        }
+
+        $meetupReturnUrl = self::meetupRegistrationUrl($request, $pollId);
+
+        return $meetupReturnUrl !== null
+            ? redirect()->to($meetupReturnUrl)
+            : redirect()->route('polls.show', [$pollId, ...self::pollQuery($request)]);
+    }
+
+    /**
+     * La votación ya tiene sus partidas (un reintento o un formulario
+     * abierto de nuevo): al mismo destino, con un aviso y sin duplicar.
+     */
+    public static function pollAlreadyRegisteredRedirect(Request $request, int $pollId): RedirectResponse
+    {
+        $message = 'Las partidas de esta votación ya han sido registradas.';
+        $toPoll = $request->query('from') !== 'dashboard'
+            && self::meetupRegistrationUrl($request, $pollId) === null;
+        $redirect = self::pollRegistrationRedirect($request, $pollId);
+
+        // La votación lo muestra junto a sus acciones; Inicio y la sesión,
+        // como aviso.
+        return $toPoll
+            ? $redirect->withErrors(['play' => $message])
+            : $redirect->with('error', $message);
     }
 
     /** @return array{url: string, back: string|null, from?: string}|null */

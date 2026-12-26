@@ -69,8 +69,13 @@ const listReturnUrl = computed(() =>
         : null,
 );
 
+// Abierto para una sesión desde Inicio: se vuelve a Inicio, aunque la
+// partida siga yendo a esa sesión.
+const returnsToDashboard = computed(() => requestedBack.value === '/dashboard');
+
 const manualBackHref = computed(
     () =>
+        (returnsToDashboard.value ? '/dashboard' : null) ??
         meetupUrl.value ??
         gameReturnUrl.value ??
         playerReturnUrl.value ??
@@ -118,8 +123,11 @@ const meetupChoices = computed(() => {
 
 const playStoreUrl = computed(() => {
     // Abierto desde una sesión, guardar vuelve a ella (el servidor la toma
-    // de la partida); si no, al mismo sitio que «Volver».
-    if (meetupUrl.value) return '/plays';
+    // de la partida) o a Inicio si se abrió desde allí; si no, al mismo
+    // sitio que «Volver».
+    if (meetupUrl.value) {
+        return returnsToDashboard.value ? '/plays?back=%2Fdashboard' : '/plays';
+    }
 
     let back = gameReturnUrl.value ?? listReturnUrl.value;
     const playerId = props.selected_player_id;

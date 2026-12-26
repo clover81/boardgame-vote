@@ -171,6 +171,44 @@ await run(browser, errors, async () => {
     await page.waitForURL((url) => url.pathname === anaPath);
     await expectBack('/players', /Volver a jugadores/);
 
+    // Tres fichas: Ana → Bea → Ana. Editar la última, cancelar, editar,
+    // guardar y recargar no pierde el segundo nivel (Bea → Ana).
+    await settledClick(
+        page
+            .locator('section')
+            .filter({ hasText: 'Suele jugar con' })
+            .getByRole('link', { name: /Bea/ }),
+    );
+    await page.waitForURL((url) => url.pathname === beaPath);
+    await settledClick(
+        page
+            .locator('section')
+            .filter({ hasText: 'Suele jugar con' })
+            .getByRole('link', { name: /Ana/ }),
+    );
+    await page.waitForURL((url) => url.pathname === anaPath);
+    const beaFromAna = `${beaPath}?back=${encodeURIComponent(anaPath)}`;
+    await expectBack(beaFromAna, /Volver al jugador/);
+    const anaFull = `${anaPath}?back=${encodeURIComponent(beaFromAna)}`;
+    await settledClick(page.getByRole('link', { name: /Editar/ }).first());
+    await page.waitForURL(/\/edit/);
+    await expectBack(anaFull);
+    await settledClick(page.locator('[data-back-link]'));
+    await page.waitForURL((url) => url.pathname === anaPath);
+    await expectBack(beaFromAna, /Volver al jugador/);
+    await settledClick(page.getByRole('link', { name: /Editar/ }).first());
+    await page.waitForURL(/\/edit/);
+    await settledClick(page.getByRole('button', { name: 'Guardar cambios' }));
+    await page.waitForURL((url) => url.pathname === anaPath);
+    await page.reload();
+    await expectBack(beaFromAna, /Volver al jugador/);
+    await settledClick(page.locator('[data-back-link]'));
+    await page.waitForURL((url) => url.pathname === beaPath);
+    await expectBack(anaPath, /Volver al jugador/);
+    await settledClick(page.locator('[data-back-link]'));
+    await page.waitForURL((url) => url.pathname === anaPath);
+    await expectBack('/players', /Volver a jugadores/);
+
     // Entrada directa a una ficha: vuelve al listado.
     await page.goto(beaPath);
     await expectBack('/players', /Volver a jugadores/);
@@ -211,4 +249,26 @@ await run(browser, errors, async () => {
     console.log(
         'Editar partida: el resultado no se arrastra y vuelve con su juego',
     );
+
+    // 5. Registrar para una sesión desde Inicio (siguiente paso de la
+    // tarjeta): volver y guardar regresan a Inicio y la partida va a la
+    // sesión.
+    await page.goto(`/plays/create?meetup=${extra.meetup}&back=%2Fdashboard`);
+    await expectBack('/dashboard', /Volver al inicio/);
+    assert.equal(
+        await page.locator('#play-meetup').inputValue(),
+        String(extra.meetup),
+    );
+    await gameCard('Azul').first().click();
+    await page
+        .locator('label')
+        .filter({ has: page.locator('input[type="checkbox"]') })
+        .filter({ hasText: /^\s*Ana\s*✓?\s*$/ })
+        .first()
+        .click();
+    await page.getByRole('button', { name: 'Registrar partida' }).click();
+    await page.waitForURL((url) => url.pathname === '/dashboard');
+    await page.goto(`/meetups/${extra.meetup}`);
+    await page.getByText('Azul').first().waitFor();
+    console.log('Sesión desde Inicio: vuelve a Inicio y guarda en la sesión');
 });

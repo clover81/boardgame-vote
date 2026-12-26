@@ -2,6 +2,7 @@
 
 use App\Models\Game;
 use App\Models\GameCollection;
+use App\Models\Meetup;
 use App\Models\Play;
 use App\Models\Player;
 use App\Models\Poll;
@@ -65,11 +66,50 @@ test('registering a poll play opened from the dashboard returns to the dashboard
 
     expect(Play::sole()->poll_id)->toBe($this->poll->id);
 
-    // Si ya estaba registrada, el aviso sale en la votación.
+    // Si la respuesta se perdió y se reintenta, vuelve también a Inicio,
+    // con el aviso y sin duplicar.
     $this->actingAs($this->user)
         ->post(route('plays.store', ['from' => 'dashboard']), $this->payload)
+        ->assertRedirect(route('dashboard'))
+        ->assertSessionHas('error', 'Las partidas de esta votación ya han sido registradas.');
+    // Abrir otra vez el formulario desde Inicio, igual.
+    $this->actingAs($this->user)
+        ->get(route('plays.create-from-poll', ['poll' => $this->poll, 'from' => 'dashboard']))
+        ->assertRedirect(route('dashboard'))
+        ->assertSessionHas('error', 'Las partidas de esta votación ya han sido registradas.');
+
+    expect(Play::count())->toBe(1);
+});
+
+test('an already registered poll keeps its origin: the poll or its session', function () {
+    $this->actingAs($this->user)->post(route('plays.store'), $this->payload)
+        ->assertSessionHasNoErrors();
+
+    // Sin origen, a la votación, con el aviso junto a sus acciones.
+    $this->actingAs($this->user)->post(route('plays.store'), $this->payload)
         ->assertRedirect(route('polls.show', $this->poll))
         ->assertSessionHasErrors('play');
+    $this->actingAs($this->user)->get(route('plays.create-from-poll', $this->poll))
+        ->assertRedirect(route('polls.show', $this->poll))
+        ->assertSessionHasErrors('play');
+
+    // Desde la sesión de la votación, a la sesión.
+    $meetup = Meetup::create([
+        'created_by' => $this->user->id,
+        'name' => 'Sesión',
+        'starts_on' => now('Europe/Madrid')->toDateString(),
+        'status' => 'open',
+        'notify_by_email' => false,
+    ]);
+    $this->poll->update(['meetup_id' => $meetup->id]);
+    $sessionUrl = route('meetups.show', ['meetup' => $meetup, 'focus' => 'preparar-juegos'], false).'#preparar-juegos';
+    $this->actingAs($this->user)->post(route('plays.store', ['from' => 'meetup']), $this->payload)
+        ->assertRedirect($sessionUrl)
+        ->assertSessionHas('error', 'Las partidas de esta votación ya han sido registradas.');
+    $this->actingAs($this->user)->get(route('plays.create-from-poll', ['poll' => $this->poll, 'from' => 'meetup']))
+        ->assertRedirect($sessionUrl);
+
+    expect(Play::count())->toBe(1);
 });
 
 test('a closed poll can be linked to a play of a game outside its candidates', function () {

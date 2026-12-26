@@ -626,13 +626,16 @@ const restoreCatalogCard = () => {
                         aria-live="polite"
                         aria-atomic="true"
                     >
+                        <!-- En «Me apetece», sin contar hasta tener la lista. -->
                         {{
-                            catalogResultsCount({
-                                visible: visibleGames.length,
-                                total: games.length,
-                                saved: savedCatalogCount,
-                                wishlistOnly,
-                            })
+                            wishlistOnly && !wishlistReady
+                                ? ''
+                                : catalogResultsCount({
+                                      visible: visibleGames.length,
+                                      total: games.length,
+                                      saved: savedCatalogCount,
+                                      wishlistOnly,
+                                  })
                         }}
                     </p>
 

@@ -254,15 +254,31 @@ export const playerPageWithOrigin = (
         : path;
 };
 
+/**
+ * Esta ficha con todo su origen (hasta dos niveles), para editarla: al
+ * guardar o cancelar se vuelve a ella sin perder adónde volvía.
+ */
+export const playerPageWithFullOrigin = (
+    pageUrl: string,
+    playerId: number,
+): string => {
+    const path = `/players/${playerId}`;
+    const back = playerBackPath(pageUrl, playerId);
+
+    return back !== '/players'
+        ? `${path}?back=${encodeURIComponent(back)}`
+        : path;
+};
+
 /** La edición de un jugador vuelve a su ficha (con su origen) o al listado. */
 export const playerEditBackPath = (
     pageUrl: string,
     playerId: number,
 ): string => {
     const back = playerBackParam(pageUrl);
-    const match = back?.match(PLAYER_ORIGIN);
+    const path = `/players/${playerId}`;
+    if (back === null || back.split('?')[0] !== path) return '/players';
 
-    return match && Number(match[1]) === playerId && match[2] !== match[1]
-        ? back!
-        : '/players';
+    // Se reconstruye: solo pasa el origen que la propia ficha acepta.
+    return playerPageWithFullOrigin(back, playerId);
 };

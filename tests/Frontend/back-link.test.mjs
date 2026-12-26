@@ -11,6 +11,7 @@ import {
     noteAppNavigation,
     playerBackPath,
     playerEditBackPath,
+    playerPageWithFullOrigin,
     playerPageWithOrigin,
     MEETUP_ORIGIN_TTL,
 } from '../../resources/js/lib/back-link.ts';
@@ -311,5 +312,44 @@ void test('La edición de un jugador vuelve a su ficha con su origen', () => {
     assert.equal(
         backLabel('/players/7?back=%2Fplayers%2F3'),
         'Volver al jugador',
+    );
+});
+
+void test('Editar y guardar una ficha conserva los dos niveles de vuelta', () => {
+    // Jugadores → A(3) → B(7) → C(9), con los enlaces reales de cada ficha.
+    const pageA = '/players/3';
+    const pageB = `/players/7?back=${encodeURIComponent(playerPageWithOrigin(pageA, 3))}`;
+    const pageC = `/players/9?back=${encodeURIComponent(playerPageWithOrigin(pageB, 7))}`;
+    assert.equal(playerBackPath(pageC, 9), '/players/7?back=%2Fplayers%2F3');
+
+    // Editar C: cancelar o guardar vuelven a C con todo su origen.
+    const edit = `/players/9/edit?back=${encodeURIComponent(
+        playerPageWithFullOrigin(pageC, 9),
+    )}`;
+    const backToC = playerEditBackPath(edit, 9);
+    assert.equal(
+        backToC,
+        `/players/9?back=${encodeURIComponent('/players/7?back=%2Fplayers%2F3')}`,
+    );
+
+    // C (también al recargar) → B → A → Jugadores.
+    const toB = playerBackPath(backToC, 9);
+    assert.equal(toB, '/players/7?back=%2Fplayers%2F3');
+    assert.equal(playerBackPath(toB, 7), '/players/3');
+    assert.equal(playerBackPath('/players/3', 3), '/players');
+
+    // Saltar de C a otro jugador sigue recortando a un nivel.
+    assert.equal(
+        playerPageWithOrigin(backToC, 9),
+        '/players/9?back=%2Fplayers%2F7',
+    );
+
+    // Un origen manipulado en la edición vuelve solo a la propia ficha.
+    assert.equal(
+        playerEditBackPath(
+            `/players/9/edit?back=${encodeURIComponent('/players/9?back=https%3A%2F%2Fevil.test')}`,
+            9,
+        ),
+        '/players/9',
     );
 });

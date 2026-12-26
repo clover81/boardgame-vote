@@ -112,8 +112,9 @@ export function meetupNextStep(
             : {
                   text: 'Sin votación: cuando juguéis, registra la partida de ese día y aparecerá en el enlace de todos.',
                   label: 'Registrar partida',
-                  // La partida va a esta sesión, no a cualquiera de ese día.
-                  href: `/plays/create?meetup=${meetup.id}`,
+                  // La partida va a esta sesión, no a cualquiera de ese día;
+                  // desde Inicio, volver y guardar regresan a Inicio.
+                  href: `/plays/create?meetup=${meetup.id}${fromDashboard ? '&back=%2Fdashboard' : ''}`,
               };
     }
 

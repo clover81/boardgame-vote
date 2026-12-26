@@ -4,7 +4,7 @@ import {
     emptyPlayResult,
     hasPlayResult,
     type PlayResult,
-} from '@/lib/play-results';
+} from '../lib/play-results';
 
 /**
  * Al cambiar de juego, el resultado (ganadores o resultado del equipo) no
@@ -27,17 +27,23 @@ export function usePlayResultCarry(options: {
     } | null>(null);
 
     watch(options.gameId, (next, before) => {
-        if (before === null || next === before) return;
+        if (next === before) return;
 
+        // El resultado del juego que se deja se guarda para ofrecerlo,
+        // también al quitar la selección (sin juego no se puede conservar).
         const current = options.read();
-        if (hasPlayResult(current)) {
+        if (before !== null && hasPlayResult(current)) {
             previous.value = {
                 gameName: options.gameName(before),
                 result: current,
             };
         }
 
-        if (options.original && next === options.original.gameId) {
+        if (
+            next !== null &&
+            options.original &&
+            next === options.original.gameId
+        ) {
             options.write({
                 winners: options.original.result.winners.filter((id) =>
                     options.participantIds().includes(id),
@@ -49,12 +55,28 @@ export function usePlayResultCarry(options: {
             return;
         }
 
-        options.write(emptyPlayResult());
+        // Un resultado puesto antes de elegir el primer juego no es de
+        // otro juego: se mantiene. Al dejar un juego, se vacía.
+        if (before !== null) options.write(emptyPlayResult());
     });
+
+    // Con un resultado nuevo en el juego actual, la oferta anterior caduca
+    // y no vuelve a aparecer si luego se borra.
+    watch(
+        () => hasPlayResult(options.read()),
+        (has) => {
+            if (has) previous.value = null;
+        },
+    );
 
     /** Resultado anterior que se puede conservar en el juego elegido. */
     const offer = computed(() => {
-        if (!previous.value || hasPlayResult(options.read())) return null;
+        if (
+            !previous.value ||
+            options.gameId() === null ||
+            hasPlayResult(options.read())
+        )
+            return null;
 
         const result = carriedPlayResult(
             previous.value.result,
@@ -66,7 +88,7 @@ export function usePlayResultCarry(options: {
     });
 
     const keep = () => {
-        if (!offer.value) return;
+        if (!offer.value || options.gameId() === null) return;
 
         options.write(offer.value.result);
         previous.value = null;

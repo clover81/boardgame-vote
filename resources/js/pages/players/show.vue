@@ -11,6 +11,7 @@ import { computed } from 'vue';
 import {
     backLink,
     playerBackPath,
+    playerPageWithFullOrigin,
     playerPageWithOrigin,
 } from '@/lib/back-link';
 import { rememberListCard, restoreListCard } from '@/lib/list-card-return';
@@ -128,6 +129,10 @@ const playerBack = computed(() =>
 const thisPage = computed(() =>
     playerPageWithOrigin(page.url, props.player.id),
 );
+// La edición conserva todo el origen; al saltar a otro jugador se recorta.
+const thisPageForEdit = computed(() =>
+    playerPageWithFullOrigin(page.url, props.player.id),
+);
 const rememberPlayerGame = (event: MouseEvent, cardId: string) =>
     rememberListCard(
         playerCardReturnKey,
@@ -213,7 +218,7 @@ const formatDate = (date: string | null): string => {
                 </div>
                 <div class="flex flex-wrap gap-2 sm:items-center">
                     <Link
-                        :href="`/players/${player.id}/edit?back=${encodeURIComponent(thisPage)}`"
+                        :href="`/players/${player.id}/edit?back=${encodeURIComponent(thisPageForEdit)}`"
                         class="premium-outline inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold"
                     >
                         <PencilSparklesIcon

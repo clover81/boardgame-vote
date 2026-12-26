@@ -361,11 +361,12 @@ class PlayerController extends Controller
         ]);
 
         // Editado desde su ficha: se vuelve a ella, con el origen que tenía
-        // (otra ficha de jugador); si no, al listado.
+        // (hasta dos fichas de jugador anteriores); si no, al listado.
         $back = $request->query('back');
         $ownPage = route('players.show', $player, false);
         $returnsToPage = is_string($back) && preg_match(
-            '~^'.preg_quote($ownPage, '~').'(?:\?back=%2Fplayers%2F[1-9][0-9]*)?$~D',
+            '~^'.preg_quote($ownPage, '~')
+                .'(?:\?back=%2Fplayers%2F[1-9][0-9]*(?:%3Fback%3D%252Fplayers%252F[1-9][0-9]*)?)?$~D',
             $back,
         ) === 1;
 

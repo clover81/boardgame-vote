@@ -274,3 +274,20 @@ for (const { scenario, polls } of [
         assert.deepEqual(step.data, { skip_voting: true });
     });
 }
+
+void test('Sesión sin votación: registrar desde Inicio vuelve a Inicio', () => {
+    const skip = { ...meetup, skip_voting: true, has_second_game: false };
+    const open = {
+        ...journey,
+        steps: journey.steps.map((step) => ({ ...step, status: 'current' })),
+    };
+
+    assert.equal(
+        meetupNextStep(skip, [], open, 'dashboard').href,
+        '/plays/create?meetup=7&back=%2Fdashboard',
+    );
+    assert.equal(
+        meetupNextStep(skip, [], open, 'meetup').href,
+        '/plays/create?meetup=7',
+    );
+});
