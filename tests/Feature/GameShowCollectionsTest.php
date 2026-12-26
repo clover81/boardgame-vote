@@ -124,7 +124,7 @@ test('a shared game page exposes only the current users play history', function 
             ->where('history.plays.0.id', $latestPlay->id)
             ->where('history.plays.0.notes', 'Mi partida')
             ->where('history.plays.0.expansion', ['id' => $zExpansion->id, 'name' => 'Zeta'])
-            ->where('history.plays.0.players', [['id' => $player->id, 'name' => 'Ana', 'is_winner' => true]])
+            ->where('history.plays.0.players', [['id' => $player->id, 'name' => 'Ana', 'is_winner' => true, 'score' => null]])
             ->where('history.plays.1.id', $olderPlay->id)
         );
 

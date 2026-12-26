@@ -19,6 +19,14 @@ import PlayPollIntro from '@/components/play-form/PlayPollIntro.vue';
 import PlayNotesField from '@/components/play-form/PlayNotesField.vue';
 import PlayParticipantsField from '@/components/play-form/PlayParticipantsField.vue';
 import PlaySaveBar from '@/components/play-form/PlaySaveBar.vue';
+import PlayScoresField from '@/components/play-form/PlayScoresField.vue';
+import {
+    hasInvalidScores,
+    keepParticipantScores,
+    parseScore,
+    scoresPayload,
+} from '@/lib/play-scores';
+import type { ScoreInputs } from '@/lib/play-scores';
 import { pollOtherGames } from '@/lib/play-form';
 import type {
     PlayFormPlayer,
@@ -95,6 +103,10 @@ const form = useForm({
 
     team_results: {} as Record<number, TeamResult | null>,
 
+    // Puntuaciones opcionales de cada juego, por separado.
+    scores: {} as Record<number, ScoreInputs>,
+    team_scores: {} as Record<number, string>,
+
     notes: '',
 });
 
@@ -160,7 +172,40 @@ watch(
                 ids.includes(id),
             );
         }
+        for (const key of Object.keys(form.scores)) {
+            const gameId = Number(key);
+            form.scores[gameId] = keepParticipantScores(
+                form.scores[gameId] ?? {},
+                ids,
+            );
+        }
     },
+);
+
+// Al quitar un juego se descartan sus puntos: si se vuelve a marcar,
+// empieza sin puntuaciones.
+watch(
+    () => [...form.game_ids],
+    (ids) => {
+        form.scores = Object.fromEntries(
+            Object.entries(form.scores).filter(([id]) =>
+                ids.includes(Number(id)),
+            ),
+        );
+        form.team_scores = Object.fromEntries(
+            Object.entries(form.team_scores).filter(([id]) =>
+                ids.includes(Number(id)),
+            ),
+        );
+    },
+);
+
+const scoresInvalid = computed(() =>
+    selectedGames.value.some((game) =>
+        game.uses_team_result
+            ? hasInvalidScores({}, [], form.team_scores[game.id])
+            : hasInvalidScores(form.scores[game.id] ?? {}, form.player_ids),
+    ),
 );
 
 const saveHints = computed(() => [
@@ -191,10 +236,35 @@ const submit = () => {
     )
         return;
 
+    if (scoresInvalid.value) {
+        document
+            .querySelector<HTMLInputElement>(
+                '[data-play-scores] [aria-invalid="true"]',
+            )
+            ?.focus();
+        return;
+    }
+
     saveConnectionError.value = '';
 
     form.transform((data) => ({
         ...data,
+        scores: Object.fromEntries(
+            selectedGames.value
+                .filter((game) => !game.uses_team_result)
+                .map((game) => [
+                    game.id,
+                    scoresPayload(data.scores[game.id] ?? {}, data.player_ids),
+                ]),
+        ),
+        team_scores: Object.fromEntries(
+            selectedGames.value
+                .filter((game) => game.uses_team_result)
+                .map((game) => [
+                    game.id,
+                    parseScore(data.team_scores[game.id]) ?? null,
+                ]),
+        ),
         expansion_ids: Object.fromEntries(
             data.game_ids.map((gameId) => [
                 gameId,
@@ -383,6 +453,16 @@ useUnsavedChanges(() => form.isDirty);
                             (ids: number[]) =>
                                 (form.winner_player_ids[game.id] = ids)
                         "
+                    />
+                    <PlayScoresField
+                        :players="players"
+                        :participant-ids="form.player_ids"
+                        :team="game.uses_team_result"
+                        :game-name="game.name"
+                        :scores="form.scores[game.id] ?? {}"
+                        :team-score="form.team_scores[game.id] ?? ''"
+                        @update:scores="form.scores[game.id] = $event"
+                        @update:team-score="form.team_scores[game.id] = $event"
                     />
                 </template>
             </div>

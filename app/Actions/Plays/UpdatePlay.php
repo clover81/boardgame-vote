@@ -6,6 +6,7 @@ use App\Models\Meetup;
 use App\Models\Play;
 use App\Models\Player;
 use App\Support\PlayForm;
+use App\Support\PlayScores;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -129,6 +130,40 @@ final class UpdatePlay
             ? []
             : $validWinnerIds;
 
+        // Puntuaciones: las enviadas, comprobando participantes y modalidad;
+        // sin el campo, las guardadas si no cambia el juego. Nunca pasan de
+        // un juego a otro.
+        if (array_key_exists('scores', $validated)) {
+            $scores = PlayScores::forParticipants(
+                (array) $validated['scores'],
+                $selectedIds,
+                $usesTeamResult,
+                'scores',
+            );
+        } elseif ($sameGame && ! $usesTeamResult) {
+            $scores = $play->players()
+                ->wherePivotNotNull('score')
+                ->get(['players.id'])
+                ->mapWithKeys(fn (Player $player): array => [(int) $player->id => PlayScores::store(data_get($player, 'pivot.score'))])
+                ->only($selectedIds)
+                ->all();
+        } else {
+            $scores = [];
+        }
+
+        $teamScore = array_key_exists('team_score', $validated)
+            ? PlayScores::store($validated['team_score'])
+            : ($sameGame ? PlayScores::store($play->team_score) : null);
+
+        if ($teamScore !== null && ! $usesTeamResult) {
+            if (array_key_exists('team_score', $validated)) {
+                throw ValidationException::withMessages([
+                    'team_score' => 'La puntuación del equipo solo se aplica a partidas cooperativas.',
+                ]);
+            }
+            $teamScore = null;
+        }
+
         DB::transaction(
             function () use (
                 $play,
@@ -138,7 +173,9 @@ final class UpdatePlay
                 $winnerIds,
                 $teamResult,
                 $meetupId,
-                $userId
+                $userId,
+                $scores,
+                $teamScore
             ) {
                 // Una sesión nueva se vuelve a leer bloqueada, como al registrar.
                 if ($meetupId !== null && $meetupId !== (int) $play->meetup_id && ! Meetup::query()
@@ -177,6 +214,8 @@ final class UpdatePlay
                     'notes' => $validated['notes'] ?? null,
 
                     'team_result' => $teamResult,
+
+                    'team_score' => $teamScore,
                 ]);
 
                 $play
@@ -184,7 +223,8 @@ final class UpdatePlay
                     ->sync(
                         PlayForm::playerWinnerSync(
                             $validated['player_ids'],
-                            $winnerIds
+                            $winnerIds,
+                            $scores,
                         )
                     );
             }

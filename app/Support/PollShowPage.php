@@ -340,6 +340,7 @@ final class PollShowPage
                         'id' => $play->id,
                         'played_at' => $play->played_at->format('Y-m-d'),
                         'team_result' => $play->team_result,
+                        'team_score' => PlayScores::present($play->team_score),
                         'game' => [
                             'id' => $play->game->id,
                             'name' => $play->game->name,
@@ -354,6 +355,7 @@ final class PollShowPage
                             'id' => $player->id,
                             'name' => $player->name,
                             'is_winner' => $play->isIndividualWinner($player),
+                            'score' => PlayScores::participantScore($player),
                         ])->values(),
                     ])->values(),
 

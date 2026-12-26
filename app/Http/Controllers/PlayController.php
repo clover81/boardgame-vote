@@ -13,6 +13,7 @@ use App\Support\PlayEditPage;
 use App\Support\PlayFromPollPage;
 use App\Support\PlayIndexPage;
 use App\Support\PlayReturn;
+use App\Support\PlayScores;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -156,6 +157,12 @@ class PlayController extends Controller
                     'distinct',
                     'exists:players,id',
                 ],
+
+                // Puntuaciones opcionales: por jugador o del equipo. Sin el
+                // campo se conservan las guardadas si no cambia el juego.
+                'scores' => ['sometimes', 'array'],
+                'scores.*' => PlayScores::rules(),
+                'team_score' => ['sometimes', ...PlayScores::rules()],
 
                 'notes' => [
                     'nullable',

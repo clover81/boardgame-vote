@@ -96,6 +96,7 @@ export interface GameHistoryPlayer {
     id: number;
     name: string;
     is_winner: boolean;
+    score?: number | null;
 }
 
 export interface GameHistoryExpansion {
@@ -107,6 +108,7 @@ export interface GameHistoryPlay {
     id: number;
     played_at: string;
     team_result: TeamResult | null;
+    team_score?: number | null;
     notes: string | null;
 
     expansion: GameHistoryExpansion | null;

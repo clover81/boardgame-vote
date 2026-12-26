@@ -18,6 +18,15 @@ import PlayNotesField from '@/components/play-form/PlayNotesField.vue';
 import PlayParticipantsField from '@/components/play-form/PlayParticipantsField.vue';
 import PlaySaveBar from '@/components/play-form/PlaySaveBar.vue';
 import PlayResultCarryNotice from '@/components/play-form/PlayResultCarryNotice.vue';
+import PlayScoresField from '@/components/play-form/PlayScoresField.vue';
+import {
+    hasInvalidScores,
+    keepParticipantScores,
+    parseScore,
+    scoreInput,
+    scoreInputs,
+    scoresPayload,
+} from '@/lib/play-scores';
 import { usePlayResultCarry } from '@/composables/usePlayResultCarry';
 import type { PlayFormGame, PlayFormPlayer } from '@/types/play-form';
 
@@ -35,6 +44,8 @@ interface Play {
     player_ids: number[];
     winner_player_ids: number[];
     team_result: TeamResult | null;
+    scores: Record<number, number>;
+    team_score: number | null;
     is_manual: boolean;
     meetup_id: number | null;
 }
@@ -67,6 +78,10 @@ const form = useForm({
     winner_player_ids: [...props.play.winner_player_ids],
 
     team_result: props.play.team_result,
+
+    // Puntuaciones opcionales (texto de cada campo; vacío = sin puntos).
+    scores: scoreInputs(props.play.scores),
+    team_score: scoreInput(props.play.team_score),
 
     notes: props.play.notes ?? '',
 
@@ -114,6 +129,17 @@ watch(
     (newGameId) => {
         if (newGameId !== initialGameId) {
             form.expansion_id = null;
+
+            // Los puntos no pasan de un juego a otro; al volver al juego
+            // original se recuperan los guardados (de quien siga jugando).
+            const original = newGameId === props.play.game_id;
+            form.scores = original
+                ? keepParticipantScores(
+                      scoreInputs(props.play.scores),
+                      form.player_ids,
+                  )
+                : {};
+            form.team_score = original ? scoreInput(props.play.team_score) : '';
         }
 
         initialGameId = newGameId;
@@ -156,6 +182,7 @@ watch(
         form.winner_player_ids = form.winner_player_ids.filter((id) =>
             ids.includes(id),
         );
+        form.scores = keepParticipantScores(form.scores, ids);
     },
 );
 
@@ -181,10 +208,25 @@ const handleSaveConnectionError = () => {
 
 const reloadPlay = () => window.location.reload();
 
+const scoresInvalid = computed(() =>
+    usesTeamResult.value
+        ? hasInvalidScores({}, [], form.team_score)
+        : hasInvalidScores(form.scores, form.player_ids),
+);
+
 const submit = () => {
     if (form.errors.play_version) return;
     if (form.processing || !selectedGame.value || form.player_ids.length === 0)
         return;
+
+    if (scoresInvalid.value) {
+        document
+            .querySelector<HTMLInputElement>(
+                '[data-play-scores] [aria-invalid="true"]',
+            )
+            ?.focus();
+        return;
+    }
 
     const url = `/plays/${props.play.id}`;
     const query = new URLSearchParams();
@@ -197,10 +239,19 @@ const submit = () => {
 
     saveConnectionError.value = '';
 
-    form.transform(({ winner_player_ids, team_result, ...data }) =>
-        usesTeamResult.value
-            ? { ...data, team_result }
-            : { ...data, winner_player_ids },
+    form.transform(
+        ({ winner_player_ids, team_result, scores, team_score, ...data }) =>
+            usesTeamResult.value
+                ? {
+                      ...data,
+                      team_result,
+                      team_score: parseScore(team_score) ?? null,
+                  }
+                : {
+                      ...data,
+                      winner_player_ids,
+                      scores: scoresPayload(scores, data.player_ids),
+                  },
     ).put(query.size ? `${url}?${query}` : url, {
         preserveScroll: 'errors',
         onError: async () => {
@@ -364,6 +415,16 @@ useUnsavedChanges(() => form.isDirty);
                 :message="
                     form.errors.winner_player_ids || form.errors.team_result
                 "
+            />
+
+            <PlayScoresField
+                :key="`${form.game_id}-${usesTeamResult}`"
+                v-model:scores="form.scores"
+                v-model:team-score="form.team_score"
+                :inert="form.processing"
+                :players="players"
+                :participant-ids="form.player_ids"
+                :team="usesTeamResult"
             />
 
             <!-- NOTAS -->

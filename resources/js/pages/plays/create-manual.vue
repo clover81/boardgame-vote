@@ -21,6 +21,14 @@ import PlayNotesField from '@/components/play-form/PlayNotesField.vue';
 import PlayParticipantsField from '@/components/play-form/PlayParticipantsField.vue';
 import PlaySaveBar from '@/components/play-form/PlaySaveBar.vue';
 import PlayResultCarryNotice from '@/components/play-form/PlayResultCarryNotice.vue';
+import PlayScoresField from '@/components/play-form/PlayScoresField.vue';
+import {
+    hasInvalidScores,
+    keepParticipantScores,
+    parseScore,
+    scoresPayload,
+} from '@/lib/play-scores';
+import type { ScoreInputs } from '@/lib/play-scores';
 import { usePlayResultCarry } from '@/composables/usePlayResultCarry';
 
 const props = defineProps<{
@@ -107,6 +115,10 @@ const form = useForm({
 
     team_result: null as TeamResult | null,
 
+    // Puntuaciones opcionales (texto de cada campo; vacío = sin puntos).
+    scores: {} as ScoreInputs,
+    team_score: '',
+
     notes: '',
 });
 
@@ -171,6 +183,9 @@ watch(
     (newGameId, oldGameId) => {
         if (oldGameId !== null && newGameId !== oldGameId) {
             form.expansion_id = null;
+            // Los puntos de un juego no valen para otro.
+            form.scores = {};
+            form.team_score = '';
         }
     },
 );
@@ -198,6 +213,7 @@ watch(
     () => [...form.player_ids],
     (ids) => {
         form.winner_ids = form.winner_ids.filter((id) => ids.includes(id));
+        form.scores = keepParticipantScores(form.scores, ids);
     },
 );
 
@@ -221,6 +237,19 @@ const handleSaveConnectionError = () => {
     return false;
 };
 
+const scoresInvalid = computed(() =>
+    selectedGame.value?.uses_team_result
+        ? hasInvalidScores({}, [], form.team_score)
+        : hasInvalidScores(form.scores, form.player_ids),
+);
+
+const focusInvalidScore = () =>
+    document
+        .querySelector<HTMLInputElement>(
+            '[data-play-scores] [aria-invalid="true"]',
+        )
+        ?.focus();
+
 const submit = () => {
     if (
         form.processing ||
@@ -229,11 +258,32 @@ const submit = () => {
     )
         return;
 
+    if (scoresInvalid.value) {
+        focusInvalidScore();
+        return;
+    }
+
     saveConnectionError.value = '';
 
     form.transform(
-        ({ game_id, expansion_id, winner_ids, team_result, ...data }) => ({
+        ({
+            game_id,
+            expansion_id,
+            winner_ids,
+            team_result,
+            scores,
+            team_score,
+            ...data
+        }) => ({
             ...data,
+            scores:
+                game_id !== null && !selectedGame.value?.uses_team_result
+                    ? { [game_id]: scoresPayload(scores, data.player_ids) }
+                    : {},
+            team_scores:
+                game_id !== null && selectedGame.value?.uses_team_result
+                    ? { [game_id]: parseScore(team_score) ?? null }
+                    : {},
             game_ids: game_id === null ? [] : [game_id],
             expansion_ids: game_id === null ? {} : { [game_id]: expansion_id },
             winner_player_ids:
@@ -431,6 +481,17 @@ useUnsavedChanges(() => form.isDirty);
 
             <InputError
                 :message="form.errors.winner_ids || form.errors.team_result"
+            />
+
+            <PlayScoresField
+                v-if="selectedGame"
+                :key="selectedGame.id"
+                v-model:scores="form.scores"
+                v-model:team-score="form.team_score"
+                :inert="form.processing"
+                :players="players"
+                :participant-ids="form.player_ids"
+                :team="selectedGame.uses_team_result"
             />
 
             <!-- ================================================== -->

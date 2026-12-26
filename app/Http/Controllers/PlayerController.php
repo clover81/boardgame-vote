@@ -12,6 +12,7 @@ use App\Services\PlayerAccountLinkService;
 use App\Support\PhoneNumber;
 use App\Support\PlayerAlertsLink;
 use App\Support\PlayerGameInterests;
+use App\Support\PlayScores;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -106,7 +107,7 @@ class PlayerController extends Controller
             ->orderByDesc('played_at')
             ->orderByDesc('id')
             ->limit(10)
-            ->get(['id', 'game_id', 'expansion_id', 'played_at', 'notes', 'team_result']);
+            ->get(['id', 'game_id', 'expansion_id', 'played_at', 'notes', 'team_result', 'team_score']);
 
         $recentPlays = $recent
             ->map(function (Play $play) {
@@ -115,6 +116,7 @@ class PlayerController extends Controller
                     'played_at' => $play->played_at->format('Y-m-d'),
                     'notes' => $play->notes,
                     'team_result' => $play->team_result,
+                    'team_score' => PlayScores::present($play->team_score),
                     'game' => [
                         'id' => $play->game->id,
                         'name' => $play->game->name,
@@ -134,6 +136,7 @@ class PlayerController extends Controller
                             // En las cooperativas cuenta el resultado del equipo.
                             'is_winner' => $play->team_result === null
                                 && (bool) $playPlayer->getRelationValue('pivot')?->getAttribute('is_winner'),
+                            'score' => PlayScores::participantScore($playPlayer),
                         ])
                         ->values(),
                 ];

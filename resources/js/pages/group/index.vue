@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import PlayScoreValue from '@/components/PlayScoreValue.vue';
+import PlayTeamScoreBadge from '@/components/PlayTeamScoreBadge.vue';
 import { shortExpansionName } from '@/lib/expansion-name';
 import { ref, watch, computed } from 'vue';
 import type { GroupView } from '@/types/group-statistics';
@@ -29,6 +31,7 @@ interface SharedPlay {
     id: number;
     played_at: string;
     team_result: 'won' | 'lost' | null;
+    team_score?: number | null;
     game: {
         id: number;
         name: string;
@@ -45,6 +48,7 @@ interface SharedPlay {
         color: string | null;
         is_me: boolean;
         is_winner: boolean;
+        score?: number | null;
     }[];
 }
 
@@ -459,6 +463,11 @@ const markBroken = (id: number) => {
                                     : 'Derrota del equipo'
                             }}
                         </span>
+                        <PlayTeamScoreBadge
+                            v-if="play.team_score != null"
+                            class="mt-2 ml-1"
+                            :value="play.team_score"
+                        />
                     </div>
                 </div>
 
@@ -506,6 +515,10 @@ const markBroken = (id: number) => {
                             v-if="participant.is_winner"
                             class="size-4 shrink-0 text-amber-600 dark:text-amber-400"
                             aria-label="Victoria registrada"
+                        />
+                        <PlayScoreValue
+                            v-if="participant.score != null"
+                            :value="participant.score"
                         />
                     </span>
                 </div>

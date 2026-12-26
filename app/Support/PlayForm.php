@@ -84,25 +84,30 @@ final class PlayForm
         // Las victorias pueden cambiar en la tabla intermedia sin tocar updated_at.
         $participants = [];
         foreach ($play->players as $player) {
-            $participants[$player->id] = (bool) data_get($player, 'pivot.is_winner');
+            $participants[$player->id] = [
+                (bool) data_get($player, 'pivot.is_winner'),
+                PlayScores::canonical(data_get($player, 'pivot.score')),
+            ];
         }
         ksort($participants);
 
         return hash_hmac('sha256', json_encode([
             'play-edit', $play->id, $play->poll_id, $play->meetup_id,
             $play->game_id, $play->expansion_id, $play->played_at->toDateString(),
-            $play->notes, $play->team_result, $participants,
+            $play->notes, $play->team_result, PlayScores::canonical($play->team_score), $participants,
         ], JSON_THROW_ON_ERROR), (string) config('app.key'));
     }
 
     /**
      * @param  array<int, int|string>  $playerIds
      * @param  array<int, int|string>  $winnerIds
-     * @return array<int, array{is_winner: bool}>
+     * @param  array<int, string|null>  $scores  Puntuación por jugador (nula si no tiene).
+     * @return array<int, array{is_winner: bool, score: string|null}>
      */
     public static function playerWinnerSync(
         array $playerIds,
-        array $winnerIds
+        array $winnerIds,
+        array $scores = [],
     ): array {
         $winners = array_fill_keys($winnerIds, true);
         $result = [];
@@ -111,6 +116,7 @@ final class PlayForm
             $id = (int) $playerId;
             $result[$id] = [
                 'is_winner' => isset($winners[$id]),
+                'score' => $scores[$id] ?? null,
             ];
         }
 

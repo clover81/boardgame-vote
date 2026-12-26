@@ -54,7 +54,7 @@ final class GameShowPage
             ->orderByDesc('played_at')
             ->orderByDesc('id')
             ->forPage($historyPage, $perPage)
-            ->get(['id', 'played_at', 'notes', 'expansion_id', 'team_result']);
+            ->get(['id', 'played_at', 'notes', 'expansion_id', 'team_result', 'team_score']);
 
         return Inertia::render(
             'games/show',
@@ -182,6 +182,8 @@ final class GameShowPage
 
                                     'team_result' => $play->team_result,
 
+                                    'team_score' => PlayScores::present($play->team_score),
+
                                     'expansion' => $play
                                         ->expansion
                                         ? [
@@ -208,6 +210,8 @@ final class GameShowPage
                                                     ->name,
 
                                                 'is_winner' => $play->isIndividualWinner($player),
+
+                                                'score' => PlayScores::participantScore($player),
                                             ]
                                         )
                                         ->values(),

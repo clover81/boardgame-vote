@@ -24,7 +24,9 @@ import type { PlayerSelf } from '@/components/PlayerSelfPanel.vue';
 import PlayerAlertsPanel from '@/components/PlayerAlertsPanel.vue';
 import type { PlayerAlerts } from '@/components/PlayerAlertsPanel.vue';
 import type { AccountLink } from '@/components/PlayerAccountPanel.vue';
+import PlayScoreValue from '@/components/PlayScoreValue.vue';
 import PlayTeamResultBadge from '@/components/PlayTeamResultBadge.vue';
+import PlayTeamScoreBadge from '@/components/PlayTeamScoreBadge.vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 import type { TeamResult } from '@/lib/play-results';
 
@@ -72,6 +74,7 @@ interface PlayPlayer {
     id: number;
     name: string;
     is_winner: boolean;
+    score?: number | null;
 }
 
 interface RecentPlay {
@@ -79,6 +82,7 @@ interface RecentPlay {
 
     played_at: string;
     team_result: TeamResult | null;
+    team_score?: number | null;
 
     notes: string | null;
 
@@ -621,11 +625,21 @@ const formatDate = (date: string | null): string => {
                                 />
                                 {{ formatDate(play.played_at) }}
                             </p>
-                            <PlayTeamResultBadge
-                                v-if="play.team_result"
-                                :result="play.team_result"
-                                class="mt-2"
-                            />
+                            <div
+                                v-if="
+                                    play.team_result || play.team_score != null
+                                "
+                                class="mt-2 flex flex-wrap gap-1.5"
+                            >
+                                <PlayTeamResultBadge
+                                    v-if="play.team_result"
+                                    :result="play.team_result"
+                                />
+                                <PlayTeamScoreBadge
+                                    v-if="play.team_score != null"
+                                    :value="play.team_score"
+                                />
+                            </div>
                             <div class="mt-3 flex flex-wrap gap-1.5">
                                 <span
                                     v-for="playPlayer in play.players"
@@ -653,6 +667,10 @@ const formatDate = (date: string | null): string => {
                                             >Ganador de la partida</span
                                         >
                                     </span>
+                                    <PlayScoreValue
+                                        v-if="playPlayer.score != null"
+                                        :value="playPlayer.score"
+                                    />
                                 </span>
                             </div>
                         </div>

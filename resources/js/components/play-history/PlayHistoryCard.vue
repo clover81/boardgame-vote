@@ -10,7 +10,9 @@ import {
 import MeepleIcon from '@/components/icons/MeepleIcon.vue';
 import PencilSparklesIcon from '@/components/icons/PencilSparklesIcon.vue';
 import PlayingCardsFanIcon from '@/components/icons/PlayingCardsFanIcon.vue';
+import PlayScoreValue from '@/components/PlayScoreValue.vue';
 import PlayTeamResultBadge from '@/components/PlayTeamResultBadge.vue';
+import PlayTeamScoreBadge from '@/components/PlayTeamScoreBadge.vue';
 import { shortExpansionName } from '@/lib/expansion-name';
 import { formatPlayDate } from '@/lib/play-history';
 import { playerNameColor } from '@/lib/player-colors';
@@ -132,6 +134,10 @@ const emit = defineEmits<{
                             <Trophy class="h-4 w-4" aria-hidden="true" />
                             <span class="sr-only">Ganador de la partida</span>
                         </span>
+                        <PlayScoreValue
+                            v-if="player.score != null"
+                            :value="player.score"
+                        />
                     </span>
                     <span
                         v-if="play.players.length === 0"
@@ -143,11 +149,19 @@ const emit = defineEmits<{
             </div>
         </div>
 
-        <PlayTeamResultBadge
-            v-if="play.team_result"
-            :result="play.team_result"
-            class="mx-3 mb-3 sm:mx-4"
-        />
+        <div
+            v-if="play.team_result || play.team_score != null"
+            class="mx-3 mb-3 flex flex-wrap gap-1.5 sm:mx-4"
+        >
+            <PlayTeamResultBadge
+                v-if="play.team_result"
+                :result="play.team_result"
+            />
+            <PlayTeamScoreBadge
+                v-if="play.team_score != null"
+                :value="play.team_score"
+            />
+        </div>
 
         <!-- Las notas siguen disponibles sin alargar todas las tarjetas. -->
         <details
