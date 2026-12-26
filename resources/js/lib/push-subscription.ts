@@ -4,6 +4,8 @@
  * Un mismo móvil puede servir para los dos usos.
  */
 
+import { ACCOUNT_HEADER } from './account-guard';
+
 export type PushState =
     | 'unsupported'
     | 'ios-install'
@@ -107,25 +109,68 @@ type PushResponse = {
     reason?: string | null;
 };
 
+/** Respuesta con error del servidor; status 0 si no hubo respuesta. */
+export class PushRequestError extends Error {
+    readonly status: number;
+    readonly reason: string | null;
+
+    constructor(status: number, reason: string | null = null) {
+        super(`push ${status}${reason ? ` ${reason}` : ''}`);
+        this.status = status;
+        this.reason = reason;
+    }
+
+    /** La sesión ya es de otra cuenta (cambiada en otra pestaña). */
+    get accountChanged(): boolean {
+        return this.status === 409 && this.reason === 'account_changed';
+    }
+}
+
+/**
+ * Cuenta de la página que inicia la operación (lib/account-guard). Se toma
+ * al pulsar, antes de cualquier espera: si mientras tanto cambia la sesión,
+ * el servidor rechaza el envío en lugar de aplicarlo a la cuenta nueva. Los
+ * avisos de invitado no la llevan: dependen del enlace, no de la cuenta.
+ */
+export type PushAccount = number | null | undefined;
+
+/** Cabeceras de las peticiones de avisos; la cuenta solo si se indica. */
+export function pushRequestHeaders(
+    xsrf: string,
+    account?: PushAccount,
+): Record<string, string> {
+    return {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+        'X-Requested-With': 'XMLHttpRequest',
+        'X-XSRF-TOKEN': xsrf,
+        ...(typeof account === 'number'
+            ? { [ACCOUNT_HEADER]: String(account) }
+            : {}),
+    };
+}
+
 async function send(
     url: string,
     method: 'POST' | 'DELETE',
     body: unknown,
+    account?: PushAccount,
 ): Promise<PushResponse> {
     const response = await fetch(url, {
         method,
         credentials: 'same-origin',
-        headers: {
-            'Content-Type': 'application/json',
-            Accept: 'application/json',
-            'X-Requested-With': 'XMLHttpRequest',
-            'X-XSRF-TOKEN': xsrfToken(),
-        },
+        headers: pushRequestHeaders(xsrfToken(), account),
         body: JSON.stringify(body),
     });
 
     if (!response.ok) {
-        throw new Error(`push ${method} ${response.status}`);
+        const data = (await response.json().catch(() => ({}))) as {
+            reason?: unknown;
+        };
+        throw new PushRequestError(
+            response.status,
+            typeof data.reason === 'string' ? data.reason : null,
+        );
     }
 
     return (await response.json().catch(() => ({}))) as PushResponse;
@@ -150,12 +195,18 @@ export async function saveSubscription(
     url: string,
     subscription: PushSubscription,
     resync = false,
+    account?: PushAccount,
 ): Promise<boolean | null> {
-    const result = await send(url, 'POST', {
-        ...subscription.toJSON(),
-        contentEncoding: contentEncoding(),
-        ...(resync ? { resync: true } : {}),
-    });
+    const result = await send(
+        url,
+        'POST',
+        {
+            ...subscription.toJSON(),
+            contentEncoding: contentEncoding(),
+            ...(resync ? { resync: true } : {}),
+        },
+        account,
+    );
 
     return typeof result.subscribed === 'boolean' ? result.subscribed : null;
 }
@@ -163,6 +214,7 @@ export async function saveSubscription(
 export async function enablePush(
     url: string,
     publicKey: string,
+    account?: PushAccount,
 ): Promise<PushState> {
     const permission = await Notification.requestPermission();
 
@@ -182,18 +234,24 @@ export async function enablePush(
             applicationServerKey: keyToBytes(publicKey),
         }));
 
-    await saveSubscription(url, subscription);
+    await saveSubscription(url, subscription, false, account);
 
     return 'on';
 }
 
-export async function disablePush(url: string): Promise<PushState> {
+export async function disablePush(
+    url: string,
+    account?: PushAccount,
+): Promise<PushState> {
     const subscription = await currentSubscription();
 
     if (subscription) {
-        const result = await send(url, 'DELETE', {
-            endpoint: subscription.endpoint,
-        });
+        const result = await send(
+            url,
+            'DELETE',
+            { endpoint: subscription.endpoint },
+            account,
+        );
 
         // Si el móvil sigue recibiendo los avisos del otro uso (invitado o
         // cuenta), el permiso del navegador se conserva.
@@ -209,7 +267,10 @@ export async function disablePush(url: string): Promise<PushState> {
  * Estado para una cuenta: el navegador puede tener el permiso activado solo
  * por un enlace de invitado; se pregunta al servidor si es de esta cuenta.
  */
-export async function accountPushState(statusUrl: string): Promise<PushState> {
+export async function accountPushState(
+    statusUrl: string,
+    account?: PushAccount,
+): Promise<PushState> {
     const state = await initialPushState();
 
     if (state !== 'on') {
@@ -222,9 +283,12 @@ export async function accountPushState(statusUrl: string): Promise<PushState> {
         return 'off';
     }
 
-    const result = await send(statusUrl, 'POST', {
-        endpoint: subscription.endpoint,
-    });
+    const result = await send(
+        statusUrl,
+        'POST',
+        { endpoint: subscription.endpoint },
+        account,
+    );
 
     return result.subscribed ? 'on' : 'off';
 }
@@ -302,16 +366,22 @@ export async function resumeFromPush(
 }
 
 /** Notificación de prueba a este móvil. Devuelve el motivo si no llegó. */
-export async function testPush(url: string): Promise<string | null> {
+export async function testPush(
+    url: string,
+    account?: PushAccount,
+): Promise<string | null> {
     const subscription = await currentSubscription();
 
     if (!subscription) {
         return 'Este móvil no tiene activadas las notificaciones.';
     }
 
-    const result = await send(url, 'POST', {
-        endpoint: subscription.endpoint,
-    });
+    const result = await send(
+        url,
+        'POST',
+        { endpoint: subscription.endpoint },
+        account,
+    );
 
     return result.delivered
         ? null

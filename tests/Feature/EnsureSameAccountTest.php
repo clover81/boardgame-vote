@@ -3,7 +3,10 @@
 use App\Http\Middleware\EnsureSameAccount;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\Player;
+use App\Models\PushSubscription;
 use App\Models\User;
+use Illuminate\Support\Facades\Queue;
+use Minishlink\WebPush\VAPID;
 
 /*
  * Las pestañas comparten la sesión. Antes, si en otra pestaña se entraba con
@@ -68,9 +71,8 @@ test('sin la cabecera (app antigua o petición normal) no cambia nada', function
         ->post('/players', ['name' => 'Sin cabecera', 'color' => 'violet'])
         ->assertRedirect();
 
-    // Fuera de Inertia la cabecera no se usa (Me apetece la comprueba aparte).
+    // Un formulario clásico, sin cabecera, tampoco.
     $this->flushHeaders()->actingAs($this->bea)
-        ->withHeaders(['X-Clover-Account' => (string) $this->ana->id])
         ->post('/players', ['name' => 'Formulario clásico', 'color' => 'violet'])
         ->assertRedirect();
 
@@ -98,10 +100,70 @@ test('cerrar sesión desde una pestaña de otra cuenta no cierra la cuenta actua
     $this->assertAuthenticatedAs($this->bea);
 });
 
-test('la vuelta nunca sale de la aplicación', function () {
+test('la vuelta nunca sale de la aplicación: mismo protocolo, dominio y puerto', function (string $referer) {
     $this->actingAs($this->bea)
-        ->withHeaders([...($this->inertia)($this->ana), 'Referer' => 'https://otra-web.example/trampa'])
+        ->withHeaders([...($this->inertia)($this->ana), 'Referer' => $referer])
         ->post('/players', ['name' => 'X', 'color' => 'violet'])
         ->assertStatus(409)
         ->assertHeader('X-Inertia-Location', route('dashboard'));
+})->with([
+    'otro dominio' => fn () => 'https://otra-web.example/trampa',
+    'mismo dominio, otro puerto' => fn () => preg_replace('#^(https?://[^/:]+)(:\d+)?#', '$1:8999', url('/players')),
+    'mismo dominio, otro protocolo' => fn () => preg_replace('#^https?#', str_starts_with(url('/'), 'https') ? 'http' : 'https', url('/players')),
+    'dominio que empieza igual' => fn () => url('/').'.otra-web.example/players',
+    'con usuario delante' => fn () => preg_replace('#^(https?://)#', '$1trampa@', url('/players')),
+]);
+
+/*
+ * Peticiones fetch (avisos de la cuenta, «Me apetece jugar»): también llevan
+ * la cuenta de la página y reciben un 409 en JSON, sin ejecutar nada.
+ */
+describe('fetch con la cuenta de la página', function () {
+    beforeEach(function () {
+        $keys = VAPID::createVapidKeys();
+        config([
+            'mail.guest_notifications' => true,
+            'services.webpush.public_key' => $keys['publicKey'],
+            'services.webpush.private_key' => $keys['privateKey'],
+        ]);
+        Queue::fake();
+        $this->endpoint = 'https://fcm.googleapis.com/fcm/send/movil-compartido';
+        $this->browser = [
+            'endpoint' => $this->endpoint,
+            'keys' => ['p256dh' => 'BPublicKeyFromTheBrowser', 'auth' => 'AuthSecret'],
+        ];
+        $this->devices = fn () => PushSubscription::query()
+            ->where('endpoint_hash', PushSubscription::hashEndpoint($this->endpoint));
+    });
+
+    test('activar los avisos con otra cuenta en la sesión no los liga a la nueva', function () {
+        $this->actingAs($this->bea)
+            ->withHeaders(['X-Clover-Account' => (string) $this->ana->id])
+            ->postJson('/settings/push', $this->browser)
+            ->assertStatus(409)
+            ->assertJson(['reason' => EnsureSameAccount::REASON, 'message' => EnsureSameAccount::MESSAGE]);
+
+        expect(($this->devices)()->exists())->toBeFalse();
+    });
+
+    test('desactivarlos con otra cuenta en la sesión no toca los de la nueva', function () {
+        $this->actingAs($this->bea)->postJson('/settings/push', $this->browser)->assertOk();
+
+        $this->withHeaders(['X-Clover-Account' => (string) $this->ana->id])
+            ->deleteJson('/settings/push', ['endpoint' => $this->endpoint])
+            ->assertStatus(409);
+
+        expect(($this->devices)()->value('user_id'))->toBe($this->bea->id);
+    });
+
+    test('con la cuenta correcta o sin cabecera (app antigua) funcionan igual', function () {
+        $this->actingAs($this->bea)
+            ->withHeaders(['X-Clover-Account' => (string) $this->bea->id])
+            ->postJson('/settings/push', $this->browser)
+            ->assertOk();
+        $this->flushHeaders()
+            ->postJson('/settings/push/status', ['endpoint' => $this->endpoint])
+            ->assertOk()
+            ->assertJson(['subscribed' => true]);
+    });
 });

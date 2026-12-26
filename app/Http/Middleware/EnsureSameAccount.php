@@ -13,23 +13,27 @@ use Symfony\Component\HttpFoundation\Response;
  *
  * Las cookies de sesión son comunes a todas las pestañas: si en otra se cierra
  * sesión y se entra con otra cuenta, un formulario abierto antes se enviaría
- * con la cuenta nueva. Cada visita de Inertia lleva la cuenta para la que se
- * pintó la página de origen (X-Clover-Account). Si no coincide con la de la
- * sesión, no se ejecuta nada: se recarga la página con la cuenta actual y,
- * si era un envío, con un aviso.
+ * con la cuenta nueva. Las peticiones de la app llevan la cuenta para la que
+ * se pintó la página de origen (X-Clover-Account): todas las visitas de
+ * Inertia y las peticiones fetch de la cuenta (avisos, «Me apetece jugar»).
+ * Si no coincide con la de la sesión, no se ejecuta nada:
  *
- * Las visitas de lectura también se comprueban: así una recarga en segundo
- * plano nunca cambia en silencio la cuenta de una página ya abierta, y la
- * cuenta de la página siempre es la de su origen.
+ * - Inertia: se recarga la página con la cuenta actual y, si era un envío,
+ *   con un aviso. Una navegación también se recarga, para que la cuenta de la
+ *   página siempre sea la de su origen.
+ * - JSON (fetch): 409 con el motivo, y la página avisa sin recargar.
  *
- * Sin la cabecera (versiones anteriores de la app, peticiones que no son de
- * Inertia) o sin sesión iniciada no se cambia nada: inicio de sesión, claves
- * de acceso y enlaces públicos siguen igual, y la falta de sesión la sigue
- * gestionando el middleware de autenticación.
+ * Sin la cabecera (versiones anteriores de la app, enlaces públicos) o sin
+ * sesión iniciada no se cambia nada: inicio de sesión, claves de acceso y
+ * enlaces de invitado siguen igual, y la falta de sesión la sigue gestionando
+ * el middleware de autenticación.
  */
 class EnsureSameAccount
 {
     public const MESSAGE = 'Has cambiado de cuenta en otra pestaña. No se ha guardado nada: revisa la página con la cuenta actual antes de volver a intentarlo.';
+
+    /** Motivo del 409 en JSON, para que el cliente lo distinga. */
+    public const REASON = 'account_changed';
 
     public function handle(Request $request, Closure $next): Response
     {
@@ -37,13 +41,20 @@ class EnsureSameAccount
         $user = $request->user();
 
         if (
-            ! $request->header('X-Inertia')
-            || ! is_string($expected)
+            ! is_string($expected)
             || ! ctype_digit($expected)
             || $user === null
             || (string) $user->getAuthIdentifier() === $expected
         ) {
             return $next($request);
+        }
+
+        if (! $request->header('X-Inertia')) {
+            // Las peticiones fetch de la app piden JSON; una página normal
+            // nunca lleva la cabecera, y si la llevara se deja como estaba.
+            return $request->expectsJson()
+                ? response()->json(['message' => self::MESSAGE, 'reason' => self::REASON], 409)
+                : $next($request);
         }
 
         if ($request->isMethod('GET')) {
@@ -62,12 +73,13 @@ class EnsureSameAccount
         return Inertia::location($this->originUrl($request));
     }
 
-    /** Página desde la que se envió, si es de esta aplicación. */
+    /** Página desde la que se envió, si es de esta aplicación (mismo origen). */
     private function originUrl(Request $request): string
     {
         $referer = $request->headers->get('referer');
+        $origin = $request->getSchemeAndHttpHost();
 
-        if (is_string($referer) && parse_url($referer, PHP_URL_HOST) === $request->getHost()) {
+        if (is_string($referer) && ($referer === $origin || str_starts_with($referer, $origin.'/'))) {
             return $referer;
         }
 

@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { BellRing, Check, Share, X } from '@lucide/vue';
 import { onMounted, ref } from 'vue';
-import { useAccountPush } from '@/composables/useAccountPush';
+import { ACCOUNT_CHANGED, useAccountPush } from '@/composables/useAccountPush';
 
 const DISMISS_KEY = 'clover-account-push-dismissed';
 
-const { state, busy, failed, enable } = useAccountPush();
+const { state, busy, failed, accountChanged, enable } = useAccountPush();
 const dismissed = ref(true);
 const justEnabled = ref(false);
 
@@ -104,7 +104,11 @@ function dismiss() {
             class="mt-2 text-sm text-red-700 dark:text-red-300"
             role="alert"
         >
-            No se han podido activar. Vuelve a intentarlo en un momento.
+            {{
+                accountChanged
+                    ? ACCOUNT_CHANGED
+                    : 'No se han podido activar. Vuelve a intentarlo en un momento.'
+            }}
         </p>
     </section>
 </template>
