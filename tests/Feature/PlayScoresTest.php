@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\Plays\UpdatePlay;
 use App\Models\Game;
 use App\Models\GameCollection;
 use App\Models\Play;
@@ -236,6 +237,30 @@ describe('reclassified games', function () {
         expect(($this->modeOf)($play))->toBeTrue();
     })->with(['con puntos' => 15, 'con un cero' => 0]);
 
+    test('saved individual winners keep the play individual when the game becomes cooperative', function () {
+        ($this->store)(['winner_player_ids' => [$this->azul->id => [$this->bea->id]]])->assertSessionHasNoErrors();
+        $play = Play::sole();
+        $this->azul->update(['game_mode' => 'cooperative']);
+
+        // No se puede mezclar con una puntuación del equipo...
+        ($this->edit)($play, ['team_mode' => false, 'team_score' => 12])->assertSessionHasErrors('team_score');
+        ($this->edit)($play, ['team_mode' => true, 'team_result' => 'won'])->assertSessionHasErrors('play_version');
+        // ...y cambiar notas no oculta ni borra la victoria.
+        ($this->edit)($play, ['team_mode' => false, 'notes' => 'Corrección', 'winner_player_ids' => [$this->bea->id]])->assertSessionHasNoErrors();
+        expect($play->players()->wherePivot('is_winner', true)->pluck('players.id')->all())->toBe([$this->bea->id])
+            ->and($play->fresh()->team_score)->toBeNull()
+            ->and($play->fresh()->team_result)->toBeNull()
+            ->and(($this->modeOf)($play))->toBeFalse();
+    });
+
+    test('a team result wins over old individual winner marks', function () {
+        ($this->store)(['game_ids' => [$this->pandemic->id], 'team_results' => [$this->pandemic->id => 'lost']])->assertSessionHasNoErrors();
+        $play = Play::sole();
+        DB::table('play_player')->where('play_id', $play->id)->where('player_id', $this->ana->id)->update(['is_winner' => true]);
+
+        expect(($this->modeOf)($play))->toBeTrue();
+    });
+
     test('a form opened before the game was reclassified is asked to reload', function () {
         ($this->store)(['game_ids' => [$this->cascadia->id]])->assertSessionHasNoErrors();
         $play = Play::sole();
@@ -274,6 +299,32 @@ describe('reclassified games', function () {
         ($this->store)(['scores' => [$this->azul->id => [$this->ana->id => '1.234']]])
             ->assertSessionHasErrors(['scores.'.$this->azul->id.'.'.$this->ana->id => 'La puntuación admite como mucho 2 decimales.']);
     });
+});
+
+test('saving uses the freshly locked play, not a stale copy of the request', function () {
+    ($this->store)(['scores' => [$this->azul->id => [$this->ana->id => 5]]])->assertSessionHasNoErrors();
+    $stale = Play::sole();
+
+    // Otro cambio llega después de que la petición leyera la partida.
+    DB::table('plays')->where('id', $stale->id)->update(['notes' => 'De otra pestaña', 'played_at' => '2026-12-01']);
+    expect(Play::findOrFail($stale->id)->notes)->toBe('De otra pestaña');
+
+    // Sin play_version (clientes antiguos): lo pedido se escribe aunque la
+    // copia de la petición crea que ya estaba así.
+    app(UpdatePlay::class)->handle($this->owner->id, $stale, [
+        'game_id' => $this->azul->id,
+        'played_at' => '2026-12-20',
+        'player_ids' => [$this->ana->id, $this->bea->id],
+        'notes' => null,
+    ]);
+
+    $fresh = $stale->fresh();
+    expect($fresh->notes)->toBeNull()
+        ->and($fresh->played_at->format('Y-m-d'))->toBe('2026-12-20')
+        ->and(($this->scoresOf)($fresh))->toBe([$this->ana->id => 5.0, $this->bea->id => null])
+        // La instancia de la petición queda como lo guardado.
+        ->and($stale->notes)->toBeNull()
+        ->and($stale->played_at->format('Y-m-d'))->toBe('2026-12-20');
 });
 
 describe('display', function () {

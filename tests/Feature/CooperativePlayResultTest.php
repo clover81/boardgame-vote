@@ -135,7 +135,7 @@ test('team result validation rejects incompatible games and individual cooperati
     expect(Play::count())->toBe(0);
 });
 
-test('editing cooperative legacy notes preserves recorded winners until a team result is set', function () {
+test('editing cooperative legacy notes preserves recorded winners until they are removed', function () {
     $play = Play::create([
         'created_by' => $this->user->id,
         'game_id' => $this->cooperative->id,
@@ -147,8 +147,15 @@ test('editing cooperative legacy notes preserves recorded winners until a team r
     $this->put(route('plays.update', $play), $payload + ['team_result' => null])->assertSessionHasNoErrors();
     expect((bool) $play->players()->sole()->pivot->is_winner)->toBeTrue();
 
+    // Las victorias guardadas la mantienen individual: no se mezclan con un
+    // resultado del equipo sin quitarlas antes.
+    $this->put(route('plays.update', $play), $payload + ['team_result' => 'won'])->assertSessionHasErrors('team_result');
+    expect((bool) $play->players()->sole()->pivot->is_winner)->toBeTrue();
+
+    $this->put(route('plays.update', $play), $payload + ['winner_player_ids' => []])->assertSessionHasNoErrors();
     $this->put(route('plays.update', $play), $payload + ['team_result' => 'won'])->assertSessionHasNoErrors();
-    expect((bool) $play->players()->sole()->pivot->is_winner)->toBeFalse();
+    expect((bool) $play->players()->sole()->pivot->is_winner)->toBeFalse()
+        ->and($play->fresh()->team_result)->toBe('won');
 });
 
 test('el resultado del equipo prevalece en todas las vistas y al quitarlo no reaparecen coronas', function (string $result) {

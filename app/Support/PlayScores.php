@@ -44,7 +44,8 @@ final class PlayScores
      * true si es de equipo (resultado o puntuación del equipo), false si
      * tiene puntuaciones individuales y null si aún no tiene ninguna. Así
      * reclasificar el juego no cambia ni borra lo ya registrado. Un cero
-     * cuenta como puntuación.
+     * cuenta como puntuación, y los ganadores individuales (sin resultado ni
+     * puntos del equipo) también hacen la partida individual.
      */
     public static function savedTeamMode(Play $play): ?bool
     {
@@ -54,6 +55,13 @@ final class PlayScores
 
         if ($play->team_result !== null || $play->team_score !== null) {
             return true;
+        }
+
+        // Victorias individuales sin resultado del equipo: también es una
+        // partida individual, para no ocultarlas ni mezclarlas con puntos
+        // del equipo si el juego pasa a cooperativo.
+        if ($play->players->contains(fn (Player $player): bool => (bool) data_get($player, 'pivot.is_winner'))) {
+            return false;
         }
 
         return null;

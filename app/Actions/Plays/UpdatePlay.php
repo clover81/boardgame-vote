@@ -192,7 +192,7 @@ final class UpdatePlay
 
         $selectedIds = array_map('intval', $validated['player_ids']);
 
-        DB::transaction(
+        $current = DB::transaction(
             function () use (
                 $play,
                 $game,
@@ -202,8 +202,14 @@ final class UpdatePlay
                 $meetupId,
                 $userId
             ) {
+                // Resultados y puntuaciones se deciden con la partida bloqueada:
+                // lo que se conserva sin enviarse es lo que hay ahora mismo.
+                $current = Play::query()->whereKey($play->id)->where('created_by', $userId)
+                    ->lockForUpdate()->firstOrFail();
+                $current->setRelation('players', $current->players()->lockForUpdate()->get());
+
                 // Una sesión nueva se vuelve a leer bloqueada, como al registrar.
-                if ($meetupId !== null && $meetupId !== (int) $play->meetup_id && ! Meetup::query()
+                if ($meetupId !== null && $meetupId !== (int) $current->meetup_id && ! Meetup::query()
                     ->whereKey($meetupId)
                     ->where('created_by', $userId)
                     ->where('skip_voting', true)
@@ -215,12 +221,6 @@ final class UpdatePlay
                     ]);
                 }
 
-                // Resultados y puntuaciones se deciden con la partida bloqueada:
-                // lo que se conserva sin enviarse es lo que hay ahora mismo.
-                $current = Play::query()->whereKey($play->id)->where('created_by', $userId)
-                    ->lockForUpdate()->firstOrFail();
-                $current->setRelation('players', $current->players()->lockForUpdate()->get());
-
                 if (isset($validated['play_version'])
                     && ! hash_equals(PlayForm::editVersion($current), $validated['play_version'])) {
                     throw ValidationException::withMessages([
@@ -230,7 +230,10 @@ final class UpdatePlay
 
                 [$teamResult, $winnerIds, $scores, $teamScore] = $this->results($current, $game, $validated, $selectedIds);
 
-                $play->update([
+                // Se guarda sobre la instancia recién leída y bloqueada: la de
+                // la petición puede tener datos antiguos y no escribir un
+                // cambio que crea que ya está hecho.
+                $current->update([
                     'meetup_id' => $meetupId,
 
                     'game_id' => $game->id,
@@ -246,7 +249,7 @@ final class UpdatePlay
                     'team_score' => $teamScore,
                 ]);
 
-                $play
+                $current
                     ->players()
                     ->sync(
                         PlayForm::playerWinnerSync(
@@ -255,7 +258,14 @@ final class UpdatePlay
                             $scores,
                         )
                     );
+
+                return $current;
             }
         );
+
+        // La instancia de la petición queda como lo guardado, para las
+        // redirecciones que la consultan después.
+        $play->setRawAttributes($current->getAttributes(), true);
+        $play->setRelations([]);
     }
 }
