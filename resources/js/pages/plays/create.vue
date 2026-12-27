@@ -218,6 +218,47 @@ const generalScoresError = computed(
     () => form.errors.scores || form.errors.team_scores,
 );
 
+/*
+|--------------------------------------------------------------------------
+| Fecha, participantes y notas
+|--------------------------------------------------------------------------
+| Plegados en una línea cuando ya vienen de la votación. Se abren solos si
+| falta quién jugó o si el servidor devuelve un error de alguno de ellos.
+*/
+
+const detailsOpen = ref(form.player_ids.length === 0);
+
+const openDetails = async () => {
+    detailsOpen.value = true;
+    await nextTick();
+    document.getElementById('play-date')?.focus();
+};
+
+watch(
+    () => [form.errors.played_at, form.errors.player_ids, form.errors.notes],
+    (messages) => {
+        if (messages.some(Boolean)) detailsOpen.value = true;
+    },
+);
+
+const detailsSummary = computed(() => {
+    const [year, month, day] = form.played_at.split('-').map(Number);
+    const date =
+        year && month && day
+            ? new Intl.DateTimeFormat('es-ES', {
+                  weekday: 'short',
+                  day: 'numeric',
+                  month: 'short',
+              }).format(new Date(year, month - 1, day))
+            : 'Sin fecha';
+    const count = form.player_ids.length;
+    const players = `${count} ${count === 1 ? 'participante' : 'participantes'}`;
+
+    return [date, players, form.notes.trim() ? 'con notas' : 'sin notas'].join(
+        ' · ',
+    );
+});
+
 const saveHints = computed(() => [
     ...(form.game_ids.length === 0 ? ['el juego'] : []),
     ...(form.player_ids.length === 0 ? ['quién jugó'] : []),
@@ -360,7 +401,10 @@ useUnsavedChanges(() => form.isDirty);
             class="mt-5 space-y-5 sm:mt-8 sm:space-y-8"
             @submit.prevent="submit"
         >
+            <!-- Con el ganador ya marcado sobra la explicación: el juego
+                 está a la vista y se pasa directamente a quién ganó. -->
             <PlayPollIntro
+                v-if="initialGameId === null"
                 :poll="poll"
                 :winner-preselected="initialGameId !== null"
                 :has-other-games="hasOtherGames"
@@ -393,52 +437,10 @@ useUnsavedChanges(() => form.isDirty);
             />
 
             <!-- ================================================== -->
-            <!-- FECHA                                              -->
+            <!-- QUIÉN GANÓ Y PUNTOS                                -->
             <!-- ================================================== -->
 
-            <section
-                :inert="form.processing"
-                class="premium-panel rounded-2xl p-4 sm:p-6"
-            >
-                <label for="play-date" class="font-bold">
-                    Fecha de la partida
-                </label>
-
-                <p
-                    v-if="initial_played_at"
-                    id="play-date-hint"
-                    class="premium-metadata mt-1 text-sm"
-                >
-                    Hemos puesto la fecha prevista. Puedes cambiarla si
-                    jugasteis otro día.
-                </p>
-
-                <input
-                    v-model="form.played_at"
-                    id="play-date"
-                    type="date"
-                    :aria-describedby="
-                        initial_played_at ? 'play-date-hint' : undefined
-                    "
-                    class="premium-control mt-3 min-h-11 w-full min-w-0 rounded-xl px-3 py-3 [color-scheme:light] dark:[color-scheme:dark]"
-                />
-
-                <InputError :message="form.errors.played_at" />
-            </section>
-
-            <!-- ================================================== -->
-            <!-- JUGADORES                                          -->
-            <!-- ================================================== -->
-
-            <PlayParticipantsField
-                v-model:player-ids="form.player_ids"
-                :inert="form.processing"
-                :players="players"
-                heading="Participantes"
-                description="Los participantes de la votación vienen marcados. Puedes añadir otros jugadores habituales o desmarcar a quienes no jugaron."
-                :error="form.errors.player_ids"
-            />
-
+            <!-- Justo después del juego: es lo que se viene a apuntar. -->
             <div
                 :inert="form.processing"
                 v-if="selectedGames.length"
@@ -448,7 +450,11 @@ useUnsavedChanges(() => form.isDirty);
                     <PlayTeamResultPicker
                         v-if="game.uses_team_result"
                         :model-value="form.team_results[game.id] ?? null"
-                        :heading="`Resultado de ${game.name}`"
+                        :heading="
+                            selectedGames.length > 1
+                                ? `Resultado de ${game.name}`
+                                : '¿Cómo acabó la partida?'
+                        "
                         @update:model-value="
                             form.team_results[game.id] = $event
                         "
@@ -458,7 +464,11 @@ useUnsavedChanges(() => form.isDirty);
                         :players="players"
                         :participant-ids="form.player_ids"
                         :model-value="form.winner_player_ids[game.id] ?? []"
-                        :heading="`Ganadores de ${game.name}`"
+                        :heading="
+                            selectedGames.length > 1
+                                ? `¿Quién ganó ${game.name}?`
+                                : '¿Quién ganó?'
+                        "
                         @update:model-value="
                             (ids: number[]) =>
                                 (form.winner_player_ids[game.id] = ids)
@@ -488,16 +498,100 @@ useUnsavedChanges(() => form.isDirty);
             />
 
             <!-- ================================================== -->
-            <!-- NOTAS                                              -->
+            <!-- FECHA, PARTICIPANTES Y NOTAS                       -->
             <!-- ================================================== -->
 
-            <PlayNotesField
-                v-model="form.notes"
-                :inert="form.processing"
-                input-id="play-notes"
-                placeholder="Ej: Partida muy ajustada..."
-                :error="form.errors.notes"
-            />
+            <!-- Vienen de la votación y casi nunca cambian: se resumen en
+                 una línea y se abren con «Cambiar». -->
+            <section
+                v-if="!detailsOpen"
+                data-play-details-summary
+                class="premium-panel rounded-2xl p-4 sm:p-6"
+            >
+                <div class="flex items-center justify-between gap-3">
+                    <div class="min-w-0">
+                        <h2 class="font-bold">Fecha, participantes y notas</h2>
+                        <p class="premium-metadata mt-1 text-sm">
+                            {{ detailsSummary }}
+                        </p>
+                    </div>
+                    <button
+                        type="button"
+                        class="premium-outline inline-flex min-h-11 shrink-0 items-center rounded-xl px-4 text-sm font-bold"
+                        aria-controls="play-details"
+                        aria-expanded="false"
+                        aria-label="Cambiar fecha, participantes o notas"
+                        @click="openDetails"
+                    >
+                        Cambiar
+                    </button>
+                </div>
+            </section>
+
+            <div
+                v-show="detailsOpen"
+                id="play-details"
+                class="space-y-5 sm:space-y-8"
+            >
+                <!-- ================================================== -->
+                <!-- FECHA                                              -->
+                <!-- ================================================== -->
+
+                <section
+                    :inert="form.processing"
+                    class="premium-panel rounded-2xl p-4 sm:p-6"
+                >
+                    <label for="play-date" class="font-bold">
+                        Fecha de la partida
+                    </label>
+
+                    <p
+                        v-if="initial_played_at"
+                        id="play-date-hint"
+                        class="premium-metadata mt-1 text-sm"
+                    >
+                        Hemos puesto la fecha prevista. Puedes cambiarla si
+                        jugasteis otro día.
+                    </p>
+
+                    <input
+                        v-model="form.played_at"
+                        id="play-date"
+                        type="date"
+                        :aria-describedby="
+                            initial_played_at ? 'play-date-hint' : undefined
+                        "
+                        class="premium-control mt-3 min-h-11 w-full min-w-0 rounded-xl px-3 py-3 [color-scheme:light] dark:[color-scheme:dark]"
+                    />
+
+                    <InputError :message="form.errors.played_at" />
+                </section>
+
+                <!-- ================================================== -->
+                <!-- JUGADORES                                          -->
+                <!-- ================================================== -->
+
+                <PlayParticipantsField
+                    v-model:player-ids="form.player_ids"
+                    :inert="form.processing"
+                    :players="players"
+                    heading="Participantes"
+                    description="Los participantes de la votación vienen marcados. Puedes añadir otros jugadores habituales o desmarcar a quienes no jugaron."
+                    :error="form.errors.player_ids"
+                />
+
+                <!-- ================================================== -->
+                <!-- NOTAS                                              -->
+                <!-- ================================================== -->
+
+                <PlayNotesField
+                    v-model="form.notes"
+                    :inert="form.processing"
+                    input-id="play-notes"
+                    placeholder="Ej: Partida muy ajustada..."
+                    :error="form.errors.notes"
+                />
+            </div>
 
             <!-- ================================================== -->
             <!-- GUARDAR                                            -->

@@ -88,7 +88,10 @@ const selectedOtherGameId = computed({
     <section class="premium-panel rounded-2xl p-4 sm:p-6">
         <h2 class="text-xl font-bold">Juego jugado</h2>
 
-        <div v-if="candidates.length" class="mt-5">
+        <div
+            v-if="candidates.length"
+            :class="showAllCandidates ? 'mt-5' : 'mt-3'"
+        >
             <h3 class="text-sm font-black text-zinc-500 dark:text-zinc-400">
                 {{
                     showAllCandidates
@@ -114,8 +117,15 @@ const selectedOtherGameId = computed({
                     "
                     @click="toggleGame(candidate.game.id)"
                 >
+                    <!-- Solo el ganador a la vista: portada más pequeña para
+                         llegar antes a quién ganó. -->
                     <span
-                        class="flex h-24 w-[4.75rem] shrink-0 items-center justify-center overflow-hidden rounded-xl bg-zinc-100 p-1.5 sm:h-28 sm:w-20 dark:bg-zinc-800"
+                        class="flex shrink-0 items-center justify-center overflow-hidden rounded-xl bg-zinc-100 p-1.5 dark:bg-zinc-800"
+                        :class="
+                            showAllCandidates
+                                ? 'h-24 w-[4.75rem] sm:h-28 sm:w-20'
+                                : 'h-16 w-14 sm:h-20 sm:w-16'
+                        "
                     >
                         <img
                             v-if="

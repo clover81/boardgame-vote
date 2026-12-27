@@ -309,6 +309,27 @@ async function test() {
     await owner
         .getByRole('link', { name: 'Registrar partida', exact: true })
         .click();
+    // Con el ganador marcado, lo primero tras el juego es quién ganó; la
+    // fecha, los participantes y las notas se resumen en una línea.
+    await owner.getByRole('heading', { name: /¿Quién ganó\?/ }).waitFor();
+    const summary = owner.locator('[data-play-details-summary]');
+    assert.match(await summary.innerText(), /participantes · sin notas/);
+    assert.equal(await owner.locator('#play-notes').isVisible(), false);
+    const headings = await owner
+        .locator('form h2')
+        .evaluateAll((items) => items.map((item) => item.textContent.trim()));
+    assert.ok(
+        headings.findIndex((text) => text.startsWith('¿Quién ganó?')) <
+            headings.indexOf('Fecha, participantes y notas'),
+        headings.join(' | '),
+    );
+    await owner
+        .getByRole('button', { name: 'Cambiar fecha, participantes o notas' })
+        .click();
+    assert.equal(
+        await owner.evaluate(() => document.activeElement?.id),
+        'play-date',
+    );
     const notes = 'Partida tras desempate';
     await owner.locator('#play-notes').fill(notes);
     await button(owner, 'Registrar partida').click();
