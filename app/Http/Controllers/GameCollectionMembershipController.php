@@ -101,10 +101,10 @@ class GameCollectionMembershipController extends Controller
         );
 
         $validated = $request->validate([
-            'first_collection' => ['sometimes', 'boolean'],
             'collection_ids' => [
-                Rule::requiredIf(fn (): bool => ! $request->boolean('first_collection')),
+                'required',
                 'array',
+                'min:1',
             ],
 
             'collection_ids.*' => [

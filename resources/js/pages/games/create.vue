@@ -436,6 +436,7 @@ const addExistingToCollections = () => {
     if (
         !existingImportedBggGame.value ||
         bggBusy.value ||
+        existingGameForm.processing ||
         (!existingGameForm.collection_ids.length && !firstCollection.value)
     ) {
         return;

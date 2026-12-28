@@ -96,11 +96,22 @@ await run(browser, errors, async () => {
             .count(),
         0,
     );
+    // Un doble toque solo envía una vez.
+    const attachPosts = [];
+    other.on('request', (request) => {
+        if (
+            request.method() === 'POST' &&
+            request.url().includes('/collections/attach')
+        ) {
+            attachPosts.push(request.url());
+        }
+    });
     await other
         .getByRole('button', { name: 'Añadir a «Mi colección»' })
-        .click();
+        .dblclick();
     await other.waitForURL((url) => url.pathname === `/games/${id}`);
     await other.getByText('Juego añadido a «Mi colección».').waitFor();
+    assert.equal(attachPosts.length, 1);
 });
 
 await browser.close();

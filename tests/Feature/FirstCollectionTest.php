@@ -169,3 +169,23 @@ test('visiting the screens of a new account does not create collections', functi
 
     $this->assertDatabaseCount('game_collections', 0);
 })->with(['dashboard', 'games.index', 'games.create', 'collections.index', 'polls.create', 'plays.create']);
+
+test('first_collection does not let an update remove a game from every collection', function (array $payload) {
+    $user = User::factory()->create();
+    $collections = collect(['Casa', 'Viajes'])->map(
+        fn ($name) => GameCollection::create(['created_by' => $user->id, 'name' => $name])
+    );
+    $game = Game::create(['name' => 'Azul', 'min_players' => 2, 'max_players' => 4]);
+    $game->collections()->attach($collections->pluck('id'));
+
+    $this->actingAs($user)
+        ->put(route('games.collections.update', $game), $payload)
+        ->assertSessionHasErrors('collection_ids');
+
+    expect($game->collections()->pluck('game_collections.id')->sort()->values()->all())
+        ->toBe($collections->pluck('id')->sort()->values()->all());
+    $this->assertDatabaseCount('game_collections', 2);
+})->with([
+    'lista vacía' => [['first_collection' => true, 'collection_ids' => []]],
+    'sin colecciones' => [['first_collection' => true]],
+]);
