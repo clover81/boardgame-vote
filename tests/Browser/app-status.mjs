@@ -14,7 +14,7 @@ await run(browser, errors, async () => {
     );
     await login(friend, 'favoritos@example.test');
     await friend.goto('/plays');
-    await friend.getByRole('button', { name: 'Más' }).click();
+    await friend.getByRole('button', { name: 'Más', exact: true }).click();
     await friend.locator('[data-test="sidebar-menu-button"]').click();
     await friend.getByRole('menuitem', { name: 'Ajustes' }).waitFor();
     assert.equal(
@@ -32,7 +32,7 @@ await run(browser, errors, async () => {
     );
     await login(admin, 'clover@example.test');
     await admin.goto('/plays');
-    await admin.getByRole('button', { name: 'Más' }).click();
+    await admin.getByRole('button', { name: 'Más', exact: true }).click();
     await admin.locator('[data-test="sidebar-menu-button"]').click();
     await admin.getByRole('menuitem', { name: 'Estado de la app' }).click();
     await admin.waitForURL((url) => url.pathname === '/settings/estado');
