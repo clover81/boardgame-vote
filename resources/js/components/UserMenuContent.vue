@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { Link, router } from '@inertiajs/vue3';
-import { LogOut, Settings } from '@lucide/vue';
+import { Link, router, usePage } from '@inertiajs/vue3';
+import { LifeBuoy, LogOut, Settings } from '@lucide/vue';
+import { computed } from 'vue';
 import {
     DropdownMenuGroup,
     DropdownMenuItem,
@@ -18,6 +19,16 @@ type Props = {
 };
 
 const logoutData = useLogoutData();
+
+// El aviso lleva la página desde la que se abre, para saber dónde pasó.
+const page = usePage();
+const problemHref = computed(() => {
+    const current = page.url;
+
+    return current.startsWith('/settings/problema')
+        ? '/settings/problema'
+        : `/settings/problema?desde=${encodeURIComponent(current)}`;
+});
 
 const handleLogout = () => {
     router.flushAll();
@@ -39,6 +50,12 @@ defineProps<Props>();
             <Link class="block w-full cursor-pointer" :href="edit()" prefetch>
                 <Settings class="mr-2 h-4 w-4" />
                 Ajustes
+            </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem :as-child="true">
+            <Link class="block w-full cursor-pointer" :href="problemHref">
+                <LifeBuoy class="mr-2 h-4 w-4" />
+                Avisar de un problema
             </Link>
         </DropdownMenuItem>
     </DropdownMenuGroup>

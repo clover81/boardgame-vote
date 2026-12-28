@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Settings\AccountPushController;
 use App\Http\Controllers\Settings\AppearanceController;
+use App\Http\Controllers\Settings\ProblemReportController;
 use App\Http\Controllers\Settings\ProfileController;
 use App\Http\Controllers\Settings\SecurityController;
 use Illuminate\Auth\Middleware\RequirePassword;
@@ -28,6 +29,14 @@ Route::middleware(['auth'])->group(function () {
         ->name('user-password.update');
 
     Route::inertia('settings/appearance', 'settings/Appearance')->name('appearance.edit');
+
+    Route::get('settings/problema', [ProblemReportController::class, 'create'])->name('problem-reports.create');
+    Route::post('settings/problema', [ProblemReportController::class, 'store'])
+        ->middleware('throttle:5,1')
+        ->name('problem-reports.store');
+    Route::patch('settings/problema/{report}', [ProblemReportController::class, 'resolve'])
+        ->whereNumber('report')
+        ->name('problem-reports.resolve');
 
     Route::patch('settings/appearance', [AppearanceController::class, 'update'])
         ->name('appearance.update');

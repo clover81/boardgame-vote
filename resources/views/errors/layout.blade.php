@@ -74,6 +74,8 @@
         .secondary { border: 1px solid #c8dad6; background: transparent; color: #14656b; }
         .button:focus-visible { outline: 3px solid #efc28f; outline-offset: 2px; }
         footer { margin-top: 1.25rem; font-size: .8rem; color: #6b7f80; }
+        .report { margin-top: 1rem; font-size: .9rem; }
+        .report a { color: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
         @media (prefers-color-scheme: dark) {
             body { background: radial-gradient(120% 70% at 50% 0%, #17302f 0%, #101a1b 60%); color: #e6f0ee; }
             main { background: #152224; border-color: #2a4143; box-shadow: none; }
@@ -100,6 +102,12 @@
             @endif
             <button class="button secondary" type="button" onclick="history.length > 1 ? history.back() : location.assign('/')">Volver atrás</button>
         </div>
+        @hasSection('reportable')
+            {{-- Con sesión iniciada, avisar desde aquí lleva la página que falló. --}}
+            @if (rescue(fn () => auth()->check(), false, false))
+                <p class="report"><a href="{{ url('/settings/problema').'?desde='.rawurlencode(request()->getRequestUri()) }}">Avisar de este problema</a></p>
+            @endif
+        @endif
         <footer>Clover · Buenos juegos, mejor compañía.</footer>
     </main>
 </body>
