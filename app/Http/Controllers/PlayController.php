@@ -202,15 +202,21 @@ class PlayController extends Controller
             403
         );
 
-        DB::transaction(
-            function () use ($play) {
-                $play
-                    ->players()
-                    ->detach();
+        DB::transaction(function () use ($play) {
+            // Mismo orden de bloqueos que al editar (UpdatePlay): primero la
+            // partida y después sus participantes. Borrar antes los
+            // participantes cruzaba los bloqueos con una edición simultánea
+            // y MySQL abortaba una de las dos con un interbloqueo.
+            $current = Play::query()->whereKey($play->id)->lockForUpdate()->first();
 
-                $play->delete();
+            // Otra pestaña ya la borró: no queda nada que hacer.
+            if ($current === null) {
+                return;
             }
-        );
+
+            $current->players()->detach();
+            $current->delete();
+        });
 
         return redirect()
             ->route('plays.index')
