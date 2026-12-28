@@ -14,6 +14,7 @@ use App\Support\PlayerAlertsLink;
 use App\Support\PlayerGameInterests;
 use App\Support\PlayScores;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -278,7 +279,7 @@ class PlayerController extends Controller
         return Inertia::render('players/create');
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request): RedirectResponse|JsonResponse
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
@@ -313,21 +314,15 @@ class PlayerController extends Controller
             }
         }
 
-        // Añadido desde el formulario de una sesión: se vuelve a él, que
-        // conserva lo escrito. Solo esas rutas, nunca una dirección libre.
-        $back = $request->query('back');
-        $toMeetupForm = is_string($back) && preg_match(
-            '~^/meetups/(?:create|[1-9][0-9]*/(?:edit|duplicate))$~D',
-            $back,
-        ) === 1;
-
-        if ($toMeetupForm) {
-            // El formulario invita a este jugador exacto, también tras un
-            // reintento: sin deducirlo por el nombre ni por el orden.
-            Inertia::flash('created_player_id', (int) $playerId);
+        // Desde el formulario de una sesión (fetch, sin salir de él): el
+        // jugador exacto de este envío, también si es un reintento. La
+        // respuesta pertenece a esta petición, no a la sesión que comparten
+        // las pestañas, así que dos formularios a la vez no se mezclan.
+        if ($request->wantsJson() && ! $request->header('X-Inertia')) {
+            return response()->json(['player' => ['id' => (int) $playerId]]);
         }
 
-        return ($toMeetupForm ? redirect()->to($back) : redirect()->route('players.index'))
+        return redirect()->route('players.index')
             ->with('success', 'Jugador añadido correctamente.');
     }
 

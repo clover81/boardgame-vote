@@ -195,15 +195,6 @@ const togglePlayer = (id: number) => {
         : [...form.player_ids, id];
 };
 
-/** Ruta de este formulario: tras añadir un jugador se vuelve a ella. */
-const formPath = computed(() =>
-    props.editingId
-        ? `/meetups/${props.editingId}/edit`
-        : props.duplicatingFromId
-          ? `/meetups/${props.duplicatingFromId}/duplicate`
-          : '/meetups/create',
-);
-
 // El jugador recién añadido queda invitado.
 const invitePlayer = (id: number) => {
     if (!form.player_ids.includes(id))
@@ -687,7 +678,6 @@ const selectedDateLabel = computed(() =>
 
                 <div class="mt-3">
                     <PlayerQuickAddDialog
-                        :back="formPath"
                         :label="
                             players.length
                                 ? 'Añadir otro jugador'

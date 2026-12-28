@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { useForm } from '@inertiajs/vue3';
+import { router } from '@inertiajs/vue3';
 import { UserPlus } from '@lucide/vue';
-import { nextTick, ref } from 'vue';
+import { computed, nextTick, reactive, ref } from 'vue';
+import { toast } from 'vue-sonner';
 import InputError from '@/components/InputError.vue';
 import {
     Dialog,
@@ -12,68 +13,72 @@ import {
     DialogTitle,
     DialogTrigger,
 } from '@/components/ui/dialog';
+import { quickAddPlayer } from '@/lib/player-quick-add';
 import { newSubmissionKey } from '@/lib/submission-key';
 
 /*
- * Añade un jugador habitual sin salir del formulario de una sesión. El
- * servidor vuelve a la misma pantalla y Inertia conserva lo ya escrito.
+ * Añade un jugador habitual sin salir del formulario de una sesión. La
+ * respuesta de esta petición trae el jugador guardado (también si es un
+ * reintento), así que otra pestaña que añada jugadores a la vez no se mezcla.
+ * Después solo se recarga la lista de jugadores: lo escrito se conserva.
  */
-const props = defineProps<{
-    // Ruta del formulario, que el servidor acepta como vuelta.
-    back: string;
-    label?: string;
-}>();
+defineProps<{ label?: string }>();
 
 const emit = defineEmits<{ created: [playerId: number] }>();
 
 const open = ref(false);
+const processing = ref(false);
 const connectionError = ref('');
+const nameError = ref('');
 const nameInput = ref<HTMLInputElement | null>(null);
 
 // Una clave por jugador: un doble toque o un reintento sin conexión no lo
 // duplica. Solo cambia tras guardarlo o al cancelar.
-const form = useForm({ name: '', submission_key: newSubmissionKey() });
+const form = reactive({ name: '', submission_key: newSubmissionKey() });
+const canSubmit = computed(() => !processing.value && form.name.trim() !== '');
 
-const setOpen = (value: boolean) => {
-    if (form.processing) return;
-    open.value = value;
-    connectionError.value = '';
-    form.clearErrors();
-    if (!value) {
-        form.reset();
-        form.submission_key = newSubmissionKey();
-    }
+const reset = () => {
+    form.name = '';
+    form.submission_key = newSubmissionKey();
 };
 
-const submit = () => {
+const setOpen = (value: boolean) => {
+    if (processing.value) return;
+    open.value = value;
+    connectionError.value = '';
+    nameError.value = '';
+    if (!value) reset();
+};
+
+const submit = async () => {
     const name = form.name.trim();
-    if (form.processing || !name) return;
+    if (processing.value || !name) return;
 
     form.name = name;
     connectionError.value = '';
-    form.post(`/players?back=${encodeURIComponent(props.back)}`, {
-        preserveState: true,
-        preserveScroll: true,
-        onSuccess: (page) => {
-            // El servidor indica el jugador guardado, también si reconoce
-            // un reintento: nunca se deduce por el nombre ni por el orden.
-            const created = (page.flash as { created_player_id?: unknown })
-                .created_player_id;
-            if (typeof created === 'number') emit('created', created);
-            open.value = false;
-            form.reset();
-            form.submission_key = newSubmissionKey();
-        },
-        onError: async () => {
-            await nextTick();
-            nameInput.value?.focus();
-        },
-        onNetworkError: () => {
-            connectionError.value =
-                'No se ha podido confirmar si se guardó. Vuelve a pulsar «Guardar jugador»: no se duplicará.';
-            return false;
-        },
+    nameError.value = '';
+    processing.value = true;
+    const outcome = await quickAddPlayer({
+        name,
+        submission_key: form.submission_key,
     });
+    processing.value = false;
+
+    if (outcome.kind === 'created') {
+        emit('created', outcome.playerId);
+        open.value = false;
+        reset();
+        toast.success('Jugador añadido correctamente.');
+        router.reload({ only: ['players'] });
+        return;
+    }
+    if (outcome.kind === 'invalid') {
+        nameError.value = outcome.message;
+        await nextTick();
+        nameInput.value?.focus();
+        return;
+    }
+    connectionError.value = outcome.message;
 };
 </script>
 
@@ -117,18 +122,16 @@ const submit = () => {
                         autocomplete="off"
                         required
                         placeholder="Juan"
-                        :disabled="form.processing"
-                        :aria-invalid="Boolean(form.errors.name)"
+                        :disabled="processing"
+                        :aria-invalid="Boolean(nameError)"
                         :aria-describedby="
-                            form.errors.name
-                                ? 'quick-player-name-error'
-                                : undefined
+                            nameError ? 'quick-player-name-error' : undefined
                         "
                         class="min-h-12 w-full rounded-xl border border-input bg-background px-3 text-base focus-visible:ring-2 focus-visible:ring-brand"
                     />
                     <InputError
                         id="quick-player-name-error"
-                        :message="form.errors.name"
+                        :message="nameError"
                     />
                 </div>
                 <p
@@ -141,7 +144,7 @@ const submit = () => {
                 <DialogFooter class="grid grid-cols-2 gap-2 sm:grid-cols-2">
                     <button
                         type="button"
-                        :disabled="form.processing"
+                        :disabled="processing"
                         class="min-h-11 rounded-xl border border-input px-4 text-sm font-bold disabled:opacity-50"
                         @click="setOpen(false)"
                     >
@@ -149,12 +152,10 @@ const submit = () => {
                     </button>
                     <button
                         type="submit"
-                        :disabled="form.processing || !form.name.trim()"
+                        :disabled="!canSubmit"
                         class="min-h-11 rounded-xl bg-brand px-4 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                        {{
-                            form.processing ? 'Guardando...' : 'Guardar jugador'
-                        }}
+                        {{ processing ? 'Guardando...' : 'Guardar jugador' }}
                     </button>
                 </DialogFooter>
             </form>

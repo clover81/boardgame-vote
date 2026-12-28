@@ -21,3 +21,17 @@ $key = (string) Str::uuid();
 $payload = ['submission_key' => $key, 'name' => 'Votación doble', 'collection_ids' => [$owner['collections'][0]], 'candidate_ids' => array_slice($owner['games'], 0, 3), 'player_ids' => array_slice($owner['players'], 0, 4)];
 $r = run(array_map(fn () => $org->copy()->handle('POST', '/polls', $payload, $h), range(1, 6)));
 report('Votación enviada 6 veces con la misma clave', DB::table('polls')->where('submission_key', $key)->count() === 1, 'filas '.DB::table('polls')->where('submission_key', $key)->count().', respuestas '.statuses($r).' '.outcome($org, $r[0], $h));
+
+// Alta rápida desde dos formularios de sesión a la vez (misma sesión, otra
+// clave cada uno, cada envío repetido): cada respuesta trae el jugador de su
+// propia clave, nunca el de la otra pestaña.
+$quick = 'Rápido '.Str::random(4);
+$keys = [(string) Str::uuid(), (string) Str::uuid()];
+$jsonHeaders = ['Accept: application/json', 'X-Clover-Account: '.$owner['user']];
+$order = [0, 1, 0, 1, 1, 0];
+$r = run(array_map(fn ($i) => $org->copy()->handle('POST', '/players', ['name' => $quick, 'submission_key' => $keys[$i]], $jsonHeaders), $order));
+$ids = DB::table('players')->where('name', $quick)->pluck('id', 'submission_key');
+$mixed = collect($r)->filter(fn ($response, $n) => $response['status'] !== 200
+    || (json_decode($response['body'], true)['player']['id'] ?? null) !== ($ids[$keys[$order[$n]]] ?? false))->count();
+report('Alta rápida desde dos formularios a la vez, con reenvíos', $ids->count() === 2 && $mixed === 0,
+    'filas '.$ids->count().', respuestas '.statuses($r).', con otro jugador o sin él '.$mixed);

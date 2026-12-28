@@ -1,7 +1,8 @@
 // Cuenta nueva, sin jugadores: se empieza una sesión, se añaden jugadores
 // desde el propio formulario y no se pierde nada de lo escrito. Incluye
 // cancelar, un fallo de conexión con reintento sin duplicados, varios
-// jugadores seguidos y añadir otro al editar la sesión.
+// jugadores seguidos, añadir otro al editar la sesión y dos formularios en
+// dos pestañas que añaden jugadores a la vez, con las respuestas cruzadas.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { baseURL, launch, login, mobile, newPage, run } from './browser.mjs';
@@ -16,6 +17,7 @@ const browser = await launch();
 const errors = [];
 
 const dialog = (page) => page.getByRole('dialog', { name: 'Añadir jugador' });
+const playersPost = (url) => url.pathname === '/players';
 const guest = (page, name) => page.getByRole('button', { name, exact: true });
 
 async function addPlayer(page, opener, name) {
@@ -25,6 +27,22 @@ async function addPlayer(page, opener, name) {
     await dialog(page).waitFor({ state: 'hidden' });
     assert.equal(await guest(page, name).getAttribute('aria-pressed'), 'true');
 }
+
+// Jugadores con ese nombre, del primero al último, y a quiénes invita la sesión.
+const check = (meetupPath, name) =>
+    JSON.parse(
+        execFileSync(
+            'php',
+            [
+                'tests/Browser/meetup-new-player-seed.php',
+                'check',
+                email,
+                meetupPath.split('/').pop(),
+                name,
+            ],
+            { encoding: 'utf8' },
+        ),
+    );
 
 async function assertDraftKept(page) {
     assert.equal(new URL(page.url()).pathname, '/meetups/create');
@@ -81,12 +99,12 @@ await run(browser, errors, async () => {
     // El servidor guarda a Ana, pero la respuesta se pierde: el reintento
     // usa la misma clave y no la duplica.
     let dropped = false;
-    await page.route('**/players?back=*', async (route) => {
+    await page.route(playersPost, async (route) => {
         if (dropped || route.request().method() !== 'POST') {
             return route.fallback();
         }
         dropped = true;
-        await route.fetch({ maxRedirects: 0 });
+        await route.fetch();
         await route.abort('internetdisconnected');
     });
     await dialog(page).getByLabel('Nombre').fill('Ana');
@@ -136,18 +154,7 @@ await run(browser, errors, async () => {
     await page.getByRole('button', { name: 'Crear sesión' }).click();
     await page.waitForURL(/\/meetups\/\d+$/);
     const meetup = new URL(page.url()).pathname;
-    const { anas, invited } = JSON.parse(
-        execFileSync(
-            'php',
-            [
-                'tests/Browser/meetup-new-player-seed.php',
-                'check',
-                email,
-                meetup.split('/').pop(),
-            ],
-            { encoding: 'utf8' },
-        ),
-    );
+    const { players: anas, invited } = check(meetup, 'Ana');
     assert.equal(anas.length, 2);
     assert.equal(invited.includes(anas[0]), true);
     assert.equal(invited.includes(anas[1]), false);
@@ -172,6 +179,66 @@ await run(browser, errors, async () => {
     await page.getByRole('button', { name: 'Guardar cambios' }).click();
     await page.waitForURL((url) => url.pathname === meetup);
     await main.getByText('Dani', { exact: true }).first().waitFor();
+
+    // Dos formularios en dos pestañas añaden a la vez a una «Eva» cada uno.
+    // La respuesta del primero llega después de que el segundo termine:
+    // cada formulario invita a su Eva, nunca a la del otro.
+    await page.goto(`${meetup}/edit`);
+    const other = await page.context().newPage();
+    other.on('pageerror', (error) => errors.push(error.message));
+    await other.goto('/meetups/create');
+    await other.getByLabel('Nombre de la sesión').fill('Otra sesión');
+    await other.getByRole('button', { name: /^Sábado/ }).click();
+
+    let serverDone;
+    const firstSaved = new Promise((resolve) => (serverDone = resolve));
+    let release;
+    const released = new Promise((resolve) => (release = resolve));
+    await page.route(playersPost, async (route) => {
+        if (route.request().method() !== 'POST') return route.fallback();
+        const response = await route.fetch();
+        serverDone();
+        await released;
+        await route.fulfill({ response });
+    });
+
+    await page.getByRole('button', { name: 'Añadir otro jugador' }).click();
+    await dialog(page).getByLabel('Nombre').fill('Eva');
+    await dialog(page).getByRole('button', { name: 'Guardar jugador' }).click();
+    await firstSaved;
+
+    await other.getByRole('button', { name: 'Añadir otro jugador' }).click();
+    await dialog(other).getByLabel('Nombre').fill('Eva');
+    await dialog(other)
+        .getByRole('button', { name: 'Guardar jugador' })
+        .click();
+    await dialog(other).waitFor({ state: 'hidden' });
+    release();
+    await dialog(page).waitFor({ state: 'hidden' });
+    await page.unroute(playersPost);
+
+    for (const tab of [page, other]) {
+        await guest(tab, 'Eva').nth(1).waitFor();
+        const pressed = await guest(tab, 'Eva').evaluateAll((buttons) =>
+            buttons.map((button) => button.getAttribute('aria-pressed')),
+        );
+        assert.deepEqual(pressed.filter((value) => value === 'true').length, 1);
+    }
+
+    await page.getByRole('button', { name: 'Guardar cambios' }).click();
+    await page.waitForURL((url) => url.pathname === meetup);
+    await other.getByRole('button', { name: 'Crear sesión' }).click();
+    await other.waitForURL(/\/meetups\/\d+$/);
+    const otherMeetup = new URL(other.url()).pathname;
+
+    const edited = check(meetup, 'Eva');
+    const created = check(otherMeetup, 'Eva');
+    assert.equal(edited.players.length, 2);
+    assert.equal(edited.invited.includes(edited.players[0]), true);
+    assert.equal(edited.invited.includes(edited.players[1]), false);
+    assert.equal(created.invited.includes(created.players[1]), true);
+    assert.equal(created.invited.includes(created.players[0]), false);
+    await other.close();
 });
 
 await browser.close();
