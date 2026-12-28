@@ -51,6 +51,15 @@ await test('más partidas que turnos, con todos resueltos', () => {
     );
 });
 
+await test('sin votación las partidas no se reparten en turnos', () => {
+    assert.equal(meetupPlaysLabel(2, 1, null, past), '1 partida registrada');
+    assert.equal(meetupPlaysLabel(1, 3, null, past), '3 partidas registradas');
+    assert.equal(
+        meetupPlaysLabel(2, 0, null, past),
+        'Sin partidas registradas',
+    );
+});
+
 await test('una cancelada solo muestra las previstas', () => {
     assert.equal(
         meetupPlaysLabel(2, 0, 0, { past: true, cancelled: true }),
@@ -73,4 +82,5 @@ await test('cada estado conserva su estilo', () => {
         'closed',
     );
     assert.equal(meetupStatusStyle(null, false, 'draft'), 'draft');
+    assert.equal(meetupStatusStyle('Pasada', false, 'open'), 'closed');
 });

@@ -44,6 +44,9 @@ final class MeetupJourney
     /** @var list<Phase> */
     public const PHASES = ['attendance', 'voting', 'result', 'play'];
 
+    /** Días tras la sesión en que aún se recuerda registrar lo jugado (como en Inicio). */
+    public const REGISTRATION_WINDOW_DAYS = 7;
+
     /** Nombres de fase legibles en la URL compartida. */
     private const QUERY_NAMES = [
         'attendance' => 'asistencia',
@@ -540,52 +543,100 @@ final class MeetupJourney
             return null;
         }
 
+        // Pasado el día, lo mismo que dice el listado de sesiones.
+        if ($this->meetup->hasPassed()) {
+            return self::pastLabel(
+                inRegistrationWindow: self::inRegistrationWindow($this->meetup),
+                tied: $this->tiePending(),
+                playPending: $this->playPending(),
+                completed: $this->completed(),
+                played: $this->playedCount(),
+            ) ?? 'Pasada';
+        }
+
         $states = array_column($this->slots, 'state');
         $has = fn (string $state) => in_array($state, $states, true);
 
         return match (true) {
             $has('voting') => 'Votación abierta',
-            array_filter($this->slots, fn (array $slot) => $this->slotTied($slot)) !== [] => 'Empate pendiente',
+            $this->tiePending() => 'Empate pendiente',
             $has('result') => 'Juego elegido',
             $this->completed() => 'Completada',
-            // Pasado el día con algo registrado pero no todo: se dice sin más,
-            // sin pedir de nuevo que se prepare o registre nada.
-            $this->recordIncomplete() => 'Registro incompleto',
             $this->statuses['attendance'] === 'current' => 'Confirmación abierta',
-            $this->meetup->skip_voting => $has('played') ? 'Partida registrada' : 'Pendiente de partida',
+            $this->meetup->skip_voting => 'Pendiente de partida',
             $has('pending') => 'Preparando votación',
-            // Todos los turnos previstos tienen su partida.
-            default => 'Completada',
+            // Con algo jugado y el otro turno aún sin votación.
+            default => 'Partida registrada',
         };
     }
 
     /**
-     * Turnos previstos con su partida registrada. Una votación puede dar
-     * varias partidas, así que no es lo mismo que contar partidas. Sin
-     * votación las partidas no van por turnos: cada una cubre uno.
+     * Estado de una sesión pasada, el mismo en su ficha y en el listado (que
+     * lo calcula sin el recorrido, con MeetupPlayTally). Empates y partidas
+     * por registrar solo se recuerdan la primera semana, como en Inicio;
+     * después, lo que quedó a medias se dice sin pedir nada. Null: pasada
+     * sin más.
      */
-    public function resolvedSlots(): int
+    public static function pastLabel(bool $inRegistrationWindow, bool $tied, bool $playPending, bool $completed, int $played): ?string
     {
+        return match (true) {
+            $inRegistrationWindow && $tied => 'Empate pendiente',
+            $inRegistrationWindow && $playPending => 'Falta registrar partida',
+            $completed => 'Completada',
+            $played > 0 => 'Registro incompleto',
+            default => null,
+        };
+    }
+
+    /** Pasada hace una semana como mucho: aún se recuerda registrar lo jugado. */
+    public static function inRegistrationWindow(Meetup $meetup): bool
+    {
+        return $meetup->starts_on->toDateString()
+            >= now($meetup->timezone)->subDays(self::REGISTRATION_WINDOW_DAYS)->toDateString();
+    }
+
+    /** Algún turno con la votación acabada en empate y sin resolver. */
+    public function tiePending(): bool
+    {
+        return array_filter($this->slots, fn (array $slot) => $this->slotTied($slot)) !== [];
+    }
+
+    /**
+     * Turnos previstos con su partida registrada; una votación puede dar
+     * varias partidas, así que no es lo mismo que contarlas. Sin votación,
+     * las partidas no van ligadas a ningún turno: null.
+     */
+    public function resolvedSlots(): ?int
+    {
+        if ($this->meetup->skip_voting) {
+            return null;
+        }
+
         if (! in_array($this->meetup->status, ['open', 'closed'], true)) {
             return 0;
         }
 
-        return $this->meetup->skip_voting
-            ? min($this->plays->count(), count($this->slots))
-            : count(array_filter($this->slots, fn (array $slot) => $slot['state'] === 'played'));
+        return count(array_filter($this->slots, fn (array $slot) => $slot['state'] === 'played'));
     }
 
     /**
-     * ¿Están resueltos todos los turnos previstos? Es lo que la ficha llama
-     * «¡Sesión completada!», y lo mismo que calcula MeetupPlayTally para el
-     * listado sin construir el recorrido.
+     * ¿Está completada? Con votación, todos los turnos previstos con su
+     * partida; sin votación, basta con una partida registrada (lo previsto
+     * es orientativo). Es lo que la ficha llama «¡Sesión completada!», y lo
+     * mismo que calcula MeetupPlayTally para el listado.
      */
     public function completed(): bool
     {
-        return $this->slots !== [] && $this->resolvedSlots() === count($this->slots);
+        if (! in_array($this->meetup->status, ['open', 'closed'], true) || $this->slots === []) {
+            return false;
+        }
+
+        return $this->meetup->skip_voting
+            ? $this->plays->isNotEmpty()
+            : $this->resolvedSlots() === count($this->slots);
     }
 
-    /** Pasada, con alguna partida registrada, pero sin todos los turnos resueltos. */
+    /** Pasada, con alguna partida registrada, pero sin completar. */
     public function recordIncomplete(): bool
     {
         return in_array($this->meetup->status, ['open', 'closed'], true)

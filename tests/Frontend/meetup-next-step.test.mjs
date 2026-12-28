@@ -354,17 +354,15 @@ void test('Dos partidas desde la primera votación no completan la sesión de do
     );
 });
 
-void test('Sin votación, dos previstas y una registrada: se ofrece registrar la otra', () => {
+void test('Sin votación, dos previstas y una registrada: ya está completada', () => {
     const skip = { ...meetup, skip_voting: true, has_passed: true };
-    const step = meetupNextStep(skip, [], {
-        ...journey,
-        steps: playedSteps,
-        completed: false,
-    });
+    const step = meetupNextStep(skip, [], doneJourney);
 
-    assert.doesNotMatch(step.text, /completada/);
-    assert.equal(step.label, 'Registrar otra partida');
-    assert.equal(step.href, '/plays/create?meetup=7');
+    assert.equal(
+        step.text,
+        '¡Sesión completada! Los invitados ya ven la partida.',
+    );
+    assert.equal(step.href, undefined);
 });
 
 void test('Sin votación y con todas las previstas registradas, completada', () => {

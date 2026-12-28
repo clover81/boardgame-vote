@@ -45,8 +45,9 @@ interface Meetup {
     // Todos los turnos previstos tienen su partida registrada.
     completed?: boolean;
     played_count?: number;
-    // Turnos previstos con su partida (una votación puede dar varias).
-    resolved_slots?: number;
+    // Turnos previstos con su partida (una votación puede dar varias);
+    // null sin votación.
+    resolved_slots?: number | null;
     progress_phase: MeetupProgressPhase;
     vote_progress?: { slot: number; voted: number; total: number }[];
 }
@@ -133,7 +134,7 @@ const playsLabel = (meetup: Meetup) =>
     meetupPlaysLabel(
         meetup.has_second_game ? 2 : 1,
         meetup.played_count ?? 0,
-        meetup.resolved_slots ?? 0,
+        meetup.resolved_slots ?? null,
         {
             past: meetup.starts_on < props.today,
             cancelled: meetup.status === 'cancelled',

@@ -3,9 +3,11 @@
 use App\Models\Game;
 use App\Models\Meetup;
 use App\Models\Play;
+use App\Models\Player;
 use App\Models\Poll;
 use App\Models\User;
 use App\Support\MeetupJourney;
+use App\Support\MeetupPersonalLink;
 use App\Support\MeetupPlayTally;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -117,7 +119,7 @@ function completedScenarios(User $owner, Game $game): array
     completedPlay($sameSlot, $game, $firstOnly);
     completedPlay($sameSlot, $game, $firstOnly);
 
-    // Sin votación, dos previstas y una registrada.
+    // Sin votación, dos previstas y una registrada: lo previsto es orientativo.
     $skippedHalf = completedMeetup($owner, 95, ['skip_voting' => true, 'has_second_game' => true]);
     completedPlay($skippedHalf, $game);
 
@@ -133,13 +135,13 @@ function completedScenarios(User $owner, Game $game): array
         'segunda sin votación' => [$noSecondPoll, false, 1, 1, 'Registro incompleto'],
         'desempate jugado' => [$tied, true, 1, 1, 'Completada'],
         'desempate abierto' => [$roundOpen, false, 0, 0, null],
-        'sin votación, tres partidas' => [$skipped, true, 3, 1, 'Completada'],
-        'sin votación, sin partidas' => [$skippedEmpty, false, 0, 0, null],
+        'sin votación, tres partidas' => [$skipped, true, 3, null, 'Completada'],
+        'sin votación, sin partidas' => [$skippedEmpty, false, 0, null, null],
         'cancelada' => [$cancelled, false, 0, 0, null],
         'abierta con su partida' => [$stillOpen, true, 1, 1, 'Completada'],
         'dos partidas del primer turno' => [$sameSlot, false, 2, 1, 'Registro incompleto'],
-        'sin votación, una de dos' => [$skippedHalf, false, 1, 1, 'Registro incompleto'],
-        'sin votación, dos de dos' => [$skippedBoth, true, 2, 2, 'Completada'],
+        'sin votación, una de dos' => [$skippedHalf, true, 1, null, 'Completada'],
+        'sin votación, dos de dos' => [$skippedBoth, true, 2, null, 'Completada'],
     ];
 }
 
@@ -260,15 +262,70 @@ test('two plays from the first poll do not complete a two-slot meetup', function
         ->and($journey->phaseLabel())->not->toBe('Completada');
 });
 
-test('a meetup without voting needs every planned play to be completed', function () {
+test('a meetup without voting is completed with one play, even with two planned', function () {
     $meetup = completedMeetup($this->owner, 2, ['skip_voting' => true, 'has_second_game' => true]);
     completedPlay($meetup, $this->game);
 
     $journey = MeetupJourney::forOrganizer($meetup);
-    expect([$journey->resolvedSlots(), $journey->completed(), $journey->phaseLabel()])->toBe([1, false, 'Registro incompleto']);
+    expect([$journey->playedCount(), $journey->resolvedSlots(), $journey->completed(), $journey->phaseLabel()])
+        ->toBe([1, null, true, 'Completada']);
+});
 
-    completedPlay($meetup, $this->game);
+test('the list and the meetup page say the same about every past meetup', function () {
+    $scenarios = completedScenarios($this->owner, $this->game);
 
-    $journey = MeetupJourney::forOrganizer($meetup->fresh());
-    expect([$journey->resolvedSlots(), $journey->completed(), $journey->phaseLabel()])->toBe([2, true, 'Completada']);
+    $page = $this->actingAs($this->owner)->get('/meetups')->assertOk();
+    $rows = collect($page->viewData('page')['props']['meetups'])->keyBy('id');
+
+    foreach ($scenarios as $name => [$meetup]) {
+        $journey = MeetupJourney::forOrganizer($meetup->fresh());
+        $listed = $rows[$meetup->id]['phase_label'];
+
+        expect($journey->phaseLabel())->toBe($meetup->status === 'cancelled' ? null : ($listed ?? 'Pasada'), $name);
+    }
+});
+
+/** Primera partida registrada; la segunda votación, cerrada y sin partida. */
+function halfRegisteredMeetup(User $owner, Game $game, int $daysAgo): Meetup
+{
+    $meetup = completedMeetup($owner, $daysAgo, ['has_second_game' => true]);
+    completedPlay($meetup, $game, completedPoll($meetup, 1));
+    completedPoll($meetup, 2);
+
+    return $meetup;
+}
+
+test('an old meetup with a closed second poll without play reads the same in the list and its page', function () {
+    $meetup = halfRegisteredMeetup($this->owner, $this->game, 40);
+
+    $this->actingAs($this->owner)->get('/meetups')->assertInertia(fn (Assert $page) => $page
+        ->where('meetups.0.phase_label', 'Registro incompleto'));
+    $this->actingAs($this->owner)->get("/meetups/{$meetup->id}")->assertInertia(fn (Assert $page) => $page
+        ->where('journey.phase_label', 'Registro incompleto')
+        ->where('journey.completed', false));
+
+    // Las acciones vigentes no cambian: el turno sigue pendiente de registrar.
+    expect(MeetupJourney::forOrganizer($meetup)->playPending())->toBeTrue();
+});
+
+test('a recent meetup with a closed second poll without play asks to register it in both places', function () {
+    $meetup = halfRegisteredMeetup($this->owner, $this->game, 2);
+
+    $this->actingAs($this->owner)->get('/meetups')->assertInertia(fn (Assert $page) => $page
+        ->where('meetups.0.phase_label', 'Falta registrar partida'));
+    $this->actingAs($this->owner)->get("/meetups/{$meetup->id}")->assertInertia(fn (Assert $page) => $page
+        ->where('journey.phase_label', 'Falta registrar partida'));
+});
+
+test('the guest page also knows a partly registered meetup is not completed', function () {
+    $meetup = halfRegisteredMeetup($this->owner, $this->game, 40);
+    $player = Player::create(['created_by' => $this->owner->id, 'name' => 'Ana', 'is_active' => true]);
+    $guest = $meetup->invitations()->create(['player_id' => $player->id, 'display_name' => 'Ana', 'first_game' => 'yes', 'responded_at' => now()]);
+
+    $journey = MeetupJourney::forGuest($meetup, $guest)->toArray();
+    expect($journey['completed'])->toBeFalse()
+        ->and(collect($journey['steps'])->firstWhere('key', 'play')['status'])->toBe('done');
+
+    $this->get(MeetupPersonalLink::url($meetup, $guest))->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('journey.completed', false));
 });

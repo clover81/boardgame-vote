@@ -33,26 +33,26 @@ final class MeetupIndexPage
 
         $meetups = $meetups
             ->map(function (Meetup $meetup) use ($tally) {
-                // Fase y votos de las que aún están en marcha; de las de la
-                // última semana, solo si falta registrar la partida (una
-                // completada ya no tiene nada pendiente).
+                // Fase y votos de las que aún están en marcha. Pasadas, la
+                // misma regla que su ficha: empates y partidas por registrar
+                // solo la primera semana (con el recorrido, salvo si ya está
+                // completada); después, sin recorrido ni recordatorios.
                 ['played' => $played, 'resolved' => $resolved, 'completed' => $completed] = $tally[$meetup->id];
-                $date = $meetup->starts_on->toDateString();
-                $upcoming = $date >= now(self::TIMEZONE)->toDateString();
+                $upcoming = ! $meetup->hasPassed();
+                $recent = MeetupJourney::inRegistrationWindow($meetup);
                 $journey = in_array($meetup->status, ['open', 'closed'], true)
-                    && ($upcoming || (! $completed && $date >= now(self::TIMEZONE)->subDays(7)->toDateString()))
+                    && ($upcoming || (! $completed && $recent))
                     ? MeetupJourney::forOrganizer($meetup)
                     : null;
                 $phaseLabel = $upcoming
                     ? $journey?->phaseLabel()
-                    : match (true) {
-                        $journey?->phaseLabel() === 'Empate pendiente' => 'Empate pendiente',
-                        (bool) $journey?->playPending() => 'Falta registrar partida',
-                        $completed => 'Completada',
-                        // Algo registrado pero no todo: discreto, sin recordatorios.
-                        $played > 0 => 'Registro incompleto',
-                        default => null,
-                    };
+                    : (in_array($meetup->status, ['open', 'closed'], true) ? MeetupJourney::pastLabel(
+                        inRegistrationWindow: $recent,
+                        tied: (bool) $journey?->tiePending(),
+                        playPending: (bool) $journey?->playPending(),
+                        completed: $completed,
+                        played: $played,
+                    ) : null);
 
                 return [
                     'id' => $meetup->id,

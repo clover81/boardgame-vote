@@ -62,12 +62,24 @@ const gameStatus = (game: JourneyGame) => {
     return slotStateLabels[game.state];
 };
 
-const statusLabels: Record<JourneyStep['status'], string> = {
+type StepView = JourneyStep['status'] | 'partial';
+
+const statusLabels: Record<StepView, string> = {
     current: 'en curso',
     done: 'completada',
     locked: 'bloqueada',
     skipped: 'no habrá',
+    partial: 'registrada en parte, falta algún turno',
 };
+
+// «Partida» con algún turno ya jugado pero la sesión sin completar: se
+// pinta como hecha, pero sin el tick ni anunciarse como completada.
+const stepStatus = (step: JourneyStep): StepView =>
+    step.key === 'play' &&
+    step.status === 'done' &&
+    props.journey.completed === false
+        ? 'partial'
+        : step.status;
 
 /*
 |--------------------------------------------------------------------------
@@ -236,12 +248,12 @@ const openLatest = () => {
                     aria-hidden="true"
                     class="absolute top-6 right-1/2 z-0 h-0.5 w-full -translate-y-1/2"
                     :class="[
-                        step.status === 'locked'
+                        stepStatus(step) === 'locked'
                             ? 'bg-zinc-200'
                             : 'bg-brand/45',
                         {
                             'dark:bg-zinc-700':
-                                themed && step.status === 'locked',
+                                themed && stepStatus(step) === 'locked',
                         },
                     ]"
                 />
@@ -254,42 +266,46 @@ const openLatest = () => {
                     :aria-current="
                         journey.phase === step.key ? 'step' : undefined
                     "
-                    :aria-label="`${step.label}: ${statusLabels[step.status]}`"
+                    :aria-label="`${step.label}: ${statusLabels[stepStatus(step)]}`"
+                    :data-step-status="stepStatus(step)"
                 >
                     <span
                         class="relative flex size-10 items-center justify-center rounded-full border-2 transition"
                         :class="{
                             'border-brand bg-brand text-highlight-ink shadow-md shadow-brand/25':
-                                step.status === 'current',
-                            'border-brand bg-violet-50 text-brand-ink':
-                                step.status === 'done',
+                                stepStatus(step) === 'current',
+                            'border-brand bg-violet-50 text-brand-ink': [
+                                'done',
+                                'partial',
+                            ].includes(stepStatus(step)),
                             'border-zinc-200 bg-zinc-50 text-zinc-400':
-                                step.status === 'locked',
+                                stepStatus(step) === 'locked',
                             'border-dashed border-zinc-300 bg-white text-zinc-400':
-                                step.status === 'skipped',
+                                stepStatus(step) === 'skipped',
                             'ring-4 ring-highlight/80':
                                 journey.phase === step.key,
                             'dark:bg-brand/20 dark:text-brand-ink-soft':
-                                themed && step.status === 'done',
+                                themed &&
+                                ['done', 'partial'].includes(stepStatus(step)),
                             'dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-500':
-                                themed && step.status === 'locked',
+                                themed && stepStatus(step) === 'locked',
                             'dark:border-zinc-600 dark:bg-transparent':
-                                themed && step.status === 'skipped',
+                                themed && stepStatus(step) === 'skipped',
                         }"
                     >
                         <Check
-                            v-if="step.status === 'done'"
+                            v-if="stepStatus(step) === 'done'"
                             class="size-5"
                             :stroke-width="3"
                             aria-hidden="true"
                         />
                         <Lock
-                            v-else-if="step.status === 'locked'"
+                            v-else-if="stepStatus(step) === 'locked'"
                             class="size-4"
                             aria-hidden="true"
                         />
                         <Redo2
-                            v-else-if="step.status === 'skipped'"
+                            v-else-if="stepStatus(step) === 'skipped'"
                             class="size-4"
                             aria-hidden="true"
                         />
@@ -300,7 +316,7 @@ const openLatest = () => {
                             aria-hidden="true"
                         />
                         <span
-                            v-if="step.status === 'current'"
+                            v-if="stepStatus(step) === 'current'"
                             aria-hidden="true"
                             class="journey-pulse absolute inset-0 rounded-full"
                         />
@@ -311,8 +327,8 @@ const openLatest = () => {
                         :class="
                             journey.phase === step.key
                                 ? 'text-brand-ink'
-                                : step.status === 'locked' ||
-                                    step.status === 'skipped'
+                                : stepStatus(step) === 'locked' ||
+                                    stepStatus(step) === 'skipped'
                                   ? themed
                                       ? 'text-zinc-500 dark:text-zinc-400'
                                       : 'text-zinc-500'

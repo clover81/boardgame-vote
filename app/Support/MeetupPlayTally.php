@@ -13,8 +13,8 @@ use Illuminate\Support\Collection;
  * cada una. Sigue las mismas reglas que MeetupJourney::completed() y
  * MeetupJourney::playedCount() (las pruebas comprueban que coinciden):
  *
- * - Sin votación: cuentan sus partidas registradas para esa sesión; cada
- *   una cubre un turno previsto.
+ * - Sin votación: cuentan sus partidas registradas para esa sesión, y basta
+ *   con una para completarla. No van ligadas a turnos (resolved: null).
  * - Con votación: cada turno previsto debe tener su votación terminada y una
  *   partida registrada desde ella (o desde su desempate). Una votación o un
  *   desempate abiertos dejan el turno sin resolver.
@@ -27,7 +27,7 @@ final class MeetupPlayTally
 {
     /**
      * @param  Collection<int, Meetup>  $meetups  sesiones de un mismo organizador
-     * @return array<int, array{played: int, resolved: int, completed: bool}> por id de sesión
+     * @return array<int, array{played: int, resolved: int|null, completed: bool}> por id de sesión
      */
     public static function forMeetups(Collection $meetups): array
     {
@@ -78,9 +78,7 @@ final class MeetupPlayTally
 
         foreach ($skipping as $meetup) {
             $played = $bySession->get($meetup->id, 0);
-            $planned = count(MeetupJourney::slotNumbers($meetup));
-            $resolved = min($played, $planned);
-            $tally[$meetup->id] = ['played' => $played, 'resolved' => $resolved, 'completed' => $resolved === $planned];
+            $tally[$meetup->id] = ['played' => $played, 'resolved' => null, 'completed' => $played > 0];
         }
 
         foreach ($voting as $meetup) {

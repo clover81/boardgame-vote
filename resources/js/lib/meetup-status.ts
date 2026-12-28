@@ -26,13 +26,17 @@ const turnos = (count: number) => (count === 1 ? 'turno' : 'turnos');
 export function meetupPlaysLabel(
     planned: number,
     played: number,
-    resolved: number,
+    // Turnos con su partida; null sin votación, donde las partidas no van
+    // ligadas a ningún turno.
+    resolved: number | null,
     { past, cancelled }: { past: boolean; cancelled: boolean },
 ): string {
     if (cancelled || (!past && played === 0))
         return `${planned} ${partidas(planned)}`;
 
     if (played === 0) return 'Sin partidas registradas';
+
+    if (resolved === null) return registradas(played);
 
     if (resolved >= planned)
         return played === planned
@@ -43,8 +47,8 @@ export function meetupPlaysLabel(
 }
 
 /**
- * Estilo de la etiqueta de estado: completada o con el registro a medias,
- * discretas, como una sesión cerrada; en marcha o pendiente de registrar,
+ * Estilo de la etiqueta de estado: completada, pasada o con el registro a
+ * medias, discretas, como una sesión cerrada; en marcha o pendiente de registrar,
  * el verde de abierta; si no, el de su estado (borrador, cancelada…).
  */
 export function meetupStatusStyle(
@@ -54,7 +58,8 @@ export function meetupStatusStyle(
 ): string {
     if (completed && phaseLabel === 'Completada') return 'completed';
 
-    if (phaseLabel === 'Registro incompleto') return 'closed';
+    if (phaseLabel === 'Registro incompleto' || phaseLabel === 'Pasada')
+        return 'closed';
 
     return phaseLabel ? 'open' : displayStatus;
 }

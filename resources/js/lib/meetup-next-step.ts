@@ -107,30 +107,15 @@ export function meetupNextStep(
         meetup.has_second_game ? ` de la ${slotNameLower(slot)}` : '';
 
     if (meetup.skip_voting) {
-        // La partida va a esta sesión, no a cualquiera de ese día; desde
-        // Inicio, volver y guardar regresan a Inicio.
-        const registerHref = `/plays/create?meetup=${meetup.id}${fromDashboard ? '&back=%2Fdashboard' : ''}`;
-
-        if (journey.completed) {
-            return {
-                text: '¡Sesión completada! Los invitados ya ven la partida.',
-            };
-        }
-
-        // Dos partidas previstas y solo una registrada: falta la otra.
-        if (status('play') === 'done') {
-            return {
-                text: 'Hay una partida registrada de las dos previstas. Si jugasteis otra, regístrala y aparecerá en el enlace de todos.',
-                label: 'Registrar otra partida',
-                href: registerHref,
-            };
-        }
-
-        return {
-            text: 'Sin votación: cuando juguéis, registra la partida de ese día y aparecerá en el enlace de todos.',
-            label: 'Registrar partida',
-            href: registerHref,
-        };
+        return status('play') === 'done'
+            ? { text: '¡Sesión completada! Los invitados ya ven la partida.' }
+            : {
+                  text: 'Sin votación: cuando juguéis, registra la partida de ese día y aparecerá en el enlace de todos.',
+                  label: 'Registrar partida',
+                  // La partida va a esta sesión, no a cualquiera de ese día;
+                  // desde Inicio, volver y guardar regresan a Inicio.
+                  href: `/plays/create?meetup=${meetup.id}${fromDashboard ? '&back=%2Fdashboard' : ''}`,
+              };
     }
 
     const openPolls = [1, 2]
