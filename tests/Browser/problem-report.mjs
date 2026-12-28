@@ -57,9 +57,5 @@ await run(browser, errors, async () => {
         .locator('[data-problem-reports]')
         .getByText('No hay avisos pendientes.')
         .waitFor();
-    await admin.screenshot({
-        path: process.env.SHOT ?? '/dev/null',
-        fullPage: true,
-    });
     console.log('El administrador lo ve y lo marca como resuelto');
 });
