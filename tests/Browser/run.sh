@@ -57,7 +57,7 @@ curl --retry 8 --retry-connrefused --retry-delay 1 -fs "$APP_URL/login" >/dev/nu
     exit 1
 }
 kill -0 "$server"
-for test in ${BROWSER_TESTS:-poll meetup wishlist auth discovery transitions navigation pages journeys poll-wishlist scores play-edit-expansion problem-report app-status calendar-feed accounts network long-catalog}; do
+for test in ${BROWSER_TESTS:-poll meetup wishlist auth discovery transitions navigation pages journeys poll-wishlist scores play-edit-expansion problem-report app-status calendar-feed play-export accounts network long-catalog}; do
     echo "== $test"
     node "tests/Browser/$test.mjs" || {
         echo "== Avisos y errores del servidor durante $test" >&2

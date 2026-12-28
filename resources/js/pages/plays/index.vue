@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import EmptyState from '@/components/EmptyState.vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
-import { History, Plus, SearchX } from '@lucide/vue';
+import { Download, History, Plus, SearchX } from '@lucide/vue';
 import { computed, nextTick, onBeforeMount, ref, watch } from 'vue';
 
 import PhotoHero from '@/components/PhotoHero.vue';
@@ -366,6 +366,16 @@ const confirmDeletePlay = () => {
                 <Plus class="size-5 shrink-0" aria-hidden="true" />
                 Registrar partida
             </Link>
+            <!-- Descarga directa: no es una página de la app. -->
+            <a
+                href="/plays/exportar"
+                download
+                class="premium-outline inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold sm:w-auto"
+                data-play-export
+            >
+                <Download class="size-4 shrink-0" aria-hidden="true" />
+                Descargar historial
+            </a>
         </div>
 
         <!-- ================================================== -->

@@ -29,6 +29,7 @@ use App\Http\Controllers\PlayerController;
 use App\Http\Controllers\PlayerInvitationController;
 use App\Http\Controllers\PlayerNotificationController;
 use App\Http\Controllers\PlayerSelfController;
+use App\Http\Controllers\PlayExportController;
 use App\Http\Controllers\PollCandidateController;
 use App\Http\Controllers\PollController;
 use App\Http\Controllers\PollParticipantController;
@@ -695,6 +696,11 @@ Route::middleware(Authenticate::class)->group(function () {
         '/plays',
         [PlayController::class, 'index']
     )->name('plays.index');
+
+    // Descargar el historial en CSV (una copia propia o para una hoja de cálculo).
+    Route::get('/plays/exportar', PlayExportController::class)
+        ->middleware('throttle:10,1')
+        ->name('plays.export');
 
     Route::get(
         '/plays/create',
