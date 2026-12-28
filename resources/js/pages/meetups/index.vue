@@ -23,7 +23,12 @@ import {
 } from '@/lib/dashboard';
 import { forgetMeetupOrigin } from '@/lib/back-link';
 import { rememberListCard, restoreListCard } from '@/lib/list-card-return';
-import { meetupDisplayStatus, meetupStatusLabels } from '@/lib/meetup-status';
+import {
+    meetupDisplayStatus,
+    meetupPlaysLabel,
+    meetupStatusLabels,
+    meetupStatusStyle,
+} from '@/lib/meetup-status';
 
 interface Meetup {
     id: number;
@@ -37,6 +42,9 @@ interface Meetup {
     invitations_count: number;
     responded_count: number;
     phase_label?: string | null;
+    // Todos los turnos previstos tienen su partida registrada.
+    completed?: boolean;
+    played_count?: number;
     progress_phase: MeetupProgressPhase;
     vote_progress?: { slot: number; voted: number; total: number }[];
 }
@@ -111,11 +119,19 @@ watch(filter, (value) => {
 const isUpcoming = (meetup: Meetup) =>
     meetup.starts_on >= props.today && meetup.status !== 'cancelled';
 
-// Salvo si aún falta registrar la partida: eso se dice en su etiqueta.
+// Pasada sin más: ni completada ni pendiente de registrar (eso lo dice su
+// etiqueta), ni cancelada o en borrador.
 const pastAndClosed = (meetup: Meetup) =>
     meetup.starts_on < props.today &&
-    meetup.status === 'closed' &&
+    ['open', 'closed'].includes(meetup.status) &&
     !meetup.phase_label;
+
+// Las previstas antes de jugar; después, las registradas de verdad.
+const playsLabel = (meetup: Meetup) =>
+    meetupPlaysLabel(meetup.has_second_game ? 2 : 1, meetup.played_count ?? 0, {
+        past: meetup.starts_on < props.today,
+        cancelled: meetup.status === 'cancelled',
+    });
 
 const filters = computed(() => {
     const upcoming = props.meetups.filter(isUpcoming).length;
@@ -346,25 +362,23 @@ const statusLabel = (meetup: Meetup & { displayStatus: string }) =>
                                 </span>
                             </template>
                             ·
-                            {{
-                                meetup.has_second_game
-                                    ? '2 partidas'
-                                    : '1 partida'
-                            }}
+                            {{ playsLabel(meetup) }}
                             <span v-if="meetup.has_dinner"> · Cena</span>
                         </p>
                         <div
                             class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1"
                         >
-                            <!-- Pasada y cerrada dicen lo mismo: solo se deja "Pasada". -->
+                            <!-- Pasada y cerrada dicen lo mismo: solo se deja "Pasada". Completada,
+                                 pendiente de registrar y cancelada, con su etiqueta. -->
                             <span
                                 v-if="!pastAndClosed(meetup)"
                                 class="meetup-status inline-flex rounded-full px-3 py-1 text-xs font-bold"
                                 :data-status="
-                                    meetup.phase_label &&
-                                    meetup.phase_label !== 'Partida registrada'
-                                        ? 'open'
-                                        : meetup.displayStatus
+                                    meetupStatusStyle(
+                                        meetup.phase_label,
+                                        meetup.completed,
+                                        meetup.displayStatus,
+                                    )
                                 "
                             >
                                 {{ statusLabel(meetup) }}

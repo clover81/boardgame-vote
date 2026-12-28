@@ -4,6 +4,7 @@ import { ArrowRight, Check, Copy, Route, Share2 } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import MeetupJourney from '@/components/MeetupJourney.vue';
 import { meetupNextStep } from '@/lib/meetup-next-step';
+import { meetupPlaysLabel } from '@/lib/meetup-status';
 import type { NextStepPoll } from '@/lib/meetup-next-step';
 import type { MeetupJourney as Journey } from '@/types/meetup-journey';
 
@@ -23,6 +24,18 @@ const props = defineProps<{
     };
     polls: NextStepPoll[];
 }>();
+
+// Completada: ya no hay siguiente paso, sino un resumen con las partidas
+// registradas de verdad frente a las previstas.
+const playsSummary = computed(() =>
+    props.journey.completed
+        ? meetupPlaysLabel(
+              props.meetup.has_second_game ? 2 : 1,
+              props.journey.played_count ?? 0,
+              { past: true, cancelled: false },
+          )
+        : null,
+);
 
 const nextStep = computed(() =>
     meetupNextStep(props.meetup, props.polls, props.journey),
@@ -99,10 +112,18 @@ const toggleVoting = () => {
             class="premium-heading flex items-center gap-2 text-lg font-black"
         >
             <Route class="size-5 text-brand-ink" aria-hidden="true" />
-            Siguiente paso
+            {{ playsSummary ? 'Resumen de la sesión' : 'Siguiente paso' }}
         </h2>
         <p class="premium-metadata mt-0.5 text-xs leading-5">
-            Tus invitados ven esta misma fase en su enlace personal.
+            <template v-if="playsSummary">
+                <span class="font-bold" data-plays-summary>{{
+                    playsSummary
+                }}</span>
+                · Tus invitados ven este resumen en su enlace personal.
+            </template>
+            <template v-else>
+                Tus invitados ven esta misma fase en su enlace personal.
+            </template>
         </p>
 
         <MeetupJourney :journey="journey" themed class="mt-3" />

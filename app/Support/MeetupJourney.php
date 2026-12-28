@@ -548,10 +548,30 @@ final class MeetupJourney
             array_filter($this->slots, fn (array $slot) => $this->slotTied($slot)) !== [] => 'Empate pendiente',
             $has('result') => 'Juego elegido',
             $this->statuses['attendance'] === 'current' => 'Confirmación abierta',
-            $this->meetup->skip_voting => $has('played') ? 'Partida registrada' : 'Pendiente de partida',
+            $this->meetup->skip_voting => $has('played') ? 'Completada' : 'Pendiente de partida',
             $has('pending') => 'Preparando votación',
-            default => 'Partida registrada',
+            // Todos los turnos previstos tienen su partida.
+            default => 'Completada',
         };
+    }
+
+    /**
+     * ¿Están resueltos todos los turnos previstos? Cada uno con su partida
+     * registrada (en una sesión sin votación, basta con una). Es lo que la
+     * ficha llama «¡Sesión completada!», y lo mismo que calcula
+     * MeetupPlayTally para el listado sin construir el recorrido.
+     */
+    public function completed(): bool
+    {
+        return in_array($this->meetup->status, ['open', 'closed'], true)
+            && $this->slots !== []
+            && array_diff(array_column($this->slots, 'state'), ['played']) === [];
+    }
+
+    /** Partidas registradas de verdad en la sesión (pueden no coincidir con las previstas). */
+    public function playedCount(): int
+    {
+        return $this->plays->count();
     }
 
     /**
@@ -674,6 +694,8 @@ final class MeetupJourney
             'phase' => $this->phase,
             'current' => $this->current,
             'phase_label' => $this->phaseLabel(),
+            'completed' => $this->completed(),
+            'played_count' => $this->playedCount(),
             'slot' => $this->slot,
             'signature' => $this->signature(),
             'status_url' => $guest ? route('meetups.public.guest.journey', self::routeParams($this->meetup, $guest), false) : null,

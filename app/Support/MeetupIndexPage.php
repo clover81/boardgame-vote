@@ -25,14 +25,22 @@ final class MeetupIndexPage
                 'invitations as responded_count' => fn ($query) => $query->whereNotNull('responded_at'),
             ])
             ->chronological(latestFirst: true)
-            ->get()
-            ->map(function (Meetup $meetup) {
+            ->get();
+
+        // Partidas registradas y sesiones completadas de todas, también las
+        // antiguas: tres consultas en total, sin el recorrido de cada una.
+        $tally = MeetupPlayTally::forMeetups($meetups);
+
+        $meetups = $meetups
+            ->map(function (Meetup $meetup) use ($tally) {
                 // Fase y votos de las que aún están en marcha; de las de la
-                // última semana, solo si falta registrar la partida.
+                // última semana, solo si falta registrar la partida (una
+                // completada ya no tiene nada pendiente).
+                ['played' => $played, 'completed' => $completed] = $tally[$meetup->id];
                 $date = $meetup->starts_on->toDateString();
                 $upcoming = $date >= now(self::TIMEZONE)->toDateString();
                 $journey = in_array($meetup->status, ['open', 'closed'], true)
-                    && $date >= now(self::TIMEZONE)->subDays(7)->toDateString()
+                    && ($upcoming || (! $completed && $date >= now(self::TIMEZONE)->subDays(7)->toDateString()))
                     ? MeetupJourney::forOrganizer($meetup)
                     : null;
                 $phaseLabel = $upcoming
@@ -40,6 +48,7 @@ final class MeetupIndexPage
                     : match (true) {
                         $journey?->phaseLabel() === 'Empate pendiente' => 'Empate pendiente',
                         (bool) $journey?->playPending() => 'Falta registrar partida',
+                        $completed => 'Completada',
                         default => null,
                     };
 
@@ -55,6 +64,8 @@ final class MeetupIndexPage
                     'invitations_count' => $meetup->invitations_count,
                     'responded_count' => (int) $meetup->getAttribute('responded_count'),
                     'phase_label' => $phaseLabel,
+                    'completed' => $completed,
+                    'played_count' => $played,
                     'progress_phase' => $upcoming ? $journey?->progressPhase() : null,
                     'vote_progress' => $upcoming ? $journey?->voteProgress() ?? [] : [],
                 ];

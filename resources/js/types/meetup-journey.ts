@@ -36,6 +36,10 @@ export interface MeetupJourney {
     current: JourneyPhase;
     /** Fase en palabras para el organizador ("Votación abierta"…). */
     phase_label?: string | null;
+    /** Todos los turnos previstos tienen su partida registrada. */
+    completed?: boolean;
+    /** Partidas registradas de verdad en la sesión. */
+    played_count?: number;
     slot: number;
     signature: string;
     status_url: string | null;
