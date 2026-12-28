@@ -35,19 +35,75 @@ final class MeetupCalendar
      */
     public static function ics(Meetup $meetup, ?string $link = null): string
     {
-        $range = self::timedRange($meetup);
+        return self::document(self::event($meetup, $link, $link), [
+            'METHOD:PUBLISH',
+        ]);
+    }
 
+    /**
+     * Calendario al que suscribirse: todas las sesiones de una cuenta. El
+     * programa de calendario lo vuelve a pedir cada cierto tiempo, así que
+     * los cambios y las cancelaciones le llegan solos.
+     *
+     * @param  iterable<array{0: Meetup, 1: string}>  $events  Sesión y enlace para abrirla en la app.
+     */
+    public static function feed(iterable $events, string $name): string
+    {
+        $lines = [];
+
+        foreach ($events as [$meetup, $url]) {
+            array_push($lines, ...self::event($meetup, null, $url));
+        }
+
+        return self::document($lines, [
+            'METHOD:PUBLISH',
+            'X-WR-CALNAME:'.self::escape($name),
+            'X-WR-TIMEZONE:Europe/Madrid',
+            // Pedir al programa que lo actualice cada hora (no todos hacen caso).
+            'REFRESH-INTERVAL;VALUE=DURATION:PT1H',
+            'X-PUBLISHED-TTL:PT1H',
+        ]);
+    }
+
+    /**
+     * @param  list<string>  $events
+     * @param  list<string>  $header
+     */
+    private static function document(array $events, array $header): string
+    {
         $lines = [
             'BEGIN:VCALENDAR',
             'VERSION:2.0',
             'PRODID:-//Clover//Partidas//ES',
             'CALSCALE:GREGORIAN',
-            'METHOD:PUBLISH',
+            ...$header,
+            ...$events,
+            'END:VCALENDAR',
+        ];
+
+        return implode("\r\n", array_map(self::foldLine(...), $lines))."\r\n";
+    }
+
+    /**
+     * Un evento de la sesión. El UID es estable, así que volver a importarlo
+     * actualiza el evento en lugar de duplicarlo.
+     *
+     * @return list<string>
+     */
+    private static function event(Meetup $meetup, ?string $link, ?string $url): array
+    {
+        $range = self::timedRange($meetup);
+
+        $lines = [
             'BEGIN:VEVENT',
             'UID:'.hash('sha256', (string) $meetup->public_token).'@clover',
             'DTSTAMP:'.($meetup->updated_at ?? now())->copy()->utc()->format('Ymd\THis\Z'),
             'SUMMARY:'.self::escape($meetup->name),
         ];
+
+        if ($meetup->updated_at !== null) {
+            $lines[] = 'LAST-MODIFIED:'.$meetup->updated_at->copy()->utc()->format('Ymd\THis\Z');
+        }
 
         if ($range !== null) {
             $lines[] = 'DTSTART:'.$range['start']->utc()->format('Ymd\THis\Z');
@@ -58,10 +114,16 @@ final class MeetupCalendar
             $lines[] = 'DTEND;VALUE=DATE:'.$meetup->starts_on->copy()->addDay()->format('Ymd');
         }
 
-        $lines[] = 'DESCRIPTION:'.self::escape(self::description($meetup, $link));
+        $description = self::description($meetup, $link);
 
-        if ($link !== null) {
-            $lines[] = 'URL:'.$link;
+        if ($link === null && $url !== null) {
+            $description .= "\n\nÁbrela en Clover: ".$url;
+        }
+
+        $lines[] = 'DESCRIPTION:'.self::escape($description);
+
+        if ($url !== null) {
+            $lines[] = 'URL:'.$url;
         }
 
         // Aviso en el móvil 2 horas antes; sin hora, a las 9:00 de ese día.
@@ -72,9 +134,8 @@ final class MeetupCalendar
         $lines[] = 'END:VALARM';
 
         $lines[] = 'END:VEVENT';
-        $lines[] = 'END:VCALENDAR';
 
-        return implode("\r\n", array_map(self::foldLine(...), $lines))."\r\n";
+        return $lines;
     }
 
     public static function filename(Meetup $meetup): string
