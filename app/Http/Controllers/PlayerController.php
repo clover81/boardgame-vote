@@ -292,22 +292,24 @@ class PlayerController extends Controller
         // Un reenvío del mismo formulario (doble toque, reintento sin
         // conexión) responde como el primero, sin crear otro jugador. Dos
         // formularios distintos sí crean dos jugadores aunque se llamen igual.
-        $alreadyCreated = fn (): bool => $key !== null && Player::query()
-            ->where('created_by', $userId)->where('submission_key', $key)->exists();
+        $alreadyCreated = fn (): ?int => $key === null ? null : Player::query()
+            ->where('created_by', $userId)->where('submission_key', $key)->value('id');
 
-        if (! $alreadyCreated()) {
+        $playerId = $alreadyCreated();
+
+        if ($playerId === null) {
             try {
-                Player::create([
+                $playerId = Player::create([
                     'created_by' => $userId,
                     'name' => $validated['name'],
                     'color' => $validated['color'] ?? 'violet',
                     ...$this->contactAttributes($validated),
                     'is_active' => true,
                     'submission_key' => $key,
-                ]);
+                ])->id;
             } catch (UniqueConstraintViolationException $exception) {
                 // Dos envíos a la vez: el índice único deja pasar uno.
-                throw_unless($alreadyCreated(), $exception);
+                $playerId = $alreadyCreated() ?? throw $exception;
             }
         }
 
@@ -318,6 +320,12 @@ class PlayerController extends Controller
             '~^/meetups/(?:create|[1-9][0-9]*/(?:edit|duplicate))$~D',
             $back,
         ) === 1;
+
+        if ($toMeetupForm) {
+            // El formulario invita a este jugador exacto, también tras un
+            // reintento: sin deducirlo por el nombre ni por el orden.
+            Inertia::flash('created_player_id', (int) $playerId);
+        }
 
         return ($toMeetupForm ? redirect()->to($back) : redirect()->route('players.index'))
             ->with('success', 'Jugador añadido correctamente.');

@@ -94,6 +94,15 @@ await run(browser, errors, async () => {
     await dialog(page)
         .getByText(/No se ha podido confirmar si se guardó/)
         .waitFor();
+
+    // Mientras tanto, otra pestaña añade a otra Ana.
+    const tab = await page.context().newPage();
+    await tab.goto('/players/create');
+    await tab.getByLabel('Nombre').fill('Ana');
+    await tab.getByRole('button', { name: 'Guardar jugador' }).click();
+    await tab.waitForURL((url) => url.pathname === '/players');
+    await tab.close();
+
     await dialog(page).getByRole('button', { name: 'Guardar jugador' }).click();
     await dialog(page).waitFor({ state: 'hidden' });
     // El corte provocado deja su aviso en la consola: es el esperado.
@@ -103,21 +112,45 @@ await run(browser, errors, async () => {
     assert.equal(offline.length, 1);
     errors.splice(errors.indexOf(offline[0]), 1);
     assert.equal(dropped, true);
-    assert.equal(await guest(page, 'Ana').count(), 1);
-    assert.equal(await guest(page, 'Ana').getAttribute('aria-pressed'), 'true');
+    // Hay dos Ana y solo una queda invitada: la de este formulario, que
+    // se comprueba en la base al crear la sesión.
+    await guest(page, 'Ana').nth(1).waitFor();
+    assert.equal(await guest(page, 'Ana').count(), 2);
+    const pressedAnas = async () =>
+        (
+            await guest(page, 'Ana').evaluateAll((buttons) =>
+                buttons.map((button) => button.getAttribute('aria-pressed')),
+            )
+        ).filter((pressed) => pressed === 'true').length;
+    assert.equal(await pressedAnas(), 1);
     await assertDraftKept(page);
 
     // Varios seguidos: cada uno queda invitado.
     await addPlayer(page, 'Añadir otro jugador', 'Bea');
     await addPlayer(page, 'Añadir otro jugador', 'Carlos');
     await assertDraftKept(page);
-    assert.equal(await guest(page, 'Ana').getAttribute('aria-pressed'), 'true');
+    assert.equal(await pressedAnas(), 1);
 
     // Quitar a Carlos antes de crear: la selección manual se respeta.
     await guest(page, 'Carlos').click();
     await page.getByRole('button', { name: 'Crear sesión' }).click();
     await page.waitForURL(/\/meetups\/\d+$/);
     const meetup = new URL(page.url()).pathname;
+    const { anas, invited } = JSON.parse(
+        execFileSync(
+            'php',
+            [
+                'tests/Browser/meetup-new-player-seed.php',
+                'check',
+                email,
+                meetup.split('/').pop(),
+            ],
+            { encoding: 'utf8' },
+        ),
+    );
+    assert.equal(anas.length, 2);
+    assert.equal(invited.includes(anas[0]), true);
+    assert.equal(invited.includes(anas[1]), false);
     await page.getByRole('heading', { name: 'Mi primera sesión' }).waitFor();
     const main = page.locator('main');
     for (const name of ['Ana', 'Bea']) {

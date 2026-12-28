@@ -21,7 +21,6 @@ import { newSubmissionKey } from '@/lib/submission-key';
 const props = defineProps<{
     // Ruta del formulario, que el servidor acepta como vuelta.
     back: string;
-    players: { id: number; name: string }[];
     label?: string;
 }>();
 
@@ -30,7 +29,6 @@ const emit = defineEmits<{ created: [playerId: number] }>();
 const open = ref(false);
 const connectionError = ref('');
 const nameInput = ref<HTMLInputElement | null>(null);
-let knownIds = new Set<number>();
 
 // Una clave por jugador: un doble toque o un reintento sin conexión no lo
 // duplica. Solo cambia tras guardarlo o al cancelar.
@@ -41,9 +39,7 @@ const setOpen = (value: boolean) => {
     open.value = value;
     connectionError.value = '';
     form.clearErrors();
-    if (value) {
-        knownIds = new Set(props.players.map((player) => player.id));
-    } else {
+    if (!value) {
         form.reset();
         form.submission_key = newSubmissionKey();
     }
@@ -59,14 +55,11 @@ const submit = () => {
         preserveState: true,
         preserveScroll: true,
         onSuccess: (page) => {
-            const players = (page.props.players ?? []) as {
-                id: number;
-                name: string;
-            }[];
-            const added = players.filter((player) => !knownIds.has(player.id));
-            const created =
-                added.find((player) => player.name === name) ?? added.at(-1);
-            if (created) emit('created', created.id);
+            // El servidor indica el jugador guardado, también si reconoce
+            // un reintento: nunca se deduce por el nombre ni por el orden.
+            const created = (page.flash as { created_player_id?: unknown })
+                .created_player_id;
+            if (typeof created === 'number') emit('created', created);
             open.value = false;
             form.reset();
             form.submission_key = newSubmissionKey();

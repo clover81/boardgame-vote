@@ -688,7 +688,6 @@ const selectedDateLabel = computed(() =>
                 <div class="mt-3">
                     <PlayerQuickAddDialog
                         :back="formPath"
-                        :players="players"
                         :label="
                             players.length
                                 ? 'Añadir otro jugador'
