@@ -209,11 +209,38 @@ const resultCarry = usePlayResultCarry({
 |--------------------------------------------------------------------------
 */
 
+// Quien se desmarca deja de contar, pero se guardan aparte sus puntos y si
+// ganó: si se vuelve a marcar con el mismo juego (un toque por error), los
+// recupera. Igual que al editar una partida.
+const removedParticipants = new Map<
+    number,
+    { gameId: number | null; score: string | undefined; winner: boolean }
+>();
+
 watch(
     () => [...form.player_ids],
-    (ids) => {
+    (ids, previous) => {
+        for (const id of previous.filter((id) => !ids.includes(id))) {
+            removedParticipants.set(id, {
+                gameId: form.game_id,
+                score: form.scores[id],
+                winner: form.winner_ids.includes(id),
+            });
+        }
+
         form.winner_ids = form.winner_ids.filter((id) => ids.includes(id));
         form.scores = keepParticipantScores(form.scores, ids);
+
+        for (const id of ids.filter((id) => !previous.includes(id))) {
+            const removed = removedParticipants.get(id);
+            removedParticipants.delete(id);
+            if (!removed || removed.gameId !== form.game_id) continue;
+
+            if (removed.score !== undefined)
+                form.scores = { ...form.scores, [id]: removed.score };
+            if (removed.winner && !selectedGame.value?.uses_team_result)
+                form.winner_ids = [...form.winner_ids, id];
+        }
     },
 );
 
