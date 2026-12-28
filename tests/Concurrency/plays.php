@@ -96,20 +96,26 @@ $plays = DB::table('plays')->where('expansion_id', $expansion->id)->count();
 report('Borrar expansión y registrar partida con ella', $no500($r) && ($exists || $plays === 0),
     'respuestas '.statuses($r).', expansión existe '.json_encode($exists).', partidas con ella '.$plays);
 
-// 6. Editar y borrar la misma partida a la vez.
-$play = Play::where('created_by', $owner['user'])->whereNull('poll_id')->orderByDesc('id')->skip(3)->firstOrFail();
-$version = PlayForm::editVersion($play);
-$handles = [];
-foreach ($sessions as $i => $s) {
-    $handles[] = $i % 2
-        ? $s->handle('DELETE', '/plays/'.$play->id, [], $inertia)
-        : $s->handle('PUT', '/plays/'.$play->id, ['play_version' => $version, 'game_id' => $play->game_id, 'played_at' => '2026-01-01',
-            'player_ids' => $play->players()->pluck('players.id')->all()], $inertia);
+// 6. Editar y borrar la misma partida a la vez, en 10 partidas seguidas:
+//    una sola carrera solo choca de vez en cuando.
+$all = [];
+$survivors = 0;
+foreach (range(1, 10) as $round) {
+    $play = Play::where('created_by', $owner['user'])->whereNull('poll_id')->orderByDesc('id')->skip(3)->firstOrFail();
+    $version = PlayForm::editVersion($play);
+    $handles = [];
+    foreach ($sessions as $i => $s) {
+        $handles[] = $i % 2
+            ? $s->handle('DELETE', '/plays/'.$play->id, [], $inertia)
+            : $s->handle('PUT', '/plays/'.$play->id, ['play_version' => $version, 'game_id' => $play->game_id, 'played_at' => '2026-01-01',
+                'player_ids' => $play->players()->pluck('players.id')->all()], $inertia);
+    }
+    $all = [...$all, ...run($handles)];
+    $survivors += (int) DB::table('plays')->where('id', $play->id)->exists();
 }
-$r = run($handles);
 $orphans = DB::table('play_player')->whereNotExists(fn ($q) => $q->from('plays')->whereColumn('plays.id', 'play_player.play_id'))->count();
-report('Editar y borrar la misma partida', $no500($r) && $orphans === 0,
-    'respuestas '.statuses($r).', partida existe '.json_encode(DB::table('plays')->where('id', $play->id)->exists()).', filas huérfanas '.$orphans);
+report('Editar y borrar la misma partida (10 veces)', $no500($all) && $orphans === 0 && $survivors === 0,
+    'respuestas '.statuses($all).', partidas que siguen '.$survivors.', filas huérfanas '.$orphans);
 
 // 7. Mismo juego añadido a una colección 8 veces a la vez.
 $fresh = DB::table('games')->whereNotIn('id', function ($q) use ($owner) {
