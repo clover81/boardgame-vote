@@ -13,18 +13,19 @@ import {
     DialogTitle,
     DialogTrigger,
 } from '@/components/ui/dialog';
-import { quickAddPlayer } from '@/lib/player-quick-add';
+import { quickAddPlayer, type QuickAddedPlayer } from '@/lib/player-quick-add';
 import { newSubmissionKey } from '@/lib/submission-key';
 
 /*
  * Añade un jugador habitual sin salir del formulario de una sesión. La
  * respuesta de esta petición trae el jugador guardado (también si es un
  * reintento), así que otra pestaña que añada jugadores a la vez no se mezcla.
- * Después solo se recarga la lista de jugadores: lo escrito se conserva.
+ * El formulario lo añade a su lista al momento, sin esperar a otra petición,
+ * y después recarga solo la lista de jugadores: lo escrito se conserva.
  */
 defineProps<{ label?: string }>();
 
-const emit = defineEmits<{ created: [playerId: number] }>();
+const emit = defineEmits<{ created: [player: QuickAddedPlayer] }>();
 
 const open = ref(false);
 const processing = ref(false);
@@ -65,10 +66,14 @@ const submit = async () => {
     processing.value = false;
 
     if (outcome.kind === 'created') {
-        emit('created', outcome.playerId);
+        // La respuesta trae el jugador guardado: el formulario lo añade a su
+        // lista sin pedirla otra vez, por si la conexión se corta ahora.
+        emit('created', outcome.player);
         open.value = false;
         reset();
         toast.success('Jugador añadido correctamente.');
+        // Solo para traer jugadores añadidos desde otras pestañas: si falla,
+        // el recién guardado ya está en la lista.
         router.reload({ only: ['players'] });
         return;
     }

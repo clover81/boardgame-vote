@@ -13,8 +13,14 @@ import { ACCOUNT_HEADER, currentPageAccount } from './account-guard';
  *   cambiado de cuenta, el servidor no guarda nada (409);
  * - la misma clave de envío en un reintento devuelve el mismo jugador.
  */
+export interface QuickAddedPlayer {
+    id: number;
+    name: string;
+    color: string | null;
+}
+
 export type QuickAddOutcome =
-    | { kind: 'created'; playerId: number }
+    | { kind: 'created'; player: QuickAddedPlayer }
     | { kind: 'invalid'; message: string }
     | { kind: 'failed'; message: string };
 
@@ -65,10 +71,15 @@ export async function quickAddPlayer(
     const body: unknown = await response.json().catch(() => null);
 
     if (response.ok) {
-        const id = (body as { player?: { id?: unknown } } | null)?.player?.id;
+        const player = (body as { player?: Record<string, unknown> } | null)
+            ?.player;
+        const { id, name, color } = player ?? {};
 
-        return typeof id === 'number' && Number.isInteger(id)
-            ? { kind: 'created', playerId: id }
+        return typeof id === 'number' &&
+            Number.isInteger(id) &&
+            typeof name === 'string' &&
+            (typeof color === 'string' || color === null)
+            ? { kind: 'created', player: { id, name, color } }
             : { kind: 'failed', message: RETRY_MESSAGE };
     }
 
@@ -86,4 +97,21 @@ export async function quickAddPlayer(
     }
 
     return { kind: 'failed', message: failure(response.status, body) };
+}
+
+/**
+ * La lista de jugadores del formulario con el recién guardado, sin pedirla
+ * otra vez al servidor: si la conexión se corta justo después de guardar, el
+ * jugador invitado sigue a la vista. Sin repetidos (un reintento devuelve el
+ * mismo jugador) y en orden por nombre, como la envía el servidor.
+ */
+export function withPlayer<T extends QuickAddedPlayer>(
+    players: readonly T[],
+    player: T,
+): T[] {
+    return [...players.filter((known) => known.id !== player.id), player].sort(
+        (a, b) =>
+            a.name.localeCompare(b.name, 'es', { sensitivity: 'base' }) ||
+            a.id - b.id,
+    );
 }

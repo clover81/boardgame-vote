@@ -319,7 +319,15 @@ class PlayerController extends Controller
         // respuesta pertenece a esta petición, no a la sesión que comparten
         // las pestañas, así que dos formularios a la vez no se mezclan.
         if ($request->wantsJson() && ! $request->header('X-Inertia')) {
-            return response()->json(['player' => ['id' => (int) $playerId]]);
+            // Los datos guardados de verdad (en un reintento, los del primer
+            // envío): el formulario lo añade a su lista sin otra petición.
+            $player = Player::query()->whereKey($playerId)->firstOrFail(['id', 'name', 'color']);
+
+            return response()->json(['player' => [
+                'id' => (int) $player->id,
+                'name' => $player->name,
+                'color' => $player->color,
+            ]]);
         }
 
         return redirect()->route('players.index')

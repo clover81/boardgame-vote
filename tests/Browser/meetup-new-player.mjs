@@ -143,8 +143,43 @@ await run(browser, errors, async () => {
     assert.equal(await pressedAnas(), 1);
     await assertDraftKept(page);
 
+    // Se guarda a Bea y la conexión se corta justo después, antes de recargar
+    // la lista: aparece igualmente, en su sitio, y queda invitada.
+    let cut = false;
+    await page.route(playersPost, async (route) => {
+        if (cut || route.request().method() !== 'POST') return route.fallback();
+        cut = true;
+        const response = await route.fetch();
+        await page.context().setOffline(true);
+        await route.fulfill({ response });
+    });
+    await page.getByRole('button', { name: 'Añadir otro jugador' }).click();
+    await dialog(page).getByLabel('Nombre').fill('Bea');
+    await dialog(page).getByRole('button', { name: 'Guardar jugador' }).click();
+    await dialog(page).waitFor({ state: 'hidden' });
+    assert.equal(cut, true);
+    assert.equal(await guest(page, 'Bea').getAttribute('aria-pressed'), 'true');
+    // Por orden de nombre: después de las dos Ana.
+    assert.deepEqual(
+        await page
+            .getByRole('button', { name: /^(Ana|Bea)$/ })
+            .allTextContents()
+            .then((names) => names.map((name) => name.replace('✓', '').trim())),
+        ['Ana', 'Ana', 'Bea'],
+    );
+    await page.context().setOffline(false);
+    await page.unroute(playersPost);
+    // La recarga de la lista, que falla sin conexión, deja su aviso: es el
+    // esperado.
+    for (const error of errors.filter((text) =>
+        /ERR_INTERNET_DISCONNECTED|^Network error \(.*\/meetups\/create\)$/.test(
+            text,
+        ),
+    )) {
+        errors.splice(errors.indexOf(error), 1);
+    }
+
     // Varios seguidos: cada uno queda invitado.
-    await addPlayer(page, 'Añadir otro jugador', 'Bea');
     await addPlayer(page, 'Añadir otro jugador', 'Carlos');
     await assertDraftKept(page);
     assert.equal(await pressedAnas(), 1);

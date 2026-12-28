@@ -21,7 +21,7 @@ test('the quick add returns the saved player in its own response', function () {
         ->assertOk();
 
     $ana = Player::query()->where('created_by', $user->id)->sole();
-    $response->assertExactJson(['player' => ['id' => $ana->id]]);
+    $response->assertExactJson(['player' => ['id' => $ana->id, 'name' => 'Ana', 'color' => 'violet']]);
     expect($ana->name)->toBe('Ana')
         // Nada queda en la sesión que comparten las pestañas.
         ->and(session('inertia.flash_data'))->toBeNull()
@@ -55,9 +55,11 @@ test('a retry returns the player of its own submission key, not the newest one',
     // Otra pestaña añade a otra Bea mientras se pierde la respuesta.
     $other = $this->postJson('/players', ['name' => 'Bea', 'submission_key' => (string) Str::uuid()], quickAddHeaders($user))->json('player.id');
 
-    $this->postJson('/players', $payload, quickAddHeaders($user))
+    // El reintento devuelve los datos guardados en el primer envío, aunque
+    // este llegue distinto: la lista del formulario muestra el jugador real.
+    $this->postJson('/players', [...$payload, 'name' => 'Beatriz', 'color' => 'teal'], quickAddHeaders($user))
         ->assertOk()
-        ->assertExactJson(['player' => ['id' => $first]]);
+        ->assertExactJson(['player' => ['id' => $first, 'name' => 'Bea', 'color' => 'violet']]);
 
     expect($other)->not->toBe($first)
         ->and(Player::query()->where('created_by', $user->id)->count())->toBe(2);

@@ -18,6 +18,7 @@ import AlertError from '@/components/AlertError.vue';
 import MeepleIcon from '@/components/icons/MeepleIcon.vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 import { playerNameColor, playerMeepleColor } from '@/lib/player-colors';
+import { withPlayer } from '@/lib/player-quick-add';
 
 interface Player {
     id: number;
@@ -182,9 +183,9 @@ const connectionError = ref('');
 
 const toggleAll = () => {
     form.player_ids =
-        form.player_ids.length === props.players.length
+        form.player_ids.length === playerList.value.length
             ? [...protectedIds.value]
-            : props.players.map((player) => player.id);
+            : playerList.value.map((player) => player.id);
 };
 
 const togglePlayer = (id: number) => {
@@ -195,10 +196,21 @@ const togglePlayer = (id: number) => {
         : [...form.player_ids, id];
 };
 
-// El jugador recién añadido queda invitado.
-const invitePlayer = (id: number) => {
-    if (!form.player_ids.includes(id))
-        form.player_ids = [...form.player_ids, id];
+// Jugadores añadidos desde este formulario: la respuesta de cada alta los
+// trae y se muestran sin recargar la lista, aunque se corte la conexión.
+const addedPlayers = ref<Player[]>([]);
+const playerList = computed(() =>
+    addedPlayers.value.reduce(
+        (list, player) => withPlayer(list, player),
+        props.players,
+    ),
+);
+
+// El jugador recién añadido aparece en la lista y queda invitado.
+const invitePlayer = (player: Player) => {
+    addedPlayers.value = withPlayer(addedPlayers.value, player);
+    if (!form.player_ids.includes(player.id))
+        form.player_ids = [...form.player_ids, player.id];
 };
 
 const submit = () => {
@@ -607,13 +619,13 @@ const selectedDateLabel = computed(() =>
                         }}
                     </span>
                     <button
-                        v-if="players.length"
+                        v-if="playerList.length"
                         type="button"
                         class="premium-outline min-h-11 rounded-xl px-3 text-sm font-bold"
                         @click="toggleAll"
                     >
                         {{
-                            form.player_ids.length === players.length
+                            form.player_ids.length === playerList.length
                                 ? protectedIds.length
                                     ? 'Quitar no confirmados'
                                     : 'Quitar todos'
@@ -626,7 +638,7 @@ const selectedDateLabel = computed(() =>
                     class="mt-2 grid grid-cols-2 gap-1.5 sm:grid-cols-3 sm:gap-2"
                 >
                     <button
-                        v-for="player in players"
+                        v-for="player in playerList"
                         :key="player.id"
                         type="button"
                         :aria-pressed="form.player_ids.includes(player.id)"
@@ -669,7 +681,7 @@ const selectedDateLabel = computed(() =>
                 </div>
 
                 <p
-                    v-if="!players.length"
+                    v-if="!playerList.length"
                     class="premium-metadata mt-3 text-sm font-semibold"
                 >
                     Todavía no tienes jugadores habituales. Añádelos aquí sin
@@ -679,7 +691,7 @@ const selectedDateLabel = computed(() =>
                 <div class="mt-3">
                     <PlayerQuickAddDialog
                         :label="
-                            players.length
+                            playerList.length
                                 ? 'Añadir otro jugador'
                                 : 'Añadir jugador'
                         "
