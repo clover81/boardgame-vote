@@ -71,3 +71,31 @@ test('sin partidas sale solo la cabecera, y sin sesión no se descarga', functio
     auth()->logout();
     $this->get('/plays/exportar')->assertRedirect('/login');
 });
+
+test('cada partida se exporta según su modalidad guardada, sin derrotas inventadas', function () {
+    $ana = Player::create(['created_by' => $this->owner->id, 'name' => 'Ana', 'is_active' => true]);
+    $bea = Player::create(['created_by' => $this->owner->id, 'name' => 'Bea', 'is_active' => true]);
+    $coop = Game::create(['name' => 'Pandemic', 'min_players' => 2, 'max_players' => 4]);
+
+    // Cooperativa con cero puntos del equipo y sin victoria ni derrota.
+    $teamZero = Play::create(['created_by' => $this->owner->id, 'game_id' => $coop->id, 'played_at' => '2026-10-01', 'team_score' => 0]);
+    $teamZero->players()->attach([$ana->id => ['is_winner' => false], $bea->id => ['is_winner' => false]]);
+
+    // Con jugadores pero sin ningún resultado registrado.
+    $empty = Play::create(['created_by' => $this->owner->id, 'game_id' => $this->game->id, 'played_at' => '2026-10-02']);
+    $empty->players()->attach([$ana->id => ['is_winner' => false]]);
+
+    // Individual con puntos pero sin ganador marcado.
+    $noWinner = Play::create(['created_by' => $this->owner->id, 'game_id' => $this->game->id, 'played_at' => '2026-10-03']);
+    $noWinner->players()->attach([$ana->id => ['is_winner' => false, 'score' => 0], $bea->id => ['is_winner' => false, 'score' => 7]]);
+
+    $rows = exportRows($this->actingAs($this->owner)->get('/plays/exportar')->streamedContent());
+
+    expect(array_slice($rows, 1))->toBe([
+        [(string) $teamZero->id, '01/10/2026', 'Pandemic', '', '', 'Ana', '', '', '', '0', ''],
+        [(string) $teamZero->id, '01/10/2026', 'Pandemic', '', '', 'Bea', '', '', '', '0', ''],
+        [(string) $empty->id, '02/10/2026', 'Catan', '', '', 'Ana', '', '', '', '', ''],
+        [(string) $noWinner->id, '03/10/2026', 'Catan', '', '', 'Ana', '', '0', '', '', ''],
+        [(string) $noWinner->id, '03/10/2026', 'Catan', '', '', 'Bea', '', '7', '', '', ''],
+    ]);
+});

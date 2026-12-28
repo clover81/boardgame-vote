@@ -105,7 +105,8 @@
         @hasSection('reportable')
             {{-- Con sesión iniciada, avisar desde aquí lleva la página que falló. --}}
             @if (rescue(fn () => auth()->check(), false, false))
-                <p class="report"><a href="{{ url('/settings/problema').'?desde='.rawurlencode(request()->getRequestUri()) }}">Avisar de este problema</a></p>
+                @php($reportPage = rescue(fn () => \App\Models\ProblemReport::cleanPage(request()->getRequestUri()), null, false))
+                <p class="report"><a href="{{ url('/settings/problema').($reportPage !== null ? '?desde='.rawurlencode($reportPage) : '') }}">Avisar de este problema</a></p>
             @endif
         @endif
         <footer>Clover · Buenos juegos, mejor compañía.</footer>

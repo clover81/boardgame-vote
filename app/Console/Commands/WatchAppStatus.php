@@ -67,17 +67,53 @@ class WatchAppStatus extends Command
 
         $confirmed = array_values(array_intersect($failing, $state['seen']));
         $newProblems = array_values(array_diff($confirmed, $state['alerted']));
-        $recovered = array_values(array_diff($state['alerted'], $failing));
 
+        // Solo se recupera lo que vuelve a estar bien: una advertencia («no se
+        // puede comprobar») no es haberse solucionado, y sigue pendiente.
         // «failed» no se recupera: cada envío fallido nuevo es un aviso nuevo.
-        $recovered = array_values(array_diff($recovered, ['failed']));
+        $recovered = [];
+        foreach ($state['alerted'] as $key) {
+            if ($key !== 'failed' && ($checks[$key]['state'] ?? null) === 'ok') {
+                $recovered[] = $key;
+            }
+        }
+
+        $alerted = [];
+        foreach ([...$state['alerted'], ...$newProblems] as $key) {
+            if ($key !== 'failed' && ! in_array($key, $recovered, true) && ! in_array($key, $alerted, true)) {
+                $alerted[] = $key;
+            }
+        }
+
+        // Lo que queda pendiente, para no decir que todo va bien: lo avisado
+        // que sigue fallando, lo avisado que ahora no se puede comprobar (ni
+        // bien ni mal) y los fallos vistos por primera vez, que se avisarán
+        // si se confirman en la siguiente comprobación.
+        $title = fn (string $key) => $key === 'failed' ? 'Envíos fallidos' : ($checks[$key]['title'] ?? $key);
+        $stillFailing = [];
+        $unknown = [];
+        foreach ($alerted as $key) {
+            if (in_array($key, $newProblems, true)) {
+                continue;
+            }
+
+            if (($checks[$key]['state'] ?? null) === 'error') {
+                $stillFailing[] = $title($key);
+            } else {
+                $unknown[] = $title($key);
+            }
+        }
+
+        $unconfirmed = [];
+        foreach ($failing as $key) {
+            if (! in_array($key, $newProblems, true) && ! in_array($key, $alerted, true)) {
+                $unconfirmed[] = $title($key);
+            }
+        }
 
         $next = [
             'seen' => $failing,
-            'alerted' => array_values(array_diff(
-                array_values(array_unique([...array_values(array_intersect($state['alerted'], $failing)), ...$newProblems])),
-                ['failed'],
-            )),
+            'alerted' => $alerted,
             'failed_total' => in_array('failed', $newProblems, true) || $failedTotal < $state['failed_total']
                 ? $failedTotal
                 : $state['failed_total'],
@@ -91,7 +127,10 @@ class WatchAppStatus extends Command
             try {
                 $admin->notifyNow(new AppStatusAlert(
                     $problems,
-                    array_map(fn (string $key) => $checks[$key]['title'] ?? $key, $recovered),
+                    array_map($title, $recovered),
+                    $stillFailing,
+                    $unconfirmed,
+                    $unknown,
                 ));
             } catch (Throwable $exception) {
                 // Sin enviar no se marca como avisado: se reintenta en la siguiente comprobación.

@@ -39,7 +39,8 @@ class ProblemReportController extends Controller
                     ->map(fn (ProblemReport $report) => [
                         'id' => $report->id,
                         'message' => $report->message,
-                        'page' => $report->page,
+                        // Los avisos antiguos se guardaron sin limpiar.
+                        'page' => ProblemReport::cleanPage($report->page),
                         'user_agent' => $report->user_agent,
                         'reporter' => is_string($name = $report->getAttribute('reporter_name')) ? $name : 'Cuenta eliminada',
                         'created_at' => $report->created_at->toIso8601String(),

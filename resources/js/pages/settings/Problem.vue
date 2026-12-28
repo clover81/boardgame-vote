@@ -191,11 +191,16 @@ const toggleResolved = (report: Report) => {
                         class="premium-metadata mt-1 text-xs wrap-anywhere"
                     >
                         Página:
+                        <!-- Con un trozo oculto ({token}, …) no es una dirección real. -->
                         <a
+                            v-if="!/[{…]/.test(report.page)"
                             :href="report.page"
                             class="font-semibold underline underline-offset-2"
                             >{{ report.page }}</a
                         >
+                        <span v-else class="font-semibold">{{
+                            report.page
+                        }}</span>
                     </p>
                     <p
                         v-if="report.user_agent"
