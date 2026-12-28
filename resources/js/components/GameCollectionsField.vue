@@ -11,6 +11,8 @@ const props = defineProps<{
     collections: Collection[];
     modelValue: number[];
     error?: string;
+    // Cuenta sin colecciones: el servidor creará «Mi colección».
+    firstCollection?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -82,6 +84,20 @@ const selectedCollections = computed({
                     </p>
                 </div>
             </label>
+        </div>
+
+        <div
+            v-else-if="firstCollection"
+            data-first-collection
+            class="mt-5 rounded-xl bg-brand/5 p-4 text-sm text-zinc-700 dark:bg-brand/15 dark:text-zinc-200"
+        >
+            <p class="font-bold text-zinc-900 dark:text-zinc-100">
+                Lo guardaremos en «Mi colección»
+            </p>
+            <p class="mt-1">
+                Es tu primera colección y la crearemos al guardar el juego.
+                Después podrás crear otras desde Colecciones.
+            </p>
         </div>
 
         <div

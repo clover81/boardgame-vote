@@ -14,6 +14,7 @@ use App\Support\PlayerAlertsLink;
 use App\Support\PlayerGameInterests;
 use App\Support\PlayScores;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -278,7 +279,7 @@ class PlayerController extends Controller
         return Inertia::render('players/create');
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request): RedirectResponse|JsonResponse
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
@@ -292,27 +293,44 @@ class PlayerController extends Controller
         // Un reenvío del mismo formulario (doble toque, reintento sin
         // conexión) responde como el primero, sin crear otro jugador. Dos
         // formularios distintos sí crean dos jugadores aunque se llamen igual.
-        $alreadyCreated = fn (): bool => $key !== null && Player::query()
-            ->where('created_by', $userId)->where('submission_key', $key)->exists();
+        $alreadyCreated = fn (): ?int => $key === null ? null : Player::query()
+            ->where('created_by', $userId)->where('submission_key', $key)->value('id');
 
-        if (! $alreadyCreated()) {
+        $playerId = $alreadyCreated();
+
+        if ($playerId === null) {
             try {
-                Player::create([
+                $playerId = Player::create([
                     'created_by' => $userId,
                     'name' => $validated['name'],
                     'color' => $validated['color'] ?? 'violet',
                     ...$this->contactAttributes($validated),
                     'is_active' => true,
                     'submission_key' => $key,
-                ]);
+                ])->id;
             } catch (UniqueConstraintViolationException $exception) {
                 // Dos envíos a la vez: el índice único deja pasar uno.
-                throw_unless($alreadyCreated(), $exception);
+                $playerId = $alreadyCreated() ?? throw $exception;
             }
         }
 
-        return redirect()
-            ->route('players.index')
+        // Desde el formulario de una sesión (fetch, sin salir de él): el
+        // jugador exacto de este envío, también si es un reintento. La
+        // respuesta pertenece a esta petición, no a la sesión que comparten
+        // las pestañas, así que dos formularios a la vez no se mezclan.
+        if ($request->wantsJson() && ! $request->header('X-Inertia')) {
+            // Los datos guardados de verdad (en un reintento, los del primer
+            // envío): el formulario lo añade a su lista sin otra petición.
+            $player = Player::query()->whereKey($playerId)->firstOrFail(['id', 'name', 'color']);
+
+            return response()->json(['player' => [
+                'id' => (int) $player->id,
+                'name' => $player->name,
+                'color' => $player->color,
+            ]]);
+        }
+
+        return redirect()->route('players.index')
             ->with('success', 'Jugador añadido correctamente.');
     }
 

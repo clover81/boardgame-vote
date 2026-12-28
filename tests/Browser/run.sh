@@ -13,6 +13,8 @@
 #   accounts  cambio de cuenta en otra pestaña, también con atrás/adelante
 #   network sin conexión: aviso prudente, sin duplicados ni reenvíos
 #   pages   todas las pantallas en móvil, claro y oscuro, con letra grande
+#   first-collection  cuenta nueva: primer juego en «Mi colección»
+#   meetup-new-player cuenta nueva: añadir jugadores sin salir de la sesión
 #   long-catalog  300 juegos: fichas completas, búsqueda y vuelta al mismo punto
 #   catalog-perf  (aparte) mide los catálogos con 300 y 900 juegos; ver el
 #                 propio script para CATALOG_SIZES, CATALOG_RUNS y CATALOG_JSON
@@ -40,6 +42,9 @@ export DB_CONNECTION=sqlite DB_URL='' DB_DATABASE="$tmp/browser.sqlite"
 export SESSION_DRIVER=database CACHE_STORE=array QUEUE_CONNECTION=sync
 export CATALOG_ADMIN_USER_ID=1
 export MAIL_MAILER=array NIGHTWATCH_ENABLED=false
+# Token ficticio, igual en local y en CI: guardar un juego crea el cliente de
+# BGG, que lo exige, y las pruebas nunca llaman a BGG de verdad.
+export BGG_API_TOKEN=browser-test-token
 # Los avisos y errores de Laravel van al registro del servidor, que se
 # muestra si una prueba falla (p. ej. el motivo real de una clave rechazada).
 export LOG_CHANNEL=stderr LOG_LEVEL=warning
@@ -57,7 +62,7 @@ curl --retry 8 --retry-connrefused --retry-delay 1 -fs "$APP_URL/login" >/dev/nu
     exit 1
 }
 kill -0 "$server"
-for test in ${BROWSER_TESTS:-poll meetup wishlist auth discovery transitions navigation pages journeys poll-wishlist scores play-edit-expansion problem-report app-status calendar-feed play-export accounts network long-catalog}; do
+for test in ${BROWSER_TESTS:-poll meetup wishlist auth discovery transitions navigation pages journeys poll-wishlist scores play-edit-expansion problem-report app-status calendar-feed play-export first-collection meetup-new-player accounts network long-catalog}; do
     echo "== $test"
     node "tests/Browser/$test.mjs" || {
         echo "== Avisos y errores del servidor durante $test" >&2

@@ -118,7 +118,12 @@ class GameController extends Controller
             ])->withInput();
         }
 
-        ['game' => $game, 'outcome' => $outcome] = $createGame->handle($userId, $validated, $ownedCollectionIds);
+        ['game' => $game, 'outcome' => $outcome] = $createGame->handle(
+            $userId,
+            $validated,
+            $ownedCollectionIds,
+            $request->boolean('first_collection'),
+        );
 
         $returnFilters = GameReturn::listFilters($request);
 

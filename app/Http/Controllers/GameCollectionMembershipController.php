@@ -2,12 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Collections\FirstCollection;
 use App\Models\Game;
 use App\Models\GameCollection;
 use App\Services\GameCollectionMembershipService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class GameCollectionMembershipController extends Controller
@@ -28,10 +30,10 @@ class GameCollectionMembershipController extends Controller
 
         $validated = $request->validate([
             'bgg_expansion_ids' => ['prohibited'],
+            'first_collection' => ['sometimes', 'boolean'],
             'collection_ids' => [
-                'required',
+                Rule::requiredIf(fn (): bool => ! $request->boolean('first_collection')),
                 'array',
-                'min:1',
             ],
             'collection_ids.*' => [
                 'integer',
@@ -41,12 +43,13 @@ class GameCollectionMembershipController extends Controller
             'bgg_expansion_ids.prohibited' => 'Esta acción solo añade el juego. Puedes gestionar sus expansiones desde la ficha si tienes permiso de edición.',
         ]);
 
+        $requestedIds = $validated['collection_ids'] ?? [];
         $collectionIds = GameCollection::query()
             ->where('created_by', $request->user()->id)
-            ->whereIn('id', $validated['collection_ids'])
+            ->whereIn('id', $requestedIds)
             ->pluck('id');
 
-        if ($collectionIds->count() !== count($validated['collection_ids'])) {
+        if ($collectionIds->count() !== count($requestedIds)) {
             throw ValidationException::withMessages([
                 'collection_ids' => 'Una de las colecciones seleccionadas no es válida.',
             ]);
@@ -55,15 +58,23 @@ class GameCollectionMembershipController extends Controller
         /*
          * Solo añadimos. Nunca quitamos colecciones existentes.
          */
-        $added = DB::transaction(function () use ($request, $game, $collectionIds) {
+        $userId = (int) $request->user()->id;
+        $firstCollection = $collectionIds->isEmpty() && $request->boolean('first_collection');
+        $added = DB::transaction(function () use ($userId, $game, $collectionIds, $firstCollection) {
             $lockedGame = Game::query()->lockForUpdate()->findOrFail($game->id);
             $lockedGame->ensureActiveForCollections();
 
-            return GameCollectionMembershipService::apply($lockedGame, (int) $request->user()->id, $collectionIds->all());
+            return GameCollectionMembershipService::apply(
+                $lockedGame,
+                $userId,
+                $firstCollection ? [FirstCollection::resolve($userId)] : $collectionIds->all(),
+            );
         });
-        $message = ! $added
-            ? 'El juego ya estaba en las colecciones seleccionadas.'
-            : 'Juego añadido a las colecciones seleccionadas.';
+        $message = match (true) {
+            ! $added => 'El juego ya estaba en las colecciones seleccionadas.',
+            $firstCollection => 'Juego añadido a «'.FirstCollection::NAME.'».',
+            default => 'Juego añadido a las colecciones seleccionadas.',
+        };
 
         $back = $request->query('back');
         $parameters = ['game' => $game];

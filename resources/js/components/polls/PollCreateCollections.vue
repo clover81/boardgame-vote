@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Link } from '@inertiajs/vue3';
 import InputError from '@/components/InputError.vue';
 import PlayingCardsFanIcon from '@/components/icons/PlayingCardsFanIcon.vue';
 
@@ -11,6 +12,8 @@ defineProps<{
         games_count: number;
     }>;
     availableCount: number;
+    // Sin ningún juego no hay nada que elegir: se ofrece añadir el primero.
+    hasGames: boolean;
     error?: string;
 }>();
 
@@ -97,7 +100,21 @@ const collectionIds = defineModel<number[]>('collectionIds', {
         <!-- RESUMEN -->
 
         <div
-            v-if="collectionIds.length"
+            v-if="!hasGames"
+            data-poll-no-games
+            class="mt-5 rounded-xl bg-orange-100 p-4 text-sm text-orange-800 dark:bg-orange-950/30 dark:text-orange-300"
+        >
+            <p class="font-semibold">Todavía no tienes juegos para votar.</p>
+            <Link
+                href="/games/create"
+                class="mt-1 inline-flex min-h-11 items-center font-bold underline"
+            >
+                Añadir el primer juego
+            </Link>
+        </div>
+
+        <div
+            v-else-if="collectionIds.length"
             class="mt-5 rounded-xl bg-zinc-100 p-4 dark:bg-zinc-900"
         >
             <p class="text-sm font-semibold text-zinc-700 dark:text-zinc-300">

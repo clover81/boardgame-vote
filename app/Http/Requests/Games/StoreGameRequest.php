@@ -5,6 +5,7 @@ namespace App\Http\Requests\Games;
 use App\Support\GameFormRules;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreGameRequest extends FormRequest
 {
@@ -15,10 +16,12 @@ class StoreGameRequest extends FormRequest
     {
         return [
             ...GameFormRules::catalog($this->filled('min_playtime')),
+            // Sin colecciones, el formulario avisa de que se creará «Mi
+            // colección» y lo indica con first_collection.
+            'first_collection' => ['sometimes', 'boolean'],
             'collection_ids' => [
-                'required',
+                Rule::requiredIf(fn (): bool => ! $this->boolean('first_collection')),
                 'array',
-                'min:1',
             ],
             'collection_ids.*' => [
                 'integer',

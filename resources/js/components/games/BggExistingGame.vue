@@ -12,6 +12,8 @@ defineProps<{
     errors: string[];
     processing: boolean;
     busy: boolean;
+    // Cuenta sin colecciones: el servidor creará «Mi colección».
+    firstCollection?: boolean;
 }>();
 
 const collectionIds = defineModel<number[]>('collectionIds', {
@@ -108,14 +110,31 @@ defineExpose({
         <!-- AÑADIR A OTRAS -->
 
         <div
-            v-if="availableCollections.length"
+            v-if="availableCollections.length || firstCollection"
             class="mt-6 border-t border-orange-200 pt-5 dark:border-orange-900"
         >
             <p class="font-bold text-zinc-900 dark:text-zinc-100">
-                Añadir a otras colecciones
+                {{
+                    firstCollection
+                        ? 'Lo guardaremos en «Mi colección»'
+                        : 'Añadir a otras colecciones'
+                }}
             </p>
 
-            <div :inert="processing" class="mt-4 grid gap-3 sm:grid-cols-2">
+            <p
+                v-if="firstCollection"
+                data-first-collection
+                class="mt-1 text-sm text-zinc-600 dark:text-zinc-300"
+            >
+                Es tu primera colección y la crearemos al añadir el juego.
+                Después podrás crear otras desde Colecciones.
+            </p>
+
+            <div
+                v-else
+                :inert="processing"
+                class="mt-4 grid gap-3 sm:grid-cols-2"
+            >
                 <label
                     v-for="collection in availableCollections"
                     :key="collection.id"
@@ -145,11 +164,21 @@ defineExpose({
 
             <button
                 type="button"
-                :disabled="busy || processing || collectionIds.length === 0"
+                :disabled="
+                    busy ||
+                    processing ||
+                    (collectionIds.length === 0 && !firstCollection)
+                "
                 class="mt-5 rounded-xl bg-brand px-5 py-3 font-bold text-white transition hover:opacity-90 disabled:opacity-40"
                 @click="emit('add')"
             >
-                {{ processing ? 'Añadiendo...' : 'Añadir a colecciones' }}
+                {{
+                    processing
+                        ? 'Añadiendo...'
+                        : firstCollection
+                          ? 'Añadir a «Mi colección»'
+                          : 'Añadir a colecciones'
+                }}
             </button>
         </div>
 

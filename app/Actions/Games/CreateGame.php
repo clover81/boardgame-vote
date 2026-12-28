@@ -2,6 +2,7 @@
 
 namespace App\Actions\Games;
 
+use App\Actions\Collections\FirstCollection;
 use App\Jobs\GenerateGameDescription;
 use App\Models\Game;
 use App\Services\BggGameNumbers;
@@ -35,12 +36,18 @@ final class CreateGame
     /**
      * @param  array<string, mixed>  $validated
      * @param  Collection<int, int>  $ownedCollectionIds
+     * @param  bool  $firstCollection  El formulario avisó de que se creará «Mi colección».
      * @return array{game: Game, outcome: self::EXISTING|self::LINKED|self::CREATED}
      *
      * @throws ValidationException
      */
-    public function handle(int $userId, array $validated, Collection $ownedCollectionIds): array
+    public function handle(int $userId, array $validated, Collection $ownedCollectionIds, bool $firstCollection = false): array
     {
+        // Se resuelve dentro de cada transacción, junto al juego.
+        $collectionIds = fn (): array => $firstCollection && $ownedCollectionIds->isEmpty()
+            ? [FirstCollection::resolve($userId)]
+            : $ownedCollectionIds->all();
+
         $bggId = BggGameLink::check(
             isset($validated['bgg_id']) ? (int) $validated['bgg_id'] : null,
             $validated['bgg_url'] ?? null,
@@ -92,7 +99,7 @@ final class CreateGame
                 ->first();
 
             if ($existingBggGame) {
-                DB::transaction(function () use ($existingBggGame, $bggId, $ownedCollectionIds, $userId, $selectedBggExpansions) {
+                DB::transaction(function () use ($existingBggGame, $bggId, $collectionIds, $userId, $selectedBggExpansions) {
                     $game = Game::query()->where('bgg_id', $bggId)->lockForUpdate()->findOrFail($existingBggGame->id);
                     $game->ensureActiveForCollections();
                     if ($selectedBggExpansions !== []) {
@@ -103,7 +110,7 @@ final class CreateGame
                         }
                         self::saveBggExpansions($game, $selectedBggExpansions);
                     }
-                    GameCollectionMembershipService::apply($game, $userId, $ownedCollectionIds->all());
+                    GameCollectionMembershipService::apply($game, $userId, $collectionIds());
                 });
 
                 return ['game' => $existingBggGame, 'outcome' => self::EXISTING];
@@ -128,7 +135,7 @@ final class CreateGame
                     $userId,
                     $validated,
                     $bggId,
-                    $ownedCollectionIds
+                    $collectionIds
                 ) {
                     $legacyGame = Game::query()->whereNull('bgg_id')
                         ->where('name', trim($validated['name']))
@@ -171,7 +178,7 @@ final class CreateGame
                     $legacyGame->save();
                     self::saveBggExpansions($legacyGame, $selectedBggExpansions);
 
-                    GameCollectionMembershipService::apply($legacyGame, $userId, $ownedCollectionIds->all());
+                    GameCollectionMembershipService::apply($legacyGame, $userId, $collectionIds());
                 });
 
                 return ['game' => $legacyGame, 'outcome' => self::LINKED];
@@ -212,7 +219,7 @@ final class CreateGame
 
         $game = DB::transaction(function () use (
             $validated,
-            $ownedCollectionIds,
+            $collectionIds,
             $selectedBggExpansions,
             $bggDescription,
             $bggId,
@@ -245,7 +252,7 @@ final class CreateGame
                 'is_active' => true,
             ]);
 
-            GameCollectionMembershipService::apply($game, $userId, $ownedCollectionIds->all());
+            GameCollectionMembershipService::apply($game, $userId, $collectionIds());
 
             self::saveBggExpansions($game, $selectedBggExpansions);
 
