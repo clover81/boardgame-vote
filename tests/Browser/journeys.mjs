@@ -216,11 +216,18 @@ await run(browser, errors, async () => {
 
     // 4. Editar la partida: cambiar de juego quita la ganadora (con opción
     // de conservarla) y volver al juego original recupera la guardada.
-    // Desde la ficha de Cascadia, donde solo está la partida de esta prueba.
+    // Desde la ficha de Cascadia. Otras pruebas pueden haber registrado
+    // antes partidas de Cascadia con otra fecha: la de esta prueba es la
+    // última creada, la de número más alto.
     await page.goto(gamePath);
-    await settledClick(
-        page.locator('a[href^="/plays/"][href*="/edit"]').first(),
+    const editHrefs = await page
+        .locator('a[href^="/plays/"][href*="/edit"]')
+        .evaluateAll((links) => links.map((link) => link.getAttribute('href')));
+    const playNumber = (href) => Number(href.match(/\/plays\/(\d+)\//)[1]);
+    const ownEdit = editHrefs.reduce((latest, href) =>
+        playNumber(href) > playNumber(latest) ? href : latest,
     );
+    await settledClick(page.locator(`a[href="${ownEdit}"]`).first());
     await page.waitForURL(/\/plays\/\d+\/edit/);
     const editWinner = page
         .locator('section, div')
