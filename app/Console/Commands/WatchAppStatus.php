@@ -67,17 +67,35 @@ class WatchAppStatus extends Command
 
         $confirmed = array_values(array_intersect($failing, $state['seen']));
         $newProblems = array_values(array_diff($confirmed, $state['alerted']));
-        $recovered = array_values(array_diff($state['alerted'], $failing));
 
+        // Solo se recupera lo que vuelve a estar bien: una advertencia («no se
+        // puede comprobar») no es haberse solucionado, y sigue pendiente.
         // «failed» no se recupera: cada envío fallido nuevo es un aviso nuevo.
-        $recovered = array_values(array_diff($recovered, ['failed']));
+        $recovered = [];
+        foreach ($state['alerted'] as $key) {
+            if ($key !== 'failed' && ($checks[$key]['state'] ?? null) === 'ok') {
+                $recovered[] = $key;
+            }
+        }
+
+        $alerted = [];
+        foreach ([...$state['alerted'], ...$newProblems] as $key) {
+            if ($key !== 'failed' && ! in_array($key, $recovered, true) && ! in_array($key, $alerted, true)) {
+                $alerted[] = $key;
+            }
+        }
+
+        // Lo ya avisado que sigue sin funcionar, para no decir que todo va bien.
+        $stillFailing = [];
+        foreach ($alerted as $key) {
+            if (! in_array($key, $newProblems, true)) {
+                $stillFailing[] = $checks[$key]['title'] ?? $key;
+            }
+        }
 
         $next = [
             'seen' => $failing,
-            'alerted' => array_values(array_diff(
-                array_values(array_unique([...array_values(array_intersect($state['alerted'], $failing)), ...$newProblems])),
-                ['failed'],
-            )),
+            'alerted' => $alerted,
             'failed_total' => in_array('failed', $newProblems, true) || $failedTotal < $state['failed_total']
                 ? $failedTotal
                 : $state['failed_total'],
@@ -92,6 +110,7 @@ class WatchAppStatus extends Command
                 $admin->notifyNow(new AppStatusAlert(
                     $problems,
                     array_map(fn (string $key) => $checks[$key]['title'] ?? $key, $recovered),
+                    $stillFailing,
                 ));
             } catch (Throwable $exception) {
                 // Sin enviar no se marca como avisado: se reintenta en la siguiente comprobación.

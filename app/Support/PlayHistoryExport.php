@@ -64,15 +64,22 @@ final class PlayHistoryExport
                         self::relatedName($play, 'meetup') ?: self::relatedName($play, 'poll'),
                     ];
 
+                    // La modalidad guardada de la partida, como en su edición:
+                    // de equipo, individual o aún sin resultados.
+                    $teamMode = PlayScores::savedTeamMode($play);
                     $team = [
-                        match ($play->team_result) {
+                        $teamMode === true ? match ($play->team_result) {
                             'won' => 'Ganado',
                             'lost' => 'Perdido',
                             default => '',
-                        },
-                        self::number($play->team_score),
+                        } : '',
+                        $teamMode === true ? self::number($play->team_score) : '',
                         (string) $play->notes,
                     ];
+
+                    // «No» solo si consta quién ganó; sin ganadores, en blanco.
+                    $hasWinner = $teamMode === false
+                        && $play->players->contains(fn ($player) => $play->isIndividualWinner($player));
 
                     if ($play->players->isEmpty()) {
                         self::row($out, [...$common, '', '', '', ...$team]);
@@ -85,8 +92,8 @@ final class PlayHistoryExport
                             ...$common,
                             $player->name,
                             // En las cooperativas gana o pierde el equipo, no cada uno.
-                            $play->team_result === null ? ($play->isIndividualWinner($player) ? 'Sí' : 'No') : '',
-                            self::number(data_get($player, 'pivot.score')),
+                            $hasWinner ? ($play->isIndividualWinner($player) ? 'Sí' : 'No') : '',
+                            $teamMode === false ? self::number(data_get($player, 'pivot.score')) : '',
                             ...$team,
                         ]);
                     }
