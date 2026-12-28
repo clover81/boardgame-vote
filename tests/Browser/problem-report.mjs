@@ -1,4 +1,4 @@
-// «Avisar de un problema»: desde el menú del móvil, el aviso lleva la
+// «Avisar de un problema»: directo desde «Más» en el móvil, el aviso lleva la
 // página desde la que se abrió; el administrador lo ve en Ajustes y lo
 // marca como resuelto.
 import assert from 'node:assert/strict';
@@ -14,11 +14,9 @@ await run(browser, errors, async () => {
     );
     await login(friend, 'favoritos@example.test');
     await friend.goto('/plays');
+    // Directo en «Más», sin abrir el menú de usuario.
     await friend.getByRole('button', { name: 'Más', exact: true }).click();
-    await friend.locator('[data-test="sidebar-menu-button"]').click();
-    await friend
-        .getByRole('menuitem', { name: 'Avisar de un problema' })
-        .click();
+    await friend.getByRole('link', { name: 'Avisar de un problema' }).click();
     await friend.waitForURL(
         (url) =>
             url.pathname === '/settings/problema' &&
@@ -34,7 +32,7 @@ await run(browser, errors, async () => {
     assert.equal(await friend.getByLabel('¿Qué ha pasado?').inputValue(), '');
     // Quien no administra no ve la lista de avisos.
     assert.equal(await friend.locator('[data-problem-reports]').count(), 0);
-    console.log('Aviso enviado desde el menú, con la página de origen');
+    console.log('Aviso enviado desde «Más», con la página de origen');
 
     const admin = await newPage(
         await browser.newContext({ ...mobile, baseURL }),

@@ -7,6 +7,7 @@ import AppLogoIcon from '@/components/AppLogoIcon.vue';
 import NavMain from '@/components/NavMain.vue';
 import SidebarAppearanceSwitcher from '@/components/SidebarAppearanceSwitcher.vue';
 import SidebarInstallApp from '@/components/SidebarInstallApp.vue';
+import SidebarReportProblem from '@/components/SidebarReportProblem.vue';
 import NavUser from '@/components/NavUser.vue';
 import { formatAppVersion } from '@/lib/app-version';
 import { navGroups, withoutBottomNav } from '@/lib/navigation';
@@ -109,6 +110,7 @@ const groups = computed(() => {
 
         <SidebarFooter class="border-t border-border pt-3">
             <SidebarInstallApp />
+            <SidebarReportProblem />
             <SidebarAppearanceSwitcher />
             <NavUser />
             <p

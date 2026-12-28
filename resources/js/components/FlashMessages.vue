@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { usePage } from '@inertiajs/vue3';
+import { router, usePage } from '@inertiajs/vue3';
 import { computed, watch } from 'vue';
 import { toast } from 'vue-sonner';
+import { problemReportHref } from '@/lib/problem-report';
 
 interface Flash {
     success?: string | null;
@@ -17,9 +18,17 @@ watch(
     () => [flash.value.success, flash.value.error] as const,
     ([success, error]) => {
         if (error) {
+            // Si algo sale mal, avisar queda a un toque, con la página ya apuntada.
+            const href = page.props.auth?.user
+                ? problemReportHref(page.url)
+                : null;
+
             toast.error('Ha ocurrido un problema', {
                 description: error,
-                duration: 5000,
+                duration: href ? 8000 : 5000,
+                action: href
+                    ? { label: 'Avisar', onClick: () => router.visit(href) }
+                    : undefined,
             });
         } else if (success) {
             toast.success('Todo listo', {

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Link, router, usePage } from '@inertiajs/vue3';
-import { Activity, LifeBuoy, LogOut, Settings } from '@lucide/vue';
+import { Activity, LogOut, Settings } from '@lucide/vue';
 import { computed } from 'vue';
 import {
     DropdownMenuGroup,
@@ -20,15 +20,7 @@ type Props = {
 
 const logoutData = useLogoutData();
 
-// El aviso lleva la página desde la que se abre, para saber dónde pasó.
 const page = usePage();
-const problemHref = computed(() => {
-    const current = page.url;
-
-    return current.startsWith('/settings/problema')
-        ? '/settings/problema'
-        : `/settings/problema?desde=${encodeURIComponent(current)}`;
-});
 
 // Solo el administrador de la app (la cuenta del catálogo compartido).
 const isAdmin = computed(() => page.props.can_discover_games === true);
@@ -53,12 +45,6 @@ defineProps<Props>();
             <Link class="block w-full cursor-pointer" :href="edit()" prefetch>
                 <Settings class="mr-2 h-4 w-4" />
                 Ajustes
-            </Link>
-        </DropdownMenuItem>
-        <DropdownMenuItem :as-child="true">
-            <Link class="block w-full cursor-pointer" :href="problemHref">
-                <LifeBuoy class="mr-2 h-4 w-4" />
-                Avisar de un problema
             </Link>
         </DropdownMenuItem>
         <DropdownMenuItem v-if="isAdmin" :as-child="true">
