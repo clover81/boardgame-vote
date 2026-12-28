@@ -90,15 +90,31 @@ await run(browser, errors, async () => {
     await gameCard('Azul').click();
     await toggle.getByText('Sin puntuaciones').waitFor();
 
-    // Quitar a un participante quita su puntuación.
+    // Quitar a un participante quita su puntuación; volver a marcarlo por
+    // error la recupera, como al editar. Si no se vuelve a marcar, no cuenta.
     await toggle.click();
     await scoreOf('Ana').fill('0');
     await scoreOf('Bea').fill('7');
     await participant('Bea').click();
+    assert.equal(await scoreOf('Bea').count(), 0);
     await participant('Bea').click();
-    assert.equal(await scoreOf('Bea').inputValue(), '');
+    assert.equal(await scoreOf('Bea').inputValue(), '7');
     assert.equal(await scoreOf('Ana').inputValue(), '0');
-    console.log('Cambio de juego y participante quitado limpian sus puntos');
+    // También vuelve marcada como ganadora.
+    const beaWins = page
+        .locator('section')
+        .filter({ has: page.getByRole('heading', { name: /¿Quién ganó/ }) })
+        .getByRole('button', { name: /^Bea/ });
+    await beaWins.click();
+    assert.equal(await beaWins.getAttribute('aria-pressed'), 'true');
+    await participant('Bea').click();
+    await participant('Bea').click();
+    assert.equal(await beaWins.getAttribute('aria-pressed'), 'true');
+    await beaWins.click();
+    await scoreOf('Bea').fill('');
+    console.log(
+        'Cambio de juego limpia los puntos; volver a marcar los recupera',
+    );
 
     // Se guarda: el cero se ve; Bea, sin puntos, no muestra nada.
     await page.getByRole('button', { name: 'Registrar partida' }).click();

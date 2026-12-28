@@ -330,6 +330,27 @@ async function test() {
         await owner.evaluate(() => document.activeElement?.id),
         'play-date',
     );
+    // Desmarcar al ganador por error y volver a marcarlo: sigue de ganador.
+    const winnersSection = owner
+        .locator('section')
+        .filter({ has: owner.getByRole('heading', { name: /¿Quién ganó\?/ }) });
+    await winnersSection.getByRole('button', { name: /^Ana/ }).click();
+    const winnerButtons = winnersSection.locator(
+        'button[aria-pressed="true"] span.font-semibold',
+    );
+    const winners = await winnerButtons.allInnerTexts();
+    assert.deepEqual(winners, ['Ana']);
+    const winnerCheckbox = owner
+        .locator('#play-details label')
+        .filter({ has: owner.locator('input[type="checkbox"]') })
+        .filter({ hasText: new RegExp(`^\\s*${winners[0]}\\s*✓?\\s*$`) })
+        .first();
+    await winnerCheckbox.click();
+    assert.equal(await winnerButtons.count(), 0);
+    await winnerCheckbox.click();
+    assert.deepEqual(await winnerButtons.allInnerTexts(), winners);
+    console.log('Ganador desmarcado y vuelto a marcar: sigue de ganador');
+    await winnersSection.getByRole('button', { name: /^Ana/ }).click();
     const notes = 'Partida tras desempate';
     await owner.locator('#play-notes').fill(notes);
     await button(owner, 'Registrar partida').click();

@@ -162,9 +162,30 @@ form.defaults();
 |--------------------------------------------------------------------------
 */
 
+// Quien se desmarca deja de contar, pero se guardan aparte sus puntos y en
+// qué juegos ganó: si se vuelve a marcar (un toque por error), los recupera
+// en los juegos que sigan marcados. Igual que al editar una partida.
+const removedParticipants = new Map<
+    number,
+    { scores: Record<number, string>; winnerGameIds: number[] }
+>();
+
 watch(
     () => [...form.player_ids],
-    (ids) => {
+    (ids, previous) => {
+        for (const id of previous.filter((id) => !ids.includes(id))) {
+            removedParticipants.set(id, {
+                scores: Object.fromEntries(
+                    Object.entries(form.scores).flatMap(([gameId, scores]) =>
+                        scores[id] === undefined ? [] : [[gameId, scores[id]]],
+                    ),
+                ),
+                winnerGameIds: Object.entries(form.winner_player_ids)
+                    .filter(([, winners]) => winners.includes(id))
+                    .map(([gameId]) => Number(gameId)),
+            });
+        }
+
         for (const key of Object.keys(form.winner_player_ids)) {
             const gameId = Number(key);
             const current = form.winner_player_ids[gameId] ?? [];
@@ -179,6 +200,25 @@ watch(
                 ids,
             );
         }
+
+        for (const id of ids.filter((id) => !previous.includes(id))) {
+            const removed = removedParticipants.get(id);
+            removedParticipants.delete(id);
+            if (!removed) continue;
+
+            for (const [key, score] of Object.entries(removed.scores)) {
+                const gameId = Number(key);
+                if (!form.game_ids.includes(gameId)) continue;
+                form.scores[gameId] = { ...form.scores[gameId], [id]: score };
+            }
+            for (const gameId of removed.winnerGameIds) {
+                if (!form.game_ids.includes(gameId)) continue;
+                form.winner_player_ids[gameId] = [
+                    ...(form.winner_player_ids[gameId] ?? []),
+                    id,
+                ];
+            }
+        }
     },
 );
 
@@ -187,6 +227,15 @@ watch(
 watch(
     () => [...form.game_ids],
     (ids) => {
+        // Tampoco vuelven con quien se desmarcó: el juego empieza de cero.
+        for (const removed of removedParticipants.values()) {
+            for (const key of Object.keys(removed.scores))
+                if (!ids.includes(Number(key)))
+                    delete removed.scores[Number(key)];
+            removed.winnerGameIds = removed.winnerGameIds.filter((id) =>
+                ids.includes(id),
+            );
+        }
         form.scores = Object.fromEntries(
             Object.entries(form.scores).filter(([id]) =>
                 ids.includes(Number(id)),
