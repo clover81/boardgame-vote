@@ -14,29 +14,38 @@ export function meetupDisplayStatus(
 }
 
 const partidas = (count: number) => (count === 1 ? 'partida' : 'partidas');
+const registradas = (count: number) =>
+    `${count} ${partidas(count)} ${count === 1 ? 'registrada' : 'registradas'}`;
+const turnos = (count: number) => (count === 1 ? 'turno' : 'turnos');
 
 /**
- * Partidas de una sesión en el listado: las previstas mientras no se ha
- * jugado; después, las registradas de verdad frente a las previstas.
+ * Partidas de una sesión: las previstas mientras no se ha jugado; después,
+ * las registradas de verdad. Una votación puede dar varias partidas, así
+ * que los turnos resueltos se dicen aparte cuando no cuadran.
  */
 export function meetupPlaysLabel(
     planned: number,
     played: number,
+    resolved: number,
     { past, cancelled }: { past: boolean; cancelled: boolean },
 ): string {
     if (cancelled || (!past && played === 0))
         return `${planned} ${partidas(planned)}`;
 
-    if (played > planned)
-        return `${played} partidas registradas (${planned} ${planned === 1 ? 'prevista' : 'previstas'})`;
+    if (played === 0) return 'Sin partidas registradas';
 
-    return `${played} de ${planned} ${partidas(planned)} ${planned === 1 ? 'registrada' : 'registradas'}`;
+    if (resolved >= planned)
+        return played === planned
+            ? registradas(played)
+            : `${registradas(played)} en ${planned} ${turnos(planned)}`;
+
+    return `${registradas(played)} · ${resolved} de ${planned} ${turnos(planned)}`;
 }
 
 /**
- * Estilo de la etiqueta de estado: completada, con el aspecto de una sesión
- * cerrada; en marcha o pendiente de registrar, el verde de abierta; si no,
- * el de su estado (borrador, cancelada…).
+ * Estilo de la etiqueta de estado: completada o con el registro a medias,
+ * discretas, como una sesión cerrada; en marcha o pendiente de registrar,
+ * el verde de abierta; si no, el de su estado (borrador, cancelada…).
  */
 export function meetupStatusStyle(
     phaseLabel: string | null | undefined,
@@ -44,6 +53,8 @@ export function meetupStatusStyle(
     displayStatus: string,
 ): string {
     if (completed && phaseLabel === 'Completada') return 'completed';
+
+    if (phaseLabel === 'Registro incompleto') return 'closed';
 
     return phaseLabel ? 'open' : displayStatus;
 }

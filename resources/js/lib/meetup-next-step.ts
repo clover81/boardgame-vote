@@ -107,15 +107,30 @@ export function meetupNextStep(
         meetup.has_second_game ? ` de la ${slotNameLower(slot)}` : '';
 
     if (meetup.skip_voting) {
-        return status('play') === 'done'
-            ? { text: '¡Sesión completada! Los invitados ya ven la partida.' }
-            : {
-                  text: 'Sin votación: cuando juguéis, registra la partida de ese día y aparecerá en el enlace de todos.',
-                  label: 'Registrar partida',
-                  // La partida va a esta sesión, no a cualquiera de ese día;
-                  // desde Inicio, volver y guardar regresan a Inicio.
-                  href: `/plays/create?meetup=${meetup.id}${fromDashboard ? '&back=%2Fdashboard' : ''}`,
-              };
+        // La partida va a esta sesión, no a cualquiera de ese día; desde
+        // Inicio, volver y guardar regresan a Inicio.
+        const registerHref = `/plays/create?meetup=${meetup.id}${fromDashboard ? '&back=%2Fdashboard' : ''}`;
+
+        if (journey.completed) {
+            return {
+                text: '¡Sesión completada! Los invitados ya ven la partida.',
+            };
+        }
+
+        // Dos partidas previstas y solo una registrada: falta la otra.
+        if (status('play') === 'done') {
+            return {
+                text: 'Hay una partida registrada de las dos previstas. Si jugasteis otra, regístrala y aparecerá en el enlace de todos.',
+                label: 'Registrar otra partida',
+                href: registerHref,
+            };
+        }
+
+        return {
+            text: 'Sin votación: cuando juguéis, registra la partida de ese día y aparecerá en el enlace de todos.',
+            label: 'Registrar partida',
+            href: registerHref,
+        };
     }
 
     const openPolls = [1, 2]
@@ -279,11 +294,36 @@ export function meetupNextStep(
         }
     }
 
+    // Solo se anuncia el final con todos los turnos resueltos.
+    if (journey.completed) {
+        return {
+            text: [
+                '¡Sesión completada!',
+                decided(),
+                'Los invitados ya ven cómo fue.',
+            ]
+                .filter(Boolean)
+                .join(' '),
+        };
+    }
+
+    // Pasado el día, algún turno se quedó sin votación (o en borrador) y
+    // sin partida: se dice lo que hay, sin pedir que se prepare nada.
+    const missing = slots
+        .filter((slot) => {
+            const poll = pollFor(slot);
+
+            return !poll || !['open', 'closed'].includes(poll.status);
+        })
+        .sort((a, b) => a - b);
+
     return {
         text: [
-            '¡Sesión completada!',
+            'Registro incompleto.',
             decided(),
-            'Los invitados ya ven cómo fue.',
+            missing.length
+                ? `${missing.length > 1 ? 'Las partidas' : `La ${slotNameLower(missing[0])}`} no ${missing.length > 1 ? 'llegaron' : 'llegó'} a votarse, así que no ${missing.length > 1 ? 'tienen' : 'tiene'} partida registrada.`
+                : '',
         ]
             .filter(Boolean)
             .join(' '),

@@ -111,16 +111,35 @@ function completedScenarios(User $owner, Game $game): array
     $stillOpen = completedMeetup($owner, 93, ['status' => 'open']);
     completedPlay($stillOpen, $game, completedPoll($stillOpen, 1));
 
+    // Dos partidas, las dos desde la primera votación: un turno sin jugar.
+    $sameSlot = completedMeetup($owner, 94, ['has_second_game' => true]);
+    $firstOnly = completedPoll($sameSlot, 1);
+    completedPlay($sameSlot, $game, $firstOnly);
+    completedPlay($sameSlot, $game, $firstOnly);
+
+    // Sin votación, dos previstas y una registrada.
+    $skippedHalf = completedMeetup($owner, 95, ['skip_voting' => true, 'has_second_game' => true]);
+    completedPlay($skippedHalf, $game);
+
+    // Sin votación, dos previstas y dos registradas.
+    $skippedBoth = completedMeetup($owner, 96, ['skip_voting' => true, 'has_second_game' => true]);
+    completedPlay($skippedBoth, $game);
+    completedPlay($skippedBoth, $game);
+
+    // [sesión, completada, partidas, turnos resueltos, etiqueta del listado]
     return [
-        'dos de dos' => [$both, true, 2],
-        'una de dos' => [$half, false, 1],
-        'segunda sin votación' => [$noSecondPoll, false, 1],
-        'desempate jugado' => [$tied, true, 1],
-        'desempate abierto' => [$roundOpen, false, 0],
-        'sin votación, tres partidas' => [$skipped, true, 3],
-        'sin votación, sin partidas' => [$skippedEmpty, false, 0],
-        'cancelada' => [$cancelled, false, 0],
-        'abierta con su partida' => [$stillOpen, true, 1],
+        'dos de dos' => [$both, true, 2, 2, 'Completada'],
+        'una de dos' => [$half, false, 1, 1, 'Registro incompleto'],
+        'segunda sin votación' => [$noSecondPoll, false, 1, 1, 'Registro incompleto'],
+        'desempate jugado' => [$tied, true, 1, 1, 'Completada'],
+        'desempate abierto' => [$roundOpen, false, 0, 0, null],
+        'sin votación, tres partidas' => [$skipped, true, 3, 1, 'Completada'],
+        'sin votación, sin partidas' => [$skippedEmpty, false, 0, 0, null],
+        'cancelada' => [$cancelled, false, 0, 0, null],
+        'abierta con su partida' => [$stillOpen, true, 1, 1, 'Completada'],
+        'dos partidas del primer turno' => [$sameSlot, false, 2, 1, 'Registro incompleto'],
+        'sin votación, una de dos' => [$skippedHalf, false, 1, 1, 'Registro incompleto'],
+        'sin votación, dos de dos' => [$skippedBoth, true, 2, 2, 'Completada'],
     ];
 }
 
@@ -130,10 +149,10 @@ test('the list tells completed meetups apart, also old ones, with their real pla
     $page = $this->actingAs($this->owner)->get('/meetups')->assertOk();
     $rows = collect($page->viewData('page')['props']['meetups'])->keyBy('id');
 
-    foreach ($scenarios as $name => [$meetup, $completed, $played]) {
+    foreach ($scenarios as $name => [$meetup, $completed, $played, $resolved, $label]) {
         $row = $rows[$meetup->id];
-        expect([$row['completed'], $row['played_count']])->toBe([$completed, $played], $name)
-            ->and($row['phase_label'])->toBe($completed ? 'Completada' : null, $name);
+        expect([$row['completed'], $row['played_count'], $row['resolved_slots']])->toBe([$completed, $played, $resolved], $name)
+            ->and($row['phase_label'])->toBe($label, $name);
     }
 });
 
@@ -145,7 +164,11 @@ test('the batch tally agrees with the meetup journey', function () {
         $journey = MeetupJourney::forOrganizer($meetup->fresh());
         $expectedPlayed = $meetup->status === 'cancelled' ? 0 : $journey->playedCount();
 
-        expect($tally[$meetup->id])->toBe(['played' => $expectedPlayed, 'completed' => $journey->completed()], $name);
+        expect($tally[$meetup->id])->toBe([
+            'played' => $expectedPlayed,
+            'resolved' => $journey->resolvedSlots(),
+            'completed' => $journey->completed(),
+        ], $name);
     }
 });
 
@@ -202,4 +225,50 @@ test('the list needs the same queries with many old meetups as with a few', func
     $add(3, 12);
 
     expect($count())->toBe($few);
+});
+
+test('an old meetup with only part registered says so, also in its page, without asking for reminders', function () {
+    // La segunda votación nunca llegó a crearse.
+    $meetup = completedMeetup($this->owner, 40, ['has_second_game' => true]);
+    completedPlay($meetup, $this->game, completedPoll($meetup, 1));
+
+    $journey = MeetupJourney::forOrganizer($meetup);
+    expect($journey->completed())->toBeFalse()
+        ->and($journey->recordIncomplete())->toBeTrue()
+        ->and($journey->phaseLabel())->toBe('Registro incompleto')
+        ->and($journey->playPending())->toBeFalse();
+
+    $this->actingAs($this->owner)->get("/meetups/{$meetup->id}")->assertInertia(fn (Assert $page) => $page
+        ->where('journey.phase_label', 'Registro incompleto')
+        ->where('journey.completed', false)
+        ->where('journey.played_count', 1)
+        ->where('journey.resolved_slots', 1));
+
+    // Inicio no la vuelve a pedir como partida pendiente.
+    $this->actingAs($this->owner)->get('/dashboard')->assertInertia(fn (Assert $page) => $page
+        ->where('pendingPlays', []));
+});
+
+test('two plays from the first poll do not complete a two-slot meetup', function () {
+    $meetup = completedMeetup($this->owner, 2, ['has_second_game' => true]);
+    $first = completedPoll($meetup, 1);
+    completedPlay($meetup, $this->game, $first);
+    completedPlay($meetup, $this->game, $first);
+
+    $journey = MeetupJourney::forOrganizer($meetup);
+    expect([$journey->playedCount(), $journey->resolvedSlots(), $journey->completed()])->toBe([2, 1, false])
+        ->and($journey->phaseLabel())->not->toBe('Completada');
+});
+
+test('a meetup without voting needs every planned play to be completed', function () {
+    $meetup = completedMeetup($this->owner, 2, ['skip_voting' => true, 'has_second_game' => true]);
+    completedPlay($meetup, $this->game);
+
+    $journey = MeetupJourney::forOrganizer($meetup);
+    expect([$journey->resolvedSlots(), $journey->completed(), $journey->phaseLabel()])->toBe([1, false, 'Registro incompleto']);
+
+    completedPlay($meetup, $this->game);
+
+    $journey = MeetupJourney::forOrganizer($meetup->fresh());
+    expect([$journey->resolvedSlots(), $journey->completed(), $journey->phaseLabel()])->toBe([2, true, 'Completada']);
 });

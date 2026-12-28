@@ -13,23 +13,26 @@ use Illuminate\Support\Collection;
  * cada una. Sigue las mismas reglas que MeetupJourney::completed() y
  * MeetupJourney::playedCount() (las pruebas comprueban que coinciden):
  *
- * - Sin votación: cuentan sus partidas registradas para esa sesión, y basta
- *   con una para completarla.
+ * - Sin votación: cuentan sus partidas registradas para esa sesión; cada
+ *   una cubre un turno previsto.
  * - Con votación: cada turno previsto debe tener su votación terminada y una
  *   partida registrada desde ella (o desde su desempate). Una votación o un
  *   desempate abiertos dejan el turno sin resolver.
  * - Una sesión cancelada o en borrador no se completa ni suma partidas.
+ *
+ * Turnos resueltos y partidas no son lo mismo: una votación puede dar
+ * varias partidas.
  */
 final class MeetupPlayTally
 {
     /**
      * @param  Collection<int, Meetup>  $meetups  sesiones de un mismo organizador
-     * @return array<int, array{played: int, completed: bool}> por id de sesión
+     * @return array<int, array{played: int, resolved: int, completed: bool}> por id de sesión
      */
     public static function forMeetups(Collection $meetups): array
     {
         $active = $meetups->filter(fn (Meetup $meetup) => in_array($meetup->status, ['open', 'closed'], true));
-        $tally = $meetups->mapWithKeys(fn (Meetup $meetup) => [$meetup->id => ['played' => 0, 'completed' => false]])->all();
+        $tally = $meetups->mapWithKeys(fn (Meetup $meetup) => [$meetup->id => ['played' => 0, 'resolved' => 0, 'completed' => false]])->all();
 
         if ($active->isEmpty()) {
             return $tally;
@@ -75,15 +78,18 @@ final class MeetupPlayTally
 
         foreach ($skipping as $meetup) {
             $played = $bySession->get($meetup->id, 0);
-            $tally[$meetup->id] = ['played' => $played, 'completed' => $played > 0];
+            $planned = count(MeetupJourney::slotNumbers($meetup));
+            $resolved = min($played, $planned);
+            $tally[$meetup->id] = ['played' => $played, 'resolved' => $resolved, 'completed' => $resolved === $planned];
         }
 
         foreach ($voting as $meetup) {
             $slotPolls = $polls->get($meetup->id, collect());
+            $slots = MeetupJourney::slotNumbers($meetup);
             $played = 0;
-            $completed = true;
+            $resolved = 0;
 
-            foreach (MeetupJourney::slotNumbers($meetup) as $slot) {
+            foreach ($slots as $slot) {
                 /** @var Poll|null $poll */
                 $poll = $slotPolls->get($slot);
                 $round = $poll?->tieBreakPoll;
@@ -93,12 +99,12 @@ final class MeetupPlayTally
                 $votingOpen = $poll !== null && ($poll->status === 'open'
                     || ($poll->status === 'closed' && $round?->status === 'open'));
 
-                if ($poll === null || ! in_array($poll->status, ['open', 'closed'], true) || $votingOpen || $slotPlays === 0) {
-                    $completed = false;
+                if ($poll !== null && in_array($poll->status, ['open', 'closed'], true) && ! $votingOpen && $slotPlays > 0) {
+                    $resolved++;
                 }
             }
 
-            $tally[$meetup->id] = ['played' => $played, 'completed' => $completed];
+            $tally[$meetup->id] = ['played' => $played, 'resolved' => $resolved, 'completed' => $resolved === count($slots)];
         }
 
         return $tally;

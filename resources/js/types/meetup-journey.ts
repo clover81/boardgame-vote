@@ -40,6 +40,8 @@ export interface MeetupJourney {
     completed?: boolean;
     /** Partidas registradas de verdad en la sesión. */
     played_count?: number;
+    /** Turnos previstos con su partida (una votación puede dar varias). */
+    resolved_slots?: number;
     slot: number;
     signature: string;
     status_url: string | null;

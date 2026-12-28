@@ -547,8 +547,12 @@ final class MeetupJourney
             $has('voting') => 'Votación abierta',
             array_filter($this->slots, fn (array $slot) => $this->slotTied($slot)) !== [] => 'Empate pendiente',
             $has('result') => 'Juego elegido',
+            $this->completed() => 'Completada',
+            // Pasado el día con algo registrado pero no todo: se dice sin más,
+            // sin pedir de nuevo que se prepare o registre nada.
+            $this->recordIncomplete() => 'Registro incompleto',
             $this->statuses['attendance'] === 'current' => 'Confirmación abierta',
-            $this->meetup->skip_voting => $has('played') ? 'Completada' : 'Pendiente de partida',
+            $this->meetup->skip_voting => $has('played') ? 'Partida registrada' : 'Pendiente de partida',
             $has('pending') => 'Preparando votación',
             // Todos los turnos previstos tienen su partida.
             default => 'Completada',
@@ -556,16 +560,38 @@ final class MeetupJourney
     }
 
     /**
-     * ¿Están resueltos todos los turnos previstos? Cada uno con su partida
-     * registrada (en una sesión sin votación, basta con una). Es lo que la
-     * ficha llama «¡Sesión completada!», y lo mismo que calcula
-     * MeetupPlayTally para el listado sin construir el recorrido.
+     * Turnos previstos con su partida registrada. Una votación puede dar
+     * varias partidas, así que no es lo mismo que contar partidas. Sin
+     * votación las partidas no van por turnos: cada una cubre uno.
+     */
+    public function resolvedSlots(): int
+    {
+        if (! in_array($this->meetup->status, ['open', 'closed'], true)) {
+            return 0;
+        }
+
+        return $this->meetup->skip_voting
+            ? min($this->plays->count(), count($this->slots))
+            : count(array_filter($this->slots, fn (array $slot) => $slot['state'] === 'played'));
+    }
+
+    /**
+     * ¿Están resueltos todos los turnos previstos? Es lo que la ficha llama
+     * «¡Sesión completada!», y lo mismo que calcula MeetupPlayTally para el
+     * listado sin construir el recorrido.
      */
     public function completed(): bool
     {
+        return $this->slots !== [] && $this->resolvedSlots() === count($this->slots);
+    }
+
+    /** Pasada, con alguna partida registrada, pero sin todos los turnos resueltos. */
+    public function recordIncomplete(): bool
+    {
         return in_array($this->meetup->status, ['open', 'closed'], true)
-            && $this->slots !== []
-            && array_diff(array_column($this->slots, 'state'), ['played']) === [];
+            && $this->meetup->hasPassed()
+            && $this->plays->isNotEmpty()
+            && ! $this->completed();
     }
 
     /** Partidas registradas de verdad en la sesión (pueden no coincidir con las previstas). */
@@ -696,6 +722,7 @@ final class MeetupJourney
             'phase_label' => $this->phaseLabel(),
             'completed' => $this->completed(),
             'played_count' => $this->playedCount(),
+            'resolved_slots' => $this->resolvedSlots(),
             'slot' => $this->slot,
             'signature' => $this->signature(),
             'status_url' => $guest ? route('meetups.public.guest.journey', self::routeParams($this->meetup, $guest), false) : null,

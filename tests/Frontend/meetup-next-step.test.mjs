@@ -19,6 +19,9 @@ const journey = {
         { key: 'play', status: 'locked' },
     ],
 };
+// Lo que envía el servidor con todos los turnos resueltos.
+const playedSteps = journey.steps.map((step) => ({ ...step, status: 'done' }));
+const doneJourney = { ...journey, steps: playedSteps, completed: true };
 const poll = (id, slot, status = 'open') => ({
     id,
     status,
@@ -151,7 +154,7 @@ void test('Sesión completada: los ganadores de cada juego', () => {
                 plays: [{ game: 'Cascadia', winners: ['Ana', 'Dani'] }],
             }),
         ],
-        resultJourney,
+        doneJourney,
     );
 
     assert.equal(
@@ -218,7 +221,7 @@ void test('Una partida cooperativa se resume con el resultado del equipo', () =>
                 ],
             }),
         ],
-        resultJourney,
+        doneJourney,
     );
 
     assert.equal(
@@ -240,7 +243,7 @@ void test('Con varios juegos registrados desde la misma votación, salen todos',
                 ],
             }),
         ],
-        resultJourney,
+        doneJourney,
     );
 
     assert.equal(
@@ -289,5 +292,86 @@ void test('Sesión sin votación: registrar desde Inicio vuelve a Inicio', () =>
     assert.equal(
         meetupNextStep(skip, [], open, 'meetup').href,
         '/plays/create?meetup=7',
+    );
+});
+
+void test('Pasado el día, con la primera registrada y la segunda sin votación, no se anuncia el final', () => {
+    const step = meetupNextStep(
+        { ...meetup, has_passed: true },
+        [
+            closed(11, 1, {
+                has_registered_play: true,
+                plays: [{ game: 'Azul', winners: ['Miki'] }],
+            }),
+        ],
+        { ...journey, steps: playedSteps, completed: false },
+    );
+
+    assert.doesNotMatch(step.text, /completada/);
+    assert.equal(
+        step.text,
+        'Registro incompleto. Primera partida: Azul, ganó Miki. La segunda partida no llegó a votarse, así que no tiene partida registrada.',
+    );
+    assert.equal(step.href, undefined);
+});
+
+void test('Pasado el día, con la segunda votación en borrador, tampoco', () => {
+    const step = meetupNextStep(
+        { ...meetup, has_passed: true },
+        [
+            closed(11, 1, {
+                has_registered_play: true,
+                plays: [{ game: 'Azul', winners: ['Miki'] }],
+            }),
+            poll(12, 2, 'draft'),
+        ],
+        { ...journey, steps: playedSteps, completed: false },
+    );
+
+    assert.match(step.text, /^Registro incompleto\./);
+    assert.match(step.text, /La segunda partida no llegó a votarse/);
+});
+
+void test('Dos partidas desde la primera votación no completan la sesión de dos turnos', () => {
+    const step = meetupNextStep(
+        { ...meetup, has_passed: true },
+        [
+            closed(11, 1, {
+                has_registered_play: true,
+                plays: [
+                    { game: 'Azul', winners: ['Miki'] },
+                    { game: 'Catan', winners: ['Ana'] },
+                ],
+            }),
+        ],
+        { ...journey, steps: playedSteps, completed: false },
+    );
+
+    assert.doesNotMatch(step.text, /completada/);
+    assert.match(
+        step.text,
+        /Primera partida: Azul, ganó Miki; Catan, ganó Ana\./,
+    );
+});
+
+void test('Sin votación, dos previstas y una registrada: se ofrece registrar la otra', () => {
+    const skip = { ...meetup, skip_voting: true, has_passed: true };
+    const step = meetupNextStep(skip, [], {
+        ...journey,
+        steps: playedSteps,
+        completed: false,
+    });
+
+    assert.doesNotMatch(step.text, /completada/);
+    assert.equal(step.label, 'Registrar otra partida');
+    assert.equal(step.href, '/plays/create?meetup=7');
+});
+
+void test('Sin votación y con todas las previstas registradas, completada', () => {
+    const skip = { ...meetup, skip_voting: true, has_passed: true };
+
+    assert.equal(
+        meetupNextStep(skip, [], doneJourney).text,
+        '¡Sesión completada! Los invitados ya ven la partida.',
     );
 });

@@ -9,38 +9,51 @@ const upcoming = { past: false, cancelled: false };
 const past = { past: true, cancelled: false };
 
 await test('antes de jugar se ven las partidas previstas', () => {
-    assert.equal(meetupPlaysLabel(2, 0, upcoming), '2 partidas');
-    assert.equal(meetupPlaysLabel(1, 0, upcoming), '1 partida');
+    assert.equal(meetupPlaysLabel(2, 0, 0, upcoming), '2 partidas');
+    assert.equal(meetupPlaysLabel(1, 0, 0, upcoming), '1 partida');
 });
 
-await test('después, las registradas frente a las previstas', () => {
-    assert.equal(meetupPlaysLabel(2, 2, past), '2 de 2 partidas registradas');
-    assert.equal(meetupPlaysLabel(2, 1, past), '1 de 2 partidas registradas');
-    assert.equal(meetupPlaysLabel(2, 0, past), '0 de 2 partidas registradas');
-    assert.equal(meetupPlaysLabel(1, 1, past), '1 de 1 partida registrada');
+await test('una partida por turno: basta con las registradas', () => {
+    assert.equal(meetupPlaysLabel(2, 2, 2, past), '2 partidas registradas');
+    assert.equal(meetupPlaysLabel(1, 1, 1, past), '1 partida registrada');
+});
+
+await test('dos partidas del mismo turno no son dos de dos', () => {
+    assert.equal(
+        meetupPlaysLabel(2, 2, 1, past),
+        '2 partidas registradas · 1 de 2 turnos',
+    );
+});
+
+await test('con turnos a medias, se dicen aparte', () => {
+    assert.equal(
+        meetupPlaysLabel(2, 1, 1, past),
+        '1 partida registrada · 1 de 2 turnos',
+    );
+    assert.equal(meetupPlaysLabel(2, 0, 0, past), 'Sin partidas registradas');
 });
 
 await test('una partida registrada antes de la fecha ya cuenta', () => {
     assert.equal(
-        meetupPlaysLabel(2, 1, upcoming),
-        '1 de 2 partidas registradas',
+        meetupPlaysLabel(2, 1, 1, upcoming),
+        '1 partida registrada · 1 de 2 turnos',
     );
 });
 
-await test('sin votación se pueden registrar más de las previstas', () => {
+await test('más partidas que turnos, con todos resueltos', () => {
     assert.equal(
-        meetupPlaysLabel(1, 3, past),
-        '3 partidas registradas (1 prevista)',
+        meetupPlaysLabel(1, 3, 1, past),
+        '3 partidas registradas en 1 turno',
     );
     assert.equal(
-        meetupPlaysLabel(2, 3, past),
-        '3 partidas registradas (2 previstas)',
+        meetupPlaysLabel(2, 3, 2, past),
+        '3 partidas registradas en 2 turnos',
     );
 });
 
 await test('una cancelada solo muestra las previstas', () => {
     assert.equal(
-        meetupPlaysLabel(2, 0, { past: true, cancelled: true }),
+        meetupPlaysLabel(2, 0, 0, { past: true, cancelled: true }),
         '2 partidas',
     );
 });
@@ -54,5 +67,10 @@ await test('cada estado conserva su estilo', () => {
     );
     assert.equal(meetupStatusStyle('Votación abierta', false, 'open'), 'open');
     assert.equal(meetupStatusStyle(null, false, 'cancelled'), 'cancelled');
+    // Registro incompleto, discreto: nunca el verde de «en marcha».
+    assert.equal(
+        meetupStatusStyle('Registro incompleto', false, 'open'),
+        'closed',
+    );
     assert.equal(meetupStatusStyle(null, false, 'draft'), 'draft');
 });

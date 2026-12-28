@@ -32,6 +32,7 @@ const playsSummary = computed(() =>
         ? meetupPlaysLabel(
               props.meetup.has_second_game ? 2 : 1,
               props.journey.played_count ?? 0,
+              props.journey.resolved_slots ?? 0,
               { past: true, cancelled: false },
           )
         : null,

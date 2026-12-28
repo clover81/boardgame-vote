@@ -36,7 +36,7 @@ final class MeetupIndexPage
                 // Fase y votos de las que aún están en marcha; de las de la
                 // última semana, solo si falta registrar la partida (una
                 // completada ya no tiene nada pendiente).
-                ['played' => $played, 'completed' => $completed] = $tally[$meetup->id];
+                ['played' => $played, 'resolved' => $resolved, 'completed' => $completed] = $tally[$meetup->id];
                 $date = $meetup->starts_on->toDateString();
                 $upcoming = $date >= now(self::TIMEZONE)->toDateString();
                 $journey = in_array($meetup->status, ['open', 'closed'], true)
@@ -49,6 +49,8 @@ final class MeetupIndexPage
                         $journey?->phaseLabel() === 'Empate pendiente' => 'Empate pendiente',
                         (bool) $journey?->playPending() => 'Falta registrar partida',
                         $completed => 'Completada',
+                        // Algo registrado pero no todo: discreto, sin recordatorios.
+                        $played > 0 => 'Registro incompleto',
                         default => null,
                     };
 
@@ -66,6 +68,7 @@ final class MeetupIndexPage
                     'phase_label' => $phaseLabel,
                     'completed' => $completed,
                     'played_count' => $played,
+                    'resolved_slots' => $resolved,
                     'progress_phase' => $upcoming ? $journey?->progressPhase() : null,
                     'vote_progress' => $upcoming ? $journey?->voteProgress() ?? [] : [],
                 ];
