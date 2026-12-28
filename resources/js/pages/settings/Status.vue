@@ -101,7 +101,7 @@ const flushFailed = () => {
         <Heading
             variant="small"
             title="Estado de la app"
-            description="Si funciona lo que trabaja en segundo plano: correos, avisos al móvil, recordatorios y cierre de votaciones."
+            description="Si funciona lo que trabaja en segundo plano: correos, avisos al móvil, recordatorios y cierre de votaciones. Si algo deja de funcionar, te avisamos por correo."
         />
 
         <section

@@ -56,3 +56,9 @@ Schedule::call(function () {
     ->name('latido-estado')
     ->everyMinute()
     ->withoutOverlapping(5);
+
+// Si algo deja de funcionar, avisa al administrador por correo (una vez por problema).
+Schedule::command('app:watch-status')
+    ->name('vigilar-estado')
+    ->everyFiveMinutes()
+    ->withoutOverlapping(10);

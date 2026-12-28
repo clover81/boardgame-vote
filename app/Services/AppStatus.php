@@ -40,6 +40,36 @@ class AppStatus
     }
 
     /**
+     * Lo último que se avisó al administrador por correo (ver WatchAppStatus).
+     *
+     * Nulo si nunca se ha comprobado.
+     *
+     * @return array{seen: list<string>, alerted: list<string>, failed_total: int}|null
+     */
+    public function alertState(string $key): ?array
+    {
+        $value = rescue(fn () => $this->store()->get($key), null, false);
+
+        if (! is_array($value)) {
+            return null;
+        }
+
+        $list = fn (mixed $items): array => is_array($items) ? array_values(array_filter($items, 'is_string')) : [];
+
+        return [
+            'seen' => $list($value['seen'] ?? null),
+            'alerted' => $list($value['alerted'] ?? null),
+            'failed_total' => is_int($value['failed_total'] ?? null) ? $value['failed_total'] : 0,
+        ];
+    }
+
+    /** @param array{seen: list<string>, alerted: list<string>, failed_total: int} $state */
+    public function saveAlertState(string $key, array $state): void
+    {
+        $this->store()->forever($key, $state);
+    }
+
+    /**
      * @return array{checked_at: string, overall: string, checks: list<array{key: string, title: string, state: string, summary: string, detail: string|null}>, failed: array{total: int, recent: list<array{id: int|string, job: string, queue: string, error: string, failed_at: string}>}}
      */
     public function report(): array
