@@ -4,6 +4,7 @@ use App\Http\Controllers\AppLaunchController;
 use App\Http\Controllers\BggController;
 use App\Http\Controllers\BggDiscoveryController;
 use App\Http\Controllers\BggImportController;
+use App\Http\Controllers\CalendarFeedController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExpansionController;
 use App\Http\Controllers\FriendCollectionController;
@@ -92,6 +93,12 @@ Route::middleware(['signed', 'throttle:20,1'])->group(function () {
         ->whereNumber('player')
         ->name('player-notifications.unsubscribe.confirm');
 });
+
+// Calendario al que se suscribe el móvil: el enlace secreto es la credencial.
+Route::get('calendario/{token}.ics', [CalendarFeedController::class, 'show'])
+    ->where('token', '[A-Za-z0-9]{40}')
+    ->middleware('throttle:60,1')
+    ->name('calendar-feed.show');
 
 Route::prefix('invitation/{token}')
     ->where(['token' => '[a-f0-9]{64}'])

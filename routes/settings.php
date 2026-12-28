@@ -3,6 +3,7 @@
 use App\Http\Controllers\Settings\AccountPushController;
 use App\Http\Controllers\Settings\AppearanceController;
 use App\Http\Controllers\Settings\AppStatusController;
+use App\Http\Controllers\Settings\CalendarFeedSettingsController;
 use App\Http\Controllers\Settings\ProblemReportController;
 use App\Http\Controllers\Settings\ProfileController;
 use App\Http\Controllers\Settings\SecurityController;
@@ -38,6 +39,12 @@ Route::middleware(['auth'])->group(function () {
     Route::patch('settings/problema/{report}', [ProblemReportController::class, 'resolve'])
         ->whereNumber('report')
         ->name('problem-reports.resolve');
+
+    Route::get('settings/calendario', [CalendarFeedSettingsController::class, 'edit'])->name('calendar-feed.edit');
+    Route::post('settings/calendario', [CalendarFeedSettingsController::class, 'store'])
+        ->middleware('throttle:6,1')
+        ->name('calendar-feed.store');
+    Route::delete('settings/calendario', [CalendarFeedSettingsController::class, 'destroy'])->name('calendar-feed.destroy');
 
     Route::get('settings/estado', [AppStatusController::class, 'show'])->name('app-status.show');
     Route::delete('settings/estado/fallos', [AppStatusController::class, 'flushFailed'])->name('app-status.flush-failed');

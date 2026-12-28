@@ -3,6 +3,7 @@ import { computed, onBeforeMount, onMounted, ref, watch } from 'vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import {
     CalendarPlus,
+    CalendarSync,
     ChevronRight,
     UsersRound,
     CalendarHeart,
@@ -224,6 +225,16 @@ const statusLabel = (meetup: Meetup & { displayStatus: string }) =>
         >
             <CalendarPlus class="size-5 shrink-0" aria-hidden="true" />
             Nueva sesión de juegos
+        </Link>
+
+        <Link
+            href="/settings/calendario"
+            class="mt-2 inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-brand-ink dark:text-highlight-ink"
+            data-calendar-feed-link
+        >
+            <CalendarSync class="size-4 shrink-0" aria-hidden="true" />
+            Añadir tus sesiones a tu calendario
+            <ChevronRight class="size-4 shrink-0" aria-hidden="true" />
         </Link>
 
         <InvitedMeetups
