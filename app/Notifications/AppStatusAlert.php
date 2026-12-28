@@ -16,11 +16,15 @@ class AppStatusAlert extends Notification
      * @param  list<array{title: string, summary: string}>  $problems  Lo que ha dejado de funcionar.
      * @param  list<string>  $recovered  Lo que vuelve a funcionar.
      * @param  list<string>  $stillFailing  Lo ya avisado que sigue sin funcionar.
+     * @param  list<string>  $unconfirmed  Fallos vistos una vez, aún sin confirmar.
+     * @param  list<string>  $unknown  Lo ya avisado que ahora no se puede comprobar.
      */
     public function __construct(
         public readonly array $problems,
         public readonly array $recovered,
         public readonly array $stillFailing = [],
+        public readonly array $unconfirmed = [],
+        public readonly array $unknown = [],
     ) {}
 
     /** @return list<'mail'> */
@@ -32,7 +36,8 @@ class AppStatusAlert extends Notification
     public function toMail(object $notifiable): MailMessage
     {
         // «Todo vuelve a funcionar» solo si no queda ningún problema.
-        $allClear = $this->problems === [] && $this->stillFailing === [];
+        $allClear = $this->problems === [] && $this->stillFailing === []
+            && $this->unconfirmed === [] && $this->unknown === [];
 
         $mail = (new MailMessage)->subject(match (true) {
             $this->problems !== [] => 'Clover: algo no funciona',
@@ -57,6 +62,14 @@ class AppStatusAlert extends Notification
 
         if ($this->stillFailing !== []) {
             $mail->line('Sigue sin funcionar: '.implode(', ', $this->stillFailing).'.');
+        }
+
+        if ($this->unknown !== []) {
+            $mail->line('No se puede comprobar ahora: '.implode(', ', $this->unknown).'.');
+        }
+
+        if ($this->unconfirmed !== []) {
+            $mail->line('Puede que también falle (se confirmará en la próxima comprobación): '.implode(', ', $this->unconfirmed).'.');
         }
 
         return $mail

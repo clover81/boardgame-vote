@@ -85,11 +85,29 @@ class WatchAppStatus extends Command
             }
         }
 
-        // Lo ya avisado que sigue sin funcionar, para no decir que todo va bien.
+        // Lo que queda pendiente, para no decir que todo va bien: lo avisado
+        // que sigue fallando, lo avisado que ahora no se puede comprobar (ni
+        // bien ni mal) y los fallos vistos por primera vez, que se avisarán
+        // si se confirman en la siguiente comprobación.
+        $title = fn (string $key) => $key === 'failed' ? 'Envíos fallidos' : ($checks[$key]['title'] ?? $key);
         $stillFailing = [];
+        $unknown = [];
         foreach ($alerted as $key) {
-            if (! in_array($key, $newProblems, true)) {
-                $stillFailing[] = $checks[$key]['title'] ?? $key;
+            if (in_array($key, $newProblems, true)) {
+                continue;
+            }
+
+            if (($checks[$key]['state'] ?? null) === 'error') {
+                $stillFailing[] = $title($key);
+            } else {
+                $unknown[] = $title($key);
+            }
+        }
+
+        $unconfirmed = [];
+        foreach ($failing as $key) {
+            if (! in_array($key, $newProblems, true) && ! in_array($key, $alerted, true)) {
+                $unconfirmed[] = $title($key);
             }
         }
 
@@ -109,8 +127,10 @@ class WatchAppStatus extends Command
             try {
                 $admin->notifyNow(new AppStatusAlert(
                     $problems,
-                    array_map(fn (string $key) => $checks[$key]['title'] ?? $key, $recovered),
+                    array_map($title, $recovered),
                     $stillFailing,
+                    $unconfirmed,
+                    $unknown,
                 ));
             } catch (Throwable $exception) {
                 // Sin enviar no se marca como avisado: se reintenta en la siguiente comprobación.

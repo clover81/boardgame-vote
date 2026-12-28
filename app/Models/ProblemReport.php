@@ -6,6 +6,7 @@ use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Route;
 
 /**
  * Aviso de un problema enviado por un usuario desde la app.
@@ -34,11 +35,19 @@ class ProblemReport extends Model
     }
 
     /**
+     * Parámetros de ruta que son identificadores numéricos conocidos (una
+     * sesión, una partida…). Cualquier otro, aunque sea un número, puede ser
+     * una credencial y se cambia por su nombre.
+     */
+    private const ID_PARAMETERS = ['bggId', 'collection', 'game', 'invitation', 'meetup', 'play', 'player', 'poll'];
+
+    /**
      * Página de la app desde la que se avisa: solo rutas propias (empiezan
      * por una barra y no por dos), nunca otra web, y sin nada privado. Se
-     * quitan la consulta y el ancla, y los trozos de la ruta que no son un
-     * número (tokens de invitado, del calendario, de contraseña…) se cambian
-     * por su nombre: «/invitation/{token}».
+     * quitan la consulta y el ancla, y los parámetros de la ruta que no son
+     * identificadores conocidos (tokens de invitado, del calendario, de
+     * contraseña…) se cambian por su nombre: «/invitation/{token}». Limpiar
+     * una página ya limpia la deja igual.
      */
     public static function cleanPage(mixed $page): ?string
     {
@@ -57,13 +66,14 @@ class ProblemReport extends Model
         return self::withoutSecrets(explode('?', explode('#', $page, 2)[0], 2)[0]);
     }
 
-    /** La ruta con solo los números (identificadores) y los nombres fijos. */
+    /** La ruta con solo los identificadores conocidos y los nombres fijos. */
     private static function withoutSecrets(string $path): string
     {
         $request = Request::create($path, 'GET');
+        $routes = array_filter(app('router')->getRoutes()->get('GET'), fn (Route $route) => ! $route->isFallback);
 
-        foreach (app('router')->getRoutes()->get('GET') as $route) {
-            if ($route->isFallback || ! $route->matches($request)) {
+        foreach ($routes as $route) {
+            if (! $route->matches($request)) {
                 continue;
             }
 
@@ -72,17 +82,62 @@ class ProblemReport extends Model
 
             return '/'.ltrim((string) preg_replace_callback(
                 '/\{(\w+)\??\}/',
-                fn (array $match) => is_string($value = $values[$match[1]] ?? null) && preg_match('/^\d{1,10}$/', $value) === 1
+                fn (array $match) => in_array($match[1], self::ID_PARAMETERS, true)
+                    && is_string($value = $values[$match[1]] ?? null) && preg_match('/^\d{1,10}$/', $value) === 1
                     ? $value
                     : '{'.$match[1].'}',
                 $route->uri(),
             ), '/');
         }
 
-        // Página que la app no conoce: se quedan las palabras y los números.
+        // Ya limpia («/invitation/{token}», «/calendario/{token}.ics»): igual.
+        foreach ($routes as $route) {
+            if (self::isCleanedForm($path, $route->uri())) {
+                return $path;
+            }
+        }
+
+        // Página que la app no conoce: solo los nombres fijos de sus rutas.
+        $known = [];
+        foreach ($routes as $route) {
+            foreach (explode('/', $route->uri()) as $segment) {
+                if (! str_contains($segment, '{')) {
+                    $known[$segment] = true;
+                }
+            }
+        }
+
         return implode('/', array_map(
-            fn (string $segment) => $segment === '' || preg_match('/^([a-z][a-z-]{0,30}|\d{1,10})$/', $segment) === 1 ? $segment : '…',
+            fn (string $segment) => $segment === '' || isset($known[$segment]) ? $segment : '…',
             explode('/', $path),
         ));
+    }
+
+    /** Si la ruta es la forma limpia de esta plantilla de ruta. */
+    private static function isCleanedForm(string $path, string $uri): bool
+    {
+        $pathSegments = explode('/', trim($path, '/'));
+        $uriSegments = explode('/', trim($uri, '/'));
+
+        if (count($pathSegments) !== count($uriSegments)) {
+            return false;
+        }
+
+        foreach ($uriSegments as $i => $segment) {
+            // Trozos fijos y parámetros por separado: «{token}.ics».
+            $parts = preg_split('/\{(\w+)\??\}/', $segment, -1, PREG_SPLIT_DELIM_CAPTURE) ?: [$segment];
+            $pattern = '';
+            foreach ($parts as $index => $part) {
+                $pattern .= $index % 2 === 0
+                    ? preg_quote($part, '/')
+                    : (in_array($part, self::ID_PARAMETERS, true) ? '(?:\{'.$part.'\}|\d{1,10})' : '\{'.$part.'\}');
+            }
+
+            if (preg_match('/^'.$pattern.'$/', $pathSegments[$i]) !== 1) {
+                return false;
+            }
+        }
+
+        return true;
     }
 }

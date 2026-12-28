@@ -127,8 +127,31 @@ test('la página del aviso no guarda ni envía tokens, credenciales ni parámetr
     'avisos del jugador' => ['/avisos/12/'.str_repeat('a1b2', 16), '/avisos/12/{token}'],
     'restablecer contraseña' => ['/reset-password/Secreto123abcdef?email=bea%40example.test', '/reset-password/{token}'],
     'parámetros' => ['/plays/12/edit?token=Secreto123&back=%2Fvote%2FSecreto9#Secreto8', '/plays/12/edit'],
-    'página desconocida' => ['/no-existe/Secreto123abcdefghij/7', '/no-existe/…/7'],
+    'página desconocida' => ['/no-existe/Secreto123abcdefghij/7', '/…/…/…'],
+    'credencial numérica' => ['/vota/123456', '/vota/{voteToken}'],
+    'votación con credencial numérica' => ['/vote/Secreto123/987654', '/vote/{token}/{voteToken}'],
+    'identificador de usuario de verificación' => ['/email/verify/42/Secreto123', '/email/verify/{id}/{hash}'],
 ]);
+
+test('limpiar dos veces una página da lo mismo que limpiarla una', function (string $page) {
+    $once = ProblemReport::cleanPage($page);
+
+    expect($once)->not->toBeNull()
+        ->and(ProblemReport::cleanPage($once))->toBe($once);
+})->with([
+    '/invitation/'.str_repeat('a1b2', 16).'/guest/7/'.str_repeat('a1b2', 16).'/journey',
+    '/calendario/Secreto123abcdefghijklmnopqrstuvwxyz0123.ics',
+    '/vota/123456',
+    '/plays/12/edit?back=%2Fplays',
+    '/meetups/3',
+    '/no-existe/Secreto123abcdefghij/7',
+    '/plays/no-numero/edit',
+    '/',
+]);
+
+test('en una página desconocida no se cuela un trozo con llaves', function () {
+    expect(ProblemReport::cleanPage('/{Secreto123}/{token}'))->toBe('/…/…');
+});
 
 test('la página del aviso rechaza caracteres de control que la sacarían de la app', function (string $page) {
     $this->actingAs(User::factory()->create())
