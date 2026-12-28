@@ -1,7 +1,8 @@
 // Editar una partida con expansión, cambiar de juego y volver al original:
 // la expansión vuelve con los ganadores y los puntos, también en las
 // cooperativas, y no se pierde al guardar. Si se quitó a propósito antes
-// de cambiar, sigue quitada.
+// de cambiar, sigue quitada. Y desmarcar a alguien por error y volver a
+// marcarle no le quita sus puntos ni la victoria.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { baseURL, launch, login, mobile, newPage, run } from './browser.mjs';
@@ -69,6 +70,32 @@ await run(browser, errors, async () => {
         'true',
     );
     console.log('Competitiva: A → B → A conserva expansión, ganadora y puntos');
+
+    // Desmarcar a una participante por error y volver a marcarla recupera
+    // sus puntos y que ganó; guardar no los pierde.
+    const participant = (name) =>
+        page
+            .locator('label')
+            .filter({ has: page.locator('input[type="checkbox"]') })
+            .filter({ hasText: new RegExp(`^\\s*${name}\\s*✓?\\s*$`) })
+            .first();
+    const anaWins = () =>
+        page
+            .locator('section')
+            .filter({ hasText: /Ganadores|¿Quién ganó\?/ })
+            .getByRole('button', { name: 'Ana' })
+            .last()
+            .getAttribute('aria-pressed');
+    await participant('Ana').click();
+    assert.equal(await scoreOf('Ana').count(), 0);
+    await participant('Ana').click();
+    assert.equal(await scoreOf('Ana').inputValue(), '31');
+    assert.equal(await anaWins(), 'true');
+    await save();
+    await openEdit(extra.competitive);
+    assert.equal(await scoreOf('Ana').inputValue(), '31');
+    assert.equal(await anaWins(), 'true');
+    console.log('Participante desmarcada y vuelta a marcar: puntos y victoria');
 
     // Cooperativa: lo mismo con el resultado y los puntos del equipo.
     await openEdit(extra.cooperative);
