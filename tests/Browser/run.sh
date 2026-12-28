@@ -42,6 +42,9 @@ export DB_CONNECTION=sqlite DB_URL='' DB_DATABASE="$tmp/browser.sqlite"
 export SESSION_DRIVER=database CACHE_STORE=array QUEUE_CONNECTION=sync
 export CATALOG_ADMIN_USER_ID=1
 export MAIL_MAILER=array NIGHTWATCH_ENABLED=false
+# Token ficticio, igual en local y en CI: guardar un juego crea el cliente de
+# BGG, que lo exige, y las pruebas nunca llaman a BGG de verdad.
+export BGG_API_TOKEN=browser-test-token
 # Los avisos y errores de Laravel van al registro del servidor, que se
 # muestra si una prueba falla (p. ej. el motivo real de una clave rechazada).
 export LOG_CHANNEL=stderr LOG_LEVEL=warning
