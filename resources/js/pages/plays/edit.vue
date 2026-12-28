@@ -120,10 +120,28 @@ const availableExpansions = computed(() => {
 | Cambio de juego
 |--------------------------------------------------------------------------
 |
-| Solo reseteamos la expansión cuando el usuario
-| cambia realmente el juego.
+| La expansión no pasa de un juego a otro. Al volver al juego original se
+| recupera la que tenía elegida (la guardada, o «Sin expansión» si el
+| usuario la quitó a propósito), siempre que siga disponible.
 |
 */
+
+let originalExpansionId = props.play.expansion_id;
+
+watch(
+    () => form.expansion_id,
+    (expansionId) => {
+        if (form.game_id === props.play.game_id)
+            originalExpansionId = expansionId;
+    },
+);
+
+const originalExpansionFor = (gameId: number) =>
+    props.games
+        .find((game) => game.id === gameId)
+        ?.expansions.some((expansion) => expansion.id === originalExpansionId)
+        ? originalExpansionId
+        : null;
 
 let initialGameId = form.game_id;
 
@@ -131,7 +149,10 @@ watch(
     () => form.game_id,
     (newGameId) => {
         if (newGameId !== initialGameId) {
-            form.expansion_id = null;
+            form.expansion_id =
+                newGameId === props.play.game_id
+                    ? originalExpansionFor(newGameId)
+                    : null;
 
             // Los puntos no pasan de un juego a otro; al volver al juego
             // original se recuperan los guardados (de quien siga jugando).
