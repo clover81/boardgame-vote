@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Settings\AccountPushController;
 use App\Http\Controllers\Settings\AppearanceController;
+use App\Http\Controllers\Settings\AppStatusController;
 use App\Http\Controllers\Settings\ProblemReportController;
 use App\Http\Controllers\Settings\ProfileController;
 use App\Http\Controllers\Settings\SecurityController;
@@ -37,6 +38,9 @@ Route::middleware(['auth'])->group(function () {
     Route::patch('settings/problema/{report}', [ProblemReportController::class, 'resolve'])
         ->whereNumber('report')
         ->name('problem-reports.resolve');
+
+    Route::get('settings/estado', [AppStatusController::class, 'show'])->name('app-status.show');
+    Route::delete('settings/estado/fallos', [AppStatusController::class, 'flushFailed'])->name('app-status.flush-failed');
 
     Route::patch('settings/appearance', [AppearanceController::class, 'update'])
         ->name('appearance.update');

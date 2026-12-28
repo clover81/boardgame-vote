@@ -1,5 +1,7 @@
 <?php
 
+use App\Jobs\QueueHeartbeat;
+use App\Services\AppStatus;
 use App\Services\GameDescriptionQueueProcessor;
 use Illuminate\Cache\RateLimiter;
 use Illuminate\Foundation\Inspiring;
@@ -44,3 +46,13 @@ Schedule::command('bgg:refresh-discovery')
     ->name('descubrir-juegos-bgg')
     ->everyMinute()
     ->withoutOverlapping(10);
+
+// Latido para «Estado de la app»: demuestra que las tareas programadas y la
+// cola funcionan. Si alguno se para, el administrador lo ve en Ajustes.
+Schedule::call(function () {
+    app(AppStatus::class)->recordSchedulerBeat();
+    QueueHeartbeat::dispatch();
+})
+    ->name('latido-estado')
+    ->everyMinute()
+    ->withoutOverlapping(5);
