@@ -7,6 +7,7 @@ use App\Models\Meetup;
 use App\Models\Play;
 use App\Models\Player;
 use App\Models\Poll;
+use App\Models\ProblemReport;
 use App\Models\User;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Routing\Middleware\ThrottleRequests;
@@ -93,6 +94,9 @@ test('another account cannot read or change any resource it does not own', funct
     $play = Play::create(['created_by' => $owner->id, 'game_id' => $game->id, 'played_at' => '2026-11-29']);
     $play->players()->attach($player->id);
 
+    // Un aviso de problema: solo el administrador de la app lo gestiona.
+    $report = ProblemReport::create(['user_id' => $owner->id, 'message' => 'Algo falla']);
+
     $passkeyId = DB::table('passkeys')->insertGetId([
         'user_id' => $owner->id,
         'name' => 'Móvil',
@@ -114,6 +118,7 @@ test('another account cannot read or change any resource it does not own', funct
         'candidate' => $candidate->id,
         'participant' => $participant->id,
         'play' => $play->id,
+        'report' => $report->id,
     ];
 
     $this->actingAs($intruder);
