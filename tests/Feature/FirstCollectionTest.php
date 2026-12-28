@@ -45,14 +45,17 @@ test('later games reuse the personal collection instead of creating another', fu
     expect($collection->games()->pluck('name')->sort()->values()->all())->toBe(['Azul', 'Carcassonne']);
 });
 
-test('two simultaneous first games end up in a single personal collection', function () {
+// Comprueba el respaldo por índice único con una sola conexión. La carrera
+// real, con dos conexiones MySQL, está en tests/Concurrency/first-collection.php.
+test('if the personal collection appears just before inserting it, the game uses it', function () {
     $user = User::factory()->create();
     $raced = false;
 
     // Justo después de comprobar que no tiene ninguna, otra pestaña la
     // crea y la confirma: el índice único frena este intento.
     DB::listen(function ($query) use (&$raced, $user) {
-        if ($raced || ! str_starts_with($query->sql, 'select "id", "name" from "game_collections"')) {
+        // Comillas de SQLite o de MySQL.
+        if ($raced || preg_match('/^select [`"]id[`"], [`"]name[`"] from [`"]game_collections[`"]/', $query->sql) !== 1) {
             return;
         }
         $raced = true;

@@ -23,6 +23,11 @@ final class FirstCollection
     /** @throws ValidationException */
     public static function resolve(int $userId): int
     {
+        // Las pestañas de la misma cuenta esperan aquí su turno, sobre la
+        // fila de la cuenta, que siempre existe. Bloquear solo el rango vacío
+        // de sus colecciones provoca interbloqueos en MySQL al insertar.
+        DB::table('users')->where('id', $userId)->lockForUpdate()->value('id');
+
         // Lectura con bloqueo: en MySQL ve lo que otra pestaña acaba de
         // confirmar, aunque la transacción empezara antes.
         $existing = self::owned($userId);
