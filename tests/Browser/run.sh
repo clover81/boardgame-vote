@@ -14,6 +14,7 @@
 #   network sin conexión: aviso prudente, sin duplicados ni reenvíos
 #   pages   todas las pantallas en móvil, claro y oscuro, con letra grande
 #   first-collection  cuenta nueva: primer juego en «Mi colección»
+#   meetup-new-player cuenta nueva: añadir jugadores sin salir de la sesión
 #   long-catalog  300 juegos: fichas completas, búsqueda y vuelta al mismo punto
 #   catalog-perf  (aparte) mide los catálogos con 300 y 900 juegos; ver el
 #                 propio script para CATALOG_SIZES, CATALOG_RUNS y CATALOG_JSON
@@ -58,7 +59,7 @@ curl --retry 8 --retry-connrefused --retry-delay 1 -fs "$APP_URL/login" >/dev/nu
     exit 1
 }
 kill -0 "$server"
-for test in ${BROWSER_TESTS:-poll meetup wishlist auth discovery transitions navigation pages journeys poll-wishlist scores play-edit-expansion problem-report app-status calendar-feed play-export first-collection accounts network long-catalog}; do
+for test in ${BROWSER_TESTS:-poll meetup wishlist auth discovery transitions navigation pages journeys poll-wishlist scores play-edit-expansion problem-report app-status calendar-feed play-export first-collection meetup-new-player accounts network long-catalog}; do
     echo "== $test"
     node "tests/Browser/$test.mjs" || {
         echo "== Avisos y errores del servidor durante $test" >&2

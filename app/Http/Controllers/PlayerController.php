@@ -311,8 +311,15 @@ class PlayerController extends Controller
             }
         }
 
-        return redirect()
-            ->route('players.index')
+        // Añadido desde el formulario de una sesión: se vuelve a él, que
+        // conserva lo escrito. Solo esas rutas, nunca una dirección libre.
+        $back = $request->query('back');
+        $toMeetupForm = is_string($back) && preg_match(
+            '~^/meetups/(?:create|[1-9][0-9]*/(?:edit|duplicate))$~D',
+            $back,
+        ) === 1;
+
+        return ($toMeetupForm ? redirect()->to($back) : redirect()->route('players.index'))
             ->with('success', 'Jugador añadido correctamente.');
     }
 

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { backLabel } from '@/lib/back-link';
 import { Head, Link, useForm } from '@inertiajs/vue3';
+import PlayerQuickAddDialog from '@/components/players/PlayerQuickAddDialog.vue';
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import {
     CalendarHeart,
@@ -192,6 +193,21 @@ const togglePlayer = (id: number) => {
     form.player_ids = form.player_ids.includes(id)
         ? form.player_ids.filter((value) => value !== id)
         : [...form.player_ids, id];
+};
+
+/** Ruta de este formulario: tras añadir un jugador se vuelve a ella. */
+const formPath = computed(() =>
+    props.editingId
+        ? `/meetups/${props.editingId}/edit`
+        : props.duplicatingFromId
+          ? `/meetups/${props.duplicatingFromId}/duplicate`
+          : '/meetups/create',
+);
+
+// El jugador recién añadido queda invitado.
+const invitePlayer = (id: number) => {
+    if (!form.player_ids.includes(id))
+        form.player_ids = [...form.player_ids, id];
 };
 
 const submit = () => {
@@ -661,13 +677,26 @@ const selectedDateLabel = computed(() =>
                     </button>
                 </div>
 
-                <Link
+                <p
                     v-if="!players.length"
-                    href="/players/create"
-                    class="premium-metadata mt-3 block font-bold underline"
+                    class="premium-metadata mt-3 text-sm font-semibold"
                 >
-                    Añade primero a tus jugadores habituales.
-                </Link>
+                    Todavía no tienes jugadores habituales. Añádelos aquí sin
+                    perder lo que has escrito.
+                </p>
+
+                <div class="mt-3">
+                    <PlayerQuickAddDialog
+                        :back="formPath"
+                        :players="players"
+                        :label="
+                            players.length
+                                ? 'Añadir otro jugador'
+                                : 'Añadir jugador'
+                        "
+                        @created="invitePlayer"
+                    />
+                </div>
             </section>
 
             <!--
