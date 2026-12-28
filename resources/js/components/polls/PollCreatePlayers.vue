@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Link } from '@inertiajs/vue3';
 import { UsersRound } from '@lucide/vue';
 import InputError from '@/components/InputError.vue';
 import MeepleIcon from '@/components/icons/MeepleIcon.vue';
@@ -86,6 +87,26 @@ const emit = defineEmits<{
                     ✓
                 </span>
             </button>
+        </div>
+
+        <div
+            v-if="players.length < 2"
+            data-poll-few-players
+            class="mt-4 rounded-xl bg-orange-100 p-4 text-sm text-orange-800 dark:bg-orange-950/30 dark:text-orange-300"
+        >
+            <p class="font-semibold">
+                {{
+                    players.length
+                        ? 'Para votar hacen falta al menos dos jugadores.'
+                        : 'Todavía no tienes jugadores habituales.'
+                }}
+            </p>
+            <Link
+                href="/players/create"
+                class="mt-1 inline-flex min-h-11 items-center font-bold underline"
+            >
+                Añadir jugador
+            </Link>
         </div>
 
         <div

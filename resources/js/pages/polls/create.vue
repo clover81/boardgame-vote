@@ -532,6 +532,7 @@ useUnsavedChanges(() => form.isDirty);
                 :processing="form.processing"
                 :collections="collections"
                 :available-count="availableGames.length"
+                :has-games="props.games.length > 0"
                 :error="form.errors.collection_ids"
             />
 

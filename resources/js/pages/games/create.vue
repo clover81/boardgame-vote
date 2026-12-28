@@ -83,6 +83,9 @@ const props = defineProps<{
     discovery_bgg_id?: number | null;
 }>();
 
+// Sin colecciones: al guardar se crea «Mi colección», como avisa el formulario.
+const firstCollection = computed(() => props.collections.length === 0);
+
 const availableCollectionsForExisting = computed(() => {
     const existingGame = existingImportedBggGame.value;
 
@@ -433,13 +436,16 @@ const addExistingToCollections = () => {
     if (
         !existingImportedBggGame.value ||
         bggBusy.value ||
-        existingGameForm.processing ||
-        !existingGameForm.collection_ids.length
+        (!existingGameForm.collection_ids.length && !firstCollection.value)
     ) {
         return;
     }
 
     existingGameForm.clearErrors();
+    existingGameForm.transform((data) => ({
+        ...data,
+        first_collection: firstCollection.value,
+    }));
     existingGameForm.post(
         `/games/${existingImportedBggGame.value.id}/collections/attach${gameListReturnQuery.value}`,
         {
@@ -530,17 +536,22 @@ const submit = () => {
 
     // Los juegos existentes solo se asocian a nuestras colecciones.
     const existingGame = existingBggGame.value;
-    if (existingGame && !collectionsToAttach.value.length) return;
+    if (
+        existingGame &&
+        !collectionsToAttach.value.length &&
+        !firstCollection.value
+    )
+        return;
 
     const url = existingGame
         ? `/games/${existingGame.id}/collections/attach${gameListReturnQuery.value}`
         : `/games?back=${encodeURIComponent(backToGames.value)}`;
 
-    form.transform((data) =>
-        existingGame
-            ? { ...data, collection_ids: collectionsToAttach.value }
-            : data,
-    ).post(url, {
+    form.transform((data) => ({
+        ...data,
+        ...(existingGame ? { collection_ids: collectionsToAttach.value } : {}),
+        first_collection: firstCollection.value,
+    })).post(url, {
         preserveScroll: 'errors',
         onError: async () => {
             await nextTick();
@@ -694,6 +705,7 @@ useUnsavedChanges(
                 v-model:collection-ids="existingGameForm.collection_ids"
                 :game="existingImportedBggGame"
                 :available-collections="availableCollectionsForExisting"
+                :first-collection="firstCollection"
                 :game-href="`/games/${existingImportedBggGame.id}${gameListReturnQuery}`"
                 :errors="Object.values(existingGameForm.errors)"
                 :processing="existingGameForm.processing"
@@ -842,6 +854,7 @@ useUnsavedChanges(
                 v-else
                 v-model="form.collection_ids"
                 :collections="collectionsForGame"
+                :first-collection="firstCollection"
                 :error="form.errors.collection_ids"
             />
 
@@ -876,7 +889,8 @@ useUnsavedChanges(
                     :disabled="
                         bggBusy ||
                         (existingBggGame !== null &&
-                            !collectionsToAttach.length)
+                            !collectionsToAttach.length &&
+                            !firstCollection)
                     "
                     class="premium-primary min-h-12 w-full rounded-2xl px-6 py-3.5 font-black disabled:cursor-not-allowed disabled:opacity-50 sm:rounded-xl sm:py-3"
                 >
@@ -884,7 +898,9 @@ useUnsavedChanges(
                         form.processing
                             ? 'Guardando...'
                             : existingBggGame
-                              ? 'Añadir a mis colecciones'
+                              ? firstCollection
+                                  ? 'Añadir a «Mi colección»'
+                                  : 'Añadir a mis colecciones'
                               : 'Guardar juego'
                     }}
                 </button>
