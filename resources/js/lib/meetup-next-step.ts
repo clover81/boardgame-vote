@@ -279,11 +279,36 @@ export function meetupNextStep(
         }
     }
 
+    // Solo se anuncia el final con todos los turnos resueltos.
+    if (journey.completed) {
+        return {
+            text: [
+                '¡Sesión completada!',
+                decided(),
+                'Los invitados ya ven cómo fue.',
+            ]
+                .filter(Boolean)
+                .join(' '),
+        };
+    }
+
+    // Pasado el día, algún turno se quedó sin votación (o en borrador) y
+    // sin partida: se dice lo que hay, sin pedir que se prepare nada.
+    const missing = slots
+        .filter((slot) => {
+            const poll = pollFor(slot);
+
+            return !poll || !['open', 'closed'].includes(poll.status);
+        })
+        .sort((a, b) => a - b);
+
     return {
         text: [
-            '¡Sesión completada!',
+            'Registro incompleto.',
             decided(),
-            'Los invitados ya ven cómo fue.',
+            missing.length
+                ? `${missing.length > 1 ? 'Las partidas' : `La ${slotNameLower(missing[0])}`} no ${missing.length > 1 ? 'llegaron' : 'llegó'} a votarse, así que no ${missing.length > 1 ? 'tienen' : 'tiene'} partida registrada.`
+                : '',
         ]
             .filter(Boolean)
             .join(' '),

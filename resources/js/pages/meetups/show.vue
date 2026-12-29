@@ -38,7 +38,11 @@ import type {
     MeetupInvitation,
     MeetupPollSummary,
 } from '@/types/meetups';
-import { meetupDisplayStatus, meetupStatusLabels } from '@/lib/meetup-status';
+import {
+    meetupDisplayStatus,
+    meetupStatusLabels,
+    meetupStatusStyle,
+} from '@/lib/meetup-status';
 
 const props = defineProps<{
     meetup: MeetupDetails;
@@ -315,10 +319,11 @@ watch(
                 <span
                     class="meetup-status inline-flex rounded-full px-3 py-1 text-xs font-bold"
                     :data-status="
-                        journey?.phase_label &&
-                        journey.phase_label !== 'Partida registrada'
-                            ? 'open'
-                            : displayStatus
+                        meetupStatusStyle(
+                            journey?.phase_label,
+                            journey?.completed,
+                            displayStatus,
+                        )
                     "
                 >
                     {{

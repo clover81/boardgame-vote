@@ -1011,7 +1011,8 @@ test('el día después, la sesión con la partida pendiente sigue en Inicio y en
     $this->actingAs($this->owner)->get('/dashboard')->assertInertia(fn (Assert $page) => $page
         ->where('nextMeetup.id', $later->id));
     $this->actingAs($this->owner)->get('/meetups')->assertInertia(fn (Assert $page) => $page
-        ->where('meetups.1.phase_label', null));
+        ->where('meetups.1.phase_label', 'Completada')
+        ->where('meetups.1.played_count', 2));
 });
 
 test('el panel de la sesión indica si ya pasó su día', function () {
