@@ -367,6 +367,14 @@ const selectedDateLabel = computed(() =>
                     <p class="premium-heading text-sm font-bold">
                         ¿Qué día jugamos?
                     </p>
+                    <Link
+                        v-if="!editingId && !duplicating"
+                        href="/availability/create"
+                        class="-my-2 inline-flex min-h-11 items-center gap-1 text-sm font-bold text-brand-ink dark:text-highlight-ink"
+                        data-availability-create
+                    >
+                        ¿Aún sin fecha? Buscadla entre todos →
+                    </Link>
 
                     <div class="grid grid-cols-2 gap-2 sm:grid-cols-5">
                         <button

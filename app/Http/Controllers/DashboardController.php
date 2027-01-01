@@ -9,6 +9,7 @@ use App\Models\Poll;
 use App\Models\User;
 use App\Services\GroupCatalogLinks;
 use App\Services\GroupStatisticsService;
+use App\Support\Availability\AvailabilityPollList;
 use App\Support\FriendInvitations;
 use App\Support\MeetupJourney;
 use App\Support\MeetupPollSlots;
@@ -114,6 +115,8 @@ class DashboardController extends Controller
                     ? ['email' => $request->user()->email]
                     : null,
             'friend' => $this->friendHome($request->user(), $recentPlays === []),
+            // Consultas de «Buscar fecha entre todos» pendientes.
+            'availability' => AvailabilityPollList::forUser($request->user()),
             // También el organizador puede guardar lo que le apetece jugar.
             // Solo se enlaza su catálogo si ya lo tiene compartido.
             'ownCatalog' => app(GroupCatalogLinks::class)->forCatalog($userId),

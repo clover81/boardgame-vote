@@ -19,6 +19,11 @@ import DashboardTasks from '@/components/dashboard/DashboardTasks.vue';
 import DashboardUpcomingMeetups from '@/components/dashboard/DashboardUpcomingMeetups.vue';
 import DashboardWishlist from '@/components/dashboard/DashboardWishlist.vue';
 import InvitedMeetups from '@/components/InvitedMeetups.vue';
+import AvailabilityPollCards from '@/components/availability/AvailabilityPollCards.vue';
+import type {
+    InvitedPoll,
+    OrganizingPoll,
+} from '@/components/availability/AvailabilityPollCards.vue';
 import EmailVerificationCard from '@/components/EmailVerificationCard.vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 import { longDashboardDate } from '@/lib/dashboard';
@@ -45,6 +50,7 @@ const props = withDefaults(
         emailVerification?: { email: string } | null;
         friend?: FriendHome | null;
         ownCatalog?: DashboardFriendCatalog | null;
+        availability?: { organizing: OrganizingPoll[]; invited: InvitedPoll[] };
     }>(),
     {
         today: () => new Date().toISOString().slice(0, 10),
@@ -53,6 +59,7 @@ const props = withDefaults(
         emailVerification: null,
         friend: null,
         ownCatalog: null,
+        availability: () => ({ organizing: [], invited: [] }),
     },
 );
 
@@ -111,7 +118,10 @@ const shownQuickLinks = computed(() => {
 // Amigo sin invitaciones a la vista: en vez de un Inicio vacío, se le dice
 // que está al día y cómo acabó la última sesión a la que fue.
 const friendIdle = computed(
-    () => isGuestOnly.value && !props.friend?.meetups.length,
+    () =>
+        isGuestOnly.value &&
+        !props.friend?.meetups.length &&
+        !props.availability.invited.length,
 );
 
 const page = usePage();
@@ -158,6 +168,13 @@ const quickLinks = [
 
         <!-- Un solo aviso a la vez: primero confirmar el correo. -->
         <AccountPushCard v-if="!emailVerification" />
+
+        <!-- BUSCANDO FECHA (consultas de disponibilidad pendientes) -->
+        <AvailabilityPollCards
+            :organizing="availability.organizing"
+            :invited="availability.invited"
+            heading-id="dashboard-availability-heading"
+        />
 
         <!-- TUS SESIONES (como invitado) -->
         <InvitedMeetups

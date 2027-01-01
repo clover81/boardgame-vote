@@ -3,6 +3,7 @@ import { computed, onBeforeMount, onMounted, ref, watch } from 'vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import {
     CalendarPlus,
+    CalendarSearch,
     CalendarSync,
     ChevronRight,
     UsersRound,
@@ -10,6 +11,11 @@ import {
     Clock,
     Vote,
 } from '@lucide/vue';
+import AvailabilityPollCards from '@/components/availability/AvailabilityPollCards.vue';
+import type {
+    InvitedPoll,
+    OrganizingPoll,
+} from '@/components/availability/AvailabilityPollCards.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import PhotoHero from '@/components/PhotoHero.vue';
 import InvitedMeetups from '@/components/InvitedMeetups.vue';
@@ -58,8 +64,13 @@ const props = withDefaults(
         today: string;
         invited?: InvitedMeetup[];
         guestOnly?: boolean;
+        availability?: { organizing: OrganizingPoll[]; invited: InvitedPoll[] };
     }>(),
-    { invited: () => [], guestOnly: false },
+    {
+        invited: () => [],
+        guestOnly: false,
+        availability: () => ({ organizing: [], invited: [] }),
+    },
 );
 
 const page = usePage();
@@ -251,6 +262,17 @@ const statusLabel = (meetup: Meetup & { displayStatus: string }) =>
             Nueva sesión de juegos
         </Link>
 
+        <!-- Sin fecha todavía: se busca entre todos. -->
+        <Link
+            v-if="!guestOnly"
+            href="/availability/create"
+            class="premium-outline mt-2 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-5 py-2 font-bold sm:mt-3 sm:ml-2 sm:min-h-12 sm:w-auto"
+            data-availability-create
+        >
+            <CalendarSearch class="size-5 shrink-0" aria-hidden="true" />
+            Buscar fecha entre todos
+        </Link>
+
         <Link
             href="/settings/calendario"
             class="mt-2 inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-brand-ink dark:text-highlight-ink"
@@ -260,6 +282,13 @@ const statusLabel = (meetup: Meetup & { displayStatus: string }) =>
             Añadir tus sesiones a tu calendario
             <ChevronRight class="size-4 shrink-0" aria-hidden="true" />
         </Link>
+
+        <AvailabilityPollCards
+            class="mt-4"
+            :organizing="availability.organizing"
+            :invited="availability.invited"
+            heading-id="availability-polls-heading"
+        />
 
         <InvitedMeetups
             class="mt-4"
@@ -271,7 +300,7 @@ const statusLabel = (meetup: Meetup & { displayStatus: string }) =>
         <!-- Amigo que no organiza: sus invitaciones y, discreto, organizar. -->
         <template v-if="guestOnly">
             <p
-                v-if="!invited.length"
+                v-if="!invited.length && !availability.invited.length"
                 class="mt-4 rounded-2xl border border-border bg-card p-4 text-center text-sm text-muted-foreground"
             >
                 Cuando te inviten a una sesión de juegos, aparecerá aquí.
