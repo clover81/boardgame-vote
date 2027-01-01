@@ -23,6 +23,12 @@ final class ChangeAvailabilityStatus
     public function reopen(User $user, int $pollId): AvailabilityPoll
     {
         return $this->change($user, $pollId, ['closed'], function (AvailabilityPoll $poll) {
+            // Sin días por delante no hay nada que responder: reabrirla la
+            // dejaría «abierta» sin aceptar respuestas.
+            if (! $poll->hasUpcomingWindows()) {
+                throw ValidationException::withMessages(['status' => 'Todos los días de la consulta ya han pasado. Edítala para proponer días nuevos.']);
+            }
+
             // Un plazo vencido se quita: si no, volvería a cerrarse enseguida.
             $expired = $poll->responses_close_at !== null && ! $poll->responses_close_at->isFuture();
             $poll->forceFill([

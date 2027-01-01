@@ -74,6 +74,8 @@ final class AvailabilityPollPresenter
             'description' => $poll->description,
             'status' => $poll->effectiveStatus(),
             'accepts_responses' => $poll->acceptsResponses(),
+            // Todos los días propuestos ya han pasado: terminada para todos.
+            'finished' => ! $poll->hasUpcomingWindows(),
             'revision' => $poll->revision,
             'slot_minutes' => $poll->slot_minutes,
             'min_duration_minutes' => $poll->min_duration_minutes,

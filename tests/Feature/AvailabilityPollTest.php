@@ -652,3 +652,90 @@ it('cancels and deletes only its own polls, keeping the meetups flow untouched',
     // El formulario de siempre sigue igual.
     $this->get('/meetups/create')->assertOk()->assertInertia(fn (Assert $page) => $page->component('meetups/create'));
 });
+
+it('treats a poll without deadline as finished once every day has ended, following the real links', function () {
+    $poll = ($this->create)(); // sin plazo; último día: sábado 16, 17:00–01:00
+    $friend = User::factory()->create(['profile_player_id' => $this->ana->id, 'email_verified_at' => now()]);
+    $ana = ($this->participant)($poll, $this->ana);
+    ($this->answer)($poll, $ana, [[0, 0, 4]])->assertRedirect();
+    $follow = function (string $url) {
+        $response = $this->get($url);
+
+        return $response->isRedirect() ? $this->get($response->headers->get('Location')) : $response;
+    };
+
+    // Mientras quedan franjas, pendiente para los dos y desde Inicio se responde.
+    $home = $this->actingAs($friend)->get('/dashboard')->viewData('page')['props']['availability'];
+    expect($home['invited'][0]['id'])->toBe($poll->id);
+    $follow($home['invited'][0]['url'])->assertInertia(fn (Assert $page) => $page
+        ->component('availability/guest')->where('poll.accepts_responses', true));
+
+    // Acaba la última franja (cruza la medianoche): sin plazo, termina igual.
+    Carbon::setTestNow(Carbon::parse('2027-01-17 01:00', 'Europe/Madrid'));
+    expect($poll->fresh()->acceptsResponses())->toBeFalse()
+        ->and($poll->fresh()->effectiveStatus())->toBe('closed')
+        ->and(AvailabilityPoll::query()->acceptingResponses()->whereKey($poll->id)->exists())->toBeFalse();
+
+    // Amigo: fuera de Inicio, al historial; su enlace se abre en modo lectura.
+    $this->actingAs($friend)->get('/dashboard')->assertInertia(fn (Assert $page) => $page->where('availability.invited', []));
+    $history = $this->actingAs($friend)->get('/availability')->viewData('page')['props'];
+    expect($history['invited'])->toBe([])
+        ->and($history['history'][0])->toMatchArray(['id' => $poll->id, 'status' => 'closed']);
+    $follow($history['history'][0]['url'])->assertInertia(fn (Assert $page) => $page
+        ->component('availability/guest')
+        ->where('poll.accepts_responses', false)
+        ->where('poll.finished', true)
+        ->where('poll.status', 'closed'));
+
+    // Y no admite respuestas, ni del invitado ni del organizador por él.
+    ($this->answer)($poll, $ana, [[1, 0, 4]])->assertSessionHasErrors('closed');
+    $this->actingAs($this->owner);
+    $poll->refresh();
+    $this->put("/availability/{$poll->id}/participants/{$ana->id}", [
+        'ranges' => [], 'unavailable' => true, 'version' => $ana->fresh()->version, 'revision' => $poll->revision,
+    ])->assertSessionHasErrors('closed');
+    expect($ana->fresh()->unavailable)->toBeFalse();
+
+    // Organizador: fuera de Inicio y Sesiones, en el historial, sin «Reabrir».
+    $this->get('/dashboard')->assertInertia(fn (Assert $page) => $page->where('availability.organizing', []));
+    $this->get('/meetups')->assertInertia(fn (Assert $page) => $page->where('availability.organizing', [])->where('availability.any', true));
+    $own = $this->get('/availability')->viewData('page')['props'];
+    expect($own['organizing'])->toBe([])->and($own['history'][0])->toMatchArray(['id' => $poll->id, 'status' => 'closed']);
+    $follow($own['history'][0]['url'])->assertInertia(fn (Assert $page) => $page
+        ->component('availability/show')
+        ->where('poll.accepts_responses', false)
+        ->where('poll.finished', true)
+        ->where('options', []));
+    $this->patch("/availability/{$poll->id}/close")->assertSessionHasErrors('status');
+    $this->patch("/availability/{$poll->id}/reopen")->assertSessionHasErrors('status');
+    expect($poll->fresh()->status)->toBe('open');
+});
+
+it('opens a converted poll read-only for a friend from the history, never a cancelled one or someone else\'s', function () {
+    $poll = ($this->create)();
+    $friend = User::factory()->create(['profile_player_id' => $this->ana->id, 'email_verified_at' => now()]);
+    ($this->answer)($poll, ($this->participant)($poll, $this->ana), [[0, 0, 4]]);
+    ($this->answer)($poll, ($this->participant)($poll, $this->bea), [[0, 0, 4]]);
+    $this->actingAs($this->owner);
+    $key = $this->get("/availability/{$poll->id}/convert")->viewData('page')['props']['option']['key'];
+    $this->post("/availability/{$poll->id}/convert", ['option' => $key, 'name' => 'x', 'player_ids' => [$this->ana->id, $this->bea->id]])->assertRedirect();
+    expect($poll->fresh()->status)->toBe('converted');
+
+    $item = collect($this->actingAs($friend)->get('/availability')->viewData('page')['props']['history'])->firstWhere('id', $poll->id);
+    expect($item)->toMatchArray(['status' => 'converted', 'url' => "/group/availability/{$poll->id}"]);
+
+    $redirect = $this->get($item['url'])->assertRedirect();
+    $this->get($redirect->headers->get('Location'))->assertInertia(fn (Assert $page) => $page
+        ->component('availability/guest')
+        ->where('meetupScheduled', true)
+        ->where('poll.status', 'converted')
+        ->where('poll.accepts_responses', false));
+    ($this->answer)($poll, ($this->participant)($poll, $this->ana), [[1, 0, 4]])->assertSessionHasErrors('closed');
+
+    // Las mismas restricciones: otra cuenta no entra y una cancelada no se abre.
+    $this->actingAs(User::factory()->create(['email_verified_at' => now()]))->get($item['url'])->assertForbidden();
+    $cancelled = ($this->create)();
+    $cancelled->forceFill(['status' => 'cancelled'])->save();
+    $this->actingAs($friend)->get("/group/availability/{$cancelled->id}")->assertNotFound();
+    expect(collect($this->get('/availability')->viewData('page')['props']['history'])->pluck('id'))->not->toContain($cancelled->id);
+});

@@ -19,6 +19,7 @@ interface PollSummary {
     description: string | null;
     status: 'open' | 'closed' | 'converted' | 'cancelled';
     accepts_responses: boolean;
+    finished: boolean;
     revision: number;
     responses_close_label: string | null;
     min_duration_minutes: number | null;
@@ -51,7 +52,9 @@ const subtitle = computed(() =>
             : `${props.organizer} busca fecha para quedar`
         : props.meetupScheduled
           ? `${props.organizer} ya ha elegido fecha`
-          : `${props.organizer} está eligiendo fecha`,
+          : props.poll.finished
+            ? 'Ya han pasado todos los días propuestos'
+            : `${props.organizer} está eligiendo fecha`,
 );
 </script>
 
@@ -82,7 +85,13 @@ const subtitle = computed(() =>
             class="premium-pill mt-4 flex items-start gap-2 rounded-2xl px-4 py-3 text-sm font-bold"
         >
             <Lock class="mt-0.5 size-5 shrink-0" aria-hidden="true" />
-            La consulta está cerrada. Te avisarán cuando haya sesión.
+            <template v-if="poll.finished">
+                Ya han pasado todos los días propuestos: la consulta ha
+                terminado.
+            </template>
+            <template v-else>
+                La consulta está cerrada. Te avisarán cuando haya sesión.
+            </template>
         </p>
 
         <p

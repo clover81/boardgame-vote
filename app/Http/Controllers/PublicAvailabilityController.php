@@ -52,7 +52,12 @@ class PublicAvailabilityController extends Controller
         return back()->with('success', 'Disponibilidad guardada. Puedes cambiarla hasta que se cierre.');
     }
 
-    /** Un amigo con cuenta abre su consulta desde Inicio: a su enlace personal. */
+    /**
+     * Un amigo con cuenta abre su consulta desde Inicio o desde el historial:
+     * a su enlace personal. Solo consultas de la cuenta que le creó como
+     * jugador y en las que participa; las convertidas se abren en modo
+     * lectura (ya no aceptan respuestas) y las canceladas, nunca.
+     */
     public function fromAccount(Request $request, int $poll, GroupStatisticsService $access): RedirectResponse
     {
         $player = $access->linkedPlayer($request->user());
@@ -61,7 +66,7 @@ class PublicAvailabilityController extends Controller
         $guest = AvailabilityParticipant::query()
             ->where('availability_poll_id', $poll)
             ->where('player_id', $player->id)
-            ->whereHas('poll', fn ($query) => $query->where('created_by', $player->created_by)->whereIn('status', ['open', 'closed']))
+            ->whereHas('poll', fn ($query) => $query->where('created_by', $player->created_by)->whereIn('status', ['open', 'closed', 'converted']))
             ->with('poll')
             ->firstOrFail();
 

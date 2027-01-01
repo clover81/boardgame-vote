@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -109,11 +111,42 @@ class AvailabilityPoll extends Model
             ->orderBy('id');
     }
 
-    /** Se aceptan respuestas: abierta y, si tiene plazo, sin vencer. */
+    /**
+     * Se aceptan respuestas: abierta, sin plazo vencido y con alguna franja
+     * por terminar. Sin plazo explícito, la consulta termina con su último
+     * día: no tiene sentido marcar disponibilidad para fechas pasadas.
+     *
+     * Es la misma regla que el ámbito acceptingResponses() para las listas.
+     */
     public function acceptsResponses(): bool
     {
         return $this->status === 'open'
-            && ($this->responses_close_at === null || $this->responses_close_at->isFuture());
+            && ($this->responses_close_at === null || $this->responses_close_at->isFuture())
+            && $this->hasUpcomingWindows();
+    }
+
+    /** Queda alguna franja por terminar (usa los días ya cargados si los hay). */
+    public function hasUpcomingWindows(): bool
+    {
+        if ($this->relationLoaded('windows')) {
+            return $this->windows->contains(fn (AvailabilityWindow $window) => $window->ends_at->isFuture());
+        }
+
+        return $this->windows()->where('ends_at', '>', now())->exists();
+    }
+
+    /**
+     * Consultas que aceptan respuestas ahora: la regla de acceptsResponses()
+     * en SQL.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function acceptingResponses(Builder $query): void
+    {
+        $query->where('status', 'open')
+            ->where(fn (Builder $deadline) => $deadline->whereNull('responses_close_at')->orWhere('responses_close_at', '>', now()))
+            ->whereHas('windows', fn (Builder $windows) => $windows->where('ends_at', '>', now()));
     }
 
     /** Abierta con el plazo vencido cuenta ya como cerrada, aunque el programador no haya pasado. */

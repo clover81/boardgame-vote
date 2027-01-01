@@ -50,6 +50,7 @@ interface PollSummary {
     description: string | null;
     status: 'open' | 'closed' | 'converted' | 'cancelled';
     accepts_responses: boolean;
+    finished: boolean;
     revision: number;
     min_duration_minutes: number | null;
     responses_close_label: string | null;
@@ -261,7 +262,7 @@ function convertUrl(option: AvailabilityOption) {
                 Cerrar respuestas
             </button>
             <button
-                v-else
+                v-else-if="!poll.finished"
                 type="button"
                 class="premium-outline min-h-11 rounded-xl px-3 text-sm font-bold"
                 @click="action('/reopen')"
@@ -287,6 +288,18 @@ function convertUrl(option: AvailabilityOption) {
                 @confirmed="action('', 'delete')"
             />
         </div>
+
+        <p
+            v-if="
+                poll.finished &&
+                (poll.status === 'open' || poll.status === 'closed')
+            "
+            class="premium-pill mt-3 rounded-2xl px-4 py-3 text-sm font-bold"
+            data-finished
+        >
+            Ya han pasado todos los días propuestos: no se aceptan respuestas.
+            Edita la consulta para proponer días nuevos.
+        </p>
 
         <p
             v-if="meetup"

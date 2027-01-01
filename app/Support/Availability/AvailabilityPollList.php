@@ -90,8 +90,7 @@ final class AvailabilityPollList
             ->where('is_organizer', false)
             ->whereHas('poll', fn (Builder $query) => $query
                 ->where('created_by', $player->created_by)
-                ->where('status', 'open')
-                ->where(fn (Builder $deadline) => $deadline->whereNull('responses_close_at')->orWhere('responses_close_at', '>', now())))
+                ->acceptingResponses())
             ->latest('id');
     }
 
@@ -168,9 +167,11 @@ final class AvailabilityPollList
             ->whereHas('poll', fn (Builder $query) => $query
                 ->where('created_by', $player->created_by)
                 ->where('status', '!=', 'cancelled')
+                // Todo lo que ya no acepta respuestas: lo contrario de acceptingResponses().
                 ->where(fn (Builder $past) => $past
                     ->where('status', '!=', 'open')
-                    ->orWhere('responses_close_at', '<=', now())))
+                    ->orWhere('responses_close_at', '<=', now())
+                    ->orWhereDoesntHave('windows', fn (Builder $windows) => $windows->where('ends_at', '>', now()))))
             ->with(['poll.creator:id,name', 'poll.windows'])
             ->get()
             ->map(fn (AvailabilityParticipant $participant) => self::historyItem(
