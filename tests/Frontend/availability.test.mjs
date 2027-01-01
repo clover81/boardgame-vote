@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+    appendCandidateDates,
     applyToDays,
     daySummary,
     draftFromRanges,
@@ -230,4 +231,17 @@ await test('describes the heat of a day in words, also with only maybes', () => 
     assert.equal(heatDescription(5, 0, 2), 'nadie seguro, 2 quizá');
     assert.equal(heatDescription(5, 1, 0), 'hasta 1 de 5 puede');
     assert.equal(heatDescription(5, 3, 1), 'hasta 3 de 5 pueden y 1 quizá');
+});
+
+await test('calendar shortcuts never discard previously selected dates at the limit', () => {
+    const selected = ['2027-02-05', '2027-02-06'];
+    const candidates = ['2027-01-08', '2027-01-09'];
+
+    assert.deepEqual(appendCandidateDates(selected, candidates, 3), [
+        '2027-01-08',
+        '2027-02-05',
+        '2027-02-06',
+    ]);
+    assert.deepEqual(appendCandidateDates(selected, candidates, 2), selected);
+    assert.deepEqual(appendCandidateDates(selected, selected, 3), selected);
 });

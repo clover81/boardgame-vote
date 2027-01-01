@@ -4,17 +4,18 @@ import { Menu } from '@lucide/vue';
 import { computed, onBeforeUnmount, onMounted } from 'vue';
 import { useSidebar } from '@/components/ui/sidebar';
 import { holdBottomNav } from '@/lib/bottom-nav-presence';
-import { bottomNavTabs, type BottomNavTab as Tab } from '@/lib/navigation';
+import {
+    bottomNavTabs,
+    isSectionActive,
+    type BottomNavTab as Tab,
+} from '@/lib/navigation';
 
 const page = usePage();
 const { openMobile, setOpenMobile } = useSidebar();
 
 const tabs = computed(() => bottomNavTabs(page.props.guest_only_nav === true));
 
-const path = computed(() => page.url.split(/[?#]/)[0]);
-
-const isActive = (tab: Tab): boolean =>
-    path.value === tab.href || path.value.startsWith(`${tab.href}/`);
+const isActive = (tab: Tab): boolean => isSectionActive(tab.href, page.url);
 
 // La página reserva el alto de la barra (app.css, html.has-app-bottom-nav).
 let release: (() => void) | null = null;

@@ -14,6 +14,7 @@ import PhotoHero from '@/components/PhotoHero.vue';
 import PlayerQuickAddDialog from '@/components/players/PlayerQuickAddDialog.vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 import {
+    appendCandidateDates,
     durationLabel,
     halfHours,
     monthGrid,
@@ -110,6 +111,7 @@ const canForward = computed(
     () => view.value.year * 12 + view.value.month < maxMonth.value,
 );
 const weekdays = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
+const atDateLimit = computed(() => form.dates.length >= props.maxDays);
 const originalDates = new Set(
     (props.initial?.days ?? []).map((day) => day.date),
 );
@@ -130,7 +132,7 @@ function toggleDate(date: string) {
     if (!pickable(date)) return;
     if (form.dates.includes(date)) {
         form.dates = form.dates.filter((value) => value !== date);
-    } else if (form.dates.length < props.maxDays) {
+    } else if (!atDateLimit.value) {
         form.dates = [...form.dates, date].sort();
         perDay.value[date] ??= { ...common.value };
     }
@@ -153,10 +155,8 @@ function pickWeekends() {
 
         return day === 5 || day === 6;
     });
-    form.dates = [...new Set([...form.dates, ...dates])]
-        .sort()
-        .slice(0, props.maxDays);
-    for (const date of dates) perDay.value[date] ??= { ...common.value };
+    form.dates = appendCandidateDates(form.dates, dates, props.maxDays);
+    for (const date of form.dates) perDay.value[date] ??= { ...common.value };
 }
 
 const schedulePresets = [
@@ -334,7 +334,7 @@ function submit() {
                     </div>
 
                     <div
-                        class="mt-2 grid grid-cols-7 gap-1 text-center"
+                        class="mt-2 grid grid-cols-7 gap-1.5 text-center"
                         aria-hidden="true"
                     >
                         <span
@@ -347,7 +347,7 @@ function submit() {
                     <div
                         v-for="(week, index) in weeks"
                         :key="index"
-                        class="mt-1 grid grid-cols-7 gap-1"
+                        class="mt-1.5 grid grid-cols-7 gap-1.5"
                     >
                         <template
                             v-for="(date, position) in week"
@@ -362,7 +362,10 @@ function submit() {
                                 :data-picked="form.dates.includes(date)"
                                 :aria-pressed="form.dates.includes(date)"
                                 :aria-label="dateLabel(date)"
-                                :disabled="!pickable(date)"
+                                :disabled="
+                                    !pickable(date) ||
+                                    (atDateLimit && !form.dates.includes(date))
+                                "
                                 @click="toggleDate(date)"
                             >
                                 {{ Number(date.slice(8)) }}
@@ -370,10 +373,19 @@ function submit() {
                         </template>
                     </div>
 
+                    <p
+                        v-if="atDateLimit"
+                        class="premium-metadata mt-2 text-sm"
+                        role="status"
+                    >
+                        Máximo de {{ maxDays }} días alcanzado. Quita alguno
+                        para elegir otro.
+                    </p>
                     <div class="mt-3 flex flex-wrap gap-2">
                         <button
                             type="button"
-                            class="premium-pill min-h-11 rounded-xl px-3 text-sm font-bold"
+                            class="premium-pill min-h-11 rounded-xl px-3 text-sm font-bold disabled:opacity-40"
+                            :disabled="atDateLimit"
                             @click="pickWeekends"
                         >
                             Viernes y sábados de

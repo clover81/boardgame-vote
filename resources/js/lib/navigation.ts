@@ -170,18 +170,27 @@ export function navGroups(
     ];
 }
 
+/** Las consultas de disponibilidad forman parte de Sesiones. */
+export function isSectionActive(href: string, path: string): boolean {
+    const clean = path.split(/[?#]/)[0];
+    const section =
+        clean === '/availability' || clean.startsWith('/availability/')
+            ? '/meetups'
+            : clean;
+
+    return section === href || section.startsWith(`${href}/`);
+}
+
 /** Sección a la que pertenece una ruta, para marcarla como activa. */
 export function sectionForPath(
     groups: NavGroup[],
     path: string,
 ): NavItem | null {
-    const clean = path.split(/[?#]/)[0];
-
     for (const group of groups) {
         for (const item of group.items) {
             const href = toUrl(item.href);
 
-            if (clean === href || clean.startsWith(`${href}/`)) {
+            if (isSectionActive(href, path)) {
                 return item;
             }
         }
