@@ -35,8 +35,17 @@ const props = withDefaults(
         invited: InvitedPoll[];
         headingId?: string;
         title?: string;
+        /** Pendientes que no caben aquí. */
+        more?: number;
+        /** Página con todas las consultas; sin ella no se enlaza. */
+        allUrl?: string | null;
     }>(),
-    { headingId: 'availability-heading', title: 'Buscando fecha' },
+    {
+        headingId: 'availability-heading',
+        title: 'Buscando fecha',
+        more: 0,
+        allUrl: null,
+    },
 );
 
 const visible = computed(
@@ -51,12 +60,22 @@ const visible = computed(
         :aria-labelledby="headingId"
         data-availability-polls
     >
-        <h2
-            :id="headingId"
-            class="premium-heading flex items-center gap-2 text-lg font-black"
-        >
-            <CalendarSearch class="size-5" aria-hidden="true" />{{ title }}
-        </h2>
+        <div class="flex flex-wrap items-center justify-between gap-x-3">
+            <h2
+                :id="headingId"
+                class="premium-heading flex items-center gap-2 text-lg font-black"
+            >
+                <CalendarSearch class="size-5" aria-hidden="true" />{{ title }}
+            </h2>
+            <Link
+                v-if="allUrl"
+                :href="allUrl"
+                class="inline-flex min-h-11 items-center gap-0.5 text-sm font-bold text-brand-ink dark:text-highlight-ink"
+                data-availability-all
+                >{{ more > 0 ? `Ver todas (${more} más)` : 'Ver todas'
+                }}<ChevronRight class="size-4" aria-hidden="true"
+            /></Link>
+        </div>
 
         <Link
             v-for="poll in invited"

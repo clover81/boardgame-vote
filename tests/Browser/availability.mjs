@@ -2,7 +2,8 @@
 // organizador crea la consulta desde Sesiones, tres invitados responden
 // cada uno en su navegador (puede, otra hora, ninguno), el organizador
 // marca la suya, ve la mejor opción y la convierte en una sesión en
-// borrador, sin que los invitados vean nombres ajenos.
+// borrador, sin que los invitados vean nombres ajenos. Si alguien cambia
+// con el resumen abierto, no se crea nada hasta revisarlo de nuevo.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { baseURL, launch, login, mobile, newPage, run } from './browser.mjs';
@@ -120,6 +121,25 @@ await run(browser, errors, async () => {
     const summary = await page.locator('main').innerText();
     assert.match(summary, /19:00/);
     assert.match(summary, /Podían/i);
+
+    // Con el resumen abierto, Bea cambia: ya no puede ningún día. Crear con
+    // lo revisado no debe colar otra opción: vuelve a la consulta y avisa.
+    await answer(links.Bea, async (guest) => {
+        await guest.locator('[data-none]').click();
+    });
+    await page.locator('[data-convert]').click();
+    await page.waitForURL(new RegExp(`/availability/${pollId}$`));
+    await page
+        .getByText(/La disponibilidad ha cambiado/)
+        .first()
+        .waitFor();
+
+    // Con lo actual, sí.
+    await page
+        .getByRole('link', { name: 'Crear sesión con esta opción' })
+        .first()
+        .click();
+    await page.waitForURL(/\/convert/);
     await page.locator('[data-convert]').click();
     await page.waitForURL(/\/meetups\/\d+$/);
     await page.locator('[data-from-availability]').waitFor();
@@ -130,6 +150,14 @@ await run(browser, errors, async () => {
         await page.locator(`[data-organizing-poll="${pollId}"]`).count(),
         0,
     );
+
+    // Y desde Sesiones se llega a su historial.
+    await page.goto('/meetups');
+    await page.locator('[data-availability-all]').first().click();
+    await page.waitForURL(/\/availability$/);
+    await page
+        .locator(`[data-history-poll="${pollId}"][data-status="converted"]`)
+        .waitFor();
 
     await context.close();
 });

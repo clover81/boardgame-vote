@@ -50,7 +50,12 @@ const props = withDefaults(
         emailVerification?: { email: string } | null;
         friend?: FriendHome | null;
         ownCatalog?: DashboardFriendCatalog | null;
-        availability?: { organizing: OrganizingPoll[]; invited: InvitedPoll[] };
+        availability?: {
+            organizing: OrganizingPoll[];
+            invited: InvitedPoll[];
+            more?: number;
+            all_url?: string;
+        };
     }>(),
     {
         today: () => new Date().toISOString().slice(0, 10),
@@ -173,6 +178,8 @@ const quickLinks = [
         <AvailabilityPollCards
             :organizing="availability.organizing"
             :invited="availability.invited"
+            :more="availability.more ?? 0"
+            :all-url="availability.all_url ?? null"
             heading-id="dashboard-availability-heading"
         />
 

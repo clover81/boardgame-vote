@@ -10,6 +10,8 @@ use App\Models\PushSubscription;
 use App\Models\User;
 use App\Notifications\MeetupPhaseChanged;
 use App\Support\Availability\AvailabilityPersonalLink;
+use App\Support\Availability\AvailabilityPollList;
+use App\Support\Availability\StaleAvailabilityOption;
 use App\Support\GuestNoticeRelevance;
 use Carbon\Carbon;
 use Illuminate\Notifications\AnonymousNotifiable;
@@ -393,7 +395,7 @@ it('shows a summary before converting and creates one draft meetup only', functi
 
     $option = $this->get("/availability/{$poll->id}/convert")->viewData('page')['props']['option'];
     $send = fn () => $this->post("/availability/{$poll->id}/convert", [
-        'window' => $option['window'], 'start' => $option['start'], 'name' => 'Sábado de juegos',
+        'option' => $option['key'], 'name' => 'Sábado de juegos',
         'player_ids' => [$this->ana->id, $this->bea->id, $this->carlos->id],
     ]);
 
@@ -414,20 +416,132 @@ it('shows a summary before converting and creates one draft meetup only', functi
     $this->get("/meetups/{$meetup->id}")->assertInertia(fn (Assert $page) => $page->where('fromAvailability', $poll->id));
 });
 
-it('refuses conversions outside the grid, in the past or with foreign players', function () {
+it('refuses conversions with unknown options, in the past or with foreign players', function () {
     $poll = ($this->create)();
-    $window = $poll->windows()->first();
+    ($this->answer)($poll, ($this->participant)($poll, $this->ana), [[0, 0, 4]]);
     $stranger = Player::create(['created_by' => User::factory()->create()->id, 'name' => 'Intruso', 'is_active' => true]);
     $this->actingAs($this->owner);
+    $key = $this->get("/availability/{$poll->id}/convert")->viewData('page')['props']['option']['key'];
 
-    $this->post("/availability/{$poll->id}/convert", ['window' => $window->id, 'start' => $window->starts_at->addMinutes(15)->toIso8601String(), 'name' => 'x', 'player_ids' => [$this->ana->id]])->assertSessionHasErrors('option');
-    $this->post("/availability/{$poll->id}/convert", ['window' => $window->id, 'start' => $window->ends_at->toIso8601String(), 'name' => 'x', 'player_ids' => [$this->ana->id]])->assertSessionHasErrors('option');
-    $this->post("/availability/{$poll->id}/convert", ['window' => $window->id, 'start' => $window->starts_at->toIso8601String(), 'name' => 'x', 'player_ids' => [$stranger->id]])->assertSessionHasErrors('player_ids');
+    // Una clave que no es de ninguna opción: nada de elegir otra por su cuenta.
+    $this->post("/availability/{$poll->id}/convert", ['option' => 'inventada', 'name' => 'x', 'player_ids' => [$this->ana->id]])
+        ->assertRedirect("/availability/{$poll->id}")->assertSessionHas('error', StaleAvailabilityOption::MESSAGE);
+    $this->post("/availability/{$poll->id}/convert", ['option' => $key, 'name' => 'x', 'player_ids' => [$stranger->id]])->assertSessionHasErrors('player_ids');
 
-    Carbon::setTestNow($window->starts_at->addMinutes(30));
-    $this->post("/availability/{$poll->id}/convert", ['window' => $window->id, 'start' => $window->starts_at->toIso8601String(), 'name' => 'x', 'player_ids' => [$this->ana->id]])->assertSessionHasErrors('option');
+    // Ya empezada, la opción deja de estar entre las vigentes.
+    Carbon::setTestNow($poll->windows()->first()->starts_at->addMinutes(30));
+    $this->post("/availability/{$poll->id}/convert", ['option' => $key, 'name' => 'x', 'player_ids' => [$this->ana->id]])
+        ->assertSessionHas('error', StaleAvailabilityOption::MESSAGE);
 
     expect(Meetup::count())->toBe(0);
+});
+
+it('never picks another option when the reviewed one is gone, in the summary or on converting', function () {
+    $poll = ($this->create)();
+    [$ana, $bea] = [($this->participant)($poll, $this->ana), ($this->participant)($poll, $this->bea)];
+    ($this->answer)($poll, $ana, [[0, 0, 6]]); // viernes 18–21
+    ($this->answer)($poll, $bea, [[0, 2, 8]]); // viernes 19–22
+    $this->actingAs($this->owner);
+
+    $reviewed = collect($this->get("/availability/{$poll->id}")->viewData('page')['props']['options'])->firstWhere('time_label', '19:00–21:00');
+    $this->get("/availability/{$poll->id}/convert?opcion={$reviewed['key']}")->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('option.key', $reviewed['key']));
+
+    // Bea cambia entre el resumen y «Crear»: ya no está de 19 a 21.
+    ($this->answer)($poll, $bea->fresh(), [[0, 4, 8]]); // viernes 20–22
+
+    // El resumen no sustituye la opción por otra: pide elegir de nuevo.
+    $this->get("/availability/{$poll->id}/convert?opcion={$reviewed['key']}")
+        ->assertRedirect("/availability/{$poll->id}")->assertSessionHas('error', StaleAvailabilityOption::MESSAGE);
+
+    // Y crear con lo revisado tampoco cuela, aunque el día y la hora de inicio sigan existiendo.
+    $this->post("/availability/{$poll->id}/convert", ['option' => $reviewed['key'], 'name' => 'x', 'player_ids' => [$this->ana->id, $this->bea->id]])
+        ->assertRedirect("/availability/{$poll->id}")->assertSessionHas('error', StaleAvailabilityOption::MESSAGE);
+    expect(Meetup::count())->toBe(0)->and($poll->fresh()->status)->toBe('open');
+
+    // Sin opción pedida, el resumen propone la mejor actual; con ella sí se crea.
+    $current = $this->get("/availability/{$poll->id}/convert")->viewData('page')['props']['option'];
+    expect($current['time_label'])->toBe('20:00–21:00');
+    $this->post("/availability/{$poll->id}/convert", ['option' => $current['key'], 'name' => 'x', 'player_ids' => [$this->ana->id, $this->bea->id]])
+        ->assertRedirect();
+    expect(Meetup::count())->toBe(1);
+});
+
+it('does not reveal who is in an option through its key or any other guest prop', function () {
+    $poll = ($this->create)();
+    [$ana, $bea, $carlos] = [($this->participant)($poll, $this->ana), ($this->participant)($poll, $this->bea), ($this->participant)($poll, $this->carlos)];
+    ($this->answer)($poll, $bea, [[0, 0, 6]]);
+    ($this->answer)($poll, $carlos, [[0, 2, 6, 'maybe']]);
+    ($this->answer)($poll, $ana, [[0, 2, 8]]);
+
+    $props = $this->get(($this->guestUrl)($poll, $ana))->viewData('page')['props'];
+    expect($props['options'])->not->toBeEmpty();
+
+    foreach ($props['options'] as $option) {
+        // Solo números y horas; la clave es opaca.
+        expect(array_keys($option))->not->toContain('yes', 'maybe', 'no', 'pending')
+            ->and($option['key'])->toMatch('/^[A-Za-z0-9_-]{22}$/');
+    }
+
+    // Ni nombres ni jugadores de los demás en nada de lo que recibe Ana (el de
+    // quien organiza sí se muestra: «Olga busca fecha»).
+    $json = json_encode($props);
+    foreach ($poll->participants()->where('id', '!=', $ana->id)->get() as $other) {
+        if ($other->player_id !== null) {
+            expect($json)->not->toMatch('/"player_id":'.$other->player_id.'[,}]/');
+        }
+        if (! $other->is_organizer) {
+            expect($json)->not->toContain($other->display_name);
+        }
+    }
+    expect($props['me']['id'])->toBe($ana->id)
+        ->and(array_keys($props))->not->toContain('participants');
+
+    // La clave cambia si cambia quién está, aunque el intervalo sea el mismo.
+    $before = collect($props['options'])->firstWhere('time_label', '19:00–21:00')['key'];
+    ($this->answer)($poll, $carlos->fresh(), [[0, 2, 6]]); // Carlos pasa a «puede»
+    $after = collect($this->get(($this->guestUrl)($poll, $ana))->viewData('page')['props']['options'])->firstWhere('time_label', '19:00–21:00')['key'];
+    expect($after)->not->toBe($before);
+});
+
+it('keeps the intermediate combination: A sure and B maybe from 19 to 21', function () {
+    $poll = ($this->create)();
+    [$ana, $bea] = [($this->participant)($poll, $this->ana), ($this->participant)($poll, $this->bea)];
+    ($this->answer)($poll, $ana, [[0, 0, 6], [0, 6, 8, 'maybe']]); // viernes: puede 18–21, quizá 21–22
+    ($this->answer)($poll, $bea, [[0, 2, 8, 'maybe']]);            // viernes: quizá 19–22
+
+    $options = collect($this->actingAs($this->owner)->get("/availability/{$poll->id}")->viewData('page')['props']['options'])
+        ->map(fn ($o) => $o['time_label'].' yes['.implode(',', $o['yes']).'] maybe['.implode(',', $o['maybe']).']');
+
+    expect($options->all())->toContain(
+        "19:00–21:00 yes[{$ana->id}] maybe[{$bea->id}]",
+        "18:00–21:00 yes[{$ana->id}] maybe[]",
+        "19:00–22:00 yes[] maybe[{$ana->id},{$bea->id}]",
+    );
+});
+
+it('does not light up days where nobody overlaps the minimum duration', function () {
+    $poll = ($this->create)(['min_duration_minutes' => 180]);
+    [$ana, $bea, $carlos] = [($this->participant)($poll, $this->ana), ($this->participant)($poll, $this->bea), ($this->participant)($poll, $this->carlos)];
+    // Viernes: los tres, pero juntos solo una hora. Sábado: dos, cuatro horas.
+    ($this->answer)($poll, $ana, [[0, 0, 4], [1, 2, 10]]);
+    ($this->answer)($poll, $bea, [[0, 2, 6], [1, 2, 10]]);
+    ($this->answer)($poll, $carlos, [[0, 2, 4]]);
+
+    $this->actingAs($this->owner)->get("/availability/{$poll->id}")->assertInertia(fn (Assert $page) => $page
+        ->where('heat.0.level', 0)
+        ->where('heat.0.best_yes', 0)
+        ->where('heat.0.too_short', true)
+        ->where('heat.1.best_yes', 2)
+        ->where('heat.1.too_short', false)
+        ->where('options.0.short_day', 'Sáb. 16 ene.')
+        ->where('poll.min_duration_minutes', 180));
+
+    // El invitado ve lo mismo, y la duración para explicarlo.
+    $this->get(($this->guestUrl)($poll, $ana))->assertInertia(fn (Assert $page) => $page
+        ->where('heat.0.too_short', true)
+        ->where('heat.0.level', 0)
+        ->where('poll.min_duration_minutes', 180));
 });
 
 it('uses a fixed submission key so CreateMeetup cannot duplicate either', function () {
@@ -460,9 +574,49 @@ it('shows pending polls on Inicio and Sesiones for the organizer and for a frien
     // Otra cuenta sin ese jugador no entra por ahí.
     $this->actingAs(User::factory()->create(['email_verified_at' => now()]))->get("/group/availability/{$poll->id}")->assertForbidden();
 
-    // Convertida, deja de estar pendiente.
-    $poll->forceFill(['status' => 'converted'])->save();
+    // Convertida, deja de estar pendiente y pasa al historial de los dos.
+    $poll->forceFill(['status' => 'converted', 'converted_at' => now()])->save();
     $this->actingAs($friend)->get('/dashboard')->assertInertia(fn (Assert $page) => $page->where('availability.invited', []));
+    $this->actingAs($friend)->get('/availability')->assertInertia(fn (Assert $page) => $page
+        ->component('availability/index')
+        ->where('history.0.id', $poll->id)
+        ->where('history.0.status', 'converted')
+        ->where('history.0.organizer', 'Olga'));
+});
+
+it('keeps Inicio compact but lists every poll and its history on the polls page', function () {
+    $polls = collect(range(1, 8))->map(fn () => ($this->create)());
+    $converted = ($this->create)();
+    $converted->forceFill(['status' => 'converted', 'converted_at' => now()])->save();
+    $cancelled = ($this->create)();
+    $cancelled->forceFill(['status' => 'cancelled'])->save();
+    $past = ($this->create)(['days' => [['date' => '2027-01-11', 'start' => '18:00', 'end' => '22:00']]]);
+    $stranger = User::factory()->create();
+
+    $this->actingAs($this->owner);
+    $this->get('/dashboard')->assertInertia(fn (Assert $page) => $page
+        ->has('availability.organizing', AvailabilityPollList::HOME_ORGANIZING)
+        ->where('availability.more', 3)
+        ->where('availability.all_url', '/availability'));
+    $this->get('/meetups')->assertInertia(fn (Assert $page) => $page->where('availability.more', 3)->where('availability.any', true));
+
+    // Pasa el último día de la consulta: ya no está pendiente.
+    Carbon::setTestNow(Carbon::parse('2027-01-11 23:00', 'Europe/Madrid'));
+
+    $this->get('/availability')->assertInertia(fn (Assert $page) => $page
+        ->component('availability/index')
+        ->has('organizing', 8)
+        ->has('history', 3)
+        ->where('history', fn ($history) => collect($history)->pluck('status', 'id')->sortKeys()->all() === collect([
+            $converted->id => 'converted',
+            $cancelled->id => 'cancelled',
+            $past->id => 'closed',
+        ])->sortKeys()->all()));
+
+    // Cada cuenta ve solo las suyas.
+    $this->actingAs($stranger)->get('/availability')->assertInertia(fn (Assert $page) => $page
+        ->where('organizing', [])->where('invited', [])->where('history', []));
+    $this->actingAs($stranger)->get('/meetups')->assertInertia(fn (Assert $page) => $page->where('availability.any', false));
 });
 
 it('notifies the organizer when a guest answers, not when he marks it himself', function () {

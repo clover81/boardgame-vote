@@ -64,7 +64,13 @@ const props = withDefaults(
         today: string;
         invited?: InvitedMeetup[];
         guestOnly?: boolean;
-        availability?: { organizing: OrganizingPoll[]; invited: InvitedPoll[] };
+        availability?: {
+            organizing: OrganizingPoll[];
+            invited: InvitedPoll[];
+            more?: number;
+            all_url?: string;
+            any?: boolean;
+        };
     }>(),
     {
         invited: () => [],
@@ -283,10 +289,28 @@ const statusLabel = (meetup: Meetup & { displayStatus: string }) =>
             <ChevronRight class="size-4 shrink-0" aria-hidden="true" />
         </Link>
 
+        <Link
+            v-if="
+                availability.any &&
+                availability.all_url &&
+                !availability.organizing.length &&
+                !availability.invited.length
+            "
+            :href="availability.all_url"
+            class="mt-1 flex min-h-11 items-center gap-1.5 text-sm font-bold text-brand-ink dark:text-highlight-ink"
+            data-availability-all
+        >
+            <CalendarSearch class="size-4 shrink-0" aria-hidden="true" />
+            Consultas de fecha anteriores
+            <ChevronRight class="size-4 shrink-0" aria-hidden="true" />
+        </Link>
+
         <AvailabilityPollCards
             class="mt-4"
             :organizing="availability.organizing"
             :invited="availability.invited"
+            :more="availability.more ?? 0"
+            :all-url="availability.all_url ?? null"
             heading-id="availability-polls-heading"
         />
 

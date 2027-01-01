@@ -307,6 +307,7 @@ Route::middleware(Authenticate::class)->group(function () {
 
     // «Buscar fecha entre todos», lado del organizador.
     Route::prefix('availability')->name('availability.')->group(function () {
+        Route::get('/', [AvailabilityPollController::class, 'index'])->name('index');
         Route::get('/create', [AvailabilityPollController::class, 'create'])->name('create');
         Route::post('/', [AvailabilityPollController::class, 'store'])->name('store');
         Route::whereNumber(['availability', 'respondent'])->group(function () {

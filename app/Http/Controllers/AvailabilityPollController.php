@@ -12,6 +12,7 @@ use App\Models\AvailabilityPoll;
 use App\Models\Player;
 use App\Support\Availability\AvailabilityPersonalLink;
 use App\Support\Availability\AvailabilityPollForm;
+use App\Support\Availability\AvailabilityPollList;
 use App\Support\Availability\AvailabilityPollPresenter;
 use App\Support\Availability\StaleAvailabilityOption;
 use Illuminate\Http\RedirectResponse;
@@ -27,6 +28,12 @@ use Inertia\Response;
  */
 class AvailabilityPollController extends Controller
 {
+    /** Todas las consultas: pendientes, recibidas e historial. */
+    public function index(Request $request): Response
+    {
+        return Inertia::render('availability/index', AvailabilityPollList::all($request->user()));
+    }
+
     public function create(Request $request): Response
     {
         return $this->form($request, null);
