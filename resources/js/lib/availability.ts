@@ -278,6 +278,22 @@ export function heatDescription(
     return `hasta ${yes} de ${total} ${yes === 1 ? 'puede' : 'pueden'}${maybe ? ` y ${maybe} quizá` : ''}`;
 }
 
+/** Añade fechas hasta el límite, sin quitar las que ya se eligieron. */
+export function appendCandidateDates(
+    selected: string[],
+    candidates: string[],
+    maximum: number,
+): string[] {
+    const dates = new Set(selected);
+
+    for (const date of candidates) {
+        if (dates.size >= maximum) break;
+        dates.add(date);
+    }
+
+    return [...dates].sort();
+}
+
 /** Fechas de un mes en semanas de lunes a domingo (null = hueco). */
 export function monthGrid(
     year: number,

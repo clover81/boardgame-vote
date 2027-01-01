@@ -37,6 +37,26 @@ await run(browser, errors, async () => {
     const page = await newPage(context, errors);
     await login(page, ids.email);
 
+    // Desde el formulario de sesión: alternativa visible y sin barra
+    // de guardado que tape campos mientras faltan invitados.
+    await page.goto('/meetups/create');
+    assert.equal(
+        await page
+            .locator('[data-meetup-submit]')
+            .evaluate((element) => getComputedStyle(element).position),
+        'static',
+    );
+    await page.locator('[data-availability-create]').click();
+    await page.waitForURL('**/availability/create');
+    const sessionsTab = page.locator('.app-bottom-nav a[href="/meetups"]');
+    assert.equal(await sessionsTab.getAttribute('aria-current'), 'page');
+    assert.equal(
+        await page
+            .locator('.app-bottom-nav button')
+            .getAttribute('data-active'),
+        null,
+    );
+
     // Desde Sesiones, el botón secundario bajo «Nueva sesión de juegos».
     await page.goto('/meetups');
     await page.locator('[data-availability-create]').first().click();
@@ -51,6 +71,7 @@ await run(browser, errors, async () => {
         .getByRole('button', { name: /^Crear y compartir con 3 personas/ })
         .click();
     await page.waitForURL(/\/availability\/\d+$/);
+    assert.equal(await sessionsTab.getAttribute('aria-current'), 'page');
     const pollId = Number(new URL(page.url()).pathname.split('/').pop());
 
     // En Inicio, con su sello propio, distinta de las sesiones con fecha.
@@ -155,6 +176,7 @@ await run(browser, errors, async () => {
     await page.goto('/meetups');
     await page.locator('[data-availability-all]').first().click();
     await page.waitForURL(/\/availability$/);
+    assert.equal(await sessionsTab.getAttribute('aria-current'), 'page');
     await page
         .locator(`[data-history-poll="${pollId}"][data-status="converted"]`)
         .waitFor();

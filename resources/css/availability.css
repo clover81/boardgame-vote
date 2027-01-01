@@ -102,14 +102,15 @@ html.dark[data-ui-palette='calm-blue'] .clover-premium.availability {
 .availability .av-cell[aria-pressed='true'],
 .availability .av-cell[data-selected='true'] {
     box-shadow:
-        0 0 0 2px var(--premium-surface),
-        0 0 0 4px var(--premium-focus);
+        inset 0 0 0 2px var(--premium-surface),
+        inset 0 0 0 3px var(--premium-focus);
 }
 
 .availability .av-cell[data-picked='true'] {
     color: var(--av-ink-strong);
     background: var(--av-level-4);
-    border-color: transparent;
+    border-color: var(--premium-focus);
+    box-shadow: inset 0 0 0 1px var(--premium-surface);
 }
 
 .availability .av-cell:disabled {

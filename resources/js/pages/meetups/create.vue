@@ -5,7 +5,9 @@ import PlayerQuickAddDialog from '@/components/players/PlayerQuickAddDialog.vue'
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import {
     CalendarHeart,
+    CalendarSearch,
     ChevronDown,
+    ChevronRight,
     Moon,
     SlidersHorizontal,
     Sun,
@@ -353,6 +355,28 @@ const selectedDateLabel = computed(() =>
                     ¿Cuándo jugamos?
                 </h2>
 
+                <Link
+                    v-if="!editingId && !duplicating"
+                    href="/availability/create"
+                    class="premium-outline flex min-h-14 items-center gap-3 rounded-xl px-3 py-3 text-left"
+                    data-availability-create
+                >
+                    <span
+                        class="premium-pill flex size-10 shrink-0 items-center justify-center rounded-xl"
+                    >
+                        <CalendarSearch class="size-5" aria-hidden="true" />
+                    </span>
+                    <span class="min-w-0 flex-1">
+                        <span class="premium-heading block text-sm font-black">
+                            Buscar fecha entre todos
+                        </span>
+                        <span class="premium-metadata block text-xs">
+                            Propón varios días y comparad horarios.
+                        </span>
+                    </span>
+                    <ChevronRight class="size-5 shrink-0" aria-hidden="true" />
+                </Link>
+
                 <label class="block text-sm font-semibold">
                     Nombre de la sesión
                     <input
@@ -365,16 +389,8 @@ const selectedDateLabel = computed(() =>
 
                 <div class="space-y-2">
                     <p class="premium-heading text-sm font-bold">
-                        ¿Qué día jugamos?
+                        Elegir una fecha
                     </p>
-                    <Link
-                        v-if="!editingId && !duplicating"
-                        href="/availability/create"
-                        class="-my-2 inline-flex min-h-11 items-center gap-1 text-sm font-bold text-brand-ink dark:text-highlight-ink"
-                        data-availability-create
-                    >
-                        ¿Aún sin fecha? Buscadla entre todos →
-                    </Link>
 
                     <div class="grid grid-cols-2 gap-2 sm:grid-cols-5">
                         <button
@@ -830,9 +846,14 @@ const selectedDateLabel = computed(() =>
                 ]"
             />
 
-            <!-- En móvil el botón queda siempre a mano sobre la barra inferior. -->
+            <!-- Fijo solo cuando ya se puede guardar, sin tapar campos pendientes. -->
             <div
-                class="sticky bottom-[calc(var(--bottom-nav-offset,0px)+0.5rem)] z-20 -mx-1 rounded-3xl bg-background/90 p-1 backdrop-blur-md sm:static sm:mx-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none"
+                data-meetup-submit
+                :class="
+                    submitHint
+                        ? 'static'
+                        : 'sticky bottom-[calc(var(--bottom-nav-offset,0px)+0.5rem)] z-20 -mx-1 rounded-3xl bg-background/90 p-1 backdrop-blur-md sm:static sm:mx-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none'
+                "
             >
                 <p
                     v-if="submitHint && !form.processing"
