@@ -273,6 +273,7 @@ export function heatDescription(
     maybe: number,
 ): string {
     if (yes === 0 && maybe === 0) return 'nadie puede todavía';
+    if (yes === 0) return `nadie seguro, ${maybe} quizá`;
 
     return `hasta ${yes} de ${total} ${yes === 1 ? 'puede' : 'pueden'}${maybe ? ` y ${maybe} quizá` : ''}`;
 }

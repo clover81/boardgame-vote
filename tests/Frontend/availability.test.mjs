@@ -5,6 +5,7 @@ import {
     daySummary,
     draftFromRanges,
     durationLabel,
+    heatDescription,
     hourGroups,
     monthGrid,
     paint,
@@ -222,4 +223,11 @@ await test('month grid starts on Monday', () => {
         '2027-01-03',
     ]);
     assert.equal(weeks.flat().filter(Boolean).length, 31);
+});
+
+await test('describes the heat of a day in words, also with only maybes', () => {
+    assert.equal(heatDescription(5, 0, 0), 'nadie puede todavía');
+    assert.equal(heatDescription(5, 0, 2), 'nadie seguro, 2 quizá');
+    assert.equal(heatDescription(5, 1, 0), 'hasta 1 de 5 puede');
+    assert.equal(heatDescription(5, 3, 1), 'hasta 3 de 5 pueden y 1 quizá');
 });
