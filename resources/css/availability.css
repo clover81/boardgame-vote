@@ -165,7 +165,9 @@ html.dark[data-ui-palette='calm-blue'] .clover-premium.availability {
 }
 
 .availability .av-segment {
-    display: inline-flex;
+    /* Tres columnas iguales: con letra grande no se sale por la derecha. */
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     padding: 0.25rem;
     gap: 0.25rem;
     border-radius: 0.9rem;

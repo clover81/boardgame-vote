@@ -357,7 +357,7 @@ function submit() {
                             <button
                                 v-else
                                 type="button"
-                                class="av-cell flex aspect-square min-h-11 min-w-0 items-center justify-center rounded-xl text-sm font-black"
+                                class="av-cell flex min-h-11 w-full min-w-0 items-center justify-center rounded-xl text-sm font-black"
                                 :data-date="date"
                                 :data-picked="form.dates.includes(date)"
                                 :aria-pressed="form.dates.includes(date)"
@@ -713,8 +713,14 @@ function submit() {
                 ]"
             />
 
+            <!-- Fija abajo solo cuando ya se puede crear: mientras falta algo, al
+                 final del formulario con su aviso, sin tapar lo que queda por rellenar. -->
             <div
-                class="sticky bottom-[calc(var(--bottom-nav-offset,0px)+0.5rem)] z-20 -mx-1 rounded-3xl bg-background/90 p-1 backdrop-blur-md sm:static sm:mx-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none"
+                :class="
+                    hint
+                        ? 'static'
+                        : 'sticky bottom-[calc(var(--bottom-nav-offset,0px)+0.5rem)] z-20 -mx-1 rounded-3xl bg-background/90 p-1 backdrop-blur-md sm:static sm:mx-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none'
+                "
             >
                 <p
                     v-if="hint && !form.processing"

@@ -93,7 +93,7 @@ function label(window: AvailabilityWindow) {
                     <button
                         v-else-if="byDate.get(date)"
                         type="button"
-                        class="av-cell flex aspect-square min-h-11 min-w-0 flex-col items-center justify-center rounded-xl text-sm font-black"
+                        class="av-cell flex min-h-12 w-full min-w-0 flex-col items-center justify-center overflow-hidden rounded-xl px-0.5 py-1 text-sm font-black"
                         :data-level="
                             heatOf.get(byDate.get(date)!.id)?.level ?? 0
                         "
@@ -105,7 +105,7 @@ function label(window: AvailabilityWindow) {
                     >
                         <span class="leading-none">{{ dayNumber(date) }}</span>
                         <span
-                            class="mt-0.5 text-[0.7rem] leading-none font-bold tabular-nums opacity-90"
+                            class="mt-0.5 max-w-full text-[0.65rem] leading-none font-bold tracking-tighter tabular-nums opacity-90"
                             aria-hidden="true"
                         >
                             {{ heatOf.get(byDate.get(date)!.id)?.best_yes ?? 0
@@ -120,7 +120,7 @@ function label(window: AvailabilityWindow) {
                     </button>
                     <span
                         v-else
-                        class="premium-metadata flex aspect-square min-w-0 items-center justify-center text-sm opacity-40"
+                        class="premium-metadata flex min-h-12 min-w-0 items-center justify-center text-sm opacity-40"
                         aria-hidden="true"
                     >
                         {{ dayNumber(date) }}

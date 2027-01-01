@@ -398,7 +398,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', beforeUnload));
                     type="button"
                     :data-tone="option.tone"
                     :aria-pressed="brush === option.value"
-                    class="flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl px-2 text-sm font-black"
+                    class="flex min-h-12 min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 text-sm leading-tight font-black sm:flex-row sm:gap-1.5"
                     @click="brush = option.value"
                 >
                     <Check
@@ -658,7 +658,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', beforeUnload));
         </section>
 
         <div
-            v-if="editable"
+            v-if="editable && (dirty || responded || message)"
             class="sticky z-20 -mx-1 rounded-3xl bg-background/90 p-1 backdrop-blur-md"
             :style="{ bottom: stickyOffset }"
         >

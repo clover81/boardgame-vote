@@ -146,6 +146,7 @@ const subtitle = computed(() =>
     <ScrollToTopProgress
         :remember-position="false"
         compact-on-mobile
+        hide-on-mobile
         hide-near-bottom
         :hide-near-bottom-distance="120"
     />
