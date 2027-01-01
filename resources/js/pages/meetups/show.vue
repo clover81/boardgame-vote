@@ -55,6 +55,7 @@ const props = defineProps<{
         url: string;
     } | null;
     accountInvite: MeetupAccountInvite | null;
+    fromAvailability?: number | null;
 }>();
 
 const activities = computed(() =>
@@ -345,6 +346,21 @@ watch(
                 </a>
             </div>
         </PhotoHero>
+
+        <!-- Sesión creada desde «Buscar fecha entre todos». -->
+        <p
+            v-if="fromAvailability && meetup.status === 'draft'"
+            class="premium-pill mt-3 rounded-2xl px-4 py-3 text-sm font-semibold"
+            data-from-availability
+        >
+            Fecha elegida entre todos. Estar disponible no es confirmar: al
+            abrir la sesión, cada invitado confirma si va.
+            <Link
+                :href="`/availability/${fromAvailability}`"
+                class="font-bold underline underline-offset-2"
+                >Ver la consulta</Link
+            >
+        </p>
 
         <MeetupJourneyOrganizer
             v-if="journey"

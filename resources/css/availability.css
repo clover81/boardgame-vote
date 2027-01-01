@@ -1,0 +1,278 @@
+/*
+ * «Buscar fecha entre todos». Todo sale de las variables premium y de marca,
+ * así que sigue las dos paletas y el modo oscuro sin colores fijados.
+ *
+ * Intensidad del mapa de calor: el acento mezclado con la superficie. Los
+ * niveles 1–3 llevan el texto de los títulos y el 4, el de la superficie:
+ * contraste ≥ 4,5:1 en Signature y Petróleo, claro y oscuro.
+ */
+.clover-premium.availability {
+    --av-level-0: var(--premium-control);
+    --av-level-1: color-mix(
+        in srgb,
+        var(--premium-accent) 15%,
+        var(--premium-surface)
+    );
+    --av-level-2: color-mix(
+        in srgb,
+        var(--premium-accent) 30%,
+        var(--premium-surface)
+    );
+    --av-level-3: color-mix(
+        in srgb,
+        var(--premium-accent) 45%,
+        var(--premium-surface)
+    );
+    --av-level-4: color-mix(
+        in srgb,
+        var(--premium-accent) 92%,
+        var(--premium-surface)
+    );
+    --av-ink: var(--premium-heading);
+    --av-ink-strong: var(--premium-surface);
+    --av-yes: var(--premium-accent);
+    --av-maybe: color-mix(
+        in srgb,
+        var(--premium-accent) 45%,
+        var(--premium-surface)
+    );
+    --av-stripe: color-mix(
+        in srgb,
+        var(--premium-accent) 18%,
+        var(--premium-surface)
+    );
+    --av-track: var(--premium-control);
+    color-scheme: light;
+}
+
+html.dark .clover-premium.availability {
+    color-scheme: dark;
+}
+
+html.dark[data-ui-palette='calm-blue'] .clover-premium.availability {
+    --av-level-3: color-mix(
+        in srgb,
+        var(--premium-accent) 38%,
+        var(--premium-surface)
+    );
+}
+
+/* Las consultas se distinguen de las sesiones con fecha: borde discontinuo y sello. */
+.clover-premium .availability-card {
+    border: 1.5px dashed
+        color-mix(in srgb, var(--premium-accent) 55%, var(--premium-border));
+    background: linear-gradient(
+        135deg,
+        color-mix(in srgb, var(--premium-accent) 7%, var(--premium-surface)),
+        var(--premium-surface) 60%
+    );
+    box-shadow: 0 3px 12px var(--premium-shadow);
+}
+
+.clover-premium .availability-badge {
+    color: var(--premium-soft-ink);
+    background: var(--premium-soft);
+    border: 1px dashed
+        color-mix(in srgb, var(--premium-accent) 60%, var(--premium-border));
+}
+
+/* Casillas del calendario y del mapa de calor. */
+.availability .av-cell {
+    color: var(--av-ink);
+    background: var(--av-level-0);
+    border: 1px solid var(--premium-border);
+}
+
+.availability .av-cell[data-level='1'] {
+    background: var(--av-level-1);
+}
+.availability .av-cell[data-level='2'] {
+    background: var(--av-level-2);
+}
+.availability .av-cell[data-level='3'] {
+    background: var(--av-level-3);
+}
+
+.availability .av-cell[data-level='4'] {
+    color: var(--av-ink-strong);
+    background: var(--av-level-4);
+    border-color: transparent;
+}
+
+.availability .av-cell[aria-pressed='true'],
+.availability .av-cell[data-selected='true'] {
+    box-shadow:
+        0 0 0 2px var(--premium-surface),
+        0 0 0 4px var(--premium-focus);
+}
+
+.availability .av-cell[data-picked='true'] {
+    color: var(--av-ink-strong);
+    background: var(--av-level-4);
+    border-color: transparent;
+}
+
+.availability .av-cell:disabled {
+    opacity: 0.38;
+    background: transparent;
+    border-style: dashed;
+}
+
+/* Franjas: «puede» relleno; «quizá» rayado, para no depender del color. */
+.availability .av-track {
+    background: var(--av-track);
+    border: 1px solid var(--premium-border);
+}
+
+.availability .av-yes {
+    background: var(--av-yes);
+}
+
+.availability .av-maybe {
+    background: repeating-linear-gradient(
+        -45deg,
+        var(--av-maybe) 0 5px,
+        var(--av-stripe) 5px 10px
+    );
+    box-shadow: inset 0 0 0 1px var(--av-maybe);
+}
+
+/* Rejilla de medias horas del invitado. */
+.availability .av-slot {
+    color: var(--premium-muted);
+    background: var(--av-track);
+    border: 1px solid var(--premium-border);
+}
+
+.availability .av-slot[data-state='yes'] {
+    color: var(--av-ink-strong);
+    background: var(--av-yes);
+    border-color: transparent;
+}
+
+.availability .av-slot[data-state='maybe'] {
+    color: var(--av-ink);
+    background: repeating-linear-gradient(
+        -45deg,
+        var(--av-maybe) 0 5px,
+        var(--av-stripe) 5px 10px
+    );
+    border-color: var(--av-maybe);
+}
+
+.availability .av-slot[data-hour='true'] {
+    border-left-width: 2px;
+}
+
+.availability .av-segment {
+    /* Tres columnas iguales: con letra grande no se sale por la derecha. */
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    padding: 0.25rem;
+    gap: 0.25rem;
+    border-radius: 0.9rem;
+    background: var(--av-track);
+    border: 1px solid var(--premium-border);
+}
+
+.availability .av-segment button {
+    color: var(--premium-muted);
+}
+
+.availability .av-segment button[aria-pressed='true'] {
+    color: var(--premium-heading);
+    background: var(--premium-surface);
+    box-shadow: 0 1px 4px var(--premium-shadow);
+}
+
+.availability .av-segment button[data-tone='yes'][aria-pressed='true'] {
+    color: var(--av-ink-strong);
+    background: var(--av-yes);
+}
+
+.availability .av-segment button[data-tone='maybe'][aria-pressed='true'] {
+    color: var(--av-ink);
+    background: repeating-linear-gradient(
+        -45deg,
+        var(--av-maybe) 0 5px,
+        var(--av-stripe) 5px 10px
+    );
+}
+
+/* La mejor opción lleva el acento de la paleta. */
+.availability .av-best {
+    border: 2px solid var(--premium-focus);
+    background: linear-gradient(
+        140deg,
+        color-mix(in srgb, var(--highlight) 22%, var(--premium-surface)),
+        var(--premium-surface) 55%
+    );
+}
+
+.availability .av-star {
+    color: var(--premium-ideal-ink);
+    background: linear-gradient(
+        115deg,
+        var(--premium-ideal-start),
+        var(--premium-ideal-end)
+    );
+}
+
+.availability .av-dot[data-state='yes'] {
+    background: var(--av-yes);
+}
+
+.availability .av-dot[data-state='maybe'] {
+    background: repeating-linear-gradient(
+        -45deg,
+        var(--av-maybe) 0 3px,
+        var(--av-stripe) 3px 6px
+    );
+    box-shadow: inset 0 0 0 1px var(--av-maybe);
+}
+
+.availability .av-dot[data-state='no'] {
+    background: transparent;
+    box-shadow: inset 0 0 0 1.5px var(--premium-muted);
+}
+
+.availability .av-dot[data-state='pending'] {
+    background: transparent;
+    box-shadow: inset 0 0 0 1.5px var(--premium-border);
+    outline: 1.5px dashed var(--premium-muted);
+    outline-offset: -1.5px;
+}
+
+.availability :is(button, a, input, select, textarea, summary):focus-visible {
+    outline: 2px solid var(--premium-focus);
+    outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .availability .av-cell,
+    .availability .av-slot {
+        transition:
+            background-color 0.15s,
+            box-shadow 0.15s,
+            transform 0.1s;
+    }
+
+    .availability .av-cell:active:not(:disabled),
+    .availability .av-slot:active {
+        transform: scale(0.96);
+    }
+}
+
+@media (forced-colors: active) {
+    .availability .av-slot[data-state='yes'],
+    .availability .av-yes,
+    .availability .av-cell[data-picked='true'] {
+        background: Highlight;
+        color: HighlightText;
+    }
+
+    .availability .av-slot[data-state='maybe'],
+    .availability .av-maybe {
+        border: 2px dashed Highlight;
+    }
+}

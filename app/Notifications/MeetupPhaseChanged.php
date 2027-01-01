@@ -126,6 +126,11 @@ class MeetupPhaseChanged extends Notification implements ShouldBeEncrypted, Shou
     private function currentMeetupLine(): string
     {
         $context = $this->context();
+        // En las consultas de disponibilidad el id es de un participante.
+        if ($context !== null && str_starts_with($context['kind'], 'availability_')) {
+            return $this->meetupLine;
+        }
+
         $meetup = $context === null ? null
             : MeetupInvitation::query()->find($context['invitation'])?->meetup;
 

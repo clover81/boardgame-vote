@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\Meetup;
 use App\Models\Player;
+use App\Support\Availability\AvailabilityPollList;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -78,6 +79,7 @@ final class MeetupIndexPage
             'meetups' => $meetups,
             // Sesiones de otros a las que le han invitado (cuenta de amigo).
             'invited' => FriendInvitations::forUser($request->user()),
+            'availability' => AvailabilityPollList::forUser($request->user()),
             // Amigo que no organiza: ni sesiones ni jugadores propios.
             'guestOnly' => $meetups->isEmpty()
                 && ! Player::query()->where('created_by', $request->user()->id)->exists(),

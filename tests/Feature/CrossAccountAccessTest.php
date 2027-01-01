@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\AvailabilityPoll;
 use App\Models\Expansion;
 use App\Models\Game;
 use App\Models\GameCollection;
@@ -15,6 +16,7 @@ use Illuminate\Routing\Route as RoutingRoute;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 
 /*
 |--------------------------------------------------------------------------
@@ -94,6 +96,12 @@ test('another account cannot read or change any resource it does not own', funct
     $play = Play::create(['created_by' => $owner->id, 'game_id' => $game->id, 'played_at' => '2026-11-29']);
     $play->players()->attach($player->id);
 
+    // Una consulta de fecha con un invitado ya respondido.
+    $availability = AvailabilityPoll::create(['created_by' => $owner->id, 'name' => 'Buscar fecha', 'submission_key' => (string) Str::uuid()]);
+    $window = $availability->windows()->create(['local_date' => now('Europe/Madrid')->addWeek()->toDateString(), 'start_time' => '18:00', 'end_time' => '22:00', 'starts_at' => now()->addWeek(), 'ends_at' => now()->addWeek()->addHours(4)]);
+    $respondent = $availability->participants()->create(['player_id' => $player->id, 'display_name' => 'Ana', 'response_token_hash' => hash('sha256', 'x'), 'responded_at' => now()]);
+    $respondent->ranges()->create(['availability_window_id' => $window->id, 'starts_at' => $window->starts_at, 'ends_at' => $window->ends_at, 'state' => 'yes']);
+
     // Un aviso de problema: solo el administrador de la app lo gestiona.
     $report = ProblemReport::create(['user_id' => $owner->id, 'message' => 'Algo falla']);
 
@@ -119,6 +127,8 @@ test('another account cannot read or change any resource it does not own', funct
         'participant' => $participant->id,
         'play' => $play->id,
         'report' => $report->id,
+        'availability' => $availability->id,
+        'respondent' => $respondent->id,
     ];
 
     $this->actingAs($intruder);

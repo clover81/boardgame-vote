@@ -5,6 +5,7 @@
         { "prefix": "catalog/", "layouts": [] },
         { "page": "meetups/public", "layouts": [] },
         { "page": "meetups/access", "layouts": [] },
+        { "page": "availability/guest", "layouts": [] },
         { "page": "notifications/unsubscribe", "layouts": [] },
         { "page": "app/start", "layouts": [] },
         { "prefix": "alerts/", "layouts": [] },

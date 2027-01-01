@@ -6,6 +6,7 @@ use App\Models\Meetup;
 use App\Models\MeetupInvitation;
 use App\Models\Play;
 use App\Models\Poll;
+use App\Support\Availability\AvailabilityNoticeRelevance;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 
@@ -23,6 +24,11 @@ final class GuestNoticeRelevance
         // Avisos encolados antes de este cambio, o sin sesión detrás.
         if ($context === null) {
             return true;
+        }
+
+        // Consultas de disponibilidad: el id es del participante, no de una invitación.
+        if (str_starts_with($context['kind'], 'availability_')) {
+            return AvailabilityNoticeRelevance::stillRelevant($context, $playerId, $actionUrl);
         }
 
         $guest = MeetupInvitation::query()->with('meetup')->find($context['invitation']);

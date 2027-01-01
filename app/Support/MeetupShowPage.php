@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\AvailabilityPoll;
 use App\Models\Meetup;
 use App\Models\Play;
 use App\Models\Player;
@@ -107,6 +108,7 @@ final class MeetupShowPage
         $canEdit = MeetupForm::canEdit($meetup);
 
         return Inertia::render('meetups/show', [
+            'fromAvailability' => AvailabilityPoll::query()->where('meetup_id', $meetup->id)->value('id'),
             'accountInvite' => $accountInvite,
             'recoveryLink' => $recovery
                 ? [

@@ -8,6 +8,7 @@
 #   interleave  otra conexión bloquea y borra a mitad de la petición
 #   duplicates  doble envío al crear jugadores y votaciones
 #   first-collection  primer juego de una cuenta nueva desde varias pestañas
+#   availability  consultas de fecha: doble envío, guardados a la vez, cierre y conversión
 #
 # Necesita una base MySQL de pruebas, que se borra y se vuelve a crear en
 # cada ejecución, en un servidor de este equipo (por ejemplo, un contenedor
@@ -97,7 +98,7 @@ curl --retry 10 --retry-connrefused --retry-delay 1 -fs "$CONCURRENCY_URL/login"
 }
 
 status=0
-for test in ${CONCURRENCY_ONLY:-votes plays misc interleave duplicates first-collection}; do
+for test in ${CONCURRENCY_ONLY:-votes plays misc interleave duplicates first-collection availability}; do
     echo "== $test"
     php "tests/Concurrency/$test.php" || status=1
 done
