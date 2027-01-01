@@ -276,3 +276,125 @@ it('every option has all its people during the whole interval (random check)', f
         }
     }
 });
+
+it('keeps the intermediate combination between the sure and the possible groups', function () {
+    // A puede de 18 a 21 y quizá de 21 a 22; B quizá de 19 a 22. 19–21 con
+    // A seguro y B quizá no la mejora ninguna otra opción: debe aparecer.
+    $options = (new AvailabilityMatcher([['id' => 1, 'start' => tAt('17:00'), 'end' => tAt('23:00')]], [
+        aWho(1, [aSlot(1, '18:00', '21:00'), aSlot(1, '21:00', '22:00', 'maybe')]),
+        aWho(2, [aSlot(1, '19:00', '22:00', 'maybe')]),
+    ]))->options();
+
+    expect(array_map('availabilityOption', $options))->toEqualCanonicalizing([
+        '18:00–21:00 yes[1] maybe[]',
+        '19:00–21:00 yes[1] maybe[2]',
+        '18:00–22:00 yes[] maybe[1]',
+        '19:00–22:00 yes[] maybe[1,2]',
+    ]);
+});
+
+/**
+ * Fuerza bruta: todos los intervalos de media hora del día con quién está
+ * seguro y quién es posible, y se quitan los que otro contiene con, como
+ * mínimo, las mismas personas seguras y posibles.
+ *
+ * @return list<string>
+ */
+function availabilityBruteForce(array $window, array $participants): array
+{
+    $slot = 1800;
+    $all = [];
+
+    for ($start = $window['start']; $start < $window['end']; $start += $slot) {
+        for ($end = $start + $slot; $end <= $window['end']; $end += $slot) {
+            $yes = $possible = [];
+            foreach ($participants as $p) {
+                $state = 'yes';
+                for ($t = $start; $t < $end; $t += $slot) {
+                    $here = null;
+                    foreach ($p['ranges'] as $r) {
+                        if ($r['start'] <= $t && $r['end'] > $t) {
+                            $here = $here === 'yes' || $r['state'] === 'yes' ? 'yes' : 'maybe';
+                        }
+                    }
+                    $state = $here === null ? null : ($state === 'yes' && $here === 'yes' ? 'yes' : ($state === null ? null : 'maybe'));
+                    if ($state === null) {
+                        break;
+                    }
+                }
+                if ($state !== null) {
+                    $possible[] = $p['id'];
+                    if ($state === 'yes') {
+                        $yes[] = $p['id'];
+                    }
+                }
+            }
+            if ($possible !== []) {
+                $all[] = compact('start', 'end', 'yes', 'possible');
+            }
+        }
+    }
+
+    $kept = array_filter($all, function ($o) use ($all) {
+        foreach ($all as $other) {
+            if ($other !== $o && $other['start'] <= $o['start'] && $other['end'] >= $o['end']
+                && array_diff($o['yes'], $other['yes']) === [] && array_diff($o['possible'], $other['possible']) === []) {
+                return false;
+            }
+        }
+
+        return true;
+    });
+
+    return array_values(array_map(fn ($o) => availabilityOption([
+        'start' => $o['start'], 'end' => $o['end'], 'yes' => $o['yes'], 'maybe' => array_values(array_diff($o['possible'], $o['yes'])),
+    ]), $kept));
+}
+
+it('returns exactly the undominated combinations of a brute-force search (random check)', function () {
+    mt_srand(20270102);
+    $window = ['id' => 1, 'start' => tAt('17:00'), 'end' => tAt('01:00', 1)];
+
+    for ($round = 0; $round < 150; $round++) {
+        $participants = [];
+        for ($p = 1; $p <= 5; $p++) {
+            $ranges = [];
+            $cursor = $window['start'];
+            while (mt_rand(0, 3) > 0 && $cursor < $window['end']) {
+                $start = $cursor + mt_rand(0, 4) * 1800;
+                $end = min($start + mt_rand(1, 6) * 1800, $window['end']);
+                if ($start >= $end) {
+                    break;
+                }
+                $ranges[] = ['window' => 1, 'start' => $start, 'end' => $end, 'state' => mt_rand(0, 2) ? 'yes' : 'maybe'];
+                $cursor = $end;
+            }
+            $participants[] = aWho($p, $ranges);
+        }
+
+        $found = array_map('availabilityOption', (new AvailabilityMatcher([$window], $participants))->options());
+
+        expect($found)->toEqualCanonicalizing(availabilityBruteForce($window, $participants));
+    }
+});
+
+it('does not light up a day where nobody overlaps the minimum duration', function () {
+    $windows = [
+        ['id' => 1, 'start' => tAt('17:00'), 'end' => tAt('23:00')],
+        ['id' => 2, 'start' => tAt('17:00', 1), 'end' => tAt('23:00', 1)],
+    ];
+    // Día 1: los cuatro, pero juntos solo una hora. Día 2: dos, cuatro horas.
+    $participants = [
+        aWho(1, [aSlot(1, '17:00', '19:00'), aSlot(2, '18:00', '22:00', 'yes', 1)]),
+        aWho(2, [aSlot(1, '18:00', '20:00'), aSlot(2, '18:00', '22:00', 'yes', 1)]),
+        aWho(3, [aSlot(1, '18:00', '19:00')]),
+        aWho(4, [aSlot(1, '18:00', '21:00')]),
+    ];
+
+    $free = (new AvailabilityMatcher($windows, $participants))->days();
+    expect($free[0])->level->toBe(4)->best_yes->toBe(4)->too_short->toBeFalse();
+
+    $days = (new AvailabilityMatcher($windows, $participants, 4 * 3600))->days();
+    expect($days[0])->level->toBe(0)->best_yes->toBe(0)->too_short->toBeTrue()
+        ->and($days[1])->level->toBe(2)->best_yes->toBe(2)->too_short->toBeFalse();
+});

@@ -21,6 +21,7 @@ interface PollSummary {
     accepts_responses: boolean;
     revision: number;
     responses_close_label: string | null;
+    min_duration_minutes: number | null;
     total: number;
     responded: number;
 }
@@ -122,6 +123,7 @@ const subtitle = computed(() =>
                     :windows="windows"
                     :heat="heat"
                     :total="poll.total"
+                    :min-duration="poll.min_duration_minutes"
                 />
             </div>
 

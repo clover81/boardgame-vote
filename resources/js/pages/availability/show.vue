@@ -372,6 +372,7 @@ function convertUrl(option: AvailabilityOption) {
                         :windows="windows"
                         :heat="heat"
                         :total="poll.total"
+                        :min-duration="poll.min_duration_minutes"
                         :selected="selectedDay"
                         @select="selectedDay = $event"
                     />

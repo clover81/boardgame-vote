@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import {
+    durationLabel,
     heatDescription,
     monthGrid,
     monthTitle,
@@ -12,6 +13,8 @@ export interface HeatDay {
     level: number;
     best_yes: number;
     best_maybe: number;
+    /** Hay gente, pero nadie coincide el tiempo mínimo. */
+    too_short?: boolean;
     segments: Array<{ from: number; to: number; yes: number; maybe: number }>;
 }
 
@@ -19,12 +22,17 @@ export interface HeatDay {
  * Calendario de coincidencias: cada día propuesto, con la intensidad del
  * mejor momento (5 niveles del color de la paleta) y el número de personas
  * escrito, para no depender solo del color.
+ *
+ * Con duración mínima, cada día cuenta solo a quien coincide a la vez al
+ * menos ese tiempo: un día que no llega sale sin color y con «–», para no
+ * invitar a elegirlo.
  */
 const props = defineProps<{
     windows: AvailabilityWindow[];
     heat: HeatDay[];
     total: number;
     selected?: number | null;
+    minDuration?: number | null;
 }>();
 
 const emit = defineEmits<{ select: [windowId: number] }>();
@@ -61,7 +69,22 @@ function dayNumber(date: string) {
 function label(window: AvailabilityWindow) {
     const day = heatOf.value.get(window.id);
 
-    return `${window.label}: ${heatDescription(props.total, day?.best_yes ?? 0, day?.best_maybe ?? 0)}`;
+    if (day?.too_short && props.minDuration) {
+        return `${window.label}: nadie coincide ${durationLabel(props.minDuration)} seguidas`;
+    }
+
+    const together = props.minDuration
+        ? ` durante ${durationLabel(props.minDuration)} o más`
+        : '';
+
+    return `${window.label}: ${heatDescription(props.total, day?.best_yes ?? 0, day?.best_maybe ?? 0)}${day?.best_yes || day?.best_maybe ? together : ''}`;
+}
+
+function count(windowId: number) {
+    const day = heatOf.value.get(windowId);
+    if (day?.too_short) return '–';
+
+    return `${day?.best_yes ?? 0}${day?.best_maybe ? `+${day.best_maybe}` : ''}`;
 }
 </script>
 
@@ -101,6 +124,10 @@ function label(window: AvailabilityWindow) {
                         :aria-pressed="selected === byDate.get(date)!.id"
                         :aria-label="label(byDate.get(date)!)"
                         :data-date="date"
+                        :data-too-short="
+                            heatOf.get(byDate.get(date)!.id)?.too_short ||
+                            undefined
+                        "
                         @click="emit('select', byDate.get(date)!.id)"
                     >
                         <span class="leading-none">{{ dayNumber(date) }}</span>
@@ -108,14 +135,7 @@ function label(window: AvailabilityWindow) {
                             class="mt-0.5 max-w-full text-[0.65rem] leading-none font-bold tracking-tighter tabular-nums opacity-90"
                             aria-hidden="true"
                         >
-                            {{ heatOf.get(byDate.get(date)!.id)?.best_yes ?? 0
-                            }}{{
-                                heatOf.get(byDate.get(date)!.id)?.best_maybe
-                                    ? '+' +
-                                      heatOf.get(byDate.get(date)!.id)
-                                          ?.best_maybe
-                                    : ''
-                            }}
+                            {{ count(byDate.get(date)!.id) }}
                         </span>
                     </button>
                     <span
@@ -145,5 +165,13 @@ function label(window: AvailabilityWindow) {
                 >3+1 = 3 pueden y 1 quizá</span
             >
         </div>
+        <p
+            v-if="minDuration"
+            class="premium-metadata text-xs font-semibold"
+            data-heat-min-duration
+        >
+            Cuenta solo a quien coincide a la vez
+            {{ durationLabel(minDuration) }} o más. «–»: nadie llega.
+        </p>
     </div>
 </template>

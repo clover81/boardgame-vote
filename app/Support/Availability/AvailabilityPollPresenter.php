@@ -199,7 +199,7 @@ final class AvailabilityPollPresenter
         }, $limit === null ? $upcoming : array_slice($upcoming, 0, $limit));
     }
 
-    /** @return list<array{window: int, level: int, best_yes: int, best_maybe: int, segments: list<array{from: int, to: int, yes: int, maybe: int}>}> */
+    /** @return list<array{window: int, level: int, best_yes: int, best_maybe: int, too_short: bool, segments: list<array{from: int, to: int, yes: int, maybe: int}>}> */
     public function heat(): array
     {
         $windows = $this->windows->keyBy('id');
