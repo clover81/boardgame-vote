@@ -94,7 +94,10 @@ function count(windowId: number) {
             <p class="premium-heading mb-2 text-sm font-black">
                 {{ month.title }}
             </p>
-            <div class="grid grid-cols-7 gap-1.5 text-center" role="presentation">
+            <div
+                class="grid grid-cols-7 gap-1.5 text-center"
+                role="presentation"
+            >
                 <span
                     v-for="weekday in weekdays"
                     :key="weekday"

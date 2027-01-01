@@ -378,8 +378,8 @@ function submit() {
                         class="premium-metadata mt-2 text-sm"
                         role="status"
                     >
-                        Máximo de {{ maxDays }} días alcanzado. Quita alguno para
-                        elegir otro.
+                        Máximo de {{ maxDays }} días alcanzado. Quita alguno
+                        para elegir otro.
                     </p>
                     <div class="mt-3 flex flex-wrap gap-2">
                         <button

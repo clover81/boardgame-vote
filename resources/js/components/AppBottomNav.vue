@@ -15,8 +15,7 @@ const { openMobile, setOpenMobile } = useSidebar();
 
 const tabs = computed(() => bottomNavTabs(page.props.guest_only_nav === true));
 
-const isActive = (tab: Tab): boolean =>
-    isSectionActive(tab.href, page.url);
+const isActive = (tab: Tab): boolean => isSectionActive(tab.href, page.url);
 
 // La página reserva el alto de la barra (app.css, html.has-app-bottom-nav).
 let release: (() => void) | null = null;
