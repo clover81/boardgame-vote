@@ -1,0 +1,329 @@
+/**
+ * «Buscar fecha entre todos»: lógica de la rejilla de disponibilidad, sin
+ * Vue, para poder probarla. Cada día propuesto es una lista de medias horas
+ * reales (el servidor ya tiene en cuenta el cambio de hora); cada media hora
+ * está vacía, «puede» o «quizá».
+ */
+
+export type SlotState = 'yes' | 'maybe';
+export type Brush = SlotState | 'clear';
+
+export interface Slot {
+    index: number;
+    label: string;
+    hour: number;
+    minute: number;
+}
+
+export interface AvailabilityWindow {
+    id: number;
+    date: string;
+    weekday: string;
+    day: number;
+    month: string;
+    label: string;
+    short_label: string;
+    start_time: string;
+    end_time: string;
+    end_label: string;
+    crosses_midnight: boolean;
+    slots: Slot[];
+    past: boolean;
+}
+
+export interface AvailabilityRange {
+    window: number;
+    from: number;
+    to: number;
+    state: SlotState;
+}
+
+/** Estado de cada media hora de cada día: window id → índice → estado. */
+export type Draft = Record<number, Record<number, SlotState>>;
+
+export function draftFromRanges(ranges: AvailabilityRange[]): Draft {
+    const draft: Draft = {};
+
+    for (const range of ranges) {
+        const day = (draft[range.window] ??= {});
+        for (let slot = range.from; slot < range.to; slot++) {
+            // Si se solapan, «puede» gana a «quizá», igual que en el servidor.
+            day[slot] = day[slot] === 'yes' ? 'yes' : range.state;
+        }
+    }
+
+    return draft;
+}
+
+/** Tramos seguidos con el mismo estado, ordenados. */
+export function rangesFromDraft(draft: Draft): AvailabilityRange[] {
+    const ranges: AvailabilityRange[] = [];
+
+    for (const [windowId, slots] of Object.entries(draft)) {
+        const indexes = Object.keys(slots)
+            .map(Number)
+            .sort((a, b) => a - b);
+        let current: AvailabilityRange | null = null;
+
+        for (const index of indexes) {
+            const state = slots[index];
+            if (current && current.to === index && current.state === state) {
+                current.to = index + 1;
+                continue;
+            }
+            current = {
+                window: Number(windowId),
+                from: index,
+                to: index + 1,
+                state,
+            };
+            ranges.push(current);
+        }
+    }
+
+    return ranges.sort((a, b) => a.window - b.window || a.from - b.from);
+}
+
+/** Pinta [from, to) de un día con el pincel elegido. Devuelve un borrador nuevo. */
+export function paint(
+    draft: Draft,
+    windowId: number,
+    from: number,
+    to: number,
+    brush: Brush,
+): Draft {
+    const day = { ...draft[windowId] };
+
+    for (let slot = Math.min(from, to); slot < Math.max(from, to); slot++) {
+        if (brush === 'clear') delete day[slot];
+        else day[slot] = brush;
+    }
+
+    const next = { ...draft, [windowId]: day };
+    if (Object.keys(day).length === 0) delete next[windowId];
+
+    return next;
+}
+
+/**
+ * Minuto de reloj de cada media hora, contando desde la medianoche del día
+ * propuesto: tras cruzar la medianoche sigue por encima de 1440. La hora
+ * repetida de octubre conserva su minuto de reloj (no es un salto de día).
+ */
+export function wallMinutes(slots: Slot[]): number[] {
+    let offset = 0;
+    let previous = -1;
+
+    return slots.map((slot) => {
+        const minute = slot.hour * 60 + slot.minute;
+        if (previous >= 0 && minute + offset < previous - 12 * 60)
+            offset += 24 * 60;
+        previous = minute + offset;
+
+        return previous;
+    });
+}
+
+/** Índices de un día entre dos horas de reloj [desde, hasta); «hasta» ≤ «desde» cruza la medianoche. */
+export function slotsBetween(
+    window: AvailabilityWindow,
+    from: string,
+    to: string,
+): [number, number] | null {
+    const minutes = wallMinutes(window.slots);
+    const start = toMinutes(from);
+    let end = toMinutes(to);
+    if (end <= start) end += 24 * 60;
+
+    // Un horario que empieza de madrugada cuenta desde el día siguiente.
+    const shift =
+        minutes.length && minutes[0] > start && minutes[0] - start >= 12 * 60
+            ? 24 * 60
+            : 0;
+    const inside = minutes
+        .map((minute, index) => ({ minute, index }))
+        .filter(({ minute }) => minute >= start + shift && minute < end + shift)
+        .map(({ index }) => index);
+
+    if (inside.length === 0) return null;
+
+    return [inside[0], inside[inside.length - 1] + 1];
+}
+
+/** Aplica el mismo horario a varios días; «todo» usa el horario completo de cada uno. */
+export function applyToDays(
+    draft: Draft,
+    windows: AvailabilityWindow[],
+    windowIds: number[],
+    range: 'all' | { from: string; to: string },
+    brush: Brush,
+): Draft {
+    let next = draft;
+
+    for (const window of windows) {
+        if (!windowIds.includes(window.id) || window.past) continue;
+        const span =
+            range === 'all'
+                ? ([0, window.slots.length] as [number, number])
+                : slotsBetween(window, range.from, range.to);
+        if (span) next = paint(next, window.id, span[0], span[1], brush);
+    }
+
+    return next;
+}
+
+/** Propuestas rápidas para un día: todo, y las dos mitades en hora en punto. */
+export function presets(
+    window: AvailabilityWindow,
+): Array<{ key: string; label: string; from: string; to: string }> {
+    const slots = window.slots;
+    if (slots.length === 0) return [];
+
+    const all = {
+        key: 'all',
+        label: `${window.start_time}–${window.end_label}`,
+        from: window.start_time,
+        to: window.end_label,
+    };
+    if (slots.length < 4) return [all];
+
+    let middle = Math.round(slots.length / 2);
+    while (middle < slots.length - 1 && slots[middle].minute !== 0) middle++;
+    const split = slots[middle].label;
+
+    return [
+        all,
+        {
+            key: 'first',
+            label: `${window.start_time}–${split}`,
+            from: window.start_time,
+            to: split,
+        },
+        {
+            key: 'second',
+            label: `${split}–${window.end_label}`,
+            from: split,
+            to: window.end_label,
+        },
+    ];
+}
+
+/** Resumen de un día del borrador: «17:00–20:00 · 21:00–23:00 quizá». */
+export function daySummary(window: AvailabilityWindow, draft: Draft): string {
+    const ranges = rangesFromDraft({ [window.id]: draft[window.id] ?? {} });
+    if (ranges.length === 0) return 'Sin marcar';
+
+    return ranges
+        .map((range) => {
+            const from = window.slots[range.from]?.label ?? window.start_time;
+            const to = window.slots[range.to]?.label ?? window.end_label;
+
+            return `${from}–${to}${range.state === 'maybe' ? ' (quizá)' : ''}`;
+        })
+        .join(' · ');
+}
+
+export function sameDraft(a: Draft, b: Draft): boolean {
+    return (
+        JSON.stringify(rangesFromDraft(a)) ===
+        JSON.stringify(rangesFromDraft(b))
+    );
+}
+
+/** Horas en punto agrupadas para pintar la rejilla sin partir una hora en dos filas. */
+export function hourGroups(
+    slots: Slot[],
+): Array<{ label: string; slots: Slot[] }> {
+    const groups: Array<{ label: string; slots: Slot[] }> = [];
+
+    for (const slot of slots) {
+        const last = groups[groups.length - 1];
+        if (last && slot.minute !== 0 && last.slots.length < 2) {
+            last.slots.push(slot);
+        } else {
+            groups.push({
+                label: String(slot.hour).padStart(2, '0'),
+                slots: [slot],
+            });
+        }
+    }
+
+    return groups;
+}
+
+/** «2 h 30 min», «3 h», «45 min». */
+export function durationLabel(minutes: number): string {
+    const hours = Math.floor(minutes / 60);
+    const rest = minutes % 60;
+    if (hours === 0) return `${rest} min`;
+
+    return rest === 0 ? `${hours} h` : `${hours} h ${rest} min`;
+}
+
+/** Cuántos pueden, en palabras, sin depender del color. */
+export function peopleLabel(yes: number, maybe: number): string {
+    const sure = `${yes} ${yes === 1 ? 'puede' : 'pueden'}`;
+
+    return maybe > 0 ? `${sure} · ${maybe} quizá` : sure;
+}
+
+export function heatDescription(
+    total: number,
+    yes: number,
+    maybe: number,
+): string {
+    if (yes === 0 && maybe === 0) return 'nadie puede todavía';
+
+    return `hasta ${yes} de ${total} ${yes === 1 ? 'puede' : 'pueden'}${maybe ? ` y ${maybe} quizá` : ''}`;
+}
+
+/** Fechas de un mes en semanas de lunes a domingo (null = hueco). */
+export function monthGrid(
+    year: number,
+    month: number,
+): Array<Array<string | null>> {
+    const first = new Date(Date.UTC(year, month, 1));
+    const days = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+    const lead = (first.getUTCDay() + 6) % 7;
+    const cells: Array<string | null> = Array.from(
+        { length: lead },
+        () => null,
+    );
+
+    for (let day = 1; day <= days; day++) {
+        cells.push(
+            `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`,
+        );
+    }
+    while (cells.length % 7) cells.push(null);
+
+    const weeks: Array<Array<string | null>> = [];
+    for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7));
+
+    return weeks;
+}
+
+export function monthTitle(year: number, month: number): string {
+    const name = new Intl.DateTimeFormat('es-ES', {
+        month: 'long',
+        year: 'numeric',
+        timeZone: 'UTC',
+    }).format(new Date(Date.UTC(year, month, 1)));
+
+    return name.charAt(0).toUpperCase() + name.slice(1);
+}
+
+/** Opciones de hora cada media hora, de 00:00 a 23:30. */
+export function halfHours(): string[] {
+    return Array.from(
+        { length: 48 },
+        (_, i) =>
+            `${String(Math.floor(i / 2)).padStart(2, '0')}:${i % 2 ? '30' : '00'}`,
+    );
+}
+
+function toMinutes(time: string): number {
+    const [hour, minute] = time.split(':').map(Number);
+
+    return hour * 60 + minute;
+}
