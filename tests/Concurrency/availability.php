@@ -5,6 +5,7 @@ require __DIR__.'/lib.php';
 use App\Models\AvailabilityParticipant;
 use App\Models\AvailabilityPoll;
 use App\Support\Availability\AvailabilityPersonalLink;
+use App\Support\Availability\AvailabilityPollPresenter;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -99,8 +100,9 @@ report('Cambiar los días mientras un invitado guarda', $outside === 0 && $poll-
     'franjas fuera '.$outside.', revisión '.$poll->fresh()->revision.', respuestas '.statuses($r));
 
 // 5. Crear la sesión seis veces a la vez: una sola sesión, ligada a la consulta.
-$window = $poll->windows()->orderBy('starts_at')->skip(1)->first();
-$convert = ['window' => $window->id, 'start' => $window->starts_at->addHour()->toIso8601String(), 'name' => 'Desde la consulta', 'player_ids' => $guests];
+// La mejor opción, como la revisa el organizador en el resumen.
+$best = (new AvailabilityPollPresenter($poll->fresh()))->options(1)[0];
+$convert = ['option' => $best['key'], 'name' => 'Desde la consulta', 'player_ids' => $guests];
 $before = DB::table('meetups')->count();
 $r = run(array_map(fn () => $org->copy()->handle('POST', "/availability/{$poll->id}/convert", $convert, $h), range(1, 6)));
 $poll->refresh();

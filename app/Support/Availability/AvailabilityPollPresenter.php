@@ -177,7 +177,7 @@ final class AvailabilityPollPresenter
             $date = self::local($start, $this->timezone);
 
             return [
-                'key' => $option['window'].'-'.$option['start'].'-'.$option['end'].'-'.implode('.', $option['yes']).'-'.implode('.', $option['maybe']),
+                'key' => $this->optionKey($option),
                 'window' => $option['window'],
                 'from' => intdiv($option['start'] - $window->starts_at->getTimestamp(), $this->step),
                 'to' => intdiv($option['end'] - $window->starts_at->getTimestamp(), $this->step),
@@ -197,6 +197,21 @@ final class AvailabilityPollPresenter
                 ] : []),
             ];
         }, $limit === null ? $upcoming : array_slice($upcoming, 0, $limit));
+    }
+
+    /**
+     * Clave opaca de una opción: no deja ver quién está en ella (va también
+     * a los invitados) y cambia en cuanto cambia el intervalo o las personas,
+     * así que sirve para saber si lo revisado sigue igual al convertir.
+     *
+     * @param  array{window: int, start: int, end: int, yes: list<int>, maybe: list<int>}  $option
+     */
+    public function optionKey(array $option): string
+    {
+        $content = implode('|', [$option['window'], $option['start'], $option['end'], implode(',', $option['yes']), implode(',', $option['maybe'])]);
+        $hash = hash_hmac('sha256', 'clover-availability-option-v1|'.$this->poll->id.'|'.$content, (string) $this->poll->public_token, true);
+
+        return rtrim(strtr(base64_encode(substr($hash, 0, 16)), '+/', '-_'), '=');
     }
 
     /** @return list<array{window: int, level: int, best_yes: int, best_maybe: int, too_short: bool, segments: list<array{from: int, to: int, yes: int, maybe: int}>}> */

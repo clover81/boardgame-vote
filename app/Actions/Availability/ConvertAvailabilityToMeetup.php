@@ -4,11 +4,12 @@ namespace App\Actions\Availability;
 
 use App\Actions\Meetups\CreateMeetup;
 use App\Models\AvailabilityPoll;
-use App\Models\AvailabilityWindow;
 use App\Models\Meetup;
 use App\Models\Player;
 use App\Models\User;
 use App\Support\Availability\AvailabilityPollForm;
+use App\Support\Availability\AvailabilityPollPresenter;
+use App\Support\Availability\StaleAvailabilityOption;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -31,9 +32,9 @@ final class ConvertAvailabilityToMeetup
      * @param  list<int>  $playerIds
      * @return array{Meetup, bool} la sesión y si se ha creado ahora
      */
-    public function handle(User $user, int $pollId, int $windowId, CarbonImmutable $start, array $playerIds, string $name): array
+    public function handle(User $user, int $pollId, string $optionKey, array $playerIds, string $name): array
     {
-        return DB::transaction(function () use ($user, $pollId, $windowId, $start, $playerIds, $name) {
+        return DB::transaction(function () use ($user, $pollId, $optionKey, $playerIds, $name) {
             $poll = AvailabilityPoll::query()
                 ->whereKey($pollId)
                 ->where('created_by', $user->id)
@@ -48,19 +49,15 @@ final class ConvertAvailabilityToMeetup
                 throw ValidationException::withMessages(['option' => 'La consulta está cancelada.']);
             }
 
-            $window = $poll->windows()->whereKey($windowId)->first();
-            if (! $window instanceof AvailabilityWindow) {
-                throw ValidationException::withMessages(['option' => 'Ese día ya no está en la consulta.']);
+            // La opción completa (día, horas y quién está) se recalcula con la
+            // consulta bloqueada: guardar disponibilidad y editar los días
+            // también la bloquean primero, así que nada cambia hasta el final.
+            // Si no es la misma que se revisó en el resumen, no se crea nada.
+            $option = collect((new AvailabilityPollPresenter($poll))->options())->firstWhere('key', $optionKey);
+            if ($option === null) {
+                throw new StaleAvailabilityOption;
             }
-
-            $offset = $start->getTimestamp() - $window->starts_at->getTimestamp();
-            if ($offset < 0 || $start->greaterThanOrEqualTo($window->ends_at) || $offset % ($poll->slot_minutes * 60) !== 0) {
-                throw ValidationException::withMessages(['option' => 'Esa hora no está en el horario del día.']);
-            }
-
-            if (! $start->isFuture()) {
-                throw ValidationException::withMessages(['option' => 'Esa opción ya ha empezado. Elige otra.']);
-            }
+            $start = CarbonImmutable::parse($option['start'])->utc();
 
             // Solo participantes de la consulta con un jugador activo de la cuenta.
             $allowed = $poll->participants()->whereNotNull('player_id')->pluck('player_id')->map(fn ($id) => (int) $id)->all();

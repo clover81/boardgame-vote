@@ -81,8 +81,8 @@ const invitable = computed(() =>
     props.participants.filter((participant) => participant.can_invite),
 );
 const form = useForm({
-    window: props.option.window,
-    start: props.option.start,
+    // La opción revisada: el servidor comprueba que sigue igual al crear.
+    option: props.option.key,
     name: props.poll.name,
     // Se invita a todos: la asistencia se confirma después, al abrir la sesión.
     player_ids: invitable.value.map(

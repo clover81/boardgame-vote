@@ -13,12 +13,11 @@ use App\Models\Player;
 use App\Support\Availability\AvailabilityPersonalLink;
 use App\Support\Availability\AvailabilityPollForm;
 use App\Support\Availability\AvailabilityPollPresenter;
-use Carbon\CarbonImmutable;
+use App\Support\Availability\StaleAvailabilityOption;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
-use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -146,12 +145,19 @@ class AvailabilityPollController extends Controller
         }
 
         $presenter = new AvailabilityPollPresenter($model);
-        $key = (string) $request->query('opcion', '');
+        $key = $request->query('opcion');
         $options = $presenter->options();
-        $option = collect($options)->firstWhere('key', $key) ?? ($options[0] ?? null);
+
+        if ($options === []) {
+            return redirect()->route('availability.show', $model->id)->with('error', 'Aún no hay ninguna opción para crear la sesión.');
+        }
+
+        // Sin opción pedida, la mejor. Con una que ya no existe, nunca otra en
+        // su lugar: se vuelve a las opciones para elegir con lo actual.
+        $option = is_string($key) && $key !== '' ? collect($options)->firstWhere('key', $key) : $options[0];
 
         if ($option === null) {
-            return redirect()->route('availability.show', $model->id)->with('error', 'Aún no hay ninguna opción para crear la sesión.');
+            return redirect()->route('availability.show', $model->id)->with('error', StaleAvailabilityOption::MESSAGE);
         }
 
         $active = Player::query()->where('created_by', $request->user()->id)->where('is_active', true)->pluck('id')->map(fn ($id) => (int) $id)->all();
@@ -172,27 +178,23 @@ class AvailabilityPollController extends Controller
     {
         $model = $this->own($request, $poll);
         $validated = $request->validate([
-            'window' => ['required', 'integer'],
-            'start' => ['required', 'date'],
+            'option' => ['required', 'string', 'max:64'],
             'name' => ['required', 'string', 'max:150'],
             'player_ids' => ['required', 'array', 'min:1', 'max:100'],
             'player_ids.*' => ['required', 'integer', 'distinct'],
         ], ['player_ids.required' => 'Elige al menos a una persona.']);
 
         try {
-            $start = CarbonImmutable::parse($validated['start'])->utc();
-        } catch (\Throwable) {
-            throw ValidationException::withMessages(['option' => 'Esa opción no es válida.']);
+            [$meetup, $created] = $convert->handle(
+                $request->user(),
+                $model->id,
+                $validated['option'],
+                array_values(array_map('intval', $validated['player_ids'])),
+                trim($validated['name']),
+            );
+        } catch (StaleAvailabilityOption $stale) {
+            return redirect()->route('availability.show', $model->id)->with('error', $stale->getMessage());
         }
-
-        [$meetup, $created] = $convert->handle(
-            $request->user(),
-            $model->id,
-            (int) $validated['window'],
-            $start,
-            array_values(array_map('intval', $validated['player_ids'])),
-            trim($validated['name']),
-        );
 
         return redirect()->route('meetups.show', $meetup)->with('success', $created
             ? 'Sesión creada en borrador. Revisa los detalles y ábrela para que confirmen asistencia.'
