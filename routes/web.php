@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AppLaunchController;
+use App\Http\Controllers\AvailabilityPollController;
 use App\Http\Controllers\BggController;
 use App\Http\Controllers\BggDiscoveryController;
 use App\Http\Controllers\BggImportController;
@@ -36,6 +37,7 @@ use App\Http\Controllers\PollParticipantController;
 use App\Http\Controllers\PollSettingsController;
 use App\Http\Controllers\PollStatusController;
 use App\Http\Controllers\PollTieBreakController;
+use App\Http\Controllers\PublicAvailabilityController;
 use App\Http\Controllers\PublicCatalogController;
 use App\Http\Controllers\PublicMeetupController;
 use App\Http\Controllers\PublicPollController;
@@ -44,6 +46,7 @@ use App\Http\Controllers\WishlistSharingController;
 use App\Http\Middleware\PrivateDiscovery;
 use App\Http\Middleware\PrivateWhenAuthenticated;
 use App\Http\Middleware\ProtectPublicVote;
+use App\Support\Availability\AvailabilityPersonalLink;
 use App\Support\PlayerAlertsLink;
 use Illuminate\Auth\Middleware\Authenticate;
 use Illuminate\Support\Facades\Route;
@@ -78,6 +81,19 @@ Route::prefix('avisos/{player}/{token}')
         Route::get('/', [PlayerAlertsController::class, 'show'])->name('player-alerts.show');
         Route::get('/manifest.webmanifest', [PlayerAlertsController::class, 'manifest'])->name('player-alerts.manifest');
         Route::post('/push', [PlayerAlertsController::class, 'subscribe'])->name('player-alerts.subscribe');
+    });
+
+// «Buscar fecha entre todos»: enlace personal de cada invitado.
+Route::prefix('fechas/{participant}/{code}')
+    ->where(['participant' => '[0-9]+', 'code' => AvailabilityPersonalLink::CODE_PATTERN])
+    ->middleware(ProtectPublicVote::class)
+    ->group(function () {
+        Route::get('/', [PublicAvailabilityController::class, 'show'])
+            ->middleware('throttle:public-meetup-read')
+            ->name('availability.guest');
+        Route::put('/', [PublicAvailabilityController::class, 'save'])
+            ->middleware('throttle:public-meetup-write')
+            ->name('availability.guest.save');
     });
 
 Route::get('/voy/{invitation}/{code}', [PublicMeetupController::class, 'redirectGuest'])
@@ -289,6 +305,25 @@ Route::middleware([Authenticate::class, 'throttle:game-wishlist'])->group(functi
 
 Route::middleware(Authenticate::class)->group(function () {
 
+    // «Buscar fecha entre todos», lado del organizador.
+    Route::prefix('availability')->name('availability.')->group(function () {
+        Route::get('/create', [AvailabilityPollController::class, 'create'])->name('create');
+        Route::post('/', [AvailabilityPollController::class, 'store'])->name('store');
+        Route::whereNumber(['poll', 'participant'])->group(function () {
+            Route::get('/{poll}', [AvailabilityPollController::class, 'show'])->name('show');
+            Route::get('/{poll}/edit', [AvailabilityPollController::class, 'edit'])->name('edit');
+            Route::patch('/{poll}', [AvailabilityPollController::class, 'update'])->name('update');
+            Route::delete('/{poll}', [AvailabilityPollController::class, 'destroy'])->name('destroy');
+            Route::patch('/{poll}/close', [AvailabilityPollController::class, 'close'])->name('close');
+            Route::patch('/{poll}/reopen', [AvailabilityPollController::class, 'reopen'])->name('reopen');
+            Route::patch('/{poll}/cancel', [AvailabilityPollController::class, 'cancel'])->name('cancel');
+            Route::put('/{poll}/participants/{participant}', [AvailabilityPollController::class, 'respond'])->name('respond');
+            Route::post('/{poll}/participants/{participant}/link', [AvailabilityPollController::class, 'regenerateLink'])->name('link');
+            Route::get('/{poll}/convert', [AvailabilityPollController::class, 'convertPreview'])->name('convert.preview');
+            Route::post('/{poll}/convert', [AvailabilityPollController::class, 'convert'])->name('convert');
+        });
+    });
+
     Route::patch('/meetups/{meetup}/open', [MeetupStatusController::class, 'open'])
         ->whereNumber('meetup')
         ->name('meetups.open');
@@ -406,6 +441,11 @@ Route::middleware(Authenticate::class)->group(function () {
     Route::get('/group/activity', [GroupActivityController::class, 'index'])
         ->middleware(ProtectPublicVote::class)
         ->name('group.activity');
+
+    Route::get('/group/availability/{poll}', [PublicAvailabilityController::class, 'fromAccount'])
+        ->whereNumber('poll')
+        ->middleware(ProtectPublicVote::class)
+        ->name('group.availability');
 
     Route::get('/group/activity/{meetup}/invitation', [GroupActivityController::class, 'invitation'])
         ->whereNumber('meetup')

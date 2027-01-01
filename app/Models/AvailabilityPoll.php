@@ -116,6 +116,12 @@ class AvailabilityPoll extends Model
             && ($this->responses_close_at === null || $this->responses_close_at->isFuture());
     }
 
+    /** Abierta con el plazo vencido cuenta ya como cerrada, aunque el programador no haya pasado. */
+    public function effectiveStatus(): string
+    {
+        return $this->status === 'open' && ! $this->acceptsResponses() ? 'closed' : $this->status;
+    }
+
     /** Ya tiene una sesión creada a partir de ella (que sigue existiendo). */
     public function isConverted(): bool
     {
