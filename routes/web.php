@@ -309,18 +309,18 @@ Route::middleware(Authenticate::class)->group(function () {
     Route::prefix('availability')->name('availability.')->group(function () {
         Route::get('/create', [AvailabilityPollController::class, 'create'])->name('create');
         Route::post('/', [AvailabilityPollController::class, 'store'])->name('store');
-        Route::whereNumber(['poll', 'participant'])->group(function () {
-            Route::get('/{poll}', [AvailabilityPollController::class, 'show'])->name('show');
-            Route::get('/{poll}/edit', [AvailabilityPollController::class, 'edit'])->name('edit');
-            Route::patch('/{poll}', [AvailabilityPollController::class, 'update'])->name('update');
-            Route::delete('/{poll}', [AvailabilityPollController::class, 'destroy'])->name('destroy');
-            Route::patch('/{poll}/close', [AvailabilityPollController::class, 'close'])->name('close');
-            Route::patch('/{poll}/reopen', [AvailabilityPollController::class, 'reopen'])->name('reopen');
-            Route::patch('/{poll}/cancel', [AvailabilityPollController::class, 'cancel'])->name('cancel');
-            Route::put('/{poll}/participants/{participant}', [AvailabilityPollController::class, 'respond'])->name('respond');
-            Route::post('/{poll}/participants/{participant}/link', [AvailabilityPollController::class, 'regenerateLink'])->name('link');
-            Route::get('/{poll}/convert', [AvailabilityPollController::class, 'convertPreview'])->name('convert.preview');
-            Route::post('/{poll}/convert', [AvailabilityPollController::class, 'convert'])->name('convert');
+        Route::whereNumber(['availability', 'respondent'])->group(function () {
+            Route::get('/{availability}', [AvailabilityPollController::class, 'show'])->name('show');
+            Route::get('/{availability}/edit', [AvailabilityPollController::class, 'edit'])->name('edit');
+            Route::patch('/{availability}', [AvailabilityPollController::class, 'update'])->name('update');
+            Route::delete('/{availability}', [AvailabilityPollController::class, 'destroy'])->name('destroy');
+            Route::patch('/{availability}/close', [AvailabilityPollController::class, 'close'])->name('close');
+            Route::patch('/{availability}/reopen', [AvailabilityPollController::class, 'reopen'])->name('reopen');
+            Route::patch('/{availability}/cancel', [AvailabilityPollController::class, 'cancel'])->name('cancel');
+            Route::put('/{availability}/participants/{respondent}', [AvailabilityPollController::class, 'respond'])->name('respond');
+            Route::post('/{availability}/participants/{respondent}/link', [AvailabilityPollController::class, 'regenerateLink'])->name('link');
+            Route::get('/{availability}/convert', [AvailabilityPollController::class, 'convertPreview'])->name('convert.preview');
+            Route::post('/{availability}/convert', [AvailabilityPollController::class, 'convert'])->name('convert');
         });
     });
 
@@ -442,8 +442,8 @@ Route::middleware(Authenticate::class)->group(function () {
         ->middleware(ProtectPublicVote::class)
         ->name('group.activity');
 
-    Route::get('/group/availability/{poll}', [PublicAvailabilityController::class, 'fromAccount'])
-        ->whereNumber('poll')
+    Route::get('/group/availability/{availability}', [PublicAvailabilityController::class, 'fromAccount'])
+        ->whereNumber('availability')
         ->middleware(ProtectPublicVote::class)
         ->name('group.availability');
 

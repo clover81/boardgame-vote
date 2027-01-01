@@ -75,6 +75,8 @@ class AvailabilityPollController extends Controller
     /** El organizador marca su disponibilidad o la de alguien que se la ha dicho por otro medio. */
     public function respond(Request $request, int $poll, int $participant, SaveAvailability $save): RedirectResponse
     {
+        // Primero la propiedad: otra cuenta recibe 404, no errores de validación.
+        $this->own($request, $poll);
         $userId = $request->user()->id;
 
         $saved = $save->handle(function () use ($userId, $poll, $participant) {
