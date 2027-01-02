@@ -74,7 +74,7 @@ function bandStyle(segment: { yes: number; maybe: number }) {
             >
         </div>
 
-        <ul class="space-y-2">
+        <ul v-if="people.length" class="space-y-2">
             <li v-for="person in people" :key="person.id" class="space-y-1">
                 <div
                     class="flex flex-wrap items-baseline justify-between gap-x-2"
@@ -130,13 +130,29 @@ function bandStyle(segment: { yes: number; maybe: number }) {
                     >
                 </span>
             </div>
-            <p class="sr-only">
+            <p v-if="people.length" class="sr-only">
                 <template v-for="(segment, index) in day.segments" :key="index">
                     De {{ window.slots[segment.from]?.label }} a
                     {{ window.slots[segment.to]?.label ?? window.end_label }}:
                     {{ peopleLabel(segment.yes, segment.maybe) }}.
                 </template>
             </p>
+            <ul v-else class="mt-2 space-y-1 text-xs" data-aggregate-hours>
+                <li
+                    v-for="segment in day.segments"
+                    :key="segment.from"
+                    class="flex flex-wrap justify-between gap-x-2"
+                >
+                    <span class="premium-metadata tabular-nums"
+                        >{{ window.slots[segment.from]?.label }}–{{
+                            window.slots[segment.to]?.label ?? window.end_label
+                        }}</span
+                    >
+                    <span class="premium-heading font-semibold">{{
+                        peopleLabel(segment.yes, segment.maybe)
+                    }}</span>
+                </li>
+            </ul>
         </div>
     </div>
 </template>

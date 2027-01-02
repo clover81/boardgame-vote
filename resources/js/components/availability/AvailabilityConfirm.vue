@@ -17,6 +17,7 @@ const props = defineProps<{
     description: string;
     confirm: string;
     danger?: boolean;
+    iconOnly?: boolean;
 }>();
 const emit = defineEmits<{ confirmed: [] }>();
 const open = ref(false);
@@ -32,14 +33,18 @@ function accept() {
         <DialogTrigger as-child>
             <button
                 type="button"
-                class="min-h-11 rounded-xl px-3 text-sm font-bold"
-                :class="
+                class="min-h-11 rounded-xl text-sm font-bold"
+                :aria-label="label"
+                :class="[
+                    iconOnly
+                        ? 'inline-flex size-11 items-center justify-center'
+                        : 'px-3',
                     props.danger
                         ? 'border border-red-300 text-red-700 dark:border-red-900 dark:text-red-300'
-                        : 'premium-outline'
-                "
+                        : 'premium-outline',
+                ]"
             >
-                {{ label }}
+                <slot>{{ label }}</slot>
             </button>
         </DialogTrigger>
         <DialogContent

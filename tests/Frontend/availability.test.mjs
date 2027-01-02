@@ -6,6 +6,7 @@ import {
     countdownLabel,
     meepleInitials,
     meepleRow,
+    remainingAvailability,
     namesList,
     stripSegments,
     applyToDays,
@@ -367,11 +368,42 @@ await test('names of who can, as a short readable list', () => {
 });
 
 await test('meeples: yes, then maybe, then the rest, with +N beyond the limit', () => {
-    const row = meepleRow(['a', 'b'], ['c'], ['d', 'e', 'f'], 4);
+    const row = meepleRow(['a', 'b'], ['c'], ['d'], ['e', 'f'], 4);
     assert.deepEqual(
         row.shown.map((m) => `${m.item}:${m.state}`),
-        ['a:yes', 'b:yes', 'c:maybe', 'd:rest'],
+        ['a:yes', 'b:yes', 'c:maybe', 'd:no'],
     );
     assert.equal(row.hidden, 2);
-    assert.equal(meepleRow([1], [], [], 8).hidden, 0);
+    assert.equal(meepleRow([1], [], [], [], 8).hidden, 0);
+});
+
+await test('initials remain unique even with identical or very similar names', () => {
+    const people = [
+        { id: 3, name: 'Andrea' },
+        { id: 1, name: 'Ana' },
+        { id: 2, name: 'Anabel' },
+        { id: 4, name: 'Ana' },
+    ];
+    const initials = meepleInitials(people);
+    assert.equal(new Set(initials.values()).size, people.length);
+    assert.deepEqual(initials, meepleInitials([...people].reverse()));
+    assert.equal(initials.get(1), 'A1');
+});
+
+await test('the countdown remains visible in the last minute', () => {
+    assert.equal(
+        countdownLabel(
+            '2027-01-02T18:00:40Z',
+            new Date('2027-01-02T18:00:00Z'),
+        ),
+        'Cierra en menos de 1 min',
+    );
+});
+
+await test('pending and no are different even when guests remain anonymous', () => {
+    assert.deepEqual(remainingAvailability(7, 5, 3, 1), { no: 1, pending: 2 });
+    assert.deepEqual(
+        meepleRow(['a'], [], ['b'], ['c']).shown.map((m) => m.state),
+        ['yes', 'no', 'pending'],
+    );
 });

@@ -3,6 +3,7 @@ import { Head } from '@inertiajs/vue3';
 import { CalendarCheck, CalendarSearch, Lock } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import AvailabilityBestOption from '@/components/availability/AvailabilityBestOption.vue';
+import AvailabilityDayTimeline from '@/components/availability/AvailabilityDayTimeline.vue';
 import AvailabilityCelebration from '@/components/availability/AvailabilityCelebration.vue';
 import AvailabilityEditor from '@/components/availability/AvailabilityEditor.vue';
 import AvailabilityHeatCalendar, {
@@ -59,6 +60,18 @@ const subtitle = computed(() =>
           : props.poll.finished
             ? 'Ya han pasado todos los días propuestos'
             : `${props.organizer} está eligiendo fecha`,
+);
+
+const selectedDay = ref<number | null>(null);
+const selectedWindow = computed(
+    () =>
+        props.windows.find((window) => window.id === selectedDay.value) ??
+        props.windows.find(
+            (window) => window.id === props.options[0]?.window,
+        ) ??
+        props.windows.find((window) => !window.past) ??
+        props.windows[0] ??
+        null,
 );
 
 // Celebración solo la primera vez que responde desde esta página.
@@ -159,7 +172,32 @@ function onSaved() {
                     :heat="heat"
                     :total="poll.total"
                     :min-duration="poll.min_duration_minutes"
+                    :selected="selectedWindow?.id"
+                    :recommended="options[0]?.window"
+                    @select="selectedDay = $event"
                 />
+                <div
+                    v-if="selectedWindow"
+                    class="mt-4 border-t border-[var(--premium-border)] pt-3"
+                    data-guest-day-detail
+                >
+                    <p class="premium-heading mb-2 text-sm font-black">
+                        {{ selectedWindow.label }} ·
+                        {{ selectedWindow.start_time }}–{{
+                            selectedWindow.end_label
+                        }}
+                    </p>
+                    <AvailabilityDayTimeline
+                        :window="selectedWindow"
+                        :day="
+                            heat.find(
+                                (day) => day.window === selectedWindow!.id,
+                            )
+                        "
+                        :people="[]"
+                        :total="poll.total"
+                    />
+                </div>
             </div>
 
             <div v-if="options.length" class="mt-4 space-y-2">
@@ -169,6 +207,10 @@ function onSaved() {
                 <AvailabilityBestOption
                     :option="options[0]"
                     :total="poll.total"
+                    :responded="poll.responded"
+                    :provisional="
+                        poll.accepts_responses && poll.responded < poll.total
+                    "
                 />
                 <AvailabilityOptionCard
                     v-for="(option, index) in options.slice(1)"
@@ -176,6 +218,7 @@ function onSaved() {
                     :option="option"
                     :rank="index + 2"
                     :total="poll.total"
+                    :responded="poll.responded"
                 />
             </div>
             <p class="premium-metadata mt-3 text-xs">

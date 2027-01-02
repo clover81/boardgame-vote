@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Star } from '@lucide/vue';
 import { computed } from 'vue';
 import {
     durationLabel,
@@ -33,6 +34,7 @@ const props = defineProps<{
     heat: HeatDay[];
     total: number;
     selected?: number | null;
+    recommended?: number | null;
     minDuration?: number | null;
 }>();
 
@@ -78,7 +80,10 @@ function label(window: AvailabilityWindow) {
         ? ` durante ${durationLabel(props.minDuration)} o más`
         : '';
 
-    return `${window.label}: ${heatDescription(props.total, day?.best_yes ?? 0, day?.best_maybe ?? 0)}${day?.best_yes || day?.best_maybe ? together : ''}`;
+    const recommended =
+        props.recommended === window.id ? 'Fecha recomendada. ' : '';
+
+    return `${recommended}${window.label}: ${heatDescription(props.total, day?.best_yes ?? 0, day?.best_maybe ?? 0)}${day?.best_yes || day?.best_maybe ? together : ''}`;
 }
 
 /** Cuándo se concentra la gente del día, en una franja mini. */
@@ -142,7 +147,17 @@ function count(windowId: number) {
                         "
                         @click="emit('select', byDate.get(date)!.id)"
                     >
-                        <span class="leading-none">{{ dayNumber(date) }}</span>
+                        <span
+                            class="flex items-center justify-center gap-0.5 leading-none"
+                        >
+                            {{ dayNumber(date) }}
+                            <Star
+                                v-if="recommended === byDate.get(date)!.id"
+                                class="size-2.5 shrink-0 fill-current"
+                                aria-hidden="true"
+                                data-recommended
+                            />
+                        </span>
                         <span
                             class="mt-0.5 max-w-full text-[0.65rem] leading-none font-bold tracking-tighter tabular-nums opacity-90"
                             aria-hidden="true"
