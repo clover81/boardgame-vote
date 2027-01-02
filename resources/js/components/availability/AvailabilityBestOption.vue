@@ -5,7 +5,7 @@ import AvailabilityMeeples, {
     type MeeplePerson,
 } from '@/components/availability/AvailabilityMeeples.vue';
 import type { AvailabilityOption } from '@/components/availability/AvailabilityOptionCard.vue';
-import { durationLabel, peopleLabel } from '@/lib/availability';
+import { durationLabel, namesList, peopleLabel } from '@/lib/availability';
 
 /*
  * La mejor fecha, como una entrada: a la izquierda la casilla del día (como
@@ -45,6 +45,12 @@ const pick = (ids: number[] | undefined) =>
     (ids ?? [])
         .map((id) => props.people?.get(id))
         .filter((person): person is MeeplePerson => person !== undefined);
+
+// Nombres a la vista (organizador): en el móvil no hay «title».
+const who = computed(() => ({
+    yes: namesList(pick(props.option.yes).map((person) => person.name)),
+    maybe: namesList(pick(props.option.maybe).map((person) => person.name)),
+}));
 </script>
 
 <template>
@@ -69,15 +75,17 @@ const pick = (ids: number[] | undefined) =>
                 }}</span>
             </div>
             <div class="av-ticket-body min-w-0 flex-1 p-4">
+                <!-- El título de la sección ya dice «Mejores opciones»: aquí
+                     solo se celebra cuando podéis todos. -->
                 <p
-                    class="av-ticket-kicker inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[0.7rem] font-black tracking-wide uppercase"
+                    v-if="everyone"
+                    class="av-ticket-kicker mb-1.5 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[0.7rem] font-black tracking-wide uppercase"
                 >
-                    <Sparkles class="size-3.5" aria-hidden="true" />{{
-                        everyone ? '¡Podéis todos!' : 'La mejor fecha'
-                    }}
+                    <Sparkles class="size-3.5" aria-hidden="true" />¡Podéis
+                    todos!
                 </p>
                 <h3
-                    class="premium-heading mt-1.5 text-lg leading-tight font-black wrap-anywhere"
+                    class="premium-heading text-lg leading-tight font-black wrap-anywhere"
                 >
                     {{ option.day_label }}
                 </h3>
@@ -115,6 +123,16 @@ const pick = (ids: number[] | undefined) =>
                     {{ peopleLabel(option.yes_count, option.maybe_count) }}
                     <span class="premium-metadata font-semibold"
                         >de {{ total }}</span
+                    >
+                </p>
+                <p
+                    v-if="people && (who.yes || who.maybe)"
+                    class="premium-metadata mt-1 text-sm font-semibold wrap-anywhere"
+                    data-best-names
+                >
+                    <template v-if="who.yes">Pueden {{ who.yes }}.</template>
+                    <template v-if="who.maybe">
+                        Quizá {{ who.maybe }}.</template
                     >
                 </p>
             </div>

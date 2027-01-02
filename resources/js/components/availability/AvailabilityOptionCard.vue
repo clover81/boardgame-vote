@@ -112,21 +112,40 @@ const groups = computed(() => {
                         >de {{ total }}</span
                     >
                 </p>
+                <!-- Con nombres, tocar los meeples despliega quién es quién.
+                     Es un atajo táctil: el control accesible es «Ver quién
+                     puede», así que este queda fuera del foco y del árbol. -->
+                <button
+                    v-if="people"
+                    type="button"
+                    class="mt-2 -ml-1 block rounded-xl p-1 text-left"
+                    tabindex="-1"
+                    aria-hidden="true"
+                    data-meeples-toggle
+                    @click="open = !open"
+                >
+                    <AvailabilityMeeples
+                        :total="total"
+                        :yes-count="option.yes_count"
+                        :maybe-count="option.maybe_count"
+                        :yes="people ? pick(option.yes) : null"
+                        :maybe="people ? pick(option.maybe) : null"
+                        :rest="
+                            people
+                                ? pick([
+                                      ...(option.no ?? []),
+                                      ...(option.pending ?? []),
+                                  ])
+                                : null
+                        "
+                    />
+                </button>
                 <AvailabilityMeeples
+                    v-else
                     class="mt-2"
                     :total="total"
                     :yes-count="option.yes_count"
                     :maybe-count="option.maybe_count"
-                    :yes="people ? pick(option.yes) : null"
-                    :maybe="people ? pick(option.maybe) : null"
-                    :rest="
-                        people
-                            ? pick([
-                                  ...(option.no ?? []),
-                                  ...(option.pending ?? []),
-                              ])
-                            : null
-                    "
                 />
             </div>
         </div>

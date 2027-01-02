@@ -263,6 +263,24 @@ html.dark[data-ui-palette='calm-blue'] .clover-premium.availability {
     box-shadow: 0 0 0 1.5px var(--premium-surface);
 }
 
+/* Inicial sobre el meeple: blanca con contorno oscuro, se lee sobre
+ * cualquier color de jugador; en los grises, el texto atenuado. */
+.availability .av-meeple-initial {
+    color: #fff;
+    text-shadow:
+        0 0 2px rgb(0 0 0 / 0.85),
+        0 0 1px rgb(0 0 0 / 0.9);
+}
+
+.availability .av-meeple[data-state='rest'] .av-meeple-initial {
+    color: var(--premium-muted);
+    text-shadow: none;
+}
+
+.availability [data-meeples-toggle]:hover {
+    background: var(--premium-control);
+}
+
 /* La mejor fecha, como una entrada con matriz y línea perforada. */
 .availability .av-ticket {
     border: 2px solid var(--premium-focus);

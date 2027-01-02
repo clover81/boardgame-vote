@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import MeepleIcon from '@/components/icons/MeepleIcon.vue';
-import { meepleRow, peopleLabel } from '@/lib/availability';
+import { meepleInitials, meepleRow, peopleLabel } from '@/lib/availability';
 import { playerMeepleColorIfAny } from '@/lib/player-colors';
 
 export interface MeeplePerson {
@@ -15,9 +15,9 @@ export interface MeeplePerson {
  * pueden, a medio tono con un «?» los de quizá y en gris el resto.
  *
  * Con nombres (organizador) cada meeple lleva el color de su jugador (o el
- * de la paleta si no tiene). Sin
- * nombres (invitado) son siluetas del color de la paleta: solo números, la
- * misma privacidad que antes. El texto para lectores de pantalla va aparte.
+ * de la paleta si no tiene) y su inicial, para distinguirlos en el móvil,
+ * donde no hay «title» al pasar el ratón. Sin nombres (invitado) son
+ * siluetas del color de la paleta: solo números, la misma privacidad. El texto para lectores de pantalla va aparte.
  */
 const props = withDefaults(
     defineProps<{
@@ -55,6 +55,18 @@ const row = computed(() => {
     );
 });
 
+// Iniciales calculadas sobre todos (pueden, quizá y resto son el grupo
+// entero), así que cada persona lleva la misma en todas las opciones.
+const initials = computed(() =>
+    named.value
+        ? meepleInitials([
+              ...(props.yes ?? []),
+              ...(props.maybe ?? []),
+              ...(props.rest ?? []),
+          ])
+        : new Map<number, string>(),
+);
+
 const spoken = computed(() => {
     const base = `${peopleLabel(props.yesCount, props.maybeCount)} de ${props.total}`;
     if (!named.value) return base;
@@ -72,7 +84,7 @@ const spoken = computed(() => {
 </script>
 
 <template>
-    <div class="flex flex-wrap items-end gap-x-0.5 gap-y-1" data-meeples>
+    <span class="flex flex-wrap items-end gap-x-0.5 gap-y-1" data-meeples>
         <span class="sr-only">{{ spoken }}</span>
         <span
             v-for="(meeple, index) in row.shown"
@@ -95,6 +107,13 @@ const spoken = computed(() => {
                 "
             />
             <span
+                v-if="meeple.item"
+                class="av-meeple-initial absolute inset-x-0 bottom-[14%] text-center leading-none font-black"
+                :class="size === 'lg' ? 'text-[0.7rem]' : 'text-[0.55rem]'"
+                data-initial
+                >{{ initials.get(meeple.item.id) }}</span
+            >
+            <span
                 v-if="meeple.state === 'maybe'"
                 class="av-meeple-maybe absolute -top-1 -right-1 flex size-3.5 items-center justify-center rounded-full text-[0.55rem] leading-none font-black"
                 >?</span
@@ -106,5 +125,5 @@ const spoken = computed(() => {
             aria-hidden="true"
             >+{{ row.hidden }}</span
         >
-    </div>
+    </span>
 </template>
