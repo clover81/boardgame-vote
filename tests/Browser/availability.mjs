@@ -153,6 +153,8 @@ await run(browser, errors, async () => {
         await best.waitFor();
         assert.equal(await best.locator('.av-meeple').count(), 4);
         assert.equal(await best.locator('[title]').count(), 0);
+        assert.equal(await best.locator('[data-initial]').count(), 0);
+        assert.equal(await best.locator('[data-best-names]').count(), 0);
         assert.doesNotMatch(await best.innerText(), /Bea|Carlos/);
         await context.close();
     }
@@ -184,6 +186,18 @@ await run(browser, errors, async () => {
     const best = page.locator('[data-best-option]');
     assert.match(await best.innerText(), /19:00–22:00/);
     assert.ok((await best.locator('.av-meeple[title]').count()) >= 1);
+    // En el móvil no hay «title»: iniciales en cada meeple y nombres a la vista.
+    const initials = await best.locator('[data-initial]').allInnerTexts();
+    assert.equal(initials.length, 4);
+    assert.ok(
+        initials.every((initial) => /^\p{Lu}\p{Ll}?\p{Lu}?$/u.test(initial)),
+    );
+    assert.match(
+        await best.locator('[data-best-names]').innerText(),
+        /Pueden .*Ana/,
+    );
+    // Sin título repetido bajo «Mejores opciones».
+    assert.doesNotMatch(await best.innerText(), /La mejor fecha/i);
     const share = decodeURIComponent(
         (await page.locator('[data-share-best]').getAttribute('href')).replace(
             'https://wa.me/?text=',
@@ -195,6 +209,19 @@ await run(browser, errors, async () => {
 
     // La mini franja de horas bajo los días con gente.
     assert.ok((await page.locator('[data-strip]').count()) >= 1);
+    // Cada franja resalta su hora punta.
+    assert.ok(
+        (await page.locator('[data-strip] [data-peak="true"]').count()) >=
+            (await page.locator('[data-strip]').count()),
+    );
+
+    // En las otras opciones, tocar los meeples despliega quién es quién.
+    const other = page.locator('[data-option]').first();
+    if (await other.count()) {
+        await other.locator('[data-meeples-toggle]').click();
+        await other.getByRole('button', { name: 'Ocultar quién' }).waitFor();
+        await other.locator('[data-meeples-toggle]').click();
+    }
     assert.match(main, /19:00–22:00/);
     assert.equal(
         await page.locator('[data-guest] [data-state="no"]').count(),

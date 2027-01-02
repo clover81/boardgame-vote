@@ -151,7 +151,7 @@ function count(windowId: number) {
                         </span>
                         <span
                             v-if="strip(byDate.get(date)!).length"
-                            class="av-strip relative mt-1 block h-1 w-[80%] overflow-hidden rounded-full"
+                            class="av-strip relative mt-1 block h-1.5 w-[84%] overflow-hidden rounded-full"
                             aria-hidden="true"
                             data-strip
                         >
@@ -159,10 +159,13 @@ function count(windowId: number) {
                                 v-for="(piece, key) in strip(byDate.get(date)!)"
                                 :key="key"
                                 class="av-strip-fill absolute inset-y-0"
+                                :data-peak="piece.peak"
                                 :style="{
                                     left: `${piece.left}%`,
                                     width: `${piece.width}%`,
-                                    opacity: 0.35 + piece.intensity * 0.65,
+                                    opacity: piece.peak
+                                        ? 1
+                                        : 0.15 + piece.intensity * 0.45,
                                 }"
                             />
                         </span>
@@ -195,7 +198,8 @@ function count(windowId: number) {
             >
         </div>
         <p class="premium-metadata text-xs font-semibold">
-            La rayita de cada día muestra a qué horas coincide más gente.
+            La rayita de cada día marca, más intensas, las horas en que coincide
+            más gente ese día.
         </p>
         <p
             v-if="minDuration"
