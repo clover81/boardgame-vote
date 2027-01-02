@@ -344,3 +344,104 @@ function toMinutes(time: string): number {
 
     return hour * 60 + minute;
 }
+
+/**
+ * Cuánto falta para el plazo, en palabras y siempre en hora de Madrid:
+ * «Cierra en 3 días», «Cierra mañana a las 20:00», «Cierra hoy a las
+ * 20:00», «Cierra en 45 min». Sin plazo o ya vencido, null.
+ */
+export function countdownLabel(
+    closesAt: string | null,
+    now: Date = new Date(),
+): string | null {
+    if (!closesAt) return null;
+    const close = new Date(closesAt);
+    const minutes = Math.floor((close.getTime() - now.getTime()) / 60000);
+    if (Number.isNaN(minutes) || minutes <= 0) return null;
+    if (minutes < 60) return `Cierra en ${minutes} min`;
+
+    const madrid = (date: Date) =>
+        new Intl.DateTimeFormat('en-CA', {
+            timeZone: 'Europe/Madrid',
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+        }).format(date);
+    const clock = new Intl.DateTimeFormat('es-ES', {
+        timeZone: 'Europe/Madrid',
+        hour: '2-digit',
+        minute: '2-digit',
+    }).format(close);
+    const days = Math.round(
+        (Date.parse(madrid(close)) - Date.parse(madrid(now))) / 86400000,
+    );
+
+    if (days === 0) return `Cierra hoy a las ${clock}`;
+    if (days === 1) return `Cierra mañana a las ${clock}`;
+
+    return `Cierra en ${days} días`;
+}
+
+/**
+ * Mensaje para compartir la mejor opción por WhatsApp: solo números, nunca
+ * nombres ni enlaces personales.
+ */
+export function bestOptionShareText(
+    pollName: string,
+    option: {
+        day_label: string;
+        time_label: string;
+        yes_count: number;
+        maybe_count: number;
+    },
+    total: number,
+): string {
+    const maybe = option.maybe_count ? ` (y ${option.maybe_count} quizá)` : '';
+
+    return `📅 «${pollName}»: la mejor fecha por ahora es el ${option.day_label.toLowerCase()}, ${option.time_label}. Podemos ${option.yes_count} de ${total}${maybe}. ¿La cerramos?`;
+}
+
+/**
+ * Tramos de un día para la mini franja del calendario: posición y ancho en
+ * porcentaje del horario, e intensidad de 0 a 1 (quizá cuenta la mitad).
+ */
+export function stripSegments(
+    segments: Array<{ from: number; to: number; yes: number; maybe: number }>,
+    slots: number,
+    total: number,
+): Array<{ left: number; width: number; intensity: number }> {
+    if (slots <= 0 || total <= 0) return [];
+
+    return segments
+        .filter((segment) => segment.yes + segment.maybe > 0)
+        .map((segment) => ({
+            left: (segment.from / slots) * 100,
+            width: ((segment.to - segment.from) / slots) * 100,
+            intensity: Math.min(1, (segment.yes + segment.maybe / 2) / total),
+        }));
+}
+
+/**
+ * Reparto de meeples de una opción: los que pueden, los de quizá y el resto,
+ * con un tope para que quepan; lo que no cabe se resume en «+N».
+ */
+export function meepleRow<T>(
+    yes: T[],
+    maybe: T[],
+    rest: T[],
+    limit = 8,
+): {
+    shown: Array<{ item: T; state: 'yes' | 'maybe' | 'rest' }>;
+    hidden: number;
+} {
+    const all = [
+        ...yes.map((item) => ({ item, state: 'yes' as const })),
+        ...maybe.map((item) => ({ item, state: 'maybe' as const })),
+        ...rest.map((item) => ({ item, state: 'rest' as const })),
+    ];
+
+    return {
+        shown: all.slice(0, limit),
+        hidden: Math.max(0, all.length - limit),
+    };
+}
