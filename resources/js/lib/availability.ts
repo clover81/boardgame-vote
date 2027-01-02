@@ -403,22 +403,72 @@ export function bestOptionShareText(
 
 /**
  * Tramos de un día para la mini franja del calendario: posición y ancho en
- * porcentaje del horario, e intensidad de 0 a 1 (quizá cuenta la mitad).
+ * porcentaje del horario, e intensidad de 0 a 1 respecto al mejor momento
+ * de ese día (quizá cuenta la mitad), para que se vea cuándo se concentra
+ * la gente aunque nunca coincidan muchos. «peak» marca los tramos punta.
  */
 export function stripSegments(
     segments: Array<{ from: number; to: number; yes: number; maybe: number }>,
     slots: number,
     total: number,
-): Array<{ left: number; width: number; intensity: number }> {
+): Array<{ left: number; width: number; intensity: number; peak: boolean }> {
     if (slots <= 0 || total <= 0) return [];
+    const score = (segment: { yes: number; maybe: number }) =>
+        segment.yes + segment.maybe / 2;
+    const present = segments.filter(
+        (segment) => segment.yes + segment.maybe > 0,
+    );
+    const best = Math.max(0, ...present.map(score));
 
-    return segments
-        .filter((segment) => segment.yes + segment.maybe > 0)
-        .map((segment) => ({
-            left: (segment.from / slots) * 100,
-            width: ((segment.to - segment.from) / slots) * 100,
-            intensity: Math.min(1, (segment.yes + segment.maybe / 2) / total),
-        }));
+    return present.map((segment) => ({
+        left: (segment.from / slots) * 100,
+        width: ((segment.to - segment.from) / slots) * 100,
+        intensity: best ? score(segment) / best : 0,
+        peak: best > 0 && score(segment) === best,
+    }));
+}
+
+/**
+ * Iniciales para distinguir meeples: una letra, o dos si varias personas
+ * empiezan igual (la segunda del nombre o, con dos palabras, la del segundo).
+ */
+export function meepleInitials(
+    people: Array<{ id: number; name: string }>,
+): Map<number, string> {
+    const words = (name: string) =>
+        name
+            .replace(/\s*\(tú\)\s*$/u, '')
+            .trim()
+            .split(/\s+/u)
+            .filter(Boolean);
+    const first = (name: string) =>
+        (words(name)[0]?.[0] ?? '').toLocaleUpperCase('es');
+    const counts = new Map<string, number>();
+    for (const person of people) {
+        const letter = first(person.name);
+        counts.set(letter, (counts.get(letter) ?? 0) + 1);
+    }
+
+    return new Map(
+        people.map((person) => {
+            const letter = first(person.name);
+            if (!letter) return [person.id, '?'];
+            if ((counts.get(letter) ?? 0) < 2) return [person.id, letter];
+            const [one, two] = words(person.name);
+            const second = two
+                ? two[0].toLocaleUpperCase('es')
+                : (one[1] ?? '').toLocaleLowerCase('es');
+
+            return [person.id, letter + second];
+        }),
+    );
+}
+
+/** «Ana», «Ana y Bea», «Ana, Bea y Carlos». */
+export function namesList(names: string[]): string {
+    if (names.length <= 1) return names[0] ?? '';
+
+    return `${names.slice(0, -1).join(', ')} y ${names[names.length - 1]}`;
 }
 
 /**

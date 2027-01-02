@@ -4,7 +4,9 @@ import {
     appendCandidateDates,
     bestOptionShareText,
     countdownLabel,
+    meepleInitials,
     meepleRow,
+    namesList,
     stripSegments,
     applyToDays,
     daySummary,
@@ -303,26 +305,65 @@ await test('the WhatsApp text for the best option carries numbers, never names',
     );
 });
 
-await test('the mini strip places each stretch of the day and its intensity', () => {
+await test('the mini strip places each stretch and highlights the peak of the day', () => {
+    // La intensidad va respecto al mejor momento del día, no al total: si
+    // como mucho coinciden 2 de 7, ese tramo se ve lleno y el resto, tenue.
     assert.deepEqual(
         stripSegments(
             [
                 { from: 0, to: 2, yes: 0, maybe: 0 },
-                { from: 2, to: 6, yes: 2, maybe: 0 },
-                { from: 6, to: 8, yes: 3, maybe: 2 },
+                { from: 2, to: 6, yes: 1, maybe: 0 },
+                { from: 6, to: 8, yes: 2, maybe: 0 },
+            ],
+            8,
+            7,
+        ),
+        [
+            { left: 25, width: 50, intensity: 0.5, peak: false },
+            { left: 75, width: 25, intensity: 1, peak: true },
+        ],
+    );
+    // Quizá cuenta la mitad.
+    assert.deepEqual(
+        stripSegments(
+            [
+                { from: 0, to: 4, yes: 2, maybe: 0 },
+                { from: 4, to: 8, yes: 1, maybe: 2 },
             ],
             8,
             4,
-        ),
-        [
-            { left: 25, width: 50, intensity: 0.5 },
-            { left: 75, width: 25, intensity: 1 },
-        ],
+        ).map((piece) => piece.peak),
+        [true, true],
     );
     assert.deepEqual(
         stripSegments([{ from: 0, to: 2, yes: 1, maybe: 0 }], 0, 3),
         [],
     );
+});
+
+await test('meeple initials tell people apart, even when they share a letter', () => {
+    const initials = meepleInitials([
+        { id: 1, name: 'Olga (tú)' },
+        { id: 2, name: 'Ana' },
+        { id: 3, name: 'Alberto' },
+        { id: 4, name: 'Bea' },
+        { id: 5, name: 'ana maría' },
+        { id: 6, name: '' },
+    ]);
+    assert.equal(initials.get(1), 'O');
+    assert.equal(initials.get(4), 'B');
+    // Ana, Alberto y «ana maría» empiezan igual: dos letras, distintas.
+    assert.equal(initials.get(2), 'An');
+    assert.equal(initials.get(3), 'Al');
+    assert.equal(initials.get(5), 'AM');
+    assert.equal(initials.get(6), '?');
+});
+
+await test('names of who can, as a short readable list', () => {
+    assert.equal(namesList([]), '');
+    assert.equal(namesList(['Ana']), 'Ana');
+    assert.equal(namesList(['Ana', 'Bea']), 'Ana y Bea');
+    assert.equal(namesList(['Ana', 'Bea', 'Carlos']), 'Ana, Bea y Carlos');
 });
 
 await test('meeples: yes, then maybe, then the rest, with +N beyond the limit', () => {
