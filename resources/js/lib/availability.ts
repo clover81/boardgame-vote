@@ -357,7 +357,8 @@ export function countdownLabel(
     if (!closesAt) return null;
     const close = new Date(closesAt);
     const minutes = Math.floor((close.getTime() - now.getTime()) / 60000);
-    if (Number.isNaN(minutes) || minutes <= 0) return null;
+    if (Number.isNaN(minutes) || close.getTime() <= now.getTime()) return null;
+    if (minutes === 0) return 'Cierra en menos de 1 min';
     if (minutes < 60) return `Cierra en ${minutes} min`;
 
     const madrid = (date: Date) =>
@@ -449,19 +450,43 @@ export function meepleInitials(
         counts.set(letter, (counts.get(letter) ?? 0) + 1);
     }
 
-    return new Map(
-        people.map((person) => {
-            const letter = first(person.name);
-            if (!letter) return [person.id, '?'];
-            if ((counts.get(letter) ?? 0) < 2) return [person.id, letter];
-            const [one, two] = words(person.name);
-            const second = two
-                ? two[0].toLocaleUpperCase('es')
-                : (one[1] ?? '').toLocaleLowerCase('es');
+    const candidates = people.map((person) => {
+        const letter = first(person.name);
+        if (!letter) return { ...person, letter: '?', label: '?' };
+        if ((counts.get(letter) ?? 0) < 2)
+            return { ...person, letter, label: letter };
+        const [one, two] = words(person.name);
+        const second = two
+            ? two[0].toLocaleUpperCase('es')
+            : (one[1] ?? '').toLocaleLowerCase('es');
 
-            return [person.id, letter + second];
-        }),
-    );
+        return { ...person, letter, label: letter + second };
+    });
+    const labelCounts = new Map<string, number>();
+    for (const { label } of candidates) {
+        labelCounts.set(label, (labelCounts.get(label) ?? 0) + 1);
+    }
+    const result = new Map<number, string>();
+    const used = new Set<string>();
+    for (const { id, label } of candidates) {
+        if (labelCounts.get(label) === 1) {
+            result.set(id, label);
+            used.add(label);
+        }
+    }
+
+    // Los empates reales (Ana, Andrea, Anabel) reciben un sufijo estable
+    // por id, independiente del orden en cada opción.
+    for (const { id, letter } of candidates.sort((a, b) => a.id - b.id)) {
+        if (result.has(id)) continue;
+        let number = 1;
+        while (used.has(`${letter}${number}`)) number++;
+        const label = `${letter}${number}`;
+        result.set(id, label);
+        used.add(label);
+    }
+
+    return result;
 }
 
 /** «Ana», «Ana y Bea», «Ana, Bea y Carlos». */
@@ -472,26 +497,40 @@ export function namesList(names: string[]): string {
 }
 
 /**
- * Reparto de meeples de una opción: los que pueden, los de quizá y el resto,
- * con un tope para que quepan; lo que no cabe se resume en «+N».
+ * Reparto de meeples de una opción: cuatro estados, con un tope visual.
  */
 export function meepleRow<T>(
     yes: T[],
     maybe: T[],
-    rest: T[],
+    no: T[],
+    pending: T[],
     limit = 8,
 ): {
-    shown: Array<{ item: T; state: 'yes' | 'maybe' | 'rest' }>;
+    shown: Array<{ item: T; state: 'yes' | 'maybe' | 'no' | 'pending' }>;
     hidden: number;
 } {
     const all = [
         ...yes.map((item) => ({ item, state: 'yes' as const })),
         ...maybe.map((item) => ({ item, state: 'maybe' as const })),
-        ...rest.map((item) => ({ item, state: 'rest' as const })),
+        ...no.map((item) => ({ item, state: 'no' as const })),
+        ...pending.map((item) => ({ item, state: 'pending' as const })),
     ];
 
     return {
         shown: all.slice(0, limit),
         hidden: Math.max(0, all.length - limit),
+    };
+}
+
+/** Los que no pueden ya han respondido; los pendientes aún no. */
+export function remainingAvailability(
+    total: number,
+    responded: number,
+    yes: number,
+    maybe: number,
+): { no: number; pending: number } {
+    return {
+        no: Math.max(0, responded - yes - maybe),
+        pending: Math.max(0, total - responded),
     };
 }

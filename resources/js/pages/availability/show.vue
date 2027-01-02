@@ -343,6 +343,30 @@ function convertUrl(option: AvailabilityOption) {
             >
         </p>
 
+        <section
+            v-if="me && !me.responded && poll.accepts_responses"
+            class="premium-panel mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl p-3"
+            data-pending-self
+        >
+            <div class="min-w-0">
+                <h2 class="premium-heading text-base font-black">
+                    Falta tu disponibilidad
+                </h2>
+                <p class="premium-metadata text-sm">
+                    Cuenta también para encontrar la mejor fecha.
+                </p>
+            </div>
+            <button
+                v-if="editing !== me.id"
+                type="button"
+                class="premium-primary min-h-11 rounded-xl px-4 text-sm font-black"
+                data-edit-self
+                @click="edit(me)"
+            >
+                Marcar mi disponibilidad
+            </button>
+        </section>
+
         <div
             class="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]"
         >
@@ -367,6 +391,10 @@ function convertUrl(option: AvailabilityOption) {
                     v-if="best"
                     :option="best"
                     :total="poll.total"
+                    :responded="poll.responded"
+                    :provisional="
+                        poll.accepts_responses && poll.responded < poll.total
+                    "
                     :people="people"
                 >
                     <Link
@@ -404,6 +432,7 @@ function convertUrl(option: AvailabilityOption) {
                     :option="option"
                     :rank="index + 2"
                     :total="poll.total"
+                    :responded="poll.responded"
                     :people="people"
                 >
                     <Link
@@ -446,6 +475,7 @@ function convertUrl(option: AvailabilityOption) {
                         :total="poll.total"
                         :min-duration="poll.min_duration_minutes"
                         :selected="selectedDay"
+                        :recommended="best?.window"
                         @select="selectedDay = $event"
                     />
                 </div>
@@ -481,7 +511,7 @@ function convertUrl(option: AvailabilityOption) {
         </div>
 
         <section
-            v-if="me"
+            v-if="me && (me.responded || !poll.accepts_responses)"
             class="premium-panel mt-4 rounded-2xl p-3 sm:p-5"
             aria-labelledby="my-availability"
         >
@@ -651,17 +681,19 @@ function convertUrl(option: AvailabilityOption) {
                         >
                             <UserRoundPen class="size-5" aria-hidden="true" />
                         </button>
-                        <button
+                        <AvailabilityConfirm
                             v-if="guest.link && poll.accepts_responses"
-                            type="button"
-                            class="premium-outline inline-flex size-11 items-center justify-center rounded-xl"
-                            :aria-label="`Enlace nuevo para ${guest.name}: el anterior dejará de funcionar`"
-                            @click="
+                            :label="`Enlace nuevo para ${guest.name}`"
+                            title="Generar un enlace nuevo"
+                            :description="`El enlace anterior de ${guest.name} dejará de funcionar. Tendrás que enviarle el nuevo.`"
+                            confirm="Generar enlace"
+                            icon-only
+                            @confirmed="
                                 action(`/participants/${guest.id}/link`, 'post')
                             "
                         >
                             <RefreshCw class="size-4" aria-hidden="true" />
-                        </button>
+                        </AvailabilityConfirm>
                     </span>
                 </li>
             </ul>

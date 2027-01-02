@@ -38,6 +38,7 @@ const props = defineProps<{
     option: AvailabilityOption;
     rank: number;
     total: number;
+    responded: number;
     people?: Map<number, OptionPerson>;
     minDuration?: number | null;
 }>();
@@ -112,38 +113,36 @@ const groups = computed(() => {
                         >de {{ total }}</span
                     >
                 </p>
-                <!-- Con nombres, tocar los meeples despliega quién es quién.
-                     Es un atajo táctil: el control accesible es «Ver quién
-                     puede», así que este queda fuera del foco y del árbol. -->
+                <!-- Un único control táctil y de teclado para los nombres. -->
                 <button
                     v-if="people"
                     type="button"
-                    class="mt-2 -ml-1 block rounded-xl p-1 text-left"
-                    tabindex="-1"
-                    aria-hidden="true"
+                    class="mt-2 -ml-1 block min-h-11 rounded-xl p-1 text-left"
+                    :aria-expanded="open"
+                    :aria-label="open ? 'Ocultar quién' : 'Ver quién puede'"
                     data-meeples-toggle
                     @click="open = !open"
                 >
                     <AvailabilityMeeples
                         :total="total"
+                        :responded="responded"
                         :yes-count="option.yes_count"
                         :maybe-count="option.maybe_count"
                         :yes="people ? pick(option.yes) : null"
                         :maybe="people ? pick(option.maybe) : null"
-                        :rest="
-                            people
-                                ? pick([
-                                      ...(option.no ?? []),
-                                      ...(option.pending ?? []),
-                                  ])
-                                : null
-                        "
+                        :no="people ? pick(option.no) : null"
+                        :pending="people ? pick(option.pending) : null"
                     />
+                    <span
+                        class="premium-metadata mt-1 block text-xs font-bold underline-offset-2 hover:underline"
+                        >{{ open ? 'Ocultar quién' : 'Ver quién puede' }}</span
+                    >
                 </button>
                 <AvailabilityMeeples
                     v-else
                     class="mt-2"
                     :total="total"
+                    :responded="responded"
                     :yes-count="option.yes_count"
                     :maybe-count="option.maybe_count"
                 />
@@ -151,15 +150,7 @@ const groups = computed(() => {
         </div>
 
         <template v-if="people">
-            <button
-                type="button"
-                class="premium-metadata mt-2 min-h-11 text-sm font-bold underline-offset-2 hover:underline"
-                :aria-expanded="open"
-                @click="open = !open"
-            >
-                {{ open ? 'Ocultar quién' : 'Ver quién puede' }}
-            </button>
-            <dl v-if="open" class="mt-1 space-y-2">
+            <dl v-if="open" class="mt-2 space-y-2">
                 <div
                     v-for="group in groups"
                     :key="group.key"

@@ -1,7 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import MeepleIcon from '@/components/icons/MeepleIcon.vue';
-import { meepleInitials, meepleRow, peopleLabel } from '@/lib/availability';
+import {
+    meepleInitials,
+    meepleRow,
+    peopleLabel,
+    remainingAvailability,
+} from '@/lib/availability';
 import { playerMeepleColorIfAny } from '@/lib/player-colors';
 
 export interface MeeplePerson {
@@ -12,7 +17,7 @@ export interface MeeplePerson {
 
 /*
  * Quién está en una opción, como fichas sobre el tablero: de color los que
- * pueden, a medio tono con un «?» los de quizá y en gris el resto.
+ * pueden, a medio tono con «?» los de quizá, «×» los que no y «…» los pendientes.
  *
  * Con nombres (organizador) cada meeple lleva el color de su jugador (o el
  * de la paleta si no tiene) y su inicial, para distinguirlos en el móvil,
@@ -22,15 +27,17 @@ export interface MeeplePerson {
 const props = withDefaults(
     defineProps<{
         total: number;
+        responded: number;
         yesCount: number;
         maybeCount: number;
         yes?: MeeplePerson[] | null;
         maybe?: MeeplePerson[] | null;
-        rest?: MeeplePerson[] | null;
+        no?: MeeplePerson[] | null;
+        pending?: MeeplePerson[] | null;
         limit?: number;
         size?: 'sm' | 'lg';
     }>(),
-    { yes: null, maybe: null, rest: null, limit: 8, size: 'sm' },
+    { yes: null, maybe: null, no: null, pending: null, limit: 8, size: 'sm' },
 );
 
 const named = computed(() => props.yes !== null);
@@ -40,43 +47,62 @@ const row = computed(() => {
         return meepleRow<MeeplePerson | null>(
             props.yes ?? [],
             props.maybe ?? [],
-            props.rest ?? [],
+            props.no ?? [],
+            props.pending ?? [],
             props.limit,
         );
     }
     const blank = (count: number) =>
         Array.from({ length: Math.max(0, count) }, () => null);
 
+    const remaining = remainingAvailability(
+        props.total,
+        props.responded,
+        props.yesCount,
+        props.maybeCount,
+    );
+
     return meepleRow<MeeplePerson | null>(
         blank(props.yesCount),
         blank(props.maybeCount),
-        blank(props.total - props.yesCount - props.maybeCount),
+        blank(remaining.no),
+        blank(remaining.pending),
         props.limit,
     );
 });
 
-// Iniciales calculadas sobre todos (pueden, quizá y resto son el grupo
+// Iniciales calculadas sobre todos (pueden, quizá, no y pendientes son el grupo
 // entero), así que cada persona lleva la misma en todas las opciones.
 const initials = computed(() =>
     named.value
         ? meepleInitials([
               ...(props.yes ?? []),
               ...(props.maybe ?? []),
-              ...(props.rest ?? []),
+              ...(props.no ?? []),
+              ...(props.pending ?? []),
           ])
         : new Map<number, string>(),
 );
 
 const spoken = computed(() => {
     const base = `${peopleLabel(props.yesCount, props.maybeCount)} de ${props.total}`;
-    if (!named.value) return base;
+    const remaining = remainingAvailability(
+        props.total,
+        props.responded,
+        props.yesCount,
+        props.maybeCount,
+    );
+    const summary = `${base}. ${remaining.no} no pueden, ${remaining.pending} sin responder`;
+    if (!named.value) return summary;
     const names = (people: MeeplePerson[] | null) =>
         (people ?? []).map((person) => person.name).join(', ');
 
     return [
-        base,
+        summary,
         props.yes?.length ? `Pueden: ${names(props.yes)}` : '',
         props.maybe?.length ? `Quizá: ${names(props.maybe)}` : '',
+        props.no?.length ? `No pueden: ${names(props.no)}` : '',
+        props.pending?.length ? `Sin responder: ${names(props.pending)}` : '',
     ]
         .filter(Boolean)
         .join('. ');
@@ -98,7 +124,8 @@ const spoken = computed(() => {
             <MeepleIcon
                 class="size-full"
                 :class="
-                    meeple.state !== 'rest' && meeple.item
+                    (meeple.state === 'yes' || meeple.state === 'maybe') &&
+                    meeple.item
                         ? playerMeepleColorIfAny(
                               meeple.item.name,
                               meeple.item.color,
@@ -114,9 +141,15 @@ const spoken = computed(() => {
                 >{{ initials.get(meeple.item.id) }}</span
             >
             <span
-                v-if="meeple.state === 'maybe'"
-                class="av-meeple-maybe absolute -top-1 -right-1 flex size-3.5 items-center justify-center rounded-full text-[0.55rem] leading-none font-black"
-                >?</span
+                v-if="meeple.state !== 'yes'"
+                class="av-meeple-mark absolute -top-1 -right-1 flex size-3.5 items-center justify-center rounded-full text-[0.55rem] leading-none font-black"
+                >{{
+                    meeple.state === 'maybe'
+                        ? '?'
+                        : meeple.state === 'no'
+                          ? '×'
+                          : '…'
+                }}</span
             >
         </span>
         <span

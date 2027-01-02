@@ -156,12 +156,28 @@ await run(browser, errors, async () => {
         assert.equal(await best.locator('[data-initial]').count(), 0);
         assert.equal(await best.locator('[data-best-names]').count(), 0);
         assert.doesNotMatch(await best.innerText(), /Bea|Carlos/);
+        assert.equal(await best.locator('[data-state="no"]').count(), 1);
+        assert.equal(await best.locator('[data-state="pending"]').count(), 1);
+        const date = await guest
+            .locator('[data-heat-calendar] button[aria-pressed="false"]')
+            .first()
+            .getAttribute('data-date');
+        const otherDay = guest.locator(
+            `[data-heat-calendar] button[data-date="${date}"]`,
+        );
+        const guestDetail = guest.locator('[data-guest-day-detail]');
+        const before = await guestDetail.innerText();
+        await otherDay.click();
+        assert.equal(await otherDay.getAttribute('aria-pressed'), 'true');
+        assert.notEqual(await guestDetail.innerText(), before);
+        assert.doesNotMatch(await guestDetail.innerText(), /Bea|Carlos|Ana/);
+        await guestDetail.locator('[data-aggregate-hours]').waitFor();
         await context.close();
     }
 
     // El organizador marca la suya en su panel.
     await page.goto(`/availability/${pollId}`);
-    await page.locator('[data-edit-self]').click();
+    await page.locator('[data-pending-self] [data-edit-self]').click();
     await firstDay(page).click();
     await page.getByRole('button', { name: 'Todo el horario' }).click();
     await page.locator('[data-save]').click();
@@ -171,6 +187,14 @@ await run(browser, errors, async () => {
     const main = await page.locator('main').innerText();
     assert.match(main, /¡Han respondido todos!/);
     assert.match(main, /4\/4/);
+    await page
+        .getByRole('button', { name: 'Enlace nuevo para Carlos' })
+        .click();
+    await page
+        .getByRole('dialog')
+        .getByText(/El enlace anterior de Carlos/)
+        .waitFor();
+    await page.getByRole('button', { name: 'Volver', exact: true }).click();
 
     // Las acciones de gestión quedan plegadas tras «Gestionar».
     assert.equal(

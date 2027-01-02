@@ -244,7 +244,7 @@ html.dark[data-ui-palette='calm-blue'] .clover-premium.availability {
     outline-offset: -1.5px;
 }
 
-/* Meeples de una opción: color si pueden, medio tono con «?» si quizá, gris el resto. */
+/* Meeples: color, «?», «×» y «…» distinguen los cuatro estados. */
 .availability .av-meeple {
     color: var(--av-yes);
 }
@@ -253,11 +253,17 @@ html.dark[data-ui-palette='calm-blue'] .clover-premium.availability {
     opacity: 0.6;
 }
 
-.availability .av-meeple[data-state='rest'] {
+.availability
+    :is(.av-meeple[data-state='no'], .av-meeple[data-state='pending']) {
     color: var(--premium-border);
 }
 
-.availability .av-meeple-maybe {
+.availability .av-meeple[data-state='pending'] {
+    color: var(--premium-muted);
+    opacity: 0.75;
+}
+
+.availability .av-meeple-mark {
     color: var(--av-ink-strong);
     background: var(--premium-heading);
     box-shadow: 0 0 0 1.5px var(--premium-surface);
@@ -272,7 +278,9 @@ html.dark[data-ui-palette='calm-blue'] .clover-premium.availability {
         0 0 1px rgb(0 0 0 / 0.9);
 }
 
-.availability .av-meeple[data-state='rest'] .av-meeple-initial {
+.availability
+    :is(.av-meeple[data-state='no'], .av-meeple[data-state='pending'])
+    .av-meeple-initial {
     color: var(--premium-muted);
     text-shadow: none;
 }
@@ -476,7 +484,8 @@ html.dark[data-ui-palette='calm-blue'] .clover-premium.availability {
         border: 2px dashed Highlight;
     }
 
-    .availability .av-meeple[data-state='rest'] {
+    .availability
+        :is(.av-meeple[data-state='no'], .av-meeple[data-state='pending']) {
         color: GrayText;
     }
 

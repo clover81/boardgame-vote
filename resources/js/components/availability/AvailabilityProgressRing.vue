@@ -83,7 +83,7 @@ const everyone = computed(
                 }}
             </span>
             <span
-                v-else-if="open && noDeadline"
+                v-else-if="open && !closesAt && noDeadline"
                 class="premium-metadata block text-xs font-semibold"
                 >{{ noDeadline }}</span
             >
