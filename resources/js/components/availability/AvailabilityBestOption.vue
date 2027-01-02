@@ -1,0 +1,129 @@
+<script setup lang="ts">
+import { Clock, Sparkles } from '@lucide/vue';
+import { computed } from 'vue';
+import AvailabilityMeeples, {
+    type MeeplePerson,
+} from '@/components/availability/AvailabilityMeeples.vue';
+import type { AvailabilityOption } from '@/components/availability/AvailabilityOptionCard.vue';
+import { durationLabel, peopleLabel } from '@/lib/availability';
+
+/*
+ * La mejor fecha, como una entrada: a la izquierda la casilla del día (como
+ * una loseta de tablero) y, tras la línea perforada, horas, duración y
+ * quién está. Las acciones van en el hueco por defecto.
+ */
+const props = defineProps<{
+    option: AvailabilityOption;
+    total: number;
+    /** Con personas (organizador), meeples con nombre; sin ellas, siluetas. */
+    people?: Map<number, MeeplePerson>;
+}>();
+
+const date = computed(() => {
+    const local = new Intl.DateTimeFormat('es-ES', {
+        timeZone: 'Europe/Madrid',
+        weekday: 'short',
+        day: 'numeric',
+        month: 'short',
+    }).formatToParts(new Date(props.option.start));
+    const part = (type: string) =>
+        local.find((piece) => piece.type === type)?.value.replace('.', '') ??
+        '';
+
+    return {
+        weekday: part('weekday'),
+        day: part('day'),
+        month: part('month'),
+    };
+});
+
+const everyone = computed(
+    () => props.total > 0 && props.option.yes_count === props.total,
+);
+
+const pick = (ids: number[] | undefined) =>
+    (ids ?? [])
+        .map((id) => props.people?.get(id))
+        .filter((person): person is MeeplePerson => person !== undefined);
+</script>
+
+<template>
+    <article
+        class="av-ticket relative overflow-hidden rounded-3xl"
+        :aria-label="`La mejor fecha: ${option.day_label}, ${option.time_label}. ${peopleLabel(option.yes_count, option.maybe_count)} de ${total}.`"
+        data-best-option
+    >
+        <div class="flex flex-col sm:flex-row sm:items-stretch">
+            <div
+                class="av-ticket-stub flex shrink-0 items-center justify-center gap-3 px-4 py-3 text-center sm:w-28 sm:flex-col sm:gap-0 sm:px-2 sm:py-4"
+                aria-hidden="true"
+            >
+                <span class="text-sm font-black tracking-widest uppercase">{{
+                    date.weekday
+                }}</span>
+                <span class="text-5xl leading-none font-black tabular-nums">{{
+                    date.day
+                }}</span>
+                <span class="text-sm font-black tracking-widest uppercase">{{
+                    date.month
+                }}</span>
+            </div>
+            <div class="av-ticket-body min-w-0 flex-1 p-4">
+                <p
+                    class="av-ticket-kicker inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[0.7rem] font-black tracking-wide uppercase"
+                >
+                    <Sparkles class="size-3.5" aria-hidden="true" />{{
+                        everyone ? '¡Podéis todos!' : 'La mejor fecha'
+                    }}
+                </p>
+                <h3
+                    class="premium-heading mt-1.5 text-lg leading-tight font-black wrap-anywhere"
+                >
+                    {{ option.day_label }}
+                </h3>
+                <p
+                    class="premium-heading mt-0.5 flex flex-wrap items-center gap-x-2 text-base font-black tabular-nums"
+                >
+                    {{ option.time_label }}
+                    <span
+                        class="premium-metadata inline-flex items-center gap-1 text-sm font-semibold"
+                    >
+                        <Clock class="size-3.5" aria-hidden="true" />{{
+                            durationLabel(option.duration_minutes)
+                        }}
+                    </span>
+                </p>
+                <AvailabilityMeeples
+                    class="mt-3"
+                    size="lg"
+                    :total="total"
+                    :yes-count="option.yes_count"
+                    :maybe-count="option.maybe_count"
+                    :yes="people ? pick(option.yes) : null"
+                    :maybe="people ? pick(option.maybe) : null"
+                    :rest="
+                        people
+                            ? pick([
+                                  ...(option.no ?? []),
+                                  ...(option.pending ?? []),
+                              ])
+                            : null
+                    "
+                    :limit="8"
+                />
+                <p class="mt-1 text-sm font-bold">
+                    {{ peopleLabel(option.yes_count, option.maybe_count) }}
+                    <span class="premium-metadata font-semibold"
+                        >de {{ total }}</span
+                    >
+                </p>
+            </div>
+        </div>
+        <div
+            v-if="$slots.default"
+            class="av-ticket-actions flex flex-wrap gap-2 p-3"
+        >
+            <slot />
+        </div>
+    </article>
+</template>

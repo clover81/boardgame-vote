@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import {
     durationLabel,
     heatDescription,
+    stripSegments,
     monthGrid,
     monthTitle,
     type AvailabilityWindow,
@@ -80,6 +81,14 @@ function label(window: AvailabilityWindow) {
     return `${window.label}: ${heatDescription(props.total, day?.best_yes ?? 0, day?.best_maybe ?? 0)}${day?.best_yes || day?.best_maybe ? together : ''}`;
 }
 
+/** Cuándo se concentra la gente del día, en una franja mini. */
+function strip(window: AvailabilityWindow) {
+    const day = heatOf.value.get(window.id);
+    if (!day || day.too_short) return [];
+
+    return stripSegments(day.segments, window.slots.length, props.total);
+}
+
 function count(windowId: number) {
     const day = heatOf.value.get(windowId);
     if (day?.too_short) return '–';
@@ -119,7 +128,7 @@ function count(windowId: number) {
                     <button
                         v-else-if="byDate.get(date)"
                         type="button"
-                        class="av-cell flex min-h-12 w-full min-w-0 flex-col items-center justify-center overflow-hidden rounded-xl px-0.5 py-1 text-sm font-black"
+                        class="av-cell flex min-h-14 w-full min-w-0 flex-col items-center justify-center overflow-hidden rounded-xl px-0.5 py-1 text-sm font-black"
                         :data-level="
                             heatOf.get(byDate.get(date)!.id)?.level ?? 0
                         "
@@ -139,6 +148,23 @@ function count(windowId: number) {
                             aria-hidden="true"
                         >
                             {{ count(byDate.get(date)!.id) }}
+                        </span>
+                        <span
+                            v-if="strip(byDate.get(date)!).length"
+                            class="av-strip relative mt-1 block h-1 w-[80%] overflow-hidden rounded-full"
+                            aria-hidden="true"
+                            data-strip
+                        >
+                            <span
+                                v-for="(piece, key) in strip(byDate.get(date)!)"
+                                :key="key"
+                                class="av-strip-fill absolute inset-y-0"
+                                :style="{
+                                    left: `${piece.left}%`,
+                                    width: `${piece.width}%`,
+                                    opacity: 0.35 + piece.intensity * 0.65,
+                                }"
+                            />
                         </span>
                     </button>
                     <span
@@ -168,6 +194,9 @@ function count(windowId: number) {
                 >3+1 = 3 pueden y 1 quizá</span
             >
         </div>
+        <p class="premium-metadata text-xs font-semibold">
+            La rayita de cada día muestra a qué horas coincide más gente.
+        </p>
         <p
             v-if="minDuration"
             class="premium-metadata text-xs font-semibold"

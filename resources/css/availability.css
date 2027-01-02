@@ -244,6 +244,187 @@ html.dark[data-ui-palette='calm-blue'] .clover-premium.availability {
     outline-offset: -1.5px;
 }
 
+/* Meeples de una opción: color si pueden, medio tono con «?» si quizá, gris el resto. */
+.availability .av-meeple {
+    color: var(--av-yes);
+}
+
+.availability .av-meeple[data-state='maybe'] {
+    opacity: 0.6;
+}
+
+.availability .av-meeple[data-state='rest'] {
+    color: var(--premium-border);
+}
+
+.availability .av-meeple-maybe {
+    color: var(--av-ink-strong);
+    background: var(--premium-heading);
+    box-shadow: 0 0 0 1.5px var(--premium-surface);
+}
+
+/* La mejor fecha, como una entrada con matriz y línea perforada. */
+.availability .av-ticket {
+    border: 2px solid var(--premium-focus);
+    background: var(--premium-surface);
+    box-shadow:
+        0 10px 28px var(--premium-shadow),
+        0 0 0 4px color-mix(in srgb, var(--highlight) 22%, transparent);
+}
+
+.availability .av-ticket-stub {
+    color: var(--premium-ideal-ink);
+    background: linear-gradient(
+        160deg,
+        var(--premium-ideal-start),
+        var(--premium-ideal-end)
+    );
+    border-bottom: 2px dashed
+        color-mix(in srgb, var(--premium-ideal-ink) 35%, transparent);
+    position: relative;
+}
+
+/* Muescas de la perforación: a los lados en el móvil, arriba y abajo en ancho. */
+.availability .av-ticket-stub::before,
+.availability .av-ticket-stub::after {
+    content: '';
+    position: absolute;
+    bottom: -0.6rem;
+    width: 1.1rem;
+    height: 1.1rem;
+    border-radius: 9999px;
+    background: var(--background);
+    border: 2px solid var(--premium-focus);
+}
+
+.availability .av-ticket-stub::before {
+    left: -0.65rem;
+}
+
+.availability .av-ticket-stub::after {
+    right: -0.65rem;
+}
+
+@media (min-width: 40rem) {
+    .availability .av-ticket-stub {
+        border-bottom: 0;
+        border-right: 2px dashed
+            color-mix(in srgb, var(--premium-ideal-ink) 35%, transparent);
+    }
+
+    .availability .av-ticket-stub::before,
+    .availability .av-ticket-stub::after {
+        left: auto;
+        right: -0.6rem;
+        bottom: auto;
+    }
+
+    .availability .av-ticket-stub::before {
+        top: -0.65rem;
+    }
+
+    .availability .av-ticket-stub::after {
+        bottom: -0.65rem;
+    }
+}
+
+.availability .av-ticket-body {
+    background: linear-gradient(
+        140deg,
+        color-mix(in srgb, var(--highlight) 16%, var(--premium-surface)),
+        var(--premium-surface) 60%
+    );
+}
+
+.availability .av-ticket-kicker {
+    color: var(--premium-soft-ink);
+    background: var(--premium-soft);
+}
+
+.availability .av-ticket-actions {
+    border-top: 1px solid var(--premium-border);
+    background: color-mix(in srgb, var(--premium-control) 60%, transparent);
+}
+
+/* Anillo de respuestas. */
+.availability .av-ring-track {
+    stroke: var(--av-track);
+}
+
+.availability .av-ring-fill {
+    stroke: var(--av-yes);
+}
+
+/* Mini franja horaria bajo cada día del calendario. */
+.availability .av-strip {
+    background: color-mix(in srgb, var(--av-ink) 12%, transparent);
+}
+
+.availability .av-strip-fill {
+    background: var(--av-yes);
+}
+
+.availability .av-cell[data-level='4'] .av-strip {
+    background: color-mix(in srgb, var(--av-ink-strong) 30%, transparent);
+}
+
+.availability .av-cell[data-level='4'] .av-strip-fill {
+    background: var(--av-ink-strong);
+}
+
+/* Celebración al responder. */
+.availability .av-toast {
+    color: var(--premium-ideal-ink);
+    background: linear-gradient(
+        115deg,
+        var(--premium-ideal-start),
+        var(--premium-ideal-end)
+    );
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .availability .av-hop {
+        opacity: 0;
+        animation: av-hop 1.6s cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
+    }
+
+    .availability .av-toast {
+        animation: av-drop 0.35s ease-out;
+    }
+
+    .availability .av-ring-fill {
+        transition: stroke-dashoffset 0.6s ease-out;
+    }
+}
+
+@keyframes av-hop {
+    0% {
+        opacity: 0;
+        transform: translateY(40px) rotate(0deg);
+    }
+    15% {
+        opacity: 1;
+    }
+    55% {
+        transform: translateY(-55vh) rotate(var(--av-rotate, 10deg));
+    }
+    100% {
+        opacity: 0;
+        transform: translateY(-35vh) rotate(calc(var(--av-rotate, 10deg) * 2));
+    }
+}
+
+@keyframes av-drop {
+    from {
+        opacity: 0;
+        transform: translateY(-0.75rem);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
 .availability :is(button, a, input, select, textarea, summary):focus-visible {
     outline: 2px solid var(--premium-focus);
     outline-offset: 2px;
@@ -275,5 +456,16 @@ html.dark[data-ui-palette='calm-blue'] .clover-premium.availability {
     .availability .av-slot[data-state='maybe'],
     .availability .av-maybe {
         border: 2px dashed Highlight;
+    }
+
+    .availability .av-meeple[data-state='rest'] {
+        color: GrayText;
+    }
+
+    .availability .av-ticket-stub,
+    .availability .av-strip-fill {
+        forced-color-adjust: none;
+        background: Highlight;
+        color: HighlightText;
     }
 }
