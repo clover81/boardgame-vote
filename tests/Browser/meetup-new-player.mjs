@@ -19,6 +19,14 @@ const errors = [];
 const dialog = (page) => page.getByRole('dialog', { name: 'Añadir jugador' });
 const playersPost = (url) => url.pathname === '/players';
 const guest = (page, name) => page.getByRole('button', { name, exact: true });
+// Un atajo de fecha que nunca es «Hoy»: el sábado (en Madrid) «Sábado» se
+// funde con «Hoy» y desaparece, así que ese día se usa «Domingo».
+const madridWeekday = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Europe/Madrid',
+    weekday: 'short',
+}).format(new Date());
+const weekendDay = madridWeekday === 'Sat' ? /^Domingo/ : /^Sábado/;
+const weekend = (page) => page.getByRole('button', { name: weekendDay });
 
 async function addPlayer(page, opener, name) {
     await page.getByRole('button', { name: opener }).click();
@@ -50,12 +58,7 @@ async function assertDraftKept(page) {
         await page.getByLabel('Nombre de la sesión').inputValue(),
         'Mi primera sesión',
     );
-    assert.equal(
-        await page
-            .getByRole('button', { name: /^Sábado/ })
-            .getAttribute('aria-pressed'),
-        'true',
-    );
+    assert.equal(await weekend(page).getAttribute('aria-pressed'), 'true');
     assert.equal(
         await page
             .getByRole('checkbox', { name: 'Segunda partida' })
@@ -80,7 +83,7 @@ await run(browser, errors, async () => {
 
     // Lo que se escribe antes de tener jugadores.
     await page.getByLabel('Nombre de la sesión').fill('Mi primera sesión');
-    await page.getByRole('button', { name: /^Sábado/ }).click();
+    await weekend(page).click();
     await page.getByRole('checkbox', { name: 'Segunda partida' }).uncheck();
     await page.locator('[aria-controls="meetup-more-options"]').click();
     await page
@@ -223,7 +226,7 @@ await run(browser, errors, async () => {
     other.on('pageerror', (error) => errors.push(error.message));
     await other.goto('/meetups/create');
     await other.getByLabel('Nombre de la sesión').fill('Otra sesión');
-    await other.getByRole('button', { name: /^Sábado/ }).click();
+    await weekend(other).click();
 
     let serverDone;
     const firstSaved = new Promise((resolve) => (serverDone = resolve));
