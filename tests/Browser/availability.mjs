@@ -14,8 +14,12 @@ const ids = JSON.parse(execFileSync('php', [seedScript], { encoding: 'utf8' }));
 const browser = await launch();
 const errors = [];
 
-async function answer(path, mark) {
-    const context = await browser.newContext({ ...mobile, baseURL });
+async function answer(path, mark, { first = false, reduced = false } = {}) {
+    const context = await browser.newContext({
+        ...mobile,
+        baseURL,
+        reducedMotion: reduced ? 'reduce' : 'no-preference',
+    });
     const page = await newPage(context, errors);
     await page.goto(path);
     await page.locator('[data-availability-editor]').waitFor();
@@ -24,6 +28,15 @@ async function answer(path, mark) {
     await save.click();
     await page.getByRole('status').filter({ hasText: 'Guardado.' }).waitFor();
     assert.match(await save.innerText(), /Guardado/);
+    // La primera respuesta se celebra; cambiarla después, no.
+    const party = page.locator('[data-celebration]');
+    if (first) {
+        await party.getByText(/¡Hecho!.*Te avisaremos/).waitFor();
+        // Con «reducir movimiento», solo el mensaje: ningún meeple salta.
+        assert.equal(await party.locator('.av-hop').count(), reduced ? 0 : 6);
+    } else {
+        assert.equal(await party.count(), 0);
+    }
     const text = await page.locator('body').innerText();
     await context.close();
     return text;
@@ -88,32 +101,61 @@ await run(browser, errors, async () => {
     );
 
     // Ana puede todo el horario del primer día.
-    const anaPage = await answer(links.Ana, async (guest) => {
-        await firstDay(guest).click();
-        await guest.getByRole('button', { name: 'Todo el horario' }).click();
-    });
+    const anaPage = await answer(
+        links.Ana,
+        async (guest) => {
+            await firstDay(guest).click();
+            await guest
+                .getByRole('button', { name: 'Todo el horario' })
+                .click();
+        },
+        { first: true },
+    );
     // Los invitados solo ven números: ningún otro nombre.
     assert.doesNotMatch(anaPage, /Bea|Carlos/);
 
     // Bea, de 19:00 a 22:00 con «Otra hora…».
-    await answer(links.Bea, async (guest) => {
-        await firstDay(guest).click();
-        await guest.getByRole('button', { name: 'Otra hora…' }).click();
-        await guest
-            .locator('[data-availability-editor]')
-            .getByRole('combobox', { name: 'Desde' })
-            .selectOption('19:00');
-        await guest
-            .locator('[data-availability-editor]')
-            .getByRole('combobox', { name: 'Hasta' })
-            .selectOption('22:00');
-        await guest.getByRole('button', { name: 'Aplicar a 1 día' }).click();
-    });
+    await answer(
+        links.Bea,
+        async (guest) => {
+            await firstDay(guest).click();
+            await guest.getByRole('button', { name: 'Otra hora…' }).click();
+            await guest
+                .locator('[data-availability-editor]')
+                .getByRole('combobox', { name: 'Desde' })
+                .selectOption('19:00');
+            await guest
+                .locator('[data-availability-editor]')
+                .getByRole('combobox', { name: 'Hasta' })
+                .selectOption('22:00');
+            await guest
+                .getByRole('button', { name: 'Aplicar a 1 día' })
+                .click();
+        },
+        { first: true },
+    );
 
     // Carlos no puede ningún día: respondido, no pendiente.
-    await answer(links.Carlos, async (guest) => {
-        await guest.locator('[data-none]').click();
-    });
+    await answer(
+        links.Carlos,
+        async (guest) => {
+            await guest.locator('[data-none]').click();
+        },
+        { first: true, reduced: true },
+    );
+
+    // El invitado ve la mejor fecha con siluetas, sin nombres.
+    {
+        const context = await browser.newContext({ ...mobile, baseURL });
+        const guest = await newPage(context, errors);
+        await guest.goto(links.Ana);
+        const best = guest.locator('[data-best-option]');
+        await best.waitFor();
+        assert.equal(await best.locator('.av-meeple').count(), 4);
+        assert.equal(await best.locator('[title]').count(), 0);
+        assert.doesNotMatch(await best.innerText(), /Bea|Carlos/);
+        await context.close();
+    }
 
     // El organizador marca la suya en su panel.
     await page.goto(`/availability/${pollId}`);
@@ -125,7 +167,34 @@ await run(browser, errors, async () => {
 
     await page.reload();
     const main = await page.locator('main').innerText();
-    assert.match(main, /4 de 4 han respondido/);
+    assert.match(main, /¡Han respondido todos!/);
+    assert.match(main, /4\/4/);
+
+    // Las acciones de gestión quedan plegadas tras «Gestionar».
+    assert.equal(
+        await page.getByRole('button', { name: 'Cerrar respuestas' }).count(),
+        0,
+    );
+    await page.locator('[data-manage]').click();
+    await page.getByRole('button', { name: 'Cerrar respuestas' }).waitFor();
+    await page.locator('[data-manage]').click();
+
+    // La mejor fecha: meeples con nombre para el organizador, y WhatsApp
+    // con números, nunca nombres.
+    const best = page.locator('[data-best-option]');
+    assert.match(await best.innerText(), /19:00–22:00/);
+    assert.ok((await best.locator('.av-meeple[title]').count()) >= 1);
+    const share = decodeURIComponent(
+        (await page.locator('[data-share-best]').getAttribute('href')).replace(
+            'https://wa.me/?text=',
+            '',
+        ),
+    );
+    assert.match(share, /19:00–22:00\. Podemos \d de 4/);
+    assert.doesNotMatch(share, /Ana|Bea|Carlos/);
+
+    // La mini franja de horas bajo los días con gente.
+    assert.ok((await page.locator('[data-strip]').count()) >= 1);
     assert.match(main, /19:00–22:00/);
     assert.equal(
         await page.locator('[data-guest] [data-state="no"]').count(),
@@ -134,10 +203,7 @@ await run(browser, errors, async () => {
     );
 
     // Resumen antes de crear la sesión, y la sesión en borrador.
-    await page
-        .getByRole('link', { name: 'Crear sesión con esta opción' })
-        .first()
-        .click();
+    await page.locator('[data-convert-best]').click();
     await page.waitForURL(/\/convert/);
     const summary = await page.locator('main').innerText();
     assert.match(summary, /19:00/);
@@ -156,10 +222,7 @@ await run(browser, errors, async () => {
         .waitFor();
 
     // Con lo actual, sí.
-    await page
-        .getByRole('link', { name: 'Crear sesión con esta opción' })
-        .first()
-        .click();
+    await page.locator('[data-convert-best]').click();
     await page.waitForURL(/\/convert/);
     await page.locator('[data-convert]').click();
     await page.waitForURL(/\/meetups\/\d+$/);

@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { Head } from '@inertiajs/vue3';
 import { CalendarCheck, CalendarSearch, Lock } from '@lucide/vue';
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
+import AvailabilityBestOption from '@/components/availability/AvailabilityBestOption.vue';
+import AvailabilityCelebration from '@/components/availability/AvailabilityCelebration.vue';
 import AvailabilityEditor from '@/components/availability/AvailabilityEditor.vue';
 import AvailabilityHeatCalendar, {
     type HeatDay,
@@ -9,6 +11,7 @@ import AvailabilityHeatCalendar, {
 import AvailabilityOptionCard, {
     type AvailabilityOption,
 } from '@/components/availability/AvailabilityOptionCard.vue';
+import AvailabilityProgressRing from '@/components/availability/AvailabilityProgressRing.vue';
 import PhotoHero from '@/components/PhotoHero.vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 import type { AvailabilityRange, AvailabilityWindow } from '@/lib/availability';
@@ -22,6 +25,7 @@ interface PollSummary {
     finished: boolean;
     revision: number;
     responses_close_label: string | null;
+    responses_close_at: string | null;
     min_duration_minutes: number | null;
     total: number;
     responded: number;
@@ -56,6 +60,15 @@ const subtitle = computed(() =>
             ? 'Ya han pasado todos los días propuestos'
             : `${props.organizer} está eligiendo fecha`,
 );
+
+// Celebración solo la primera vez que responde desde esta página.
+const firstAnswer = ref(!props.me.responded);
+const celebrate = ref(false);
+function onSaved() {
+    if (!firstAnswer.value) return;
+    firstAnswer.value = false;
+    celebrate.value = true;
+}
 </script>
 
 <template>
@@ -111,8 +124,15 @@ const subtitle = computed(() =>
                 :revision="poll.revision"
                 :save-url="saveUrl"
                 :accepts-responses="poll.accepts_responses"
+                @saved="onSaved"
             />
         </div>
+
+        <AvailabilityCelebration
+            :show="celebrate"
+            :message="`¡Hecho! ${organizer} ya tiene tu disponibilidad. Te avisaremos cuando haya fecha.`"
+            @done="celebrate = false"
+        />
 
         <section
             class="premium-panel mt-4 rounded-2xl p-3 sm:p-5"
@@ -121,10 +141,16 @@ const subtitle = computed(() =>
             <h2 id="av-group" class="premium-heading text-lg font-black">
                 Cómo va
             </h2>
-            <p class="premium-metadata mt-1 text-sm">
-                {{ poll.responded }} de {{ poll.total }} han respondido. Marcar
-                disponibilidad no es confirmar asistencia: eso llega con la
-                invitación a la sesión.
+            <AvailabilityProgressRing
+                class="mt-2"
+                :responded="poll.responded"
+                :total="poll.total"
+                :closes-at="poll.responses_close_at"
+                :open="poll.accepts_responses"
+            />
+            <p class="premium-metadata mt-2 text-sm">
+                Marcar disponibilidad no es confirmar asistencia: eso llega con
+                la invitación a la sesión.
             </p>
 
             <div class="mt-3">
@@ -140,11 +166,15 @@ const subtitle = computed(() =>
                 <h3 class="premium-heading text-base font-black">
                     Las mejores opciones por ahora
                 </h3>
+                <AvailabilityBestOption
+                    :option="options[0]"
+                    :total="poll.total"
+                />
                 <AvailabilityOptionCard
-                    v-for="(option, index) in options"
+                    v-for="(option, index) in options.slice(1)"
                     :key="option.key"
                     :option="option"
-                    :rank="index + 1"
+                    :rank="index + 2"
                     :total="poll.total"
                 />
             </div>

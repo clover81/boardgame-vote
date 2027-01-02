@@ -2,6 +2,10 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
     appendCandidateDates,
+    bestOptionShareText,
+    countdownLabel,
+    meepleRow,
+    stripSegments,
     applyToDays,
     daySummary,
     draftFromRanges,
@@ -244,4 +248,89 @@ await test('calendar shortcuts never discard previously selected dates at the li
     ]);
     assert.deepEqual(appendCandidateDates(selected, candidates, 2), selected);
     assert.deepEqual(appendCandidateDates(selected, selected, 3), selected);
+});
+
+await test('countdown to the deadline in Madrid time', () => {
+    const now = new Date('2027-01-05T10:00:00Z'); // 11:00 en Madrid
+    assert.equal(countdownLabel(null, now), null);
+    assert.equal(countdownLabel('2027-01-05T09:00:00Z', now), null);
+    assert.equal(
+        countdownLabel('2027-01-05T10:45:00Z', now),
+        'Cierra en 45 min',
+    );
+    assert.equal(
+        countdownLabel('2027-01-05T19:00:00Z', now),
+        'Cierra hoy a las 20:00',
+    );
+    // 23:30 UTC ya es el día siguiente en Madrid.
+    assert.equal(
+        countdownLabel('2027-01-05T23:30:00Z', now),
+        'Cierra mañana a las 00:30',
+    );
+    assert.equal(
+        countdownLabel('2027-01-08T19:00:00Z', now),
+        'Cierra en 3 días',
+    );
+});
+
+await test('the WhatsApp text for the best option carries numbers, never names', () => {
+    const text = bestOptionShareText(
+        'Partida larga',
+        {
+            day_label: 'Sábado 9 de enero',
+            time_label: '19:00–23:00',
+            yes_count: 4,
+            maybe_count: 1,
+        },
+        7,
+    );
+    assert.equal(
+        text,
+        '📅 «Partida larga»: la mejor fecha por ahora es el sábado 9 de enero, 19:00–23:00. Podemos 4 de 7 (y 1 quizá). ¿La cerramos?',
+    );
+    assert.doesNotMatch(
+        bestOptionShareText(
+            'x',
+            {
+                day_label: 'Lunes',
+                time_label: '1',
+                yes_count: 2,
+                maybe_count: 0,
+            },
+            3,
+        ),
+        /quizá/,
+    );
+});
+
+await test('the mini strip places each stretch of the day and its intensity', () => {
+    assert.deepEqual(
+        stripSegments(
+            [
+                { from: 0, to: 2, yes: 0, maybe: 0 },
+                { from: 2, to: 6, yes: 2, maybe: 0 },
+                { from: 6, to: 8, yes: 3, maybe: 2 },
+            ],
+            8,
+            4,
+        ),
+        [
+            { left: 25, width: 50, intensity: 0.5 },
+            { left: 75, width: 25, intensity: 1 },
+        ],
+    );
+    assert.deepEqual(
+        stripSegments([{ from: 0, to: 2, yes: 1, maybe: 0 }], 0, 3),
+        [],
+    );
+});
+
+await test('meeples: yes, then maybe, then the rest, with +N beyond the limit', () => {
+    const row = meepleRow(['a', 'b'], ['c'], ['d', 'e', 'f'], 4);
+    assert.deepEqual(
+        row.shown.map((m) => `${m.item}:${m.state}`),
+        ['a:yes', 'b:yes', 'c:maybe', 'd:rest'],
+    );
+    assert.equal(row.hidden, 2);
+    assert.equal(meepleRow([1], [], [], 8).hidden, 0);
 });

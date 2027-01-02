@@ -3,6 +3,7 @@ import { Head, Link, router } from '@inertiajs/vue3';
 import {
     CalendarCheck,
     CalendarSearch,
+    ChevronDown,
     Copy,
     MessageCircle,
     Pencil,
@@ -11,6 +12,7 @@ import {
     X,
 } from '@lucide/vue';
 import { computed, nextTick, ref } from 'vue';
+import AvailabilityBestOption from '@/components/availability/AvailabilityBestOption.vue';
 import AvailabilityConfirm from '@/components/availability/AvailabilityConfirm.vue';
 import AvailabilityDayTimeline from '@/components/availability/AvailabilityDayTimeline.vue';
 import AvailabilityEditor from '@/components/availability/AvailabilityEditor.vue';
@@ -20,10 +22,12 @@ import AvailabilityHeatCalendar, {
 import AvailabilityOptionCard, {
     type AvailabilityOption,
 } from '@/components/availability/AvailabilityOptionCard.vue';
+import AvailabilityProgressRing from '@/components/availability/AvailabilityProgressRing.vue';
 import MeepleIcon from '@/components/icons/MeepleIcon.vue';
 import PhotoHero from '@/components/PhotoHero.vue';
 import ScrollToTopProgress from '@/components/ScrollToTopProgress.vue';
 import {
+    bestOptionShareText,
     durationLabel,
     type AvailabilityRange,
     type AvailabilityWindow,
@@ -54,6 +58,7 @@ interface PollSummary {
     revision: number;
     min_duration_minutes: number | null;
     responses_close_label: string | null;
+    responses_close_at: string | null;
     meetup_id: number | null;
     total: number;
     responded: number;
@@ -79,6 +84,7 @@ const people = computed(
                     name: participant.is_organizer
                         ? `${participant.name} (tú)`
                         : participant.name,
+                    color: participant.color,
                 },
             ]),
         ),
@@ -111,9 +117,13 @@ const selectedWindow = computed(
     () =>
         props.windows.find((window) => window.id === selectedDay.value) ?? null,
 );
+const best = computed(() => props.options[0] ?? null);
+// La mejor va en la entrada; aquí, las siguientes.
+const otherOptions = computed(() => props.options.slice(1));
 const visibleOptions = computed(() =>
-    showAll.value ? props.options : props.options.slice(0, 4),
+    showAll.value ? otherOptions.value : otherOptions.value.slice(0, 3),
 );
+const managing = ref(false);
 const canConvert = computed(
     () => props.poll.meetup_id === null && props.poll.status !== 'cancelled',
 );
@@ -133,17 +143,16 @@ const statusLabel = computed(
         })[props.poll.status],
 );
 
-const subtitle = computed(() => {
-    const parts = [
-        `${props.poll.responded} de ${props.poll.total} han respondido`,
-    ];
-    if (props.poll.min_duration_minutes)
-        parts.push(`mínimo ${durationLabel(props.poll.min_duration_minutes)}`);
-    if (props.poll.status === 'open' && props.poll.responses_close_label)
-        parts.push(`hasta el ${props.poll.responses_close_label}`);
+// La cabecera, corta: el recuento y el plazo van en el anillo.
+const subtitle = computed(() =>
+    props.poll.min_duration_minutes
+        ? `Partida de ${durationLabel(props.poll.min_duration_minutes)} o más`
+        : `${props.windows.length} ${props.windows.length === 1 ? 'día propuesto' : 'días propuestos'}`,
+);
 
-    return parts.join(' · ');
-});
+function shareBest(option: AvailabilityOption) {
+    return `https://wa.me/?text=${encodeURIComponent(bestOptionShareText(props.poll.name, option, props.poll.total))}`;
+}
 
 function statusOf(participant: Participant) {
     if (!participant.responded)
@@ -219,37 +228,53 @@ function convertUrl(option: AvailabilityOption) {
             :icon="CalendarSearch"
         />
 
-        <div class="mt-4 flex flex-wrap items-center gap-2">
-            <span
-                class="availability-badge inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-black"
-                :data-status="poll.status"
-            >
-                <CalendarSearch class="size-3.5" aria-hidden="true" />{{
-                    statusLabel
-                }}
-            </span>
-            <span
-                class="av-track relative h-2 min-w-24 flex-1 overflow-hidden rounded-full"
-                role="progressbar"
-                :aria-valuenow="progress"
-                aria-valuemin="0"
-                aria-valuemax="100"
-                :aria-label="`${poll.responded} de ${poll.total} han respondido`"
+        <div
+            class="premium-panel mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl p-3"
+        >
+            <AvailabilityProgressRing
+                :responded="poll.responded"
+                :total="poll.total"
+                :closes-at="poll.responses_close_at"
+                :open="poll.accepts_responses"
+                no-deadline="Sin plazo: responden hasta que la cierres."
+            />
+            <div
+                class="flex w-full flex-wrap items-center justify-between gap-2 sm:w-auto"
             >
                 <span
-                    class="av-yes absolute inset-y-0 left-0 rounded-full"
-                    :style="{ width: `${progress}%` }"
-                />
-            </span>
+                    class="availability-badge inline-flex items-center rounded-full px-3 py-1 text-xs font-black"
+                    :data-status="poll.status"
+                    >{{ statusLabel }}</span
+                >
+                <button
+                    v-if="poll.status === 'open' || poll.status === 'closed'"
+                    type="button"
+                    class="premium-outline inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-sm font-bold"
+                    :aria-expanded="managing"
+                    aria-controls="av-manage"
+                    data-manage
+                    @click="managing = !managing"
+                >
+                    Gestionar
+                    <ChevronDown
+                        class="size-4 transition-transform"
+                        :class="managing ? 'rotate-180' : ''"
+                        aria-hidden="true"
+                    />
+                </button>
+            </div>
         </div>
 
         <div
-            v-if="poll.status === 'open' || poll.status === 'closed'"
-            class="mt-3 flex flex-wrap gap-2"
+            v-if="
+                managing && (poll.status === 'open' || poll.status === 'closed')
+            "
+            id="av-manage"
+            class="mt-2 grid grid-cols-1 gap-2 min-[380px]:grid-cols-2"
         >
             <Link
                 :href="`/availability/${poll.id}/edit`"
-                class="premium-outline inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-sm font-bold"
+                class="premium-outline inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-3 text-sm font-bold"
             >
                 <Pencil class="size-4" aria-hidden="true" />Editar
             </Link>
@@ -269,16 +294,18 @@ function convertUrl(option: AvailabilityOption) {
             >
                 Reabrir
             </button>
-            <AvailabilityConfirm
-                label="Cancelar"
-                title="Cancelar la consulta"
-                description="Los enlaces dejarán de funcionar. Las respuestas se conservan por si la eliminas después."
-                confirm="Cancelar consulta"
-                danger
-                @confirmed="action('/cancel')"
-            />
+            <div class="grid min-[380px]:col-span-2">
+                <AvailabilityConfirm
+                    label="Cancelar consulta"
+                    title="Cancelar la consulta"
+                    description="Los enlaces dejarán de funcionar. Las respuestas se conservan por si la eliminas después."
+                    confirm="Cancelar consulta"
+                    danger
+                    @confirmed="action('/cancel')"
+                />
+            </div>
         </div>
-        <div v-else-if="poll.status === 'cancelled'" class="mt-3">
+        <div v-if="poll.status === 'cancelled'" class="mt-3">
             <AvailabilityConfirm
                 label="Eliminar"
                 title="Eliminar la consulta"
@@ -336,27 +363,59 @@ function convertUrl(option: AvailabilityOption) {
                             : 'En cuanto respondan, aquí verás cuándo coincidís más.'
                     }}
                 </p>
+                <AvailabilityBestOption
+                    v-if="best"
+                    :option="best"
+                    :total="poll.total"
+                    :people="people"
+                >
+                    <Link
+                        v-if="canConvert"
+                        :href="convertUrl(best)"
+                        class="premium-primary inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl px-4 text-sm font-black"
+                        data-convert-best
+                    >
+                        <CalendarCheck class="size-4" aria-hidden="true" />Crear
+                        sesión
+                    </Link>
+                    <a
+                        v-if="canConvert"
+                        :href="shareBest(best)"
+                        target="_blank"
+                        rel="noopener"
+                        class="premium-outline inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-4 text-sm font-bold"
+                        data-share-best
+                    >
+                        <MessageCircle
+                            class="size-4"
+                            aria-hidden="true"
+                        />Compartir
+                    </a>
+                </AvailabilityBestOption>
+                <h3
+                    v-if="otherOptions.length"
+                    class="premium-heading pt-2 text-base font-black"
+                >
+                    Otras opciones
+                </h3>
                 <AvailabilityOptionCard
                     v-for="(option, index) in visibleOptions"
                     :key="option.key"
                     :option="option"
-                    :rank="index + 1"
+                    :rank="index + 2"
                     :total="poll.total"
                     :people="people"
                 >
                     <Link
                         v-if="canConvert"
                         :href="convertUrl(option)"
-                        class="inline-flex min-h-11 w-full items-center justify-center rounded-xl px-4 text-sm font-black"
-                        :class="
-                            index === 0 ? 'premium-primary' : 'premium-outline'
-                        "
+                        class="premium-outline inline-flex min-h-11 w-full items-center justify-center rounded-xl px-4 text-sm font-black"
                     >
                         Crear sesión con esta opción
                     </Link>
                 </AvailabilityOptionCard>
                 <button
-                    v-if="options.length > 4"
+                    v-if="otherOptions.length > 3"
                     type="button"
                     class="premium-outline min-h-11 w-full rounded-xl text-sm font-bold"
                     @click="showAll = !showAll"
@@ -364,7 +423,7 @@ function convertUrl(option: AvailabilityOption) {
                     {{
                         showAll
                             ? 'Ver menos'
-                            : `Ver ${options.length - 4} opciones más`
+                            : `Ver ${otherOptions.length - 3} opciones más`
                     }}
                 </button>
             </section>
