@@ -8,7 +8,6 @@ import {
     MessageCircle,
     Pencil,
     RefreshCw,
-    Settings2,
     UserRoundPen,
     X,
 } from '@lucide/vue';
@@ -256,7 +255,7 @@ function convertUrl(option: AvailabilityOption) {
                     data-manage
                     @click="managing = !managing"
                 >
-                    <Settings2 class="size-4" aria-hidden="true" />Gestionar
+                    Gestionar
                     <ChevronDown
                         class="size-4 transition-transform"
                         :class="managing ? 'rotate-180' : ''"
