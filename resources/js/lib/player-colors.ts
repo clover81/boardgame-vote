@@ -173,6 +173,14 @@ export function playerMeepleColor(
     );
 }
 
+/** Color del meeple solo si el jugador tiene uno; si no, null. */
+export function playerMeepleColorIfAny(
+    name: string | null | undefined,
+    savedColor?: string | null,
+): string | null {
+    return meepleColors[resolvePlayerColor(name, savedColor)] ?? null;
+}
+
 /** Colores claros en los que una inicial blanca no se lee bien. */
 const lightSwatches = new Set([
     'yellow',

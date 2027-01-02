@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Clock, Star } from '@lucide/vue';
 import { computed, ref } from 'vue';
+import AvailabilityMeeples from '@/components/availability/AvailabilityMeeples.vue';
 import { durationLabel, peopleLabel } from '@/lib/availability';
 
 export interface AvailabilityOption {
@@ -25,6 +26,7 @@ export interface AvailabilityOption {
 export interface OptionPerson {
     id: number;
     name: string;
+    color: string | null;
 }
 
 /*
@@ -42,6 +44,11 @@ const props = defineProps<{
 
 const open = ref(false);
 const best = computed(() => props.rank === 1);
+
+const pick = (ids: number[] | undefined) =>
+    (ids ?? [])
+        .map((id) => props.people?.get(id))
+        .filter((person): person is OptionPerson => person !== undefined);
 
 const groups = computed(() => {
     if (!props.people) return [];
@@ -105,23 +112,22 @@ const groups = computed(() => {
                         >de {{ total }}</span
                     >
                 </p>
-                <div
-                    class="av-track mt-2 flex h-2 overflow-hidden rounded-full"
-                    aria-hidden="true"
-                >
-                    <span
-                        class="av-yes h-full"
-                        :style="{
-                            width: `${(option.yes_count / Math.max(total, 1)) * 100}%`,
-                        }"
-                    />
-                    <span
-                        class="av-maybe h-full"
-                        :style="{
-                            width: `${(option.maybe_count / Math.max(total, 1)) * 100}%`,
-                        }"
-                    />
-                </div>
+                <AvailabilityMeeples
+                    class="mt-2"
+                    :total="total"
+                    :yes-count="option.yes_count"
+                    :maybe-count="option.maybe_count"
+                    :yes="people ? pick(option.yes) : null"
+                    :maybe="people ? pick(option.maybe) : null"
+                    :rest="
+                        people
+                            ? pick([
+                                  ...(option.no ?? []),
+                                  ...(option.pending ?? []),
+                              ])
+                            : null
+                    "
+                />
             </div>
         </div>
 
